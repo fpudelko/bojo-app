@@ -693,6 +693,14 @@ identyfikatorach `md5('bojo-nagranie-<n>')`, więc adresy nie zmieniają się mi
 uruchomieniami. Domyślnie mecze prywatne (poza listą otwartych gier). Rezerwowi mają
 konta: gość bez konta na rezerwie dostaje czerwone ostrzeżenie o braku e-maila.
 
+`supabase/seed_testy_po_turnieju.sql` — **2 turnieje do przeklikania zmian po turnieju
+28.11** (PR #499–#514): `TEST 1` w trakcie (mecz do wystartowania teraz, drużyna bez
+kapitana pod link kapitana, wpisy bez kont pod „To ja”) i `TEST 2` zakończony (podium,
+wyróżnienia). Organizator `j4n.brz0@gmail.com` (gra w „Drużynie Jacha”, więc widzi pasek),
+współorganizator `franekks@gmail.com`. **Bezpieczny na produkcji:** oba turnieje „Tylko
+z linku”, zero nowych kont, godziny liczone od chwili uruchomienia. Marker `[TPT]`, na
+końcu pliku lista adresów.
+
 `supabase/wyczysc-testowe.sql` — sprząta WSZYSTKIE seedy po markerach, przed
 wpuszczeniem ludzi. Trzy sekcje: podgląd (liczy), kasowanie (zakomentowane, trzeba
 odkomentować świadomie) i lista meczów BEZ markera — czyli tych zrobionych ręką przy
