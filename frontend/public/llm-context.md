@@ -510,6 +510,25 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
 
+### 2026-11-30 (3) — Turniej z turami: nazwy grup bez „Grupa”, liga bez awansu
+
+PROBLEM: turniej dzieci w Bojo grany w trzech niezależnych turach (każda „każdy
+z każdym”) wyświetlał nagłówki „Grupa Tura 1”, zdanie o awansie do fazy pucharowej, której
+nie było, a długa nazwa tury na plakietce meczu ucinała nazwy drużyn na telefonie.
+
+ROZWIĄZANIE BOJO: grupa nazwana kodem („A”) dalej pokazuje się jako „Grupa A”, a grupa
+z nazwą własną („Tura 1”) pokazuje samą nazwę; na plakietce meczu stoi skrót „T1”. Turniej
+w formacie „liga” z kilkoma grupami nie pokazuje awansu ani podświetlenia miejsc. Komentarz
+grupy (np. poziom tury i godzina przyjazdu) stoi pod jej tabelą.
+
+MECHANIKA: `podpisGrupy()`, `skrotGrupy()`, `krotkaEtykietaFazy()` w `lib/turniejEtykiety.ts`;
+`TurniejClient.tsx`, `PanelClient.tsx`, `EkranClient.tsx`, `CentrumTurnieju.tsx`. Bez migracji.
+Szczegóły → [funkcje.md](./funkcje.md).
+
+PYTANIA:
+- Czy turniej w Bojo może mieć tury zamiast grup A i B?
+- Czy w Bojo da się zrobić turniej bez fazy pucharowej z kilkoma grupami?
+
 ### 2026-11-30 (2) — Turnieje widoczne w Bojo, tablica na telewizor, prostszy link kapitana
 
 PROBLEM: turnieje w Bojo nie miały wejścia w nawigacji, tablicy turnieju nie dało się łatwo
@@ -718,25 +737,4 @@ PYTANIA:
 - Gdzie organizator widzi mecz w trakcie i następny do rozegrania?
 - Dlaczego wynik meczu turnieju w Bojo odświeża się sam?
 - Jak cofnąć prośbę o dołączenie albo wycofanie drużyny?
-
-### 2026-11-25 (3) — Stała ramka turnieju, panel podzielony na „Prowadź” i „Edytuj”
-
-PROBLEM: na komputerze każda zakładka turnieju w Bojo miała inną szerokość, a wejście
-w ustawienia zmieniało cały układ ekranu, więc organizator gubił się, gdzie jest i jak wrócić;
-panel był naraz edytorem wydarzenia i konsolą prowadzącego mecze.
-
-ROZWIĄZANIE BOJO: każdy ekran turnieju (strona turnieju, panel, mecz, drużyna) ma ten sam
-nagłówek z nazwą turnieju i jeden rząd zakładek: Info, Mecze, Tabela, Drużyny, a dla
-organizatora dodatkowo „Prowadź” i „Edytuj”, dla prowadzącego mecze samo „Prowadź”. Szerokość
-nagłówka jest wszędzie taka sama. „Prowadź” to dzień turnieju: mecze w toku, start meczu,
-wynik, start i koniec turnieju. „Edytuj” to przygotowanie: terminarz, drużyny, ustawienia.
-Z meczu i drużyny prowadzi „‹ Mecze” / „‹ Drużyny”.
-
-MECHANIKA: `components/turnieje/RamkaTurnieju.tsx`, `PanelClient.tsx` (`prowadz`,
-`terminarz`, `druzyny`, `ustawienia`). Bez migracji. Szczegóły → [funkcje.md](./funkcje.md).
-
-PYTANIA:
-- Gdzie organizator turnieju w Bojo wpisuje wyniki w dniu turnieju?
-- Gdzie w Bojo zmienić ustawienia albo terminarz turnieju?
-- Jak wrócić z meczu do listy meczów turnieju?
 

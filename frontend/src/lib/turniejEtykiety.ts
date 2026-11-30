@@ -438,6 +438,39 @@ export function przerwaPrzedMeczem(
   return { od: godzina(koniecPoprzedniego), do: godzina(start) };
 }
 
+/** Grupa nazwana KODEM („A”, „B”, „F”, „B2”): do 3 znaków bez spacji. Tylko taką
+ *  nazwę poprzedza słowo „Grupa”. Nazwa własna („Tura 1”, migawka z turnieju
+ *  5.12.2026: trzy tury = trzy grupy) stoi sama: „Grupa Tura 1” brzmi jak błąd. */
+export function czyKodGrupy(nazwa: string): boolean {
+  return nazwa.trim().length <= 3 && !/\s/.test(nazwa.trim());
+}
+
+/** Nagłówek grupy: „Grupa A” albo sama nazwa własna („Tura 1”). */
+export function podpisGrupy(g: Pick<TurniejGrupa, 'nazwa' | 'finalowa'>): string {
+  const rdzen = czyKodGrupy(g.nazwa) ? `Grupa ${g.nazwa}` : g.nazwa;
+  return g.finalowa ? `${rdzen} (finałowa)` : rdzen;
+}
+
+/** Skrót grupy na wąską plakietkę: kod bez zmian („A”), nazwa własna jako
+ *  pierwsze litery słów i całe liczby („Tura 1” → „T1”). Pełna nazwa
+ *  wypychała nazwy drużyn z wiersza meczu na telefonie. */
+export function skrotGrupy(nazwa: string): string {
+  if (czyKodGrupy(nazwa)) return nazwa.trim();
+  return nazwa.trim().split(/\s+/)
+    .map((s) => (/^\d+$/.test(s) ? s : /^[A-Za-zĄĆĘŁŃÓŚŹŻąćęłńóśźż]/.test(s) ? s[0].toUpperCase() : ''))
+    .join('') || nazwa.trim().slice(0, 3);
+}
+
+/** Krótki podpis fazy nad godziną („Gr. A”, „T1”, „Finał”). */
+export function krotkaEtykietaFazy(
+  mecz: Pick<TurniejMecz, 'faza' | 'grupaId'>,
+  grupyPoId?: ReadonlyMap<string, Pick<TurniejGrupa, 'nazwa' | 'finalowa'>>,
+): string {
+  const grupa = mecz.faza === 'grupa' && mecz.grupaId ? grupyPoId?.get(mecz.grupaId) : undefined;
+  if (grupa) return czyKodGrupy(grupa.nazwa) ? `Gr. ${grupa.nazwa}` : skrotGrupy(grupa.nazwa);
+  return etykietaFazyMeczu(mecz, grupyPoId);
+}
+
 /**
  * Podpis fazy na karcie i nagłówku meczu. Mecz grupowy mówi, KTÓREJ grupy
  * („Grupa A”), a mecz grupy finałowej nie udaje zwykłej fazy grupowej
@@ -448,7 +481,7 @@ export function etykietaFazyMeczu(
   grupyPoId?: ReadonlyMap<string, Pick<TurniejGrupa, 'nazwa' | 'finalowa'>>,
 ): string {
   const grupa = mecz.faza === 'grupa' && mecz.grupaId ? grupyPoId?.get(mecz.grupaId) : undefined;
-  if (grupa) return grupa.finalowa ? `Grupa finałowa ${grupa.nazwa}` : `Grupa ${grupa.nazwa}`;
+  if (grupa) return grupa.finalowa ? `Grupa finałowa ${grupa.nazwa}` : podpisGrupy(grupa);
   return FAZA_LABEL[mecz.faza];
 }
 
@@ -588,7 +621,7 @@ export function znacznikFazy(
 ): string {
   if (mecz.grupaId) {
     const g = grupyPoId?.get(mecz.grupaId);
-    if (g) return g.nazwa;
+    if (g) return skrotGrupy(g.nazwa);
   }
   return ZNACZNIK_FAZY[mecz.faza];
 }

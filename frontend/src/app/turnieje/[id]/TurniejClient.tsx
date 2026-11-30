@@ -22,7 +22,7 @@ import { getDruzyny, getDruzynyZeSkladem, getMojaDruzyne, zamienDruzyneWEkipe } 
 import { getMecze, getAreny, getGrupy, getZdarzeniaTurnieju, getPrzerwy } from '@/lib/turniejMecze';
 import WierszPrzerwy from '@/components/turnieje/WierszPrzerwy';
 import { chwilaWPolsce } from '@/lib/czasPolski';
-import { FAZA_LABEL, FORMAT_LABEL, opisFormatu, etykietaTerminu, stanTurnieju, stanZapisowTurnieju, liczDruzynyWTurnieju, liczCzekajaceZgloszenia, etykietaZdobyczy, etykietaTerminuMeczu, porownajTermin, terminarzZPrzerwami, meczPrzed, zawezDoMeczow } from '@/lib/turniejEtykiety';
+import { FAZA_LABEL, FORMAT_LABEL, opisFormatu, etykietaTerminu, stanTurnieju, stanZapisowTurnieju, liczDruzynyWTurnieju, liczCzekajaceZgloszenia, etykietaZdobyczy, etykietaTerminuMeczu, porownajTermin, terminarzZPrzerwami, meczPrzed, zawezDoMeczow, podpisGrupy } from '@/lib/turniejEtykiety';
 import { najpierwMoje, opisAwansu, tabeleTurnieju } from '@/lib/turniejTabela';
 import { obliczKlasyfikacje, posortujKlasyfikacje } from '@/lib/turniejStatystyki';
 import { linkDoTurnieju, udostepnijTurniej } from '@/lib/turniejShare';
@@ -365,7 +365,7 @@ export default function TurniejClient() {
   const sekcjeDruzyn = najpierwMoje(
     grupy.length > 0
       ? [
-          ...grupyZwykle.map((g) => ({ tytul: `Grupa ${g.nazwa}`, lista: mojaPierwsza(druzyny.filter((d) => d.grupaId === g.id)) })),
+          ...grupyZwykle.map((g) => ({ tytul: podpisGrupy(g), lista: mojaPierwsza(druzyny.filter((d) => d.grupaId === g.id)) })),
           { tytul: 'Bez grupy', lista: mojaPierwsza(druzyny.filter((d) => !d.grupaId)) },
         ].filter((sekcja) => sekcja.lista.length > 0)
       : [{ tytul: 'Wszystkie drużyny', lista: mojaPierwsza(druzyny) }],
@@ -394,7 +394,9 @@ export default function TurniejClient() {
     ? meczePrzyszle.find((m) => m.druzynaAId === mojaDruzyna.id || m.druzynaBId === mojaDruzyna.id)
     : undefined;
 
-  const legendaAwansu = opisAwansu(
+  // Liga z kilkoma grupami (np. tury turnieju dzieci) nie ma dokąd awansować.
+  const bezAwansu = turniej.format === 'liga';
+  const legendaAwansu = bezAwansu ? null : opisAwansu(
     tabeleGrup.filter((t) => t.grupa && !t.grupa.finalowa).map((t) => t.wiersze.length),
     turniej.awansujeZGrupy,
     turniej.format === 'grupy_finalowa' ? 'grupa_finalowa' : 'puchar',
@@ -1192,10 +1194,10 @@ export default function TurniejClient() {
                 <div key={grupa?.id ?? 'liga'} className="space-y-1.5">
                   {grupa && (
                     <h2 className="font-display text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                      Grupa {grupa.nazwa}{grupa.finalowa ? ' (finałowa)' : ''}
+                      {podpisGrupy(grupa)}
                     </h2>
                   )}
-                  <TabelaGrupy wiersze={wiersze} awansujeZGrupy={grupa && !grupa.finalowa ? turniej.awansujeZGrupy : undefined} mojaDruzynaId={mojaDruzyna?.id} hrefDruzyny={(dId) => `/turnieje/${adresTurnieju ?? id}/druzyna/${dId}`} />
+                  <TabelaGrupy wiersze={wiersze} awansujeZGrupy={grupa && !grupa.finalowa && !bezAwansu ? turniej.awansujeZGrupy : undefined} mojaDruzynaId={mojaDruzyna?.id} hrefDruzyny={(dId) => `/turnieje/${adresTurnieju ?? id}/druzyna/${dId}`} />
                 </div>
               ))}
               <button
@@ -1224,7 +1226,7 @@ export default function TurniejClient() {
               <div key={grupa?.id ?? 'liga'} className="space-y-2">
                 {grupa && (
                   <h2 className="font-display text-sm font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                    Grupa {grupa.nazwa}{grupa.finalowa ? ' (finałowa)' : ''}
+                    {podpisGrupy(grupa)}
                   </h2>
                 )}
                 {grupa?.finalowa ? (
@@ -1246,7 +1248,7 @@ export default function TurniejClient() {
                     </div>
                   </>
                 ) : (
-                  <TabelaGrupy wiersze={wiersze} awansujeZGrupy={grupa ? turniej.awansujeZGrupy : undefined} komentarz={grupa?.komentarz} mojaDruzynaId={mojaDruzyna?.id} hrefDruzyny={(dId) => `/turnieje/${adresTurnieju ?? id}/druzyna/${dId}`} />
+                  <TabelaGrupy wiersze={wiersze} awansujeZGrupy={grupa && !bezAwansu ? turniej.awansujeZGrupy : undefined} komentarz={grupa?.komentarz} mojaDruzynaId={mojaDruzyna?.id} hrefDruzyny={(dId) => `/turnieje/${adresTurnieju ?? id}/druzyna/${dId}`} />
                 )}
                 {grupa && !grupa.finalowa && (
                   <MeczeGrupy

@@ -33,7 +33,7 @@ import { BOJO_W_JEDNYM_ZDANIU } from '@/content/oBojo';
 import OknoNaTelewizor from '@/components/turnieje/OknoNaTelewizor';
 import { centrumTurnieju, postepTurnieju } from '@/lib/turniejPulpit';
 import { tabeleTurnieju, miejscaWTabeli } from '@/lib/turniejTabela';
-import { terminarzZPrzerwami, meczPrzed, stanTurnieju, etykietaTerminu, etykietaZdobyczy, etykietaFazyMeczu } from '@/lib/turniejEtykiety';
+import { terminarzZPrzerwami, meczPrzed, stanTurnieju, etykietaTerminu, etykietaZdobyczy, etykietaFazyMeczu, podpisGrupy, krotkaEtykietaFazy } from '@/lib/turniejEtykiety';
 import { podiumTurnieju, medal } from '@/lib/turniejPodium';
 import { jestSportemSetowym } from '@/lib/turniejWynik';
 import { opisZegara, poCzasiePolowy } from '@/lib/zegarMeczu';
@@ -475,14 +475,14 @@ export default function EkranClient() {
   const blokTabele = (kolumny: number) => (
     <div className="grid gap-[0.8em]" style={{ gridTemplateColumns: `repeat(${kolumny}, minmax(0, 1fr))` }}>
                     {tabeleGrup.map(({ grupa, wiersze }) => {
-                      const awans = grupa && !grupa.finalowa && turniej.awansujeZGrupy < wiersze.length ? turniej.awansujeZGrupy : 0;
+                      const awans = grupa && !grupa.finalowa && turniej.format !== 'liga' && turniej.awansujeZGrupy < wiersze.length ? turniej.awansujeZGrupy : 0;
                       // Miejsca ex aequo (179): ta sama liczba przy drużynach z identycznym bilansem.
                       const miejsca = miejscaWTabeli(wiersze);
                       return (
                         <div key={grupa?.id ?? 'liga'} className="rounded-[0.6em] bg-[color:var(--e-karta)] px-[0.8em] py-[0.5em]">
                           {grupa && (
                             <p className="mb-[0.2em] text-[1.1em] font-semibold text-[color:var(--e-tekst2)]">
-                              Grupa {grupa.nazwa}{grupa.finalowa ? ' (finałowa)' : ''}
+                              {podpisGrupy(grupa)}
                             </p>
                           )}
                           <table className="w-full text-[1.35em]">
@@ -747,7 +747,7 @@ export default function EkranClient() {
                     <div className="divide-y divide-[color:var(--e-linia)]">
                       {rozegrane.slice(0, 10).map((m) => (
                         <div key={m.id} className="flex items-center gap-[0.8em] py-[0.4em] text-[1.4em]">
-                          <span className="w-[2.6em] shrink-0 text-[0.75em] text-[color:var(--e-tekst4)]">{etykietaFazyMeczu(m, grupyPoId).replace('Grupa ', 'Gr. ')}</span>
+                          <span className="w-[2.6em] shrink-0 text-[0.75em] text-[color:var(--e-tekst4)]">{krotkaEtykietaFazy(m, grupyPoId)}</span>
                           <span className="min-w-0 flex-1 truncate">{nazwa(m, 'a')} <span className="text-[color:var(--e-tekst4)]">–</span> {nazwa(m, 'b')}</span>
                           <span className="shrink-0 font-display font-bold tabular-nums">
                             {m.status === 'walkower' ? 'wo.' : `${m.wynikA}:${m.wynikB}`}

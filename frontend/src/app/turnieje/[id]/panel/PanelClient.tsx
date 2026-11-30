@@ -51,6 +51,7 @@ import {
 import {
   odmienZawodnikow, odmienDruzyny, etykietaTerminu, FORMAT_LABEL, etykietaTerminuMeczu, porownajTermin, terminarzZPrzerwami,
   meczeNachodzaceNaPrzerwe, przesuniecieZaPrzerwe,
+  podpisGrupy,
 } from '@/lib/turniejEtykiety';
 import {
   pulpitPrzedTurniejem, postepTurnieju, mozeRozpoczacTurniej, centrumTurnieju,
@@ -1389,7 +1390,7 @@ export default function PanelClient() {
                   return (
                     <div key={grupa.id} className="space-y-2 rounded-xl border border-slate-100 dark:border-slate-700 p-3">
                       <p className="text-xs font-semibold text-slate-500 dark:text-slate-300">
-                        Grupa {grupa.nazwa}{grupa.finalowa ? ' (finałowa)' : ''}
+                        {podpisGrupy(grupa)}
                       </p>
                       <ol className="space-y-1">
                         {kolejnosc.map((dId, i) => {
@@ -1459,7 +1460,7 @@ export default function PanelClient() {
                   </div>
                 ) : (
                   <>
-                    {[...grupyZwykle.map((g) => ({ klucz: g.id, nazwa: `Grupa ${g.nazwa}`, druzyny: wTurnieju.filter((d) => d.grupaId === g.id), bez: false })),
+                    {[...grupyZwykle.map((g) => ({ klucz: g.id, nazwa: podpisGrupy(g), druzyny: wTurnieju.filter((d) => d.grupaId === g.id), bez: false })),
                       { klucz: 'bez', nazwa: 'Bez grupy', druzyny: wTurnieju.filter((d) => !d.grupaId || !grupyZwykle.some((g) => g.id === d.grupaId)), bez: true }]
                       .filter((g) => !g.bez || g.druzyny.length > 0)
                       .map((g) => (
@@ -1482,7 +1483,7 @@ export default function PanelClient() {
                                     className="shrink-0 rounded-lg border border-slate-300 dark:border-slate-600 bg-white px-2 py-1.5 text-xs font-medium dark:bg-slate-700 dark:text-slate-100"
                                   >
                                     {g.bez && <option value="">Wybierz…</option>}
-                                    {grupyZwykle.map((x) => <option key={x.id} value={x.id}>Grupa {x.nazwa}</option>)}
+                                    {grupyZwykle.map((x) => <option key={x.id} value={x.id}>{podpisGrupy(x)}</option>)}
                                   </select>
                                 )}
                               </li>

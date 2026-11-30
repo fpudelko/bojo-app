@@ -5343,6 +5343,17 @@ wyliczona jako szary pas z ikoną; legenda awansu nad tabelami; nagłówek stron
   (SQL Editor: część A podgląd, B zapis, C kontrola) ustawia turniej „Gramy dla Marysi!” na
   2 grupy, 36 meczów grupowych, mecz o 3. miejsce, finał i dwie przerwy; podstawia tożsamość
   organizatora, bo `trg_pilnuj_wlasnej_druzyny` po cichu cofa zmiany grup i statusów.
+- **Turniej dzieci „Gramy dla Amelii” z PDF-u (2026-11-30, bez migracji):**
+  `supabase/zadania/turniej-amelii-05-12.sql` (ten sam układ A/B/C) zakłada albo poprawia turniej
+  na 5.12.2026: format `liga`, trzy tury jako trzy grupy „Tura 1/2/3” (poziom i godzina
+  przyjazdu w komentarzu grupy), 22 drużyny, trzy boiska, 70 meczów co do minuty, trzy przerwy
+  z nazwą. Organizator z `v_organizator`, konto Poma-Gramy (jeśli istnieje) dostaje pełne prawa
+  w `turniej_osoby`; miejsce kopiowane z turnieju Marysi. Przy okazji: **nazwa własna grupy**
+  stoi bez przedrostka („Tura 1”, nie „Grupa Tura 1”), kod grupy (do 3 znaków bez spacji) dalej
+  dostaje „Grupa A” (`podpisGrupy()`, `czyKodGrupy()` w `lib/turniejEtykiety.ts`); na plakietce
+  meczu i nad godziną skrót „T1” (`skrotGrupy()`, `krotkaEtykietaFazy()`). **Format `liga`
+  z kilkoma grupami nie ma awansu**: bez zdania „Pierwsze N miejsc awansuje…” i bez
+  podświetlenia (strona turnieju, ekran na halę).
 - **Pasek „trwa turniej” i „Znajdź swoją drużynę” (2026-11-28, migracja `199`):**
   wyświetla go `BanerTurniejuNaZywo.tsx` w nagłówku „/” i `/moje-gry` (przyklejony razem
   z nagłówkiem; zalogowany trafia na `/moje-gry` z `/`). Dwa równolegle zbudowane paski

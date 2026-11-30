@@ -23,7 +23,7 @@ import { Coffee, Undo2 } from 'lucide-react';
 import Button from '@/components/ui/Button';
 import { nazwaSlotu } from '@/components/turnieje/KartaMeczu';
 import { centrumTurnieju } from '@/lib/turniejPulpit';
-import { terminarzZPrzerwami, meczPrzed, etykietaFazyMeczu } from '@/lib/turniejEtykiety';
+import { terminarzZPrzerwami, meczPrzed, krotkaEtykietaFazy } from '@/lib/turniejEtykiety';
 import { jestKoszykowka, jestSportemSetowym, wymaganeKarne } from '@/lib/turniejWynik';
 import {
   fazaZegara, zPolowami, startZegara, pauzaZegara, koniecPolowy, type ZmianaZegara,
@@ -72,7 +72,9 @@ export default function CentrumTurnieju({
   // Mecze końcowe po krótkiej nazwie: „Mecz o 3. miejsce” nie mieści się nad godziną.
   const fazaKrotko = (m: TurniejMecz) => m.faza === 'o_3_miejsce' ? 'o 3. m.'
     : m.faza === 'final' ? 'Finał'
-    : etykietaFazyMeczu(m, grupyPoId).replace(/^Grupa finałowa /, 'Gr. ').replace(/^Grupa /, 'Gr. ');
+    : m.faza === 'grupa' && m.grupaId && grupyPoId.get(m.grupaId)?.finalowa
+      ? `Gr. ${grupyPoId.get(m.grupaId)!.nazwa}`
+      : krotkaEtykietaFazy(m, grupyPoId);
   const para = (m: TurniejMecz) => `${nazwa(m, 'a')} – ${nazwa(m, 'b')}`;
   const adresMeczu = (m: TurniejMecz) => `/turnieje/${turniej.id}/mecz/${m.id}`;
   // Gole jednym kliknięciem tylko tam, gdzie wynik to gole. Sety i punkty
