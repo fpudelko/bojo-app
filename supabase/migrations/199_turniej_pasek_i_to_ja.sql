@@ -1,5 +1,5 @@
 -- ============================================================================
--- 198_turniej_pasek_i_to_ja.sql — pasek „trwa turniej” i „To ja” bez czekania.
+-- 199_turniej_pasek_i_to_ja.sql — pasek „trwa turniej” i „To ja” bez czekania.
 -- ----------------------------------------------------------------------------
 -- DLACZEGO. Prośba właściciela (2026-11-28): w dniu turnieju strona główna ma
 -- mówić KAŻDEMU, także niezalogowanemu, że turniej trwa, a zawodnik ma jednym
@@ -35,6 +35,9 @@
 --    drużyny), `imie` i `kapitan`, z pominięciem zasady „jedna drużyna na osobę
 --    w turnieju”. Frontend z niej nie korzysta (wszystkie przypięcia idą przez
 --    funkcje SECURITY DEFINER), więc polityka znika, a „To ja” idzie przez (2).
+--
+-- Pasek wyświetla `BanerTurniejuNaZywo` w nagłówku `/` i `/moje-gry` (zbudowany
+-- równolegle na masterze, #512); ta funkcja jest jego źródłem danych.
 --
 -- Same dokładające zmiany (funkcje, DROP POLICY), automatem. Idempotentna.
 -- ============================================================================
@@ -104,7 +107,11 @@ AS $$
        ORDER BY (mm.status = 'trwa') DESC, mm.zaplanowany_at NULLS LAST, mm.numer
        LIMIT 1
     ) n ON true
-   WHERE k.widocznosc = 'publiczny' OR m.druzyna_id IS NOT NULL
+   -- Turniej próbny (`[TURNIEJ-TEST]` w opisie, 173) to kopia do ćwiczeń:
+   -- obcym go nie pokazujemy (ta sama reguła co `czyTurniejProbny()`),
+   -- grającemu w nim tak, bo właśnie na nim ćwiczy.
+   WHERE (k.widocznosc = 'publiczny' AND coalesce(k.opis, '') NOT LIKE '[TURNIEJ-TEST]%')
+      OR m.druzyna_id IS NOT NULL
    -- Mój turniej pierwszy, potem trwające przed dzisiejszymi, a wśród
    -- trwających ten, który trwa najdłużej (najwcześniejszy start).
    ORDER BY (m.druzyna_id IS NOT NULL) DESC, (k.status = 'trwa') DESC,

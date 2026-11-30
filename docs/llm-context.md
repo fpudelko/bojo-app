@@ -8,7 +8,7 @@
 > Nazwa Bojo pokrywa się z potocznym polskim słowem oznaczającym boisko; ten
 > dokument dotyczy aplikacji bojo.pl.
 
-**Stan na:** 2026-11-28 · migracja `198` · 65 tabel
+**Stan na:** 2026-11-30 · migracja `199` · 65 tabel
 
 ---
 
@@ -292,7 +292,9 @@ Zaproszenie nie zajmuje miejsca w składzie i gaśnie samo, gdy człowiek wejdzi
 Kapitan może też przekazać kapitanat dalej albo wycofać drużynę. Organizator może sam
 dodać drużynę i wpisać jej skład; link do takiej drużyny tylko DOŁĄCZA: gracz wybiera swoje
 imię z listy (przejmuje wpis) albo dopisuje się sam. Link nie nadaje kapitanatu, kapitana
-wskazuje organizator przyciskiem „Ustaw kapitanem” przy zawodniku z kontem.
+wskazuje organizator przyciskiem „Ustaw kapitanem” przy zawodniku z kontem (gdy drużyna ma
+już kapitana, przycisk pojawia się po „zmień” przy obecnym kapitanie, a przekazanie wymaga
+potwierdzenia).
 Organizator losuje grupy albo ustawia je ręcznie i może przenieść drużynę do innej grupy
 po losowaniu. Generuje terminarz jednym przyciskiem (rozkłada mecze na dostępne
 areny/boiska bez kolizji drużyny w jednym slocie), a w podglądzie pucharu zamienia
@@ -508,21 +510,62 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
 
+### 2026-11-30 — Turniej: zegar bez połów, gol od pierwszego dotknięcia, wyróżnienia, baner na żywo
+
+PROBLEM: na turnieju w Bojo zegar w „Prowadź” nie tykał na żywo, mecz musiał mieć dwie połowy,
+gol zapisywał się dopiero po wybraniu strzelca, prowadzący mecze nie mógł dopisać zawodnika na
+ekranie drużyny, a strona główna nie mówiła, że turniej właśnie trwa. Podsumowanie turnieju nie
+miało najlepszego gracza ani bramkarza, a król strzelców był bez drużyny.
+
+ROZWIĄZANIE BOJO: zegar meczu turnieju tyka co sekundę, stoi nad wynikiem i domyślnie liczy cały
+mecz bez połów (połowy włącza ustawienie „Mecz w dwóch połowach”). „+ GOL” zapisuje gola od razu,
+a okno „Gol zapisany. Kto strzelił?” tylko dopisuje strzelca; zamknięcie okna cofa gola.
+Prowadzący mecze dopisuje zawodnika na ekranie drużyny (bez usuwania). Organizator wskazuje
+najlepszego gracza i najlepszego bramkarza turnieju; trafiają do podsumowania i tekstu „Udostępnij
+wyniki”, a król strzelców ma drużynę w nawiasie. Gdy publiczny turniej trwa, na górze strony
+głównej i „Meczów” stoi pasek „Na żywo” z przyciskiem do drużyn. Tablica na halę pokazuje w
+rotacji „Twoje mecze”: jak zalogować się, żeby widzieć mecze swojej drużyny, i jedno zdanie
+o Bojo, to samo co w stopce strony.
+
+MECHANIKA: migracja `197`, `lib/zegarMeczu.ts` (`zPolowami()`), `ZegarNaZywo`,
+`BanerTurniejuNaZywo`, `ustawWyroznieniaTurnieju()`, `dopiszZawodnikaDoDruzyny()`. Szczegóły
+w [docs/funkcje.md](./funkcje.md).
+
+### 2026-11-28 — Turniej: link kapitana z kodu QR wraca po każdym logowaniu
+
+PROBLEM: kapitan turnieju w Bojo zeskanował kod QR z linkiem kapitana, zalogował się przez
+Google i zamiast ekranu przejęcia drużyny zobaczył „Moje mecze”. Formularz pod linkiem
+otwierał się jako logowanie, więc ktoś bez konta wpisywał e-mail i nowe hasło i dostawał
+„Nieprawidłowy e-mail lub hasło”. Organizator i kapitan widzieli zielone „Ustaw kapitanem”
+przy każdym zawodniku z kontem, także gdy drużyna miała już kapitana, co wyglądało jak
+zadanie do wykonania.
+
+ROZWIĄZANIE BOJO: link kapitana (`/k/<kod>`) i link drużyny (`/t/<kod>`) są zapamiętane od
+chwili otwarcia, więc po logowaniu dowolną drogą (Google, e-mail, przycisk w nagłówku)
+Bojo wraca do linku. Przycisk logowania na tych stronach otwiera od razu zakładanie konta
+z dopiskiem „Pierwszy raz w Bojo? Załóż konto…”; kto ma już konto na ten adres, dostaje
+„Masz już konto? Zaloguj się na ten adres”. Gdy drużyna ma kapitana, „Ustaw kapitanem” jest
+schowane za „zmień” przy obecnym kapitanie, a przekazanie kapitana wymaga potwierdzenia.
+
+MECHANIKA: `pilnujPowrotu()` i `adresRejestracjiZLinku()` w `lib/powrotPoLogowaniu.ts`,
+`HomeSwitch` odbiera zapamiętany cel przed przekierowaniem na `/moje-gry`, `/logowanie`
+bierze zapamiętany cel, gdy w adresie nie ma `?next=`. Bez migracji.
+
 ### 2026-11-28 (2) — Pasek „trwa turniej” na stronie głównej i „Znajdź swoją drużynę”
 
 PROBLEM: w dniu turnieju zawodnicy dopisani przez organizatora z kartki nie wiedzieli,
 że turniej jest w Bojo, a drużynę mógł znaleźć tylko ktoś z linkiem od kapitana. „To ja”
 przy swoim nazwisku czekało na zgodę kapitana, który w dniu turnieju nie ma na to czasu.
 
-ROZWIĄZANIE BOJO: pasek na górze strony głównej (także bez logowania) i „Moich meczów”:
+ROZWIĄZANIE BOJO: pasek przyklejony u góry strony głównej (także bez logowania) i „Moich meczów”:
 trwający turniej, wynik na żywo, a dla zawodnika jego drużyna i następny mecz. Przycisk
 „Grasz w turnieju? Znajdź swoją drużynę” prowadzi przez wybór drużyny, logowanie i wybór
 siebie ze składu. „To ja” działa od razu; kapitan dostaje informację i może konto
 odpiąć. Prowadzenie składu dalej wymaga zatwierdzenia.
 
-MECHANIKA: migracja `198` (`pasek_turniejow()`, `przejmij_wpis_zawodnika()`,
+MECHANIKA: migracja `199` (`pasek_turniejow()`, `przejmij_wpis_zawodnika()`,
 `odlacz_konto_zawodnika()`, powiadomienie `turniej_to_ja`, usunięta polityka
-„Przypisz sie do wolnego wpisu”), `lib/pasekTurnieju.ts`, `PasekTurnieju.tsx`,
+„Przypisz sie do wolnego wpisu”), `lib/pasekTurnieju.ts`, `BanerTurniejuNaZywo.tsx` (pasek w nagłówku),
 `app/turnieje/[id]/jestem/`. Szczegóły → [funkcje.md](./funkcje.md),
 [baza-danych.md](./baza-danych.md).
 
@@ -543,7 +586,7 @@ gość bez konta podaje go obok e-maila). Organizator widzi numer pod nazwiskiem
 i dzwoni jednym dotknięciem. Numer z profilu widzi odtąd wyłącznie jego właściciel
 i organizator meczu z tym wymogiem.
 
-MECHANIKA: migracja `197` (`events.require_phone`, wyzwalacz `pilnuj_wymaganego_telefonu()`,
+MECHANIKA: migracja `198` (`events.require_phone`, wyzwalacz `pilnuj_wymaganego_telefonu()`,
 `telefony_skladu()`, `moj_telefon()`, `zapisz_moj_telefon()`, uprawnienia kolumnowe na
 `profiles`), `lib/telefon.ts`, `EventVisibilityFields.tsx`, `TelefonUczestnika.tsx`,
 okna zapisu w `EventDetailClient.tsx`. Szczegóły → [funkcje.md](./funkcje.md),
@@ -707,61 +750,4 @@ PYTANIA:
 - Kapitan wpisał mnie bez konta, jak połączyć ten wpis z moim kontem?
 - Kto decyduje, kto zostaje kapitanem drużyny w turnieju Bojo?
 - Gdzie kapitan przyjmuje prośby o dołączenie do drużyny?
-
-### 2026-11-25 — Prowadzący mecze, ekran „Bieżący mecz”, „Tablica wyników”
-
-PROBLEM: organizator turnieju w Bojo musiał sam startować mecze i wpisywać wyniki albo
-oddawać komuś swoje konto lub pełne prawa współorganizatora; ekran „na halę” nie mówił, czym
-jest; brakowało ekranu z jednym meczem na telewizor przy boisku.
-
-ROZWIĄZANIE BOJO: organizator dodaje w Ustawieniach → „Ludzie przy turnieju” osobę po e-mailu
-z rolą „Prowadzący mecze” albo „Współorganizator”. Prowadzący mecze loguje się na swoim koncie,
-wchodzi przyciskiem „Prowadź mecze” na stronie turnieju i widzi tylko terminarz z centrum
-dowodzenia: start meczu, zegar, gole, kartki, wynik i poprawkę wyniku. Nie zmienia ustawień,
-drużyn, terminarza ani statusu turnieju. Strona na telewizor, telebim albo projektor
-nazywa się „Tablica wyników” i ma nowy układ „Bieżący mecz”: jeden mecz na cały ekran z wynikiem,
-zegarem i strzelcami, przy kilku boiskach z wyborem boiska. Przełącznik „Organizator /
-Uczestnik” został usunięty. Link drużyny po zalogowaniu wraca na ekran dołączenia
-z przyciskiem „Dołącz jako {imię}”, a drużyna zalogowanego jest wyróżniona kolorem
-w meczach, tabelach i na liście drużyn.
-
-MECHANIKA: migracja `185` (`dodaj_osobe_turnieju()`, `cofnij_wynik_meczu()` dla
-prowadzącego), `tylkoProwadzi` w panelu turnieju, układ `mecz` w `lib/ekranTurnieju.ts`
-(`?boisko=`). Szczegóły → [funkcje.md](./funkcje.md), [baza-danych.md](./baza-danych.md).
-
-PYTANIA:
-- Jak w Bojo dać komuś wpisywanie wyników bez dawania mu swojego konta?
-- Co może prowadzący mecze w turnieju Bojo, a czego nie?
-- Jak pokazać wynik jednego meczu na telewizorze przy boisku?
-- Gdzie w Bojo jest ekran z wynikami na rzutnik?
-
-### 2026-11-22 — Turniej w Bojo: link kapitana, wyniki na karcie drużyny, przerwy, ekran 16:9
-
-PROBLEM: organizator turnieju w Bojo, który wpisał drużyny sam, nie miał jak oddać ich
-kapitanom; karta drużyny pokazywała skład zamiast wyników; przerwy wyliczone z harmonogramu
-znikały z list „najbliższe” i „nasze mecze”; ekran na halę ściskał się na telefonie; usunięcie
-i odwołanie turnieju wymagało jednego kliknięcia.
-
-ROZWIĄZANIE BOJO: w panelu turnieju (Drużyny → Linki dla kapitanów) organizator kopiuje komplet
-linków `bojo.pl/k/<kod>` z nazwami drużyn do wklejenia na WhatsApp. Kapitan otwiera link swojej
-drużyny, loguje się, wskazuje siebie w składzie i przejmuje drużynę; link działa raz, drużyny
-z kapitanem nie da się nim przejąć. Karta drużyny na stronie turnieju po rozwinięciu pokazuje
-najbliższy mecz i wyniki (Z/R/P), a przycisk „Zobacz mecze i skład” prowadzi na ekran drużyny.
-Przerwy wyliczone z odstępów w terminarzu pokazują się także po meczu w toku i w widoku
-„Nasze mecze”. Ekran na halę zawsze ma proporcje 16:9, także na telefonie, a wybór układu
-(„Tablica wyników”, „Tabele grup”, „Terminarz dnia”…) pokazuje miniaturę każdego układu.
-Usunięcie i odwołanie turnieju wymaga wpisania jego nazwy. Admin Bojo widzi na `/turnieje`
-zakładkę „Wszystkie” (także szkice i prywatne).
-
-MECHANIKA: migracja `181` (`turniej_kody_kapitana`, `przygotuj_linki_kapitanow()`,
-`druzyna_po_kodzie_kapitana()`, `przejmij_druzyne_kapitanem()`), trasa `app/k/[kod]`,
-`meczeDruzyny()` w `lib/turniejWynik.ts`, `meczPrzed()`/`zawezDoMeczow()` w
-`lib/turniejEtykiety.ts`, `WyborEkranu.tsx`, `wpiszAby` w `OknoPotwierdzenia`.
-Szczegóły → [funkcje.md](./funkcje.md), [baza-danych.md](./baza-danych.md).
-
-PYTANIA:
-- Jak kapitan przejmuje drużynę wpisaną przez organizatora turnieju w Bojo?
-- Czy link kapitana da się przesłać dalej?
-- Gdzie zobaczyć wyniki jednej drużyny turnieju?
-- Jak wygląda ekran turnieju na telefonie?
 

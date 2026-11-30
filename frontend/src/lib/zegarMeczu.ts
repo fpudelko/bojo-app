@@ -42,18 +42,42 @@ export function minutaMeczu(m: MeczZegar, teraz: Date, czasMeczuMin: number): nu
   return (m.polowa ?? 1) === 2 ? Math.round(czasMeczuMin / 2) + minutaPolowy : minutaPolowy;
 }
 
-/** Czy minął regulaminowy czas połowy (połowa = czas meczu / 2). */
-export function poCzasiePolowy(m: MeczZegar, teraz: Date, czasMeczuMin: number): boolean {
-  return czasMeczuMin > 0 && sekundyPolowy(m, teraz) >= (czasMeczuMin * 60) / 2;
+/**
+ * MECZ BEZ POŁÓW (migracja 197, 2026-11-28, uwaga właściciela z turnieju:
+ * „bez podziału na połowy i bardziej wyraźny zegar”). Na turnieju halowym
+ * mecz trwa 10–15 minut i nikt nie robi przerwy w połowie, a „Koniec połowy”
+ * był dodatkowym przyciskiem, który trzeba było pamiętać nacisnąć. Domyślnie
+ * zegar liczy CAŁY mecz w jednym ciągu; podział włącza ustawienie turnieju
+ * `meczWPolowach`.
+ *
+ * Mecz, który już ma 2. połowę w bazie (zaczęty przy włączonych połowach),
+ * dalej pokazuje się z połowami: wyłączenie ustawienia w trakcie nie może
+ * udawać, że druga połowa nie istnieje.
+ */
+export function zPolowami(m: MeczZegar, meczWPolowach: boolean): boolean {
+  return meczWPolowach || (m.polowa ?? 1) === 2;
 }
 
-/** Podpis zegara do ekranów: „1. poł. 05:12”, „Przerwa”, „Pauza 05:12”. */
-export function opisZegara(m: MeczZegar, teraz: Date): string {
+/** Ile sekund ma odcinek, który właśnie liczy zegar: połowa albo cały mecz. */
+export function sekundyOdcinka(czasMeczuMin: number, polowy: boolean): number {
+  return polowy ? (czasMeczuMin * 60) / 2 : czasMeczuMin * 60;
+}
+
+/** Czy minął regulaminowy czas połowy (połowa = czas meczu / 2), a w meczu
+ *  bez połów: czas całego meczu. */
+export function poCzasiePolowy(m: MeczZegar, teraz: Date, czasMeczuMin: number, meczWPolowach = true): boolean {
+  return czasMeczuMin > 0 && sekundyPolowy(m, teraz) >= sekundyOdcinka(czasMeczuMin, zPolowami(m, meczWPolowach));
+}
+
+/** Podpis zegara do ekranów: „1. poł. 05:12”, „Przerwa”, „Pauza 05:12”,
+ *  a w meczu bez połów samo „05:12”. */
+export function opisZegara(m: MeczZegar, teraz: Date, meczWPolowach = true): string {
   const faza = fazaZegara(m);
   if (faza === 'przerwa') return 'Przerwa';
   if (faza === 'czeka') return 'Za chwilę start';
   const czas = formatZegara(sekundyPolowy(m, teraz));
-  return faza === 'pauza' ? `Pauza ${czas}` : `${m.polowa ?? 1}. poł. ${czas}`;
+  if (faza === 'pauza') return `Pauza ${czas}`;
+  return zPolowami(m, meczWPolowach) ? `${m.polowa ?? 1}. poł. ${czas}` : czas;
 }
 
 // ── Zmiany stanu (to, co zapisuje `updateMecz`) ─────────────────────────────

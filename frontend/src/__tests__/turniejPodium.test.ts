@@ -100,7 +100,19 @@ describe('tekstPodium', () => {
 
   it('dokłada króla strzelców, gdy ktoś strzelił', () => {
     const tekst = tekstPodium('Puchar', podium, 'link', { imie: 'Marek Nowak', gole: 7 });
-    expect(tekst).toContain('Marek Nowak (7)');
+    expect(tekst).toContain('Marek Nowak · 7');
+  });
+
+  // Prośba z 2026-11-30: drużyna w nawiasie przy królu strzelców i wyróżnienia
+  // organizatora (najlepszy gracz, najlepszy bramkarz) w tekście do udostępnienia.
+  it('dokłada drużynę w nawiasie i wyróżnienia organizatora', () => {
+    const tekst = tekstPodium('Puchar', podium, 'link', { imie: 'Marek Nowak', druzyna: 'Emar', gole: 7 }, {
+      najlepszyGracz: { imie: 'Jan Kos', druzyna: 'KS Pyry' },
+      najlepszyBramkarz: { imie: 'Ola Bramka' },
+    });
+    expect(tekst).toContain('👟 Król strzelców: Marek Nowak (Emar) · 7');
+    expect(tekst).toContain('⭐ Najlepszy gracz: Jan Kos (KS Pyry)');
+    expect(tekst).toContain('🧤 Najlepszy bramkarz: Ola Bramka');
   });
 
   it('nie chwali się królem strzelców przy zerze goli', () => {

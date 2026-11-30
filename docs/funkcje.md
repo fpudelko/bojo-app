@@ -68,7 +68,7 @@ Włączane per mecz przy tworzeniu lub edycji, obsługiwane przez `lib/eventFeat
 | Płatności | `track_payments`, `show_payment_status` | Podział kosztów (organizator), karta „Twoja płatność" (uczestnik) |
 | Bramkarze | `goalkeepers_enabled`, `max_goalkeepers` | Osobny limit; nadmiarowi na rezerwę |
 | Akceptacja zapisów | `require_approval` | Zapis nie zajmuje miejsca do akceptacji |
-| Wymagany numer telefonu | `require_phone` (migracja `197`) | Przełącznik „Wymagaj numeru telefonu” pod „Wymagaj akceptacji” (`EventVisibilityFields.tsx`, kreator i edycja; przenosi go też `repeatEvent`). Zapis bez numeru odbija baza (`pilnuj_wymaganego_telefonu()`), więc warunek w interfejsie jest tylko wygodą. Okno zapisu zalogowanego pokazuje pole numeru, gdy profil go nie ma, i zapisuje numer w profilu (`zapiszMojTelefon()`, `lib/telefon.ts`) PRZED zapisem na mecz; okno gościa bez konta ma pole obowiązkowe (`guest_phone`). „Gram” jednym kliknięciem (`OdpowiedzJednymKlikiem.tsx`) przy braku numeru przenosi na mecz z otwartym oknem zapisu (`?dolacz=1`). Organizator i delegat od składu widzą numer pod nazwiskiem w składzie, na rezerwie i przy prośbach o dołączenie (`TelefonUczestnika.tsx`, `telefony_skladu()`), dotknięcie dzwoni; „bez numeru” znaczy: gracz był w składzie przed włączeniem wymogu albo został dopisany ręcznie. Numer z profilu jest od `197` niewidoczny dla kogokolwiek poza właścicielem i tym organizatorem |
+| Wymagany numer telefonu | `require_phone` (migracja `198`) | Przełącznik „Wymagaj numeru telefonu” pod „Wymagaj akceptacji” (`EventVisibilityFields.tsx`, kreator i edycja; przenosi go też `repeatEvent`). Zapis bez numeru odbija baza (`pilnuj_wymaganego_telefonu()`), więc warunek w interfejsie jest tylko wygodą. Okno zapisu zalogowanego pokazuje pole numeru, gdy profil go nie ma, i zapisuje numer w profilu (`zapiszMojTelefon()`, `lib/telefon.ts`) PRZED zapisem na mecz; okno gościa bez konta ma pole obowiązkowe (`guest_phone`). „Gram” jednym kliknięciem (`OdpowiedzJednymKlikiem.tsx`) przy braku numeru przenosi na mecz z otwartym oknem zapisu (`?dolacz=1`). Organizator i delegat od składu widzą numer pod nazwiskiem w składzie, na rezerwie i przy prośbach o dołączenie (`TelefonUczestnika.tsx`, `telefony_skladu()`), dotknięcie dzwoni; „bez numeru” znaczy: gracz był w składzie przed włączeniem wymogu albo został dopisany ręcznie. Numer z profilu jest od `198` niewidoczny dla kogokolwiek poza właścicielem i tym organizatorem |
 | Goście bez konta | `allow_guest_adds` | Uczestnicy mogą dopisywać gości — formularz „Dopisz osobę bez konta" widoczny dla każdego potwierdzonego uczestnika (także rezerwowego) do startu meczu, nie tylko organizatora. **Ustawiane wyłącznie w edycji meczu** (`/wydarzenia/[id]/edytuj`, przełącznik w `EventDetailClient.tsx`) — kreator (`/wydarzenia/nowe`) nie ma tej kontrolki i `createEvent()` jej nie wysyła, więc każdy nowy mecz startuje z domyślnym `false`. **Do migracji `132` ten przełącznik nie działał** — polityka zapisu do składu dopuszczała `auth.uid() = user_id`, a wiersz gościa ma `user_id IS NULL`, więc warunek wychodził NULL i uczestnik po kliknięciu „Dodaj” dostawał komunikat o braku uprawnień. Dziś przepuszcza go osobna, wąska gałąź (`czy_moze_dopisac_goscia()`): wiersz musi być gościem bez konta z `added_by = auth.uid()`, mecz musi mieć włączony przełącznik, a dopisujący musi sam być w składzie i nie czekać na akceptację |
 | Kod dołączenia | `join_code` | Wejście przez `/d/[code]` |
 | Przejęcie wpisu gościa | `claim_token` (wydawany funkcją `token_wpisu_goscia()`, nie czytany z wiersza — migracja `127`) | Osoba dopisana ręcznie ma swój zapis pod `/gracz/przejmij/[token]` — sprawdza tam skład, koszt i numer BLIK, wypisuje się i (od Z-5, migracja `168`) sama zostawia e-mail pod przypomnienia, bez zakładania konta; wiązanie z kontem jest jedną z opcji na tej samej stronie, nie jej jedynym celem. Przed startem meczu przycisk przy imieniu w składzie mówi „Wyślij link do zapisu" (treść z `tekstZaproszeniaGoscia()`, wariant skład/rezerwa — Z-4); po starcie, na karcie „Po meczu", zostaje „Zaproś do Bojo" i prosi o konto (wariant `poMeczu`). Wysłać może też ten, kto gościa dopisał (`allowGuestAdds`), nie tylko organizator — `mozeZaprosic()` w `EventDetailClient.tsx`. Przycisk jest identyczny w składzie i na rezerwie — gość-rezerwowy też ma `claim_token`. Zaraz po dodaniu gościa (`handleAddGuest()`) otwiera się modal `GuestInviteNudge.tsx` z tą samą argumentacją, proaktywnie — raz na wydarzenie (`localStorage`, klucz `bojo:goscie-cta-widziano:<eventId>`), żeby organizator dopisujący kilkanaście osób pod rząd nie dostał tylu samo modali. Toast „Gość dodany"/„Komplet — gość dodany na rezerwę" pokazuje się tylko wtedy, gdy modal NIE wyskakuje (już widziany dla tego meczu) — inaczej dwa komunikaty niosące tę samą informację pokazywały się naraz. Gdy modal wyskakuje, informację o rezerwie przejmuje jego podtytuł (`naRezerwie`), a przycisk „Dodaj kolejnego" wraca do formularza bez dodatkowego resetowania (pole jest już czyszczone po udanym dodaniu). **E-mail gościa** (`ustaw_email_goscia()`, migracja `168`) ustawia się przez formularz na stronie zapisu TYLKO RAZ — token jest uprawnieniem do pierwszego adresu, nie hasłem, więc nie pozwala nadpisać już ustawionego; po sukcesie leci potwierdzenie istniejącym powodem `zapis` (`133`) |
@@ -5067,6 +5067,17 @@ wyliczona jako szary pas z ikoną; legenda awansu nad tabelami; nagłówek stron
     = czas meczu / 2, po niej zegar bursztynowy. Minuta zdarzenia liczona z zegara (w 2.
     połowie z doliczoną 1.). Centrum dowodzenia: pigułka „1. poł. 03:12” z „Start/Pauza”
     i „Koniec połowy”; ekran na halę: „1. poł. 03:12”, „Pauza”, „Przerwa”.
+    **Od 2026-11-30 (migracja `197`) domyślnie BEZ POŁÓW:** ustawienie „Mecz w dwóch połowach”
+    (`turnieje.mecz_w_polowach`, `ZasadyGry`) jest domyślnie wyłączone i zegar liczy cały mecz
+    w jednym ciągu (Start, Pauza/Wznów, Koniec meczu; „po czasie” po całym czasie meczu).
+    Mecz z 2. połową już w bazie dalej pokazuje połowy (`zPolowami()`). Na stronie meczu zegar
+    stoi NAD wynikiem i jest duży (`text-5xl`). W centrum dowodzenia zegar tyka co sekundę
+    (`ZegarNaZywo`, własne „teraz”); wcześniej skakał co 15 s razem z odświeżaniem panelu.
+  - **Gol od pierwszego dotknięcia (2026-11-30):** „+ GOL” na stronie meczu zapisuje gola od
+    razu (`golOdRazu()` w `MeczClient.tsx`), a arkusz „Gol zapisany. Kto strzelił?” tylko
+    dopisuje strzelca (`ustawStrzelca()`); „Samobój” zamienia zapisany gol (`zamienGolSamoboj()`),
+    zamknięcie arkusza kasuje gola (`usunZdarzenie()` w `lib/turniejMecze.ts`). Kartki i punkty
+    koszykówki dalej pytają najpierw o zawodnika.
   - Przełącznik „Organizator / Uczestnik” (2026-11-22) **usunięty 2026-11-25** decyzją
     właściciela: ukrywał tylko „Panel”, galerię, ogłoszenia i przyciski prowadzenia meczu,
     czyli niewiele, a mylił. Widok kibica sprawdza się w oknie prywatnym.
@@ -5307,6 +5318,11 @@ wyliczona jako szary pas z ikoną; legenda awansu nad tabelami; nagłówek stron
   przesunięty widok i dotknięcia trafiały obok przycisków („nie da się wyjść”). Esc zamyka okno.
   Prośba kapitana o wycofanie drużyny (`DruzynaClient.tsx`) też wymaga wpisania nazwy drużyny,
   jak wycofanie przez organizatora.
+- **Ekran turnieju: „Kolejne przerwy” osobno (2026-11-28):** w `EkranClient.tsx` przerwy, które
+  wypadają po ostatnim pokazanym meczu w „Kolejne mecze”, stoją pod osobnym nagłówkiem „Kolejne
+  przerwy” (wcześniej doklejone pod meczami czytały się jak „zaraz po nich”); lista meczów skraca
+  się o tyle, żeby sekcja się zmieściła (co najmniej dwa mecze). Przerwa między pokazanymi meczami
+  zostaje na swoim miejscu.
 - **Moja drużyna i grupa pierwsze (2026-11-28):** na stronie turnieju zalogowany, który gra
   w drużynie, widzi w zakładce Drużyny swoją grupę jako pierwszą i swoją drużynę na górze tej
   grupy; w tabelach jego grupa stoi pierwsza (wiersze tabeli zostają po miejscach).
@@ -5325,11 +5341,12 @@ wyliczona jako szary pas z ikoną; legenda awansu nad tabelami; nagłówek stron
   (SQL Editor: część A podgląd, B zapis, C kontrola) ustawia turniej „Gramy dla Marysi!” na
   2 grupy, 36 meczów grupowych, mecz o 3. miejsce, finał i dwie przerwy; podstawia tożsamość
   organizatora, bo `trg_pilnuj_wlasnej_druzyny` po cichu cofa zmiany grup i statusów.
-- **Pasek „trwa turniej” i „Znajdź swoją drużynę” (2026-11-28, migracja `198`):**
-  `PasekTurnieju.tsx` stoi w hero landingu (`LandingHero.tsx`, wariant `ciemny`) i na górze
-  `/moje-gry` (wariant `jasny`; zalogowany trafia tam z `/`). Pokazywany WSZYSTKIM, także
+- **Pasek „trwa turniej” i „Znajdź swoją drużynę” (2026-11-28, migracja `199`):**
+  wyświetla go `BanerTurniejuNaZywo.tsx` w nagłówku „/” i `/moje-gry` (przyklejony razem
+  z nagłówkiem; zalogowany trafia na `/moje-gry` z `/`). Dwa równolegle zbudowane paski
+  (ten i baner z #512) scalone w jeden 2026-11-30. Pokazywany WSZYSTKIM, także
   przy wyłączonym `SHOW_TURNIEJE` (decyzja właściciela). Dane z `pasek_turniejow()`:
-  publiczne turnieje `trwa` oraz `zapisy`/`zamkniete_zapisy` z `data_startu` = dziś
+  publiczne turnieje (bez prób `[TURNIEJ-TEST]`) `trwa` oraz `zapisy`/`zamkniete_zapisy` z `data_startu` = dziś
   w Polsce, do tego turniej „na link”, w którym wołający gra; kolejność: mój, trwające,
   dzisiejsze. Pasek pokazuje pierwszy i „+N inne” (`trescPaska()`, `lib/pasekTurnieju.ts`),
   krzyżyk ukrywa turniej na dziś (`localStorage`). Zawodnik widzi swoją drużynę i najbliższy
@@ -5362,11 +5379,31 @@ wyliczona jako szary pas z ikoną; legenda awansu nad tabelami; nagłówek stron
   przycisk „Dołącz jako {imię}”, „Dołącz pod innym imieniem” i „Zaloguj się innym kontem”.
   Cel powrotu po logowaniu (`lib/powrotPoLogowaniu.ts`) leży w `localStorage`, nie
   `sessionStorage`: link z maila i Google z przeglądarki WhatsAppa otwierają nową kartę;
-  `/auth/callback` bez `?next=` bierze zapamiętany cel zamiast `/moje-gry`. Drużyna
+  `/auth/callback` bez `?next=` bierze zapamiętany cel zamiast `/moje-gry`.
+  **Od 2026-11-28** link `/k/…` i `/t/…` jest zapamiętany od wejścia na stronę
+  (`pilnujPowrotu()`), nie od kliknięcia „Zaloguj się”, a zalogowany, który do niego doszedł,
+  zdejmuje wpis. Zapamiętany cel odbierają: `/auth/callback`, `/logowanie` (gdy brak
+  `?next=`) i `HomeSwitch` na „/” przed skokiem na `/moje-gry`. Dawna siatka w `lib/auth.tsx`
+  (SIGNED_IN na „/”) przegrywała wyścig z `HomeSwitch` i kapitan z kodu QR lądował na Moich
+  meczach. Przycisk logowania na `/k/…` i `/t/…` (`adresRejestracjiZLinku()`) otwiera tryb
+  zakładania konta (`mode=rejestracja`, `powod=kapitan|druzyna`); rejestracja na zajęty
+  adres podpowiada „Masz już konto? Zaloguj się na ten adres” (`BLAD_KONTO_ISTNIEJE`). Drużyna
   zalogowanego jest wyróżniona bez napisu: wiersz meczu (`WierszMeczu`, `mojaDruzynaId`) tło
   i obwódka w kolorze marki, karta drużyny (`wMojejDruzynie`) obwódka i tło, wiersz tabeli
   (`TabelaGrupy`) obwódka; nazwa pogrubiona w kolorze marki. Karta w „Twoich turniejach”
   podaje „Grasz w: {drużyna}”; próbę widzi tam zawodnik, który dołączył do jej drużyny.
+- **Wyróżnienia i baner turnieju (2026-11-30, migracja `197`):** w podsumowaniu zakończonego
+  turnieju (karta podium w `TurniejClient.tsx`) król strzelców ma drużynę w nawiasie
+  (`imieZDruzyna()` w `lib/turniejPodium.ts`), a organizator wskazuje „Najlepszego gracza”
+  (`turnieje.mvp_zawodnik_id`, kolumna z `145`, dotąd nieużywana) i „Najlepszego bramkarza”
+  (`turnieje.bramkarz_zawodnik_id`) z listy zawodników (`ustawWyroznieniaTurnieju()`). Oba
+  trafiają do „Udostępnij wyniki” (`tekstPodium()`). Imiona widzi zalogowany (składów
+  niezalogowany nie czyta). Pasek turnieju w nagłówku (`BanerTurniejuNaZywo`, prop
+  `banerTurnieju` w `Header`) stoi na „/” i `/moje-gry`; od migracji `199` bierze dane
+  i treść z `pasek_turniejow()` (patrz „Pasek »trwa turniej« i »Znajdź swoją drużynę«”
+  wyżej), a „Grasz? Twoja drużyna” prowadzi na `/turnieje/[id]/jestem`. Tablica „Pełny widok” ma
+  w rotacji widok „Twoje mecze”: kod QR, trzy kroki logowania podświetlane po kolei
+  i `BOJO_W_JEDNYM_ZDANIU` (`content/oBojo.ts`), to samo zdanie stoi w stopce strony.
 - **Prowadzący mecze (2026-11-25, migracja `185`):** Ustawienia → „Ludzie przy turnieju”:
   organizator dodaje po e-mailu współorganizatora albo prowadzącego mecze
   (`dodajOsobeTurnieju()`, przełącznik roli, domyślnie prowadzący). Prowadzący wchodzi
@@ -5374,6 +5411,10 @@ wyliczona jako szary pas z ikoną; legenda awansu nad tabelami; nagłówek stron
   (`tylkoProwadzi` w `PanelClient.tsx`): centrum dowodzenia, listę meczów, start, zegar,
   gole, kartki, wynik i poprawkę wyniku. Bez stanu turnieju (start/próba/koniec),
   generowania, zmiany godzin, przerw, Drużyn i Ustawień. Na „Moje mecze” rola „Prowadzisz mecze”.
+  **Od 2026-11-30 (migracja `197`)** prowadzący DOPISUJE zawodnika na ekranie drużyny
+  (`czy_prowadzi_w_turnieju()`, `dopisz_zawodnika_do_druzyny()`, `dopiszZawodnikaDoDruzyny()`
+  w `lib/turniejDruzyny.ts`). Tylko dopisanie: usuwanie, kapitan i zaproszenia zostają przy
+  kapitanie i zarządzających. Pole „Dopisz” wszyscy wywołują tą samą funkcją.
 - **Turnieje na koncie i obserwowanie (2026-11-22, migracja `184`):** `/moje-gry` ma sekcję
   „Twoje turnieje” (`MojeTurniejeSekcja.tsx`): karty turniejów, w których użytkownik gra,
   organizuje, współorganizuje albo obserwuje (`getMojeTurniejeZRola()`), z podpisem roli; bez
@@ -5537,7 +5578,9 @@ Okładka stoi też na górze strony turnieju, nie tylko jako miniatura na `/turn
 gracz wybiera swoje imię z listy (przejmuje wpis dopisany ręcznie) albo dopisuje się sam.
 Kapitana wskazuje organizator przyciskiem „Ustaw kapitanem” przy zawodniku z kontem na
 ekranie drużyny (RPC `ustaw_kapitana_druzyny()`; obecny kapitan może tak samo przekazać
-funkcję). Organizator prowadzi skład każdej drużyny jak kapitan: dopisuje, usuwa, wysyła
+funkcję). Gdy drużyna ma kapitana (od 2026-11-28), „Ustaw kapitanem” przy pozostałych jest
+schowane za „zmień” przy obecnym kapitanie, a przekazanie pyta o potwierdzenie: zielony
+przycisk przy każdym z kontem wyglądał na zadanie do zrobienia. Organizator prowadzi skład każdej drużyny jak kapitan: dopisuje, usuwa, wysyła
 link („Wyślij link do drużyny”). W panelu → Drużyny nazwa prowadzi na ekran drużyny,
 pod nią „ma kapitana / bez kapitana”, a link kopiuje podpisany przycisk zamiast ikonki
 obok krzyżyka usuwania. Błędy techniczne z bazy nie trafiają na ekran

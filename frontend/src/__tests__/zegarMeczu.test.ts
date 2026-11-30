@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   fazaZegara, sekundyPolowy, formatZegara, minutaMeczu, poCzasiePolowy, opisZegara,
-  startZegara, pauzaZegara, koniecPolowy,
+  startZegara, pauzaZegara, koniecPolowy, zPolowami,
 } from '@/lib/zegarMeczu';
 
 // Zegar meczu (182): nie rusza sam, tylko po „Start” (zgłoszenie 2026-11-22).
@@ -40,5 +40,28 @@ describe('zegar meczu', () => {
     const m = { zegarSekundy: 360, polowa: 1 as const };
     expect(poCzasiePolowy(m, t('00:00'), 12)).toBe(true);
     expect(poCzasiePolowy({ ...m, zegarSekundy: 359 }, t('00:00'), 12)).toBe(false);
+  });
+});
+
+// MECZ BEZ POŁÓW (197, uwaga z turnieju 2026-11-28). Domyślnie zegar liczy
+// cały mecz w jednym ciągu: bez „1. poł.”, a „po czasie” dopiero po całym
+// czasie meczu, nie po połowie.
+describe('mecz bez połów', () => {
+  const t = (mmss: string) => new Date(`2026-11-28T10:${mmss}Z`);
+  it('podpis bez numeru połowy', () => {
+    const m = { zegarOd: t('00:00'), zegarSekundy: 0, polowa: 1 as const };
+    expect(opisZegara({ ...m, zegarOd: m.zegarOd.toISOString() }, t('07:05'), false)).toBe('07:05');
+  });
+  it('po czasie dopiero po całym meczu', () => {
+    const m = { zegarOd: null, zegarSekundy: 6 * 60, polowa: 1 as const };
+    expect(poCzasiePolowy(m, t('00:00'), 12, false)).toBe(false);
+    expect(poCzasiePolowy({ ...m, zegarSekundy: 12 * 60 }, t('00:00'), 12, false)).toBe(true);
+  });
+  it('mecz już w 2. połowie dalej pokazuje połowy', () => {
+    expect(zPolowami({ polowa: 2 }, false)).toBe(true);
+    expect(opisZegara({ zegarOd: t('00:00').toISOString(), zegarSekundy: 0, polowa: 2 }, t('01:05'), false)).toBe('2. poł. 01:05');
+  });
+  it('minuta gola liczy cały mecz', () => {
+    expect(minutaMeczu({ zegarOd: null, zegarSekundy: 9 * 60 + 30, polowa: 1 }, t('00:00'), 12)).toBe(9);
   });
 });

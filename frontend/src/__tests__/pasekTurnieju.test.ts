@@ -10,7 +10,7 @@ const baza: TurniejNaPasku = {
   naZywo: null, nastepnyAt: null, nastepnyBoisko: null, nastepnyRywal: null,
 };
 
-describe('pasek „trwa turniej” (migracja 198)', () => {
+describe('pasek „trwa turniej” (migracja 199)', () => {
   it('bez turniejów nie ma paska', () => {
     expect(trescPaska([])).toBeNull();
   });

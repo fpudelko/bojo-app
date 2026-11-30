@@ -90,7 +90,7 @@ export async function zlozProsbe(
   if (error) throw blad(error);
 }
 
-/** „To ja” BEZ zatwierdzenia (migracja `198`): zawodnik dopisany bez konta
+/** „To ja” BEZ zatwierdzenia (migracja `199`): zawodnik dopisany bez konta
  *  zostaje od razu przypięty do konta wołającego. Daje wyłącznie przypisanie
  *  goli i kartek, nie kapitanat: edycja składu dalej wymaga zatwierdzenia.
  *  Zwraca id drużyny, żeby od razu na nią przejść. */
@@ -100,7 +100,7 @@ export async function przejmijWpis(zawodnikId: string): Promise<string> {
   return data as string;
 }
 
-/** Kapitan albo organizator cofa przypięcie konta do wpisu (migracja `198`).
+/** Kapitan albo organizator cofa przypięcie konta do wpisu (migracja `199`).
  *  Wpis (z golami) zostaje, znika tylko konto. */
 export async function odlaczKonto(zawodnikId: string): Promise<void> {
   const { error } = await supabase.rpc('odlacz_konto_zawodnika', { p_zawodnik: zawodnikId });

@@ -2,7 +2,7 @@ import { supabase } from './supabase';
 import { chwilaWPolsce, terazWPolsce } from './czasPolski';
 
 /**
- * Pasek „trwa turniej” na stronie głównej i na `/moje-gry` (migracja `198`).
+ * Pasek „trwa turniej” w nagłówku `/` i `/moje-gry` (`BanerTurniejuNaZywo`, migracja `199`).
  *
  * Decyzje właściciela (2026-11-28): pokazywany WSZYSTKIM, także niezalogowanym
  * i mimo wyłączonej flagi `SHOW_TURNIEJE`; wszystkie publiczne trwające

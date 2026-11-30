@@ -13,6 +13,7 @@ import { ADMIN_LINKS } from '@/lib/adminLinks';
 import { LogoPill } from '@/components/Logo';
 import NotificationBell from './NotificationBell';
 import WczesnyEtapBadge from '@/components/home/landing/WczesnyEtapBadge';
+import BanerTurniejuNaZywo from '@/components/turnieje/BanerTurniejuNaZywo';
 
 // Ordered by user-journey priority: discover → map
 const NAV_LINKS = [
@@ -35,10 +36,13 @@ interface HeaderProps {
    *  pusto. Używane tam, gdzie hideMobileBarForUser NIE jest ustawione (pasek
    *  Header zostaje widoczny): /moje-gry, /grupy, widok wydarzenia. */
   showMobileWordmark?: boolean;
+  /** Pasek „Na żywo” z trwającym publicznym turniejem (2026-11-28): strona
+   *  główna i „Mecze”. Nad treścią nagłówka, więc stoi też nad hero. */
+  banerTurnieju?: boolean;
 }
 
 export default function Header({
-  transparentOverHero = false, hideMobileBarForUser = false, showMobileWordmark = false,
+  transparentOverHero = false, hideMobileBarForUser = false, showMobileWordmark = false, banerTurnieju = false,
 }: HeaderProps = {}) {
   const pathname = usePathname();
   const [scrolled, setScrolled] = useState(false);
@@ -98,6 +102,7 @@ export default function Header({
         scrolled && !overlay && 'shadow-[0_2px_16px_0_rgba(0,0,0,0.08)]',
         suppressMobileBar && 'hidden md:block',
       )}>
+        {banerTurnieju && <BanerTurniejuNaZywo />}
         <div className="max-w-6xl mx-auto px-4">
           {/* Zalogowany na mobile dostaje niższy pasek (h-12) bez logo — dolna
               nawigacja pokrywa te same skróty, a logo + hamburger tylko

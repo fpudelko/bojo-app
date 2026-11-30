@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * „Grasz w turnieju? Znajdź swoją drużynę” (migracja `198`, 2026-11-28).
+ * „Grasz w turnieju? Znajdź swoją drużynę” (migracja `199`, 2026-11-28).
  *
  * Wejście z paska „trwa turniej” na stronie głównej. Do tej pory drużynę
  * znajdował wyłącznie ktoś z linkiem `/t/…` albo `/k/…`; reszta zawodników

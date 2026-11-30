@@ -20,7 +20,6 @@ import { SHOW_TURNIEJE } from '@/lib/features';
 import { useMamTurnieje } from '@/lib/useMamTurnieje';
 import ZaproszeniaTurniejowe from '@/components/turnieje/ZaproszeniaTurniejowe';
 import MojeTurniejeSekcja from '@/components/turnieje/MojeTurniejeSekcja';
-import PasekTurnieju from '@/components/turnieje/PasekTurnieju';
 import { useSwipeZakladek } from '@/lib/useSwipeZakladek';
 import type { EventItem } from '@/types';
 
@@ -175,7 +174,7 @@ function MojeGryContent() {
 
   return (
     <div className="min-h-screen flex flex-col bg-canvas">
-      <Header showMobileWordmark />
+      <Header showMobileWordmark banerTurnieju />
       <main className="flex-1 max-w-2xl mx-auto w-full px-4 py-8 space-y-6" {...gestSwipe}>
 
         {/* Bez nagłówka "Twoje mecze" i przycisku "+ Nowy mecz" — mecz
@@ -183,9 +182,6 @@ function MojeGryContent() {
 
         {/* Turnieje: karty „Twoje turnieje” (gram, organizuję, obserwuję) plus
             wejście „🏆 Turnieje”, które dalej widzi tylko ten, kto ma moduł. */}
-        {/* Trwa turniej (migracja `198`): zalogowany ląduje tu z `/`, więc
-            pasek z landingu musi stać też tutaj. */}
-        <PasekTurnieju wariant="jasny" />
         <MojeTurniejeSekcja userId={user?.id ?? null} pokazWejscie={SHOW_TURNIEJE || mamTurnieje} />
 
         {/* CZTERY RÓWNE KOLUMNY, ZERO PRZEWIJANIA W BOK.
