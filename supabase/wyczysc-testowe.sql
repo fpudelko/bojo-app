@@ -22,6 +22,7 @@
 --   [PRZED]         seed_przedpremiera.sql
 --   [DWA]           seed_dwa_konta.sql
 --   [TUR]           seed_turnieje.sql  (turnieje, nie mecze — patrz sekcja 2b)
+--   [TPT]           seed_testy_po_turnieju.sql (turnieje, sekcja 2b)
 --   [TURNIEJ-TEST]  zadania/kopia-turnieju-do-testow.sql (turniej, sekcja 2b)
 --   (bez markera)   seed_nagranie_organizator.sql — mecze idą na nagrania
 --                   ekranu, więc marker w opisie byłoby widać; kasujemy je po
@@ -80,7 +81,7 @@ SELECT
   min(data_startu) AS od,
   max(data_startu) AS do
 FROM turnieje
-WHERE opis LIKE '[TUR]%' OR opis LIKE '[TURNIEJ-TEST]%'
+WHERE opis LIKE '[TUR]%' OR opis LIKE '[TURNIEJ-TEST]%' OR opis LIKE '[TPT]%'
 GROUP BY 1
 ORDER BY 1;
 
@@ -117,7 +118,7 @@ DELETE FROM dm_messages WHERE content LIKE '[DWA]%';
 -- NIE jest meczem: `turnieje` to własna tabela, a kasowanie po `events` nigdy
 -- ich nie ruszy. Drużyny, składy, mecze turniejowe, zdarzenia i ogłoszenia
 -- lecą kaskadą razem z turniejem.
-DELETE FROM turnieje WHERE opis LIKE '[TUR]%' OR opis LIKE '[TURNIEJ-TEST]%';
+DELETE FROM turnieje WHERE opis LIKE '[TUR]%' OR opis LIKE '[TURNIEJ-TEST]%' OR opis LIKE '[TPT]%';
 
 COMMIT;
 */
