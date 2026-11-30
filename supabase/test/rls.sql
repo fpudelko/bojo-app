@@ -821,33 +821,80 @@ SELECT _oczekuj_odmowe('prowadzący nie nada uprawnień komuś innemu', format(
   :TURNIEJ, :OBCY));
 RESET ROLE;
 
-SELECT _sekcja('Turniej: przypisanie się do wolnego wpisu składu (migracja 145)');
+SELECT _sekcja('Turniej: „To ja” przy wolnym wpisie składu (migracje 145, 199)');
 
 -- NA KOŃCU SEKCJI ŚWIADOMIE: mutuje skład i kończy wyjątkiem, tak samo jak
 -- „Gość zarządza swoim zapisem" niżej kończy plik.
 --
--- Uprawnieniem jest fakt, że wiersz jest WOLNY (`user_id IS NULL") — to jest
--- ścieżka „to ja" z `/t/[kod]`. Podwójne przypisanie tej samej osoby w tym
--- samym turnieju NIE jest już kwestią RLS: zamyka je indeks unikalny
--- `idx_zawodnik_raz_w_turnieju` (145), niezależnie od tego, którą z dwóch
--- dróg (ta polityka albo RPC `dolacz_do_druzyny_kodem`) ktoś spróbuje wejść.
+-- Do `199` przypięcie szło polityką „Przypisz sie do wolnego wpisu”, która
+-- przepuszczała zmianę DOWOLNYCH kolumn wolnego wiersza (także `druzyna_id`).
+-- Dziś jedyną drogą jest `przejmij_wpis_zawodnika()`: od razu, bez zatwierdzenia,
+-- ale WYŁĄCZNIE `user_id` i bez uprawnień kapitana.
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', :OBCY, false);
-UPDATE turniej_zawodnicy SET user_id = :OBCY::uuid WHERE id = :'wolny_wpis_1'::uuid AND user_id IS NULL;
+UPDATE turniej_zawodnicy SET user_id = :OBCY::uuid, druzyna_id = :T_DRUZYNA2::uuid
+ WHERE id = :'wolny_wpis_1'::uuid AND user_id IS NULL;
 RESET ROLE;
-SELECT _oczekuj('obcy przypisał się do wolnego wpisu składu',
+SELECT _oczekuj('bezpośredni UPDATE wolnego wpisu NIC nie zmienia (polityka zniknęła)',
                 (SELECT count(*) FROM turniej_zawodnicy
-                  WHERE id = :'wolny_wpis_1'::uuid AND user_id = :OBCY::uuid), 1);
+                  WHERE id = :'wolny_wpis_1'::uuid AND user_id IS NULL
+                    AND druzyna_id = :T_DRUZYNA1::uuid), 1);
+
+SET ROLE anon;
+SELECT set_config('request.jwt.claim.sub', '', false);
+SELECT _oczekuj_odmowe('niezalogowany nie przejmie wpisu',
+  format('SELECT przejmij_wpis_zawodnika(%L)', :'wolny_wpis_1'));
+RESET ROLE;
 
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', :OBCY, false);
-SELECT _oczekuj_wyjatek('ta sama osoba nie zajmie DRUGIEGO wolnego wpisu w tym samym turnieju', format(
-  'UPDATE turniej_zawodnicy SET user_id = %L WHERE id = %L AND user_id IS NULL',
-  :OBCY, :'wolny_wpis_2'));
+SELECT przejmij_wpis_zawodnika(:'wolny_wpis_1'::uuid);
 RESET ROLE;
+SELECT _oczekuj('obcy przypisał się do wolnego wpisu od razu, bez prośby',
+                (SELECT count(*) FROM turniej_zawodnicy
+                  WHERE id = :'wolny_wpis_1'::uuid AND user_id = :OBCY::uuid), 1);
+SELECT _oczekuj('przypięcie NIE daje kapitana (kapitan_id bez zmian)',
+                (SELECT count(*) FROM turniej_druzyny
+                  WHERE id = :T_DRUZYNA1::uuid AND kapitan_id = :T_KAPITAN1::uuid), 1);
+SELECT _oczekuj('kapitan dostaje informację, że ktoś się przypiął',
+                (SELECT count(*) FROM notifications
+                  WHERE user_id = :T_KAPITAN1::uuid AND type = 'turniej_to_ja'), 1);
+SELECT _oczekuj('ślad w prośbach: to_ja, od razu przyjęta',
+                (SELECT count(*) FROM turniej_prosby
+                  WHERE zawodnik_id = :'wolny_wpis_1'::uuid AND typ = 'to_ja' AND status = 'przyjeta'), 1);
+
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub', :OBCY, false);
+SELECT _oczekuj_wyjatek('ta sama osoba nie zajmie DRUGIEGO wolnego wpisu w tym samym turnieju',
+  format('SELECT przejmij_wpis_zawodnika(%L)', :'wolny_wpis_2'));
+-- Odpinanie: nie sam zainteresowany i nie obcy — kapitan albo organizator.
+SELECT _oczekuj_wyjatek('zawodnik bez kapitanatu nie odepnie konta',
+  format('SELECT odlacz_konto_zawodnika(%L)', :'wolny_wpis_2'));
+SELECT set_config('request.jwt.claim.sub', :T_KAPITAN2, false);
+SELECT _oczekuj_wyjatek('kapitan INNEJ drużyny nie odepnie konta',
+  format('SELECT odlacz_konto_zawodnika(%L)', :'wolny_wpis_1'));
+SELECT set_config('request.jwt.claim.sub', :T_KAPITAN1, false);
+SELECT odlacz_konto_zawodnika(:'wolny_wpis_1'::uuid);
+SELECT set_config('request.jwt.claim.sub', :OBCY, false);
+SELECT przejmij_wpis_zawodnika(:'wolny_wpis_1'::uuid);
+RESET ROLE;
+SELECT _oczekuj('kapitan odpiął, a gracz przypiął się ponownie',
+                (SELECT count(*) FROM turniej_zawodnicy
+                  WHERE id = :'wolny_wpis_1'::uuid AND user_id = :OBCY::uuid), 1);
 SELECT _oczekuj('drugi wolny wpis zostaje faktycznie wolny',
                 (SELECT count(*) FROM turniej_zawodnicy
                   WHERE id = :'wolny_wpis_2'::uuid AND user_id IS NULL), 1);
+
+-- Pasek na stronie głównej: turniej „zapisy” startujący za 10 dni się nie
+-- pokazuje, „trwa” publiczny tak; zawodnik widzi swoją drużynę.
+SET ROLE anon;
+SELECT set_config('request.jwt.claim.sub', '', false);
+SELECT _oczekuj('pasek: niezalogowany widzi trwający publiczny turniej, nie przyszły',
+                (SELECT count(*) FROM pasek_turniejow()
+                  WHERE turniej_id IN (:TURNIEJ::uuid, :TURNIEJ_ZAMKNIETY::uuid)), 1);
+SELECT _oczekuj('pasek: niezalogowany nie dostaje żadnej „mojej drużyny”',
+                (SELECT count(*) FROM pasek_turniejow() WHERE moja_druzyna_id IS NOT NULL), 0);
+RESET ROLE;
 
 SELECT _sekcja('Turniej: imienne zaproszenia do drużyny (migracja 154)');
 
@@ -2052,7 +2099,7 @@ SELECT _oczekuj('ponowne dodanie zmienia rolę na współorganizatora',
                 (SELECT count(*) FROM turniej_osoby WHERE turniej_id = :PM_T::uuid AND user_id = :CZLONEK::uuid AND moze_edytowac), 1);
 DELETE FROM turnieje WHERE id = :PM_T::uuid;
 
-SELECT _sekcja('Reset meczu w trakcie i po (migracja 193)');
+SELECT _sekcja('Reset meczu w trakcie i po (migracja 197)');
 \set RM_T '''ffffffff-0000-4000-8000-000000000801'''
 \set RM_M '''ffffffff-0000-4000-8000-000000000802'''
 INSERT INTO turnieje (id, organizator_id, nazwa, sport, status, data_startu)
@@ -2519,6 +2566,97 @@ RESET ROLE;
 SELECT _oczekuj('prowadzący dopisał zawodnika, ale nie usunął (RLS)',
   (SELECT count(*) FROM turniej_zawodnicy WHERE id = :'zs_prow'::uuid AND druzyna_id = :ZS_A::uuid), 1);
 DELETE FROM turnieje WHERE id = :ZS_T::uuid;
+SELECT _sekcja('Wymagany numer telefonu (migracja 198)');
+
+-- Numer z profilu był do `198` czytelny dla KAŻDEGO (polityka `USING (true)`
+-- bez ograniczenia kolumn). Ta asercja pilnuje, żeby nie wrócił — także przez
+-- `select('*')`, który ma się wywalić głośno, nie oddać numer po cichu.
+UPDATE profiles SET phone = '+48500600700', phone_consent = true
+ WHERE id = :UCZESTNIK::uuid;
+SET ROLE anon;
+SELECT set_config('request.jwt.claim.sub', '', false);
+SELECT _oczekuj_odmowe('anon NIE czyta numeru z profilu',
+  format('SELECT phone FROM profiles WHERE id = %L', :UCZESTNIK));
+SELECT _oczekuj_odmowe('anon NIE pobierze profilu przez select(*)',
+  format('SELECT * FROM profiles WHERE id = %L', :UCZESTNIK));
+SELECT _oczekuj('anon NADAL czyta imię i awatar z profilu',
+                (SELECT count(*) FROM (SELECT display_name, avatar_url FROM profiles
+                                        WHERE id = :UCZESTNIK::uuid) s), 1);
+RESET ROLE;
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub', :OBCY, false);
+SELECT _oczekuj_odmowe('zalogowany NIE czyta cudzego numeru z profilu',
+  format('SELECT phone FROM profiles WHERE id = %L', :UCZESTNIK));
+SELECT set_config('request.jwt.claim.sub', :UCZESTNIK, false);
+SELECT _oczekuj('własny numer czyta się przez moj_telefon()',
+                (SELECT count(*) FROM moj_telefon() WHERE phone = '+48500600700'), 1);
+RESET ROLE;
+
+\set MECZ_TEL '''bbbbbbbb-0000-4000-8000-000000000193'''
+INSERT INTO events (id, organizer_id, organizer_name, sport, field_name, event_date,
+                    event_time, max_players, visibility, require_phone)
+VALUES (:MECZ_TEL::uuid, :ORGANIZATOR::uuid, 'Ola Organizatorka', 'piłka nożna', 'Boisko RLS tel.',
+        CURRENT_DATE + 5, '20:00', 10, 'public', true);
+UPDATE profiles SET phone = NULL, phone_consent = false WHERE id = :OBCY::uuid;
+
+SET ROLE authenticated;
+-- Bez numeru — odbity, i to przez KAŻDĄ drogę do składu, nie tylko „Dołącz".
+SELECT set_config('request.jwt.claim.sub', :OBCY, false);
+SELECT _oczekuj_wyjatek('gracz BEZ numeru nie zapisze się (dolacz_do_meczu)',
+  format('SELECT * FROM dolacz_do_meczu(%L, %L)', :MECZ_TEL, 'Obcy'));
+SELECT _oczekuj_wyjatek('gracz BEZ numeru nie wstawi wiersza z pominięciem funkcji',
+  format('INSERT INTO event_participants (event_id, user_id, name) VALUES (%L, %L, %L)',
+         :MECZ_TEL, :OBCY, 'Obcy'));
+-- „Obserwuję" to nie udział — przechodzi. Przejście na „gram" już nie.
+INSERT INTO event_participants (event_id, user_id, name, is_reserve, rsvp)
+VALUES (:MECZ_TEL::uuid, :OBCY::uuid, 'Obcy', true, 'maybe');
+SELECT _oczekuj_wyjatek('obserwujący BEZ numeru nie przejdzie na „gram"',
+  format('UPDATE event_participants SET rsvp = %L WHERE event_id = %L AND user_id = %L',
+         'yes', :MECZ_TEL, :OBCY));
+-- Z numerem — wchodzi.
+SELECT set_config('request.jwt.claim.sub', :UCZESTNIK, false);
+SELECT * FROM dolacz_do_meczu(:MECZ_TEL::uuid, 'Ula Uczestniczka');
+-- Organizator dopisuje gościa bez numeru — wolno, to nie jest zapis.
+SELECT set_config('request.jwt.claim.sub', :ORGANIZATOR, false);
+INSERT INTO event_participants (event_id, user_id, name, is_guest, added_by)
+VALUES (:MECZ_TEL::uuid, NULL, 'Kolega z WhatsAppa', true, :ORGANIZATOR::uuid);
+RESET ROLE;
+SELECT _oczekuj('w składzie: gracz z numerem + gość dopisany przez organizatora',
+                (SELECT count(*) FROM event_participants
+                  WHERE event_id = :MECZ_TEL::uuid AND rsvp = 'yes'), 2);
+
+-- Gość bez konta: bez numeru odbity, z numerem wchodzi.
+SET ROLE anon;
+SELECT set_config('request.jwt.claim.sub', '', false);
+SELECT _oczekuj_wyjatek('gość BEZ numeru nie zapisze się',
+  format('SELECT * FROM dolacz_do_meczu_jako_goscie(%L, %L, %L)',
+         :MECZ_TEL, 'Gosia Gość', 'gosia-tel@example.com'));
+SELECT _oczekuj_wyjatek('gość ze śmieciem zamiast numeru nie zapisze się',
+  format('SELECT * FROM dolacz_do_meczu_jako_goscie(%L, %L, %L, p_telefon => %L)',
+         :MECZ_TEL, 'Gosia Gość', 'gosia-tel@example.com', 'abc'));
+SELECT * FROM dolacz_do_meczu_jako_goscie(:MECZ_TEL::uuid, 'Gosia Gość',
+                                          'gosia-tel@example.com', p_telefon => '600 700 800');
+RESET ROLE;
+
+-- Numery widzi organizator, i tylko on.
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub', :ORGANIZATOR, false);
+SELECT _oczekuj('organizator widzi numery: gracza z profilu i gościa',
+                (SELECT count(*) FROM telefony_skladu(:MECZ_TEL::uuid)), 2);
+SELECT set_config('request.jwt.claim.sub', :UCZESTNIK, false);
+SELECT _oczekuj('uczestnik NIE widzi numerów reszty składu',
+                (SELECT count(*) FROM telefony_skladu(:MECZ_TEL::uuid)), 0);
+-- Zwykły mecz nie ujawnia nikomu niczego, nawet organizatorowi.
+SELECT set_config('request.jwt.claim.sub', :ORGANIZATOR, false);
+SELECT _oczekuj('na meczu BEZ wymogu organizator nie dostaje numerów',
+                (SELECT count(*) FROM telefony_skladu(:MECZ::uuid)), 0);
+RESET ROLE;
+SET ROLE anon;
+SELECT _oczekuj_odmowe('anon nie woła telefony_skladu()',
+  format('SELECT * FROM telefony_skladu(%L)', :MECZ_TEL));
+RESET ROLE;
+DELETE FROM events WHERE id = :MECZ_TEL::uuid;
+UPDATE profiles SET phone = NULL, phone_consent = false WHERE id = :UCZESTNIK::uuid;
 
 SELECT _sekcja('Każda tabela w public ma włączone RLS');
 DO $$

@@ -8,7 +8,7 @@
 > Nazwa Bojo pokrywa się z potocznym polskim słowem oznaczającym boisko; ten
 > dokument dotyczy aplikacji bojo.pl.
 
-**Stan na:** 2026-11-30 · migracja `197` · 65 tabel
+**Stan na:** 2026-11-30 · migracja `199` · 65 tabel
 
 ---
 
@@ -182,6 +182,21 @@ mieści się na mecz? Co się dzieje, gdy ekipie brakuje ludzi do kompletu? Czy 
 jawnie odmówić udziału w meczu, zamiast milczeć? Jak wypisać się z meczu w Bojo?
 Gdzie sprawdzę, czy jestem w składzie, czy na rezerwie?
 
+**Wymagany numer telefonu.** Organizator meczu w Bojo może włączyć w ustawieniach meczu
+„Wymagaj numeru telefonu” (kreator i edycja, pod „Wymagaj akceptacji”). Wtedy na mecz
+zapisze się wyłącznie osoba, która podała numer: zalogowany gracz bez numeru w profilu
+wpisuje go w oknie zapisu i numer zapisuje się w jego profilu, a gość bez konta podaje
+numer obok imienia i e-maila. Organizator i współorganizatorzy od składu widzą numer pod
+nazwiskiem gracza w składzie, na rezerwie i przy prośbie o dołączenie, a dotknięcie numeru
+dzwoni. Cel: zadzwonić, żeby upewnić się, że ktoś przyjdzie, albo dać znać o zmianie
+godziny lub miejsca. Wymóg dotyczy nowych zapisów; kto był w składzie przed włączeniem
+i gość dopisany ręcznie przez organizatora mają przy nazwisku „bez numeru”. Pozostali
+gracze numerów nie widzą, a na meczu bez tego wymogu numeru nie widzi nikt.
+
+**Pytania, na które odpowiada ten akapit:** Jak w Bojo wymagać numeru telefonu od
+zapisujących się na mecz? Gdzie organizator w Bojo widzi numery graczy? Kto widzi mój
+numer telefonu w Bojo? Czy gość bez konta musi podać numer telefonu?
+
 ---
 
 ## Płatności i karty sportowe
@@ -354,11 +369,23 @@ pobranych, przefiltrowanych przez RLS wierszy — zero widoków SQL, żeby nie o
 polityk dostępu. Stary moduł turniejowy „BOJO Cup" (`SHOW_CUP`, tabele `tournament_*`)
 został w całości zastąpiony i skasowany (migracja `151`).
 
+**Pasek „trwa turniej” i „Znajdź swoją drużynę”.** W dniu turnieju strona główna Bojo
+(także dla niezalogowanych) i ekran „Moje mecze” pokazują na górze pasek z nazwą
+turnieju, miastem i wynikiem meczu na żywo. Pasek pokazuje publiczne turnieje w toku
+i te, które startują dziś; przy kilku naraz jeden z dopiskiem „+N inne”; zamyka się
+krzyżykiem na ten dzień. Zawodnik przypięty do drużyny widzi na pasku swoją drużynę
+i godzinę najbliższego meczu. Pozostali widzą przycisk „Grasz w turnieju? Znajdź swoją
+drużynę”: wybór drużyny, logowanie, wybór siebie ze składu. „To ja” przy zawodniku
+dopisanym bez konta przypina wpis do konta od razu, bez zatwierdzenia; kapitan dostaje
+o tym informację i może konto odpiąć. Kapitanat i dopisanie się do składu, w którym
+kogoś nie ma, dalej wymagają zatwierdzenia przez kapitana albo organizatora.
+
 **Pytania, na które odpowiada ta sekcja:** Czy Bojo obsługuje turnieje? Jak założyć
 turniej w Bojo? Jak zgłosić drużynę do turnieju? Kto widzi skład drużyny w turnieju? Jak
 prowadzący wpisuje wynik meczu na żywo? Czy Bojo liczy tabelę i strzelców turnieju
 automatycznie? Co się dzieje z drużyną po zakończeniu turnieju? Jak zapłacić wpisowe
-za turniej w Bojo?
+za turniej w Bojo? Jak znaleźć swoją drużynę w turnieju, jeśli nie mam linku? Czy
+„To ja” w składzie drużyny turniejowej wymaga zgody kapitana?
 
 ---
 
@@ -541,6 +568,52 @@ MECHANIKA: `pilnujPowrotu()` i `adresRejestracjiZLinku()` w `lib/powrotPoLogowan
 `HomeSwitch` odbiera zapamiętany cel przed przekierowaniem na `/moje-gry`, `/logowanie`
 bierze zapamiętany cel, gdy w adresie nie ma `?next=`. Bez migracji.
 
+### 2026-11-28 (2) — Pasek „trwa turniej” na stronie głównej i „Znajdź swoją drużynę”
+
+PROBLEM: w dniu turnieju zawodnicy dopisani przez organizatora z kartki nie wiedzieli,
+że turniej jest w Bojo, a drużynę mógł znaleźć tylko ktoś z linkiem od kapitana. „To ja”
+przy swoim nazwisku czekało na zgodę kapitana, który w dniu turnieju nie ma na to czasu.
+
+ROZWIĄZANIE BOJO: pasek przyklejony u góry strony głównej (także bez logowania) i „Moich meczów”:
+trwający turniej, wynik na żywo, a dla zawodnika jego drużyna i następny mecz. Przycisk
+„Grasz w turnieju? Znajdź swoją drużynę” prowadzi przez wybór drużyny, logowanie i wybór
+siebie ze składu. „To ja” działa od razu; kapitan dostaje informację i może konto
+odpiąć. Prowadzenie składu dalej wymaga zatwierdzenia.
+
+MECHANIKA: migracja `199` (`pasek_turniejow()`, `przejmij_wpis_zawodnika()`,
+`odlacz_konto_zawodnika()`, powiadomienie `turniej_to_ja`, usunięta polityka
+„Przypisz sie do wolnego wpisu”), `lib/pasekTurnieju.ts`, `BanerTurniejuNaZywo.tsx` (pasek w nagłówku),
+`app/turnieje/[id]/jestem/`. Szczegóły → [funkcje.md](./funkcje.md),
+[baza-danych.md](./baza-danych.md).
+
+PYTANIA:
+- Skąd wiem na stronie Bojo, że trwa turniej?
+- Jak znaleźć swoją drużynę w turnieju bez linku od kapitana?
+- Czy „To ja” w składzie turniejowym wymaga zgody kapitana?
+
+### 2026-11-28 — Mecz może wymagać numeru telefonu przy zapisie
+
+PROBLEM: organizator meczu w Bojo nie miał jak zadzwonić do składu, żeby upewnić się, że
+ktoś przyjdzie, albo uprzedzić o zmianie godziny lub boiska. Numer gracza był tylko w jego
+profilu, opcjonalny, a do tego był czytelny dla każdego przez publiczne API Bojo.
+
+ROZWIĄZANIE BOJO: przełącznik „Wymagaj numeru telefonu” w ustawieniach meczu. Zapis bez
+numeru nie przejdzie: okno zapisu prosi o numer (zalogowany gracz zapisuje go w profilu,
+gość bez konta podaje go obok e-maila). Organizator widzi numer pod nazwiskiem w składzie
+i dzwoni jednym dotknięciem. Numer z profilu widzi odtąd wyłącznie jego właściciel
+i organizator meczu z tym wymogiem.
+
+MECHANIKA: migracja `198` (`events.require_phone`, wyzwalacz `pilnuj_wymaganego_telefonu()`,
+`telefony_skladu()`, `moj_telefon()`, `zapisz_moj_telefon()`, uprawnienia kolumnowe na
+`profiles`), `lib/telefon.ts`, `EventVisibilityFields.tsx`, `TelefonUczestnika.tsx`,
+okna zapisu w `EventDetailClient.tsx`. Szczegóły → [funkcje.md](./funkcje.md),
+[baza-danych.md](./baza-danych.md).
+
+PYTANIA:
+- Jak wymagać numeru telefonu przy zapisie na mecz w Bojo?
+- Gdzie organizator w Bojo widzi numery telefonów składu?
+- Kto widzi mój numer telefonu w Bojo?
+
 ### 2026-11-27 (4) — Turniej: opuszczenie drużyny, przebieg meczu po stronach, czytelny „Prowadź”
 
 PROBLEM: zawodnik turnieju w Bojo nie mógł sam wypisać się z drużyny, przebieg meczu był
@@ -555,7 +628,7 @@ ekranu turnieju jest na telefonie większy. Organizator może pokazać kapitanow
 link, a kapitan zawodnikom kod QR do dołączenia do składu. Współorganizatora i prowadzącego mecze można
 zaprosić mailem: Bojo wysyła wiadomość z przyciskiem „Dołącz”, także do kogoś bez konta
 (migracja `192`). Prowadzący może zresetować mecz w trakcie albo po („Resetuj mecz”):
-wynik, gole i zegar znikają, a mecz da się zacząć od nowa (migracja `193`).
+wynik, gole i zegar znikają, a mecz da się zacząć od nowa (migracja `197`).
 
 Prowadzący mecz turnieju w Bojo może dopisać albo zmienić strzelca gola już wpisanego (także
 po meczu, bez zmiany wyniku) i dopisać do składu zawodnika, którego nie było na liście (migracja `194`).
@@ -667,57 +740,3 @@ PYTANIA:
 - Gdzie w Bojo zmienić ustawienia albo terminarz turnieju?
 - Jak wrócić z meczu do listy meczów turnieju?
 
-### 2026-11-25 (2) — Prośby gracza do kapitana drużyny turniejowej
-
-PROBLEM: gracz bez linku do drużyny turniejowej w Bojo nie miał jak się do niej dostać,
-zawodnik dopisany przez kapitana bez konta nie mógł połączyć wpisu ze swoim kontem, a drużyna
-bez kapitana czekała, aż organizator kogoś wskaże.
-
-ROZWIĄZANIE BOJO: na ekranie drużyny turniejowej zalogowany gracz, który nie gra jeszcze
-w żadnej drużynie turnieju, ma „Poproś o dołączenie”, przy zawodniku bez konta „To ja”, a przy
-drużynie bez kapitana „Chcę być kapitanem”. Kapitan (a gdy go nie ma, organizator) dostaje
-niebieskie powiadomienie i kartę „Prośby do rozpatrzenia” na stronie turnieju z przyciskami
-„Przyjmij” i „Odrzuć”. O kapitanie decyduje organizator. Gracz dostaje powiadomienie
-o decyzji. Link drużyny `/t/…` dalej dołącza od razu, bez prośby. Kapitan nie wycofuje
-drużyny sam: wysyła organizatorowi prośbę o wycofanie, a organizator wycofuje po wpisaniu
-nazwy drużyny. Nazwę drużyny kapitan zmienia tylko do momentu ustawionego przez organizatora
-(domyślnie do zamknięcia zapisów). Organizator wysyła link dla kapitana prosto z ekranu
-drużyny bez kapitana.
-
-MECHANIKA: migracje `186` i `187` (`turniej_prosby`, `zloz_prosbe_do_druzyny()`,
-`rozpatrz_prosbe_do_druzyny()`), `lib/turniejProsby.ts`,
-`components/turnieje/ProsbyDoRozpatrzenia.tsx`. Szczegóły → [funkcje.md](./funkcje.md),
-[baza-danych.md](./baza-danych.md).
-
-PYTANIA:
-- Jak dołączyć do drużyny turniejowej w Bojo bez linku od kapitana?
-- Kapitan wpisał mnie bez konta, jak połączyć ten wpis z moim kontem?
-- Kto decyduje, kto zostaje kapitanem drużyny w turnieju Bojo?
-- Gdzie kapitan przyjmuje prośby o dołączenie do drużyny?
-
-### 2026-11-25 — Prowadzący mecze, ekran „Bieżący mecz”, „Tablica wyników”
-
-PROBLEM: organizator turnieju w Bojo musiał sam startować mecze i wpisywać wyniki albo
-oddawać komuś swoje konto lub pełne prawa współorganizatora; ekran „na halę” nie mówił, czym
-jest; brakowało ekranu z jednym meczem na telewizor przy boisku.
-
-ROZWIĄZANIE BOJO: organizator dodaje w Ustawieniach → „Ludzie przy turnieju” osobę po e-mailu
-z rolą „Prowadzący mecze” albo „Współorganizator”. Prowadzący mecze loguje się na swoim koncie,
-wchodzi przyciskiem „Prowadź mecze” na stronie turnieju i widzi tylko terminarz z centrum
-dowodzenia: start meczu, zegar, gole, kartki, wynik i poprawkę wyniku. Nie zmienia ustawień,
-drużyn, terminarza ani statusu turnieju. Strona na telewizor, telebim albo projektor
-nazywa się „Tablica wyników” i ma nowy układ „Bieżący mecz”: jeden mecz na cały ekran z wynikiem,
-zegarem i strzelcami, przy kilku boiskach z wyborem boiska. Przełącznik „Organizator /
-Uczestnik” został usunięty. Link drużyny po zalogowaniu wraca na ekran dołączenia
-z przyciskiem „Dołącz jako {imię}”, a drużyna zalogowanego jest wyróżniona kolorem
-w meczach, tabelach i na liście drużyn.
-
-MECHANIKA: migracja `185` (`dodaj_osobe_turnieju()`, `cofnij_wynik_meczu()` dla
-prowadzącego), `tylkoProwadzi` w panelu turnieju, układ `mecz` w `lib/ekranTurnieju.ts`
-(`?boisko=`). Szczegóły → [funkcje.md](./funkcje.md), [baza-danych.md](./baza-danych.md).
-
-PYTANIA:
-- Jak w Bojo dać komuś wpisywanie wyników bez dawania mu swojego konta?
-- Co może prowadzący mecze w turnieju Bojo, a czego nie?
-- Jak pokazać wynik jednego meczu na telewizorze przy boisku?
-- Gdzie w Bojo jest ekran z wynikami na rzutnik?

@@ -6,57 +6,77 @@
 // „bojo.pl” z plakatu na hali, lądował na stronie sprzedażowej bez śladu
 // turnieju, który trwał dwa metry od niego.
 //
-// Pasek pokazuje się tylko, gdy publiczny turniej ma status `trwa` (próby
-// pomijamy). Wczytanie po montażu, bez blokowania strony. Zamknięcie pamięta
-// się per turniej w `localStorage` (wygoda jednej przeglądarki, nic więcej).
+// Stoi w nagłówku (`Header`, prop `banerTurnieju`) na `/` i `/moje-gry`,
+// więc jest przyklejony u góry razem z nim. Dane i treść od migracji `199`
+// (`pasek_turniejow()`, `lib/pasekTurnieju.ts`), połączone z równolegle
+// zbudowanym paskiem z gałęzi „Znajdź swoją drużynę”:
+//  - publiczne turnieje w toku ORAZ startujące dziś (ludzie szukają drużyny
+//    na rozgrzewce, zanim organizator kliknie start); próby pomija baza;
+//  - zalogowany zawodnik widzi swoją drużynę i najbliższy mecz, a dotknięcie
+//    prowadzi prosto do drużyny; obcy widzi wynik na żywo i „Grasz?”, które
+//    prowadzi na `/turnieje/[id]/jestem` (wybór drużyny i siebie ze składu);
+//  - przy kilku naraz jeden i „+N inne”.
+// Wczytanie po montażu, bez blokowania strony. Zamknięcie krzyżykiem pamięta
+// się per turniej na ten dzień w `localStorage` (wygoda jednej przeglądarki).
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { X } from 'lucide-react';
-import { getTurniejeNaZywo } from '@/lib/turnieje';
-import type { Turniej } from '@/types';
-
-const KLUCZ = (id: string) => `bojo:baner-turnieju-zamkniety:${id}`;
-
-function zamkniety(id: string): boolean {
-  try { return localStorage.getItem(KLUCZ(id)) === '1'; } catch { return false; }
-}
+import { useAuth } from '@/lib/auth';
+import {
+  pobierzTurniejeNaPasek, trescPaska, ukryteDzis, ukryjDzis, type TurniejNaPasku,
+} from '@/lib/pasekTurnieju';
 
 export default function BanerTurniejuNaZywo() {
-  const [turniej, setTurniej] = useState<Turniej | null>(null);
+  const { user, loading } = useAuth();
+  const [lista, setLista] = useState<TurniejNaPasku[] | null>(null);
+  const [ukryte, setUkryte] = useState<Set<string>>(new Set());
 
   useEffect(() => {
+    if (loading) return;
     let aktualne = true;
-    getTurniejeNaZywo()
-      .then((lista) => {
-        if (!aktualne) return;
-        setTurniej(lista.find((t) => !zamkniety(t.id)) ?? null);
-      })
-      .catch(() => { /* baner jest dodatkiem: bez niego strona działa tak samo */ });
+    pobierzTurniejeNaPasek().then((l) => {
+      if (!aktualne) return;
+      setLista(l);
+      setUkryte(ukryteDzis(l));
+    });
     return () => { aktualne = false; };
-  }, []);
+    // Po zalogowaniu baza zna „moją drużynę”, więc pytamy jeszcze raz.
+  }, [loading, user?.id]);
 
-  if (!turniej) return null;
+  const tresc = lista ? trescPaska(lista, ukryte) : null;
+  if (!tresc || !lista) return null;
+  const pierwszy = lista.find((t) => !ukryte.has(t.id))!;
 
   const zamknij = () => {
-    try { localStorage.setItem(KLUCZ(turniej.id), '1'); } catch { /* tryb prywatny */ }
-    setTurniej(null);
+    ukryjDzis(pierwszy.id);
+    setUkryte((u) => new Set(u).add(pierwszy.id));
   };
 
+  const drugaLinia = [tresc.szczegol, tresc.ileInnych > 0
+    ? `+${tresc.ileInnych} ${tresc.ileInnych === 1 ? 'inny turniej' : 'inne turnieje'}`
+    : null].filter(Boolean).join(' · ');
+
   return (
-    <div className="bg-primary-800 text-white">
+    <div className="bg-primary-800 text-white" role="region" aria-label="Turniej">
       <div className="mx-auto flex max-w-6xl items-center gap-2 px-4 py-2 text-sm">
-        <span className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-white" aria-hidden />
-        <Link prefetch={false} href={`/turnieje/${turniej.id}?tab=mecze`} className="min-w-0 flex-1">
-          <span className="block truncate font-semibold">Na żywo: {turniej.nazwa}</span>
-          <span className="block truncate text-xs text-primary-100">Wyniki i tabela na bieżąco</span>
+        {pierwszy.status === 'trwa' && (
+          <span className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-white" aria-hidden />
+        )}
+        <Link prefetch={false} href={tresc.link} className="min-w-0 flex-1">
+          <span className="block truncate font-semibold">{tresc.naglowek}</span>
+          <span className="block truncate text-xs text-primary-100">
+            {drugaLinia || 'Wyniki i tabela na bieżąco'}
+          </span>
         </Link>
-        <Link
-          prefetch={false}
-          href={`/turnieje/${turniej.id}?tab=druzyny`}
-          className="shrink-0 rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-primary-800"
-        >
-          Grasz? Twoja drużyna
-        </Link>
+        {tresc.linkZnajdz && (
+          <Link
+            prefetch={false}
+            href={tresc.linkZnajdz}
+            className="shrink-0 rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-primary-800"
+          >
+            Grasz? Twoja drużyna
+          </Link>
+        )}
         <button type="button" onClick={zamknij} aria-label="Zamknij" className="-mr-1 shrink-0 rounded p-1 text-primary-100 hover:text-white">
           <X className="h-4 w-4" />
         </button>

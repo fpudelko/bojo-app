@@ -307,20 +307,6 @@ export async function getTurniejePubliczne(limit = 50): Promise<Turniej[]> {
   return (data ?? []).map(toTurniej);
 }
 
-/** Publiczne turnieje, które TRWAJĄ teraz (bez prób): do banera na górze
- *  strony głównej i „Meczów” (prośba z turnieju 2026-11-28). */
-export async function getTurniejeNaZywo(limit = 3): Promise<Turniej[]> {
-  const { data, error } = await supabase
-    .from('turnieje')
-    .select('*')
-    .eq('widocznosc', 'publiczny')
-    .eq('status', 'trwa')
-    .order('data_startu', { ascending: true })
-    .limit(limit);
-  if (error) throw new Error(error.message);
-  return (data ?? []).map(toTurniej).filter((t) => !czyTurniejProbny(t));
-}
-
 /**
  * Wszystkie turnieje, także szkice, prywatne, odwołane i próby: lista dla
  * admina (2026-11-22). RLS i tak przepuszcza SELECT na `turnieje` każdemu
