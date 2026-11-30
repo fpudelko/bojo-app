@@ -1,7 +1,7 @@
 'use client';
 
 import { useAdres, useAdresWPasku } from '@/lib/useAdres';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { MapPin, Undo2, Timer, ChevronRight, MoreHorizontal, Minus, Plus } from 'lucide-react';
@@ -18,7 +18,7 @@ import {
   rozpocznijMecz, zakonczMecz, updateMecz, czyProwadziMecz, walkowerMeczu, wpiszWynikMeczu,
   wpiszWynikZeStrzelcami, cofnijWynikMeczu, resetujMecz, getGrupy,
   ustawStrzelca, dopiszZawodnikaWMeczu,
-  zamienGolSamoboj,
+  zamienGolSamoboj, usunZdarzenie,
 } from '@/lib/turniejMecze';
 import {
   wynikZeZdarzen, wymaganeKarne, jestSportemSetowym, jestKoszykowka, wygranSetow,
@@ -30,7 +30,7 @@ import { nazwaMiejscaWGrupie } from '@/lib/turniejFormat';
 import ArkuszSkladu from '@/components/turnieje/ArkuszSkladu';
 import {
   fazaZegara, sekundyPolowy, formatZegara, minutaMeczu, poCzasiePolowy,
-  startZegara, pauzaZegara, koniecPolowy, type ZmianaZegara,
+  startZegara, pauzaZegara, koniecPolowy, zPolowami, type ZmianaZegara,
 } from '@/lib/zegarMeczu';
 import type { Turniej, TurniejMecz, TurniejDruzyna, TurniejArena, TurniejZdarzenie, ZdarzenieTyp, TurniejGrupa } from '@/types';
 
@@ -79,7 +79,12 @@ export default function MeczClient() {
     /** Zamiana gola na samobój albo odwrotnie (195): arkusz pokazuje skład
      *  drużyny, która będzie strzelającą PO zamianie. */
     zamiana?: boolean;
+    /** Gol zapisany od pierwszego dotknięcia (2026-11-28): arkusz tylko
+     *  przypisuje strzelca, a zamknięcie arkusza kasuje gola. Id zapisu
+     *  przychodzi w `swiezyGol`, bo zapis jeszcze trwa, gdy arkusz się otwiera. */
+    swiezy?: boolean;
   } | null>(null);
+  const swiezyGol = useRef<Promise<string | undefined> | null>(null);
   const [aktualnySet, setAktualnySet] = useState({ a: 0, b: 0 });
   const [menuOtwarte, setMenuOtwarte] = useState(false);
   const [nastepnyNaArenie, setNastepnyNaArenie] = useState<TurniejMecz | null>(null);
@@ -265,9 +270,12 @@ export default function MeczClient() {
   // ZEGAR STEROWANY RĘCZNIE (182, 2026-11-22): start, pauza, koniec połowy.
   const faza = fazaZegara(mecz);
   const czas = formatZegara(sekundyPolowy(mecz, new Date()));
-  const polowaMin = Math.round((turniej?.czasMeczuMin ?? 0) / 2);
+  // Połowy tylko w turnieju, który je ma (197), albo w meczu, który już
+  // jest w 2. połowie. Bez połów zegar liczy cały mecz w jednym ciągu.
+  const polowy = zPolowami(mecz, turniej?.meczWPolowach ?? false);
+  const polowaMin = polowy ? Math.round((turniej?.czasMeczuMin ?? 0) / 2) : (turniej?.czasMeczuMin ?? 0);
   const meczPucharowy = mecz.faza !== 'grupa' && mecz.faza !== 'liga';
-  const minalCzas = poCzasiePolowy(mecz, new Date(), turniej?.czasMeczuMin ?? 0);
+  const minalCzas = poCzasiePolowy(mecz, new Date(), turniej?.czasMeczuMin ?? 0, turniej?.meczWPolowach ?? false);
   const zmienZegar = async (z: ZmianaZegara) => {
     setMecz((m) => (m ? { ...m, zegarOd: z.zegarOd ?? undefined, zegarSekundy: z.zegarSekundy, polowa: z.polowa } : m));
     try { await updateMecz(meczId, z); }
@@ -305,7 +313,7 @@ export default function MeczClient() {
 
   const dodajZdarzenieAkcja = async (
     druzynaId: string, typ: ZdarzenieTyp, zawodnikId?: string, asystaZawodnikId?: string, wartosc = 1,
-  ) => {
+  ): Promise<string | undefined> => {
     const minuta = minutaTeraz();
     const tymczasowe: TurniejZdarzenie = {
       id: `tymczasowe-${Date.now()}`, meczId, turniejId: turniej?.id ?? id, druzynaId,
@@ -322,11 +330,44 @@ export default function MeczClient() {
         asystaZawodnikId: asystaZawodnikId || undefined,
       });
       setZdarzenia((obecne) => obecne.map((z) => (z.id === tymczasowe.id ? realne : z)));
+      return realne.id;
     } catch (e) {
       const cofnieta = nowaLista.filter((z) => z.id !== tymczasowe.id);
       setZdarzenia(cofnieta);
       przeliczLokalnie(cofnieta);
       toast(e instanceof Error ? e.message : 'Nie udało się zapisać zdarzenia', 'error');
+      return undefined;
+    }
+  };
+
+  /**
+   * GOL OD PIERWSZEGO DOTKNIĘCIA (uwaga właściciela z turnieju 2026-11-28:
+   * „już po kliknięciu pierwszym niech dodaje gola, nawet przed kliknięciem
+   * strzelca. A jak anuluję, niech cofnie”). Wynik rośnie od razu, więc
+   * kibice i hala widzą go bez czekania, aż prowadzący znajdzie nazwisko.
+   * Arkusz tylko dopisuje strzelca do zapisanego gola; zamknięcie arkusza
+   * kasuje gola (pomyłka drużyny), „Samobój” zamienia go w samobója.
+   */
+  const golOdRazu = (druzynaId: string) => {
+    swiezyGol.current = dodajZdarzenieAkcja(druzynaId, 'gol');
+    setArkusz({ druzynaId, typ: 'gol', wartosc: 1, swiezy: true });
+  };
+
+  const anulujSwiezyGol = async () => {
+    const idZ = await swiezyGol.current;
+    swiezyGol.current = null;
+    if (!idZ) return;
+    const poprzednie = zdarzenia;
+    const bez = zdarzenia.filter((z) => z.id !== idZ);
+    setZdarzenia(bez);
+    przeliczLokalnie(bez);
+    try {
+      await usunZdarzenie(idZ);
+      toast('Gol cofnięty');
+    } catch (e) {
+      setZdarzenia(poprzednie);
+      przeliczLokalnie(poprzednie);
+      toast(e instanceof Error ? e.message : 'Nie udało się cofnąć gola', 'error');
     }
   };
 
@@ -344,6 +385,16 @@ export default function MeczClient() {
     // Bez pytania o asystę: asysty wypadły z modułu (decyzja właściciela
     // z 2026-11-08). Jedno pytanie mniej to sekunda na boisku.
     setArkusz(null);
+    if (arkusz.swiezy) {
+      const zapis = swiezyGol.current;
+      swiezyGol.current = null;
+      void (zapis ?? Promise.resolve(undefined)).then((idZ) => {
+        if (!idZ) return;
+        if (arkusz.zamiana) void zamienGolSamobojAkcja(idZ, zawodnikId ?? null);
+        else if (zawodnikId) void zmienStrzelcaAkcja(idZ, zawodnikId);
+      });
+      return;
+    }
     if (arkusz.zdarzenieId && arkusz.zamiana) {
       void zamienGolSamobojAkcja(arkusz.zdarzenieId, zawodnikId ?? null);
       return;
@@ -686,6 +737,31 @@ export default function MeczClient() {
               </div>
             )}
           </div>
+          {/* ZEGAR MECZU NAD WYNIKIEM, DUŻY (uwaga z turnieju 2026-11-28:
+              „bardziej wyraźny zegar, nad wynikiem”). Rusza po „Start”
+              prowadzącego (182), stan w bazie, więc hala i panel pokazują ten
+              sam czas. */}
+          {trwajacy && !setowy && (
+            <div className="text-center">
+              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                {faza === 'przerwa'
+                  ? 'Przerwa po 1. połowie'
+                  : faza === 'czeka'
+                    ? 'Przed pierwszym gwizdkiem'
+                    : `${polowy ? `${mecz.polowa ?? 1}. połowa` : 'Czas gry'}${faza === 'pauza' ? ' · pauza' : ''}`}
+                {polowaMin > 0 && faza !== 'przerwa' && (
+                  <span className={`font-normal normal-case tracking-normal ${minalCzas ? 'text-amber-600' : 'text-slate-400'}`}>
+                    {' · '}{minalCzas ? `minęło ${polowaMin} min` : `${polowaMin} min`}
+                  </span>
+                )}
+              </p>
+              {faza !== 'przerwa' && (
+                <p className={`inline-flex items-center gap-2 font-mono text-5xl font-bold leading-tight tabular-nums ${minalCzas ? 'text-amber-600' : faza === 'gra' ? 'text-ink' : 'text-slate-400'}`}>
+                  <Timer className="h-7 w-7" aria-hidden /> {czas}
+                </p>
+              )}
+            </div>
+          )}
           <div className="flex items-center justify-between gap-3">
             {/* Nazwy drużyn prowadzą do ich kart (skład, wyniki), także
                 w trakcie prowadzenia meczu (prośba właściciela 2026-11-27). */}
@@ -710,44 +786,27 @@ export default function MeczClient() {
               <span className="min-w-0 flex-1 line-clamp-2 break-words text-right text-lg font-semibold leading-6 text-ink sm:text-2xl">{slotZGrupy('b')}</span>
             )}
           </div>
-          {/* ZEGAR MECZU (182): rusza dopiero po „Start” prowadzącego, ma pauzę
-              i dwie połowy. Stan w bazie, więc odświeżenie strony i inne
-              ekrany (hala, panel) pokazują ten sam czas. */}
-          {trwajacy && !setowy && (
-            <div className="text-center">
-              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                {faza === 'przerwa' ? 'Przerwa po 1. połowie' : faza === 'czeka' ? 'Przed pierwszym gwizdkiem' : `${mecz.polowa ?? 1}. połowa${faza === 'pauza' ? ' · pauza' : ''}`}
-                {polowaMin > 0 && faza !== 'przerwa' && (
-                  <span className={`font-normal normal-case tracking-normal ${minalCzas ? 'text-amber-600' : 'text-slate-400'}`}>
-                    {' · '}{minalCzas ? `minęło ${polowaMin} min` : `${polowaMin} min`}
-                  </span>
-                )}
-              </p>
-              {faza !== 'przerwa' && (
-                <p className={`inline-flex items-center gap-1.5 font-mono text-3xl font-bold leading-tight ${minalCzas ? 'text-amber-600' : faza === 'gra' ? 'text-ink' : 'text-slate-400'}`}>
-                  <Timer className="h-5 w-5" /> {czas}
-                </p>
+          {/* PRZYCISKI ZEGARA pod wynikiem; sam zegar stoi nad wynikiem. Bez
+              połów (197): Start, Pauza/Wznów i Koniec meczu, bez „Koniec
+              połowy”. */}
+          {trwajacy && !setowy && prowadzi && (
+            <div className="grid grid-cols-2 gap-2">
+              {faza === 'czeka' && (
+                <Button onClick={() => zmienZegar(startZegara(mecz, new Date()))} className="col-span-2 min-h-[48px]">Start</Button>
               )}
-              {prowadzi && (
-                <div className="mt-2 grid grid-cols-2 gap-2">
-                  {faza === 'czeka' && (
-                    <Button onClick={() => zmienZegar(startZegara(mecz, new Date()))} className="col-span-2 min-h-[48px]">Start</Button>
-                  )}
-                  {faza === 'gra' && (
-                    <Button variant="outline" onClick={() => zmienZegar(pauzaZegara(mecz, new Date()))} className="min-h-[48px]">Pauza</Button>
-                  )}
-                  {faza === 'pauza' && (
-                    <Button onClick={() => zmienZegar(startZegara(mecz, new Date()))} className="min-h-[48px]">Wznów</Button>
-                  )}
-                  {(faza === 'gra' || faza === 'pauza') && ((mecz.polowa ?? 1) === 1 ? (
-                    <Button variant="outline" onClick={() => zmienZegar(koniecPolowy())} className="min-h-[48px]">Koniec połowy</Button>
-                  ) : (
-                    <Button variant="outline" onClick={() => { void zmienZegar(pauzaZegara(mecz, new Date())); doKoncaMeczu(); }} className="min-h-[48px]">Koniec meczu</Button>
-                  ))}
-                  {faza === 'przerwa' && (
-                    <Button onClick={() => zmienZegar(startZegara(mecz, new Date()))} className="col-span-2 min-h-[48px]">Start 2. połowy</Button>
-                  )}
-                </div>
+              {faza === 'gra' && (
+                <Button variant="outline" onClick={() => zmienZegar(pauzaZegara(mecz, new Date()))} className="min-h-[48px]">Pauza</Button>
+              )}
+              {faza === 'pauza' && (
+                <Button onClick={() => zmienZegar(startZegara(mecz, new Date()))} className="min-h-[48px]">Wznów</Button>
+              )}
+              {(faza === 'gra' || faza === 'pauza') && (polowy && (mecz.polowa ?? 1) === 1 ? (
+                <Button variant="outline" onClick={() => zmienZegar(koniecPolowy())} className="min-h-[48px]">Koniec połowy</Button>
+              ) : (
+                <Button variant="outline" onClick={() => { void zmienZegar(pauzaZegara(mecz, new Date())); doKoncaMeczu(); }} className="min-h-[48px]">Koniec meczu</Button>
+              ))}
+              {faza === 'przerwa' && (
+                <Button onClick={() => zmienZegar(startZegara(mecz, new Date()))} className="col-span-2 min-h-[48px]">Start 2. połowy</Button>
               )}
             </div>
           )}
@@ -940,7 +999,7 @@ export default function MeczClient() {
                     </>
                   ) : (
                     <button
-                      onClick={() => zapytajOZawodnika(druzynaId, 'gol')}
+                      onClick={() => golOdRazu(druzynaId)}
                       // Niższy przycisk (2026-11-27): kartki i „Cofnij” mają
                       // się zmieścić na jednym ekranie telefonu z zegarem.
                       className="flex min-h-[56px] w-full flex-col items-center justify-center gap-0.5 rounded-2xl bg-primary-50 dark:bg-primary-950 px-2 py-2 active:bg-primary-100 dark:active:bg-primary-900"
@@ -1195,7 +1254,9 @@ export default function MeczClient() {
 
       {arkusz && (
         <ArkuszSkladu
-          tytul={TYTUL_ARKUSZA[arkusz.typ]}
+          // Świeży gol już jest w wyniku: tytuł mówi to wprost, żeby nikt nie
+          // dotknął „GOL” drugi raz, myśląc, że pierwszy się nie zapisał.
+          tytul={arkusz.swiezy && arkusz.typ === 'gol' ? 'Gol zapisany. Kto strzelił?' : TYTUL_ARKUSZA[arkusz.typ]}
           podtytul={nazwaDruzyny(arkusz.druzynaId)}
           zawodnicy={skladDruzyny(arkusz.druzynaId)}
           // „Zapisz bez strzelca”, bez „Nie wiem kto” (decyzja właściciela
@@ -1213,7 +1274,19 @@ export default function MeczClient() {
           // „Samobój” także przy zmianie już wpisanego gola (195), a przy
           // samobóju droga powrotna „To nie samobój”. Arkusz pokazuje wtedy
           // skład drużyny, która po zamianie jest strzelającą.
-          akcjaDodatkowa={arkusz.zamiana || !przeciwnik(arkusz.druzynaId) ? undefined
+          akcjaDodatkowa={!przeciwnik(arkusz.druzynaId) ? undefined
+            // Świeży gol: „Samobój” przełącza arkusz na skład rywala, a zamiana
+            // gola w samobója dzieje się dopiero po wyborze. „To nie samobój”
+            // wraca do zwykłego gola.
+            : arkusz.swiezy ? (arkusz.typ === 'gol' ? {
+                etykieta: 'Samobój',
+                czerwona: true,
+                onClick: () => setArkusz({ druzynaId: przeciwnik(arkusz.druzynaId)!, typ: 'samobojczy', wartosc: 1, zamiana: true, swiezy: true }),
+              } : {
+                etykieta: 'To nie samobój',
+                onClick: () => setArkusz({ druzynaId: przeciwnik(arkusz.druzynaId)!, typ: 'gol', wartosc: 1, swiezy: true }),
+              })
+            : arkusz.zamiana ? undefined
             : arkusz.typ === 'gol' ? {
                 etykieta: 'Samobój',
                 czerwona: true,
@@ -1233,6 +1306,8 @@ export default function MeczClient() {
           onWybor={odpowiedzArkusza}
           onZamknij={() => {
             // Zamknięcie arkusza anuluje zdarzenie (prowadzący pomylił drużynę).
+            // Gol zapisany od pierwszego dotknięcia trzeba wtedy skasować.
+            if (arkusz.swiezy) void anulujSwiezyGol();
             setArkusz(null);
           }}
         />

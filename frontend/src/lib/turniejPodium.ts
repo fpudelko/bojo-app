@@ -104,19 +104,37 @@ export function podiumTurnieju(
   return [];
 }
 
+/** Zawodnik wyróżniony w podsumowaniu: imię i drużyna. */
+export interface Wyroznienie {
+  imie: string;
+  druzyna?: string;
+}
+
+/** „Michał Jaśkowiak (Emar Instalacje)”: drużyna w nawiasie, gdy jest znana
+ *  (prośba z 2026-11-30: samo imię nie mówiło, z której drużyny jest król
+ *  strzelców). */
+export function imieZDruzyna(w: Wyroznienie): string {
+  return w.druzyna ? `${w.imie} (${w.druzyna})` : w.imie;
+}
+
 /** Tekst do udostępnienia wyniku — czysta funkcja, testowalna bez renderowania,
  *  wzorem `tekstUdostepnieniaTurnieju()`. */
 export function tekstPodium(
   nazwaTurnieju: string,
   podium: readonly MiejsceNaPodium[],
   link: string,
-  krolStrzelcow?: { imie: string; gole: number },
+  krolStrzelcow?: Wyroznienie & { gole: number },
+  wyroznienia: { najlepszyGracz?: Wyroznienie; najlepszyBramkarz?: Wyroznienie } = {},
 ): string {
   const linie = [`🏆 Wyniki: ${nazwaTurnieju}`, ''];
   for (const m of podium) linie.push(`${medal(m.miejsce)} ${m.nazwa}${m.exAequo ? ' (ex aequo)' : ''}`);
+  const nagrody: string[] = [];
   if (krolStrzelcow && krolStrzelcow.gole > 0) {
-    linie.push('', `👟 Król strzelców: ${krolStrzelcow.imie} (${krolStrzelcow.gole})`);
+    nagrody.push(`👟 Król strzelców: ${imieZDruzyna(krolStrzelcow)} · ${krolStrzelcow.gole}`);
   }
+  if (wyroznienia.najlepszyGracz) nagrody.push(`⭐ Najlepszy gracz: ${imieZDruzyna(wyroznienia.najlepszyGracz)}`);
+  if (wyroznienia.najlepszyBramkarz) nagrody.push(`🧤 Najlepszy bramkarz: ${imieZDruzyna(wyroznienia.najlepszyBramkarz)}`);
+  if (nagrody.length > 0) linie.push('', ...nagrody);
   linie.push('', link);
   return linie.join('\n');
 }

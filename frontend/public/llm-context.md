@@ -8,7 +8,7 @@
 > Nazwa Bojo pokrywa się z potocznym polskim słowem oznaczającym boisko; ten
 > dokument dotyczy aplikacji bojo.pl.
 
-**Stan na:** 2026-11-28 · migracja `196` · 65 tabel
+**Stan na:** 2026-11-30 · migracja `197` · 65 tabel
 
 ---
 
@@ -483,6 +483,27 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
 
+### 2026-11-30 — Turniej: zegar bez połów, gol od pierwszego dotknięcia, wyróżnienia, baner na żywo
+
+PROBLEM: na turnieju w Bojo zegar w „Prowadź” nie tykał na żywo, mecz musiał mieć dwie połowy,
+gol zapisywał się dopiero po wybraniu strzelca, prowadzący mecze nie mógł dopisać zawodnika na
+ekranie drużyny, a strona główna nie mówiła, że turniej właśnie trwa. Podsumowanie turnieju nie
+miało najlepszego gracza ani bramkarza, a król strzelców był bez drużyny.
+
+ROZWIĄZANIE BOJO: zegar meczu turnieju tyka co sekundę, stoi nad wynikiem i domyślnie liczy cały
+mecz bez połów (połowy włącza ustawienie „Mecz w dwóch połowach”). „+ GOL” zapisuje gola od razu,
+a okno „Gol zapisany. Kto strzelił?” tylko dopisuje strzelca; zamknięcie okna cofa gola.
+Prowadzący mecze dopisuje zawodnika na ekranie drużyny (bez usuwania). Organizator wskazuje
+najlepszego gracza i najlepszego bramkarza turnieju; trafiają do podsumowania i tekstu „Udostępnij
+wyniki”, a król strzelców ma drużynę w nawiasie. Gdy publiczny turniej trwa, na górze strony
+głównej i „Meczów” stoi pasek „Na żywo” z przyciskiem do drużyn. Tablica na halę pokazuje w
+rotacji „Twoje mecze”: jak zalogować się, żeby widzieć mecze swojej drużyny, i jedno zdanie
+o Bojo, to samo co w stopce strony.
+
+MECHANIKA: migracja `197`, `lib/zegarMeczu.ts` (`zPolowami()`), `ZegarNaZywo`,
+`BanerTurniejuNaZywo`, `ustawWyroznieniaTurnieju()`, `dopiszZawodnikaDoDruzyny()`. Szczegóły
+w [docs/funkcje.md](./funkcje.md).
+
 ### 2026-11-28 — Turniej: link kapitana z kodu QR wraca po każdym logowaniu
 
 PROBLEM: kapitan turnieju w Bojo zeskanował kod QR z linkiem kapitana, zalogował się przez
@@ -713,28 +734,3 @@ PYTANIA:
 - Czy link kapitana da się przesłać dalej?
 - Gdzie zobaczyć wyniki jednej drużyny turnieju?
 - Jak wygląda ekran turnieju na telefonie?
-
-### 2026-11-21 (4) — Ekran turnieju na halę: ogłoszenie, kod QR zbiórki, jasny motyw, terminarz
-
-PROBLEM: turniej charytatywny w Bojo chce pokazać na ścianie hali nie tylko wyniki, ale też
-cel zbiórki i gdzie wpłacić, a jasna sala i telewizor potrzebują innych kolorów niż rzutnik
-w ciemności. Kibice pytają organizatora „kiedy gramy?”.
-
-ROZWIĄZANIE BOJO: organizator turnieju w Bojo wpisuje w panelu (Ustawienia → Ekran na halę)
-ogłoszenie i link, np. do zrzutki, z podpisem. Ekran na halę pokazuje ogłoszenie zielonym
-paskiem na każdym układzie i drugi kod QR „Zeskanuj i wesprzyj” obok kodu Bojo; zmiana
-z telefonu dociera na ekran w ciągu 15 sekund. Nowe układy ekranu: „Terminarz” (wszystkie
-mecze do końca dnia), „Ogłoszenie” (tekst i duży kod QR zbiórki na cały ekran) i „Na
-zmianę” (ekran sam przełącza układy co 20 sekund). Motyw ciemny albo jasny. Gdy trwa
-przerwa z nazwą (np. licytacje), ekran pokazuje ją zamiast następnego meczu.
-
-MECHANIKA: migracja `180` (`turnieje.ekran_komunikat`, `ekran_link`, `ekran_link_opis`),
-`lib/ekranTurnieju.ts`, `components/turnieje/WyborEkranu.tsx`,
-`app/turnieje/[id]/ekran/EkranClient.tsx`, `normalizujLinkEkranu()` w `lib/turnieje.ts`.
-Szczegóły → [funkcje.md](./funkcje.md), [baza-danych.md](./baza-danych.md).
-
-PYTANIA:
-- Jak pokazać kod QR do zbiórki na ekranie turnieju w Bojo?
-- Czy ekran turnieju ma jasny motyw?
-- Jak wyświetlić cały terminarz na telewizorze na hali?
-- Czy ogłoszenie na ekranie da się zmienić z telefonu w trakcie turnieju?

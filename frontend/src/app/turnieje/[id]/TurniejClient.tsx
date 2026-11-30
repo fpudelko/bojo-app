@@ -17,7 +17,7 @@ import { usePotwierdzenie } from '@/lib/usePotwierdzenie';
 import {
   getTurniej, uprawnieniaTurnieju, getMojaOsobe, przyjmujeZgloszenia,
   getOgloszenia, dodajOgloszenie, usunOgloszenie, getBlikTurnieju,
-  domyslnaZakladka, czyTurniejProbny, czyObserwujeTurniej, obserwujTurniej } from '@/lib/turnieje';
+  domyslnaZakladka, czyTurniejProbny, czyObserwujeTurniej, obserwujTurniej, ustawWyroznieniaTurnieju } from '@/lib/turnieje';
 import { getDruzyny, getDruzynyZeSkladem, getMojaDruzyne, zamienDruzyneWEkipe } from '@/lib/turniejDruzyny';
 import { getMecze, getAreny, getGrupy, getZdarzeniaTurnieju, getPrzerwy } from '@/lib/turniejMecze';
 import WierszPrzerwy from '@/components/turnieje/WierszPrzerwy';
@@ -27,7 +27,7 @@ import { najpierwMoje, opisAwansu, tabeleTurnieju } from '@/lib/turniejTabela';
 import { obliczKlasyfikacje, posortujKlasyfikacje } from '@/lib/turniejStatystyki';
 import { linkDoTurnieju, udostepnijTurniej } from '@/lib/turniejShare';
 import { getZdjecia, getSponsorzy } from '@/lib/turniejGaleria';
-import { podiumTurnieju, tekstPodium, medal } from '@/lib/turniejPodium';
+import { podiumTurnieju, tekstPodium, medal, imieZDruzyna, type Wyroznienie } from '@/lib/turniejPodium';
 import { linkDojazdu } from '@/lib/utils';
 import { withCount } from '@/lib/plural';
 import { sportEmoji } from '@/lib/sports';
@@ -458,14 +458,35 @@ export default function TurniejClient() {
   // Król strzelców i MVP do podium — liczone z tych samych klasyfikacji, które
   // stoją niżej na zakładce Mecze, więc nie mogą się z nimi rozjechać.
   const krolStrzelcow = strzelcy.length > 0 && strzelcy[0].gole > 0
-    ? { imie: strzelcy[0].imie, gole: strzelcy[0].gole }
+    ? { imie: strzelcy[0].imie, druzyna: strzelcy[0].druzynaNazwa, gole: strzelcy[0].gole }
     : undefined;
+  // WYRÓŻNIENIA ORGANIZATORA (197, prośba z 2026-11-30): najlepszy gracz
+  // i najlepszy bramkarz całego turnieju, wskazani ręcznie po finale. Imię
+  // i drużynę bierzemy ze składów, więc widzi je zalogowany (tak samo jak
+  // króla strzelców: niezalogowany nie czyta składów, RLS z 145).
+  const zawodnikPoId = new Map(zawodnicyDoStatystyk.map((z) => [z.id, z]));
+  const wyroznienie = (zawodnikId?: string): Wyroznienie | undefined => {
+    const z = zawodnikId ? zawodnikPoId.get(zawodnikId) : undefined;
+    return z ? { imie: z.imie, druzyna: druzynyPoId.get(z.druzynaId) } : undefined;
+  };
+  const najlepszyGracz = wyroznienie(turniej.mvpZawodnikId);
+  const najlepszyBramkarz = wyroznienie(turniej.bramkarzZawodnikId);
+  const zapiszWyroznienie = async (pole: 'mvpZawodnikId' | 'bramkarzZawodnikId', zawodnikId: string) => {
+    const wartosc = zawodnikId || null;
+    try {
+      await ustawWyroznieniaTurnieju(turniej.id, { [pole]: wartosc });
+      setTurniej((t) => (t ? { ...t, [pole]: wartosc ?? undefined } : t));
+      toast(wartosc ? 'Wyróżnienie zapisane' : 'Wyróżnienie zdjęte');
+    } catch (e) {
+      toast(e instanceof Error ? e.message : 'Nie udało się zapisać wyróżnienia', 'error');
+    }
+  };
   const turniejowyMvp = mvpList.length > 0 && mvpList[0].mvp > 0
     ? { imie: mvpList[0].imie }
     : undefined;
 
   const udostepnijWyniki = async () => {
-    const tekst = tekstPodium(turniej.nazwa, podium, linkDoTurnieju(adresTurnieju ?? id), krolStrzelcow);
+    const tekst = tekstPodium(turniej.nazwa, podium, linkDoTurnieju(adresTurnieju ?? id), krolStrzelcow, { najlepszyGracz, najlepszyBramkarz });
     if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
       try {
         await navigator.share({ title: `Wyniki: ${turniej.nazwa}`, text: tekst });
@@ -645,11 +666,45 @@ export default function TurniejClient() {
               ))}
             </div>
 
-            {(krolStrzelcow || turniejowyMvp) && (
+            {(krolStrzelcow || turniejowyMvp || najlepszyGracz || najlepszyBramkarz) && (
               <div className="mt-4 space-y-0.5 border-t border-slate-100 dark:border-slate-700 pt-3 text-sm text-slate-600 dark:text-slate-300">
-                {krolStrzelcow && <p>👟 Król strzelców: <span className="font-medium text-ink">{krolStrzelcow.imie}</span> · {krolStrzelcow.gole}</p>}
-                {turniejowyMvp && <p>⭐ MVP: <span className="font-medium text-ink">{turniejowyMvp.imie}</span></p>}
+                {krolStrzelcow && <p>👟 Król strzelców: <span className="font-medium text-ink">{imieZDruzyna(krolStrzelcow)}</span> · {krolStrzelcow.gole}</p>}
+                {/* Wskazany przez organizatora wygrywa z policzonym z MVP meczów. */}
+                {najlepszyGracz
+                  ? <p>⭐ Najlepszy gracz: <span className="font-medium text-ink">{imieZDruzyna(najlepszyGracz)}</span></p>
+                  : turniejowyMvp && <p>⭐ MVP: <span className="font-medium text-ink">{turniejowyMvp.imie}</span></p>}
+                {najlepszyBramkarz && <p>🧤 Najlepszy bramkarz: <span className="font-medium text-ink">{imieZDruzyna(najlepszyBramkarz)}</span></p>}
               </div>
+            )}
+
+            {uprawnienia.mozeEdytowac && zawodnicyDoStatystyk.length > 0 && (
+              <details className="mt-3 rounded-xl border border-slate-100 dark:border-slate-700 p-3 text-left text-sm">
+                <summary className="cursor-pointer font-medium text-primary-700 dark:text-primary-300">
+                  {najlepszyGracz || najlepszyBramkarz ? 'Zmień wyróżnienia' : 'Wskaż najlepszego gracza i bramkarza'}
+                </summary>
+                <div className="mt-3 space-y-3">
+                  {([
+                    ['mvpZawodnikId', '⭐ Najlepszy gracz turnieju', turniej.mvpZawodnikId],
+                    ['bramkarzZawodnikId', '🧤 Najlepszy bramkarz turnieju', turniej.bramkarzZawodnikId],
+                  ] as const).map(([pole, etykieta, wartosc]) => (
+                    <label key={pole} className="block">
+                      <span className="mb-1 block text-xs font-medium text-slate-500 dark:text-slate-400">{etykieta}</span>
+                      <select
+                        value={wartosc ?? ''}
+                        onChange={(e) => void zapiszWyroznienie(pole, e.target.value)}
+                        className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-ink dark:border-slate-600 dark:bg-slate-700"
+                      >
+                        <option value="">Nikt</option>
+                        {druzyny.filter((d) => (d.zawodnicy ?? []).length > 0).map((d) => (
+                          <optgroup key={d.id} label={d.nazwa}>
+                            {(d.zawodnicy ?? []).map((z) => <option key={z.id} value={z.id}>{z.imie}</option>)}
+                          </optgroup>
+                        ))}
+                      </select>
+                    </label>
+                  ))}
+                </div>
+              </details>
             )}
 
             <Button onClick={udostepnijWyniki} className="mt-4 w-full inline-flex items-center justify-center gap-2">

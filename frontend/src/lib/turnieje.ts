@@ -60,6 +60,9 @@ export function toTurniej(row: any): Turniej {
     kapitanZmieniaNazwe: row.kapitan_zmienia_nazwe ?? 'do_zamkniecia_zapisow',
     wymagaAkceptacji: row.wymaga_akceptacji,
     mvpZawodnikId: row.mvp_zawodnik_id ?? undefined,
+    bramkarzZawodnikId: row.bramkarz_zawodnik_id ?? undefined,
+    // `?? false`: przed migracją 197 kolumny nie ma, a brak to zegar bez połów.
+    meczWPolowach: row.mecz_w_polowach ?? false,
     createdAt: row.created_at,
     // WYŁĄCZNIE przyjęte, ta sama reguła co `zajmujeMiejsce()`. Surowa długość
     // osadzonej tablicy liczyła też zgłoszenia czekające na decyzję, więc karta
@@ -203,6 +206,7 @@ function toRow(dane: Partial<TurniejCreate>): Record<string, any> {
   if (dane.awansujeZGrupy !== undefined) row.awansuje_z_grupy = dane.awansujeZGrupy;
   if (dane.meczO3Miejsce !== undefined) row.mecz_o_3_miejsce = dane.meczO3Miejsce;
   if (dane.czasMeczuMin !== undefined) row.czas_meczu_min = dane.czasMeczuMin;
+  if (dane.meczWPolowach !== undefined) row.mecz_w_polowach = dane.meczWPolowach;
   if (dane.przerwaMin !== undefined) row.przerwa_min = dane.przerwaMin;
   if (dane.punktyZaWygrana !== undefined) row.punkty_za_wygrana = dane.punktyZaWygrana;
   if (dane.punktyZaRemis !== undefined) row.punkty_za_remis = dane.punktyZaRemis;
@@ -251,6 +255,22 @@ export async function updateTurniej(id: string, dane: Partial<TurniejCreate>): P
   await zaktualizujJedenWiersz('turnieje', id, toRow(dane), 'Nie udało się zapisać turnieju');
 }
 
+/**
+ * Wyróżnienia całego turnieju (197): najlepszy gracz i najlepszy bramkarz.
+ * Wskazuje je organizator po turnieju (zgłoszenie z 2026-11-30: „żeby było
+ * widać w podsumowaniu”). `null` zdejmuje wyróżnienie. Osobno od
+ * `updateTurniej`, bo to nie jest pole kreatora ani ustawień.
+ */
+export async function ustawWyroznieniaTurnieju(
+  id: string,
+  dane: { mvpZawodnikId?: string | null; bramkarzZawodnikId?: string | null },
+): Promise<void> {
+  const row: Record<string, string | null> = {};
+  if (dane.mvpZawodnikId !== undefined) row.mvp_zawodnik_id = dane.mvpZawodnikId;
+  if (dane.bramkarzZawodnikId !== undefined) row.bramkarz_zawodnik_id = dane.bramkarzZawodnikId;
+  await zaktualizujJedenWiersz('turnieje', id, row, 'Nie udało się zapisać wyróżnienia');
+}
+
 export async function setStatusTurnieju(id: string, status: TurniejStatus): Promise<void> {
   await zaktualizujJedenWiersz('turnieje', id, { status }, 'Nie udało się zmienić stanu turnieju');
 }
@@ -285,6 +305,20 @@ export async function getTurniejePubliczne(limit = 50): Promise<Turniej[]> {
     .limit(limit);
   if (error) throw new Error(error.message);
   return (data ?? []).map(toTurniej);
+}
+
+/** Publiczne turnieje, które TRWAJĄ teraz (bez prób): do banera na górze
+ *  strony głównej i „Meczów” (prośba z turnieju 2026-11-28). */
+export async function getTurniejeNaZywo(limit = 3): Promise<Turniej[]> {
+  const { data, error } = await supabase
+    .from('turnieje')
+    .select('*')
+    .eq('widocznosc', 'publiczny')
+    .eq('status', 'trwa')
+    .order('data_startu', { ascending: true })
+    .limit(limit);
+  if (error) throw new Error(error.message);
+  return (data ?? []).map(toTurniej).filter((t) => !czyTurniejProbny(t));
 }
 
 /**

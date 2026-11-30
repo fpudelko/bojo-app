@@ -2501,6 +2501,23 @@ RESET ROLE;
 SELECT _oczekuj('„To nie samobój” wraca do gola drużyny, która dostała bramkę',
   (SELECT count(*) FROM turniej_zdarzenia WHERE id = 'ffffffff-0000-4000-8000-0000000001f7'
      AND typ = 'gol' AND druzyna_id = :ZS_A::uuid AND zawodnik_id IS NULL), 1);
+-- 197: prowadzący mecze (bez prawa do składów) dopisuje zawodnika ze strony
+-- drużyny. Obcy nie. Dopisanie, nie usuwanie: DELETE dalej odbija RLS.
+INSERT INTO turniej_osoby (turniej_id, user_id) VALUES (:ZS_T::uuid, :UCZESTNIK::uuid);
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub', :OBCY, false);
+SELECT _oczekuj('obcy nie prowadzi w turnieju',
+  (SELECT count(*) FROM (SELECT 1 WHERE czy_prowadzi_w_turnieju(:ZS_T::uuid)) x), 0);
+SELECT _oczekuj_wyjatek('obcy nie dopisze zawodnika do drużyny',
+  format('SELECT dopisz_zawodnika_do_druzyny(%L, ''Ktoś'')', :ZS_A));
+SELECT set_config('request.jwt.claim.sub', :UCZESTNIK, false);
+SELECT _oczekuj('prowadzący mecze prowadzi w turnieju',
+  (SELECT count(*) FROM (SELECT 1 WHERE czy_prowadzi_w_turnieju(:ZS_T::uuid)) x), 1);
+SELECT dopisz_zawodnika_do_druzyny(:ZS_A::uuid, 'Dopisany przez prowadzącego') AS zs_prow \gset
+DELETE FROM turniej_zawodnicy WHERE id = :'zs_prow'::uuid;
+RESET ROLE;
+SELECT _oczekuj('prowadzący dopisał zawodnika, ale nie usunął (RLS)',
+  (SELECT count(*) FROM turniej_zawodnicy WHERE id = :'zs_prow'::uuid AND druzyna_id = :ZS_A::uuid), 1);
 DELETE FROM turnieje WHERE id = :ZS_T::uuid;
 
 SELECT _sekcja('Każda tabela w public ma włączone RLS');

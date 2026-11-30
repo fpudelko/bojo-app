@@ -352,6 +352,7 @@ export default function PanelClient() {
     punktyZaRemis: turniej.punktyZaRemis,
     awansujeZGrupy: turniej.awansujeZGrupy,
     meczO3Miejsce: turniej.meczO3Miejsce,
+    meczWPolowach: turniej.meczWPolowach,
   };
 
   const zmianyZasad = (): Partial<WartosciZasad> => {

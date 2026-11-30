@@ -655,7 +655,13 @@ export interface Turniej {
   opis?: string;
   okladkaUrl?: string;
   wymagaAkceptacji: boolean;
+  /** Najlepszy gracz turnieju, wskazany przez organizatora (kolumna z 145,
+   *  używana od 197). Nie mylić z MVP pojedynczego meczu. */
   mvpZawodnikId?: string;
+  /** Najlepszy bramkarz turnieju, wskazany przez organizatora (197). */
+  bramkarzZawodnikId?: string;
+  /** Zegar meczu w dwóch połowach; domyślnie jeden ciąg (197). */
+  meczWPolowach: boolean;
   createdAt: string;
   /** Ekran na halę (180): ogłoszenie i link (zbiórka, fundacja) z kodem QR. */
   ekranKomunikat?: string;
@@ -693,6 +699,7 @@ export interface TurniejCreate {
   awansujeZGrupy?: number;
   meczO3Miejsce?: boolean;
   czasMeczuMin?: number;
+  meczWPolowach?: boolean;
   przerwaMin?: number;
   punktyZaWygrana?: number;
   punktyZaRemis?: number;

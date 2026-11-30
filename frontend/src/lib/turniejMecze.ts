@@ -403,6 +403,14 @@ export async function cofnijOstatnieZdarzenie(meczId: string): Promise<TurniejZd
   return toZdarzenie(ostatnie);
 }
 
+/** Kasuje JEDNO zdarzenie po id. Gol zapisany od pierwszego dotknięcia
+ *  (2026-11-28) znika tak, gdy prowadzący zamknie okno wyboru strzelca:
+ *  dotknął „GOL” nie tej drużyny. Wynik przelicza wyzwalacz z 147. */
+export async function usunZdarzenie(zdarzenieId: string): Promise<void> {
+  const { error } = await supabase.from('turniej_zdarzenia').delete().eq('id', zdarzenieId);
+  if (error) throw new Error(error.message);
+}
+
 /** Kończy mecz: wyznacza zwycięzcę (albo `null` przy remisie w grupie/lidze),
  *  zapisuje karne i MVP. Rzuca wyjątkiem przy remisie w fazie pucharowej bez
  *  rozstrzygających karnych (`zakoncz_mecz()`, 147) — UI pyta o karne

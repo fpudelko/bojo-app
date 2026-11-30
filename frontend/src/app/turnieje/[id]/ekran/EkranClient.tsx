@@ -29,6 +29,7 @@ import { obliczKlasyfikacje, posortujKlasyfikacje } from '@/lib/turniejStatystyk
 import { linkDoTurnieju } from '@/lib/turniejShare';
 import { useAuth } from '@/lib/auth';
 import KodQr from '@/components/ui/KodQr';
+import { BOJO_W_JEDNYM_ZDANIU } from '@/content/oBojo';
 import { centrumTurnieju, postepTurnieju } from '@/lib/turniejPulpit';
 import { tabeleTurnieju, miejscaWTabeli } from '@/lib/turniejTabela';
 import { terminarzZPrzerwami, meczPrzed, stanTurnieju, etykietaTerminu, etykietaZdobyczy, etykietaFazyMeczu } from '@/lib/turniejEtykiety';
@@ -46,8 +47,8 @@ import type { Turniej, TurniejArena, TurniejDruzyna, TurniejGrupa, TurniejMecz, 
 // strzelcy, faza końcowa. Lewa (na żywo, kolejne mecze) stoi w miejscu, bo
 // to na nią patrzy się „w biegu”. `?widok=tabele` (albo wyniki, strzelcy,
 // final) zatrzymuje rotację na jednym widoku, np. na drugi telewizor.
-type Widok = 'tabele' | 'wyniki' | 'strzelcy' | 'final';
-const WIDOKI: readonly Widok[] = ['tabele', 'wyniki', 'strzelcy', 'final'];
+type Widok = 'tabele' | 'wyniki' | 'strzelcy' | 'final' | 'bojo';
+const WIDOKI: readonly Widok[] = ['tabele', 'wyniki', 'strzelcy', 'final', 'bojo'];
 const CZAS_WIDOKU_MS = 12_000;
 
 // UKŁAD EKRANU i MOTYW (2026-11-21, prośby właściciela): lista układów,
@@ -235,6 +236,10 @@ export default function EkranClient() {
     ...(rozegrane.length > 0 ? ['wyniki' as const] : []),
     ...(strzelcy.length > 0 ? ['strzelcy' as const] : []),
     ...(meczeFinalu.length > 0 ? ['final' as const] : []),
+    // „TWOJE MECZE” (uwaga z turnieju 2026-11-28): jak zalogować się w Bojo,
+    // żeby widzieć mecze swojej drużyny. Na hali nikt nie wiedział, że kod
+    // QR prowadzi do czegoś więcej niż wyniki. Zawsze ostatni w rotacji.
+    'bojo' as const,
   ].filter((w) => ukl !== 'mecze' || w === 'wyniki' || w === 'final');
   const widok: Widok | undefined = przypietyWidok && dostepne.includes(przypietyWidok)
     ? przypietyWidok
@@ -244,7 +249,17 @@ export default function EkranClient() {
     wyniki: 'Wyniki',
     strzelcy: zdobycz.naglowek,
     final: finalowa ? 'Grupa finałowa' : 'Faza pucharowa',
+    bojo: 'Twoje mecze',
   };
+  // Kroki „Twoich meczów” podświetlają się po kolei co 2,5 s. Bez osobnego
+  // licznika: `teraz` i tak tyka co sekundę dla zegarów meczów.
+  const KROKI_BOJO = [
+    // Bez pełnego adresu: w kolumnie „Pełnego widoku” łamał się na pięć linii.
+    'Zeskanuj kod aparatem telefonu',
+    'Zaloguj się: Google albo e-mail, bez instalowania',
+    'Wybierz swoją drużynę: zobaczysz jej mecze, godziny i wyniki',
+  ];
+  const aktywnyKrok = Math.floor(teraz.getTime() / 2500) % KROKI_BOJO.length;
 
   // KODY QR PO DWÓCH STRONACH (2026-11-22, prośba właściciela): kod zbiórki
   // DUŻY, bo na turnieju charytatywnym to on jest celem dnia, kod Bojo MAŁY
@@ -348,8 +363,8 @@ export default function EkranClient() {
             <section className={`grid gap-[1em] ${c.naZywo.length > 1 ? 'grid-cols-2' : ''}`}>
               {c.naZywo.map((m) => {
                 // Zegar sterowany przez prowadzącego (182): połowa, pauza, przerwa.
-                const zegar = jestSportemSetowym(turniej.sport) ? null : opisZegara(m, teraz);
-                const poCzasieGry = poCzasiePolowy(m, teraz, turniej.czasMeczuMin);
+                const zegar = jestSportemSetowym(turniej.sport) ? null : opisZegara(m, teraz, turniej.meczWPolowach);
+                const poCzasieGry = poCzasiePolowy(m, teraz, turniej.czasMeczuMin, turniej.meczWPolowach);
                 const arena = m.arenaId ? arenyPoId.get(m.arenaId) : undefined;
                 const duzy = c.naZywo.length === 1;
                 return (
@@ -595,8 +610,8 @@ export default function EkranClient() {
             );
           }
           const naZywo = mecz.status === 'trwa';
-          const zegar = naZywo && !jestSportemSetowym(turniej.sport) ? opisZegara(mecz, teraz) : null;
-          const poCzasieGry = naZywo && poCzasiePolowy(mecz, teraz, turniej.czasMeczuMin);
+          const zegar = naZywo && !jestSportemSetowym(turniej.sport) ? opisZegara(mecz, teraz, turniej.meczWPolowach) : null;
+          const poCzasieGry = naZywo && poCzasiePolowy(mecz, teraz, turniej.czasMeczuMin, turniej.meczWPolowach);
           const gole = (strona: string | undefined) => zdarzenia
             .filter((z) => z.meczId === mecz.id && (z.typ === 'gol' || z.typ === 'samobojczy'))
             .filter((z) => (z.typ === 'gol' ? z.druzynaId === strona : z.druzynaId !== strona))
@@ -763,6 +778,31 @@ export default function EkranClient() {
                     </ol>
                   )}
   
+                  {widok === 'bojo' && (
+                    <div className="flex h-full items-center gap-[2em]">
+                      <KodQr tekst={link} etykieta={`Kod QR: ${linkBezProtokolu}`} className="h-[14em] w-[14em] shrink-0 rounded-[0.6em]" />
+                      <div className="min-w-0">
+                        <p className="font-display text-[2.4em] font-bold leading-tight">Twoje mecze w telefonie</p>
+                        <ol className="mt-[0.6em] space-y-[0.4em]">
+                          {KROKI_BOJO.map((k, i) => (
+                            <li
+                              key={k}
+                              className={`flex items-center gap-[0.6em] text-[1.5em] transition-opacity duration-500 ${i === aktywnyKrok ? 'opacity-100' : 'opacity-40'}`}
+                            >
+                              <span className={`flex h-[1.6em] w-[1.6em] shrink-0 items-center justify-center rounded-full font-bold ${
+                                i === aktywnyKrok ? 'bg-[color:var(--e-akcent)] text-[color:var(--e-aktywny-tekst)]' : 'bg-[color:var(--e-karta)]'
+                              }`}>{i + 1}</span>
+                              <span className="min-w-0">{k}</span>
+                            </li>
+                          ))}
+                        </ol>
+                        <p className="mt-[0.9em] text-[1.15em] text-[color:var(--e-tekst3)]">
+                          {BOJO_W_JEDNYM_ZDANIU}
+                        </p>
+                      </div>
+                    </div>
+                  )}
+
                   {widok === 'final' && (
                     <div className="divide-y divide-[color:var(--e-linia)]">
                       {meczeFinalu.slice(0, 10).map((m) => {
