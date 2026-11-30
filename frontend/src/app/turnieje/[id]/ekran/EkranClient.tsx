@@ -30,6 +30,7 @@ import { linkDoTurnieju } from '@/lib/turniejShare';
 import { useAuth } from '@/lib/auth';
 import KodQr from '@/components/ui/KodQr';
 import { BOJO_W_JEDNYM_ZDANIU } from '@/content/oBojo';
+import OknoNaTelewizor from '@/components/turnieje/OknoNaTelewizor';
 import { centrumTurnieju, postepTurnieju } from '@/lib/turniejPulpit';
 import { tabeleTurnieju, miejscaWTabeli } from '@/lib/turniejTabela';
 import { terminarzZPrzerwami, meczPrzed, stanTurnieju, etykietaTerminu, etykietaZdobyczy, etykietaFazyMeczu } from '@/lib/turniejEtykiety';
@@ -67,6 +68,7 @@ export default function EkranClient() {
   const [grupy, setGrupy] = useState<TurniejGrupa[]>([]);
   const [przerwy, setPrzerwy] = useState<TurniejPrzerwa[]>([]);
   const [teraz, setTeraz] = useState<Date | null>(null);
+  const [oknoTv, setOknoTv] = useState(false);
   const [zdarzenia, setZdarzenia] = useState<TurniejZdarzenie[]>([]);
   const [przypietyWidok, setPrzypietyWidok] = useState<Widok | null>(null);
   const [krok, setKrok] = useState(0);
@@ -884,7 +886,20 @@ export default function EkranClient() {
         >
           {motyw === 'ciemny' ? <Sun className="h-[1.3em] w-[1.3em]" /> : <Moon className="h-[1.3em] w-[1.3em]" />}
         </button>
+        <button
+          type="button"
+          onClick={() => setOknoTv(true)}
+          className="whitespace-nowrap rounded-full px-[0.9em] py-[0.45em] text-[1.05em] font-semibold text-[color:var(--e-tekst2)] hover:bg-[color:var(--e-karta)]"
+        >
+          📺 Na telewizor
+        </button>
       </nav>
+      {oknoTv && (
+        <OknoNaTelewizor
+          adresTablicy={typeof window !== 'undefined' ? window.location.href : ''}
+          onZamknij={() => setOknoTv(false)}
+        />
+      )}
     </Tlo>
   );
 }

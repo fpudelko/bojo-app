@@ -27,11 +27,9 @@ import type { MetadataRoute } from 'next';
 //      /cykliczne dołącza tu z innego powodu: gry cykliczne zostały usunięte
 //      całkowicie (decyzja właściciela, runda 9); trasa przez jeden release
 //      tylko przekierowuje na /moje-gry, żeby stare linki nie kończyły się 404.
-//      `/turnieje` WRÓCIŁO tu 2026-09-17, gdy `SHOW_TURNIEJE` została
-//      tymczasowo wyłączona: skoro w interfejsie nie ma do modułu żadnego
-//      wejścia, reklamowanie go wyszukiwarce obiecuje coś, czego użytkownik
-//      sam nie znajdzie. Trasa nadal odpowiada — blokada dotyczy skanowania,
-//      nie dostępu.
+//      `/turnieje` było tu od 2026-09-17 do 2026-11-30, gdy `SHOW_TURNIEJE`
+//      była wyłączona. Po jej włączeniu lista i strony turniejów są znowu do
+//      skanowania; kreator, panel i zgłoszenie zostają zablokowane (punkt 2).
 //
 // /gracz/ to publiczne profile graczy: imię, statystyki, historia meczów.
 // Decyzja o prywatności, nie o SEO — profil w wynikach wyszukiwania to co
@@ -59,8 +57,9 @@ const DISALLOW = [
   '/wydarzenia/*/edytuj',
   '/grupy/nowe',
   '/grupy/*/edytuj',
-  '/turnieje',
   '/turnieje/nowe',
+  // Krótki adres tablicy na telewizor (2026-11-30): narzędzie, nie treść.
+  '/tv',
   '/turnieje/*/panel',
   '/turnieje/*/zglos',
   '/cykliczne',

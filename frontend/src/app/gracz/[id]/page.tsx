@@ -14,10 +14,12 @@ import { sportEmoji } from '@/lib/sports';
 import type { PlayerAggregateStats, PlayerHistoryItem } from '@/types';
 import { withCount } from '@/lib/plural';
 import { useWstecz } from '@/lib/historia';
+import PodgladZdjecia from '@/components/ui/PodgladZdjecia';
 
 export default function PublicPlayerPage() {
   const { id } = useParams<{ id: string }>();
   const { user } = useAuth();
+  const [podglad, setPodglad] = useState(false);
   // Profil gracza otwiera się ze składu meczu, z awatara w rozmowie i z listy
   // ekipy — a nie miał ŻADNEGO wyjścia poza gestem przeglądarki. `/wydarzenia`
   // jest zapasem na wejście z linku; normalnie wraca się tam, skąd się przyszło.
@@ -82,16 +84,28 @@ export default function PublicPlayerPage() {
           </div>
         ) : (
           <>
+            <PodgladZdjecia
+              src={podglad ? profile.avatarUrl ?? null : null}
+              opis={`Zdjęcie: ${profile.displayName}`}
+              onZamknij={() => setPodglad(false)}
+            />
             {/* Profile card */}
             <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 p-6">
               <div className="flex items-center gap-4">
                 {profile.avatarUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={profile.avatarUrl}
-                    alt=""
-                    className="w-16 h-16 rounded-full object-cover shrink-0"
-                  />
+                  <button
+                    type="button"
+                    onClick={() => setPodglad(true)}
+                    aria-label={`Powiększ zdjęcie: ${profile.displayName}`}
+                    className="shrink-0 rounded-full focus:outline-none focus:ring-2 focus:ring-primary-500"
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={profile.avatarUrl}
+                      alt=""
+                      className="w-16 h-16 rounded-full object-cover"
+                    />
+                  </button>
                 ) : (
                   <div className="w-16 h-16 rounded-full bg-primary-100 text-primary-700 flex items-center justify-center shrink-0">
                     <User className="w-7 h-7" />

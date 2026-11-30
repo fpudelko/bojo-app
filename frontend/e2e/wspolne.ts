@@ -93,6 +93,7 @@ export const TRASY: Array<[nazwa: string, adres: string]> = [
   // każdym przebiegu, niezależnie od tego, czy ktokolwiek coś zmienił. To ten
   // sam rodzaj gnijącego wzorca co daty z seeda (patrz AGENTS.md).
   ['turnieje',             '/turnieje'],
+  ['tablica-na-telewizor', '/tv'],
   ['turnieje-nowe',        '/turnieje/nowe'],
   ['turniej-nieznany',     '/turnieje/00000000-0000-4000-8000-000000000000'],
   ['turniej-zglos',        '/turnieje/00000000-0000-4000-8000-000000000000/zglos'],

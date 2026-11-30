@@ -510,6 +510,23 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
 
+### 2026-11-30 (2) — Turnieje widoczne w Bojo, tablica na telewizor, prostszy link kapitana
+
+PROBLEM: turnieje w Bojo nie miały wejścia w nawigacji, tablicy turnieju nie dało się łatwo
+wyświetlić na telewizorze, ekran linku kapitana wymagał czytania akapitu przed znalezieniem
+przycisku, a zdjęcia gracza na profilu nie dało się powiększyć.
+
+ROZWIĄZANIE BOJO: wejście „🏆 Turnieje” wróciło do „Meczów” i profilu, a lista turniejów
+jest znowu dostępna dla wyszukiwarek. Tablica turnieju ma przycisk „Na telewizor”: w Chrome
+otwiera systemowe okno przesyłania na Chromecast lub Android TV (telewizor w tej samej sieci
+WiFi), a poza tym podaje krótki adres bojo.pl/tv do wpisania pilotem w przeglądarce telewizora
+oraz drogę przez kabel HDMI. Bojo nie wyszukuje telewizorów samo, bo przeglądarka na to nie
+pozwala. Link kapitana mówi jedno zdanie i ma duży przycisk; gdy organizator wpisał skład,
+kapitan najpierw wybiera siebie z listy. Zdjęcie na profilu gracza powiększa się dotknięciem.
+
+MECHANIKA: flaga `SHOW_TURNIEJE` włączona, `OknoNaTelewizor`, trasa `/tv`, `PodgladZdjecia`.
+Szczegóły w [docs/funkcje.md](./funkcje.md).
+
 ### 2026-11-30 — Turniej: zegar bez połów, gol od pierwszego dotknięcia, wyróżnienia, baner na żywo
 
 PROBLEM: na turnieju w Bojo zegar w „Prowadź” nie tykał na żywo, mecz musiał mieć dwie połowy,
@@ -722,32 +739,4 @@ PYTANIA:
 - Gdzie organizator turnieju w Bojo wpisuje wyniki w dniu turnieju?
 - Gdzie w Bojo zmienić ustawienia albo terminarz turnieju?
 - Jak wrócić z meczu do listy meczów turnieju?
-
-### 2026-11-25 (2) — Prośby gracza do kapitana drużyny turniejowej
-
-PROBLEM: gracz bez linku do drużyny turniejowej w Bojo nie miał jak się do niej dostać,
-zawodnik dopisany przez kapitana bez konta nie mógł połączyć wpisu ze swoim kontem, a drużyna
-bez kapitana czekała, aż organizator kogoś wskaże.
-
-ROZWIĄZANIE BOJO: na ekranie drużyny turniejowej zalogowany gracz, który nie gra jeszcze
-w żadnej drużynie turnieju, ma „Poproś o dołączenie”, przy zawodniku bez konta „To ja”, a przy
-drużynie bez kapitana „Chcę być kapitanem”. Kapitan (a gdy go nie ma, organizator) dostaje
-niebieskie powiadomienie i kartę „Prośby do rozpatrzenia” na stronie turnieju z przyciskami
-„Przyjmij” i „Odrzuć”. O kapitanie decyduje organizator. Gracz dostaje powiadomienie
-o decyzji. Link drużyny `/t/…` dalej dołącza od razu, bez prośby. Kapitan nie wycofuje
-drużyny sam: wysyła organizatorowi prośbę o wycofanie, a organizator wycofuje po wpisaniu
-nazwy drużyny. Nazwę drużyny kapitan zmienia tylko do momentu ustawionego przez organizatora
-(domyślnie do zamknięcia zapisów). Organizator wysyła link dla kapitana prosto z ekranu
-drużyny bez kapitana.
-
-MECHANIKA: migracje `186` i `187` (`turniej_prosby`, `zloz_prosbe_do_druzyny()`,
-`rozpatrz_prosbe_do_druzyny()`), `lib/turniejProsby.ts`,
-`components/turnieje/ProsbyDoRozpatrzenia.tsx`. Szczegóły → [funkcje.md](./funkcje.md),
-[baza-danych.md](./baza-danych.md).
-
-PYTANIA:
-- Jak dołączyć do drużyny turniejowej w Bojo bez linku od kapitana?
-- Kapitan wpisał mnie bez konta, jak połączyć ten wpis z moim kontem?
-- Kto decyduje, kto zostaje kapitanem drużyny w turnieju Bojo?
-- Gdzie kapitan przyjmuje prośby o dołączenie do drużyny?
 
