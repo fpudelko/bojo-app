@@ -28,8 +28,15 @@
  *
  * Wcześniej włączona od zakończenia Etapu 4 (150: ogłoszenia, BLIK, „zamień
  * drużynę w ekipę").
+ *
+ * WŁĄCZONA PONOWNIE od 2026-11-30 (decyzja właściciela po turnieju „Gramy dla
+ * Marysi” 28.11): moduł przeszedł prawdziwy turniej, a przed nami seria
+ * turniejów mikołajkowych. Powody wyłączenia z 09-17 są zamknięte (obserwuj
+ * turniej, status z terminarza, próby zamiast danych testowych na produkcji).
+ * Wejście „🏆 Turnieje” wraca na `/moje-gry` i `/profil`, a `/turnieje`
+ * do sitemapy robotów (robots.ts).
  */
-export const SHOW_TURNIEJE = false;
+export const SHOW_TURNIEJE = true;
 
 /**
  * Ogłoszenia organizatora na stronie turnieju (`components/turnieje/Ogloszenia.tsx`,

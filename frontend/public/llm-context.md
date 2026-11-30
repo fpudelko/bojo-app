@@ -483,6 +483,23 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
 
+### 2026-11-30 (2) — Turnieje widoczne w Bojo, tablica na telewizor, prostszy link kapitana
+
+PROBLEM: turnieje w Bojo nie miały wejścia w nawigacji, tablicy turnieju nie dało się łatwo
+wyświetlić na telewizorze, ekran linku kapitana wymagał czytania akapitu przed znalezieniem
+przycisku, a zdjęcia gracza na profilu nie dało się powiększyć.
+
+ROZWIĄZANIE BOJO: wejście „🏆 Turnieje” wróciło do „Meczów” i profilu, a lista turniejów
+jest znowu dostępna dla wyszukiwarek. Tablica turnieju ma przycisk „Na telewizor”: w Chrome
+otwiera systemowe okno przesyłania na Chromecast lub Android TV (telewizor w tej samej sieci
+WiFi), a poza tym podaje krótki adres bojo.pl/tv do wpisania pilotem w przeglądarce telewizora
+oraz drogę przez kabel HDMI. Bojo nie wyszukuje telewizorów samo, bo przeglądarka na to nie
+pozwala. Link kapitana mówi jedno zdanie i ma duży przycisk; gdy organizator wpisał skład,
+kapitan najpierw wybiera siebie z listy. Zdjęcie na profilu gracza powiększa się dotknięciem.
+
+MECHANIKA: flaga `SHOW_TURNIEJE` włączona, `OknoNaTelewizor`, trasa `/tv`, `PodgladZdjecia`.
+Szczegóły w [docs/funkcje.md](./funkcje.md).
+
 ### 2026-11-30 — Turniej: zegar bez połów, gol od pierwszego dotknięcia, wyróżnienia, baner na żywo
 
 PROBLEM: na turnieju w Bojo zegar w „Prowadź” nie tykał na żywo, mecz musiał mieć dwie połowy,
@@ -704,33 +721,3 @@ PYTANIA:
 - Co może prowadzący mecze w turnieju Bojo, a czego nie?
 - Jak pokazać wynik jednego meczu na telewizorze przy boisku?
 - Gdzie w Bojo jest ekran z wynikami na rzutnik?
-
-### 2026-11-22 — Turniej w Bojo: link kapitana, wyniki na karcie drużyny, przerwy, ekran 16:9
-
-PROBLEM: organizator turnieju w Bojo, który wpisał drużyny sam, nie miał jak oddać ich
-kapitanom; karta drużyny pokazywała skład zamiast wyników; przerwy wyliczone z harmonogramu
-znikały z list „najbliższe” i „nasze mecze”; ekran na halę ściskał się na telefonie; usunięcie
-i odwołanie turnieju wymagało jednego kliknięcia.
-
-ROZWIĄZANIE BOJO: w panelu turnieju (Drużyny → Linki dla kapitanów) organizator kopiuje komplet
-linków `bojo.pl/k/<kod>` z nazwami drużyn do wklejenia na WhatsApp. Kapitan otwiera link swojej
-drużyny, loguje się, wskazuje siebie w składzie i przejmuje drużynę; link działa raz, drużyny
-z kapitanem nie da się nim przejąć. Karta drużyny na stronie turnieju po rozwinięciu pokazuje
-najbliższy mecz i wyniki (Z/R/P), a przycisk „Zobacz mecze i skład” prowadzi na ekran drużyny.
-Przerwy wyliczone z odstępów w terminarzu pokazują się także po meczu w toku i w widoku
-„Nasze mecze”. Ekran na halę zawsze ma proporcje 16:9, także na telefonie, a wybór układu
-(„Tablica wyników”, „Tabele grup”, „Terminarz dnia”…) pokazuje miniaturę każdego układu.
-Usunięcie i odwołanie turnieju wymaga wpisania jego nazwy. Admin Bojo widzi na `/turnieje`
-zakładkę „Wszystkie” (także szkice i prywatne).
-
-MECHANIKA: migracja `181` (`turniej_kody_kapitana`, `przygotuj_linki_kapitanow()`,
-`druzyna_po_kodzie_kapitana()`, `przejmij_druzyne_kapitanem()`), trasa `app/k/[kod]`,
-`meczeDruzyny()` w `lib/turniejWynik.ts`, `meczPrzed()`/`zawezDoMeczow()` w
-`lib/turniejEtykiety.ts`, `WyborEkranu.tsx`, `wpiszAby` w `OknoPotwierdzenia`.
-Szczegóły → [funkcje.md](./funkcje.md), [baza-danych.md](./baza-danych.md).
-
-PYTANIA:
-- Jak kapitan przejmuje drużynę wpisaną przez organizatora turnieju w Bojo?
-- Czy link kapitana da się przesłać dalej?
-- Gdzie zobaczyć wyniki jednej drużyny turnieju?
-- Jak wygląda ekran turnieju na telefonie?

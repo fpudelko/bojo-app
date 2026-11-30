@@ -12,7 +12,7 @@ schowana.** Zanim uznasz coś za niezbudowane, sprawdź tę tabelę.
 
 | Flaga | Wartość | Co chowa | Gdzie warunkuje |
 |---|---|---|---|
-| `SHOW_TURNIEJE` | `false` | Moduł turniejowy — **wyłączona ponownie 2026-09-17, tymczasowo** (decyzja właściciela po przeglądzie na żywo: moduł działa, ale pierwsze wrażenie nie jest gotowe). Trasa `/turnieje` **odpowiada normalnie** — znikają wyłącznie wejścia w nawigacji. Plan → [turnieje-plan-duze-klocki.md](./turnieje-plan-duze-klocki.md) | `app/moje-gry/page.tsx` (link „🏆 Turnieje”), `app/profil/page.tsx` (wiersz „Turnieje”). **Od 2026-11-21** oba wejścia widzi mimo flagi każdy, kto organizuje, współorganizuje albo gra w turnieju, oraz admin (`lib/useMamTurnieje.ts`) |
+| `SHOW_TURNIEJE` | `true` | Moduł turniejowy — **włączona ponownie 2026-11-30** (decyzja właściciela po turnieju „Gramy dla Marysi” 28.11, przed serią turniejów mikołajkowych; wcześniej wyłączona 2026-09-17). Trasa `/turnieje` **odpowiada normalnie** — znikają wyłącznie wejścia w nawigacji. Plan → [turnieje-plan-duze-klocki.md](./turnieje-plan-duze-klocki.md) | `app/moje-gry/page.tsx` (link „🏆 Turnieje”), `app/profil/page.tsx` (wiersz „Turnieje”). **Od 2026-11-21** oba wejścia widzi mimo flagi każdy, kto organizuje, współorganizuje albo gra w turnieju, oraz admin (`lib/useMamTurnieje.ts`) |
 | `SHOW_GAME_ALERTS` | `true` | nic — **włączona 2026-09-12** (powód wyłączenia, brak kanału dostarczania, zniknął: poczta i web-push działają) | `app/wydarzenia/EventsListView.tsx` (pusty stan listy), `components/map/VenueExplorer.tsx` (`/mapa`), `components/profil/MojeAlerty.tsx` (`/profil`), `app/boisko/[id]/VenueDetailClient.tsx` (**od 2026-09-21**, pusty stan „Nadchodzące mecze") |
 | `SHOW_SMS_FEATURES` | `false` | Potwierdzenia SMS i przypomnienia | `app/wydarzenia/[id]/edytuj/page.tsx` |
 | `SHOW_TURNIEJ_OGLOSZENIA` | `false` | Ogłoszenia organizatora na stronie turnieju (lista na Info, pasek „Ogłoszenia (N)” na innych zakładkach). **Wyłączona 2026-11-21** przed przekazaniem turnieju w Luboniu; dane i wyzwalacz powiadomień zostają | `app/turnieje/[id]/TurniejClient.tsx` |
@@ -42,7 +42,9 @@ flagą, a trasy za flagami nie trafiają do `llms.txt` ani do `sitemap.ts`: rekl
 wyszukiwarce obiecuje coś, czego użytkownik nie znajdzie w interfejsie. `/turnieje` zeszło
 z tej listy 2026-09-16 razem z odmrożeniem `SHOW_TURNIEJE`, a **wróciło na nią
 2026-09-17**, gdy flaga została wyłączona ponownie — wpis zniknął z `llms.txt`, a
-`/turnieje` dołączyło do `DISALLOW` w `robots.ts`. Pilnuje tego `npm run check:docs`
+`/turnieje` dołączyło do `DISALLOW` w `robots.ts`. **Od 2026-11-30** flaga jest znowu
+włączona: `/turnieje` wróciło do `llms.txt` i zeszło z `DISALLOW` (kreator, panel i zgłoszenie
+zostają zablokowane). Pilnuje tego `npm run check:docs`
 (sekcja 2). `/cykliczne` też siedzi w `DISALLOW`, ale z innego powodu, patrz wyżej:
 moduł nie jest schowany, jest usunięty, a trasa tylko przekierowuje.
 
@@ -5368,6 +5370,19 @@ wyliczona jako szary pas z ikoną; legenda awansu nad tabelami; nagłówek stron
   i obwódka w kolorze marki, karta drużyny (`wMojejDruzynie`) obwódka i tło, wiersz tabeli
   (`TabelaGrupy`) obwódka; nazwa pogrubiona w kolorze marki. Karta w „Twoich turniejach”
   podaje „Grasz w: {drużyna}”; próbę widzi tam zawodnik, który dołączył do jej drużyny.
+- **Tablica na telewizor, link kapitana, zdjęcie gracza (2026-11-30, bez migracji):** na
+  tablicy (`/turnieje/[id]/ekran`) przycisk „📺 Na telewizor” w pasku sterowania otwiera
+  `OknoNaTelewizor`: w Chrome „Znajdź telewizor i przesyłaj” (`PresentationRequest`, systemowe
+  okno przesyłania na Chromecast/Android TV w tej samej sieci WiFi; w innych przeglądarkach
+  przycisku nie ma, bo strona nie umie sama przeszukać sieci), krótki adres `bojo.pl/tv`
+  do wpisania pilotem i HDMI z laptopa. Trasa `/tv` (`app/tv/TvClient.tsx`, poza indeksem
+  i w `DISALLOW`) listuje publiczne turnieje trwające albo grane dziś, dużymi polami do
+  wyboru pilotem. Link kapitana (`/k/[kod]`): jedno zdanie „Zostajesz kapitanem tej
+  drużyny.”, obowiązki pod „Co robi kapitan?”, przycisk 56 px; gdy organizator wpisał skład,
+  najpierw „Jesteś na liście? Dotknij swojego imienia”, a „Nie ma mnie: przejmij jako …”
+  niżej (inaczej kapitan lądował w składzie dwa razy). Profil gracza (`/gracz/[id]`):
+  dotknięcie zdjęcia otwiera je na cały ekran (`PodgladZdjecia`, awatar Google w wersji
+  800 px przez `duzaWersjaZdjecia()`).
 - **Wyróżnienia i baner turnieju (2026-11-30, migracja `197`):** w podsumowaniu zakończonego
   turnieju (karta podium w `TurniejClient.tsx`) król strzelców ma drużynę w nawiasie
   (`imieZDruzyna()` w `lib/turniejPodium.ts`), a organizator wskazuje „Najlepszego gracza”
