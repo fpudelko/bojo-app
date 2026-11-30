@@ -174,7 +174,7 @@ function MojeGryContent() {
 
   return (
     <div className="min-h-screen flex flex-col bg-canvas">
-      <Header showMobileWordmark />
+      <Header showMobileWordmark banerTurnieju />
       <main className="flex-1 max-w-2xl mx-auto w-full px-4 py-8 space-y-6" {...gestSwipe}>
 
         {/* Bez nagłówka "Twoje mecze" i przycisku "+ Nowy mecz" — mecz

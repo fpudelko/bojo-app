@@ -5066,6 +5066,17 @@ wyliczona jako szary pas z ikoną; legenda awansu nad tabelami; nagłówek stron
     = czas meczu / 2, po niej zegar bursztynowy. Minuta zdarzenia liczona z zegara (w 2.
     połowie z doliczoną 1.). Centrum dowodzenia: pigułka „1. poł. 03:12” z „Start/Pauza”
     i „Koniec połowy”; ekran na halę: „1. poł. 03:12”, „Pauza”, „Przerwa”.
+    **Od 2026-11-30 (migracja `197`) domyślnie BEZ POŁÓW:** ustawienie „Mecz w dwóch połowach”
+    (`turnieje.mecz_w_polowach`, `ZasadyGry`) jest domyślnie wyłączone i zegar liczy cały mecz
+    w jednym ciągu (Start, Pauza/Wznów, Koniec meczu; „po czasie” po całym czasie meczu).
+    Mecz z 2. połową już w bazie dalej pokazuje połowy (`zPolowami()`). Na stronie meczu zegar
+    stoi NAD wynikiem i jest duży (`text-5xl`). W centrum dowodzenia zegar tyka co sekundę
+    (`ZegarNaZywo`, własne „teraz”); wcześniej skakał co 15 s razem z odświeżaniem panelu.
+  - **Gol od pierwszego dotknięcia (2026-11-30):** „+ GOL” na stronie meczu zapisuje gola od
+    razu (`golOdRazu()` w `MeczClient.tsx`), a arkusz „Gol zapisany. Kto strzelił?” tylko
+    dopisuje strzelca (`ustawStrzelca()`); „Samobój” zamienia zapisany gol (`zamienGolSamoboj()`),
+    zamknięcie arkusza kasuje gola (`usunZdarzenie()` w `lib/turniejMecze.ts`). Kartki i punkty
+    koszykówki dalej pytają najpierw o zawodnika.
   - Przełącznik „Organizator / Uczestnik” (2026-11-22) **usunięty 2026-11-25** decyzją
     właściciela: ukrywał tylko „Panel”, galerię, ogłoszenia i przyciski prowadzenia meczu,
     czyli niewiele, a mylił. Widok kibica sprawdza się w oknie prywatnym.
@@ -5357,6 +5368,18 @@ wyliczona jako szary pas z ikoną; legenda awansu nad tabelami; nagłówek stron
   i obwódka w kolorze marki, karta drużyny (`wMojejDruzynie`) obwódka i tło, wiersz tabeli
   (`TabelaGrupy`) obwódka; nazwa pogrubiona w kolorze marki. Karta w „Twoich turniejach”
   podaje „Grasz w: {drużyna}”; próbę widzi tam zawodnik, który dołączył do jej drużyny.
+- **Wyróżnienia i baner turnieju (2026-11-30, migracja `197`):** w podsumowaniu zakończonego
+  turnieju (karta podium w `TurniejClient.tsx`) król strzelców ma drużynę w nawiasie
+  (`imieZDruzyna()` w `lib/turniejPodium.ts`), a organizator wskazuje „Najlepszego gracza”
+  (`turnieje.mvp_zawodnik_id`, kolumna z `145`, dotąd nieużywana) i „Najlepszego bramkarza”
+  (`turnieje.bramkarz_zawodnik_id`) z listy zawodników (`ustawWyroznieniaTurnieju()`). Oba
+  trafiają do „Udostępnij wyniki” (`tekstPodium()`). Imiona widzi zalogowany (składów
+  niezalogowany nie czyta). Pasek „Na żywo: {turniej}” (`BanerTurniejuNaZywo`, prop
+  `banerTurnieju` w `Header`) stoi na „/” i `/moje-gry`, gdy publiczny turniej (nie próba)
+  ma status `trwa` (`getTurniejeNaZywo()`); „Grasz? Twoja drużyna” prowadzi do zakładki
+  Drużyny, zamknięcie zapamiętane per turniej w `localStorage`. Tablica „Pełny widok” ma
+  w rotacji widok „Twoje mecze”: kod QR, trzy kroki logowania podświetlane po kolei
+  i `BOJO_W_JEDNYM_ZDANIU` (`content/oBojo.ts`), to samo zdanie stoi w stopce strony.
 - **Prowadzący mecze (2026-11-25, migracja `185`):** Ustawienia → „Ludzie przy turnieju”:
   organizator dodaje po e-mailu współorganizatora albo prowadzącego mecze
   (`dodajOsobeTurnieju()`, przełącznik roli, domyślnie prowadzący). Prowadzący wchodzi
@@ -5364,6 +5387,10 @@ wyliczona jako szary pas z ikoną; legenda awansu nad tabelami; nagłówek stron
   (`tylkoProwadzi` w `PanelClient.tsx`): centrum dowodzenia, listę meczów, start, zegar,
   gole, kartki, wynik i poprawkę wyniku. Bez stanu turnieju (start/próba/koniec),
   generowania, zmiany godzin, przerw, Drużyn i Ustawień. Na „Moje mecze” rola „Prowadzisz mecze”.
+  **Od 2026-11-30 (migracja `197`)** prowadzący DOPISUJE zawodnika na ekranie drużyny
+  (`czy_prowadzi_w_turnieju()`, `dopisz_zawodnika_do_druzyny()`, `dopiszZawodnikaDoDruzyny()`
+  w `lib/turniejDruzyny.ts`). Tylko dopisanie: usuwanie, kapitan i zaproszenia zostają przy
+  kapitanie i zarządzających. Pole „Dopisz” wszyscy wywołują tą samą funkcją.
 - **Turnieje na koncie i obserwowanie (2026-11-22, migracja `184`):** `/moje-gry` ma sekcję
   „Twoje turnieje” (`MojeTurniejeSekcja.tsx`): karty turniejów, w których użytkownik gra,
   organizuje, współorganizuje albo obserwuje (`getMojeTurniejeZRola()`), z podpisem roli; bez

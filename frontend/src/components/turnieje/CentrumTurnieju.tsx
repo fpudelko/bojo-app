@@ -18,6 +18,7 @@
 // z 2026-11-08, `postepTurnieju()`).
 import type { ReactNode } from 'react';
 import Link from 'next/link';
+import ZegarNaZywo from './ZegarNaZywo';
 import { Coffee, Undo2 } from 'lucide-react';
 import Button from '@/components/ui/Button';
 import { nazwaSlotu } from '@/components/turnieje/KartaMeczu';
@@ -25,7 +26,7 @@ import { centrumTurnieju } from '@/lib/turniejPulpit';
 import { terminarzZPrzerwami, meczPrzed, etykietaFazyMeczu } from '@/lib/turniejEtykiety';
 import { jestKoszykowka, jestSportemSetowym, wymaganeKarne } from '@/lib/turniejWynik';
 import {
-  fazaZegara, opisZegara, poCzasiePolowy, startZegara, pauzaZegara, koniecPolowy, type ZmianaZegara,
+  fazaZegara, zPolowami, startZegara, pauzaZegara, koniecPolowy, type ZmianaZegara,
 } from '@/lib/zegarMeczu';
 import { chwilaWPolsce } from '@/lib/czasPolski';
 import { plural, withCount } from '@/lib/plural';
@@ -93,52 +94,41 @@ export default function CentrumTurnieju({
     <section className={`${karta} border-2 border-primary-600 bg-primary-50/70 dark:border-primary-500 dark:bg-primary-950/30`} aria-label="Teraz">
       {c.naZywo.length > 0 ? c.naZywo.map((m, i) => {
         const arena = m.arenaId ? arenyPoId.get(m.arenaId) : undefined;
-        // Zegar sterowany ręcznie (182). Po czasie połowy bursztynowy, nie
-        // czerwony: to informacja dla prowadzącego, nie awaria.
+        // Zegar sterowany ręcznie (182). Tyka co sekundę sam (`ZegarNaZywo`),
+        // stoi NAD wynikiem i jest duży: na stoliku prowadzący zerka na niego
+        // co chwilę (uwaga z turnieju 2026-11-28). Połowy tylko wtedy, gdy
+        // turniej je ma (197).
         const faza = fazaZegara(m);
-        const poCzasieGry = poCzasiePolowy(m, teraz, turniej.czasMeczuMin);
+        const polowy = zPolowami(m, turniej.meczWPolowach);
         const karne = wymaganeKarne(m.faza, m.wynikA, m.wynikB);
+        const przyciskZegara = 'rounded-full border border-slate-300 px-3 py-1 text-sm font-medium text-ink hover:bg-slate-50 dark:border-slate-600 dark:hover:bg-slate-700';
         return (
           <div key={m.id} className={i > 0 ? 'mt-4 border-t border-slate-100 pt-4 dark:border-slate-700' : ''}>
-            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-              <p className={`${naglowek} mb-0 inline-flex items-center gap-1.5 text-primary-700 dark:text-primary-300`}>
-                <span className="h-2 w-2 animate-pulse rounded-full bg-primary-600" aria-hidden />
-                W trakcie · M{m.numer}{arena ? ` · ${arena}` : ''}
-              </p>
-              {!jestSportemSetowym(turniej.sport) && (
-                <span className="inline-flex flex-wrap items-center gap-1.5">
-                  <span
-                    className={`rounded-full px-2.5 py-0.5 text-sm font-semibold tabular-nums ${
-                      poCzasieGry
-                        ? 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300'
-                        : faza === 'gra'
-                          ? 'bg-primary-50 text-primary-700 dark:bg-primary-950/40 dark:text-primary-300'
-                          : 'bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-200'
-                    }`}
-                  >
-                    {opisZegara(m, teraz)}
-                  </span>
-                  {/* Sterowanie zegarem także z laptopa: start i pauza. Koniec
-                      połowy i meczu na stronie meczu i przyciskiem obok. */}
+            <p className={`${naglowek} mb-2 inline-flex items-center gap-1.5 text-primary-700 dark:text-primary-300`}>
+              <span className="h-2 w-2 animate-pulse rounded-full bg-primary-600" aria-hidden />
+              W trakcie · M{m.numer}{arena ? ` · ${arena}` : ''}
+            </p>
+            {!jestSportemSetowym(turniej.sport) && (
+              <div className="flex flex-col items-center gap-2">
+                <ZegarNaZywo mecz={m} czasMeczuMin={turniej.czasMeczuMin} meczWPolowach={turniej.meczWPolowach} className="text-4xl" />
+                {/* Sterowanie zegarem także z laptopa: start i pauza. Koniec
+                    meczu przyciskiem niżej. */}
+                <span className="inline-flex flex-wrap justify-center gap-1.5">
                   <button
                     type="button"
-                    onClick={() => onZegar(m, faza === 'gra' ? pauzaZegara(m, teraz) : startZegara(m, teraz))}
-                    className="rounded-full border border-slate-300 px-2.5 py-0.5 text-sm font-medium text-ink hover:bg-slate-50 dark:border-slate-600 dark:hover:bg-slate-700"
+                    onClick={() => onZegar(m, faza === 'gra' ? pauzaZegara(m, new Date()) : startZegara(m, new Date()))}
+                    className={przyciskZegara}
                   >
                     {faza === 'gra' ? 'Pauza' : faza === 'pauza' ? 'Wznów' : faza === 'przerwa' ? 'Start 2. poł.' : 'Start'}
                   </button>
-                  {faza !== 'przerwa' && faza !== 'czeka' && (m.polowa ?? 1) === 1 && (
-                    <button
-                      type="button"
-                      onClick={() => onZegar(m, koniecPolowy())}
-                      className="rounded-full border border-slate-300 px-2.5 py-0.5 text-sm font-medium text-ink hover:bg-slate-50 dark:border-slate-600 dark:hover:bg-slate-700"
-                    >
+                  {polowy && faza !== 'przerwa' && faza !== 'czeka' && (m.polowa ?? 1) === 1 && (
+                    <button type="button" onClick={() => onZegar(m, koniecPolowy())} className={przyciskZegara}>
                       Koniec połowy
                     </button>
                   )}
                 </span>
-              )}
-            </div>
+              </div>
+            )}
             <Link prefetch={false} href={adresMeczu(m)} className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 py-2">
               <span className="min-w-0 break-words font-semibold text-ink">{nazwa(m, 'a')}</span>
               <span className="font-display text-4xl font-bold tabular-nums text-ink">

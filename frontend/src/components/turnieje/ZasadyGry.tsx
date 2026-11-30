@@ -15,6 +15,9 @@ export interface WartosciZasad {
   punktyZaRemis: number;
   awansujeZGrupy: number;
   meczO3Miejsce: boolean;
+  /** Zegar meczu w dwóch połowach (197). Domyślnie wyłączone: mecz turnieju
+   *  halowego to 10–15 minut bez przerwy w połowie. */
+  meczWPolowach: boolean;
 }
 
 export const DOMYSLNE_ZASADY: WartosciZasad = {
@@ -24,10 +27,11 @@ export const DOMYSLNE_ZASADY: WartosciZasad = {
   punktyZaRemis: 1,
   awansujeZGrupy: 2,
   meczO3Miejsce: false,
+  meczWPolowach: false,
 };
 
 /** Granice z CHECK-ów w migracji `145` — pole nie ma prawa wysłać czegoś, co baza odrzuci. */
-export const GRANICE_ZASAD: Record<Exclude<keyof WartosciZasad, 'meczO3Miejsce'>, [number, number]> = {
+export const GRANICE_ZASAD: Record<Exclude<keyof WartosciZasad, 'meczO3Miejsce' | 'meczWPolowach'>, [number, number]> = {
   czasMeczuMin: [5, 120],
   przerwaMin: [0, 60],
   punktyZaWygrana: [1, 5],
@@ -94,6 +98,24 @@ export default function ZasadyGry({ format, wartosci, onChange, onZatwierdz, dis
         {pole('czasMeczuMin', 'Czas meczu', 'min')}
         {pole('przerwaMin', 'Przerwa między meczami', 'min')}
       </div>
+      <label className="flex items-start gap-2.5 text-sm text-slate-700 dark:text-slate-300">
+        <input
+          type="checkbox"
+          checked={wartosci.meczWPolowach}
+          disabled={disabled}
+          onChange={(e) => {
+            onChange({ meczWPolowach: e.target.checked });
+            onZatwierdz?.({ meczWPolowach: e.target.checked });
+          }}
+          className="mt-0.5 h-4 w-4 rounded border-slate-300"
+        />
+        <span>
+          Mecz w dwóch połowach
+          <span className="block text-xs text-slate-500 dark:text-slate-400">
+            Wyłączone: zegar liczy cały mecz bez przerwy. Włączone: prowadzący kończy 1. połowę i startuje 2.
+          </span>
+        </span>
+      </label>
       {maTabele && (
         <div className="grid grid-cols-2 gap-3">
           {pole('punktyZaWygrana', 'Punkty za wygraną')}

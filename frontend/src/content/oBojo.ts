@@ -111,3 +111,13 @@ export const O_BOJO_PROZA: readonly SekcjaProza[] = [
     ],
   },
 ];
+
+/**
+ * Bojo w jednym zdaniu: stopka każdej strony i tablica turnieju na hali
+ * („Twoje mecze”). Uwaga z 2026-11-30: po turnieju przybyło 15 kont, a nikt
+ * nie miał gdzie przeczytać wprost, czym Bojo jest. Jedno miejsce, żeby
+ * stopka i ekran na hali nie mówiły dwóch różnych rzeczy.
+ */
+export const BOJO_W_JEDNYM_ZDANIU =
+  'Bojo to darmowa aplikacja do umawiania amatorskich meczów: wysyłasz jeden link, ' +
+  'gracze zapisują się sami, a turnieje mają wyniki na żywo.';

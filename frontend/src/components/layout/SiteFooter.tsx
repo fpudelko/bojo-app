@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { HUBY_KATALOGU_SPORTOWYCH } from '@/lib/sports';
+import { BOJO_W_JEDNYM_ZDANIU } from '@/content/oBojo';
 
 // Po co ta grupa w stopce: do 2026-08-23 do żadnego huba w HUBY_KATALOGU_SPORTOWYCH
 // NIE PROWADZIŁ ani jeden link w HTML — ze strony głównej, z nagłówka ani ze
@@ -32,6 +33,7 @@ export default function SiteFooter() {
       <div className="mx-auto flex max-w-5xl flex-col gap-8 md:flex-row md:justify-between">
         <div className="flex flex-col gap-3">
           <p className="text-sm font-semibold text-white">Bojo · mecze i boiska w całej Polsce</p>
+          <p className="max-w-xs text-xs leading-relaxed text-slate-400">{BOJO_W_JEDNYM_ZDANIU}</p>
           {/* Link na profil launchu Bojo, nie na stronę główną PH, żeby
               liczył się jako cytacja konkretnego wpisu, nie ogólna wzmianka. */}
           <a

@@ -246,15 +246,24 @@ export async function usunDruzyne(id: string): Promise<void> {
 // Zapis — skład
 // ---------------------------------------------------------------------------
 
-export async function dodajZawodnika(druzynaId: string, turniejId: string, imie: string, numer?: number): Promise<string> {
+/**
+ * Dopisanie zawodnika przez funkcję w bazie (197), nie wprost do tabeli:
+ * wpuszcza też PROWADZĄCEGO MECZE, który nie ma prawa do składów (RLS),
+ * a na hali dopisuje zawodnika, którego nie było na liście. Tylko dopisanie.
+ */
+export async function dopiszZawodnikaDoDruzyny(druzynaId: string, imie: string): Promise<string> {
   const safeName = validateName(imie, 'Imię i nazwisko', 60);
-  const { data, error } = await supabase
-    .from('turniej_zawodnicy')
-    .insert({ druzyna_id: druzynaId, turniej_id: turniejId, imie: safeName, numer: numer ?? null })
-    .select('id')
-    .single();
-  if (error) throw new Error(error.message);
-  return data.id as string;
+  const { data, error } = await supabase.rpc('dopisz_zawodnika_do_druzyny', { p_druzyna: druzynaId, p_imie: safeName });
+  if (error) throw new Error(czytelnyBladDruzyny(error.message));
+  return data as string;
+}
+
+/** Czy zalogowany prowadzi mecze w turnieju (organizator, współorganizator
+ *  albo prowadzący z 185). Błąd znaczy „nie”: przycisk się po prostu nie pokaże. */
+export async function czyProwadziWTurnieju(turniejId: string): Promise<boolean> {
+  const { data, error } = await supabase.rpc('czy_prowadzi_w_turnieju', { p_turniej: turniejId });
+  if (error) return false;
+  return data === true;
 }
 
 export async function updateZawodnika(id: string, dane: { imie?: string; numer?: number | null }): Promise<void> {

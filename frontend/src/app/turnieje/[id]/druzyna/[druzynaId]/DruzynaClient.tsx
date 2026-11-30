@@ -39,8 +39,9 @@ import RamkaTurnieju, { SZEROKOSC_TURNIEJU } from '@/components/turnieje/RamkaTu
 import { usePotwierdzenie } from '@/lib/usePotwierdzenie';
 import { getTurniej, getBlikTurnieju } from '@/lib/turnieje';
 import {
-  getDruzyna, getDruzyny, dodajZawodnika, usunZawodnika, opuscDruzyne, updateDruzyne,
+  getDruzyna, getDruzyny, usunZawodnika, opuscDruzyne, updateDruzyne,
   usunDruzyne, zamienDruzyneWEkipe, mozeEdytowacSklad, ustawKapitana,
+  dopiszZawodnikaDoDruzyny, czyProwadziWTurnieju,
   przygotujLinkiKapitanow, tekstLinkuKapitana,
 } from '@/lib/turniejDruzyny';
 import { getMecze, getAreny } from '@/lib/turniejMecze';
@@ -196,6 +197,17 @@ export default function DruzynaClient() {
   // (`czy_kapitan_druzyny()` obejmuje zarządzających), brakowało interfejsu.
   const jestOrganizatorem = !!user && (turniej?.organizatorId === user.id || jestAdmin);
   const prowadziSklad = jestKapitanem || jestOrganizatorem;
+  // PROWADZĄCY MECZE DOPISUJE (197, uwaga z turnieju 2026-11-28): przy stoliku
+  // zjawia się zawodnik spoza listy. Prowadzący dostaje samo pole „Dopisz”:
+  // bez usuwania, kapitana i zaproszeń, bo te są sprawą drużyny.
+  const [prowadziMecze, setProwadziMecze] = useState(false);
+  useEffect(() => {
+    if (!user || prowadziSklad || !turniej?.id) { setProwadziMecze(false); return; }
+    let aktualne = true;
+    void czyProwadziWTurnieju(turniej.id).then((t) => { if (aktualne) setProwadziMecze(t); });
+    return () => { aktualne = false; };
+  }, [user, prowadziSklad, turniej?.id]);
+  const mozeDopisac = prowadziSklad || prowadziMecze;
   const maKapitana = !!druzyna?.zawodnicy?.some((z) => z.kapitan);
   // „zmień” ma sens tylko, gdy jest komu przekazać: kapitanem zostaje
   // wyłącznie zawodnik z kontem.
@@ -234,7 +246,7 @@ export default function DruzynaClient() {
     if (!druzyna || !turniej || noweImie.trim().length < 1) return;
     setDopisuje(true);
     try {
-      await dodajZawodnika(druzyna.id, turniej.id, noweImie.trim());
+      await dopiszZawodnikaDoDruzyny(druzyna.id, noweImie.trim());
       setNoweImie('');
       await wczytaj();
       toast('Dopisany do składu');
@@ -607,7 +619,7 @@ export default function DruzynaClient() {
             </button>
           )}
 
-          {prowadziSklad && wolnoZmieniac && !komplet && (
+          {mozeDopisac && wolnoZmieniac && !komplet && (
             <div className="mt-3 flex gap-2 border-t border-slate-100 dark:border-slate-700 pt-3">
               <input
                 value={noweImie}
@@ -622,12 +634,12 @@ export default function DruzynaClient() {
               </Button>
             </div>
           )}
-          {prowadziSklad && wolnoZmieniac && !komplet && (
+          {mozeDopisac && wolnoZmieniac && !komplet && (
             <p className="mt-1.5 text-xs text-slate-400">
               Dopisujesz kogoś bez konta. Gdy otworzy link do drużyny i się zaloguje, przejmie ten wpis.
             </p>
           )}
-          {prowadziSklad && komplet && (
+          {mozeDopisac && komplet && (
             <p className="mt-3 border-t border-slate-100 dark:border-slate-700 pt-3 text-xs text-slate-400">
               Skład pełny ({turniej.maxZawodnikow} zawodników), nikogo więcej nie dopiszesz.
             </p>
