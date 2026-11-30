@@ -104,15 +104,26 @@ export default function LinkKapitanaPage() {
       <h1 className="font-display text-2xl font-bold text-ink">{info.nazwa}</h1>
     </div>
   );
+  // MNIEJ CZYTANIA, DUŻY PRZYCISK (uwagi właściciela z turnieju 2026-11-28).
+  // Kapitan skanuje kod przy stoliku, z drużyną za plecami: czytał akapit
+  // o obowiązkach kapitana, zanim znalazł przycisk. Zostaje jedno zdanie,
+  // reszta pod „Co robi kapitan?”.
   const objasnienie = (
-    <div className="flex items-start gap-3 rounded-2xl border border-slate-100 bg-white p-4 text-sm text-slate-600 shadow-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
-      <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-primary-600" aria-hidden />
-      <p>
-        Organizator zaprasza Cię na kapitana tej drużyny. Kapitan wysyła kolegom link do składu, dopisuje
-        zawodników i widzi wszystkie mecze drużyny. Link działa raz, nie przesyłaj go dalej.
+    <div className="rounded-2xl border border-slate-100 bg-white p-4 text-sm text-slate-600 shadow-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
+      <p className="flex items-center gap-2 font-medium text-ink">
+        <ShieldCheck className="h-5 w-5 shrink-0 text-primary-600" aria-hidden />
+        Zostajesz kapitanem tej drużyny.
       </p>
+      <details className="mt-2">
+        <summary className="cursor-pointer text-xs text-slate-500 dark:text-slate-400">Co robi kapitan?</summary>
+        <p className="mt-1.5 text-xs">
+          Wysyła kolegom link do składu, dopisuje zawodników i widzi wszystkie mecze drużyny. Link działa raz,
+          nie przesyłaj go dalej.
+        </p>
+      </details>
     </div>
   );
+  const duzyPrzycisk = 'min-h-[56px] w-full text-base';
 
   if (!user) {
     return ramka(
@@ -120,9 +131,9 @@ export default function LinkKapitanaPage() {
         {naglowek}
         {objasnienie}
         <Link prefetch={false} href={adresRejestracjiZLinku(`/k/${kod}`, 'kapitan')} className="mt-5 block">
-          <Button className="w-full">Zaloguj się i przejmij drużynę</Button>
+          <Button className={duzyPrzycisk}>Przejmij drużynę</Button>
         </Link>
-        <p className="mt-2 text-center text-xs text-slate-400">Konto zakładasz przy okazji: Google albo e-mail.</p>
+        <p className="mt-2 text-center text-xs text-slate-400">Najpierw szybkie konto: Google albo e-mail.</p>
       </>,
     );
   }
@@ -161,19 +172,17 @@ export default function LinkKapitanaPage() {
       )}
       <div className="mt-4 space-y-3 rounded-2xl border border-slate-100 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800">
         {blad && <p className="text-sm text-red-600">{blad}</p>}
-        <p className="text-sm text-slate-600 dark:text-slate-300">
-          Jesteś zalogowany jako <span className="font-semibold text-ink">{mojeImie}</span>
-          {user.email ? <span className="text-slate-500"> ({user.email})</span> : null}.
-        </p>
+        {/* Najpierw lista, gdy organizator wpisał skład: kapitan, który na niej
+            jest, ma wybrać siebie, inaczej w drużynie wylądowałby dwa razy. */}
         {wolneWpisy.length > 0 && (
           <div className="space-y-2">
-            <p className="text-sm font-medium text-ink">Jesteś już na liście składu? Wybierz siebie</p>
+            <p className="text-sm font-medium text-ink">Jesteś na liście? Dotknij swojego imienia</p>
             {wolneWpisy.map((z) => (
               <button
                 key={z.id}
                 onClick={() => przejmij({ zawodnikId: z.id })}
                 disabled={wTrakcie}
-                className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-left text-sm text-ink hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-700"
+                className="min-h-[48px] w-full rounded-xl border border-slate-200 px-3.5 text-left text-base text-ink hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-700"
               >
                 {z.imie}
               </button>
@@ -183,11 +192,16 @@ export default function LinkKapitanaPage() {
         <Button
           onClick={() => dopisz(mojeImie)}
           disabled={wTrakcie}
-          variant={toOrganizator ? 'outline' : 'primary'}
-          className="w-full"
+          variant={toOrganizator || wolneWpisy.length > 0 ? 'outline' : 'primary'}
+          className={duzyPrzycisk}
         >
-          {wTrakcie ? <Loader2 className="h-4 w-4 animate-spin" /> : `Przejmij drużynę jako ${mojeImie}`}
+          {wTrakcie
+            ? <Loader2 className="h-4 w-4 animate-spin" />
+            : wolneWpisy.length > 0 ? `Nie ma mnie: przejmij jako ${mojeImie}` : `Przejmij jako ${mojeImie}`}
         </Button>
+        <p className="text-center text-xs text-slate-500 dark:text-slate-400">
+          Konto: {user.email ?? mojeImie}
+        </p>
         <details className="text-sm">
           <summary className="cursor-pointer text-slate-500 dark:text-slate-400">W składzie pod innym imieniem</summary>
           <div className="mt-2 flex gap-2">
