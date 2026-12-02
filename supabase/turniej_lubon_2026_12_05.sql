@@ -26,8 +26,8 @@
 -- więc adres się nie zmienia), ALE odmawia, gdy ktoś już dołączył do drużyny
 -- albo rozegrano mecz — wtedy dane ludzi zginęłyby razem z turniejem.
 --
--- Nazwy dwóch drużyn z Komornik są skrócone o „LKS ” (limit 40 znaków
--- w `turniej_druzyny.nazwa`, migracja 145).
+-- Nazwy dwóch drużyn z Komornik są skrócone: „– zespół 1/2” → „– 1/2”
+-- (limit 40 znaków w `turniej_druzyny.nazwa`, migracja 145).
 -- ============================================================================
 
 DO $$
@@ -114,7 +114,7 @@ BEGIN
     ('WSR', 2, 'APR Lampart Wilda 2018 – średni'),
     ('WIL', 2, 'Wilki Dąbrówka 2018'),
     ('CH1', 2, 'Champion Rokietnica I 2018'),
-    ('KO2', 2, 'Wielkopolska Komorniki 2019 – zespół 2'),
+    ('KO2', 2, 'LKS Wielkopolska Komorniki 2019 – 2'),
     ('CH2', 2, 'Champion Rokietnica II'),
     ('LID', 2, 'Lider Swarzędz 2018'),
     ('LP2', 2, 'APR Lampart Poznań II 2019'),
@@ -124,7 +124,7 @@ BEGIN
     ('GRO', 3, 'AP Grom Plewiska'),
     ('STA', 3, 'Stal Pleszew 2018'),
     ('ROG', 3, 'KS Rogoźno'),
-    ('KO1', 3, 'Wielkopolska Komorniki 2019 – zespół 1'),
+    ('KO1', 3, 'LKS Wielkopolska Komorniki 2019 – 1'),
     ('LP1', 3, 'APR Lampart Poznań I 2019')
   ) AS t(skrot, tura, nazwa)
   LOOP
