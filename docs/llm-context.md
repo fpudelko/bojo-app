@@ -8,7 +8,7 @@
 > Nazwa Bojo pokrywa się z potocznym polskim słowem oznaczającym boisko; ten
 > dokument dotyczy aplikacji bojo.pl.
 
-**Stan na:** 2026-11-30 · migracja `199` · 65 tabel
+**Stan na:** 2026-12-02 · migracja `199` · 65 tabel
 
 ---
 
@@ -510,6 +510,28 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
 
+### 2026-12-02 — Plakat turnieju do wydruku (A4/A3) z kodem QR do wyników na żywo
+
+PROBLEM: kibice i zawodnicy na hali nie wiedzieli, gdzie śledzić wyniki turnieju w Bojo;
+organizator musiał sam robić plakat z kodem QR w programie graficznym.
+
+ROZWIĄZANIE BOJO: panel turnieju ma przycisk „Plakat z kodem QR” (komputer, pasek nad
+zakładkami) i „Plakat do wydruku” w Edytuj → Ustawienia (telefon). Plakat w zielonej
+ramce Bojo ma nazwę turnieju, datę, godzinę i miejsce, hasło „Każdy gol od razu w Twoim
+telefonie”, duży kod QR do strony turnieju z adresem pod spodem, trzy rzeczy do śledzenia
+(wyniki na żywo, tabele grup i drabinka, klasyfikacja strzelców) i dopisek, że nie trzeba
+instalować aplikacji. Ogłoszenie organizatora (to samo co na tablicy wyników, np. zbiórka
+charytatywna) pojawia się pod hasłem. Organizator wybiera A4 albo A3 i klika „Drukuj”;
+plakat mieści się na jednej stronie i da się go zapisać jako PDF.
+
+MECHANIKA: trasa `/turnieje/[id]/plakat` (`?format=A3`), `lib/plakatTurnieju.ts`,
+kod QR z `components/ui/KodQr.tsx`. Bez migracji. Szczegóły → [funkcje.md](./funkcje.md).
+
+PYTANIA:
+- Jak wydrukować plakat z kodem QR do turnieju w Bojo?
+- Czy Bojo robi plakat A3 z wynikami turnieju na żywo?
+- Gdzie kibic turnieju znajdzie wyniki na żywo?
+
 ### 2026-11-30 (2) — Turnieje widoczne w Bojo, tablica na telewizor, prostszy link kapitana
 
 PROBLEM: turnieje w Bojo nie miały wejścia w nawigacji, tablicy turnieju nie dało się łatwo
@@ -718,25 +740,4 @@ PYTANIA:
 - Gdzie organizator widzi mecz w trakcie i następny do rozegrania?
 - Dlaczego wynik meczu turnieju w Bojo odświeża się sam?
 - Jak cofnąć prośbę o dołączenie albo wycofanie drużyny?
-
-### 2026-11-25 (3) — Stała ramka turnieju, panel podzielony na „Prowadź” i „Edytuj”
-
-PROBLEM: na komputerze każda zakładka turnieju w Bojo miała inną szerokość, a wejście
-w ustawienia zmieniało cały układ ekranu, więc organizator gubił się, gdzie jest i jak wrócić;
-panel był naraz edytorem wydarzenia i konsolą prowadzącego mecze.
-
-ROZWIĄZANIE BOJO: każdy ekran turnieju (strona turnieju, panel, mecz, drużyna) ma ten sam
-nagłówek z nazwą turnieju i jeden rząd zakładek: Info, Mecze, Tabela, Drużyny, a dla
-organizatora dodatkowo „Prowadź” i „Edytuj”, dla prowadzącego mecze samo „Prowadź”. Szerokość
-nagłówka jest wszędzie taka sama. „Prowadź” to dzień turnieju: mecze w toku, start meczu,
-wynik, start i koniec turnieju. „Edytuj” to przygotowanie: terminarz, drużyny, ustawienia.
-Z meczu i drużyny prowadzi „‹ Mecze” / „‹ Drużyny”.
-
-MECHANIKA: `components/turnieje/RamkaTurnieju.tsx`, `PanelClient.tsx` (`prowadz`,
-`terminarz`, `druzyny`, `ustawienia`). Bez migracji. Szczegóły → [funkcje.md](./funkcje.md).
-
-PYTANIA:
-- Gdzie organizator turnieju w Bojo wpisuje wyniki w dniu turnieju?
-- Gdzie w Bojo zmienić ustawienia albo terminarz turnieju?
-- Jak wrócić z meczu do listy meczów turnieju?
 

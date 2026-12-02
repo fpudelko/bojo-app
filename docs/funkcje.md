@@ -5190,6 +5190,17 @@ wyliczona jako szary pas z ikoną; legenda awansu nad tabelami; nagłówek stron
     na 3 s po ruchu myszy lub dotknięciu. Bez ramki aplikacji:
     `jestSciezkaWidgetu()` w `lib/widget.ts` obejmuje też tę trasę (bez banera cookies,
     dolnego paska i okna roli).
+  - **Plakat do wydruku** (2026-12-02, turniej GKS Cup w Bezledach; `/turnieje/[id]/plakat`,
+    `PlakatClient.tsx`, treść i formaty w `lib/plakatTurnieju.ts`): publiczny, `noindex`, bez
+    ramki aplikacji (`jestSciezkaWidgetu()`). Kartka w zielonej ramce: nazwa, termin
+    (`terminNaPlakacie()`), miejsce bez powtórzonego miasta (`miejsceNaPlakacie()`), hasło,
+    `ekran_komunikat` (180) pod hasłem, duży kod QR do strony turnieju (adres z nazwą, 177)
+    z podpisem, trzy kafelki „co śledzić”, logo Bojo. **A4 i A3 mają ten sam układ** (proporcje
+    1 : √2): rozmiary w `em` od `font-size: 2.1cqw` arkusza, format zmienia wyłącznie
+    `@page size` (`?format=A3` w adresie, `adresPlakatu()`). Na wydruku widać tylko arkusz
+    (`visibility` w `@media print`), marginesy 0, `print-color-adjust: exact`, jedna strona.
+    Wejścia: link „Plakat z kodem QR” w pasku panelu (od `lg`) i „Plakat do wydruku”
+    w Edytuj → Ustawienia, pod wyborem ekranu.
   - **Strona turnieju, zakładka Mecze:** od `lg` dwie kolumny, po prawej przyklejone tabele
     grup z legendą awansu i linkiem do zakładki „Tabela i drabinka”. Ta zakładka zostaje
     także na komputerze, bo niesie drabinkę i mecze grup.
