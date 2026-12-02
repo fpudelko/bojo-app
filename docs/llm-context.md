@@ -522,7 +522,9 @@ ROZWIĄZANIE BOJO: organizator turnieju siatkówki ustawia liczbę setów, próg
 i to, czy grane są zawsze wszystkie sety (np. „2 sety do 15”, wtedy remis 1:1 jest
 możliwy). Prowadzący widzi „Set N z M”, przycisk „Zakończ set” podświetla się po
 osiągnięciu progu z przewagą dwóch punktów, a po ostatnim secie Bojo samo otwiera
-zakończenie meczu. Wynik po meczu wpisuje się punktami każdego seta. Tabela siatkówki ma
+zakończenie meczu. Wynik można liczyć punkt po punkcie, wpisać po każdym secie albo
+wpisać po całym meczu punktami każdego seta; przy grze do dwóch wygranych setów stan
+1:1 wymaga trzeciego seta. Tabela siatkówki ma
 kolumny sety i małe punkty; przy równych punktach i setach wyżej jest drużyna z lepszym
 bilansem małych punktów. Terminarz każdy z każdym nie stawia drużynie dwóch meczów
 z rzędu.

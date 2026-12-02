@@ -253,8 +253,18 @@ export default function MeczClient() {
     { length: zasadySetow.wszystkieSety ? zasadySetow.liczbaSetow : Math.floor(zasadySetow.liczbaSetow / 2) + 1 },
     () => ({ a: 0, b: 0 }),
   );
-  const wierszeSetow = setyWpis.length > 0 ? setyWpis : domyslneSety;
+  const wierszeWpisane = setyWpis.length > 0 ? setyWpis : domyslneSety;
+  // Do wygrania większości: gdy wpisane sety są wypełnione, a mecz dalej
+  // nierozstrzygnięty (1:1 przy grze do dwóch), sam pojawia się kolejny set.
+  const dokladacSet = !zasadySetow.wszystkieSety
+    && wierszeWpisane.length < zasadySetow.liczbaSetow
+    && wierszeWpisane.every((x) => x.a + x.b > 0 && x.a !== x.b)
+    && !meczRozstrzygnietySetami(wierszeWpisane, zasadySetow);
+  const wierszeSetow = dokladacSet ? [...wierszeWpisane, { a: 0, b: 0 }] : wierszeWpisane;
   const wynikSetowy = setowy ? wynikZSetow(wierszeSetow) : null;
+  // Wynik, który nie rozstrzyga meczu (np. 1:1 przy grze do dwóch wygranych).
+  const wpisNierozstrzygniety = !!wynikSetowy && !wynikSetowy.blad && !zasadySetow.wszystkieSety
+    && !meczRozstrzygnietySetami(wynikSetowy.sety, zasadySetow);
   const ustawPunktyWpisu = (indeks: number, strona: 'a' | 'b', wartosc: number) => {
     const nowe = wierszeSetow.map((x) => ({ ...x }));
     nowe[indeks][strona] = Math.max(0, Math.min(99, Math.floor(wartosc) || 0));
@@ -586,6 +596,10 @@ export default function MeczClient() {
       toast(wynikSetowy.blad, 'error');
       return;
     }
+    if (wpisNierozstrzygniety) {
+      toast(`Mecz gra się ${opisZasadSetow(zasadySetow)}: wpisz kolejny set`, 'error');
+      return;
+    }
     if (wpisWymagaKarnych && karneA === karneB) {
       toast('Remis w tej fazie musi mieć rozstrzygnięcie: wpisz różne wyniki karnych', 'error');
       return;
@@ -904,7 +918,7 @@ export default function MeczClient() {
             <p className="text-sm font-semibold text-ink">Prowadź mecz na żywo</p>
             <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-300">
               {setowy
-                ? 'Punkty w setach na bieżąco · kibice widzą wynik od razu · tabela liczy się sama'
+                ? 'Punkty na bieżąco albo wynik po każdym secie · kibice widzą wynik od razu · tabela liczy się sama'
                 : 'Zegar meczu · gol jednym dotknięciem · strzelcy i kartki · kibice widzą wynik od razu'}
             </p>
             <Button onClick={rozpocznijAkcja} className="mt-3 w-full">
@@ -1160,7 +1174,19 @@ export default function MeczClient() {
               {(['a', 'b'] as const).map((strona) => (
                 <div key={strona} className="flex flex-col items-center gap-2">
                   <span className="text-xs text-slate-400">{strona === 'a' ? druzynaA?.nazwa : druzynaB?.nazwa}</span>
-                  <span className="font-mono text-3xl font-bold text-ink">{aktualnySet[strona]}</span>
+                  {/* Wynik seta da się WPISAĆ (2026-12-02): kto nie liczy punkt
+                      po punkcie, wpisuje „15:12” po secie i stuka „Zakończ set”. */}
+                  <input
+                    type="number"
+                    inputMode="numeric"
+                    min={0}
+                    max={99}
+                    value={aktualnySet[strona]}
+                    onFocus={(e) => e.target.select()}
+                    onChange={(e) => zapiszPunktSetu({ ...aktualnySet, [strona]: Math.max(0, Math.min(99, Math.floor(Number(e.target.value)) || 0)) })}
+                    aria-label={`Punkty w secie, ${(strona === 'a' ? druzynaA?.nazwa : druzynaB?.nazwa) ?? 'drużyna'}`}
+                    className="w-20 rounded-xl border border-slate-200 dark:border-slate-600 bg-transparent py-1 text-center font-mono text-3xl font-bold text-ink focus:outline-none focus:ring-2 focus:ring-primary-500"
+                  />
                   <div className="flex gap-2">
                     <button
                       onClick={() => zapiszPunktSetu({ ...aktualnySet, [strona]: Math.max(0, aktualnySet[strona] - 1) })}

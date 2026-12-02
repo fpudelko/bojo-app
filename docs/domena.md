@@ -1111,6 +1111,11 @@ na hali zdarzają się umowy, których żadna reguła nie przewidzi.
 w grupie i lidze, a w fazie pucharowej żąda karnych; turniej z parzystą liczbą setów
 w drabince to dziś przypadek nieobsłużony (organizator wpisuje wtedy nieparzystą liczbę).
 
+**Trzy drogi do wyniku siatkówki:** punkt po punkcie w konsoli, wynik seta wpisany po
+secie (liczby w konsoli da się wpisać, potem „Zakończ set”) albo cały mecz po fakcie.
+Przy grze do wygrania większości szybki wpis sam dokłada kolejny set przy 1:1 i nie
+zapisze wyniku, który meczu nie rozstrzyga.
+
 **Szybki wpis wyniku w siatkówce to punkty w setach, nie liczba setów.** Dawniej pole
 „2:0” zapisywało tylko `wynik_a`/`wynik_b`, więc tabela nie znała małych punktów.
 `wynikZSetow()` liczy wygrane sety z wpisanych punktów, odrzuca set zakończony remisem,

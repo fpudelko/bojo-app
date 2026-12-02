@@ -8,7 +8,8 @@
 --   https://www.facebook.com/events/1155531493492675/
 --   plakat: 10 drużyn, 45 meczów, start 8:30, SP nr 2 w Lipnicy Wielkiej;
 --   FB: sobota 19.12.2026, 9:00, system każdy z każdym, „9h emocji”.
---   Zasady meczu: 2 sety do 15 z przewagą, ZAWSZE oba sety (remis 1:1 możliwy).
+--   Zasady meczu: do 2 wygranych setów, set do 15 z przewagą (bez remisów;
+--   przy 1:1 trzeci set). Decyzja 2026-12-02.
 --
 -- CO POWSTAJE
 --   • turniej `liga` (każdy z każdym), siatkówka, „Tylko z linku” (`na_link`)
@@ -25,8 +26,10 @@
 --     (migracja 183) albo dopisanie go jako współorganizatora po e-mailu (178).
 --
 -- PUNKTACJA (do potwierdzenia z Pawłem, ustaw w `mik_ustawienia` niżej):
---   2:0 → 2 pkt, 1:1 → 1 pkt każdej drużynie, 0:2 → 0. Czyli 1 punkt za
---   każdy wygrany set; przy dwóch setach zawsze to samo, co „punkt za set”.
+--   wygrana 3 pkt, porażka 0, remisów nie ma. Bojo nie rozróżnia dziś 2:0
+--   od 2:1 w punktach; przy równych punktach decydują sety, potem małe punkty.
+--   Czas: 45 meczów × 12 min = 9 h na jednym boisku zakłada krótkie mecze;
+--   trzecie sety wydłużą dzień, w razie czego „Przesuń terminarz” w panelu.
 --
 -- PONOWNE URUCHOMIENIE: turniej ma STAŁY identyfikator
 -- (md5('bojo-mikolajkowy-lipnica-2026')), więc drugi przebieg kasuje pierwszy
@@ -48,11 +51,11 @@ CREATE TEMP TABLE mik_ustawienia AS SELECT
   1                                                  AS liczba_boisk,    -- 45 × 12 min = 9 h na jednym boisku
   10                                                 AS czas_meczu_min,  -- 2 sety do 15
   2                                                  AS przerwa_min,
-  2                                                  AS liczba_setow,    -- 2 sety…
-  true                                               AS wszystkie_sety,  -- …grane zawsze oba (remis 1:1)
+  3                                                  AS liczba_setow,    -- najwyżej 3…
+  false                                              AS wszystkie_sety,  -- …do 2 wygranych, bez remisu
   15                                                 AS set_do_punktow,
-  2                                                  AS pkt_za_wygrana,  -- 2:0
-  1                                                  AS pkt_za_remis,    -- 1:1
+  3                                                  AS pkt_za_wygrana,
+  1                                                  AS pkt_za_remis,    -- remisu nie ma; wartość domyślna
   'na_link'::text                                    AS widocznosc;      -- 'publiczny' po zgodzie Pawła
 
 
@@ -122,9 +125,9 @@ BEGIN
       || '10 drużyn z Orawy, Podhala, powiatu suskiego, brzeskiego i z Podbeskidzia, '
       || 'system każdy z każdym, 45 meczów. Gramy i pomagamy: wspieramy budowę nowego '
       || 'boiska do siatkówki plażowej. Puchary i piłki dla miejsc 1-3, dyplomy dla każdej drużyny.',
-    'Każdy mecz to 2 sety do 15 punktów z przewagą (wygrywa ten, kto prowadzi dwoma punktami). '
-      || 'Grane są zawsze oba sety, więc mecz może skończyć się remisem 1:1. '
-      || 'Punktacja: 1 punkt za każdy wygrany set (2:0 to 2 punkty, 1:1 to po 1 punkcie). '
+    'Mecz gra się do 2 wygranych setów, set do 15 punktów z przewagą dwóch punktów. '
+      || 'Przy stanie 1:1 decyduje trzeci set. '
+      || 'Punktacja: 3 punkty za wygraną, 0 za porażkę. '
       || 'O kolejności przy równych punktach decyduje bilans setów, potem bilans małych punktów. '
       || 'Drużyny grają w składzie mieszanym.'
   );

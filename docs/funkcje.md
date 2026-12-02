@@ -4618,7 +4618,7 @@ remis w fazie pucharowej wymaga karnych, sety siatkówki) — patrz
 **Siatkówka (migracja `200`, 2026-12-02) — zbudowane:** w „Zasadach gry” (kreator
 i panel, tylko siatkówka i plażówka) pola „Najwięcej setów”/„Liczba setów”, „Set do … pkt”
 i „Grane zawsze wszystkie sety” zamiast „Mecz w dwóch połowach”. Konsola meczu pokazuje
-„Set N z M, do X pkt”, podświetla „Zakończ set” po osiągnięciu progu i po secie
+„Set N z M, do X pkt” (punkty klikane albo wpisane po secie), podświetla „Zakończ set” po osiągnięciu progu i po secie
 rozstrzygającym sama otwiera „Zakończ mecz”. Szybki wpis wyniku przyjmuje punkty każdego
 seta („+ Kolejny set”), tabela ma kolumny „S” i „MP”, a przy równych punktach i setach
 rozstrzygają małe punkty. Strona turnieju opisuje mecz zasadami setów („2 sety do 15,
