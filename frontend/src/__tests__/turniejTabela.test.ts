@@ -103,8 +103,8 @@ describe('posortujTabele', () => {
 
   it('przy równych punktach rozstrzyga różnica bramek', () => {
     const wiersze = [
-      { druzynaId: 'x', nazwa: 'X', mecze: 1, wygrane: 1, remisy: 0, przegrane: 0, bramkiZdobyte: 5, bramkiStracone: 1, roznica: 4, punkty: 3, rozstrzygnietyRecznie: false },
-      { druzynaId: 'y', nazwa: 'Y', mecze: 1, wygrane: 1, remisy: 0, przegrane: 0, bramkiZdobyte: 2, bramkiStracone: 0, roznica: 2, punkty: 3, rozstrzygnietyRecznie: false },
+      { druzynaId: 'x', nazwa: 'X', mecze: 1, wygrane: 1, remisy: 0, przegrane: 0, bramkiZdobyte: 5, bramkiStracone: 1, roznica: 4, malePunktyZdobyte: 0, malePunktyStracone: 0, punkty: 3, rozstrzygnietyRecznie: false },
+      { druzynaId: 'y', nazwa: 'Y', mecze: 1, wygrane: 1, remisy: 0, przegrane: 0, bramkiZdobyte: 2, bramkiStracone: 0, roznica: 2, malePunktyZdobyte: 0, malePunktyStracone: 0, punkty: 3, rozstrzygnietyRecznie: false },
     ];
     expect(posortujTabele(wiersze).map((w) => w.druzynaId)).toEqual(['x', 'y']);
   });
