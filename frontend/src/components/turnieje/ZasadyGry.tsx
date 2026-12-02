@@ -7,6 +7,7 @@
 // Komponent jest „głupi": trzyma wyłącznie pola, zapis robi wywołujący
 // (kreator przy „Utwórz turniej", panel z potwierdzeniem „Zapisano").
 import type { TurniejFormat, TurniejTrybMeczow } from '@/types';
+import { jestSportemSetowym, opisZasadSetow } from '@/lib/turniejWynik';
 
 export interface WartosciZasad {
   czasMeczuMin: number;
@@ -18,10 +19,16 @@ export interface WartosciZasad {
   /** Zegar meczu w dwóch połowach (197). Domyślnie wyłączone: mecz turnieju
    *  halowego to 10–15 minut bez przerwy w połowie. */
   meczWPolowach: boolean;
-  /** Turniej bez wyników (200), np. dla dzieci: liczy się terminarz. */
+  /** Turniej bez wyników (201), np. dla dzieci: liczy się terminarz. */
   bezWynikow: boolean;
-  /** Kto startuje i kończy mecze (200). */
+  /** Kto startuje i kończy mecze (201). */
   trybMeczow: TurniejTrybMeczow;
+  /** Siatkówka (200): ile setów najwyżej, albo dokładnie przy `wszystkieSety`. */
+  liczbaSetow: number;
+  /** Siatkówka (200): grane zawsze wszystkie sety, remis możliwy. */
+  wszystkieSety: boolean;
+  /** Siatkówka (200): do ilu punktów set. */
+  setDoPunktow: number;
 }
 
 export const DOMYSLNE_ZASADY: WartosciZasad = {
@@ -34,15 +41,20 @@ export const DOMYSLNE_ZASADY: WartosciZasad = {
   meczWPolowach: false,
   bezWynikow: false,
   trybMeczow: 'reczny',
+  liczbaSetow: 3,
+  wszystkieSety: false,
+  setDoPunktow: 25,
 };
 
 /** Granice z CHECK-ów w migracji `145` — pole nie ma prawa wysłać czegoś, co baza odrzuci. */
-export const GRANICE_ZASAD: Record<Exclude<keyof WartosciZasad, 'meczO3Miejsce' | 'meczWPolowach' | 'bezWynikow' | 'trybMeczow'>, [number, number]> = {
+export const GRANICE_ZASAD: Record<Exclude<keyof WartosciZasad, 'meczO3Miejsce' | 'meczWPolowach' | 'wszystkieSety' | 'bezWynikow' | 'trybMeczow'>, [number, number]> = {
   czasMeczuMin: [5, 120],
   przerwaMin: [0, 60],
   punktyZaWygrana: [1, 5],
   punktyZaRemis: [0, 3],
   awansujeZGrupy: [1, 8],
+  liczbaSetow: [1, 7],
+  setDoPunktow: [5, 50],
 };
 
 export function przytnijZasade(pole: keyof typeof GRANICE_ZASAD, wartosc: number): number {
@@ -57,6 +69,8 @@ const labelCls = 'block text-sm font-medium text-slate-700 dark:text-slate-300 m
 
 export interface ZasadyGryProps {
   format: TurniejFormat;
+  /** Siatkówka pokazuje zasady setów zamiast zegara w połowach (200). */
+  sport?: string;
   wartosci: WartosciZasad;
   onChange: (zmiana: Partial<WartosciZasad>) => void;
   /** Wołane po zakończeniu edycji pola (blur, przełącznik) — panel zapisuje tu. */
@@ -64,7 +78,8 @@ export interface ZasadyGryProps {
   disabled?: boolean;
 }
 
-export default function ZasadyGry({ format, wartosci, onChange, onZatwierdz, disabled }: ZasadyGryProps) {
+export default function ZasadyGry({ format, sport, wartosci, onChange, onZatwierdz, disabled }: ZasadyGryProps) {
+  const setowy = !!sport && jestSportemSetowym(sport);
   const maGrupy = format === 'grupy_puchar' || format === 'grupy_finalowa';
   const maTabele = (format === 'liga' || maGrupy) && !wartosci.bezWynikow;
   const maDrabinke = format === 'puchar' || format === 'grupy_puchar';
@@ -104,6 +119,38 @@ export default function ZasadyGry({ format, wartosci, onChange, onZatwierdz, dis
         {pole('czasMeczuMin', 'Czas meczu', 'min')}
         {pole('przerwaMin', 'Przerwa między meczami', 'min')}
       </div>
+      {setowy && (
+        <>
+          <div className="grid grid-cols-2 gap-3">
+            {pole('liczbaSetow', wartosci.wszystkieSety ? 'Liczba setów' : 'Najwięcej setów')}
+            {pole('setDoPunktow', 'Set do', 'pkt')}
+          </div>
+          <label className="flex items-start gap-2.5 text-sm text-slate-700 dark:text-slate-300">
+            <input
+              type="checkbox"
+              checked={wartosci.wszystkieSety}
+              disabled={disabled}
+              onChange={(e) => {
+                onChange({ wszystkieSety: e.target.checked });
+                onZatwierdz?.({ wszystkieSety: e.target.checked });
+              }}
+              className="mt-0.5 h-4 w-4 rounded border-slate-300"
+            />
+            <span>
+              Grane zawsze wszystkie sety
+              <span className="block text-xs text-slate-500 dark:text-slate-400">
+                Np. „2 sety do 15”: mecz może skończyć się remisem 1:1. Wyłączone: gra się do wygrania większości setów.
+              </span>
+            </span>
+          </label>
+          {Number.isFinite(wartosci.liczbaSetow) && Number.isFinite(wartosci.setDoPunktow) && (
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Mecz: {opisZasadSetow(wartosci)}, wygrana seta z przewagą dwóch punktów.
+            </p>
+          )}
+        </>
+      )}
+      {!setowy && (
       <label className="flex items-start gap-2.5 text-sm text-slate-700 dark:text-slate-300">
         <input
           type="checkbox"
@@ -122,6 +169,7 @@ export default function ZasadyGry({ format, wartosci, onChange, onZatwierdz, dis
           </span>
         </span>
       </label>
+      )}
       <label className="flex items-start gap-2.5 text-sm text-slate-700 dark:text-slate-300">
         <input
           type="checkbox"

@@ -8,7 +8,7 @@ import { czasGryMeczu } from '@/lib/zegarMeczu';
 import { centrumTurnieju } from '@/lib/turniejPulpit';
 import type { TurniejDruzyna, TurniejMecz } from '@/types';
 
-// Turniej bez wyników i czas gry ustawiany na meczu (migracja 200). Turniej
+// Turniej bez wyników i czas gry ustawiany na meczu (migracja 201). Turniej
 // dzieci w Luboniu (5.12.2026) gra bez liczenia wyników, a tury grają różnie
 // długo (11 i 12 min). Wynik 0:0 leży w bazie, bo kolumny są NOT NULL, więc
 // każde miejsce, które go rysuje, musi go świadomie schować.

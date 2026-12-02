@@ -240,7 +240,7 @@ export interface ZmianaMeczu {
    *  `wynik_recznie = true` automatycznie. */
   wynikA?: number;
   wynikB?: number;
-  sety?: { a: number; b: number }[] | null;
+  sety?: { a: number; b: number; trwa?: boolean }[] | null;
 }
 
 /** Punktowa zmiana JEDNEGO meczu (przełożenie na inną arenę/godzinę, wyznaczenie
@@ -448,12 +448,21 @@ export async function zakonczMecz(
  */
 export async function wpiszWynikMeczu(
   meczId: string,
-  wynik: { wynikA: number; wynikB: number; karneA?: number; karneB?: number },
+  wynik: {
+    wynikA: number; wynikB: number; karneA?: number; karneB?: number;
+    /** Siatkówka (200): punkty w każdym secie, żeby tabela znała małe punkty.
+     *  Wynik meczu musi być wtedy liczbą wygranych setów (`wynikZSetow()`). */
+    sety?: { a: number; b: number }[];
+  },
 ): Promise<void> {
   if (!Number.isInteger(wynik.wynikA) || !Number.isInteger(wynik.wynikB) || wynik.wynikA < 0 || wynik.wynikB < 0) {
     throw new Error('Wynik musi być liczbą całkowitą, nie mniejszą niż zero.');
   }
-  await updateMecz(meczId, { wynikA: wynik.wynikA, wynikB: wynik.wynikB });
+  await updateMecz(meczId, {
+    wynikA: wynik.wynikA,
+    wynikB: wynik.wynikB,
+    ...(wynik.sety ? { sety: wynik.sety } : {}),
+  });
   await zakonczMecz(meczId, { karneA: wynik.karneA, karneB: wynik.karneB });
 }
 

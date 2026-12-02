@@ -11,7 +11,7 @@
 --   Tura 2 (T2) średniozaawansowana 7 drużyn 11:56–13:44  21 meczów po 12 min
 --   Tura 3 (T3) zaawansowana        7 drużyn 14:09–15:57  21 meczów po 12 min
 --
--- Turniej BEZ WYNIKÓW (migracja 200): bez tabel, strzelców i podium.
+-- Turniej BEZ WYNIKÓW (migracja 201): bez tabel, strzelców i podium.
 -- Tryb meczów AUTOMATYCZNY: mecz rusza o swojej godzinie i kończy się po
 -- czasie gry (pg_cron co minutę). Organizator przełącza go na ręczny
 -- w Edytuj → Zasady gry, jeśli w dniu turnieju harmonogram się przesunie.
@@ -20,7 +20,7 @@
 -- pełna etykieta „Tura 1” (`nazwaGrupyPelna()`). Czas gry jest na KAŻDYM
 -- meczu (`czas_gry_min`), bo tura 1 gra krócej niż turniej (12 min).
 --
--- WYMAGA: migracji 200 i konta organizatora w auth.users (niżej).
+-- WYMAGA: migracji 201 i konta organizatora w auth.users (niżej).
 -- URUCHOMIENIE: SQL Editor (dev albo produkcja), całość naraz.
 -- PONOWNE URUCHOMIENIE: kasuje i stawia turniej od nowa (stały identyfikator,
 -- więc adres się nie zmienia), ALE odmawia, gdy ktoś już dołączył do drużyny

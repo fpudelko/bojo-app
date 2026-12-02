@@ -666,10 +666,16 @@ export interface Turniej {
   bramkarzZawodnikId?: string;
   /** Zegar meczu w dwóch połowach; domyślnie jeden ciąg (197). */
   meczWPolowach: boolean;
-  /** Turniej bez wyników (200): bez wyniku, tabel, strzelców i podium. */
+  /** Turniej bez wyników (201): bez wyniku, tabel, strzelców i podium. */
   bezWynikow: boolean;
-  /** Kto startuje i kończy mecze: prowadzący czy automat według godzin (200). */
+  /** Kto startuje i kończy mecze: prowadzący czy automat według godzin (201). */
   trybMeczow: TurniejTrybMeczow;
+  /** Siatkówka (200): ile setów najwyżej, albo dokładnie, gdy `wszystkieSety`. */
+  liczbaSetow: number;
+  /** Siatkówka (200): grane zawsze wszystkie sety, remis możliwy. */
+  wszystkieSety: boolean;
+  /** Siatkówka (200): do ilu punktów set, z przewagą dwóch. */
+  setDoPunktow: number;
   createdAt: string;
   /** Ekran na halę (180): ogłoszenie i link (zbiórka, fundacja) z kodem QR. */
   ekranKomunikat?: string;
@@ -684,7 +690,7 @@ export interface Turniej {
 /** Pola ustawiane przez kreator (`/turnieje/nowe`) i panel „Ustawienia" —
  *  te same pola, bo edycja jest tym samym formularzem wypełnionym danymi. */
 /** 'reczny' = start i koniec klika prowadzący; 'automatyczny' = mecz rusza
- *  o swojej godzinie i kończy się po czasie gry (pg_cron, migracja 200). */
+ *  o swojej godzinie i kończy się po czasie gry (pg_cron, migracja 201). */
 export type TurniejTrybMeczow = 'reczny' | 'automatyczny';
 
 export interface TurniejCreate {
@@ -714,6 +720,9 @@ export interface TurniejCreate {
   meczWPolowach?: boolean;
   bezWynikow?: boolean;
   trybMeczow?: TurniejTrybMeczow;
+  liczbaSetow?: number;
+  wszystkieSety?: boolean;
+  setDoPunktow?: number;
   przerwaMin?: number;
   punktyZaWygrana?: number;
   punktyZaRemis?: number;
@@ -844,12 +853,14 @@ export interface TurniejMecz {
   zegarSekundy?: number;
   polowa?: 1 | 2;
   zakonczonyAt?: string;
-  /** Czas gry tego meczu; brak = `Turniej.czasMeczuMin` (200). Czytaj przez
+  /** Czas gry tego meczu; brak = `Turniej.czasMeczuMin` (201). Czytaj przez
    *  `czasGryMeczu()` z `lib/zegarMeczu.ts`, nie wprost. */
   czasGryMin?: number;
   wynikA: number;
   wynikB: number;
-  sety?: { a: number; b: number }[];
+  /** Siatkówka: punkty w setach. Element z `trwa: true` to set W TOKU (zapisywany
+   *  przy każdym punkcie, żeby przetrwał odświeżenie), nie zakończony. */
+  sety?: { a: number; b: number; trwa?: boolean }[];
   karneA?: number;
   karneB?: number;
   wynikRecznie: boolean;
@@ -946,6 +957,10 @@ export interface WierszTabeli {
   bramkiZdobyte: number;
   bramkiStracone: number;
   roznica: number;
+  /** Siatkówka: suma punktów w setach (z `turniej_mecze.sety`, 200). W sportach
+   *  bez setów zero, więc nie wpływa na kolejność. */
+  malePunktyZdobyte: number;
+  malePunktyStracone: number;
   punkty: number;
   /** true, gdy o pozycji zdecydowało `pozycjaRecznie`, a nie liczone kryteria. */
   rozstrzygnietyRecznie: boolean;

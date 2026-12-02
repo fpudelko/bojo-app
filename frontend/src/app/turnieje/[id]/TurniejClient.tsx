@@ -43,7 +43,7 @@ import KartaDruzyny from '@/components/turnieje/KartaDruzyny';
 import { nazwaSlotu } from '@/components/turnieje/KartaMeczu';
 import SciankaLogowania from '@/components/turnieje/SciankaLogowania';
 import type { Turniej, TurniejDruzyna, TurniejOsoba, TurniejMecz, TurniejArena, TurniejGrupa, TurniejZdarzenie, TurniejOgloszenie, TurniejZdjecie, TurniejSponsor, TurniejPrzerwa } from '@/types';
-import { czyWolnyLos } from '@/lib/turniejWynik';
+import { czyWolnyLos, jestSportemSetowym, opisZasadSetow } from '@/lib/turniejWynik';
 
 // Sześć zakładek zamiast czterech. „Terminarz" i „Wyniki" dzieliły wcześniej
 // ten sam zbiór meczów, a tabela i drabinka siedziały razem w „Wynikach" —
@@ -372,7 +372,7 @@ export default function TurniejClient() {
     (sekcja) => sekcja.lista.some((d) => d.id === mojaDruzyna?.id),
   );
 
-  // Turniej bez wyników (200): bez zakładki tabeli, podium i statystyk graczy.
+  // Turniej bez wyników (201): bez zakładki tabeli, podium i statystyk graczy.
   const bezWynikow = turniej.bezWynikow;
   const tabelaMaTresc = !bezWynikow && (tabeleGrup.length > 0 || meczeDrabinki.length > 0);
   const stan = stanTurnieju(turniej, mecze);
@@ -965,7 +965,10 @@ export default function TurniejClient() {
               <div className="min-w-0">
                 <div>{withCount(liczbaWTurnieju, 'drużyna', 'drużyny', 'drużyn')} z {turniej.maxDruzyn} · skład do {turniej.maxZawodnikow} osób</div>
                 <div className="text-xs text-slate-500 dark:text-slate-300">
-                  Mecz {turniej.czasMeczuMin} min
+                  {/* Siatkówka (200): zasady setów mówią więcej niż minuty. */}
+                  {jestSportemSetowym(turniej.sport)
+                    ? <>Mecz: {opisZasadSetow(turniej)}</>
+                    : <>Mecz {turniej.czasMeczuMin} min</>}
                   {turniej.przerwaMin > 0 && `, przerwa ${turniej.przerwaMin} min`}
                   {/* Punkty tylko, gdy odbiegają od 3/1, a o karnych wcale: to,
                       co oczywiste, zasłaniało to, co ważne (uwaga właściciela
@@ -1205,7 +1208,7 @@ export default function TurniejClient() {
                       Grupa {grupa.nazwa}{grupa.finalowa ? ' (finałowa)' : ''}
                     </h2>
                   )}
-                  <TabelaGrupy wiersze={wiersze} awansujeZGrupy={grupa && !grupa.finalowa ? turniej.awansujeZGrupy : undefined} mojaDruzynaId={mojaDruzyna?.id} hrefDruzyny={(dId) => `/turnieje/${adresTurnieju ?? id}/druzyna/${dId}`} />
+                  <TabelaGrupy setowy={jestSportemSetowym(turniej.sport)} wiersze={wiersze} awansujeZGrupy={grupa && !grupa.finalowa ? turniej.awansujeZGrupy : undefined} mojaDruzynaId={mojaDruzyna?.id} hrefDruzyny={(dId) => `/turnieje/${adresTurnieju ?? id}/druzyna/${dId}`} />
                 </div>
               ))}
               <button
@@ -1240,7 +1243,7 @@ export default function TurniejClient() {
                 {grupa?.finalowa ? (
                   <>
                     {wiersze.length > 0 ? (
-                      <TabelaGrupy wiersze={wiersze} komentarz={grupa?.komentarz} mojaDruzynaId={mojaDruzyna?.id} hrefDruzyny={(dId) => `/turnieje/${adresTurnieju ?? id}/druzyna/${dId}`} />
+                      <TabelaGrupy setowy={jestSportemSetowym(turniej.sport)} wiersze={wiersze} komentarz={grupa?.komentarz} mojaDruzynaId={mojaDruzyna?.id} hrefDruzyny={(dId) => `/turnieje/${adresTurnieju ?? id}/druzyna/${dId}`} />
                     ) : (
                       <p className="text-xs text-slate-500 dark:text-slate-400">
                         Drużyny wejdą tu po rozstrzygnięciu swoich grup.
@@ -1256,7 +1259,7 @@ export default function TurniejClient() {
                     </div>
                   </>
                 ) : (
-                  <TabelaGrupy wiersze={wiersze} awansujeZGrupy={grupa ? turniej.awansujeZGrupy : undefined} komentarz={grupa?.komentarz} mojaDruzynaId={mojaDruzyna?.id} hrefDruzyny={(dId) => `/turnieje/${adresTurnieju ?? id}/druzyna/${dId}`} />
+                  <TabelaGrupy setowy={jestSportemSetowym(turniej.sport)} wiersze={wiersze} awansujeZGrupy={grupa ? turniej.awansujeZGrupy : undefined} komentarz={grupa?.komentarz} mojaDruzynaId={mojaDruzyna?.id} hrefDruzyny={(dId) => `/turnieje/${adresTurnieju ?? id}/druzyna/${dId}`} />
                 )}
                 {grupa && !grupa.finalowa && (
                   <MeczeGrupy

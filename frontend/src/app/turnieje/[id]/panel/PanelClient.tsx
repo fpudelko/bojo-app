@@ -6,7 +6,8 @@ import { useAdres, useAdresWPasku } from '@/lib/useAdres';
 import { useEffect, useMemo, useState } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { Download, Plus, Check, X as XIcon, Trash2, Ban, ChevronRight, QrCode, Loader2, Mail } from 'lucide-react';
+import { Download, Plus, Check, X as XIcon, Trash2, Ban, ChevronRight, QrCode, Loader2, Mail, Printer } from 'lucide-react';
+import { adresPlakatu } from '@/lib/plakatTurnieju';
 import Header from '@/components/layout/Header';
 import Button from '@/components/ui/Button';
 import CoverUpload from '@/components/ui/CoverUpload';
@@ -356,6 +357,9 @@ export default function PanelClient() {
     meczWPolowach: turniej.meczWPolowach,
     bezWynikow: turniej.bezWynikow,
     trybMeczow: turniej.trybMeczow,
+    liczbaSetow: turniej.liczbaSetow,
+    wszystkieSety: turniej.wszystkieSety,
+    setDoPunktow: turniej.setDoPunktow,
   };
 
   const zmianyZasad = (): Partial<WartosciZasad> => {
@@ -1116,6 +1120,12 @@ export default function PanelClient() {
                 <WyborEkranu adresTurnieju={adresTurnieju} />
               </div>
             </details>
+            <Link prefetch={false}
+              href={adresPlakatu(adresTurnieju)}
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-slate-300 px-3 text-sm font-medium text-ink hover:bg-slate-50 dark:border-slate-600 dark:hover:bg-slate-800"
+            >
+              <Printer className="h-4 w-4" aria-hidden /> Plakat z kodem QR
+            </Link>
             {trwa && (meczNaZywo ? (
               <Link prefetch={false}
                 href={`/turnieje/${id}/mecz/${meczNaZywo.id}`}
@@ -2148,6 +2158,17 @@ export default function PanelClient() {
                 <p className="mb-1.5 text-sm font-medium text-slate-700 dark:text-slate-300">Otwórz ekran</p>
                 <WyborEkranu adresTurnieju={adresTurnieju} />
               </div>
+              {/* PLAKAT DO WYDRUKU (2026-12-02): kartka A4/A3 z kodem QR do
+                  wyników na żywo, na drzwi hali i tablicę klubu. */}
+              <div className="border-t border-slate-100 pt-3 dark:border-slate-700">
+                <p className="mb-1.5 text-sm font-medium text-slate-700 dark:text-slate-300">Plakat do wydruku</p>
+                <Link prefetch={false}
+                  href={adresPlakatu(adresTurnieju)}
+                  className="inline-flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-xl border border-slate-300 px-3 text-sm font-semibold text-ink hover:bg-slate-50 dark:border-slate-600 dark:hover:bg-slate-800"
+                >
+                  <Printer className="h-4 w-4" aria-hidden /> Plakat A4/A3 z kodem QR do wyników
+                </Link>
+              </div>
             </div>
 
             {/* TERMIN, MIEJSCE I DRUŻYNY. Do 2026-11-08 po utworzeniu turnieju
@@ -2320,6 +2341,7 @@ export default function PanelClient() {
               <h2 className="text-sm font-semibold text-ink">Zasady gry</h2>
               <ZasadyGry
                 format={szkic.format ?? turniej.format}
+                sport={szkic.sport ?? turniej.sport}
                 wartosci={zasadyEdycja ?? zasadyTurnieju}
                 onChange={(z) => setZasadyEdycja((w) => {
                   const nowe = { ...(w ?? zasadyTurnieju), ...z };

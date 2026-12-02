@@ -1,5 +1,5 @@
 -- ============================================================================
--- 200_turniej_bez_wynikow_i_automat.sql — turniej bez wyników, mecze
+-- 201_turniej_bez_wynikow_i_automat.sql — turniej bez wyników, mecze
 -- zmieniające się same według godzin i czas gry ustawiany na meczu.
 -- ----------------------------------------------------------------------------
 -- DLACZEGO. Turniej „Dzieci grają dla dzieci – Gramy dla Amelii” (Luboń,
@@ -48,11 +48,11 @@ ALTER TABLE turniej_mecze ADD CONSTRAINT turniej_mecze_czas_gry_zakres
   CHECK (czas_gry_min IS NULL OR czas_gry_min BETWEEN 1 AND 120);
 
 COMMENT ON COLUMN turnieje.bez_wynikow IS
-  'Turniej bez wyników (200): interfejs nie pokazuje wyniku, tabel, strzelców ani podium.';
+  'Turniej bez wyników (201): interfejs nie pokazuje wyniku, tabel, strzelców ani podium.';
 COMMENT ON COLUMN turnieje.tryb_meczow IS
-  'reczny = start/koniec klika prowadzący; automatyczny = pg_cron według zaplanowany_at (200).';
+  'reczny = start/koniec klika prowadzący; automatyczny = pg_cron według zaplanowany_at (201).';
 COMMENT ON COLUMN turniej_mecze.czas_gry_min IS
-  'Czas gry tego meczu w minutach; NULL = turnieje.czas_meczu_min (200).';
+  'Czas gry tego meczu w minutach; NULL = turnieje.czas_meczu_min (201).';
 
 
 -- ── Automat: start i koniec meczów według godzin ───────────────────────────

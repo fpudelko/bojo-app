@@ -36,7 +36,7 @@ export function formatZegara(sekundy: number): string {
 }
 
 /**
- * Czas gry KONKRETNEGO meczu w minutach (migracja 200). Mecz może mieć własny
+ * Czas gry KONKRETNEGO meczu w minutach (migracja 201). Mecz może mieć własny
  * czas (`czas_gry_min`), bo w jednym turnieju tury grają różnie długo, np.
  * 11 i 12 minut; brak = czas z turnieju. Każde miejsce, które ma w ręku mecz,
  * czyta czas stąd, a nie wprost z turnieju.

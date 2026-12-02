@@ -23,7 +23,8 @@ export interface OpcjeTabeli {
  * zostaje poprawne także dla walkowerów (0:0, a mimo to jest zwycięzca).
  */
 export function obliczTabele(
-  mecze: readonly Pick<TurniejMecz, 'status' | 'druzynaAId' | 'druzynaBId' | 'wynikA' | 'wynikB' | 'zwyciezcaId'>[],
+  mecze: readonly (Pick<TurniejMecz, 'status' | 'druzynaAId' | 'druzynaBId' | 'wynikA' | 'wynikB' | 'zwyciezcaId'>
+    & Partial<Pick<TurniejMecz, 'sety'>>)[],
   druzyny: readonly { id: string; nazwa: string; grupaId?: string }[],
   opcje: OpcjeTabeli,
 ): WierszTabeli[] {
@@ -34,7 +35,8 @@ export function obliczTabele(
       nazwa: d.nazwa,
       grupaId: d.grupaId,
       mecze: 0, wygrane: 0, remisy: 0, przegrane: 0,
-      bramkiZdobyte: 0, bramkiStracone: 0, roznica: 0, punkty: 0,
+      bramkiZdobyte: 0, bramkiStracone: 0, roznica: 0,
+      malePunktyZdobyte: 0, malePunktyStracone: 0, punkty: 0,
       rozstrzygnietyRecznie: false,
     });
   }
@@ -52,6 +54,12 @@ export function obliczTabele(
     a.bramkiStracone += m.wynikB;
     b.bramkiZdobyte += m.wynikB;
     b.bramkiStracone += m.wynikA;
+    // Małe punkty (siatkówka, 200): suma punktów w setach. Bez setów zero.
+    const male = malePunkty(m.sety);
+    a.malePunktyZdobyte += male.a;
+    a.malePunktyStracone += male.b;
+    b.malePunktyZdobyte += male.b;
+    b.malePunktyStracone += male.a;
 
     if (m.zwyciezcaId === m.druzynaAId) {
       a.wygrane += 1;
@@ -73,8 +81,17 @@ export function obliczTabele(
   return Array.from(wiersze.values());
 }
 
+/** Suma punktów w setach każdej strony. `undefined`/pusta tablica → zera. */
+export function malePunkty(sety: readonly { a: number; b: number; trwa?: boolean }[] | undefined | null): { a: number; b: number } {
+  // Set w toku (`trwa`) nie liczy się do wyniku, więc i do małych punktów.
+  return (sety ?? []).filter((s) => !s.trwa).reduce((acc, s) => ({ a: acc.a + (s.a || 0), b: acc.b + (s.b || 0) }), { a: 0, b: 0 });
+}
+
+const bilansMalych = (w: WierszTabeli) => w.malePunktyZdobyte - w.malePunktyStracone;
+
 /**
- * Porządkuje tabelę: punkty → różnica bramek → bramki zdobyte → nazwa
+ * Porządkuje tabelę: punkty → różnica bramek (w siatkówce: setów) → bramki
+ * zdobyte → bilans małych punktów → nazwa
  * (deterministyczny tie-break, żeby kolejność nie skakała między odświeżeniami).
  *
  * `pozycjeReczne` to ucieczka organizatora od kryteriów, których ta funkcja
@@ -92,6 +109,11 @@ export function posortujTabele(
       if (b.punkty !== a.punkty) return b.punkty - a.punkty;
       if (b.roznica !== a.roznica) return b.roznica - a.roznica;
       if (b.bramkiZdobyte !== a.bramkiZdobyte) return b.bramkiZdobyte - a.bramkiZdobyte;
+      // Małe punkty (200): przy dwóch setach mecz kończy się 2:0, 1:1 albo
+      // 0:2, więc sety rzadko rozstrzygają, a dotąd decydował wtedy alfabet.
+      // W sportach bez setów wszędzie zero, czyli bez zmian. Ta sama
+      // kolejność co `kolejnosc_w_grupie()` w bazie.
+      if (bilansMalych(b) !== bilansMalych(a)) return bilansMalych(b) - bilansMalych(a);
       return a.nazwa.localeCompare(b.nazwa, 'pl');
     })
     .map((w) => ({ ...w, rozstrzygnietyRecznie: false }));
@@ -147,7 +169,8 @@ export function miejscaWTabeli(wiersze: readonly WierszTabeli[]): number[] {
   wiersze.forEach((w, i) => {
     const p = wiersze[i - 1];
     const remis = !!p && !w.rozstrzygnietyRecznie && !p.rozstrzygnietyRecznie
-      && p.punkty === w.punkty && p.roznica === w.roznica && p.bramkiZdobyte === w.bramkiZdobyte;
+      && p.punkty === w.punkty && p.roznica === w.roznica && p.bramkiZdobyte === w.bramkiZdobyte
+      && bilansMalych(p) === bilansMalych(w);
     miejsca.push(remis ? miejsca[i - 1] : i + 1);
   });
   return miejsca;

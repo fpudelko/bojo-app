@@ -263,6 +263,42 @@ export interface OpcjeHarmonogramu {
  * Mecze już rozstrzygnięte (wolne losy z `zbudujDrabinke()`, `status` inny niż
  * `zaplanowany`) NIE dostają terminu — nie będą rozgrywane.
  */
+function druzynyMeczow(mecze: readonly NowyMecz[]): Set<string> {
+  const wynik = new Set<string>();
+  for (const m of mecze) {
+    if (m.druzynaAId) wynik.add(m.druzynaAId);
+    if (m.druzynaBId) wynik.add(m.druzynaBId);
+  }
+  return wynik;
+}
+
+/**
+ * Kolejność meczów jednej kolejki: na pierwszą falę (pierwsze `liczbaAren`
+ * meczów) idą mecze bez drużyn z `poprzedniaFala`, reszta w pierwotnej
+ * kolejności. Gdy takich meczów jest za mało, fala dopełnia się zwykłymi:
+ * terminarz ma powstać zawsze, przerwa to preferencja, nie warunek.
+ *
+ * NUMERY zostają przy godzinach: przestawione mecze wymieniają się numerami,
+ * więc „M3" dalej gra przed „M4". Drabinka wiąże mecze po `id`, nie numerze,
+ * a w drabince drużyn jeszcze nie ma, więc nic się w niej nie przestawia.
+ */
+function bezMeczuPodRzad(
+  mecze: readonly NowyMecz[],
+  poprzedniaFala: ReadonlySet<string>,
+  liczbaAren: number,
+): NowyMecz[] {
+  const koliduje = (m: NowyMecz) =>
+    (!!m.druzynaAId && poprzedniaFala.has(m.druzynaAId)) || (!!m.druzynaBId && poprzedniaFala.has(m.druzynaBId));
+  if (poprzedniaFala.size === 0 || !mecze.slice(0, liczbaAren).some(koliduje)) return [...mecze];
+
+  const wolne = mecze.filter((m) => !koliduje(m));
+  const pierwsza = wolne.slice(0, liczbaAren);
+  const wybrane = new Set(pierwsza);
+  const kolejnosc = [...pierwsza, ...mecze.filter((m) => !wybrane.has(m))];
+  const numery = mecze.map((m) => m.numer).sort((a, b) => a - b);
+  return kolejnosc.map((m, i) => ({ ...m, numer: numery[i] }));
+}
+
 export function ulozHarmonogram(mecze: readonly NowyMecz[], opcje: OpcjeHarmonogramu): NowyMecz[] {
   const doZaplanowania = mecze.filter((m) => (m.status ?? 'zaplanowany') === 'zaplanowany');
   const juzRozstrzygniete = mecze.filter((m) => (m.status ?? 'zaplanowany') !== 'zaplanowany');
@@ -290,8 +326,14 @@ export function ulozHarmonogram(mecze: readonly NowyMecz[], opcje: OpcjeHarmonog
   }
 
   const zaplanowane: NowyMecz[] = [];
+  // Drużyny z poprzedniej fali (2026-12-02, Lipnica: 10 drużyn, jedno boisko).
+  // W obrębie kolejki nikt nie gra dwa razy, ale na STYKU kolejek ostatni mecz
+  // jednej i pierwszy następnej potrafiły mieć wspólną drużynę, czyli mecz
+  // pod rząd bez przerwy. Pierwszą falę kolejki układamy więc z meczów bez
+  // tych drużyn, o ile się da.
+  let poprzedniaFala = new Set<string>();
   for (const k of kolejki) {
-    const meczeKolejki = poKolejkach.get(k)!;
+    const meczeKolejki = bezMeczuPodRzad(poKolejkach.get(k)!, poprzedniaFala, areny.length);
     const liczbaFal = Math.ceil(meczeKolejki.length / areny.length);
     for (let fala = 0; fala < liczbaFal; fala++) {
       const czasFali = new Date(slotStart + fala * czasSlotuMs).toISOString();
@@ -299,6 +341,7 @@ export function ulozHarmonogram(mecze: readonly NowyMecz[], opcje: OpcjeHarmonog
       naFali.forEach((m, i) => {
         zaplanowane.push({ ...m, arenaId: areny[i] as string | undefined, zaplanowanyAt: czasFali });
       });
+      poprzedniaFala = druzynyMeczow(naFali);
     }
     slotStart += liczbaFal * czasSlotuMs;
   }

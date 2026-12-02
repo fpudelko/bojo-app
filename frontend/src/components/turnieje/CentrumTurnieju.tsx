@@ -78,7 +78,7 @@ export default function CentrumTurnieju({
   const adresMeczu = (m: TurniejMecz) => `/turnieje/${turniej.id}/mecz/${m.id}`;
   // Gole jednym kliknięciem tylko tam, gdzie wynik to gole. Sety i punkty
   // koszykówki (1/2/3) prowadzi się na stronie meczu.
-  // Turniej bez wyników (200): zegar, start i koniec; bez goli i bez wyników.
+  // Turniej bez wyników (201): zegar, start i koniec; bez goli i bez wyników.
   const bezWynikow = turniej.bezWynikow;
   const szybkieGole = !bezWynikow && !jestSportemSetowym(turniej.sport) && !jestKoszykowka(turniej.sport);
   // Rozpocząć można tylko mecz na wolnej arenie (`doRozpoczecia`).

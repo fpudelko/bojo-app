@@ -34,7 +34,7 @@ export default function KartaDruzyny({
   mecze?: readonly TurniejMecz[];
   /** Nazwa strony meczu (drużyna albo „Zwycięzca A”), jak na karcie meczu. */
   nazwaSlotu?: (m: TurniejMecz, strona: 'a' | 'b') => string;
-  /** Turniej bez wyników (200): bez sekcji „Wyniki”. */
+  /** Turniej bez wyników (201): bez sekcji „Wyniki”. */
   bezWynikow?: boolean;
 }) {
   const [rozwinieta, setRozwinieta] = useState(false);

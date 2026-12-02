@@ -30,7 +30,7 @@ export default function WierszMeczu({
    *  marki, a jej nazwa jest pogrubiona. Bez napisu „Twój mecz”: kolor i waga
    *  pisma wystarczą, a napis zjadłby miejsce na nazwy drużyn. */
   mojaDruzynaId?: string;
-  /** Turniej bez wyników (200): zamiast wyniku „vs”, bez wyróżnienia zwycięzcy.
+  /** Turniej bez wyników (201): zamiast wyniku „vs”, bez wyróżnienia zwycięzcy.
    *  Godzina zostaje także po meczu, bo terminarz jest tu jedyną treścią. */
   bezWyniku?: boolean;
 }) {

@@ -4615,6 +4615,16 @@ remis w fazie pucharowej wymaga karnych, sety siatkówki) — patrz
 [domena.md](./domena.md#turniej-rozgrywka-na-żywo-147). Karty meczu na Terminarzu
 (`/turnieje/[id]` i panel) prowadzą teraz do tej strony.
 
+**Siatkówka (migracja `200`, 2026-12-02) — zbudowane:** w „Zasadach gry” (kreator
+i panel, tylko siatkówka i plażówka) pola „Najwięcej setów”/„Liczba setów”, „Set do … pkt”
+i „Grane zawsze wszystkie sety” zamiast „Mecz w dwóch połowach”. Konsola meczu pokazuje
+„Set N z M, do X pkt” (punkty klikane albo wpisane po secie), podświetla „Zakończ set” po osiągnięciu progu i po secie
+rozstrzygającym sama otwiera „Zakończ mecz”. Szybki wpis wyniku przyjmuje punkty każdego
+seta („+ Kolejny set”), tabela ma kolumny „S” i „MP”, a przy równych punktach i setach
+rozstrzygają małe punkty. Strona turnieju opisuje mecz zasadami setów („2 sety do 15,
+grane oba”). Generator terminarza nie stawia drużynie dwóch meczów pod rząd na styku
+kolejek. Reguły → [domena.md](./domena.md#turniej-siatkówka-sety-i-małe-punkty-200).
+
 **Etap 3 (bez nowej migracji) — zbudowane:** tabela i statystyki, liczone w
 przeglądarce (`lib/turniejTabela.ts`, `lib/turniejStatystyki.ts`) — patrz
 [domena.md](./domena.md#turniej-tabela-i-statystyki-bez-nowej-migracji). Nowa
@@ -4964,7 +4974,7 @@ sformatowaną przez system; zostaje wysyłka i link do skopiowania.
 
 ---
 
-### Turniej bez wyników i mecze według godzin (2026-12-02, migracja `200`)
+### Turniej bez wyników i mecze według godzin (2026-12-02, migracja `201`)
 
 Powód: turniej dzieci „Dzieci grają dla dzieci – Gramy dla Amelii” (Luboń, 5.12.2026,
 22 drużyny, trzy tury po 7–8 drużyn, trzy boiska, każdy z każdym, bez wyników). Gotowy
@@ -5218,6 +5228,17 @@ wyliczona jako szary pas z ikoną; legenda awansu nad tabelami; nagłówek stron
     na 3 s po ruchu myszy lub dotknięciu. Bez ramki aplikacji:
     `jestSciezkaWidgetu()` w `lib/widget.ts` obejmuje też tę trasę (bez banera cookies,
     dolnego paska i okna roli).
+  - **Plakat do wydruku** (2026-12-02, turniej GKS Cup w Bezledach; `/turnieje/[id]/plakat`,
+    `PlakatClient.tsx`, treść i formaty w `lib/plakatTurnieju.ts`): publiczny, `noindex`, bez
+    ramki aplikacji (`jestSciezkaWidgetu()`). Kartka w zielonej ramce: nazwa, termin
+    (`terminNaPlakacie()`), miejsce bez powtórzonego miasta (`miejsceNaPlakacie()`), hasło,
+    `ekran_komunikat` (180) pod hasłem, duży kod QR do strony turnieju (adres z nazwą, 177)
+    z podpisem, trzy kafelki „co śledzić”, logo Bojo. **A4 i A3 mają ten sam układ** (proporcje
+    1 : √2): rozmiary w `em` od `font-size: 2.1cqw` arkusza, format zmienia wyłącznie
+    `@page size` (`?format=A3` w adresie, `adresPlakatu()`). Na wydruku widać tylko arkusz
+    (`visibility` w `@media print`), marginesy 0, `print-color-adjust: exact`, jedna strona.
+    Wejścia: link „Plakat z kodem QR” w pasku panelu (od `lg`) i „Plakat do wydruku”
+    w Edytuj → Ustawienia, pod wyborem ekranu.
   - **Strona turnieju, zakładka Mecze:** od `lg` dwie kolumny, po prawej przyklejone tabele
     grup z legendą awansu i linkiem do zakładki „Tabela i drabinka”. Ta zakładka zostaje
     także na komputerze, bo niesie drabinkę i mecze grup.

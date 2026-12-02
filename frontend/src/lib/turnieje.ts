@@ -63,9 +63,13 @@ export function toTurniej(row: any): Turniej {
     bramkarzZawodnikId: row.bramkarz_zawodnik_id ?? undefined,
     // `?? false`: przed migracją 197 kolumny nie ma, a brak to zegar bez połów.
     meczWPolowach: row.mecz_w_polowach ?? false,
-    // `?? …`: przed migracją 200 kolumn nie ma, a brak to dotychczasowe zachowanie.
+    // `?? …`: przed migracją 201 kolumn nie ma, a brak to dotychczasowe zachowanie.
     bezWynikow: row.bez_wynikow ?? false,
     trybMeczow: row.tryb_meczow === 'automatyczny' ? 'automatyczny' : 'reczny',
+    // Przed migracją 200 kolumn nie ma: zwykła siatkówka, do 3 setów po 25.
+    liczbaSetow: row.liczba_setow ?? 3,
+    wszystkieSety: row.wszystkie_sety ?? false,
+    setDoPunktow: row.set_do_punktow ?? 25,
     createdAt: row.created_at,
     // WYŁĄCZNIE przyjęte, ta sama reguła co `zajmujeMiejsce()`. Surowa długość
     // osadzonej tablicy liczyła też zgłoszenia czekające na decyzję, więc karta
@@ -212,6 +216,9 @@ function toRow(dane: Partial<TurniejCreate>): Record<string, any> {
   if (dane.meczWPolowach !== undefined) row.mecz_w_polowach = dane.meczWPolowach;
   if (dane.bezWynikow !== undefined) row.bez_wynikow = dane.bezWynikow;
   if (dane.trybMeczow !== undefined) row.tryb_meczow = dane.trybMeczow;
+  if (dane.liczbaSetow !== undefined) row.liczba_setow = dane.liczbaSetow;
+  if (dane.wszystkieSety !== undefined) row.wszystkie_sety = dane.wszystkieSety;
+  if (dane.setDoPunktow !== undefined) row.set_do_punktow = dane.setDoPunktow;
   if (dane.przerwaMin !== undefined) row.przerwa_min = dane.przerwaMin;
   if (dane.punktyZaWygrana !== undefined) row.punkty_za_wygrana = dane.punktyZaWygrana;
   if (dane.punktyZaRemis !== undefined) row.punkty_za_remis = dane.punktyZaRemis;

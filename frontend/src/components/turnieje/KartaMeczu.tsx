@@ -42,7 +42,7 @@ export interface KartaMeczuProps {
   grupyPoId?: ReadonlyMap<string, TurniejGrupa>;
   /** Wyszarza kartę — używane dla wolnych losów bez czasu w terminarzu. */
   przygaszona?: boolean;
-  /** Turniej bez wyników (200): zamiast wyniku zawsze „vs”, bez pogrubienia zwycięzcy. */
+  /** Turniej bez wyników (201): zamiast wyniku zawsze „vs”, bez pogrubienia zwycięzcy. */
   bezWyniku?: boolean;
   onClick?: () => void;
 }

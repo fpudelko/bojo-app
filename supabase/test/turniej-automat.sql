@@ -1,4 +1,4 @@
--- Testy trybu automatycznego meczów turnieju (migracja `200`) — uruchamiane
+-- Testy trybu automatycznego meczów turnieju (migracja `201`) — uruchamiane
 -- przez `scripts/baza-testowa.sh`, a więc też w CI.
 --
 -- PO CO. `przestaw_mecze_automatyczne()` woła wyłącznie `pg_cron`, którego

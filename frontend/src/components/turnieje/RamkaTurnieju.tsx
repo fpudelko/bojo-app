@@ -67,7 +67,7 @@ export default function RamkaTurnieju({
 
   const panel = `/turnieje/${turniej.id}/panel`;
   const zakladki: { klucz: ZakladkaRamki; etykieta: string; href: string; zarzad?: boolean }[] = [
-    // Turniej bez wyników (200) nie ma tabel, więc nie ma też ich zakładki.
+    // Turniej bez wyników (201) nie ma tabel, więc nie ma też ich zakładki.
     ...ZAKLADKI_TURNIEJU.filter((z) => !(turniej.bezWynikow && z === 'tabela')).map((z) => ({
       klucz: z as ZakladkaRamki,
       etykieta: etykietaZakladkiTurnieju(z, turniej.format, liczbaDruzyn),

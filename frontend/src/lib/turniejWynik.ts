@@ -109,6 +109,23 @@ export function ustawPunktSetu(
   return nowe;
 }
 
+/**
+ * Sety zakończone osobno od seta w toku. Konsola zapisuje bieżący set przy
+ * każdym punkcie (żeby wynik przetrwał odświeżenie i był widoczny na drugim
+ * urządzeniu) i oznacza go `trwa: true`. Dawniej bez znacznika: po
+ * odświeżeniu, także automatycznym co 10 s, bieżący set liczył się jako
+ * zakończony, a kolejny punkt dopisywał go drugi raz.
+ */
+export function rozdzielSety(sety: readonly { a: number; b: number; trwa?: boolean }[] | undefined | null): {
+  zakonczone: { a: number; b: number }[];
+  biezacy: { a: number; b: number } | null;
+} {
+  const lista = sety ?? [];
+  const zakonczone = lista.filter((s) => !s.trwa).map((s) => ({ a: s.a, b: s.b }));
+  const wToku = lista.find((s) => s.trwa);
+  return { zakonczone, biezacy: wToku ? { a: wToku.a, b: wToku.b } : null };
+}
+
 /** Ile setów wygrała każda strona — wyższy wynik w secie = wygrany set. Remisu
  *  w secie nie liczymy jako niczyjego, wynik seta wskazuje zwycięzcę wprost. */
 export function wygranSetow(sety: readonly { a: number; b: number }[]): { a: number; b: number } {
@@ -127,6 +144,69 @@ export function wygranSetow(sety: readonly { a: number; b: number }[]): { a: num
  *  kliknąć „Zakończ set" wcześniej albo później, to tylko podpowiedź w UI. */
 export function setOsiagnalProg(set: { a: number; b: number }, doPunktow: number): boolean {
   return (set.a >= doPunktow || set.b >= doPunktow) && Math.abs(set.a - set.b) >= 2;
+}
+
+/** Zasady setów turnieju (migracja 200). */
+export interface ZasadySetow {
+  /** Ile setów najwyżej (do wygrania większości), albo dokładnie, gdy `wszystkieSety`. */
+  liczbaSetow: number;
+  /** Grane zawsze wszystkie sety: przy parzystej liczbie remis jest możliwy. */
+  wszystkieSety: boolean;
+  setDoPunktow: number;
+}
+
+/**
+ * Czy po tych ZAKOŃCZONYCH setach mecz jest rozstrzygnięty, czyli konsola ma
+ * przestać pokazywać licznik kolejnego seta i podsunąć „Zakończ mecz”.
+ *
+ * Do wygrania większości (do 2 wygranych przy 3 setach): koniec, gdy ktoś
+ * ma ponad połowę. Wszystkie sety (np. „zawsze 2 sety”, Lipnica 19.12):
+ * koniec dopiero po rozegraniu wszystkich, także przy 2:0 po dwóch z trzech.
+ * Podpowiedź, nie zamek: prowadzący i tak może zakończyć mecz kiedy chce.
+ */
+export function meczRozstrzygnietySetami(
+  sety: readonly { a: number; b: number }[],
+  zasady: Pick<ZasadySetow, 'liczbaSetow' | 'wszystkieSety'>,
+): boolean {
+  if (sety.length >= zasady.liczbaSetow) return true;
+  if (zasady.wszystkieSety) return false;
+  const w = wygranSetow(sety);
+  const potrzeba = Math.floor(zasady.liczbaSetow / 2) + 1;
+  return w.a >= potrzeba || w.b >= potrzeba;
+}
+
+/** Krótki opis zasad do konsoli i strony turnieju, np. „2 sety do 15, grane oba”
+ *  albo „do 2 wygranych setów, set do 25”. */
+export function opisZasadSetow(z: ZasadySetow): string {
+  const sety = (n: number) => (n === 1 ? 'set' : n < 5 ? 'sety' : 'setów');
+  if (z.wszystkieSety) {
+    const grane = z.liczbaSetow === 1 ? '' : z.liczbaSetow === 2 ? ', grane oba' : ', grane wszystkie';
+    return `${z.liczbaSetow} ${sety(z.liczbaSetow)} do ${z.setDoPunktow}${grane}`;
+  }
+  const potrzeba = Math.floor(z.liczbaSetow / 2) + 1;
+  if (potrzeba === 1) return `1 set do ${z.setDoPunktow}`;
+  return `do ${potrzeba} wygranych setów, set do ${z.setDoPunktow}`;
+}
+
+/**
+ * Sety z szybkiego wpisu wyniku: puste wiersze (0:0) odpadają, wynik meczu to
+ * liczba wygranych setów. `blad` dla seta zakończonego remisem, którego
+ * w siatkówce nie ma, i dla wpisu bez żadnego seta.
+ */
+export function wynikZSetow(sety: readonly { a: number; b: number }[]): {
+  sety: { a: number; b: number }[];
+  wynikA: number;
+  wynikB: number;
+  blad?: string;
+} {
+  const wpisane = sety
+    .map((s) => ({ a: Math.max(0, Math.floor(s.a) || 0), b: Math.max(0, Math.floor(s.b) || 0) }))
+    .filter((s) => s.a + s.b > 0);
+  const w = wygranSetow(wpisane);
+  let blad: string | undefined;
+  if (wpisane.length === 0) blad = 'Wpisz wynik co najmniej jednego seta';
+  else if (wpisane.some((s) => s.a === s.b)) blad = 'Set nie może skończyć się remisem';
+  return { sety: wpisane, wynikA: w.a, wynikB: w.b, blad };
 }
 
 const SPORTY_SETOWE = new Set(['siatkówka', 'siatkówka plażowa']);

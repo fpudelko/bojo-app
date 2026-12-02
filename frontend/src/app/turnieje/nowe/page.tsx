@@ -370,7 +370,7 @@ export default function NowyTurniejPage() {
                   className={inputCls}
                 />
               </div>
-              <ZasadyGry format={format} wartosci={zasady} onChange={(z) => setZasady((w) => ({ ...w, ...z }))} />
+              <ZasadyGry format={format} sport={sport} wartosci={zasady} onChange={(z) => setZasady((w) => ({ ...w, ...z }))} />
               <p className="text-xs text-slate-400">Wszystko zmienisz później w panelu, w Ustawieniach.</p>
             </div>
           </div>
