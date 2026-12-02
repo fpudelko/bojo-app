@@ -70,7 +70,7 @@ export default function NowyTurniejPage() {
   const dataOk = !!dataStartu;
   const zapisyOk = !zapisyDo || !dataStartu || zapisyDo <= dataStartu;
   const skladOk = maxZawodnikow > 0;
-  const zasadyOk = Object.values(zasady).every((v) => typeof v === 'boolean' || Number.isFinite(v));
+  const zasadyOk = Object.values(zasady).every((v) => typeof v === 'boolean' || typeof v === 'string' || Number.isFinite(v));
   const gotowe = nazwaOk && dataOk && zapisyOk && skladOk && zasadyOk && maxDruzyn >= 2;
 
   const handleSubmit = async () => {

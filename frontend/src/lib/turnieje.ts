@@ -63,6 +63,9 @@ export function toTurniej(row: any): Turniej {
     bramkarzZawodnikId: row.bramkarz_zawodnik_id ?? undefined,
     // `?? false`: przed migracją 197 kolumny nie ma, a brak to zegar bez połów.
     meczWPolowach: row.mecz_w_polowach ?? false,
+    // `?? …`: przed migracją 200 kolumn nie ma, a brak to dotychczasowe zachowanie.
+    bezWynikow: row.bez_wynikow ?? false,
+    trybMeczow: row.tryb_meczow === 'automatyczny' ? 'automatyczny' : 'reczny',
     createdAt: row.created_at,
     // WYŁĄCZNIE przyjęte, ta sama reguła co `zajmujeMiejsce()`. Surowa długość
     // osadzonej tablicy liczyła też zgłoszenia czekające na decyzję, więc karta
@@ -207,6 +210,8 @@ function toRow(dane: Partial<TurniejCreate>): Record<string, any> {
   if (dane.meczO3Miejsce !== undefined) row.mecz_o_3_miejsce = dane.meczO3Miejsce;
   if (dane.czasMeczuMin !== undefined) row.czas_meczu_min = dane.czasMeczuMin;
   if (dane.meczWPolowach !== undefined) row.mecz_w_polowach = dane.meczWPolowach;
+  if (dane.bezWynikow !== undefined) row.bez_wynikow = dane.bezWynikow;
+  if (dane.trybMeczow !== undefined) row.tryb_meczow = dane.trybMeczow;
   if (dane.przerwaMin !== undefined) row.przerwa_min = dane.przerwaMin;
   if (dane.punktyZaWygrana !== undefined) row.punkty_za_wygrana = dane.punktyZaWygrana;
   if (dane.punktyZaRemis !== undefined) row.punkty_za_remis = dane.punktyZaRemis;

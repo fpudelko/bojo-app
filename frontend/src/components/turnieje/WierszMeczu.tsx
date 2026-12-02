@@ -16,7 +16,7 @@ import { nazwaSlotu } from './KartaMeczu';
 import type { TurniejGrupa, TurniejMecz } from '@/types';
 
 export default function WierszMeczu({
-  mecz, href, druzynyPoId, meczePoId, arenyPoId, grupyPoId, pokazBoisko, mojaDruzynaId,
+  mecz, href, druzynyPoId, meczePoId, arenyPoId, grupyPoId, pokazBoisko, mojaDruzynaId, bezWyniku,
 }: {
   mecz: TurniejMecz;
   href: string;
@@ -30,13 +30,16 @@ export default function WierszMeczu({
    *  marki, a jej nazwa jest pogrubiona. Bez napisu „Twój mecz”: kolor i waga
    *  pisma wystarczą, a napis zjadłby miejsce na nazwy drużyn. */
   mojaDruzynaId?: string;
+  /** Turniej bez wyników (200): zamiast wyniku „vs”, bez wyróżnienia zwycięzcy.
+   *  Godzina zostaje także po meczu, bo terminarz jest tu jedyną treścią. */
+  bezWyniku?: boolean;
 }) {
   const wolnyLos = czyWolnyLos(mecz);
   const nazwaA = wolnyLos && !mecz.druzynaAId ? 'awans bez gry' : nazwaSlotu(mecz, 'a', druzynyPoId, meczePoId, grupyPoId);
   const nazwaB = wolnyLos && !mecz.druzynaBId ? 'awans bez gry' : nazwaSlotu(mecz, 'b', druzynyPoId, meczePoId, grupyPoId);
   const naZywo = mecz.status === 'trwa';
   const rozegrany = !wolnyLos && (mecz.status === 'zakonczony' || mecz.status === 'walkower');
-  const zwyciezca = rozegrany ? stronaZwyciezcy(mecz) : null;
+  const zwyciezca = rozegrany && !bezWyniku ? stronaZwyciezcy(mecz) : null;
   const moja = (strona: 'a' | 'b') => !!mojaDruzynaId && (strona === 'a' ? mecz.druzynaAId : mecz.druzynaBId) === mojaDruzynaId;
   const naszMecz = moja('a') || moja('b');
   const ton = (strona: 'a' | 'b') =>
@@ -82,7 +85,7 @@ export default function WierszMeczu({
         ) : null}
       </span>
       <span className={`min-w-0 flex-1 truncate text-right text-sm ${ton('a')}`}>{nazwaA}</span>
-      {rozegrany || naZywo ? (
+      {(rozegrany || naZywo) && !bezWyniku ? (
         <span className="shrink-0 text-center">
           <span className="block font-mono text-sm font-bold text-ink">{mecz.wynikA}:{mecz.wynikB}</span>
           {karne && <span className="block font-mono text-[9px] leading-tight text-slate-500">{karne}</span>}

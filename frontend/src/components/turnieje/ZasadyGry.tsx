@@ -6,7 +6,7 @@
 // a strona turnieju i tak pokazywała je w „Zasadach" jak decyzję organizatora.
 // Komponent jest „głupi": trzyma wyłącznie pola, zapis robi wywołujący
 // (kreator przy „Utwórz turniej", panel z potwierdzeniem „Zapisano").
-import type { TurniejFormat } from '@/types';
+import type { TurniejFormat, TurniejTrybMeczow } from '@/types';
 
 export interface WartosciZasad {
   czasMeczuMin: number;
@@ -18,6 +18,10 @@ export interface WartosciZasad {
   /** Zegar meczu w dwóch połowach (197). Domyślnie wyłączone: mecz turnieju
    *  halowego to 10–15 minut bez przerwy w połowie. */
   meczWPolowach: boolean;
+  /** Turniej bez wyników (200), np. dla dzieci: liczy się terminarz. */
+  bezWynikow: boolean;
+  /** Kto startuje i kończy mecze (200). */
+  trybMeczow: TurniejTrybMeczow;
 }
 
 export const DOMYSLNE_ZASADY: WartosciZasad = {
@@ -28,10 +32,12 @@ export const DOMYSLNE_ZASADY: WartosciZasad = {
   awansujeZGrupy: 2,
   meczO3Miejsce: false,
   meczWPolowach: false,
+  bezWynikow: false,
+  trybMeczow: 'reczny',
 };
 
 /** Granice z CHECK-ów w migracji `145` — pole nie ma prawa wysłać czegoś, co baza odrzuci. */
-export const GRANICE_ZASAD: Record<Exclude<keyof WartosciZasad, 'meczO3Miejsce' | 'meczWPolowach'>, [number, number]> = {
+export const GRANICE_ZASAD: Record<Exclude<keyof WartosciZasad, 'meczO3Miejsce' | 'meczWPolowach' | 'bezWynikow' | 'trybMeczow'>, [number, number]> = {
   czasMeczuMin: [5, 120],
   przerwaMin: [0, 60],
   punktyZaWygrana: [1, 5],
@@ -60,7 +66,7 @@ export interface ZasadyGryProps {
 
 export default function ZasadyGry({ format, wartosci, onChange, onZatwierdz, disabled }: ZasadyGryProps) {
   const maGrupy = format === 'grupy_puchar' || format === 'grupy_finalowa';
-  const maTabele = format === 'liga' || maGrupy;
+  const maTabele = (format === 'liga' || maGrupy) && !wartosci.bezWynikow;
   const maDrabinke = format === 'puchar' || format === 'grupy_puchar';
 
   // Kolumna z polem na dole: gdy podpis obok zawinie się na dwie linie
@@ -116,6 +122,59 @@ export default function ZasadyGry({ format, wartosci, onChange, onZatwierdz, dis
           </span>
         </span>
       </label>
+      <label className="flex items-start gap-2.5 text-sm text-slate-700 dark:text-slate-300">
+        <input
+          type="checkbox"
+          checked={wartosci.bezWynikow}
+          disabled={disabled}
+          onChange={(e) => {
+            onChange({ bezWynikow: e.target.checked });
+            onZatwierdz?.({ bezWynikow: e.target.checked });
+          }}
+          className="mt-0.5 h-4 w-4 rounded border-slate-300"
+        />
+        <span>
+          Turniej bez wyników
+          <span className="block text-xs text-slate-500 dark:text-slate-400">
+            Np. dla dzieci. Nikt nie wpisuje wyniku, a strona turnieju nie pokazuje tabel, strzelców ani podium. Zostaje terminarz.
+          </span>
+        </span>
+      </label>
+      <fieldset>
+        <legend className={labelCls}>Start i koniec meczów</legend>
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          {([
+            ['reczny', 'Prowadzący klika', 'Mecz zaczyna się i kończy, gdy prowadzący kliknie Start i Koniec.'],
+            ['automatyczny', 'Automatycznie wg godzin', 'Mecz rusza o swojej godzinie i kończy się po czasie gry. Nikt nie musi klikać.'],
+          ] as const).map(([wartosc, tytul, opis]) => (
+            <label
+              key={wartosc}
+              className={`flex items-start gap-2.5 rounded-xl border px-3 py-2.5 text-sm ${
+                wartosci.trybMeczow === wartosc
+                  ? 'border-primary-500 bg-primary-50 dark:bg-primary-900/20'
+                  : 'border-slate-200 dark:border-slate-600'
+              }`}
+            >
+              <input
+                type="radio"
+                name="tryb-meczow"
+                value={wartosc}
+                checked={wartosci.trybMeczow === wartosc}
+                disabled={disabled}
+                onChange={() => {
+                  onChange({ trybMeczow: wartosc });
+                  onZatwierdz?.({ trybMeczow: wartosc });
+                }}
+                className="mt-0.5 h-4 w-4"
+              />
+              <span className="text-slate-700 dark:text-slate-300">
+                {tytul}
+                <span className="block text-xs text-slate-500 dark:text-slate-400">{opis}</span>
+              </span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
       {maTabele && (
         <div className="grid grid-cols-2 gap-3">
           {pole('punktyZaWygrana', 'Punkty za wygraną')}

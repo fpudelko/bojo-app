@@ -4964,6 +4964,34 @@ sformatowaną przez system; zostaje wysyłka i link do skopiowania.
 
 ---
 
+### Turniej bez wyników i mecze według godzin (2026-12-02, migracja `200`)
+
+Powód: turniej dzieci „Dzieci grają dla dzieci – Gramy dla Amelii” (Luboń, 5.12.2026,
+22 drużyny, trzy tury po 7–8 drużyn, trzy boiska, każdy z każdym, bez wyników). Gotowy
+terminarz od organizatora wgrywa skrypt `supabase/turniej_lubon_2026_12_05.sql` (stały
+identyfikator turnieju, odmawia ponownego uruchomienia, gdy są już zawodnicy albo rozegrany
+mecz; na końcu sprawdza 70 meczów, każdy z każdym w turze, brak kolizji o tej samej godzinie).
+
+**Dwie niezależne opcje w „Zasadach gry”** (`ZasadyGry.tsx`, kreator i panel → Edytuj):
+
+| Opcja | Kolumna | Co robi |
+|---|---|---|
+| „Turniej bez wyników” | `turnieje.bez_wynikow` | Chowa wynik (`WierszMeczu`/`KartaMeczu` z `bezWyniku` → „vs”), zakładkę „Tabele” (`RamkaTurnieju`), podium, statystyki graczy, sekcję „Wyniki” w `KartaDruzyny`, punktację w zasadach. Konsola meczu (`MeczClient`, `CentrumTurnieju`) zostaje przy zegarze, starcie i końcu: bez „+ GOL”, wpisywania wyniku, zawodnika meczu i „Popraw wynik”. Tablica (`EkranClient`) bez widoków „Tabele”, „Wyniki”, „Strzelcy”, „Faza końcowa”, w miejscu wyniku „–”. |
+| „Start i koniec meczów” | `turnieje.tryb_meczow` | `reczny` (domyślnie): jak dotąd. `automatyczny`: `przestaw_mecze_automatyczne()` co minutę (`pg_cron`, `bojo-turniej-automat`) startuje mecz o `zaplanowany_at` i kończy po czasie gry. Przyciski zegara zostają jako awaryjne; mecz wystartowany ręcznie później dostaje pełny czas od faktycznego startu. Ekran meczu mówi prowadzącemu, o której mecz zacznie się i skończy sam. |
+
+**Czas gry na meczu:** `turniej_mecze.czas_gry_min` (NULL = czas turnieju). Każde miejsce,
+które ma w ręku mecz (zegar, „minęło N min”, „trwa za długo” w `centrumTurnieju()`, minuta
+zdarzenia), czyta go przez `czasGryMeczu()` z `lib/zegarMeczu.ts`, nie z turnieju wprost.
+Interfejs nie ma jeszcze pola do ustawienia go ręką: ustawia go skrypt.
+
+**Tury:** grupa nazwana `T1`, `T2`… ma krótki znacznik w wierszu meczu („T1”) i pełną
+etykietę „Tura 1” (`nazwaGrupyPelna()` w `lib/turniejEtykiety.ts`, używana na stronie
+meczu, w zakładce Drużyny i w panelu).
+
+Testy: `turniejBezWynikow.test.tsx` (Vitest), `supabase/test/turniej-automat.sql`
+(start, koniec, czas z meczu, przegapiony mecz, ręczny start później, brak uprawnień
+dla `anon`/`authenticated`).
+
 ### Harmonogram turnieju w Luboniu (2026-11-18, migracja `175`)
 
 Turniej „Gramy dla Marysi” (28.11.2026): 15 drużyn w grupach A, B, C po pięć, jedno

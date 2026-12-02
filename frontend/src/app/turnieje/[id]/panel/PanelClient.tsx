@@ -51,12 +51,13 @@ import {
 import {
   odmienZawodnikow, odmienDruzyny, etykietaTerminu, FORMAT_LABEL, etykietaTerminuMeczu, porownajTermin, terminarzZPrzerwami,
   meczeNachodzaceNaPrzerwe, przesuniecieZaPrzerwe,
+  nazwaGrupyPelna,
 } from '@/lib/turniejEtykiety';
 import {
   pulpitPrzedTurniejem, postepTurnieju, mozeRozpoczacTurniej, centrumTurnieju,
 } from '@/lib/turniejPulpit';
 import { tabeleTurnieju } from '@/lib/turniejTabela';
-import { minutaMeczu } from '@/lib/zegarMeczu';
+import { czasGryMeczu, minutaMeczu } from '@/lib/zegarMeczu';
 import { plural, withCount } from '@/lib/plural';
 import type { Turniej, TurniejDruzyna, TurniejOsoba, TurniejGrupa, TurniejArena, TurniejMecz, TurniejPrzerwa } from '@/types';
 import type { KontaktDruzyny } from '@/lib/turniejDruzyny';
@@ -353,6 +354,8 @@ export default function PanelClient() {
     awansujeZGrupy: turniej.awansujeZGrupy,
     meczO3Miejsce: turniej.meczO3Miejsce,
     meczWPolowach: turniej.meczWPolowach,
+    bezWynikow: turniej.bezWynikow,
+    trybMeczow: turniej.trybMeczow,
   };
 
   const zmianyZasad = (): Partial<WartosciZasad> => {
@@ -1064,7 +1067,7 @@ export default function PanelClient() {
     const strona = dlaDruzyny === m.druzynaAId ? 'wynikA' : 'wynikB';
     setMecze((lista) => lista.map((x) => (x.id === m.id ? { ...x, [strona]: x[strona] + 1 } : x)));
     try {
-      await dodajZdarzenie(m.id, { druzynaId, typ, zawodnikId, minuta: minutaMeczu(m, new Date(), turniej.czasMeczuMin) });
+      await dodajZdarzenie(m.id, { druzynaId, typ, zawodnikId, minuta: minutaMeczu(m, new Date(), czasGryMeczu(m, turniej)) });
     } catch (e) {
       toast(e instanceof Error ? e.message : 'Nie udało się zapisać gola', 'error');
     }
@@ -1074,10 +1077,12 @@ export default function PanelClient() {
   const zakonczMeczAkcja = async (m: TurniejMecz) => {
     const wynik = await potwierdz({
       tytul: `Zakończyć M${m.numer}?`,
-      konsekwencje: [
-        `Wynik ${m.wynikA}:${m.wynikB} trafi do tabeli`,
-        'Pomyłkę poprawisz na stronie meczu',
-      ],
+      konsekwencje: turniej.bezWynikow
+        ? ['Mecz zniknie z listy „Teraz”', 'Cofniesz go na stronie meczu']
+        : [
+            `Wynik ${m.wynikA}:${m.wynikB} trafi do tabeli`,
+            'Pomyłkę poprawisz na stronie meczu',
+          ],
       potwierdzLabel: 'Zakończ mecz',
     });
     if (wynik !== 'tak') return;
@@ -1459,7 +1464,7 @@ export default function PanelClient() {
                   </div>
                 ) : (
                   <>
-                    {[...grupyZwykle.map((g) => ({ klucz: g.id, nazwa: `Grupa ${g.nazwa}`, druzyny: wTurnieju.filter((d) => d.grupaId === g.id), bez: false })),
+                    {[...grupyZwykle.map((g) => ({ klucz: g.id, nazwa: nazwaGrupyPelna(g.nazwa), druzyny: wTurnieju.filter((d) => d.grupaId === g.id), bez: false })),
                       { klucz: 'bez', nazwa: 'Bez grupy', druzyny: wTurnieju.filter((d) => !d.grupaId || !grupyZwykle.some((g) => g.id === d.grupaId)), bez: true }]
                       .filter((g) => !g.bez || g.druzyny.length > 0)
                       .map((g) => (
@@ -1858,6 +1863,7 @@ export default function PanelClient() {
                                 meczePoId={meczePoId}
                                 arenyPoId={arenyPoId}
                                 grupyPoId={grupyPoId}
+                                bezWyniku={turniej.bezWynikow}
                               />
                             </div>
                           </div>
@@ -1869,6 +1875,7 @@ export default function PanelClient() {
                             arenyPoId={arenyPoId}
                             grupyPoId={grupyPoId}
                             przygaszona={czyWolnyLos(m)}
+                            bezWyniku={turniej.bezWynikow}
                             onClick={godzinyEdycja ? undefined : () => router.push(`/turnieje/${id}/mecz/${m.id}`)}
                           />
                         )}
