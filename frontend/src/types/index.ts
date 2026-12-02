@@ -666,6 +666,12 @@ export interface Turniej {
   bramkarzZawodnikId?: string;
   /** Zegar meczu w dwóch połowach; domyślnie jeden ciąg (197). */
   meczWPolowach: boolean;
+  /** Siatkówka (200): ile setów najwyżej, albo dokładnie, gdy `wszystkieSety`. */
+  liczbaSetow: number;
+  /** Siatkówka (200): grane zawsze wszystkie sety, remis możliwy. */
+  wszystkieSety: boolean;
+  /** Siatkówka (200): do ilu punktów set, z przewagą dwóch. */
+  setDoPunktow: number;
   createdAt: string;
   /** Ekran na halę (180): ogłoszenie i link (zbiórka, fundacja) z kodem QR. */
   ekranKomunikat?: string;
@@ -704,6 +710,9 @@ export interface TurniejCreate {
   meczO3Miejsce?: boolean;
   czasMeczuMin?: number;
   meczWPolowach?: boolean;
+  liczbaSetow?: number;
+  wszystkieSety?: boolean;
+  setDoPunktow?: number;
   przerwaMin?: number;
   punktyZaWygrana?: number;
   punktyZaRemis?: number;
@@ -836,7 +845,9 @@ export interface TurniejMecz {
   zakonczonyAt?: string;
   wynikA: number;
   wynikB: number;
-  sety?: { a: number; b: number }[];
+  /** Siatkówka: punkty w setach. Element z `trwa: true` to set W TOKU (zapisywany
+   *  przy każdym punkcie, żeby przetrwał odświeżenie), nie zakończony. */
+  sety?: { a: number; b: number; trwa?: boolean }[];
   karneA?: number;
   karneB?: number;
   wynikRecznie: boolean;
@@ -933,6 +944,10 @@ export interface WierszTabeli {
   bramkiZdobyte: number;
   bramkiStracone: number;
   roznica: number;
+  /** Siatkówka: suma punktów w setach (z `turniej_mecze.sety`, 200). W sportach
+   *  bez setów zero, więc nie wpływa na kolejność. */
+  malePunktyZdobyte: number;
+  malePunktyStracone: number;
   punkty: number;
   /** true, gdy o pozycji zdecydowało `pozycjaRecznie`, a nie liczone kryteria. */
   rozstrzygnietyRecznie: boolean;

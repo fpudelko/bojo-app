@@ -5,7 +5,7 @@ import type { WierszTabeli } from '@/types';
 
 const w = (druzynaId: string, punkty: number, zd = 1, st = 1, reczny = false): WierszTabeli => ({
   druzynaId, nazwa: druzynaId, mecze: 2, wygrane: 1, remisy: 0, przegrane: 1,
-  bramkiZdobyte: zd, bramkiStracone: st, roznica: zd - st, punkty, rozstrzygnietyRecznie: reczny,
+  bramkiZdobyte: zd, bramkiStracone: st, roznica: zd - st, malePunktyZdobyte: 0, malePunktyStracone: 0, punkty, rozstrzygnietyRecznie: reczny,
 });
 
 // Grupa finałowa w Luboniu (2026-11-21): trzy drużyny, 3 pkt, 1:1 każda.

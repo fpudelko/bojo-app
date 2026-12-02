@@ -22,6 +22,7 @@ import {
 } from '@/lib/turniejMecze';
 import {
   wynikZeZdarzen, wymaganeKarne, jestSportemSetowym, jestKoszykowka, wygranSetow,
+  setOsiagnalProg, meczRozstrzygnietySetami, opisZasadSetow, wynikZSetow, rozdzielSety,
   czyWolnyLos,
 } from '@/lib/turniejWynik';
 import { STATUS_MECZU, etykietaTerminuMeczu, etykietaFazyMeczu, porownajTermin } from '@/lib/turniejEtykiety';
@@ -102,6 +103,10 @@ export default function MeczClient() {
   // Szybkie wpisanie wyniku końcowego (bez prowadzenia meczu na żywo).
   const [wpisA, setWpisA] = useState(0);
   const [wpisB, setWpisB] = useState(0);
+  // Siatkówka (200): szybki wpis to punkty w każdym secie, nie sama liczba
+  // wygranych setów, bo bez nich tabela nie zna małych punktów. Pusta tablica
+  // znaczy „wiersze domyślne z zasad turnieju”.
+  const [setyWpis, setSetyWpis] = useState<{ a: number; b: number }[]>([]);
   // Strzelcy wskazani przy szybkim wyniku: opcjonalni (2026-11-08).
   const [strzelcyWpis, setStrzelcyWpis] = useState<{ a: string[]; b: string[] }>({ a: [], b: [] });
   /** Poprawa wyniku rozstrzygniętego meczu: formularz z obecnym wynikiem, bez zerowania (2026-11-27). */
@@ -118,6 +123,9 @@ export default function MeczClient() {
     ]);
     setGrupyPoId(new Map(g.map((x) => [x.id, x])));
     setMecz(m);
+    // Set w toku wraca do licznika po odświeżeniu. Tylko tutaj, nie przy
+    // odświeżaniu co 10 s: tamto nadpisałoby punkt właśnie dodany ręką.
+    setAktualnySet(rozdzielSety(m.sety).biezacy ?? { a: 0, b: 0 });
     setTurniej(t);
     setDruzyny(d);
     setAreny(a);
@@ -232,6 +240,40 @@ export default function MeczClient() {
   const sport = turniej?.sport ?? '';
   const setowy = jestSportemSetowym(sport);
   const koszykowka = jestKoszykowka(sport);
+  const setyZakonczone = rozdzielSety(mecz.sety).zakonczone;
+  const zasadySetow = {
+    liczbaSetow: turniej?.liczbaSetow ?? 3,
+    wszystkieSety: turniej?.wszystkieSety ?? false,
+    setDoPunktow: turniej?.setDoPunktow ?? 25,
+  };
+  // Wiersze szybkiego wpisu: przy „wszystkie sety” tyle, ile się gra; przy
+  // „do wygrania większości” minimum potrzebne do wygranej (2 z 3), resztę
+  // dokłada „+ Kolejny set”.
+  const domyslneSety = Array.from(
+    { length: zasadySetow.wszystkieSety ? zasadySetow.liczbaSetow : Math.floor(zasadySetow.liczbaSetow / 2) + 1 },
+    () => ({ a: 0, b: 0 }),
+  );
+  const wierszeSetow = setyWpis.length > 0 ? setyWpis : domyslneSety;
+  const wynikSetowy = setowy ? wynikZSetow(wierszeSetow) : null;
+  const ustawPunktyWpisu = (indeks: number, strona: 'a' | 'b', wartosc: number) => {
+    const nowe = wierszeSetow.map((x) => ({ ...x }));
+    nowe[indeks][strona] = Math.max(0, Math.min(99, Math.floor(wartosc) || 0));
+    setSetyWpis(nowe);
+  };
+  const poleSetu = (i: number, strona: 'a' | 'b') => (
+    <input
+      type="number"
+      inputMode="numeric"
+      min={0}
+      max={99}
+      value={wierszeSetow[i][strona] || ''}
+      placeholder="0"
+      onFocus={(e) => e.target.select()}
+      onChange={(e) => ustawPunktyWpisu(i, strona, Number(e.target.value))}
+      aria-label={`Set ${i + 1}, ${(strona === 'a' ? druzynaA?.nazwa : druzynaB?.nazwa) ?? 'drużyna'}`}
+      className="min-w-0 flex-1 rounded-xl border border-slate-200 dark:border-slate-600 bg-transparent py-1.5 text-center font-mono text-2xl font-bold text-ink focus:outline-none focus:ring-2 focus:ring-primary-500"
+    />
+  );
   const obieDruzynyZnane = !!mecz.druzynaAId && !!mecz.druzynaBId;
   const trwajacy = mecz.status === 'trwa';
   // Turniej na zapisach zaczyna się sam przy pierwszym meczu (190,
@@ -501,17 +543,19 @@ export default function MeczClient() {
 
   const zapiszPunktSetu = async (nowySet: { a: number; b: number }) => {
     setAktualnySet(nowySet);
-    const ukonczone = mecz.sety ?? [];
-    try { await updateMecz(meczId, { sety: [...ukonczone, nowySet] }); }
+    try { await updateMecz(meczId, { sety: [...setyZakonczone, { ...nowySet, trwa: true }] }); }
     catch { /* najbliższe „Zakończ set" i tak zapisze aktualny stan */ }
   };
 
   const zakonczSetAkcja = async () => {
     if (!mecz.druzynaAId || !mecz.druzynaBId) return;
-    const noweSety = [...(mecz.sety ?? []), aktualnySet];
+    const noweSety = [...setyZakonczone, { a: aktualnySet.a, b: aktualnySet.b }];
     const wygrane = wygranSetow(noweSety);
     setAktualnySet({ a: 0, b: 0 });
     setMecz({ ...mecz, sety: noweSety, wynikA: wygrane.a, wynikB: wygrane.b });
+    // Mecz rozstrzygnięty według zasad turnieju (200): od razu panel końca
+    // meczu, zamiast licznika kolejnego seta, którego nikt nie zagra.
+    if (meczRozstrzygnietySetami(noweSety, zasadySetow)) doKoncaMeczu();
     try {
       await updateMecz(meczId, { sety: noweSety, wynikA: wygrane.a, wynikB: wygrane.b });
     } catch (e) {
@@ -521,7 +565,10 @@ export default function MeczClient() {
   };
 
   const wymagaKarnych = wymaganeKarne(mecz.faza, mecz.wynikA, mecz.wynikB);
-  const wpisWymagaKarnych = wymaganeKarne(mecz.faza, wpisA, wpisB);
+  // W siatkówce wynik wpisu wynika z setów, nie z pól liczbowych.
+  const wpisWynikA = wynikSetowy ? wynikSetowy.wynikA : wpisA;
+  const wpisWynikB = wynikSetowy ? wynikSetowy.wynikB : wpisB;
+  const wpisWymagaKarnych = wymaganeKarne(mecz.faza, wpisWynikA, wpisWynikB);
   const jednostkaWyniku = setowy ? 'Wygrane sety' : koszykowka ? 'Punkty' : 'Gole';
 
   // Strzelców pytamy tylko w sportach z golami i tylko, gdy jest kogo wskazać.
@@ -535,6 +582,10 @@ export default function MeczClient() {
   };
 
   const zapiszWynikAkcja = async () => {
+    if (wynikSetowy?.blad) {
+      toast(wynikSetowy.blad, 'error');
+      return;
+    }
     if (wpisWymagaKarnych && karneA === karneB) {
       toast('Remis w tej fazie musi mieć rozstrzygnięcie: wpisz różne wyniki karnych', 'error');
       return;
@@ -559,10 +610,11 @@ export default function MeczClient() {
     setZapisujeWynik(true);
     try {
       const wynik = {
-        wynikA: wpisA,
-        wynikB: wpisB,
+        wynikA: wpisWynikA,
+        wynikB: wpisWynikB,
         karneA: wpisWymagaKarnych ? karneA : undefined,
         karneB: wpisWymagaKarnych ? karneB : undefined,
+        sety: wynikSetowy?.sety,
       };
       // Poprawa: stary wynik znika dopiero tutaj, tuż przed zapisem nowego.
       if (poprawia) await cofnijWynikMeczu(meczId);
@@ -625,6 +677,7 @@ export default function MeczClient() {
       .map((z) => z.zawodnikId!);
     setWpisA(mecz.wynikA);
     setWpisB(mecz.wynikB);
+    setSetyWpis(setyZakonczone.length > 0 ? setyZakonczone.map((x) => ({ ...x })) : []);
     setKarneA(mecz.karneA ?? 0);
     setKarneB(mecz.karneB ?? 0);
     setStrzelcyWpis({ a: strzelcy(mecz.druzynaAId), b: strzelcy(mecz.druzynaBId) });
@@ -637,6 +690,20 @@ export default function MeczClient() {
     if (wymagaKarnych && karneA === karneB) {
       toast('Wpisz różne wyniki karnych, remis w tej fazie musi mieć rozstrzygnięcie', 'error');
       return;
+    }
+    // Siatkówka: „Zakończ mecz” w trakcie seta zamyka też ten set (z wynikiem
+    // rozstrzygniętym), inaczej jego punkty nie weszłyby do wyniku meczu ani
+    // do małych punktów w tabeli.
+    if (setowy && aktualnySet.a !== aktualnySet.b) {
+      const noweSety = [...setyZakonczone, { a: aktualnySet.a, b: aktualnySet.b }];
+      const wygrane = wygranSetow(noweSety);
+      try {
+        await updateMecz(meczId, { sety: noweSety, wynikA: wygrane.a, wynikB: wygrane.b });
+        setAktualnySet({ a: 0, b: 0 });
+      } catch (e) {
+        toast(e instanceof Error ? e.message : 'Nie udało się zapisać seta', 'error');
+        return;
+      }
     }
     // BEZ OSOBNEGO OKNA. Zakończenie meczu wymagało trzech stuknięć:
     // „Zakończ mecz" otwierało panel, „Potwierdź zakończenie" w panelu,
@@ -858,6 +925,47 @@ export default function MeczClient() {
             ? 'border-primary-300 bg-white dark:border-primary-700 dark:bg-slate-800'
             : 'border-slate-100 bg-white dark:border-slate-700 dark:bg-slate-800'}`}>
             <p className="text-sm font-semibold text-ink">{poprawia ? 'Popraw wynik' : 'Wpisz wynik końcowy'}</p>
+            {setowy && (
+              <div className="space-y-2">
+                <p className="text-xs text-slate-500">{opisZasadSetow(zasadySetow)}. Wpisz punkty w każdym secie.</p>
+                <div className="space-y-2">
+                  <div className="flex items-center gap-2 text-xs font-medium text-ink">
+                    <span className="w-12 shrink-0" />
+                    <span className="min-w-0 flex-1 truncate text-center">{druzynaA?.nazwa ?? 'TBD'}</span>
+                    <span className="w-2 shrink-0" />
+                    <span className="min-w-0 flex-1 truncate text-center">{druzynaB?.nazwa ?? 'TBD'}</span>
+                  </div>
+                  {wierszeSetow.map((_, i) => (
+                    <div key={i} className="flex items-center gap-2">
+                      <span className="w-12 shrink-0 text-xs text-slate-500">Set {i + 1}</span>
+                      {poleSetu(i, 'a')}
+                      <span className="w-2 shrink-0 text-center text-slate-400">:</span>
+                      {poleSetu(i, 'b')}
+                    </div>
+                  ))}
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  {wierszeSetow.length < zasadySetow.liczbaSetow ? (
+                    <button
+                      type="button"
+                      onClick={() => setSetyWpis([...wierszeSetow.map((x) => ({ ...x })), { a: 0, b: 0 }])}
+                      className="min-h-[44px] text-sm font-medium text-primary-700"
+                    >+ Kolejny set</button>
+                  ) : <span />}
+                  {wierszeSetow.length > 1 && wierszeSetow.length > domyslneSety.length && (
+                    <button
+                      type="button"
+                      onClick={() => setSetyWpis(wierszeSetow.slice(0, -1))}
+                      className="min-h-[44px] text-sm font-medium text-slate-500"
+                    >Usuń ostatni set</button>
+                  )}
+                </div>
+                <p className="text-center text-sm text-slate-600 dark:text-slate-300">
+                  Wygrane sety: <span className="font-mono font-semibold text-ink">{wpisWynikA}:{wpisWynikB}</span>
+                </p>
+              </div>
+            )}
+            {!setowy && (<>
             <div className="grid grid-cols-2 gap-3">
               {([
                 ['a', druzynaA?.nazwa, wpisA],
@@ -894,6 +1002,7 @@ export default function MeczClient() {
               ))}
             </div>
             <p className="text-center text-xs text-slate-400">{jednostkaWyniku}</p>
+            </>)}
             {/* STRZELCY OPCJONALNIE. Wskazani zapisują się jako gole ze
                 strzelcem, reszta jako gole bez strzelca (`goleZWyniku()`),
                 więc wynik zawsze równa się sumie goli w historii meczu. */}
@@ -958,7 +1067,7 @@ export default function MeczClient() {
               </div>
             )}
             <Button onClick={zapiszWynikAkcja} disabled={zapisujeWynik} className="w-full">
-              {poprawia ? `Zapisz poprawiony wynik ${wpisA}:${wpisB}` : `Zapisz wynik ${wpisA}:${wpisB}`}
+              {poprawia ? `Zapisz poprawiony wynik ${wpisWynikA}:${wpisWynikB}` : `Zapisz wynik ${wpisWynikA}:${wpisWynikB}`}
             </Button>
             {poprawia ? (
               <Button variant="outline" onClick={() => setPoprawia(false)} disabled={zapisujeWynik} className="w-full">
@@ -1041,10 +1150,11 @@ export default function MeczClient() {
           </div>
         )}
 
-        {prowadzi && trwajacy && setowy && obieDruzynyZnane && (
+        {prowadzi && trwajacy && setowy && obieDruzynyZnane && !meczRozstrzygnietySetami(setyZakonczone, zasadySetow) && (
           <div className="rounded-xl border border-slate-100 dark:border-slate-700 bg-white dark:bg-slate-800 p-4 space-y-3">
             <p className="text-sm font-medium text-ink">
-              Set {(mecz.sety?.length ?? 0) + 1}, dotychczas wygrane sety: {wygranSetow(mecz.sety ?? []).a}:{wygranSetow(mecz.sety ?? []).b}
+              Set {setyZakonczone.length + 1} z {zasadySetow.liczbaSetow}, do {zasadySetow.setDoPunktow} pkt.
+              {' '}Wygrane sety: {wygranSetow(setyZakonczone).a}:{wygranSetow(setyZakonczone).b}
             </p>
             <div className="flex items-center justify-around gap-3">
               {(['a', 'b'] as const).map((strona) => (
@@ -1064,7 +1174,15 @@ export default function MeczClient() {
                 </div>
               ))}
             </div>
-            <Button variant="outline" onClick={zakonczSetAkcja} className="w-full">Zakończ set</Button>
+            {/* Próg z zasad turnieju (200): podpowiedź, nie zamek. Prowadzący
+                kończy set sam, także przy innym wyniku (np. umowa na hali). */}
+            {setOsiagnalProg(aktualnySet, zasadySetow.setDoPunktow) ? (
+              <Button onClick={zakonczSetAkcja} className="w-full">
+                Zakończ set {setyZakonczone.length + 1} ({aktualnySet.a}:{aktualnySet.b})
+              </Button>
+            ) : (
+              <Button variant="outline" onClick={zakonczSetAkcja} className="w-full">Zakończ set</Button>
+            )}
           </div>
         )}
 

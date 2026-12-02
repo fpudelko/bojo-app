@@ -1093,6 +1093,50 @@ klasyfikacji indywidualnej — dopiero zalogowanemu, bo imiona zawodników czyta
 po prostu wyszłaby PUSTA (brak nazwisk do dopasowania) zamiast wprost poprosić
 o zalogowanie — myląca cisza zamiast jasnego komunikatu.
 
+## Turniej: siatkówka, sety i małe punkty (200)
+
+Powód: III Mikołajkowy Turniej MIX (Lipnica Wielka, 19.12.2026): 10 drużyn, każdy
+z każdym, „2 sety do 15 z przewagą”, grane ZAWSZE oba sety. Skrypt zakładający ten
+turniej: `supabase/turniej_mikolajkowy_lipnica.sql`.
+
+**Zasady setów to podpowiedź, nie zamek.** `turnieje.liczba_setow`, `wszystkie_sety`,
+`set_do_punktow` (domyślnie 3 / `false` / 25, czyli zwykła siatkówka do dwóch wygranych).
+Konsola prowadzącego podświetla „Zakończ set”, gdy set osiągnął próg z przewagą dwóch
+(`setOsiagnalProg()`), a po secie rozstrzygającym mecz (`meczRozstrzygnietySetami()`)
+sama otwiera panel „Zakończ mecz”. Baza niczego nie sprawdza, tak jak przy zegarze (182):
+na hali zdarzają się umowy, których żadna reguła nie przewidzi.
+
+**`wszystkie_sety` = remis możliwy.** Przy dwóch setach wynik 1:1 to remis
+(`zwyciezca_id IS NULL`, `punkty_za_remis`). `zakoncz_mecz()` (147) przepuszcza remis
+w grupie i lidze, a w fazie pucharowej żąda karnych; turniej z parzystą liczbą setów
+w drabince to dziś przypadek nieobsłużony (organizator wpisuje wtedy nieparzystą liczbę).
+
+**Szybki wpis wyniku w siatkówce to punkty w setach, nie liczba setów.** Dawniej pole
+„2:0” zapisywało tylko `wynik_a`/`wynik_b`, więc tabela nie znała małych punktów.
+`wynikZSetow()` liczy wygrane sety z wpisanych punktów, odrzuca set zakończony remisem,
+a `wpiszWynikMeczu()` zapisuje `sety` razem z wynikiem.
+
+**Set w toku ma w `sety` znacznik `"trwa": true`.** Konsola zapisuje bieżący set przy
+każdym punkcie, żeby wynik przetrwał odświeżenie. Bez znacznika (do 2026-12-02) po
+przeładowaniu strony, także automatycznym co 10 s, bieżący set wyglądał jak zakończony,
+a kolejny punkt dopisywał go drugi raz. `rozdzielSety()` oddziela set w toku od
+zakończonych; po wczytaniu strony wraca on do licznika. Set w toku nie wchodzi do małych
+punktów (`malePunkty()`, `male_punkty()`), a „Zakończ mecz” w trakcie seta najpierw go
+zamyka.
+
+**Kolejność w tabeli: punkty → bilans setów (bramek) → sety (bramki) zdobyte → bilans
+małych punktów → nazwa.** Małe punkty to suma z `turniej_mecze.sety`; w sportach bez
+setów zero po obu stronach, więc kolejność piłkarska się nie zmienia. Ta sama kolejność
+w trzech miejscach: `posortujTabele()` i `miejscaWTabeli()` (front) oraz
+`kolejnosc_w_grupie()` (baza, decyduje o awansie z grupy). Asercja bazy:
+`supabase/test/turniej-male-punkty.sql`. Tabela pokazuje w siatkówce kolumny „S” (sety)
+i „MP” (małe punkty) zamiast „B”.
+
+**Terminarz bez meczów pod rząd.** `ulozHarmonogram()` układa pierwszą falę każdej
+kolejki z meczów bez drużyn z poprzedniej fali; przestawione mecze wymieniają się
+numerami, żeby „M3” dalej grał przed „M4”. Bez tego na jednym boisku ostatni mecz
+kolejki i pierwszy następnej potrafiły mieć wspólną drużynę.
+
 ## Turniej: ogłoszenia, BLIK i „zamień drużynę w ekipę" (150)
 
 **Ogłoszenie jest publiczne, tak jak terminarz i wynik — nie jak skład.** `turniej_ogloszenia`

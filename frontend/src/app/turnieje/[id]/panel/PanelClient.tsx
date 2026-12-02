@@ -353,6 +353,9 @@ export default function PanelClient() {
     awansujeZGrupy: turniej.awansujeZGrupy,
     meczO3Miejsce: turniej.meczO3Miejsce,
     meczWPolowach: turniej.meczWPolowach,
+    liczbaSetow: turniej.liczbaSetow,
+    wszystkieSety: turniej.wszystkieSety,
+    setDoPunktow: turniej.setDoPunktow,
   };
 
   const zmianyZasad = (): Partial<WartosciZasad> => {
@@ -2313,6 +2316,7 @@ export default function PanelClient() {
               <h2 className="text-sm font-semibold text-ink">Zasady gry</h2>
               <ZasadyGry
                 format={szkic.format ?? turniej.format}
+                sport={szkic.sport ?? turniej.sport}
                 wartosci={zasadyEdycja ?? zasadyTurnieju}
                 onChange={(z) => setZasadyEdycja((w) => {
                   const nowe = { ...(w ?? zasadyTurnieju), ...z };

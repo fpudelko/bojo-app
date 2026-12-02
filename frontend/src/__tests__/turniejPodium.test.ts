@@ -9,7 +9,7 @@ const mecz = (n: Partial<TurniejMecz>): TurniejMecz => ({
 
 const wiersz = (druzynaId: string, nazwa: string, punkty: number): WierszTabeli => ({
   druzynaId, nazwa, mecze: 3, wygrane: 1, remisy: 0, przegrane: 2,
-  bramkiZdobyte: 3, bramkiStracone: 3, roznica: 0, punkty, rozstrzygnietyRecznie: false,
+  bramkiZdobyte: 3, bramkiStracone: 3, roznica: 0, malePunktyZdobyte: 0, malePunktyStracone: 0, punkty, rozstrzygnietyRecznie: false,
 });
 
 const nazwy = new Map([['d1', 'Dziki'], ['d2', 'Orły'], ['d3', 'Wilki'], ['d4', 'Sokoły']]);

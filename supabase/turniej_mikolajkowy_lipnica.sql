@@ -17,9 +17,9 @@
 --     kapitanowie z linku kapitana (Edytuj → Drużyny → „Linki dla kapitanów”),
 --   • 45 meczów z godzinami. Kolejność: karuzela jak `meczeKazdyZKazdym()`
 --     (9 kolejek po 5 meczów), potem ułożenie tak, żeby żadna drużyna nie grała
---     dwóch meczów pod rząd na jednym boisku (`ulozHarmonogram()` w apce tego
---     nie pilnuje na styku kolejek). Raport na końcu pokazuje najkrótszą
---     przerwę każdej drużyny.
+--     dwóch meczów pod rząd (to samo robi od 2026-12-02 `ulozHarmonogram()`,
+--     więc „Wygeneruj od nowa” w panelu da równie dobry terminarz). Raport na
+--     końcu pokazuje najkrótszą przerwę każdej drużyny.
 --   • organizator: j4n.brz0@gmail.com, współorganizator: franekks@gmail.com.
 --     Po założeniu konta przez Pawła: Ustawienia → „Przekaż organizację”
 --     (migracja 183) albo dopisanie go jako współorganizatora po e-mailu (178).
@@ -33,7 +33,7 @@
 -- i zakłada od nowa. ODMAWIA, gdy jakikolwiek mecz już się zaczął albo
 -- w drużynie jest zawodnik z kontem (czyli ktoś już dołączył z linku).
 --
--- WYMAGANIA: migracje do 199, konta j4n.brz0@gmail.com i franekks@gmail.com.
+-- WYMAGANIA: migracje do 200 (zasady setów, małe punkty w tabeli), konta j4n.brz0@gmail.com i franekks@gmail.com.
 -- ============================================================
 
 
@@ -48,6 +48,9 @@ CREATE TEMP TABLE mik_ustawienia AS SELECT
   1                                                  AS liczba_boisk,    -- 45 × 12 min = 9 h na jednym boisku
   10                                                 AS czas_meczu_min,  -- 2 sety do 15
   2                                                  AS przerwa_min,
+  2                                                  AS liczba_setow,    -- 2 sety…
+  true                                               AS wszystkie_sety,  -- …grane zawsze oba (remis 1:1)
+  15                                                 AS set_do_punktow,
   2                                                  AS pkt_za_wygrana,  -- 2:0
   1                                                  AS pkt_za_remis,    -- 1:1
   'na_link'::text                                    AS widocznosc;      -- 'publiczny' po zgodzie Pawła
@@ -61,8 +64,8 @@ BEGIN
     RAISE EXCEPTION 'Brak konta j4n.brz0@gmail.com w auth.users.';
   END IF;
   IF NOT EXISTS (SELECT 1 FROM information_schema.columns
-                  WHERE table_name = 'turnieje' AND column_name = 'mecz_w_polowach') THEN
-    RAISE EXCEPTION 'Brak kolumny turnieje.mecz_w_polowach: uruchom migrację 197.';
+                  WHERE table_name = 'turnieje' AND column_name = 'set_do_punktow') THEN
+    RAISE EXCEPTION 'Brak kolumny turnieje.set_do_punktow: uruchom migrację 200.';
   END IF;
   IF EXISTS (SELECT 1 FROM turniej_mecze WHERE turniej_id = v_id AND status <> 'zaplanowany') THEN
     RAISE EXCEPTION 'Turniej już się toczy (są rozpoczęte mecze). Skrypt niczego nie skasuje.';
@@ -106,6 +109,7 @@ BEGIN
     max_druzyn, min_zawodnikow, max_zawodnikow, graczy_w_polu,
     czas_meczu_min, przerwa_min, punkty_za_wygrana, punkty_za_remis,
     karne_przy_remisie, mecz_w_polowach, wpisowe_grosz, wymaga_akceptacji,
+    liczba_setow, wszystkie_sety, set_do_punktow,
     opis, regulamin
   ) VALUES (
     t, v_org, u.nazwa, 'siatkówka', 'liga', 'zamkniete_zapisy', u.widocznosc,
@@ -113,6 +117,7 @@ BEGIN
     10, 6, 14, 6,
     u.czas_meczu_min, u.przerwa_min, u.pkt_za_wygrana, u.pkt_za_remis,
     false, false, 0, true,
+    u.liczba_setow, u.wszystkie_sety, u.set_do_punktow,
     'Trzecia edycja mikołajkowego turnieju siatkówki mieszanej w Lipnicy Wielkiej. '
       || '10 drużyn z Orawy, Podhala, powiatu suskiego, brzeskiego i z Podbeskidzia, '
       || 'system każdy z każdym, 45 meczów. Gramy i pomagamy: wspieramy budowę nowego '
