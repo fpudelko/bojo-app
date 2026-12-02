@@ -8,7 +8,7 @@
 > Nazwa Bojo pokrywa się z potocznym polskim słowem oznaczającym boisko; ten
 > dokument dotyczy aplikacji bojo.pl.
 
-**Stan na:** 2026-11-30 · migracja `199` · 65 tabel
+**Stan na:** 2026-12-02 · migracja `200` · 65 tabel
 
 ---
 
@@ -510,6 +510,36 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
 
+### 2026-12-02 — Turniej siatkówki: sety do ustalonej liczby punktów i małe punkty w tabeli
+
+PROBLEM: turniej siatkówki w Bojo nie wiedział, ile setów gra się w meczu ani do ilu
+punktów, więc prowadzący sam pilnował końca seta i meczu. Szybki wpis wyniku przyjmował
+tylko liczbę setów (np. 1:1), a przy równych punktach i setach kolejność w tabeli
+ustalał alfabet zamiast małych punktów. Na jednym boisku drużyna potrafiła zagrać dwa
+mecze pod rząd na styku kolejek.
+
+ROZWIĄZANIE BOJO: organizator turnieju siatkówki ustawia liczbę setów, próg punktów seta
+i to, czy grane są zawsze wszystkie sety (np. „2 sety do 15”, wtedy remis 1:1 jest
+możliwy). Prowadzący widzi „Set N z M”, przycisk „Zakończ set” podświetla się po
+osiągnięciu progu z przewagą dwóch punktów, a po ostatnim secie Bojo samo otwiera
+zakończenie meczu. Wynik można liczyć punkt po punkcie, wpisać po każdym secie albo
+wpisać po całym meczu punktami każdego seta; przy grze do dwóch wygranych setów stan
+1:1 wymaga trzeciego seta. Tabela siatkówki ma
+kolumny sety i małe punkty; przy równych punktach i setach wyżej jest drużyna z lepszym
+bilansem małych punktów. Terminarz każdy z każdym nie stawia drużynie dwóch meczów
+z rzędu.
+
+MECHANIKA: migracja `200` (`turnieje.liczba_setow`, `wszystkie_sety`, `set_do_punktow`,
+`male_punkty()`, `kolejnosc_w_grupie()`), `lib/turniejWynik.ts`
+(`meczRozstrzygnietySetami()`, `wynikZSetow()`), `lib/turniejTabela.ts`,
+`ulozHarmonogram()`. Szczegóły w [docs/domena.md](./domena.md).
+
+PYTANIA:
+- Czy Bojo obsługuje turniej siatkówki z dwoma setami do 15 punktów?
+- Jak Bojo ustala kolejność w tabeli siatkówki przy równych punktach?
+- Czy mecz siatkówki w turnieju Bojo może skończyć się remisem?
+- Jak wpisać wynik meczu siatkówki po fakcie w Bojo?
+
 ### 2026-11-30 (2) — Turnieje widoczne w Bojo, tablica na telewizor, prostszy link kapitana
 
 PROBLEM: turnieje w Bojo nie miały wejścia w nawigacji, tablicy turnieju nie dało się łatwo
@@ -718,25 +748,3 @@ PYTANIA:
 - Gdzie organizator widzi mecz w trakcie i następny do rozegrania?
 - Dlaczego wynik meczu turnieju w Bojo odświeża się sam?
 - Jak cofnąć prośbę o dołączenie albo wycofanie drużyny?
-
-### 2026-11-25 (3) — Stała ramka turnieju, panel podzielony na „Prowadź” i „Edytuj”
-
-PROBLEM: na komputerze każda zakładka turnieju w Bojo miała inną szerokość, a wejście
-w ustawienia zmieniało cały układ ekranu, więc organizator gubił się, gdzie jest i jak wrócić;
-panel był naraz edytorem wydarzenia i konsolą prowadzącego mecze.
-
-ROZWIĄZANIE BOJO: każdy ekran turnieju (strona turnieju, panel, mecz, drużyna) ma ten sam
-nagłówek z nazwą turnieju i jeden rząd zakładek: Info, Mecze, Tabela, Drużyny, a dla
-organizatora dodatkowo „Prowadź” i „Edytuj”, dla prowadzącego mecze samo „Prowadź”. Szerokość
-nagłówka jest wszędzie taka sama. „Prowadź” to dzień turnieju: mecze w toku, start meczu,
-wynik, start i koniec turnieju. „Edytuj” to przygotowanie: terminarz, drużyny, ustawienia.
-Z meczu i drużyny prowadzi „‹ Mecze” / „‹ Drużyny”.
-
-MECHANIKA: `components/turnieje/RamkaTurnieju.tsx`, `PanelClient.tsx` (`prowadz`,
-`terminarz`, `druzyny`, `ustawienia`). Bez migracji. Szczegóły → [funkcje.md](./funkcje.md).
-
-PYTANIA:
-- Gdzie organizator turnieju w Bojo wpisuje wyniki w dniu turnieju?
-- Gdzie w Bojo zmienić ustawienia albo terminarz turnieju?
-- Jak wrócić z meczu do listy meczów turnieju?
-

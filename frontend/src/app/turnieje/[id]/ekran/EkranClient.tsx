@@ -191,6 +191,7 @@ export default function EkranClient() {
   const c = centrumTurnieju(mecze, teraz, { najblizsze: 6, ostatnie: 4, liczbaAren: areny.length });
   const postep = postepTurnieju(mecze);
   const tabele = tabeleTurnieju(turniej, grupy, mecze, druzyny);
+  const setowy = jestSportemSetowym(turniej.sport);
   const tabeleGrup = tabele.filter((t) => !t.grupa?.finalowa || t.wiersze.length > 0);
   const kilkaAren = areny.length > 1;
   const stan = stanTurnieju(turniej, mecze);
@@ -491,7 +492,8 @@ export default function EkranClient() {
                                 <th />
                                 <th className="text-left font-medium">Drużyna</th>
                                 <th className="text-right font-medium">M</th>
-                                <th className="text-right font-medium">Bramki</th>
+                                <th className="text-right font-medium">{setowy ? 'Sety' : 'Bramki'}</th>
+                                {setowy && <th className="text-right font-medium">Małe pkt</th>}
                                 <th className="text-right font-medium">Pkt</th>
                               </tr>
                             </thead>
@@ -502,6 +504,7 @@ export default function EkranClient() {
                                   <td className="max-w-0 truncate py-[0.15em] font-medium">{w.nazwa}</td>
                                   <td className="w-[1.8em] py-[0.15em] text-right tabular-nums text-[color:var(--e-tekst3)]">{w.mecze}</td>
                                   <td className="w-[3.4em] py-[0.15em] text-right tabular-nums text-[color:var(--e-tekst3)]">{w.bramkiZdobyte}:{w.bramkiStracone}</td>
+                                  {setowy && <td className="w-[4.6em] py-[0.15em] text-right tabular-nums text-[color:var(--e-tekst3)]">{w.malePunktyZdobyte}:{w.malePunktyStracone}</td>}
                                   <td className="w-[2.2em] py-[0.15em] text-right font-bold tabular-nums">{w.punkty}</td>
                                 </tr>
                               ))}
