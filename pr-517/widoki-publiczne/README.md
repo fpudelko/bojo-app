@@ -1,9 +1,9 @@
 # Zrzuty — PR #517 · widoki-publiczne
 
-Przebieg [`46976167898`](https://github.com/fpudelko/bojo-app/actions/runs/46976167898)
+Przebieg [`46977709736`](https://github.com/fpudelko/bojo-app/actions/runs/46977709736)
  · [wróć do PR-a](https://github.com/fpudelko/bojo-app/pull/517)
 
-Zmienione widoki: **40** · nowe widoki: **6**
+Zmienione widoki: **44** · nowe widoki: **12**
 
 Raport kasuje się sam po 7 dniach.
 
@@ -518,6 +518,28 @@ w czytelnej skali, potem całe strony obok siebie.
 
 </details>
 
+### trasa-nie-ma-strony
+
+<table><tr>
+<td width="50%" align="center"><b>było</b><br>
+<img src="wycinek__trasa-nie-ma-strony__expected.png" width="100%"></td>
+<td width="50%" align="center"><b>jest</b><br>
+<img src="wycinek__trasa-nie-ma-strony__actual.png" width="100%"></td>
+</tr></table>
+
+<table><tr>
+<td width="50%" align="center"><b>cała strona — było</b><br>
+<img src="roznica__trasa-nie-ma-strony__expected.png" width="100%"></td>
+<td width="50%" align="center"><b>cała strona — jest</b><br>
+<img src="roznica__trasa-nie-ma-strony__actual.png" width="100%"></td>
+</tr></table>
+
+<details><summary>nakładka z podświetlonymi pikselami</summary>
+
+<img src="roznica__trasa-nie-ma-strony__diff.png" width="100%">
+
+</details>
+
 ### trasa-o-bojo
 
 <table><tr>
@@ -669,6 +691,28 @@ w czytelnej skali, potem całe strony obok siebie.
 <details><summary>nakładka z podświetlonymi pikselami</summary>
 
 <img src="roznica__trasa-sport-miasto-poznan__diff.png" width="100%">
+
+</details>
+
+### trasa-sport-miasto-warszawa
+
+<table><tr>
+<td width="50%" align="center"><b>było</b><br>
+<img src="wycinek__trasa-sport-miasto-warszawa__expected.png" width="100%"></td>
+<td width="50%" align="center"><b>jest</b><br>
+<img src="wycinek__trasa-sport-miasto-warszawa__actual.png" width="100%"></td>
+</tr></table>
+
+<table><tr>
+<td width="50%" align="center"><b>cała strona — było</b><br>
+<img src="roznica__trasa-sport-miasto-warszawa__expected.png" width="100%"></td>
+<td width="50%" align="center"><b>cała strona — jest</b><br>
+<img src="roznica__trasa-sport-miasto-warszawa__actual.png" width="100%"></td>
+</tr></table>
+
+<details><summary>nakładka z podświetlonymi pikselami</summary>
+
+<img src="roznica__trasa-sport-miasto-warszawa__diff.png" width="100%">
 
 </details>
 
@@ -892,10 +936,78 @@ w czytelnej skali, potem całe strony obok siebie.
 
 </details>
 
+### zacheta-instalacji-android
+
+<table><tr>
+<td width="50%" align="center"><b>było</b><br>
+<img src="wycinek__zacheta-instalacji-android__expected.png" width="100%"></td>
+<td width="50%" align="center"><b>jest</b><br>
+<img src="wycinek__zacheta-instalacji-android__actual.png" width="100%"></td>
+</tr></table>
+
+<table><tr>
+<td width="50%" align="center"><b>cała strona — było</b><br>
+<img src="roznica__zacheta-instalacji-android__expected.png" width="100%"></td>
+<td width="50%" align="center"><b>cała strona — jest</b><br>
+<img src="roznica__zacheta-instalacji-android__actual.png" width="100%"></td>
+</tr></table>
+
+<details><summary>nakładka z podświetlonymi pikselami</summary>
+
+<img src="roznica__zacheta-instalacji-android__diff.png" width="100%">
+
+</details>
+
+### zacheta-instalacji-ios
+
+<table><tr>
+<td width="50%" align="center"><b>było</b><br>
+<img src="wycinek__zacheta-instalacji-ios__expected.png" width="100%"></td>
+<td width="50%" align="center"><b>jest</b><br>
+<img src="wycinek__zacheta-instalacji-ios__actual.png" width="100%"></td>
+</tr></table>
+
+<table><tr>
+<td width="50%" align="center"><b>cała strona — było</b><br>
+<img src="roznica__zacheta-instalacji-ios__expected.png" width="100%"></td>
+<td width="50%" align="center"><b>cała strona — jest</b><br>
+<img src="roznica__zacheta-instalacji-ios__actual.png" width="100%"></td>
+</tr></table>
+
+<details><summary>nakładka z podświetlonymi pikselami</summary>
+
+<img src="roznica__zacheta-instalacji-ios__diff.png" width="100%">
+
+</details>
+
 ## Nowe widoki
 
 Nie było ich wcześniej, więc nie ma z czym porównywać —
 to jest po prostu to, co widzi użytkownik.
+
+### zrzuty-komputer · trasa-link-kapitana
+
+![zrzuty-komputer · trasa-link-kapitana](nowy__zrzuty-komputer__trasa-link-kapitana.png)
+
+### zrzuty-komputer · trasa-tablica-na-telewizor
+
+![zrzuty-komputer · trasa-tablica-na-telewizor](nowy__zrzuty-komputer__trasa-tablica-na-telewizor.png)
+
+### zrzuty-komputer · trasa-turniej-ekran
+
+![zrzuty-komputer · trasa-turniej-ekran](nowy__zrzuty-komputer__trasa-turniej-ekran.png)
+
+### zrzuty-komputer · trasa-turniej-jestem
+
+![zrzuty-komputer · trasa-turniej-jestem](nowy__zrzuty-komputer__trasa-turniej-jestem.png)
+
+### zrzuty-komputer · trasa-turniej-plakat
+
+![zrzuty-komputer · trasa-turniej-plakat](nowy__zrzuty-komputer__trasa-turniej-plakat.png)
+
+### zrzuty-komputer · trasa-zaproszenie-osoby
+
+![zrzuty-komputer · trasa-zaproszenie-osoby](nowy__zrzuty-komputer__trasa-zaproszenie-osoby.png)
 
 ### zrzuty-telefon · trasa-link-kapitana
 
