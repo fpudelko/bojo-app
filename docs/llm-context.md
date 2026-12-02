@@ -510,6 +510,28 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
 
+### 2026-12-02 — Plakat turnieju do wydruku (A4/A3) z kodem QR do wyników na żywo
+
+PROBLEM: kibice i zawodnicy na hali nie wiedzieli, gdzie śledzić wyniki turnieju w Bojo;
+organizator musiał sam robić plakat z kodem QR w programie graficznym.
+
+ROZWIĄZANIE BOJO: panel turnieju ma przycisk „Plakat z kodem QR” (komputer, pasek nad
+zakładkami) i „Plakat do wydruku” w Edytuj → Ustawienia (telefon). Plakat w zielonej
+ramce Bojo ma nazwę turnieju, datę, godzinę i miejsce, hasło „Każdy gol od razu w Twoim
+telefonie”, duży kod QR do strony turnieju z adresem pod spodem, trzy rzeczy do śledzenia
+(wyniki na żywo, tabele grup i drabinka, klasyfikacja strzelców) i dopisek, że nie trzeba
+instalować aplikacji. Ogłoszenie organizatora (to samo co na tablicy wyników, np. zbiórka
+charytatywna) pojawia się pod hasłem. Organizator wybiera A4 albo A3 i klika „Drukuj”;
+plakat mieści się na jednej stronie i da się go zapisać jako PDF.
+
+MECHANIKA: trasa `/turnieje/[id]/plakat` (`?format=A3`), `lib/plakatTurnieju.ts`,
+kod QR z `components/ui/KodQr.tsx`. Bez migracji. Szczegóły → [funkcje.md](./funkcje.md).
+
+PYTANIA:
+- Jak wydrukować plakat z kodem QR do turnieju w Bojo?
+- Czy Bojo robi plakat A3 z wynikami turnieju na żywo?
+- Gdzie kibic turnieju znajdzie wyniki na żywo?
+
 ### 2026-12-02 — Turniej siatkówki: sety do ustalonej liczby punktów i małe punkty w tabeli
 
 PROBLEM: turniej siatkówki w Bojo nie wiedział, ile setów gra się w meczu ani do ilu
@@ -722,29 +744,3 @@ PYTANIA:
 - Czy Bojo wysyła maila z zaproszeniem do współorganizowania turnieju?
 - Czy link zaproszenia do turnieju można użyć kilka razy?
 
-### 2026-11-27 — Prowadzenie turnieju: mecz w trakcie na górze, poprawa wyniku, wynik na żywo
-
-PROBLEM: w zakładce „Prowadź” turnieju Bojo mecz w trakcie ginął pod rozegranymi meczami,
-„Popraw wynik” zerowało mecz zamiast dać wpisać poprawny wynik, kibic na stronie meczu
-widział stary wynik, a zdjęcia i logotypy sponsorów nie wgrywały się („Failed to fetch”).
-
-ROZWIĄZANIE BOJO: „Prowadź” pokazuje na górze mecz w trakcie (wyróżniony), pod nim następne
-mecze z przyciskiem „Start”, niżej rozegrane z plakietką „Zakończony”; tabele grup są tylko
-w zakładce Tabela. „+ GOL” od razu pyta o strzelca. Mecz kliknięty w „Prowadź” otwiera się
-z powrotem „‹ Prowadź”, a ekran prowadzonego meczu mieści gole, kartki i zegar na jednym
-ekranie telefonu. „Popraw wynik” otwiera formularz z obecnym wynikiem i strzelcami; stary
-wynik znika dopiero przy zapisie nowego. Strona meczu i strona turnieju odświeżają wynik co
-10–15 sekund i po powrocie do karty. Zdjęcia i logotypy wgrywają się także wtedy, gdy
-przeglądarka zablokuje wysyłkę wprost do magazynu. Prośbę o wycofanie drużyny trzeba
-potwierdzić, a każdą czekającą prośbę do drużyny można cofnąć.
-
-MECHANIKA: `components/turnieje/CentrumTurnieju.tsx`, `PanelClient.tsx` (`ArkuszSkladu`
-przy golu), `MeczClient.tsx` (`poprawia`, odświeżanie), `/api/turniej-media/upload`,
-`lib/storageUpload.ts`, migracja `188` (`anuluj_prosbe_do_druzyny()`). Szczegóły →
-[funkcje.md](./funkcje.md), [baza-danych.md](./baza-danych.md).
-
-PYTANIA:
-- Jak poprawić wynik zakończonego meczu turnieju w Bojo?
-- Gdzie organizator widzi mecz w trakcie i następny do rozegrania?
-- Dlaczego wynik meczu turnieju w Bojo odświeża się sam?
-- Jak cofnąć prośbę o dołączenie albo wycofanie drużyny?
