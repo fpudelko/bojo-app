@@ -32,6 +32,7 @@ import ArkuszSkladu from '@/components/turnieje/ArkuszSkladu';
 import {
   fazaZegara, sekundyPolowy, formatZegara, minutaMeczu, poCzasiePolowy,
   startZegara, pauzaZegara, koniecPolowy, zPolowami, type ZmianaZegara,
+  czasGryMeczu,
 } from '@/lib/zegarMeczu';
 import type { Turniej, TurniejMecz, TurniejDruzyna, TurniejArena, TurniejZdarzenie, ZdarzenieTyp, TurniejGrupa } from '@/types';
 
@@ -286,6 +287,10 @@ export default function MeczClient() {
   );
   const obieDruzynyZnane = !!mecz.druzynaAId && !!mecz.druzynaBId;
   const trwajacy = mecz.status === 'trwa';
+  // Turniej bez wyników (201): zegar, start i koniec. Bez goli, wyniku,
+  // zawodnika meczu i poprawiania wyniku, którego nie ma.
+  const bezWynikow = turniej?.bezWynikow ?? false;
+  const automat = turniej?.trybMeczow === 'automatyczny';
   // Turniej na zapisach zaczyna się sam przy pierwszym meczu (190,
   // 2026-11-27): prowadzący może zacząć mecz od razu, a okno pyta, czy
   // rozpocząć turniej. Godzina meczu w terminarzu NIE jest sprawdzana: kolejność i tempo gry
@@ -297,7 +302,7 @@ export default function MeczClient() {
   const turniejPrzedStartem = turniej?.status === 'zapisy' || turniej?.status === 'zamkniete_zapisy';
   const mozeZaczac = mecz.status === 'zaplanowany' && obieDruzynyZnane
     && (turniejTrwa || turniej?.status === 'zakonczony' || turniejPrzedStartem);
-  const mozePoprawic = prowadzi && (mecz.status === 'zakonczony' || mecz.status === 'walkower')
+  const mozePoprawic = !bezWynikow && prowadzi && (mecz.status === 'zakonczony' || mecz.status === 'walkower')
     && !czyWolnyLos(mecz);
   const wszyscyZawodnicy = [...(druzynaA?.zawodnicy ?? []), ...(druzynaB?.zawodnicy ?? [])];
   const skladDruzyny = (druzynaId: string) =>
@@ -325,9 +330,10 @@ export default function MeczClient() {
   // Połowy tylko w turnieju, który je ma (197), albo w meczu, który już
   // jest w 2. połowie. Bez połów zegar liczy cały mecz w jednym ciągu.
   const polowy = zPolowami(mecz, turniej?.meczWPolowach ?? false);
-  const polowaMin = polowy ? Math.round((turniej?.czasMeczuMin ?? 0) / 2) : (turniej?.czasMeczuMin ?? 0);
+  const czasGry = turniej ? czasGryMeczu(mecz, turniej) : 0;
+  const polowaMin = polowy ? Math.round(czasGry / 2) : czasGry;
   const meczPucharowy = mecz.faza !== 'grupa' && mecz.faza !== 'liga';
-  const minalCzas = poCzasiePolowy(mecz, new Date(), turniej?.czasMeczuMin ?? 0, turniej?.meczWPolowach ?? false);
+  const minalCzas = poCzasiePolowy(mecz, new Date(), czasGry, turniej?.meczWPolowach ?? false);
   const zmienZegar = async (z: ZmianaZegara) => {
     setMecz((m) => (m ? { ...m, zegarOd: z.zegarOd ?? undefined, zegarSekundy: z.zegarSekundy, polowa: z.polowa } : m));
     try { await updateMecz(meczId, z); }
@@ -361,7 +367,7 @@ export default function MeczClient() {
    *  informacji, kiedy padł. Prowadzący nie ma jak wpisywać minut, ale zegar
    *  i tak je zna. Gdy mecz nie jest rozpoczęty, zostaje `undefined`. */
   const minutaTeraz = (): number | undefined =>
-    mecz ? minutaMeczu(mecz, new Date(), turniej?.czasMeczuMin ?? 0) : undefined;
+    mecz ? minutaMeczu(mecz, new Date(), czasGry) : undefined;
 
   const dodajZdarzenieAkcja = async (
     druzynaId: string, typ: ZdarzenieTyp, zawodnikId?: string, asystaZawodnikId?: string, wartosc = 1,
@@ -854,7 +860,7 @@ export default function MeczClient() {
               <span className="min-w-0 flex-1 line-clamp-2 break-words text-lg font-semibold leading-6 text-ink sm:text-2xl">{slotZGrupy('a')}</span>
             )}
             {/* Przed pierwszym gwizdkiem „0:0" wyglądało jak wynik (audyt 6). */}
-            {mecz.status === 'zaplanowany' ? (
+            {mecz.status === 'zaplanowany' || bezWynikow ? (
               <span className="shrink-0 text-sm font-medium text-slate-400">vs</span>
             ) : (
               <span className="shrink-0 font-mono text-3xl font-bold text-ink">{mecz.wynikA}:{mecz.wynikB}</span>
@@ -891,6 +897,11 @@ export default function MeczClient() {
               )}
             </div>
           )}
+          {automat && prowadzi && obieDruzynyZnane && (mecz.status === 'zaplanowany' || trwajacy) && mecz.zaplanowanyAt && (
+            <p className="text-center text-xs text-slate-500 dark:text-slate-400">
+              Tryb automatyczny: mecz zaczyna się o {chwilaWPolsce(mecz.zaplanowanyAt).godzina.slice(0, 5)} i kończy po {czasGry} min bez klikania.
+            </p>
+          )}
           {mecz.karneA !== undefined && mecz.karneB !== undefined && (
             <p className="text-center text-xs text-slate-400">Karne: {mecz.karneA}:{mecz.karneB}</p>
           )}
@@ -917,7 +928,9 @@ export default function MeczClient() {
           <div className="rounded-xl border border-primary-100 bg-primary-50/50 p-4 dark:border-primary-900 dark:bg-primary-950/30">
             <p className="text-sm font-semibold text-ink">Prowadź mecz na żywo</p>
             <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-300">
-              {setowy
+              {bezWynikow
+                ? 'Zegar meczu · start i koniec · bez wpisywania wyniku'
+                : setowy
                 ? 'Punkty na bieżąco albo wynik po każdym secie · kibice widzą wynik od razu · tabela liczy się sama'
                 : 'Zegar meczu · gol jednym dotknięciem · strzelcy i kartki · kibice widzą wynik od razu'}
             </p>
@@ -926,7 +939,7 @@ export default function MeczClient() {
             </Button>
           </div>
         )}
-        {prowadzi && mozeZaczac && (
+        {prowadzi && mozeZaczac && !bezWynikow && (
           <p className="text-center text-xs font-medium uppercase tracking-wide text-slate-400">albo, gdy mecz już się skończył</p>
         )}
 
@@ -934,7 +947,7 @@ export default function MeczClient() {
             wpisuje „3:1" i gotowe. Gole ze strzelcami to opcja dla chętnych,
             pod przyciskiem niżej, bo przy kilku boiskach naraz nikt nie stoi
             z telefonem przy każdej bramce. */}
-        {prowadzi && (mozeZaczac || poprawia) && (
+        {prowadzi && !bezWynikow && (mozeZaczac || poprawia) && (
           <div id="wynik-koncowy" className={`scroll-mt-40 rounded-xl border p-4 space-y-4 ${poprawia
             ? 'border-primary-300 bg-white dark:border-primary-700 dark:bg-slate-800'
             : 'border-slate-100 bg-white dark:border-slate-700 dark:bg-slate-800'}`}>
@@ -1100,7 +1113,7 @@ export default function MeczClient() {
             godzin na stojąco, w słońcu, jedną ręką: gol pada i trzeba go
             zapisać w jednym dotknięciu, a dopiero potem odpowiedzieć na
             pytanie „kto strzelił" (arkusz ze składem, `ArkuszSkladu`). */}
-        {prowadzi && trwajacy && !setowy && obieDruzynyZnane && (
+        {prowadzi && trwajacy && !setowy && obieDruzynyZnane && !bezWynikow && (
           <div className="space-y-3">
             <div className="grid grid-cols-2 gap-2">
               {([mecz.druzynaAId!, mecz.druzynaBId!] as const).map((druzynaId) => (
@@ -1164,7 +1177,7 @@ export default function MeczClient() {
           </div>
         )}
 
-        {prowadzi && trwajacy && setowy && obieDruzynyZnane && !meczRozstrzygnietySetami(setyZakonczone, zasadySetow) && (
+        {prowadzi && trwajacy && setowy && obieDruzynyZnane && !bezWynikow && !meczRozstrzygnietySetami(setyZakonczone, zasadySetow) && (
           <div className="rounded-xl border border-slate-100 dark:border-slate-700 bg-white dark:bg-slate-800 p-4 space-y-3">
             <p className="text-sm font-medium text-ink">
               Set {setyZakonczone.length + 1} z {zasadySetow.liczbaSetow}, do {zasadySetow.setDoPunktow} pkt.
@@ -1231,7 +1244,7 @@ export default function MeczClient() {
                   </div>
                 )}
                 {/* Zawodnik meczu: zwinięty, bo bardzo opcjonalny (2026-11-08). */}
-                {wszyscyZawodnicy.length > 0 && (
+                {wszyscyZawodnicy.length > 0 && !bezWynikow && (
                   <details>
                     <summary className="cursor-pointer text-sm text-slate-500">Zawodnik meczu (opcjonalnie)</summary>
                     <select
@@ -1245,14 +1258,14 @@ export default function MeczClient() {
                     </select>
                   </details>
                 )}
-                <div className="rounded-lg bg-slate-50 dark:bg-slate-700/40 px-3 py-2 text-xs text-slate-500 dark:text-slate-400">
+                {!bezWynikow && <div className="rounded-lg bg-slate-50 dark:bg-slate-700/40 px-3 py-2 text-xs text-slate-500 dark:text-slate-400">
                   Pomyłkę poprawisz później przyciskiem „Popraw wynik”.
                   {/* Zdanie o kolejnej rundzie tylko w meczu PUCHAROWYM.
                       Wcześniej stało wszędzie z dopiskiem „(jeśli to mecz
                       drabinki)", czyli aplikacja pytała prowadzącego o coś,
                       co sama wie. */}
                   {meczPucharowy && ' Zwycięzca przejdzie do kolejnej rundy.'}
-                </div>
+                </div>}
                 <div className="flex gap-2">
                   <Button onClick={zakonczMeczAkcja}>Zakończ mecz</Button>
                   <Button variant="outline" onClick={() => setPokazZakoncz(false)}>Anuluj</Button>
@@ -1274,7 +1287,7 @@ export default function MeczClient() {
             onClick={resetujAkcja}
             className="w-full min-h-[44px] text-sm font-medium text-slate-500 hover:text-red-600"
           >
-            Resetuj mecz (od nowa, 0:0)
+            {bezWynikow ? 'Resetuj mecz (od nowa)' : 'Resetuj mecz (od nowa, 0:0)'}
           </button>
         )}
 

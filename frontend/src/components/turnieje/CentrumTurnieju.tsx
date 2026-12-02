@@ -27,6 +27,7 @@ import { terminarzZPrzerwami, meczPrzed, etykietaFazyMeczu } from '@/lib/turniej
 import { jestKoszykowka, jestSportemSetowym, wymaganeKarne } from '@/lib/turniejWynik';
 import {
   fazaZegara, zPolowami, startZegara, pauzaZegara, koniecPolowy, type ZmianaZegara,
+  czasGryMeczu,
 } from '@/lib/zegarMeczu';
 import { chwilaWPolsce } from '@/lib/czasPolski';
 import { plural, withCount } from '@/lib/plural';
@@ -77,7 +78,9 @@ export default function CentrumTurnieju({
   const adresMeczu = (m: TurniejMecz) => `/turnieje/${turniej.id}/mecz/${m.id}`;
   // Gole jednym kliknięciem tylko tam, gdzie wynik to gole. Sety i punkty
   // koszykówki (1/2/3) prowadzi się na stronie meczu.
-  const szybkieGole = !jestSportemSetowym(turniej.sport) && !jestKoszykowka(turniej.sport);
+  // Turniej bez wyników (201): zegar, start i koniec; bez goli i bez wyników.
+  const bezWynikow = turniej.bezWynikow;
+  const szybkieGole = !bezWynikow && !jestSportemSetowym(turniej.sport) && !jestKoszykowka(turniej.sport);
   // Rozpocząć można tylko mecz na wolnej arenie (`doRozpoczecia`).
   const nastepny = c.doRozpoczecia;
 
@@ -110,7 +113,7 @@ export default function CentrumTurnieju({
             </p>
             {!jestSportemSetowym(turniej.sport) && (
               <div className="flex flex-col items-center gap-2">
-                <ZegarNaZywo mecz={m} czasMeczuMin={turniej.czasMeczuMin} meczWPolowach={turniej.meczWPolowach} className="text-4xl" />
+                <ZegarNaZywo mecz={m} czasMeczuMin={czasGryMeczu(m, turniej)} meczWPolowach={turniej.meczWPolowach} className="text-4xl" />
                 {/* Sterowanie zegarem także z laptopa: start i pauza. Koniec
                     meczu przyciskiem niżej. */}
                 <span className="inline-flex flex-wrap justify-center gap-1.5">
@@ -132,7 +135,7 @@ export default function CentrumTurnieju({
             <Link prefetch={false} href={adresMeczu(m)} className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 py-2">
               <span className="min-w-0 break-words font-semibold text-ink">{nazwa(m, 'a')}</span>
               <span className="font-display text-4xl font-bold tabular-nums text-ink">
-                {m.wynikA} : {m.wynikB}
+                {bezWynikow ? 'vs' : `${m.wynikA} : ${m.wynikB}`}
               </span>
               <span className="min-w-0 break-words text-right font-semibold text-ink">{nazwa(m, 'b')}</span>
             </Link>
@@ -265,7 +268,7 @@ export default function CentrumTurnieju({
       klucz: `dlugo-${m.id}`,
       tresc: (
         <button type="button" onClick={() => onZakoncz(m)} className="w-full text-left">
-          M{m.numer} trwa już {minut} min (czas gry {turniej.czasMeczuMin} min) · zakończ mecz
+          M{m.numer} trwa już {minut} min (czas gry {czasGryMeczu(m, turniej)} min) · zakończ mecz
         </button>
       ),
     });
@@ -364,7 +367,7 @@ export default function CentrumTurnieju({
       {kartaNajblizsze}
       <div className="flex min-w-0 flex-col gap-4 lg:col-span-2">
         {kartaFinal}
-        {kartaWyniki}
+        {!bezWynikow && kartaWyniki}
       </div>
     </div>
   );

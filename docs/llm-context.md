@@ -8,7 +8,7 @@
 > Nazwa Bojo pokrywa się z potocznym polskim słowem oznaczającym boisko; ten
 > dokument dotyczy aplikacji bojo.pl.
 
-**Stan na:** 2026-12-02 · migracja `200` · 65 tabel
+**Stan na:** 2026-12-02 · migracja `201` · 65 tabel
 
 ---
 
@@ -380,12 +380,23 @@ dopisanym bez konta przypina wpis do konta od razu, bez zatwierdzenia; kapitan d
 o tym informację i może konto odpiąć. Kapitanat i dopisanie się do składu, w którym
 kogoś nie ma, dalej wymagają zatwierdzenia przez kapitana albo organizatora.
 
+**Turniej bez wyników i mecze według godzin.** Organizator turnieju w Bojo może zaznaczyć
+„Turniej bez wyników” (np. turniej dzieci): nikt nie wpisuje wyniku, a strona turnieju,
+tablica na telewizor i karty drużyn nie pokazują wyniku, tabel, strzelców ani podium.
+Zostaje terminarz: godzina, boisko, rywal i przerwy. Niezależnie od tego organizator
+wybiera, kto startuje i kończy mecze: prowadzący („Prowadzący klika”, jak dotąd) albo Bojo
+(„Automatycznie wg godzin”: mecz rusza o swojej godzinie i kończy się po czasie gry, bez
+klikania, z opóźnieniem do minuty). Mecz może mieć własny czas gry, więc w jednym turnieju
+tury mogą grać np. po 11 i 12 minut. Grupy nazwane „T1”, „T2”… Bojo pokazuje jako „Tura 1”,
+„Tura 2”.
+
 **Pytania, na które odpowiada ta sekcja:** Czy Bojo obsługuje turnieje? Jak założyć
 turniej w Bojo? Jak zgłosić drużynę do turnieju? Kto widzi skład drużyny w turnieju? Jak
 prowadzący wpisuje wynik meczu na żywo? Czy Bojo liczy tabelę i strzelców turnieju
 automatycznie? Co się dzieje z drużyną po zakończeniu turnieju? Jak zapłacić wpisowe
 za turniej w Bojo? Jak znaleźć swoją drużynę w turnieju, jeśli nie mam linku? Czy
-„To ja” w składzie drużyny turniejowej wymaga zgody kapitana?
+„To ja” w składzie drużyny turniejowej wymaga zgody kapitana? Czy turniej w Bojo może być bez wyników, np. dla
+dzieci? Czy mecze turnieju mogą zaczynać się i kończyć same według godzin?
 
 ---
 
@@ -509,6 +520,25 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 ## Ostatnie zmiany
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
+
+### 2026-12-02 — Turniej bez wyników i mecze zmieniające się same według godzin
+
+PROBLEM: turniej dzieci (Luboń, 5.12.2026: 22 drużyny, trzy tury, trzy boiska) gra bez
+liczenia wyników, a Bojo pokazywało zawsze wynik, tabelę i podium i wymagało, żeby ktoś
+przy każdym boisku klikał „Start” i „Koniec”. Tury grały różnie długo (11 i 12 minut),
+a turniej w Bojo miał jeden czas meczu.
+
+ROZWIĄZANIE BOJO: w zasadach gry turnieju są dwie nowe opcje. „Turniej bez wyników” chowa
+wynik, tabele, strzelców, podium i wpisywanie goli; zostaje terminarz. „Start i koniec
+meczów”: „Prowadzący klika” albo „Automatycznie wg godzin” (mecz rusza o swojej godzinie
+i kończy się po czasie gry). Mecz może mieć własny czas gry. Grupa „T1” wyświetla się jako
+„Tura 1”.
+
+MECHANIKA: migracja `201` (`turnieje.bez_wynikow`, `turnieje.tryb_meczow`,
+`turniej_mecze.czas_gry_min`, `przestaw_mecze_automatyczne()` i zadanie `pg_cron`
+`bojo-turniej-automat`), `czasGryMeczu()` w `lib/zegarMeczu.ts`, `nazwaGrupyPelna()`
+w `lib/turniejEtykiety.ts`, skrypt `supabase/turniej_lubon_2026_12_05.sql`. Szczegóły
+w [docs/funkcje.md](./funkcje.md).
 
 ### 2026-12-02 — Plakat turnieju do wydruku (A4/A3) z kodem QR do wyników na żywo
 
@@ -716,31 +746,3 @@ PYTANIA:
 - Czy w Bojo trzeba ręcznie rozpocząć turniej przed pierwszym meczem?
 - Jak prowadzić mecz turnieju na telefonie w Bojo?
 - Dlaczego link do drużyny turniejowej pokazuje obrazek turnieju?
-
-### 2026-11-27 (2) — Turniej: „Wygląd strony” osobno od „Ustawień”, zaproszenie linkiem do prowadzenia
-
-PROBLEM: w panelu turnieju Bojo okładka, opis, galeria i sponsorzy mieszały się z terminem,
-zasadami i zapisami w jednej długiej zakładce „Ustawienia”. Współorganizatora albo
-prowadzącego mecze dało się dodać tylko po e-mailu istniejącego konta w Bojo.
-
-ROZWIĄZANIE BOJO: „Edytuj” w panelu turnieju ma podzakładki Terminarz, Drużyny, Wygląd strony
-(okładka, nazwa, opis, regulamin, galeria, sponsorzy) i Ustawienia (ludzie przy turnieju,
-tablica wyników, termin, areny, zasady, zapisy). W „Ludzie przy turnieju” przycisk „Zaproś
-linkiem” tworzy gotową wiadomość z linkiem `bojo.pl/o/<kod>` do skopiowania i wysłania
-WhatsAppem, SMS-em albo mailem z własnej skrzynki; Bojo niczego samo nie wysyła. Zaproszony
-otwiera link, loguje się albo zakłada konto i przyjmuje rolę współorganizatora albo
-prowadzącego mecze. Link działa raz. Logo sponsora wybiera się od razu przy dodawaniu sponsora,
-a strona turnieju pokazuje logo z nazwą sponsora pod spodem.
-
-MECHANIKA: `app/turnieje/[id]/panel/PanelClient.tsx` (zakładki `wyglad` / `ustawienia`,
-`zaprosLinkiem()`), `app/o/[kod]/page.tsx`, `lib/turnieje.ts` (`utworzZaproszenieOsoby()`,
-`przyjmijZaproszenieOsoby()`, `tekstZaproszeniaOsoby()`), migracja `189`
-(`turniej_zaproszenia_osob`). Szczegóły → [funkcje.md](./funkcje.md),
-[baza-danych.md](./baza-danych.md).
-
-PYTANIA:
-- Jak zaprosić do prowadzenia meczów turnieju kogoś bez konta w Bojo?
-- Gdzie w panelu turnieju zmienić okładkę, galerię i sponsorów?
-- Czy Bojo wysyła maila z zaproszeniem do współorganizowania turnieju?
-- Czy link zaproszenia do turnieju można użyć kilka razy?
-

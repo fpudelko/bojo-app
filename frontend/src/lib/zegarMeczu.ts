@@ -35,6 +35,16 @@ export function formatZegara(sekundy: number): string {
   return `${String(Math.floor(sekundy / 60)).padStart(2, '0')}:${String(sekundy % 60).padStart(2, '0')}`;
 }
 
+/**
+ * Czas gry KONKRETNEGO meczu w minutach (migracja 201). Mecz może mieć własny
+ * czas (`czas_gry_min`), bo w jednym turnieju tury grają różnie długo, np.
+ * 11 i 12 minut; brak = czas z turnieju. Każde miejsce, które ma w ręku mecz,
+ * czyta czas stąd, a nie wprost z turnieju.
+ */
+export function czasGryMeczu(m: { czasGryMin?: number }, turniej: { czasMeczuMin: number }): number {
+  return m.czasGryMin && m.czasGryMin > 0 ? m.czasGryMin : turniej.czasMeczuMin;
+}
+
 /** Minuta meczu do zdarzenia (gol, kartka): w 2. połowie dolicza długość 1. */
 export function minutaMeczu(m: MeczZegar, teraz: Date, czasMeczuMin: number): number | undefined {
   if (fazaZegara(m) === 'czeka') return undefined;

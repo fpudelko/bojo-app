@@ -36,7 +36,7 @@ import { tabeleTurnieju, miejscaWTabeli } from '@/lib/turniejTabela';
 import { terminarzZPrzerwami, meczPrzed, stanTurnieju, etykietaTerminu, etykietaZdobyczy, etykietaFazyMeczu } from '@/lib/turniejEtykiety';
 import { podiumTurnieju, medal } from '@/lib/turniejPodium';
 import { jestSportemSetowym } from '@/lib/turniejWynik';
-import { opisZegara, poCzasiePolowy } from '@/lib/zegarMeczu';
+import { czasGryMeczu, opisZegara, poCzasiePolowy } from '@/lib/zegarMeczu';
 import { chwilaWPolsce, terazWPolsce } from '@/lib/czasPolski';
 import { useAdres } from '@/lib/useAdres';
 import { withCount } from '@/lib/plural';
@@ -192,13 +192,18 @@ export default function EkranClient() {
   const postep = postepTurnieju(mecze);
   const tabele = tabeleTurnieju(turniej, grupy, mecze, druzyny);
   const setowy = jestSportemSetowym(turniej.sport);
-  const tabeleGrup = tabele.filter((t) => !t.grupa?.finalowa || t.wiersze.length > 0);
+  // Turniej bez wyników (201): bez tabel, wyników, strzelców i podium; tablica
+  // jest terminarzem (na żywo, kolejne mecze, ogłoszenie).
+  const bezWynikow = turniej.bezWynikow;
+  const tabeleGrup = bezWynikow ? [] : tabele.filter((t) => !t.grupa?.finalowa || t.wiersze.length > 0);
+  /** Wynik do tablicy; w turnieju bez wyników „–”. */
+  const wynik = (m: TurniejMecz) => (bezWynikow ? '–' : `${m.wynikA}:${m.wynikB}`);
   const kilkaAren = areny.length > 1;
   const stan = stanTurnieju(turniej, mecze);
   const tabelaLigi = turniej.format === 'liga' && tabele.length === 1
     ? tabele[0].wiersze
     : turniej.format === 'grupy_finalowa' ? tabele.find((t) => t.grupa?.finalowa)?.wiersze : undefined;
-  const podium = stan.label === 'Zakończony' ? podiumTurnieju(mecze, druzynyPoId, tabelaLigi) : [];
+  const podium = stan.label === 'Zakończony' && !bezWynikow ? podiumTurnieju(mecze, druzynyPoId, tabelaLigi) : [];
   const zegarSciany = terazWPolsce(teraz).godzina.slice(0, 5);
   const link = linkDoTurnieju(adres);
   const linkBezProtokolu = link.replace(/^https?:\/\//, '');
@@ -208,7 +213,7 @@ export default function EkranClient() {
     .filter((m) => (m.status === 'zakonczony' || m.status === 'walkower') && m.druzynaAId && m.druzynaBId)
     .sort((a, b) => (b.zakonczonyAt ?? b.zaplanowanyAt ?? '').localeCompare(a.zakonczonyAt ?? a.zaplanowanyAt ?? '') || b.numer - a.numer);
   const zawodnicy = druzyny.flatMap((d) => d.zawodnicy ?? []);
-  const strzelcy = zawodnicy.length > 0
+  const strzelcy = zawodnicy.length > 0 && !bezWynikow
     ? posortujKlasyfikacje(obliczKlasyfikacje(zdarzenia, [], zawodnicy, druzynyPoId), 'gole').filter((w) => w.gole > 0)
     : [];
   const zdobycz = etykietaZdobyczy(turniej.sport);
@@ -236,9 +241,9 @@ export default function EkranClient() {
 
   const dostepne: Widok[] = [
     ...(tabeleGrup.length > 0 ? ['tabele' as const] : []),
-    ...(rozegrane.length > 0 ? ['wyniki' as const] : []),
+    ...(rozegrane.length > 0 && !bezWynikow ? ['wyniki' as const] : []),
     ...(strzelcy.length > 0 ? ['strzelcy' as const] : []),
-    ...(meczeFinalu.length > 0 ? ['final' as const] : []),
+    ...(meczeFinalu.length > 0 && !bezWynikow ? ['final' as const] : []),
     // „TWOJE MECZE” (uwaga z turnieju 2026-11-28): jak zalogować się w Bojo,
     // żeby widzieć mecze swojej drużyny. Na hali nikt nie wiedział, że kod
     // QR prowadzi do czegoś więcej niż wyniki. Zawsze ostatni w rotacji.
@@ -260,7 +265,7 @@ export default function EkranClient() {
     // Bez pełnego adresu: w kolumnie „Pełnego widoku” łamał się na pięć linii.
     'Zeskanuj kod aparatem telefonu',
     'Zaloguj się: Google albo e-mail, bez instalowania',
-    'Wybierz swoją drużynę: zobaczysz jej mecze, godziny i wyniki',
+    bezWynikow ? 'Wybierz swoją drużynę: zobaczysz jej mecze, godziny i boiska' : 'Wybierz swoją drużynę: zobaczysz jej mecze, godziny i wyniki',
   ];
   const aktywnyKrok = Math.floor(teraz.getTime() / 2500) % KROKI_BOJO.length;
 
@@ -292,7 +297,7 @@ export default function EkranClient() {
   };
   const bojoTytul = <>bojo<span className="text-[color:var(--e-akcent)]">.pl</span></>;
   const kartaBojo = (rozmiar: Rozmiar) => kartaQr({
-    tekst: link, nadtytul: rozmiar === 'mala' ? 'Wyniki w telefonie' : 'Wyniki, tabele i Twoje mecze w telefonie',
+    tekst: link, nadtytul: rozmiar === 'mala' ? (bezWynikow ? 'Terminarz w telefonie' : 'Wyniki w telefonie') : (bezWynikow ? 'Terminarz i Twoje mecze w telefonie' : 'Wyniki, tabele i Twoje mecze w telefonie'),
     tytul: bojoTytul, podpis: linkBezProtokolu, rozmiar,
   });
   const kartaZbiorki = (rozmiar: Rozmiar = 'duza') => linkZbiorki ? kartaQr({
@@ -367,7 +372,7 @@ export default function EkranClient() {
               {c.naZywo.map((m) => {
                 // Zegar sterowany przez prowadzącego (182): połowa, pauza, przerwa.
                 const zegar = jestSportemSetowym(turniej.sport) ? null : opisZegara(m, teraz, turniej.meczWPolowach);
-                const poCzasieGry = poCzasiePolowy(m, teraz, turniej.czasMeczuMin, turniej.meczWPolowach);
+                const poCzasieGry = poCzasiePolowy(m, teraz, czasGryMeczu(m, turniej), turniej.meczWPolowach);
                 const arena = m.arenaId ? arenyPoId.get(m.arenaId) : undefined;
                 const duzy = c.naZywo.length === 1;
                 return (
@@ -383,7 +388,7 @@ export default function EkranClient() {
                     </div>
                     <div className="mt-[0.4em] grid grid-cols-[1fr_auto_1fr] items-center gap-[0.8em]">
                       <span className={`min-w-0 break-words font-display font-bold leading-tight ${duzy ? 'text-[2.6em]' : 'text-[1.7em]'}`}>{nazwa(m, 'a')}</span>
-                      <span className={`font-display font-bold tabular-nums ${duzy ? 'text-[6em]' : 'text-[3.6em]'}`}>{m.wynikA}:{m.wynikB}</span>
+                      <span className={`font-display font-bold tabular-nums ${duzy ? 'text-[6em]' : 'text-[3.6em]'}`}>{wynik(m)}</span>
                       <span className={`min-w-0 break-words text-right font-display font-bold leading-tight ${duzy ? 'text-[2.6em]' : 'text-[1.7em]'}`}>{nazwa(m, 'b')}</span>
                     </div>
                   </div>
@@ -589,7 +594,7 @@ export default function EkranClient() {
               {c.naZywo.map((m) => (
                 <p key={m.id} className="truncate">
                   <span className="mr-[0.5em] text-[0.75em] font-semibold uppercase tracking-wide text-[color:var(--e-akcent)]">Na żywo</span>
-                  {nazwa(m, 'a')} <span className="font-display font-bold tabular-nums">{m.wynikA}:{m.wynikB}</span> {nazwa(m, 'b')}
+                  {nazwa(m, 'a')} <span className="font-display font-bold tabular-nums">{wynik(m)}</span> {nazwa(m, 'b')}
                 </p>
               ))}
             </div>
@@ -616,7 +621,7 @@ export default function EkranClient() {
           }
           const naZywo = mecz.status === 'trwa';
           const zegar = naZywo && !jestSportemSetowym(turniej.sport) ? opisZegara(mecz, teraz, turniej.meczWPolowach) : null;
-          const poCzasieGry = naZywo && poCzasiePolowy(mecz, teraz, turniej.czasMeczuMin, turniej.meczWPolowach);
+          const poCzasieGry = naZywo && poCzasiePolowy(mecz, teraz, czasGryMeczu(mecz, turniej), turniej.meczWPolowach);
           const gole = (strona: string | undefined) => zdarzenia
             .filter((z) => z.meczId === mecz.id && (z.typ === 'gol' || z.typ === 'samobojczy'))
             .filter((z) => (z.typ === 'gol' ? z.druzynaId === strona : z.druzynaId !== strona))
@@ -643,7 +648,7 @@ export default function EkranClient() {
                     <Fragment key="srodek">
                       <div className="text-center">
                         <p className="font-display text-[11em] font-bold leading-none tabular-nums">
-                          {naZywo || mecz.status !== 'zaplanowany' ? `${mecz.wynikA}:${mecz.wynikB}` : '–'}
+                          {naZywo || mecz.status !== 'zaplanowany' ? wynik(mecz) : '–'}
                         </p>
                         {zegar && (
                           <p className={`mt-[0.2em] font-display text-[3.4em] font-bold tabular-nums ${poCzasieGry ? 'text-[color:var(--e-uwaga)]' : ''}`}>{zegar}</p>
@@ -689,7 +694,7 @@ export default function EkranClient() {
                   <span className="h-[0.45em] w-[0.45em] shrink-0 animate-pulse rounded-full bg-primary-400" aria-hidden />
                   <span className="text-[0.6em] uppercase tracking-wide text-[color:var(--e-akcent)]">Na żywo</span>
                   <span className="truncate">{nazwa(m, 'a')}</span>
-                  <span className="font-display font-bold tabular-nums">{m.wynikA}:{m.wynikB}</span>
+                  <span className="font-display font-bold tabular-nums">{wynik(m)}</span>
                   <span className="truncate">{nazwa(m, 'b')}</span>
                 </p>
               )) : nastepny ? (

@@ -443,12 +443,23 @@ export function przerwaPrzedMeczem(
  * („Grupa A”), a mecz grupy finałowej nie udaje zwykłej fazy grupowej
  * („Grupa finałowa F”, audyt 2026-11-18, F3).
  */
+/**
+ * Grupa nazwana „T1”, „T2”… to TURA, nie grupa (turniej dzieci w Luboniu,
+ * 5.12.2026: trzy tury po kolei, każda z własnymi drużynami i godzinami).
+ * Znacznik w wierszu meczu zostaje krótki („T1”), a pełna etykieta mówi
+ * „Tura 1”, nie „Grupa T1”.
+ */
+export function nazwaGrupyPelna(nazwa: string): string {
+  const tura = /^T(\d{1,2})$/.exec(nazwa.trim());
+  return tura ? `Tura ${tura[1]}` : `Grupa ${nazwa}`;
+}
+
 export function etykietaFazyMeczu(
   mecz: Pick<TurniejMecz, 'faza' | 'grupaId'>,
   grupyPoId?: ReadonlyMap<string, Pick<TurniejGrupa, 'nazwa' | 'finalowa'>>,
 ): string {
   const grupa = mecz.faza === 'grupa' && mecz.grupaId ? grupyPoId?.get(mecz.grupaId) : undefined;
-  if (grupa) return grupa.finalowa ? `Grupa finałowa ${grupa.nazwa}` : `Grupa ${grupa.nazwa}`;
+  if (grupa) return grupa.finalowa ? `Grupa finałowa ${grupa.nazwa}` : nazwaGrupyPelna(grupa.nazwa);
   return FAZA_LABEL[mecz.faza];
 }
 
