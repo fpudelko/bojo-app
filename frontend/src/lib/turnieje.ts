@@ -63,6 +63,9 @@ export function toTurniej(row: any): Turniej {
     bramkarzZawodnikId: row.bramkarz_zawodnik_id ?? undefined,
     // `?? false`: przed migracją 197 kolumny nie ma, a brak to zegar bez połów.
     meczWPolowach: row.mecz_w_polowach ?? false,
+    // `?? …`: przed migracją 201 kolumn nie ma, a brak to dotychczasowe zachowanie.
+    bezWynikow: row.bez_wynikow ?? false,
+    trybMeczow: row.tryb_meczow === 'automatyczny' ? 'automatyczny' : 'reczny',
     // Przed migracją 200 kolumn nie ma: zwykła siatkówka, do 3 setów po 25.
     liczbaSetow: row.liczba_setow ?? 3,
     wszystkieSety: row.wszystkie_sety ?? false,
@@ -211,6 +214,8 @@ function toRow(dane: Partial<TurniejCreate>): Record<string, any> {
   if (dane.meczO3Miejsce !== undefined) row.mecz_o_3_miejsce = dane.meczO3Miejsce;
   if (dane.czasMeczuMin !== undefined) row.czas_meczu_min = dane.czasMeczuMin;
   if (dane.meczWPolowach !== undefined) row.mecz_w_polowach = dane.meczWPolowach;
+  if (dane.bezWynikow !== undefined) row.bez_wynikow = dane.bezWynikow;
+  if (dane.trybMeczow !== undefined) row.tryb_meczow = dane.trybMeczow;
   if (dane.liczbaSetow !== undefined) row.liczba_setow = dane.liczbaSetow;
   if (dane.wszystkieSety !== undefined) row.wszystkie_sety = dane.wszystkieSety;
   if (dane.setDoPunktow !== undefined) row.set_do_punktow = dane.setDoPunktow;

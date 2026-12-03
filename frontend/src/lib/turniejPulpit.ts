@@ -12,6 +12,7 @@
  * bez czekania na sobotę.
  */
 
+import { czasGryMeczu } from './zegarMeczu';
 import { liczDruzynyWTurnieju } from './turniejEtykiety';
 import { plural, withCount } from './plural';
 import type { Turniej, TurniejDruzyna, TurniejMecz } from '@/types';
@@ -181,7 +182,7 @@ export interface CentrumTurnieju<T> {
 
 type MeczCentrum = Pick<
   TurniejMecz,
-  'status' | 'numer' | 'zaplanowanyAt' | 'zakonczonyAt' | 'druzynaAId' | 'druzynaBId' | 'arenaId' | 'rozpoczetyAt'
+  'status' | 'numer' | 'zaplanowanyAt' | 'zakonczonyAt' | 'druzynaAId' | 'druzynaBId' | 'arenaId' | 'rozpoczetyAt' | 'czasGryMin'
 >;
 
 export function centrumTurnieju<T extends MeczCentrum>(
@@ -213,10 +214,10 @@ export function centrumTurnieju<T extends MeczCentrum>(
     ? doRozegrania.find((m) => m.druzynaAId && m.druzynaBId && !(m.arenaId && zajeteAreny.has(m.arenaId))) ?? null
     : null;
 
-  const prog = (opcje.czasMeczuMin ?? 0) * 2 * 60_000;
-  const przeciagniete = prog > 0
-    ? naZywo.filter((m) => m.rozpoczetyAt && teraz.getTime() - new Date(m.rozpoczetyAt).getTime() > prog)
-    : [];
+  // Próg „trwa za długo” = dwa czasy gry TEGO meczu (200: mecz może mieć własny).
+  const prog = (m: T) => czasGryMeczu(m, { czasMeczuMin: opcje.czasMeczuMin ?? 0 }) * 2 * 60_000;
+  const przeciagniete = naZywo.filter((m) =>
+    prog(m) > 0 && m.rozpoczetyAt && teraz.getTime() - new Date(m.rozpoczetyAt).getTime() > prog(m));
 
   return {
     doRozpoczecia,
@@ -237,4 +238,21 @@ function porownajTerminMeczu(a: MeczCentrum, b: MeczCentrum): number {
   if (a.zaplanowanyAt && !b.zaplanowanyAt) return -1;
   if (!a.zaplanowanyAt && b.zaplanowanyAt) return 1;
   return a.numer - b.numer;
+}
+
+/**
+ * Mecze o tej samej godzinie co `pierwszy` (2026-12-03, Luboń: trzy boiska
+ * grają równolegle). Tablica pokazywała jeden „Następny mecz” na całą
+ * szerokość, a dwa pozostałe z tej samej godziny spadały na listę
+ * „Kolejne mecze”, jakby grały później. Bez godziny w planie: sam `pierwszy`.
+ */
+export function meczeTejSamejGodziny<T extends Pick<TurniejMecz, 'id' | 'zaplanowanyAt' | 'druzynaAId' | 'druzynaBId'>>(
+  najblizsze: readonly T[],
+  pierwszy: T | undefined,
+): T[] {
+  if (!pierwszy) return [];
+  if (!pierwszy.zaplanowanyAt) return [pierwszy];
+  const godzina = new Date(pierwszy.zaplanowanyAt).getTime();
+  return najblizsze.filter((m) => m.id === pierwszy.id
+    || (!!m.zaplanowanyAt && new Date(m.zaplanowanyAt).getTime() === godzina && !!m.druzynaAId && !!m.druzynaBId));
 }

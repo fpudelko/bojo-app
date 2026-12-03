@@ -22,7 +22,7 @@ import { getDruzyny, getDruzynyZeSkladem, getMojaDruzyne, zamienDruzyneWEkipe } 
 import { getMecze, getAreny, getGrupy, getZdarzeniaTurnieju, getPrzerwy } from '@/lib/turniejMecze';
 import WierszPrzerwy from '@/components/turnieje/WierszPrzerwy';
 import { chwilaWPolsce } from '@/lib/czasPolski';
-import { FAZA_LABEL, FORMAT_LABEL, opisFormatu, etykietaTerminu, stanTurnieju, stanZapisowTurnieju, liczDruzynyWTurnieju, liczCzekajaceZgloszenia, etykietaZdobyczy, etykietaTerminuMeczu, porownajTermin, terminarzZPrzerwami, meczPrzed, zawezDoMeczow } from '@/lib/turniejEtykiety';
+import { FAZA_LABEL, FORMAT_LABEL, opisFormatu, etykietaTerminu, stanTurnieju, stanZapisowTurnieju, liczDruzynyWTurnieju, liczCzekajaceZgloszenia, etykietaZdobyczy, etykietaTerminuMeczu, porownajTermin, terminarzZPrzerwami, meczPrzed, zawezDoMeczow, nazwaGrupyPelna } from '@/lib/turniejEtykiety';
 import { najpierwMoje, opisAwansu, tabeleTurnieju } from '@/lib/turniejTabela';
 import { obliczKlasyfikacje, posortujKlasyfikacje } from '@/lib/turniejStatystyki';
 import { linkDoTurnieju, udostepnijTurniej } from '@/lib/turniejShare';
@@ -365,14 +365,16 @@ export default function TurniejClient() {
   const sekcjeDruzyn = najpierwMoje(
     grupy.length > 0
       ? [
-          ...grupyZwykle.map((g) => ({ tytul: `Grupa ${g.nazwa}`, lista: mojaPierwsza(druzyny.filter((d) => d.grupaId === g.id)) })),
+          ...grupyZwykle.map((g) => ({ tytul: nazwaGrupyPelna(g.nazwa), lista: mojaPierwsza(druzyny.filter((d) => d.grupaId === g.id)) })),
           { tytul: 'Bez grupy', lista: mojaPierwsza(druzyny.filter((d) => !d.grupaId)) },
         ].filter((sekcja) => sekcja.lista.length > 0)
       : [{ tytul: 'Wszystkie drużyny', lista: mojaPierwsza(druzyny) }],
     (sekcja) => sekcja.lista.some((d) => d.id === mojaDruzyna?.id),
   );
 
-  const tabelaMaTresc = tabeleGrup.length > 0 || meczeDrabinki.length > 0;
+  // Turniej bez wyników (201): bez zakładki tabeli, podium i statystyk graczy.
+  const bezWynikow = turniej.bezWynikow;
+  const tabelaMaTresc = !bezWynikow && (tabeleGrup.length > 0 || meczeDrabinki.length > 0);
   const stan = stanTurnieju(turniej, mecze);
   const liczbaWTurnieju = liczDruzynyWTurnieju(druzyny);
   const czekajace = liczCzekajaceZgloszenia(druzyny);
@@ -385,7 +387,7 @@ export default function TurniejClient() {
     : turniej.format === 'grupy_finalowa'
       ? tabeleGrup.find((t) => t.grupa?.finalowa)?.wiersze
       : undefined;
-  const podium = stan.label === 'Zakończony'
+  const podium = stan.label === 'Zakończony' && !bezWynikow
     ? podiumTurnieju(mecze, druzynyPoId, tabelaLigi)
     : [];
 
@@ -441,6 +443,7 @@ export default function TurniejClient() {
       grupyPoId={grupyPoId}
       pokazBoisko={areny.length > 1}
       mojaDruzynaId={mojaDruzyna?.id}
+      bezWyniku={bezWynikow}
     />
   );
   const mvpPoMeczach = mecze
@@ -759,9 +762,11 @@ export default function TurniejClient() {
                       {druzynyPoId.get(m.druzynaAId ?? '') ?? 'TBD'} – {druzynyPoId.get(m.druzynaBId ?? '') ?? 'TBD'}
                     </p>
                   </div>
-                  <span className="shrink-0 font-mono text-lg font-bold text-ink">
-                    {m.wynikA}:{m.wynikB}
-                  </span>
+                  {!bezWynikow && (
+                    <span className="shrink-0 font-mono text-lg font-bold text-ink">
+                      {m.wynikA}:{m.wynikB}
+                    </span>
+                  )}
                 </button>
               ))}
             </div>
@@ -946,8 +951,12 @@ export default function TurniejClient() {
             <div className="flex items-start gap-2 text-sm text-slate-600 dark:text-slate-300">
               <Trophy className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
               <div className="min-w-0">
-                <div className="font-medium text-ink">{FORMAT_LABEL[turniej.format]}</div>
-                <div className="text-xs text-slate-500 dark:text-slate-300">{opisFormatu(turniej, liczbaWTurnieju)}</div>
+                <div className="font-medium text-ink">{bezWynikow ? 'Bez wyników' : FORMAT_LABEL[turniej.format]}</div>
+                <div className="text-xs text-slate-500 dark:text-slate-300">
+                  {bezWynikow
+                    ? 'Gramy dla zabawy: nikt nie liczy wyników i nie ma tabeli. Sprawdź w terminarzu, kiedy i na którym boisku gra Twoja drużyna.'
+                    : opisFormatu(turniej, liczbaWTurnieju)}
+                </div>
               </div>
             </div>
 
@@ -964,7 +973,7 @@ export default function TurniejClient() {
                   {/* Punkty tylko, gdy odbiegają od 3/1, a o karnych wcale: to,
                       co oczywiste, zasłaniało to, co ważne (uwaga właściciela
                       2026-11-20). */}
-                  {(turniej.punktyZaWygrana !== 3 || turniej.punktyZaRemis !== 1)
+                  {!bezWynikow && (turniej.punktyZaWygrana !== 3 || turniej.punktyZaRemis !== 1)
                     && <>{' · '}zwycięstwo {turniej.punktyZaWygrana} pkt, remis {turniej.punktyZaRemis}</>}
                   {turniej.format !== 'liga' && turniej.meczO3Miejsce && ' · gramy mecz o 3. miejsce'}
                 </div>
@@ -1069,6 +1078,7 @@ export default function TurniejClient() {
                       onZamienWEkipe={zamienWEkipeAkcja}
                       mecze={mecze}
                       nazwaSlotu={(m, strona) => nazwaSlotu(m, strona, druzynyPoId, meczePoId, grupyPoId)}
+                      bezWynikow={bezWynikow}
                     />
                   ))}
                 </div>
@@ -1153,7 +1163,7 @@ export default function TurniejClient() {
             {/* Tylko gdy ktoś WPISAŁ strzelca albo zawodnika meczu (2026-11-21).
                 „Jeszcze nikt nie strzelił” kłamało przy wynikach wpisanych bez
                 strzelców: gole padły, tylko nikt ich nie przypisał. */}
-            {meczeRozegrane.length > 0 && (maWpisanychStrzelcow || mvpList.some((w) => w.mvp > 0)) && (
+            {!bezWynikow && meczeRozegrane.length > 0 && (maWpisanychStrzelcow || mvpList.some((w) => w.mvp > 0)) && (
               <div className="space-y-3 border-t border-slate-100 dark:border-slate-700 pt-4">
                 <h2 className="text-sm font-semibold text-slate-500">Statystyki graczy</h2>
                 {!user ? (

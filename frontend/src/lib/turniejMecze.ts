@@ -56,6 +56,7 @@ function toMecz(row: any): TurniejMecz {
     zegarSekundy: row.zegar_sekundy ?? 0,
     polowa: row.polowa === 2 ? 2 : 1,
     zakonczonyAt: row.zakonczony_at ?? undefined,
+    czasGryMin: row.czas_gry_min ?? undefined,
     wynikA: row.wynik_a,
     wynikB: row.wynik_b,
     sety: row.sety ?? undefined,

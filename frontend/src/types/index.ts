@@ -666,6 +666,10 @@ export interface Turniej {
   bramkarzZawodnikId?: string;
   /** Zegar meczu w dwóch połowach; domyślnie jeden ciąg (197). */
   meczWPolowach: boolean;
+  /** Turniej bez wyników (201): bez wyniku, tabel, strzelców i podium. */
+  bezWynikow: boolean;
+  /** Kto startuje i kończy mecze: prowadzący czy automat według godzin (201). */
+  trybMeczow: TurniejTrybMeczow;
   /** Siatkówka (200): ile setów najwyżej, albo dokładnie, gdy `wszystkieSety`. */
   liczbaSetow: number;
   /** Siatkówka (200): grane zawsze wszystkie sety, remis możliwy. */
@@ -685,6 +689,10 @@ export interface Turniej {
 
 /** Pola ustawiane przez kreator (`/turnieje/nowe`) i panel „Ustawienia" —
  *  te same pola, bo edycja jest tym samym formularzem wypełnionym danymi. */
+/** 'reczny' = start i koniec klika prowadzący; 'automatyczny' = mecz rusza
+ *  o swojej godzinie i kończy się po czasie gry (pg_cron, migracja 201). */
+export type TurniejTrybMeczow = 'reczny' | 'automatyczny';
+
 export interface TurniejCreate {
   nazwa: string;
   sport: string;
@@ -710,6 +718,8 @@ export interface TurniejCreate {
   meczO3Miejsce?: boolean;
   czasMeczuMin?: number;
   meczWPolowach?: boolean;
+  bezWynikow?: boolean;
+  trybMeczow?: TurniejTrybMeczow;
   liczbaSetow?: number;
   wszystkieSety?: boolean;
   setDoPunktow?: number;
@@ -843,6 +853,9 @@ export interface TurniejMecz {
   zegarSekundy?: number;
   polowa?: 1 | 2;
   zakonczonyAt?: string;
+  /** Czas gry tego meczu; brak = `Turniej.czasMeczuMin` (201). Czytaj przez
+   *  `czasGryMeczu()` z `lib/zegarMeczu.ts`, nie wprost. */
+  czasGryMin?: number;
   wynikA: number;
   wynikB: number;
   /** Siatkówka: punkty w setach. Element z `trwa: true` to set W TOKU (zapisywany

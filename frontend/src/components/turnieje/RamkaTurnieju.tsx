@@ -57,7 +57,7 @@ export default function RamkaTurnieju({
   // Na telefonie rząd zakładek jest szerszy niż ekran: „Prowadź” i „Edytuj”
   // stoją za krawędzią. Aktywna zakładka zawsze wjeżdża w widok.
   const pasek = useRef<HTMLElement>(null);
-  const zakladekRazem = 4 + (u.mozeProwadzic ? 1 : 0) + (u.mozeEdytowac ? 1 : 0);
+  const zakladekRazem = (turniej.bezWynikow ? 3 : 4) + (u.mozeProwadzic ? 1 : 0) + (u.mozeEdytowac ? 1 : 0);
   useEffect(() => {
     const el = pasek.current?.querySelector<HTMLElement>('[aria-current="page"]');
     if (el && pasek.current) {
@@ -67,7 +67,8 @@ export default function RamkaTurnieju({
 
   const panel = `/turnieje/${turniej.id}/panel`;
   const zakladki: { klucz: ZakladkaRamki; etykieta: string; href: string; zarzad?: boolean }[] = [
-    ...ZAKLADKI_TURNIEJU.map((z) => ({
+    // Turniej bez wyników (201) nie ma tabel, więc nie ma też ich zakładki.
+    ...ZAKLADKI_TURNIEJU.filter((z) => !(turniej.bezWynikow && z === 'tabela')).map((z) => ({
       klucz: z as ZakladkaRamki,
       etykieta: etykietaZakladkiTurnieju(z, turniej.format, liczbaDruzyn),
       href: `/turnieje/${adres}?tab=${z}`,

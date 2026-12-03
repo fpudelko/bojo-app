@@ -42,10 +42,12 @@ export interface KartaMeczuProps {
   grupyPoId?: ReadonlyMap<string, TurniejGrupa>;
   /** Wyszarza kartę — używane dla wolnych losów bez czasu w terminarzu. */
   przygaszona?: boolean;
+  /** Turniej bez wyników (201): zamiast wyniku zawsze „vs”, bez pogrubienia zwycięzcy. */
+  bezWyniku?: boolean;
   onClick?: () => void;
 }
 
-export default function KartaMeczu({ mecz, druzynyPoId, meczePoId, arenyPoId, grupyPoId, przygaszona, onClick }: KartaMeczuProps) {
+export default function KartaMeczu({ mecz, druzynyPoId, meczePoId, arenyPoId, grupyPoId, przygaszona, bezWyniku, onClick }: KartaMeczuProps) {
   // Wolny los to nie walkower: nikt nie przyszedł, bo nie miał kto. Karta
   // mówiła wcześniej „Walkower · Chaos United 0:0 TBD", co organizator
   // przeczytał jako mecz, który już się odbył (turniej pokazowy, 2026-11-08).
@@ -53,7 +55,7 @@ export default function KartaMeczu({ mecz, druzynyPoId, meczePoId, arenyPoId, gr
   const nazwaA = wolnyLos && !mecz.druzynaAId ? 'awans bez gry' : nazwaSlotu(mecz, 'a', druzynyPoId, meczePoId, grupyPoId);
   const nazwaB = wolnyLos && !mecz.druzynaBId ? 'awans bez gry' : nazwaSlotu(mecz, 'b', druzynyPoId, meczePoId, grupyPoId);
   const status = wolnyLos ? { label: 'Wolny los', ton: 'bg-slate-100 text-slate-500' } : STATUS_MECZU[mecz.status];
-  const rozegrany = !wolnyLos && (mecz.status === 'zakonczony' || mecz.status === 'walkower' || mecz.status === 'trwa');
+  const rozegrany = !bezWyniku && !wolnyLos && (mecz.status === 'zakonczony' || mecz.status === 'walkower' || mecz.status === 'trwa');
   // Termin rozbity jak na zwykłej karcie meczu (`EventBrowseCard`): zegar,
   // dzień skrótem i godzina. Godzina jest na hali najważniejszą informacją
   // karty, więc dostaje zieloną plakietkę; szary wiersz „sob. 28 listopada,

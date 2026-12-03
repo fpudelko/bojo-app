@@ -4974,6 +4974,47 @@ sformatowaną przez system; zostaje wysyłka i link do skopiowania.
 
 ---
 
+### Turniej bez wyników i mecze według godzin (2026-12-02, migracja `201`)
+
+Powód: turniej dzieci „Dzieci grają dla dzieci – Gramy dla Amelii” (Luboń, 5.12.2026,
+22 drużyny, trzy tury po 7–8 drużyn, trzy boiska, każdy z każdym, bez wyników). Gotowy
+terminarz od organizatora wgrywa skrypt `supabase/turniej_lubon_2026_12_05.sql` (stały
+identyfikator turnieju, odmawia ponownego uruchomienia, gdy są już zawodnicy albo rozegrany
+mecz; na końcu sprawdza 70 meczów, każdy z każdym w turze, brak kolizji o tej samej godzinie).
+
+**Dwie niezależne opcje w „Zasadach gry”** (`ZasadyGry.tsx`, kreator i panel → Edytuj):
+
+| Opcja | Kolumna | Co robi |
+|---|---|---|
+| „Turniej bez wyników” | `turnieje.bez_wynikow` | Chowa wynik (`WierszMeczu`/`KartaMeczu` z `bezWyniku` → „vs”), zakładkę „Tabele” (`RamkaTurnieju`), podium, statystyki graczy, sekcję „Wyniki” w `KartaDruzyny`, punktację w zasadach. Konsola meczu (`MeczClient`, `CentrumTurnieju`) zostaje przy zegarze, starcie i końcu: bez „+ GOL”, wpisywania wyniku, zawodnika meczu i „Popraw wynik”. Tablica (`EkranClient`) bez widoków „Tabele”, „Wyniki”, „Strzelcy”, „Faza końcowa”, w miejscu wyniku „–”. |
+| „Start i koniec meczów” | `turnieje.tryb_meczow` | `reczny` (domyślnie): jak dotąd. `automatyczny`: `przestaw_mecze_automatyczne()` co minutę (`pg_cron`, `bojo-turniej-automat`) startuje mecz o `zaplanowany_at` i kończy po czasie gry. Przyciski zegara zostają jako awaryjne; mecz wystartowany ręcznie później dostaje pełny czas od faktycznego startu. Ekran meczu mówi prowadzącemu, o której mecz zacznie się i skończy sam. |
+
+**Czas gry na meczu:** `turniej_mecze.czas_gry_min` (NULL = czas turnieju). Każde miejsce,
+które ma w ręku mecz (zegar, „minęło N min”, „trwa za długo” w `centrumTurnieju()`, minuta
+zdarzenia), czyta go przez `czasGryMeczu()` z `lib/zegarMeczu.ts`, nie z turnieju wprost.
+Interfejs nie ma jeszcze pola do ustawienia go ręką: ustawia go skrypt.
+
+**Tury:** grupa nazwana `T1`, `T2`… ma krótki znacznik w wierszu meczu („T1”) i pełną
+etykietę „Tura 1” (`nazwaGrupyPelna()` w `lib/turniejEtykiety.ts`, używana na stronie
+meczu, w zakładce Drużyny i w panelu).
+
+**Mecze o tej samej godzinie są na tablicy równorzędne (2026-12-03).** Przy kilku boiskach
+`EkranClient` pokazuje wszystkie mecze w toku w równych kolumnach (do trzech, w kolejności
+boisk), a gdy nic nie trwa, całą następną „rundę” (`meczeTejSamejGodziny()`
+w `lib/turniejPulpit.ts`) jako karty „Następne mecze · 09:15” zamiast jednego „Następnego
+meczu” i reszty na liście, jakby grała później. W wąskiej karcie drużyny stoją jedna pod
+drugą (długie nazwy łamały się w środku słowa), a nagłówek to sama nazwa boiska. Lista
+„Kolejne mecze” zaczyna się od następnej godziny, a przerwa sprzed pokazanej rundy
+(„Przyjazd tury 1”) nie trafia pod nią.
+
+**Plakat turnieju bez wyników** (`PLAKAT_BEZ_WYNIKOW`, `trescPlakatu()` w
+`lib/plakatTurnieju.ts`) mówi o terminarzu („Terminarz na żywo”, „Kto, kiedy i na którym
+boisku”), nie o wynikach, golach i tabelach, których strona turnieju nie pokaże.
+
+Testy: `turniejBezWynikow.test.tsx` (Vitest), `supabase/test/turniej-automat.sql`
+(start, koniec, czas z meczu, przegapiony mecz, ręczny start później, brak uprawnień
+dla `anon`/`authenticated`).
+
 ### Harmonogram turnieju w Luboniu (2026-11-18, migracja `175`)
 
 Turniej „Gramy dla Marysi” (28.11.2026): 15 drużyn w grupach A, B, C po pięć, jedno
@@ -5200,6 +5241,17 @@ wyliczona jako szary pas z ikoną; legenda awansu nad tabelami; nagłówek stron
     na 3 s po ruchu myszy lub dotknięciu. Bez ramki aplikacji:
     `jestSciezkaWidgetu()` w `lib/widget.ts` obejmuje też tę trasę (bez banera cookies,
     dolnego paska i okna roli).
+  - **Plakat do wydruku** (2026-12-02, turniej GKS Cup w Bezledach; `/turnieje/[id]/plakat`,
+    `PlakatClient.tsx`, treść i formaty w `lib/plakatTurnieju.ts`): publiczny, `noindex`, bez
+    ramki aplikacji (`jestSciezkaWidgetu()`). Kartka w zielonej ramce: nazwa, termin
+    (`terminNaPlakacie()`), miejsce bez powtórzonego miasta (`miejsceNaPlakacie()`), hasło,
+    `ekran_komunikat` (180) pod hasłem, duży kod QR do strony turnieju (adres z nazwą, 177)
+    z podpisem, trzy kafelki „co śledzić”, logo Bojo. **A4 i A3 mają ten sam układ** (proporcje
+    1 : √2): rozmiary w `em` od `font-size: 2.1cqw` arkusza, format zmienia wyłącznie
+    `@page size` (`?format=A3` w adresie, `adresPlakatu()`). Na wydruku widać tylko arkusz
+    (`visibility` w `@media print`), marginesy 0, `print-color-adjust: exact`, jedna strona.
+    Wejścia: link „Plakat z kodem QR” w pasku panelu (od `lg`) i „Plakat do wydruku”
+    w Edytuj → Ustawienia, pod wyborem ekranu.
   - **Strona turnieju, zakładka Mecze:** od `lg` dwie kolumny, po prawej przyklejone tabele
     grup z legendą awansu i linkiem do zakładki „Tabela i drabinka”. Ta zakładka zostaje
     także na komputerze, bo niesie drabinkę i mecze grup.

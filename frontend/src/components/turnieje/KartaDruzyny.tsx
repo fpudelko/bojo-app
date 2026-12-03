@@ -21,7 +21,7 @@ const BILANS: Record<'Z' | 'R' | 'P', { tytul: string; ton: string }> = {
 };
 
 export default function KartaDruzyny({
-  d, zalogowany, czyMoja, onZamienWEkipe, mecze = [], nazwaSlotu, wMojejDruzynie = false,
+  d, zalogowany, czyMoja, onZamienWEkipe, mecze = [], nazwaSlotu, wMojejDruzynie = false, bezWynikow = false,
 }: {
   d: TurniejDruzyna;
   zalogowany: boolean;
@@ -34,6 +34,8 @@ export default function KartaDruzyny({
   mecze?: readonly TurniejMecz[];
   /** Nazwa strony meczu (drużyna albo „Zwycięzca A”), jak na karcie meczu. */
   nazwaSlotu?: (m: TurniejMecz, strona: 'a' | 'b') => string;
+  /** Turniej bez wyników (201): bez sekcji „Wyniki”. */
+  bezWynikow?: boolean;
 }) {
   const [rozwinieta, setRozwinieta] = useState(false);
   const status = STATUS_DRUZYNY[d.status];
@@ -102,7 +104,7 @@ export default function KartaDruzyny({
               <p className="text-sm text-slate-500 dark:text-slate-400">Brak kolejnych meczów.</p>
             )}
           </div>
-          <div>
+          {!bezWynikow && <div>
             <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Wyniki</p>
             {wyniki.length === 0 ? (
               <p className="text-sm text-slate-500 dark:text-slate-400">Jeszcze nie grali.</p>
@@ -130,7 +132,7 @@ export default function KartaDruzyny({
                 ))}
               </ul>
             )}
-          </div>
+          </div>}
           {/* Skład dopiero po rozwinięciu (2026-11-28): „0 zawodników” na
               zwiniętej karcie czytało się jak błąd przy drużynach wpisanych
               przez organizatora bez składu. Liczbę widzi zalogowany (RLS 145). */}

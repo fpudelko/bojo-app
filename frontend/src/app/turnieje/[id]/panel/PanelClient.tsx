@@ -6,7 +6,8 @@ import { useAdres, useAdresWPasku } from '@/lib/useAdres';
 import { useEffect, useMemo, useState } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { Download, Plus, Check, X as XIcon, Trash2, Ban, ChevronRight, QrCode, Loader2, Mail } from 'lucide-react';
+import { Download, Plus, Check, X as XIcon, Trash2, Ban, ChevronRight, QrCode, Loader2, Mail, Printer } from 'lucide-react';
+import { adresPlakatu } from '@/lib/plakatTurnieju';
 import Header from '@/components/layout/Header';
 import Button from '@/components/ui/Button';
 import CoverUpload from '@/components/ui/CoverUpload';
@@ -51,12 +52,13 @@ import {
 import {
   odmienZawodnikow, odmienDruzyny, etykietaTerminu, FORMAT_LABEL, etykietaTerminuMeczu, porownajTermin, terminarzZPrzerwami,
   meczeNachodzaceNaPrzerwe, przesuniecieZaPrzerwe,
+  nazwaGrupyPelna,
 } from '@/lib/turniejEtykiety';
 import {
   pulpitPrzedTurniejem, postepTurnieju, mozeRozpoczacTurniej, centrumTurnieju,
 } from '@/lib/turniejPulpit';
 import { tabeleTurnieju } from '@/lib/turniejTabela';
-import { minutaMeczu } from '@/lib/zegarMeczu';
+import { czasGryMeczu, minutaMeczu } from '@/lib/zegarMeczu';
 import { plural, withCount } from '@/lib/plural';
 import type { Turniej, TurniejDruzyna, TurniejOsoba, TurniejGrupa, TurniejArena, TurniejMecz, TurniejPrzerwa } from '@/types';
 import type { KontaktDruzyny } from '@/lib/turniejDruzyny';
@@ -353,6 +355,8 @@ export default function PanelClient() {
     awansujeZGrupy: turniej.awansujeZGrupy,
     meczO3Miejsce: turniej.meczO3Miejsce,
     meczWPolowach: turniej.meczWPolowach,
+    bezWynikow: turniej.bezWynikow,
+    trybMeczow: turniej.trybMeczow,
     liczbaSetow: turniej.liczbaSetow,
     wszystkieSety: turniej.wszystkieSety,
     setDoPunktow: turniej.setDoPunktow,
@@ -1067,7 +1071,7 @@ export default function PanelClient() {
     const strona = dlaDruzyny === m.druzynaAId ? 'wynikA' : 'wynikB';
     setMecze((lista) => lista.map((x) => (x.id === m.id ? { ...x, [strona]: x[strona] + 1 } : x)));
     try {
-      await dodajZdarzenie(m.id, { druzynaId, typ, zawodnikId, minuta: minutaMeczu(m, new Date(), turniej.czasMeczuMin) });
+      await dodajZdarzenie(m.id, { druzynaId, typ, zawodnikId, minuta: minutaMeczu(m, new Date(), czasGryMeczu(m, turniej)) });
     } catch (e) {
       toast(e instanceof Error ? e.message : 'Nie udało się zapisać gola', 'error');
     }
@@ -1077,10 +1081,12 @@ export default function PanelClient() {
   const zakonczMeczAkcja = async (m: TurniejMecz) => {
     const wynik = await potwierdz({
       tytul: `Zakończyć M${m.numer}?`,
-      konsekwencje: [
-        `Wynik ${m.wynikA}:${m.wynikB} trafi do tabeli`,
-        'Pomyłkę poprawisz na stronie meczu',
-      ],
+      konsekwencje: turniej.bezWynikow
+        ? ['Mecz zniknie z listy „Teraz”', 'Cofniesz go na stronie meczu']
+        : [
+            `Wynik ${m.wynikA}:${m.wynikB} trafi do tabeli`,
+            'Pomyłkę poprawisz na stronie meczu',
+          ],
       potwierdzLabel: 'Zakończ mecz',
     });
     if (wynik !== 'tak') return;
@@ -1114,6 +1120,12 @@ export default function PanelClient() {
                 <WyborEkranu adresTurnieju={adresTurnieju} />
               </div>
             </details>
+            <Link prefetch={false}
+              href={adresPlakatu(adresTurnieju)}
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-slate-300 px-3 text-sm font-medium text-ink hover:bg-slate-50 dark:border-slate-600 dark:hover:bg-slate-800"
+            >
+              <Printer className="h-4 w-4" aria-hidden /> Plakat z kodem QR
+            </Link>
             {trwa && (meczNaZywo ? (
               <Link prefetch={false}
                 href={`/turnieje/${id}/mecz/${meczNaZywo.id}`}
@@ -1462,7 +1474,7 @@ export default function PanelClient() {
                   </div>
                 ) : (
                   <>
-                    {[...grupyZwykle.map((g) => ({ klucz: g.id, nazwa: `Grupa ${g.nazwa}`, druzyny: wTurnieju.filter((d) => d.grupaId === g.id), bez: false })),
+                    {[...grupyZwykle.map((g) => ({ klucz: g.id, nazwa: nazwaGrupyPelna(g.nazwa), druzyny: wTurnieju.filter((d) => d.grupaId === g.id), bez: false })),
                       { klucz: 'bez', nazwa: 'Bez grupy', druzyny: wTurnieju.filter((d) => !d.grupaId || !grupyZwykle.some((g) => g.id === d.grupaId)), bez: true }]
                       .filter((g) => !g.bez || g.druzyny.length > 0)
                       .map((g) => (
@@ -1861,6 +1873,7 @@ export default function PanelClient() {
                                 meczePoId={meczePoId}
                                 arenyPoId={arenyPoId}
                                 grupyPoId={grupyPoId}
+                                bezWyniku={turniej.bezWynikow}
                               />
                             </div>
                           </div>
@@ -1872,6 +1885,7 @@ export default function PanelClient() {
                             arenyPoId={arenyPoId}
                             grupyPoId={grupyPoId}
                             przygaszona={czyWolnyLos(m)}
+                            bezWyniku={turniej.bezWynikow}
                             onClick={godzinyEdycja ? undefined : () => router.push(`/turnieje/${id}/mecz/${m.id}`)}
                           />
                         )}
@@ -2143,6 +2157,17 @@ export default function PanelClient() {
               <div className="border-t border-slate-100 pt-3 dark:border-slate-700">
                 <p className="mb-1.5 text-sm font-medium text-slate-700 dark:text-slate-300">Otwórz ekran</p>
                 <WyborEkranu adresTurnieju={adresTurnieju} />
+              </div>
+              {/* PLAKAT DO WYDRUKU (2026-12-02): kartka A4/A3 z kodem QR do
+                  wyników na żywo, na drzwi hali i tablicę klubu. */}
+              <div className="border-t border-slate-100 pt-3 dark:border-slate-700">
+                <p className="mb-1.5 text-sm font-medium text-slate-700 dark:text-slate-300">Plakat do wydruku</p>
+                <Link prefetch={false}
+                  href={adresPlakatu(adresTurnieju)}
+                  className="inline-flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-xl border border-slate-300 px-3 text-sm font-semibold text-ink hover:bg-slate-50 dark:border-slate-600 dark:hover:bg-slate-800"
+                >
+                  <Printer className="h-4 w-4" aria-hidden /> Plakat A4/A3 z kodem QR do {turniej.bezWynikow ? 'terminarza' : 'wyników'}
+                </Link>
               </div>
             </div>
 

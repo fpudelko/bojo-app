@@ -31,12 +31,12 @@ import { useAuth } from '@/lib/auth';
 import KodQr from '@/components/ui/KodQr';
 import { BOJO_W_JEDNYM_ZDANIU } from '@/content/oBojo';
 import OknoNaTelewizor from '@/components/turnieje/OknoNaTelewizor';
-import { centrumTurnieju, postepTurnieju } from '@/lib/turniejPulpit';
+import { centrumTurnieju, meczeTejSamejGodziny, postepTurnieju } from '@/lib/turniejPulpit';
 import { tabeleTurnieju, miejscaWTabeli } from '@/lib/turniejTabela';
 import { terminarzZPrzerwami, meczPrzed, stanTurnieju, etykietaTerminu, etykietaZdobyczy, etykietaFazyMeczu } from '@/lib/turniejEtykiety';
 import { podiumTurnieju, medal } from '@/lib/turniejPodium';
 import { jestSportemSetowym } from '@/lib/turniejWynik';
-import { opisZegara, poCzasiePolowy } from '@/lib/zegarMeczu';
+import { czasGryMeczu, opisZegara, poCzasiePolowy } from '@/lib/zegarMeczu';
 import { chwilaWPolsce, terazWPolsce } from '@/lib/czasPolski';
 import { useAdres } from '@/lib/useAdres';
 import { withCount } from '@/lib/plural';
@@ -192,13 +192,18 @@ export default function EkranClient() {
   const postep = postepTurnieju(mecze);
   const tabele = tabeleTurnieju(turniej, grupy, mecze, druzyny);
   const setowy = jestSportemSetowym(turniej.sport);
-  const tabeleGrup = tabele.filter((t) => !t.grupa?.finalowa || t.wiersze.length > 0);
+  // Turniej bez wyników (201): bez tabel, wyników, strzelców i podium; tablica
+  // jest terminarzem (na żywo, kolejne mecze, ogłoszenie).
+  const bezWynikow = turniej.bezWynikow;
+  const tabeleGrup = bezWynikow ? [] : tabele.filter((t) => !t.grupa?.finalowa || t.wiersze.length > 0);
+  /** Wynik do tablicy; w turnieju bez wyników „–”. */
+  const wynik = (m: TurniejMecz) => (bezWynikow ? '–' : `${m.wynikA}:${m.wynikB}`);
   const kilkaAren = areny.length > 1;
   const stan = stanTurnieju(turniej, mecze);
   const tabelaLigi = turniej.format === 'liga' && tabele.length === 1
     ? tabele[0].wiersze
     : turniej.format === 'grupy_finalowa' ? tabele.find((t) => t.grupa?.finalowa)?.wiersze : undefined;
-  const podium = stan.label === 'Zakończony' ? podiumTurnieju(mecze, druzynyPoId, tabelaLigi) : [];
+  const podium = stan.label === 'Zakończony' && !bezWynikow ? podiumTurnieju(mecze, druzynyPoId, tabelaLigi) : [];
   const zegarSciany = terazWPolsce(teraz).godzina.slice(0, 5);
   const link = linkDoTurnieju(adres);
   const linkBezProtokolu = link.replace(/^https?:\/\//, '');
@@ -208,7 +213,7 @@ export default function EkranClient() {
     .filter((m) => (m.status === 'zakonczony' || m.status === 'walkower') && m.druzynaAId && m.druzynaBId)
     .sort((a, b) => (b.zakonczonyAt ?? b.zaplanowanyAt ?? '').localeCompare(a.zakonczonyAt ?? a.zaplanowanyAt ?? '') || b.numer - a.numer);
   const zawodnicy = druzyny.flatMap((d) => d.zawodnicy ?? []);
-  const strzelcy = zawodnicy.length > 0
+  const strzelcy = zawodnicy.length > 0 && !bezWynikow
     ? posortujKlasyfikacje(obliczKlasyfikacje(zdarzenia, [], zawodnicy, druzynyPoId), 'gole').filter((w) => w.gole > 0)
     : [];
   const zdobycz = etykietaZdobyczy(turniej.sport);
@@ -236,9 +241,9 @@ export default function EkranClient() {
 
   const dostepne: Widok[] = [
     ...(tabeleGrup.length > 0 ? ['tabele' as const] : []),
-    ...(rozegrane.length > 0 ? ['wyniki' as const] : []),
+    ...(rozegrane.length > 0 && !bezWynikow ? ['wyniki' as const] : []),
     ...(strzelcy.length > 0 ? ['strzelcy' as const] : []),
-    ...(meczeFinalu.length > 0 ? ['final' as const] : []),
+    ...(meczeFinalu.length > 0 && !bezWynikow ? ['final' as const] : []),
     // „TWOJE MECZE” (uwaga z turnieju 2026-11-28): jak zalogować się w Bojo,
     // żeby widzieć mecze swojej drużyny. Na hali nikt nie wiedział, że kod
     // QR prowadzi do czegoś więcej niż wyniki. Zawsze ostatni w rotacji.
@@ -260,7 +265,7 @@ export default function EkranClient() {
     // Bez pełnego adresu: w kolumnie „Pełnego widoku” łamał się na pięć linii.
     'Zeskanuj kod aparatem telefonu',
     'Zaloguj się: Google albo e-mail, bez instalowania',
-    'Wybierz swoją drużynę: zobaczysz jej mecze, godziny i wyniki',
+    bezWynikow ? 'Wybierz swoją drużynę: zobaczysz jej mecze, godziny i boiska' : 'Wybierz swoją drużynę: zobaczysz jej mecze, godziny i wyniki',
   ];
   const aktywnyKrok = Math.floor(teraz.getTime() / 2500) % KROKI_BOJO.length;
 
@@ -292,7 +297,7 @@ export default function EkranClient() {
   };
   const bojoTytul = <>bojo<span className="text-[color:var(--e-akcent)]">.pl</span></>;
   const kartaBojo = (rozmiar: Rozmiar) => kartaQr({
-    tekst: link, nadtytul: rozmiar === 'mala' ? 'Wyniki w telefonie' : 'Wyniki, tabele i Twoje mecze w telefonie',
+    tekst: link, nadtytul: rozmiar === 'mala' ? (bezWynikow ? 'Terminarz w telefonie' : 'Wyniki w telefonie') : (bezWynikow ? 'Terminarz i Twoje mecze w telefonie' : 'Wyniki, tabele i Twoje mecze w telefonie'),
     tytul: bojoTytul, podpis: linkBezProtokolu, rozmiar,
   });
   const kartaZbiorki = (rozmiar: Rozmiar = 'duza') => linkZbiorki ? kartaQr({
@@ -352,8 +357,13 @@ export default function EkranClient() {
   }
 
   const nastepny = c.najblizsze.find((m) => m.druzynaAId && m.druzynaBId) ?? c.najblizsze[0];
+  // Mecze o tej samej godzinie są RÓWNORZĘDNE (2026-12-03, trzy boiska
+  // w Luboniu): bez meczu w toku tablica pokazuje całą „rundę” obok siebie,
+  // a lista „Kolejne mecze” zaczyna się od następnej godziny.
+  const nastepnaRunda = meczeTejSamejGodziny(c.najblizsze, nastepny);
+  const wRundzie = new Set(nastepnaRunda.map((m) => m.id));
   // Z dużym kodem zbiórki w lewej kolumnie mniej wierszy, żeby wszystko zmieściło się na scenie.
-  const kolejne = c.najblizsze.filter((m) => c.naZywo.length > 0 || m.id !== nastepny?.id)
+  const kolejne = c.najblizsze.filter((m) => c.naZywo.length > 0 || !wRundzie.has(m.id))
     .slice(0, ukl === 'wynik' ? 3 : linkZbiorki ? 2 : 5);
   const przerwa = c.naZywo.length === 0 ? przerwaTeraz(przerwy, teraz) : null;
 
@@ -361,34 +371,63 @@ export default function EkranClient() {
   // ── Klocki ekranu (wspólne dla układów) ──────────────────────────────────
   // Wszystkie rozmiary są w `em`, więc ten sam klocek w opakowaniu z większym
   // `font-size` po prostu rośnie (układ „Wynik na żywo”, „Tabele”).
+  // Kilka meczów naraz: równe kolumny w kolejności boisk (numer meczu w tej
+  // samej godzinie idzie za boiskiem), nie 2 + 1 jak przy siatce na dwie.
+  const kolumny = (n: number) => (n >= 3 ? 'grid-cols-3' : n === 2 ? 'grid-cols-2' : '');
+  const kartaMeczuTeraz = (m: TurniejMecz, ile: number, naZywo: boolean) => {
+    // Zegar sterowany przez prowadzącego (182): połowa, pauza, przerwa.
+    const zegar = naZywo && !jestSportemSetowym(turniej.sport) ? opisZegara(m, teraz, turniej.meczWPolowach) : null;
+    const poCzasieGry = naZywo && poCzasiePolowy(m, teraz, czasGryMeczu(m, turniej), turniej.meczWPolowach);
+    const arena = m.arenaId ? arenyPoId.get(m.arenaId) : undefined;
+    const rozmiarNazwy = ile === 1 ? 'text-[2.6em]' : ile === 2 ? 'text-[2em]' : 'text-[1.6em]';
+    const rozmiarWyniku = ile === 1 ? 'text-[6em]' : ile === 2 ? 'text-[3.6em]' : 'text-[2.8em]';
+    return (
+      <div
+        key={m.id}
+        className={naZywo
+          ? 'rounded-[1em] border-2 border-[color:var(--e-zywo-ramka)] bg-[color:var(--e-zywo-tlo)] px-[1.4em] py-[1em]'
+          : 'rounded-[1em] border border-[color:var(--e-linia)] bg-[color:var(--e-karta)] px-[1.4em] py-[1em]'}
+      >
+        <div className="flex items-center justify-between gap-[0.6em] text-[1.2em]">
+          <span className={`inline-flex min-w-0 items-center gap-[0.4em] truncate font-semibold uppercase tracking-wide ${naZywo ? 'text-[color:var(--e-akcent)]' : 'text-[color:var(--e-tekst2)]'}`}>
+            {naZywo && <span className="h-[0.6em] w-[0.6em] shrink-0 animate-pulse rounded-full bg-primary-400" aria-hidden />}
+            {/* Wąska karta: sama nazwa boiska (zielona ramka i kropka mówią
+                „na żywo”); pełny napis ucinał nazwę do „BO”. */}
+            {ile > 1
+              ? (arena ?? (naZywo ? 'Na żywo' : `M${m.numer}`))
+              : naZywo
+                ? `Na żywo${kilkaAren && arena ? ` · ${arena}` : ''} · M${m.numer}`
+                : `Następny mecz${m.zaplanowanyAt ? ` · ${godzina(m)}` : ''}${kilkaAren && arena ? ` · ${arena}` : ''}`}
+          </span>
+          {zegar && (
+            <span className={`shrink-0 font-display font-bold tabular-nums ${poCzasieGry ? 'text-[color:var(--e-uwaga)]' : 'text-[color:var(--e-tekst)]'}`}>{zegar}</span>
+          )}
+        </div>
+        {ile === 1 ? (
+          <div className="mt-[0.4em] grid grid-cols-[1fr_auto_1fr] items-center gap-[0.8em]">
+            <span className={`min-w-0 break-words font-display font-bold leading-tight ${rozmiarNazwy}`}>{nazwa(m, 'a')}</span>
+            <span className={`font-display font-bold tabular-nums ${rozmiarWyniku} ${naZywo ? '' : 'text-[color:var(--e-tekst3)]'}`}>{naZywo ? wynik(m) : '–'}</span>
+            <span className={`min-w-0 break-words text-right font-display font-bold leading-tight ${rozmiarNazwy}`}>{nazwa(m, 'b')}</span>
+          </div>
+        ) : (
+          // Wąska kolumna (2–3 boiska): drużyny jedna pod drugą. Obok siebie
+          // długa nazwa („Akademia Antares Zalasewo 2018/2019”) łamała się
+          // w środku słowa.
+          <div className="mt-[0.5em] flex flex-col items-center gap-[0.2em] text-center">
+            <span className={`w-full break-words font-display font-bold leading-tight ${rozmiarNazwy}`}>{nazwa(m, 'a')}</span>
+            <span className={`font-display font-bold leading-none tabular-nums ${naZywo && !bezWynikow ? rozmiarWyniku : `text-[1.2em] ${naZywo ? 'text-[color:var(--e-tekst2)]' : 'text-[color:var(--e-tekst3)]'}`}`}>
+              {naZywo && !bezWynikow ? wynik(m) : 'vs'}
+            </span>
+            <span className={`w-full break-words font-display font-bold leading-tight ${rozmiarNazwy}`}>{nazwa(m, 'b')}</span>
+          </div>
+        )}
+      </div>
+    );
+  };
   const blokTeraz = (
     c.naZywo.length > 0 ? (
-            <section className={`grid gap-[1em] ${c.naZywo.length > 1 ? 'grid-cols-2' : ''}`}>
-              {c.naZywo.map((m) => {
-                // Zegar sterowany przez prowadzącego (182): połowa, pauza, przerwa.
-                const zegar = jestSportemSetowym(turniej.sport) ? null : opisZegara(m, teraz, turniej.meczWPolowach);
-                const poCzasieGry = poCzasiePolowy(m, teraz, turniej.czasMeczuMin, turniej.meczWPolowach);
-                const arena = m.arenaId ? arenyPoId.get(m.arenaId) : undefined;
-                const duzy = c.naZywo.length === 1;
-                return (
-                  <div key={m.id} className="rounded-[1em] border-2 border-[color:var(--e-zywo-ramka)] bg-[color:var(--e-zywo-tlo)] px-[1.4em] py-[1em]">
-                    <div className="flex items-center justify-between text-[1.2em]">
-                      <span className="inline-flex items-center gap-[0.4em] font-semibold uppercase tracking-wide text-[color:var(--e-akcent)]">
-                        <span className="h-[0.6em] w-[0.6em] animate-pulse rounded-full bg-primary-400" aria-hidden />
-                        Na żywo{kilkaAren && arena ? ` · ${arena}` : ''} · M{m.numer}
-                      </span>
-                      {zegar && (
-                        <span className={`font-display font-bold tabular-nums ${poCzasieGry ? 'text-[color:var(--e-uwaga)]' : 'text-[color:var(--e-tekst)]'}`}>{zegar}</span>
-                      )}
-                    </div>
-                    <div className="mt-[0.4em] grid grid-cols-[1fr_auto_1fr] items-center gap-[0.8em]">
-                      <span className={`min-w-0 break-words font-display font-bold leading-tight ${duzy ? 'text-[2.6em]' : 'text-[1.7em]'}`}>{nazwa(m, 'a')}</span>
-                      <span className={`font-display font-bold tabular-nums ${duzy ? 'text-[6em]' : 'text-[3.6em]'}`}>{m.wynikA}:{m.wynikB}</span>
-                      <span className={`min-w-0 break-words text-right font-display font-bold leading-tight ${duzy ? 'text-[2.6em]' : 'text-[1.7em]'}`}>{nazwa(m, 'b')}</span>
-                    </div>
-                  </div>
-                );
-              })}
+            <section className={`grid gap-[1em] ${kolumny(c.naZywo.length)}`}>
+              {c.naZywo.map((m) => kartaMeczuTeraz(m, c.naZywo.length, true))}
             </section>
           ) : przerwa ? (
             // PRZERWA W TOKU (176): nazwa organizatora („Licytacje”) zamiast
@@ -400,20 +439,27 @@ export default function EkranClient() {
               <p className="mt-[0.3em] font-display text-[2.8em] font-bold leading-tight">{przerwa.nazwa}</p>
               {przerwa.opis && <p className="mt-[0.3em] line-clamp-2 text-[1.4em] text-[color:var(--e-tekst2)]">{przerwa.opis}</p>}
               {nastepny && (
-                <p className="mt-[0.6em] text-[1.3em] text-[color:var(--e-tekst3)]">
-                  Potem{nastepny.zaplanowanyAt ? ` o ${godzina(nastepny)}` : ''}: {nazwa(nastepny, 'a')} – {nazwa(nastepny, 'b')}
-                </p>
+                <div className="mt-[0.6em] text-[1.3em] text-[color:var(--e-tekst3)]">
+                  <p>Potem{nastepny.zaplanowanyAt ? ` o ${godzina(nastepny)}` : ''}:</p>
+                  {nastepnaRunda.map((m) => (
+                    <p key={m.id} className="truncate">
+                      {kilkaAren && nastepnaRunda.length > 1 && m.arenaId ? `${arenyPoId.get(m.arenaId)}: ` : ''}{nazwa(m, 'a')} – {nazwa(m, 'b')}
+                    </p>
+                  ))}
+                </div>
               )}
             </section>
           ) : nastepny ? (
-            <section className="rounded-[1em] border border-[color:var(--e-linia)] bg-[color:var(--e-karta)] px-[1.4em] py-[1em]">
-              <p className="text-[1.2em] font-semibold uppercase tracking-wide text-[color:var(--e-tekst2)]">
-                Następny mecz{nastepny.zaplanowanyAt ? ` · ${godzina(nastepny)}` : ''}{kilkaAren && nastepny.arenaId ? ` · ${arenyPoId.get(nastepny.arenaId)}` : ''}
-              </p>
-              <p className="mt-[0.4em] font-display text-[2.8em] font-bold leading-tight">
-                {nazwa(nastepny, 'a')} <span className="text-[color:var(--e-tekst3)]">–</span> {nazwa(nastepny, 'b')}
-              </p>
-            </section>
+            nastepnaRunda.length > 1 ? (
+              <section>
+                <h2 className="mb-[0.4em] text-[1.2em] font-semibold uppercase tracking-wide text-[color:var(--e-tekst2)]">
+                  Następne mecze{nastepny.zaplanowanyAt ? ` · ${godzina(nastepny)}` : ''}
+                </h2>
+                <div className={`grid gap-[1em] ${kolumny(nastepnaRunda.length)}`}>
+                  {nastepnaRunda.map((m) => kartaMeczuTeraz(m, nastepnaRunda.length, false))}
+                </div>
+              </section>
+            ) : kartaMeczuTeraz(nastepny, 1, false)
           ) : (
             <section className="rounded-[1em] border border-[color:var(--e-linia)] bg-[color:var(--e-karta)] px-[1.4em] py-[1em]">
               <p className="font-display text-[2.4em] font-bold">
@@ -426,7 +472,10 @@ export default function EkranClient() {
   // właściciela): lista ma kilka meczów, a przerwa z nazwą (konkurs,
   // dekoracja) bywa godziny później. Doklejona pod meczami czytała się jak
   // „zaraz po nich”. Przerwa MIĘDZY pokazanymi meczami zostaje na miejscu.
-  const wierszeKolejnych = terminarzZPrzerwami(kolejne, przerwy.filter((p) => new Date(p.doAt) > teraz), { ...turniej, poprzedni: meczPrzed(mecze, kolejne[0]) });
+  // Przerwa przed pokazaną już „rundą” (np. przyjazd przed pierwszymi
+  // meczami) nie trafia pod nią na listę, jakby była później.
+  const poczatekListy = c.naZywo.length === 0 && nastepny?.zaplanowanyAt ? new Date(nastepny.zaplanowanyAt) : teraz;
+  const wierszeKolejnych = terminarzZPrzerwami(kolejne, przerwy.filter((p) => new Date(p.doAt) > teraz && new Date(p.doAt) > poczatekListy), { ...turniej, poprzedni: meczPrzed(mecze, kolejne[0]) });
   // Sekcja przerw zabiera miejsce meczom, inaczej ucina ją dół ekranu: tyle
   // meczów mniej, ile przerw plus nagłówek (zostają co najmniej dwa).
   const liczbaMeczow = wierszeKolejnych.filter((w) => w.typ === 'mecz').length;
@@ -589,7 +638,7 @@ export default function EkranClient() {
               {c.naZywo.map((m) => (
                 <p key={m.id} className="truncate">
                   <span className="mr-[0.5em] text-[0.75em] font-semibold uppercase tracking-wide text-[color:var(--e-akcent)]">Na żywo</span>
-                  {nazwa(m, 'a')} <span className="font-display font-bold tabular-nums">{m.wynikA}:{m.wynikB}</span> {nazwa(m, 'b')}
+                  {nazwa(m, 'a')} <span className="font-display font-bold tabular-nums">{wynik(m)}</span> {nazwa(m, 'b')}
                 </p>
               ))}
             </div>
@@ -616,7 +665,7 @@ export default function EkranClient() {
           }
           const naZywo = mecz.status === 'trwa';
           const zegar = naZywo && !jestSportemSetowym(turniej.sport) ? opisZegara(mecz, teraz, turniej.meczWPolowach) : null;
-          const poCzasieGry = naZywo && poCzasiePolowy(mecz, teraz, turniej.czasMeczuMin, turniej.meczWPolowach);
+          const poCzasieGry = naZywo && poCzasiePolowy(mecz, teraz, czasGryMeczu(mecz, turniej), turniej.meczWPolowach);
           const gole = (strona: string | undefined) => zdarzenia
             .filter((z) => z.meczId === mecz.id && (z.typ === 'gol' || z.typ === 'samobojczy'))
             .filter((z) => (z.typ === 'gol' ? z.druzynaId === strona : z.druzynaId !== strona))
@@ -643,7 +692,7 @@ export default function EkranClient() {
                     <Fragment key="srodek">
                       <div className="text-center">
                         <p className="font-display text-[11em] font-bold leading-none tabular-nums">
-                          {naZywo || mecz.status !== 'zaplanowany' ? `${mecz.wynikA}:${mecz.wynikB}` : '–'}
+                          {naZywo || mecz.status !== 'zaplanowany' ? wynik(mecz) : '–'}
                         </p>
                         {zegar && (
                           <p className={`mt-[0.2em] font-display text-[3.4em] font-bold tabular-nums ${poCzasieGry ? 'text-[color:var(--e-uwaga)]' : ''}`}>{zegar}</p>
@@ -669,7 +718,7 @@ export default function EkranClient() {
       ) : ukl === 'wynik' ? (
         // TABLICA WYNIKÓW: mecz w toku (albo następny) na pół ekranu.
         <main className="flex min-h-0 flex-1 flex-col gap-[1.2em] px-[1.6em] py-[1.2em]">
-          <div className="flex min-h-0 flex-1 flex-col justify-center" style={{ fontSize: c.naZywo.length > 1 ? '1.4em' : '1.9em' }}>
+          <div className="flex min-h-0 flex-1 flex-col justify-center" style={{ fontSize: Math.max(c.naZywo.length, c.naZywo.length > 0 ? 1 : nastepnaRunda.length) > 1 ? '1.4em' : '1.9em' }}>
             {blokTeraz}
           </div>
           <div className="flex items-end gap-[1.6em]">
@@ -689,15 +738,15 @@ export default function EkranClient() {
                   <span className="h-[0.45em] w-[0.45em] shrink-0 animate-pulse rounded-full bg-primary-400" aria-hidden />
                   <span className="text-[0.6em] uppercase tracking-wide text-[color:var(--e-akcent)]">Na żywo</span>
                   <span className="truncate">{nazwa(m, 'a')}</span>
-                  <span className="font-display font-bold tabular-nums">{m.wynikA}:{m.wynikB}</span>
+                  <span className="font-display font-bold tabular-nums">{wynik(m)}</span>
                   <span className="truncate">{nazwa(m, 'b')}</span>
                 </p>
-              )) : nastepny ? (
-                <p className="truncate text-[1.6em] text-[color:var(--e-tekst2)]">
-                  <span className="text-[0.7em] uppercase tracking-wide text-[color:var(--e-tekst3)]">Następny{nastepny.zaplanowanyAt ? ` · ${godzina(nastepny)}` : ''}</span>{' '}
-                  {nazwa(nastepny, 'a')} <span className="text-[color:var(--e-tekst4)]">–</span> {nazwa(nastepny, 'b')}
+              )) : nastepny ? nastepnaRunda.map((m) => (
+                <p key={m.id} className="truncate text-[1.6em] text-[color:var(--e-tekst2)]">
+                  <span className="text-[0.7em] uppercase tracking-wide text-[color:var(--e-tekst3)]">Następny{m.zaplanowanyAt ? ` · ${godzina(m)}` : ''}{kilkaAren && nastepnaRunda.length > 1 && m.arenaId ? ` · ${arenyPoId.get(m.arenaId)}` : ''}</span>{' '}
+                  {nazwa(m, 'a')} <span className="text-[color:var(--e-tekst4)]">–</span> {nazwa(m, 'b')}
                 </p>
-              ) : null}
+              )) : null}
             </div>
             <div className="shrink-0" style={{ fontSize: '0.8em' }}>{kartaGlowna}</div>
           </div>
