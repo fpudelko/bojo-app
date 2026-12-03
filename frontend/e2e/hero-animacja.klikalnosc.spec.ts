@@ -20,6 +20,8 @@ const R = LANDING_ANIMACJA.rozdzialy;
 
 async function otworz(page: Page, ograniczonyRuch = false) {
   // `test.use({ reducedMotion })` nie ustawia emulacji; działa tylko to wywołanie.
+  // Z ograniczonym ruchem animacja ma lecieć TAK SAMO (decyzja właściciela
+  // 2026-12-03): telefony w trybie oszczędzania baterii zgłaszają je same.
   if (ograniczonyRuch) await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.addInitScript(() => {
     try { localStorage.setItem('bojo_cookie_consent_v1', '1'); } catch { /* tryb prywatny */ }
@@ -118,10 +120,8 @@ test.describe('hero: plakietka nad nagłówkiem', () => {
     await otworz(page);
     await page.locator('.ha-slot').scrollIntoViewIfNeeded();
     await paski(page).nth(3).click();
-    const stala = page.getByText(LANDING_HERO.badge, { exact: true }).filter({ visible: true });
     const nazwa = page.getByText(R[3].nazwa, { exact: true }).filter({ visible: true });
     await expect(nazwa).toBeVisible();
-    await expect(stala).toHaveCount(0);
   });
 
   test('na telefonie zmienia się sama, niezależnie od pasków', async ({ page, isMobile }) => {
@@ -136,13 +136,14 @@ test.describe('hero: plakietka nad nagłówkiem', () => {
 });
 
 test.describe('hero: ograniczony ruch', () => {
-  test('stały napis w plakietce, statyczna klatka i paski nadal działają', async ({ page }) => {
+  test('animacja i tak rusza od rozdziału 1, a plakietka się zmienia', async ({ page }) => {
     await otworz(page, true);
-    await expect(page.getByText(LANDING_HERO.badge, { exact: true }).first()).toBeVisible();
     await page.locator('.ha-slot').scrollIntoViewIfNeeded();
-    await paski(page).nth(0).click();
+    // Rusza sama: palec (`.finger.on`) pojawia się bez żadnego kliknięcia.
+    await expect(page.locator('.ha .finger.on')).toBeAttached({ timeout: 10_000 });
     await expect(paski(page).nth(0)).toHaveAttribute('aria-current', 'step');
-    await expect(page.locator('div.truncate.text-center')).toHaveText(R[0].spoczynek);
+    await paski(page).nth(2).click();
+    await expect(paski(page).nth(2)).toHaveAttribute('aria-current', 'step');
   });
 
   test('daty w kreatorze liczą się od dziś, nie są wpisane na sztywno', async ({ page }) => {

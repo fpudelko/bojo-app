@@ -525,22 +525,25 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
 
-### 2026-12-03 — Kod QR przy nazwie turnieju i zakładka „Więcej”: zorganizuj własny mecz
+### 2026-12-03 — Kod QR przy nazwie turnieju, zakładka „Więcej” i animacja także na telefonie
 
 PROBLEM: gość i zawodnik, który wszedł do Bojo z linku do turnieju, widział tylko turniej
 i nie dowiadywał się, że w Bojo zorganizuje też zwykły mecz albo dołączy do otwartej gry.
+Na wielu telefonach z Androidem (tryb oszczędzania baterii) animacja tworzenia meczu na
+stronie głównej Bojo stała w miejscu i pokazywała tylko kilka stałych klatek.
 
 ROZWIĄZANIE BOJO: na stronie turnieju niezalogowany gość i gracz (każdy, kto nie zarządza
-turniejem) ma ostatnią zakładkę „Więcej”. Pokazuje ona to samo co pierwszy ekran strony
-głównej Bojo: hasło „Zorganizuj mecz w dwie minuty”, animację telefonu z zakładaniem meczu
-i przyciski „Zorganizuj mecz” oraz „albo przejrzyj otwarte gry”. Organizator turnieju tej
-zakładki nie widzi (ma „Prowadź” i „Edytuj”). Obok nazwy turnieju każdy widzi mały kod QR;
-dotknięcie powiększa go, a zeskanowanie otwiera stronę turnieju w Bojo na innym telefonie.
+turniejem) ma ostatnią zakładkę „Więcej”: jasna karta z tekstem „Ten turniej organizuje
+Bojo. Zwykłe mecze też. Dobieraj graczy albo dołączaj do otwartych gier.”, przyciski
+„Zorganizuj mecz” i „Znajdź otwartą grę” oraz animacja tworzenia meczu. Organizator
+turnieju tej zakładki nie widzi (ma „Prowadź” i „Edytuj”). Obok nazwy turnieju każdy widzi
+mały kod QR; dotknięcie powiększa go, a zeskanowanie otwiera stronę turnieju w Bojo.
+Animacja tworzenia meczu działa zawsze, także przy systemowym ograniczeniu animacji.
 
 MECHANIKA: kod QR w `components/turnieje/RamkaTurnieju.tsx` (okno `OknoKoduQr`),
-`components/turnieje/TurniejWiecej.tsx`, zakładka `wiecej` w
-`components/turnieje/RamkaTurnieju.tsx`, adres `/turnieje/[id]?tab=wiecej`. Bez migracji.
-Szczegóły w [docs/funkcje.md](./funkcje.md).
+`components/turnieje/TurniejWiecej.tsx`, adres `/turnieje/[id]?tab=wiecej`, silnik
+animacji `components/home/landing/hero/heroSilnik.ts`. Bez migracji. Szczegóły
+w [docs/funkcje.md](./funkcje.md).
 
 ### 2026-12-02 — Turniej bez wyników i mecze zmieniające się same według godzin
 

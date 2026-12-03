@@ -498,7 +498,7 @@ wpisów sitemapy wychodziło ~10,6 tys. różnych adresów, każdy przez przekie
 a kliknięcie na liście miasta otwierało boisko z innej miejscowości. Pilnuje tego
 `linkiObiektuKanoniczne.test.ts`.
 
-**Animacja na pierwszym ekranie (`components/home/landing/hero/`) — cztery rzeczy,
+**Animacja na pierwszym ekranie (`components/home/landing/hero/`) — pięć rzeczy,
 które wyszły przy przenoszeniu makiety.** (1) Napisy poza telefonem (nazwy rozdziałów,
 podpisy) żyją w `LANDING_ANIMACJA` w `landing/content.ts`, żeby test zakazanych fraz je
 widział; nie wpisuj ich w silnik. Zasada: nagłówek i przyciski są STAŁE, zmienia się
@@ -513,6 +513,9 @@ zmieścić w `100svh` (144 px od góry + 66 px na podpis i paski). (4) Zrzut ca�
 głównej maskuje tę kolumnę (`data-zrzut-maskuj`), bo animacja idzie silnikiem JS, którego
 `uspokoj()` w `wizualne.spec.ts` nie wycisza. W testach ruchu ograniczonego używaj
 `page.emulateMedia({ reducedMotion: 'reduce' })`: `test.use({ reducedMotion })` nie działa.
+(5) **`prefers-reduced-motion` jest w animacji ŚWIADOMIE pomijane** (decyzja właściciela
+2026-12-03): telefony w trybie oszczędzania baterii zgłaszają je same, a statyczna klatka
+zamiast animacji gubiła cały przekaz. Nie przywracaj trybu statycznego „dla dostępności”.
 
 **Martwy kod:** `components/map/MapView.tsx`, `LeafletMapImpl.tsx`, `EventsMapView.tsx`,
 `EventsMapImpl.tsx` — nic ich nie importuje. Aktywna mapa to `VenueExplorer.tsx`

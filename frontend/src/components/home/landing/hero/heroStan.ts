@@ -16,19 +16,15 @@ import { useSyncExternalStore } from 'react';
 export interface StanHero {
   /** Indeks rozdziału, który właśnie gra (0-4). */
   rozdzial: number;
-  /** Plakietka pokazuje stały napis zamiast nazwy rozdziału: przy
-   *  `prefers-reduced-motion` (nic się nie zmienia samo). Na telefonie stały
-   *  napis jest zawsze, ale to załatwia CSS, nie ten stan. */
-  staly: boolean;
 }
 
-const STAN_POCZATKOWY: StanHero = { rozdzial: 0, staly: false };
+const STAN_POCZATKOWY: StanHero = { rozdzial: 0 };
 let stan: StanHero = STAN_POCZATKOWY;
 const sluchacze = new Set<() => void>();
 
 export function ustawStanHero(zmiana: Partial<StanHero>): void {
   const nowy = { ...stan, ...zmiana };
-  if (nowy.rozdzial === stan.rozdzial && nowy.staly === stan.staly) return;
+  if (nowy.rozdzial === stan.rozdzial) return;
   stan = nowy;
   sluchacze.forEach((f) => f());
 }

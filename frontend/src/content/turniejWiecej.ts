@@ -1,8 +1,10 @@
 // Zakładka „Więcej” na stronie turnieju (dla gościa i gracza, nie dla
-// zarządzających). Nagłówek, opis i przyciski bierzemy ze strony głównej
-// (`LANDING_HERO`, `LANDING_CTA`), żeby obietnica Bojo brzmiała wszędzie tak
-// samo; tu siedzi wyłącznie zdanie, które łączy turniej z resztą aplikacji.
+// zarządzających). Od 2026-12-03 (uwaga właściciela: „za bardzo jak strona
+// główna”) jasna i krótka: dwa zdania i pod nimi animacja tworzenia meczu.
 export const TURNIEJ_WIECEJ = {
   etykietaZakladki: 'Więcej',
-  wstep: 'Ten turniej prowadzi Bojo. Zwykłe mecze też.',
+  naglowek: 'Ten turniej organizuje Bojo. Zwykłe mecze też.',
+  opis: 'Dobieraj graczy albo dołączaj do otwartych gier.',
+  zorganizuj: { label: 'Zorganizuj mecz', href: '/wydarzenia/nowe' },
+  dolacz: { label: 'Znajdź otwartą grę', href: '/wydarzenia' },
 } as const;

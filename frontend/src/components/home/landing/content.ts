@@ -33,10 +33,9 @@ export const LANDING_CTA = {
 } as const;
 
 export const LANDING_HERO = {
-  // Stała plakietka nad nagłówkiem: na telefonie zawsze, na komputerze przy
-  // `prefers-reduced-motion`. Na komputerze przy animacji plakietka pokazuje
-  // nazwę rozdziału (LANDING_ANIMACJA.rozdzialy[].nazwa).
-  badge: 'Mecz gdziekolwiek w Polsce',
+  // Plakietka nad nagłówkiem pokazuje nazwy rozdziałów animacji
+  // (LANDING_ANIMACJA.rozdzialy[].nazwa); stałego napisu już nie ma, bo
+  // `prefers-reduced-motion` jest świadomie pomijane (2026-12-03).
   h1: ['Zorganizuj mecz', 'w dwie minuty'],
   lead:
     'Stwórz grę i wyślij ekipie jeden link. Brakuje ludzi do składu? ' +
