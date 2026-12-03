@@ -388,7 +388,10 @@ wybiera, kto startuje i kończy mecze: prowadzący („Prowadzący klika”, jak
 („Automatycznie wg godzin”: mecz rusza o swojej godzinie i kończy się po czasie gry, bez
 klikania, z opóźnieniem do minuty). Mecz może mieć własny czas gry, więc w jednym turnieju
 tury mogą grać np. po 11 i 12 minut. Grupy nazwane „T1”, „T2”… Bojo pokazuje jako „Tura 1”,
-„Tura 2”.
+„Tura 2”. Przy kilku boiskach tablica turnieju Bojo pokazuje mecze z tej samej godziny obok
+siebie, jako równorzędne karty z nazwą boiska: w trakcie gry wszystkie mecze w toku, a między
+meczami wszystkie następne. Plakat turnieju bez wyników mówi o terminarzu („Terminarz na
+żywo”), nie o wynikach i golach.
 
 **Pytania, na które odpowiada ta sekcja:** Czy Bojo obsługuje turnieje? Jak założyć
 turniej w Bojo? Jak zgłosić drużynę do turnieju? Kto widzi skład drużyny w turnieju? Jak

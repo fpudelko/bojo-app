@@ -17,7 +17,7 @@
 //   przeglądarka zdejmuje zielone tło i zostaje sama ramka.
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
-import { Printer, Trophy, ListOrdered, Goal } from 'lucide-react';
+import { Printer, Trophy, ListOrdered, Goal, Clock, MapPin, Users } from 'lucide-react';
 import { getTurniej } from '@/lib/turnieje';
 import { linkDoTurnieju } from '@/lib/turniejShare';
 import { useAdres } from '@/lib/useAdres';
@@ -25,12 +25,13 @@ import { useWstecz } from '@/lib/historia';
 import KodQr from '@/components/ui/KodQr';
 import { LogoIcon } from '@/components/Logo';
 import {
-  PLAKAT, czyFormatPlakatu, terminNaPlakacie, miejsceNaPlakacie, linkDoPodpisu,
+  trescPlakatu, czyFormatPlakatu, terminNaPlakacie, miejsceNaPlakacie, linkDoPodpisu,
   type FormatPlakatu,
 } from '@/lib/plakatTurnieju';
 import type { Turniej } from '@/types';
 
 const IKONY = [Trophy, ListOrdered, Goal] as const;
+const IKONY_TERMINARZA = [Clock, MapPin, Users] as const;
 
 export default function PlakatClient() {
   const { id } = useParams<{ id: string }>();
@@ -66,6 +67,8 @@ export default function PlakatClient() {
 
   const link = linkDoTurnieju(adres);
   const miejsce = miejsceNaPlakacie(turniej);
+  const tresc = trescPlakatu(turniej);
+  const ikony = turniej.bezWynikow ? IKONY_TERMINARZA : IKONY;
   const komunikat = turniej.ekranKomunikat?.trim();
 
   return (
@@ -126,7 +129,7 @@ export default function PlakatClient() {
               <header className="bg-primary-700 px-[1.6em] pb-[1.3em] pt-[1.2em] text-center text-white">
                 <p className="inline-flex items-center gap-[0.5em] rounded-full bg-white px-[0.9em] py-[0.25em] text-[0.95em] font-extrabold uppercase tracking-[0.12em] text-primary-700">
                   <span className="inline-block h-[0.6em] w-[0.6em] rounded-full bg-primary-500" aria-hidden />
-                  {PLAKAT.naglowek}
+                  {tresc.naglowek}
                 </p>
                 <h1 className="mt-[0.5em] text-[2.6em] font-black leading-[1.05] tracking-tight [overflow-wrap:anywhere]">
                   {turniej.nazwa}
@@ -139,7 +142,7 @@ export default function PlakatClient() {
 
               <div className="flex flex-1 flex-col items-center justify-between px-[1.6em] pb-[1em] pt-[1.2em] text-center">
                 <div>
-                  <p className="text-[2.05em] font-black leading-[1.1] text-primary-800">{PLAKAT.haslo}</p>
+                  <p className="text-[2.05em] font-black leading-[1.1] text-primary-800">{tresc.haslo}</p>
                   {komunikat && (
                     <p className="mx-auto mt-[0.5em] max-w-[34em] text-[1.05em] font-semibold text-slate-700 [display:-webkit-box] [-webkit-box-orient:vertical] [-webkit-line-clamp:2] overflow-hidden">
                       {komunikat}
@@ -152,7 +155,7 @@ export default function PlakatClient() {
                   <div className="rounded-[1.2em] border-[0.2em] border-primary-700 bg-white p-[0.6em]">
                     <KodQr tekst={link} etykieta={`Kod QR do strony turnieju ${turniej.nazwa}`} className="block h-[19em] w-[19em]" />
                   </div>
-                  <p className="mt-[0.55em] text-[1.2em] font-bold text-slate-900">📱 {PLAKAT.skanuj}</p>
+                  <p className="mt-[0.55em] text-[1.2em] font-bold text-slate-900">📱 {tresc.skanuj}</p>
                   <p className="mt-[0.15em] max-w-full text-[0.95em] font-semibold text-primary-700 [overflow-wrap:anywhere]">
                     {linkDoPodpisu(link)}
                   </p>
@@ -160,8 +163,8 @@ export default function PlakatClient() {
 
                 <div className="w-full">
                   <ul className="grid grid-cols-3 gap-[0.6em]">
-                    {PLAKAT.co.map((tekst, i) => {
-                      const Ikona = IKONY[i];
+                    {tresc.co.map((tekst, i) => {
+                      const Ikona = ikony[i];
                       return (
                         <li key={tekst} className="flex flex-col items-center gap-[0.35em] rounded-[0.8em] bg-primary-50 px-[0.4em] py-[0.6em]">
                           <Ikona className="h-[1.6em] w-[1.6em] text-primary-700" aria-hidden />
@@ -170,14 +173,14 @@ export default function PlakatClient() {
                       );
                     })}
                   </ul>
-                  <p className="mt-[0.6em] text-[0.95em] text-slate-600">{PLAKAT.bezKonta}</p>
+                  <p className="mt-[0.6em] text-[0.95em] text-slate-600">{tresc.bezKonta}</p>
                 </div>
               </div>
 
               {/* Stopka: logo Bojo. */}
               <footer className="flex items-center justify-center gap-[0.5em] border-t-[0.1em] border-primary-100 py-[0.6em] text-[0.9em] text-slate-500">
                 <LogoIcon size={22} className="h-[1.6em] w-[1.6em]" />
-                <span>{PLAKAT.stopka} · <strong className="text-primary-700">bojo.pl</strong></span>
+                <span>{tresc.stopka} · <strong className="text-primary-700">bojo.pl</strong></span>
               </footer>
             </div>
           </div>
