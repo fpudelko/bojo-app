@@ -37,7 +37,7 @@ import { useAuth } from '@/lib/auth';
 import { useToast } from '@/lib/toast';
 import RamkaTurnieju, { SZEROKOSC_TURNIEJU } from '@/components/turnieje/RamkaTurnieju';
 import { usePotwierdzenie } from '@/lib/usePotwierdzenie';
-import { getTurniej, getBlikTurnieju } from '@/lib/turnieje';
+import { getTurniej, getBlikTurnieju, getMojaOsobe, uprawnieniaTurnieju } from '@/lib/turnieje';
 import {
   getDruzyna, getDruzyny, usunZawodnika, opuscDruzyne, updateDruzyne,
   usunDruzyne, zamienDruzyneWEkipe, mozeEdytowacSklad, ustawKapitana,
@@ -56,7 +56,7 @@ import { getMojaDruzyne } from '@/lib/turniejDruzyny';
 import { kanonicznyOrigin } from '@/lib/powrotPoLogowaniu';
 import KartaMeczu from '@/components/turnieje/KartaMeczu';
 import { czyWolnyLos } from '@/lib/turniejWynik';
-import type { Turniej, TurniejArena, TurniejDruzyna, TurniejMecz } from '@/types';
+import type { Turniej, TurniejArena, TurniejDruzyna, TurniejMecz, TurniejOsoba } from '@/types';
 
 const inputCls =
   'w-full rounded-xl border border-slate-300 dark:border-slate-600 px-3.5 py-2.5 text-sm text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent dark:bg-slate-700 dark:text-slate-100';
@@ -240,7 +240,20 @@ export default function DruzynaClient() {
   // drużyny dodane ręcznie w panelu nie mają kapitana, a organizator dostaje
   // składy na kartce i chce je wpisać sam. RLS przepuszczało go od `145`
   // (`czy_kapitan_druzyny()` obejmuje zarządzających), brakowało interfejsu.
-  const jestOrganizatorem = !!user && (turniej?.organizatorId === user.id || jestAdmin);
+  // „Organizator” na tym ekranie = każdy, kto zarządza drużynami: organizator,
+  // admin i współorganizator z tym uprawnieniem (2026-12-03). Baza od 145
+  // przepuszcza ich wszystkich (`czy_zarzadza_druzynami()`: nazwa, skład,
+  // kapitan, wycofanie), a ekran pokazywał pola wyłącznie głównemu
+  // organizatorowi, więc współorganizator nie miał jak np. poprawić nazwy.
+  const [osobaTurnieju, setOsobaTurnieju] = useState<TurniejOsoba | null>(null);
+  useEffect(() => {
+    if (!user || !turniej?.id) { setOsobaTurnieju(null); return; }
+    let aktualne = true;
+    getMojaOsobe(turniej.id, user.id).then((o) => { if (aktualne) setOsobaTurnieju(o); }, () => undefined);
+    return () => { aktualne = false; };
+  }, [turniej?.id, user]);
+  const jestOrganizatorem = !!user && !!turniej
+    && uprawnieniaTurnieju(turniej, osobaTurnieju, user.id, jestAdmin).mozeZarzadzacDruzynami;
   const prowadziSklad = jestKapitanem || jestOrganizatorem;
   // PROWADZĄCY MECZE DOPISUJE (197, uwaga z turnieju 2026-11-28): przy stoliku
   // zjawia się zawodnik spoza listy. Prowadzący dostaje samo pole „Dopisz”:

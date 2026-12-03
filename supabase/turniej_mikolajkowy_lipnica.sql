@@ -7,7 +7,8 @@
 -- ŹRÓDŁO: wydarzenie na Facebooku (organizator Paweł Kaleta)
 --   https://www.facebook.com/events/1155531493492675/
 --   plakat: 10 drużyn, 45 meczów, start 8:30, SP nr 2 w Lipnicy Wielkiej;
---   FB: sobota 19.12.2026, 9:00, system każdy z każdym, „9h emocji”.
+--   FB: sobota 19.12.2026, system każdy z każdym. Rozkład kolejek od Pawła:
+--   pierwszy mecz 8:45, ostatnia kolejka 16:30–17:00, 3 boiska.
 --   Zasady meczu: do 2 wygranych setów, set do 15 z przewagą (bez remisów;
 --   przy 1:1 trzeci set). Decyzja 2026-12-02.
 --
@@ -16,11 +17,12 @@
 --     dopóki Paweł nie potwierdzi; potem Ustawienia → Widoczność → Publiczny,
 --   • 10 drużyn z plakatu, przyjęte, BEZ zawodników: składy dopisują
 --     kapitanowie z linku kapitana (Edytuj → Drużyny → „Linki dla kapitanów”),
---   • 45 meczów z godzinami. Kolejność: karuzela jak `meczeKazdyZKazdym()`
---     (9 kolejek po 5 meczów), potem ułożenie tak, żeby żadna drużyna nie grała
---     dwóch meczów pod rząd (to samo robi od 2026-12-02 `ulozHarmonogram()`,
---     więc „Wygeneruj od nowa” w panelu da równie dobry terminarz). Raport na
---     końcu pokazuje najkrótszą przerwę każdej drużyny.
+--   • 45 meczów DOKŁADNIE wg rozkładu od Pawła (Messenger, 2026-12-03):
+--     15 kolejek po 3 mecze na 3 boiskach, kolejka co 30 min od 8:45,
+--     przerwy 9:15–9:30 i 12:30–13:00 (wiersze w `turniej_przerwy`, 176).
+--     Rozkład sprawdzony: 45 różnych par, każda drużyna 9 meczów, nikt dwa
+--     razy w jednej kolejce. NIE klikaj w panelu „Wygeneruj od nowa”:
+--     nadpisze rozkład Pawła terminarzem z generatora.
 --   • organizator: j4n.brz0@gmail.com, współorganizator: franekks@gmail.com.
 --     Po założeniu konta przez Pawła: Ustawienia → „Przekaż organizację”
 --     (migracja 183) albo dopisanie go jako współorganizatora po e-mailu (178).
@@ -28,8 +30,8 @@
 -- PUNKTACJA (do potwierdzenia z Pawłem, ustaw w `mik_ustawienia` niżej):
 --   wygrana 3 pkt, porażka 0, remisów nie ma. Bojo nie rozróżnia dziś 2:0
 --   od 2:1 w punktach; przy równych punktach decydują sety, potem małe punkty.
---   Czas: 45 meczów × 12 min = 9 h na jednym boisku zakłada krótkie mecze;
---   trzecie sety wydłużą dzień, w razie czego „Przesuń terminarz” w panelu.
+--   Czas: 30 min na kolejkę mieści trzeci set; gdyby hala się spóźniała,
+--   „Przesuń terminarz” w panelu przesuwa wszystkie mecze od wskazanego.
 --
 -- PONOWNE URUCHOMIENIE: turniej ma STAŁY identyfikator
 -- (md5('bojo-mikolajkowy-lipnica-2026')), więc drugi przebieg kasuje pierwszy
@@ -47,10 +49,9 @@ CREATE TEMP TABLE mik_ustawienia AS SELECT
   'Szkoła Podstawowa nr 2'::text                     AS miejsce_nazwa,
   'Lipnica Wielka'::text                             AS miasto,
   date '2026-12-19'                                  AS dzien,
-  time '09:00'                                       AS pierwszy_mecz,   -- plakat: 8:30 (otwarcie?), FB: 9:00
-  1                                                  AS liczba_boisk,    -- 45 × 12 min = 9 h na jednym boisku
-  10                                                 AS czas_meczu_min,  -- 2 sety do 15
-  2                                                  AS przerwa_min,
+  time '08:45'                                       AS pierwszy_mecz,   -- kolejka 1 wg Pawła
+  30                                                 AS czas_meczu_min,  -- kolejka 30 min, bez przerwy między
+  0                                                  AS przerwa_min,
   3                                                  AS liczba_setow,    -- najwyżej 3…
   false                                              AS wszystkie_sety,  -- …do 2 wygranych, bez remisu
   15                                                 AS set_do_punktow,
@@ -95,14 +96,10 @@ DECLARE
   d         uuid[] := '{}';
   v_druzyna uuid;
   areny     uuid[];
-  n         int;
-  kar       int[];
-  k         int; i int; a int; b int;
-  start_at  timestamptz;
-  slot      interval;
-  ostatnie  uuid[] := '{}';
-  wybrany   record;
+  i         int;
+  r         record;
   nr        int := 0;
+  dzien     date;
 BEGIN
   SELECT * INTO u FROM mik_ustawienia;
 
@@ -136,8 +133,8 @@ BEGIN
   SELECT t, v_wspolorg, true, true, true WHERE v_wspolorg IS NOT NULL
   ON CONFLICT (turniej_id, user_id) DO NOTHING;
 
-  -- Boiska: jedno zakłada wyzwalacz (146), resztę dokładamy.
-  FOR i IN 2 .. u.liczba_boisk LOOP
+  -- Boiska: jedno zakłada wyzwalacz (146), dwa dokładamy.
+  FOR i IN 2 .. 3 LOOP
     INSERT INTO turniej_areny (turniej_id, nazwa, kolejnosc) VALUES (t, 'Boisko ' || i, i);
   END LOOP;
   SELECT array_agg(id ORDER BY kolejnosc) INTO areny FROM turniej_areny WHERE turniej_id = t;
@@ -149,41 +146,81 @@ BEGIN
     d := d || v_druzyna;
   END LOOP;
 
-  -- 1) Pary: karuzela, ta sama co `meczeKazdyZKazdym()` (lib/turniejFormat.ts).
-  CREATE TEMP TABLE IF NOT EXISTS mik_pary (kolejka int, poz int, a uuid, b uuid, uzyta boolean DEFAULT false);
-  TRUNCATE mik_pary;
-  n := array_length(d, 1);                       -- 10, parzyste: bez pauzy
-  kar := ARRAY(SELECT generate_series(1, n));
-  FOR k IN 1 .. n - 1 LOOP
-    FOR i IN 1 .. n / 2 LOOP
-      a := kar[i]; b := kar[n + 1 - i];
-      INSERT INTO mik_pary (kolejka, poz, a, b)
-      VALUES (k, i, CASE WHEN k % 2 = 1 THEN d[a] ELSE d[b] END,
-                    CASE WHEN k % 2 = 1 THEN d[b] ELSE d[a] END);
-    END LOOP;
-    kar := ARRAY[kar[1], kar[n]] || kar[2 : n - 1];
-  END LOOP;
-
-  -- 2) Kolejność: zawsze najwcześniejsza kolejka, ale bez drużyny, która grała
-  --    w ostatnich `liczba_boisk` meczach (czyli ani równolegle, ani pod rząd).
-  --    Gdy się nie da, bierzemy pierwszy wolny (raport niżej to pokaże).
-  start_at := (u.dzien + u.pierwszy_mecz) AT TIME ZONE 'Europe/Warsaw';
-  slot := make_interval(mins => u.czas_meczu_min + u.przerwa_min);
-  WHILE EXISTS (SELECT 1 FROM mik_pary WHERE NOT uzyta) LOOP
-    SELECT * INTO wybrany FROM mik_pary p
-     WHERE NOT p.uzyta
-     ORDER BY (p.a = ANY (ostatnie) OR p.b = ANY (ostatnie)), p.kolejka, p.poz
-     LIMIT 1;
-    UPDATE mik_pary SET uzyta = true WHERE kolejka = wybrany.kolejka AND poz = wybrany.poz;
-
-    INSERT INTO turniej_mecze (turniej_id, numer, faza, kolejka, druzyna_a_id, druzyna_b_id, arena_id, zaplanowany_at)
-    VALUES (t, nr + 1, 'liga', wybrany.kolejka, wybrany.a, wybrany.b,
-            areny[(nr % u.liczba_boisk) + 1],
-            start_at + slot * (nr / u.liczba_boisk));
-
-    ostatnie := (ARRAY[wybrany.a, wybrany.b] || ostatnie)[1 : 2 * u.liczba_boisk];
+  -- Rozkład Pawła: (kolejka, godzina, boisko, drużyna A, drużyna B).
+  dzien := u.dzien;
+  FOR r IN
+    SELECT * FROM (VALUES
+      ( 1, '08:45', 1, 'Torpeda', 'Devils Volley'),
+      ( 1, '08:45', 2, 'Orawa Team', 'Jacy Tacy'),
+      ( 1, '08:45', 3, 'Srebrne Mikołaje', 'Holni'),
+      ( 2, '09:30', 1, 'Orawiacy i Górale', 'Furioso'),
+      ( 2, '09:30', 2, 'Jacy Tacy', 'Premet Zelina Jurków'),
+      ( 2, '09:30', 3, 'BBTS Bielsko-Biała Kibice', 'Torpeda'),
+      ( 3, '10:00', 1, 'Srebrne Mikołaje', 'Premet Zelina Jurków'),
+      ( 3, '10:00', 2, 'Orawa Team', 'Holni'),
+      ( 3, '10:00', 3, 'Orawiacy i Górale', 'Devils Volley'),
+      ( 4, '10:30', 1, 'Torpeda', 'Srebrne Mikołaje'),
+      ( 4, '10:30', 2, 'BBTS Bielsko-Biała Kibice', 'Holni'),
+      ( 4, '10:30', 3, 'Furioso', 'Jacy Tacy'),
+      ( 5, '11:00', 1, 'Devils Volley', 'Premet Zelina Jurków'),
+      ( 5, '11:00', 2, 'Orawa Team', 'Torpeda'),
+      ( 5, '11:00', 3, 'BBTS Bielsko-Biała Kibice', 'Orawiacy i Górale'),
+      ( 6, '11:30', 1, 'Furioso', 'Devils Volley'),
+      ( 6, '11:30', 2, 'Orawiacy i Górale', 'Srebrne Mikołaje'),
+      ( 6, '11:30', 3, 'Holni', 'Jacy Tacy'),
+      ( 7, '12:00', 1, 'Furioso', 'Premet Zelina Jurków'),
+      ( 7, '12:00', 2, 'Orawa Team', 'BBTS Bielsko-Biała Kibice'),
+      ( 7, '12:00', 3, 'Torpeda', 'Jacy Tacy'),
+      ( 8, '13:00', 1, 'Holni', 'Premet Zelina Jurków'),
+      ( 8, '13:00', 2, 'Orawa Team', 'Orawiacy i Górale'),
+      ( 8, '13:00', 3, 'BBTS Bielsko-Biała Kibice', 'Devils Volley'),
+      ( 9, '13:30', 1, 'Torpeda', 'Holni'),
+      ( 9, '13:30', 2, 'Srebrne Mikołaje', 'Furioso'),
+      ( 9, '13:30', 3, 'Jacy Tacy', 'Devils Volley'),
+      (10, '14:00', 1, 'Orawiacy i Górale', 'Torpeda'),
+      (10, '14:00', 2, 'Orawa Team', 'Srebrne Mikołaje'),
+      (10, '14:00', 3, 'BBTS Bielsko-Biała Kibice', 'Furioso'),
+      (11, '14:30', 1, 'BBTS Bielsko-Biała Kibice', 'Jacy Tacy'),
+      (11, '14:30', 2, 'Orawiacy i Górale', 'Premet Zelina Jurków'),
+      (11, '14:30', 3, 'Holni', 'Devils Volley'),
+      (12, '15:00', 1, 'Torpeda', 'Premet Zelina Jurków'),
+      (12, '15:00', 2, 'Orawa Team', 'Furioso'),
+      (12, '15:00', 3, 'Srebrne Mikołaje', 'Devils Volley'),
+      (13, '15:30', 1, 'Orawiacy i Górale', 'Jacy Tacy'),
+      (13, '15:30', 2, 'Torpeda', 'Furioso'),
+      (13, '15:30', 3, 'BBTS Bielsko-Biała Kibice', 'Srebrne Mikołaje'),
+      (14, '16:00', 1, 'BBTS Bielsko-Biała Kibice', 'Premet Zelina Jurków'),
+      (14, '16:00', 2, 'Orawa Team', 'Devils Volley'),
+      (14, '16:00', 3, 'Orawiacy i Górale', 'Holni'),
+      (15, '16:30', 1, 'Srebrne Mikołaje', 'Jacy Tacy'),
+      (15, '16:30', 2, 'Orawa Team', 'Premet Zelina Jurków'),
+      (15, '16:30', 3, 'Holni', 'Furioso')
+    ) AS x(kolejka, godzina, boisko, a, b)
+    ORDER BY kolejka, boisko
+  LOOP
     nr := nr + 1;
+    INSERT INTO turniej_mecze (turniej_id, numer, faza, kolejka, druzyna_a_id, druzyna_b_id, arena_id, zaplanowany_at)
+    VALUES (t, nr, 'liga', r.kolejka,
+            (SELECT id FROM turniej_druzyny WHERE turniej_id = t AND nazwa = r.a),
+            (SELECT id FROM turniej_druzyny WHERE turniej_id = t AND nazwa = r.b),
+            areny[r.boisko],
+            (dzien + r.godzina::time) AT TIME ZONE 'Europe/Warsaw');
   END LOOP;
+
+  -- Literówka w nazwie drużyny dałaby mecz z pustą stroną: lepiej przerwać.
+  IF EXISTS (SELECT 1 FROM turniej_mecze WHERE turniej_id = t AND (druzyna_a_id IS NULL OR druzyna_b_id IS NULL)) THEN
+    RAISE EXCEPTION 'Rozkład ma nazwę drużyny spoza listy: sprawdź pisownię w VALUES.';
+  END IF;
+
+  -- Każdy z każdym dokładnie raz: 45 różnych par, 9 meczów na drużynę.
+  IF (SELECT count(DISTINCT LEAST(druzyna_a_id::text, druzyna_b_id::text) || GREATEST(druzyna_a_id::text, druzyna_b_id::text))
+        FROM turniej_mecze WHERE turniej_id = t) <> 45 THEN
+    RAISE EXCEPTION 'Rozkład nie jest „każdy z każdym”: para powtórzona albo brakująca.';
+  END IF;
+
+  INSERT INTO turniej_przerwy (turniej_id, od_at, do_at, nazwa) VALUES
+    (t, (dzien + time '09:15') AT TIME ZONE 'Europe/Warsaw', (dzien + time '09:30') AT TIME ZONE 'Europe/Warsaw', 'Przerwa'),
+    (t, (dzien + time '12:30') AT TIME ZONE 'Europe/Warsaw', (dzien + time '13:00') AT TIME ZONE 'Europe/Warsaw', 'Przerwa');
 END $$;
 
 
@@ -196,8 +233,8 @@ SELECT 'https://bojo.pl/turnieje/' || id AS strona,
           FROM turniej_mecze m WHERE m.turniej_id = t.id) AS ostatni_mecz_o
   FROM turnieje t WHERE id = md5('bojo-mikolajkowy-lipnica-2026')::uuid;
 
--- Najkrótsza przerwa między meczami każdej drużyny (w minutach od startu do
--- startu; równa długości slotu = grała pod rząd) i ile ma meczów.
+-- Kontrola rozkładu: każda drużyna 9 meczów, odstępy między jej meczami
+-- (w minutach od startu do startu; 30 = grała w dwóch kolejkach z rzędu).
 WITH m AS (
   SELECT mm.zaplanowany_at, x.druzyna
     FROM turniej_mecze mm
