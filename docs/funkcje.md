@@ -4799,11 +4799,20 @@ ma), zakończony → Tabela, odwołany → Info. Adres (`?tab=`) nadal bije domy
 **Zakładka „Więcej” dla gościa i gracza (2026-12-03, decyzja właściciela).** Ostatnia
 zakładka w `RamkaTurnieju` (`?tab=wiecej`), widoczna tylko dla kogoś, kto NIE zarządza
 turniejem (zarządzający mają w tym miejscu „Prowadź”/„Edytuj”). Treść to
-`components/turnieje/TurniejWiecej.tsx`: nagłówek, opis i przyciski ze strony głównej
-(`LANDING_HERO`, `LANDING_CTA`) oraz ta sama animacja telefonu (`HeroTelefon`). Jedyne
-własne zdanie żyje w `content/turniejWiecej.ts`. Telefon stoi poza `.ha-kolumna` strony
-głównej, więc `--ha-h` ustawia komponent sam; bez tego `.ha-slot` od 768 px nie ma
-szerokości. Pilnuje `e2e/turniej-wiecej.klikalnosc.spec.ts`.
+`components/turnieje/TurniejWiecej.tsx`: jasna karta (pierwsza wersja z ciemnym tłem
+strony głównej wyglądała „za bardzo jak strona główna”), nagłówek „Ten turniej organizuje
+Bojo. Zwykłe mecze też.”, zdanie o dobieraniu graczy i otwartych grach, dwa małe przyciski
+i pod nimi animacja tworzenia meczu (`HeroTelefon jasny`: podpis i paski w szarości).
+Tekst żyje w `content/turniejWiecej.ts`. Telefon stoi poza `.ha-kolumna` strony głównej,
+więc `--ha-h` ustawia komponent sam; bez tego `.ha-slot` od 768 px nie ma szerokości.
+Pilnuje `e2e/turniej-wiecej.klikalnosc.spec.ts`.
+
+**Animacja tworzenia meczu ignoruje `prefers-reduced-motion` (2026-12-03, decyzja
+właściciela).** Wcześniej przy tym ustawieniu silnik (`heroSilnik.ts`) pokazywał stałą
+klatkę, a paski przełączały tylko stałe klatki. Telefony w trybie oszczędzania baterii
+(Huawei i inne Androidy) zgłaszają je same, więc na telefonie właściciela animacja nigdy
+nie ruszała. Tryb statyczny (`renderStatic`, klasa `.instant`) i stała plakietka
+(`LANDING_HERO.badge`) zostały usunięte.
 
 **Kod QR przy nazwie turnieju (2026-12-03, prośba właściciela).** `RamkaTurnieju` pokazuje
 obok nazwy miniaturę kodu QR z linkiem do strony turnieju (`linkDoTurnieju(adres)`),

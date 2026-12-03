@@ -44,7 +44,6 @@ interface Opcje {
   root: HTMLElement;
   daty: DatyHero;
   ui: InterfejsHero;
-  ograniczonyRuch: boolean;
 }
 
 interface Gracz { n: string; c?: number; org?: 1; br?: 1; g?: 1; self?: 1 }
@@ -71,11 +70,10 @@ const PAY: [string, string, number, number][] = [
 const initials = (n: string) => n.split(' ').map((s) => s[0]).join('').slice(0, 2);
 const ic = (n: string, c?: string) => `<svg class="i ${c || ''}"><use href="#ha-ic-${n}"/></svg>`;
 
-export function uruchomHero({ root, daty: d, ui, ograniczonyRuch: reduce }: Opcje): SilnikHero {
+export function uruchomHero({ root, daty: d, ui }: Opcje): SilnikHero {
   let runId = 0;
   let paused = true;
   let started = false;
-  let instant = false;
   let visible = false;
   let cur = 0;
   let chElapsed = 0;
@@ -98,7 +96,6 @@ export function uruchomHero({ root, daty: d, ui, ograniczonyRuch: reduce }: Opcj
   function paintBars() { ui.paski(cur, Math.min(100, (chElapsed / CH[cur].czasMs) * 100)); }
 
   function wait(ms: number): Promise<void> {
-    if (instant) return Promise.resolve();
     const my = runId;
     return new Promise((res, rej) => {
       let left = ms;
@@ -116,10 +113,10 @@ export function uruchomHero({ root, daty: d, ui, ograniczonyRuch: reduce }: Opcj
     while (chElapsed < ms) await wait(Math.min(200, ms - chElapsed + 1));
   }
 
-  const cap = (t: string) => ui.podpis(t, instant || reduce);
+  const cap = (t: string) => ui.podpis(t, false);
   function setChapter(i: number) {
     cur = i; chElapsed = 0; paintBars();
-    ui.rozdzial(i, instant || reduce);
+    ui.rozdzial(i, false);
   }
 
   /* ---------- ekrany, palec, pola ---------- */
@@ -133,7 +130,6 @@ export function uruchomHero({ root, daty: d, ui, ograniczonyRuch: reduce }: Opcj
     return { x: (r.left + r.width / 2 - sr.left) / S, y: (r.top + r.height / 2 - sr.top) / S };
   }
   async function tap(e: HTMLElement, hold?: number) {
-    if (instant) return;
     const p = rel(e);
     finger.style.left = p.x + 'px'; finger.style.top = p.y + 'px'; finger.classList.add('on');
     await wait(360);
@@ -152,7 +148,6 @@ export function uruchomHero({ root, daty: d, ui, ograniczonyRuch: reduce }: Opcj
   }
   async function type(box: HTMLElement, text: string, speed?: number) {
     const v = vOf(box);
-    if (instant) { v.textContent = text; v.classList.remove('ph'); return; }
     box.classList.add('focus', 'caret'); v.classList.remove('ph'); v.textContent = '';
     for (const ch of text) { v.textContent += ch; await wait(speed || 55); }
     await wait(120); box.classList.remove('caret', 'focus');
@@ -280,7 +275,7 @@ export function uruchomHero({ root, daty: d, ui, ograniczonyRuch: reduce }: Opcj
       const plus = el('w1-plus'); await tap(plus, 80);
       for (let v = 11; v <= 14; v++) {
         el('w1-max').textContent = String(v);
-        if (!instant) { finger.classList.remove('press'); void finger.offsetWidth; finger.classList.add('press'); }
+        finger.classList.remove('press'); void finger.offsetWidth; finger.classList.add('press');
         await wait(170);
       }
       lift(); scrollBy('w1-in', el('w1-paid'), 24); await wait(300);
@@ -405,44 +400,33 @@ export function uruchomHero({ root, daty: d, ui, ograniczonyRuch: reduce }: Opcj
       }
     } catch { /* wyparta przez nowsze odtwarzanie albo zatrzymana */ }
   }
-  function renderStatic(i: number) {
-    runId++; instant = true; root.classList.add('instant');
-    setChapter(i); SETUP[i]();
-    PLAY[i]().then(() => {
-      lift(); ui.podpis(CH[i].spoczynek, true);
-      el('w3-go').classList.remove('load'); el('w3-go').textContent = 'Opublikuj mecz';
-      chElapsed = CH[i].czasMs; paintBars();
-      requestAnimationFrame(() => { root.classList.remove('instant'); instant = false; });
-    }).catch(() => { root.classList.remove('instant'); instant = false; });
-  }
   function updatePause() {
     paused = !(visible && !document.hidden);
     root.classList.toggle('paused', paused);
   }
   function przejdzDo(i: number) {
-    if (reduce) { renderStatic(i); return; }
     started = true; updatePause(); void playFrom(i);
   }
 
   /* ---------- start ---------- */
   let io: IntersectionObserver | null = null;
   const naZmianeWidocznosci = () => updatePause();
-  if (reduce) {
-    renderStatic(3);
-  } else {
-    // Stan spoczynkowy: pierwsza klatka rozdziału 1. Animacja rusza dopiero,
-    // gdy telefon jest widoczny w połowie (na telefonie leży pod pierwszym
-    // ekranem), i zawsze od rozdziału 1: bez tego gracz trafiałby w środek pętli.
-    setChapter(0); SETUP[0](); cap(P.termin);
-    io = new IntersectionObserver((entries) => {
-      entries.forEach((e) => {
-        visible = e.intersectionRatio >= 0.5;
-        if (visible && !started) { started = true; updatePause(); void playFrom(0); } else updatePause();
-      });
-    }, { threshold: [0, 0.5, 1] });
-    io.observe(root);
-    document.addEventListener('visibilitychange', naZmianeWidocznosci);
-  }
+  // `prefers-reduced-motion` ŚWIADOMIE pomijane (decyzja właściciela
+  // 2026-12-03): telefony z trybem oszczędzania baterii (Huawei i inne
+  // Androidy) zgłaszają je same, a statyczna klatka zamiast animacji
+  // gubiła cały przekaz („kilka zrzutów przełączanych klikaniem na dole”).
+  // Stan spoczynkowy: pierwsza klatka rozdziału 1. Animacja rusza dopiero,
+  // gdy telefon jest widoczny w połowie (na telefonie leży pod pierwszym
+  // ekranem), i zawsze od rozdziału 1: bez tego gracz trafiałby w środek pętli.
+  setChapter(0); SETUP[0](); cap(P.termin);
+  io = new IntersectionObserver((entries) => {
+    entries.forEach((e) => {
+      visible = e.intersectionRatio >= 0.5;
+      if (visible && !started) { started = true; updatePause(); void playFrom(0); } else updatePause();
+    });
+  }, { threshold: [0, 0.5, 1] });
+  io.observe(root);
+  document.addEventListener('visibilitychange', naZmianeWidocznosci);
 
   return {
     przejdzDo,

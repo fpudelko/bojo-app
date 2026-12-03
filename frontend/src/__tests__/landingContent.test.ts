@@ -35,7 +35,6 @@ function napisyAnimacji(): string[] {
 function allLandingText(): string {
   return [
     LANDING_DIRECT_ANSWER,
-    LANDING_HERO.badge,
     ...napisyAnimacji(),
     ...LANDING_HERO.h1,
     LANDING_HERO.lead,
@@ -141,7 +140,6 @@ describe('misja na landingu — spójna ze strategią „organizator, nie targow
 // — it belongs only in FAQ, disclosed plainly, not folded into the pitch.
 describe('zasięg — katalog jest ogólnopolski, więc nazwa miasta nie pada nigdzie', () => {
   const salesCopy = [
-    LANDING_HERO.badge,
     ...napisyAnimacji(),
     ...LANDING_HERO.h1,
     LANDING_HERO.lead,

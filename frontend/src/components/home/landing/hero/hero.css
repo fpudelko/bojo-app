@@ -4,8 +4,8 @@
  * Wygenerowane z makiety `bojo-hero.html` i przepisane tak, żeby NIC nie
  * wyciekło do reszty aplikacji: makieta używa ogólnych nazw klas (.card, .btn,
  * .chip, .row2, .i, .in), które kolidowałyby z Tailwindem i komponentami, więc
- * każdy selektor ma prefiks `.ha`, a animacje nazwy `ha-*`. Klasy `.instant`
- * i `.paused` leżą na tym samym elemencie co `.ha`.
+ * każdy selektor ma prefiks `.ha`, a animacje nazwy `ha-*`. Klasa `.paused`
+ * leży na tym samym elemencie co `.ha`.
  *
  * Wygląd ekranów ma ODWZOROWYWAĆ aplikację (kolory ze stron meczu), więc kolory
  * poniżej nie podlegają regule „trzy zarezerwowane kolory” z AGENTS.md: to
@@ -42,14 +42,6 @@
 
 .ha .scr.on {opacity:1;}
 
-.ha.instant .scr,
-.ha.instant .in,
-.ha.instant .dlg,
-.ha.instant .sheet,
-.ha.instant .dim,
-.ha.instant .finger,
-.ha.instant .toast,
-.ha.instant .more {transition:none !important;}
 
 .ha .i {width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; flex:none;}
 
@@ -325,7 +317,6 @@
 
 .ha .msg.out {align-self:flex-end; background:#D9FDD3; border-radius:10px 10px 3px 10px;}
 
-.ha.instant .msg {animation:none;}
 
 .ha .lcard {margin:1px -5px 6px; border-radius:8px; overflow:hidden; background:#F1F8EE;}
 
@@ -427,7 +418,6 @@
 
 .ha .pl.new {animation:ha-slide .4s ease both;}
 
-.ha.instant .pl.new {animation:none;}
 
 .ha .pl-t {display:flex; align-items:center; gap:10px; font-size:15px;}
 
@@ -519,7 +509,6 @@
 
 .ha .team .tp s {text-decoration:none; color:#C8CDD4; letter-spacing:-2px; font-size:11px;}
 
-.ha.instant .team .tp {animation:none;}
 
 .ha .pk {display:flex; justify-content:space-between; font-size:14.5px; padding:5px 0;}
 
@@ -577,11 +566,6 @@
 @keyframes ha-drop{ from{ opacity:0; transform:translateY(-10px) scale(.95); } }
 @keyframes ha-press{ 45%{ transform:scale(.72); background:rgba(40,40,40,.38); } }
 @keyframes ha-hit{ 45%{ transform:scale(.96); filter:brightness(.93); } }
-
-@media (prefers-reduced-motion: reduce) {
-  .ha .scr, .ha .in, .ha .dlg, .ha .sheet, .ha .dim, .ha .finger, .ha .toast, .ha .bar i, .ha .more { transition: none !important; }
-  .ha .msg, .ha .pl.new, .ha .team .tp, .ha .am.pop { animation: none !important; }
-}
 
 /* Slot na telefon (ramka `.phone` jest pozycjonowana absolutnie i skalowana
  * transformacją, więc nie wpływa na wysokość slotu: bez tego jej rozmiar

@@ -24,7 +24,14 @@ const SZEROKOSC_TELEFONU = 376;
  * Paski oznaczają ROZDZIAŁY, nie sceny (patrz `LANDING_ANIMACJA`), więc
  * dołożenie sceny nie zmienia ich liczby.
  */
-export default function HeroTelefon({ className = '' }: { className?: string }) {
+export default function HeroTelefon({ className = '', jasny = false }: {
+  className?: string;
+  /** Jasne tło (zakładka „Więcej” turnieju): podpis i paski w szarości zamiast bieli. */
+  jasny?: boolean;
+}) {
+  // Kolory pasków ustawia silnik przez `style`, więc i one zależą od tła.
+  const pasekAktywny = jasny ? 'rgba(15,23,42,.45)' : 'rgba(255,255,255,.6)';
+  const pasekTlo = jasny ? 'rgba(15,23,42,.18)' : 'rgba(255,255,255,.35)';
   const rootRef = useRef<HTMLDivElement>(null);
   const podpisRef = useRef<HTMLDivElement>(null);
   const nazwaRef = useRef<HTMLDivElement>(null);
@@ -47,8 +54,8 @@ export default function HeroTelefon({ className = '' }: { className?: string }) 
     const ro = new ResizeObserver(ustawSkale);
     ro.observe(root);
 
-    const ograniczonyRuch = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    ustawStanHero({ rozdzial: 0, staly: ograniczonyRuch });
+    // `prefers-reduced-motion` świadomie pomijane: patrz `heroSilnik.ts`.
+    ustawStanHero({ rozdzial: 0 });
 
     const timery = new Set<number>();
     const zamien = (e: HTMLElement | null, tekst: string, natychmiast: boolean) => {
@@ -74,14 +81,14 @@ export default function HeroTelefon({ className = '' }: { className?: string }) 
           const wypelnienie = pasek?.firstElementChild as HTMLElement | null;
           if (!b || !pasek || !wypelnienie) return;
           pasek.style.width = k === aktualny ? '40px' : '20px';
-          pasek.style.background = k < aktualny ? 'rgba(255,255,255,.6)' : 'rgba(255,255,255,.35)';
+          pasek.style.background = k < aktualny ? pasekAktywny : pasekTlo;
           wypelnienie.style.width = k === aktualny ? `${procent}%` : '0';
           if (k === aktualny) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
         });
       },
     };
 
-    const silnik = uruchomHero({ root, daty: datyHero(), ui, ograniczonyRuch });
+    const silnik = uruchomHero({ root, daty: datyHero(), ui });
     silnikRef.current = silnik;
 
     return () => {
@@ -89,11 +96,11 @@ export default function HeroTelefon({ className = '' }: { className?: string }) 
       silnikRef.current = null;
       ro.disconnect();
       timery.forEach((t) => window.clearTimeout(t));
-      ustawStanHero({ rozdzial: 0, staly: false });
+      ustawStanHero({ rozdzial: 0 });
       delete root.dataset.gotowy;
       ekran.innerHTML = '';
     };
-  }, []);
+  }, [pasekAktywny, pasekTlo]);
 
   return (
     // `data-zrzut-maskuj`: telefon, podpis i paski zmieniają się w czasie
@@ -111,14 +118,14 @@ export default function HeroTelefon({ className = '' }: { className?: string }) 
       <div
         ref={nazwaRef}
         aria-hidden="true"
-        className="mt-3 h-4 text-xs font-semibold leading-4 text-white/60 transition-opacity duration-200 motion-reduce:transition-none md:hidden"
+        className={`mt-3 h-4 text-xs font-semibold leading-4 ${jasny ? 'text-slate-500' : 'text-white/60'} transition-opacity duration-200 md:hidden`}
       >
         {ROZDZIALY[0].nazwa}
       </div>
       <div
         ref={podpisRef}
         aria-live="off"
-        className="mt-1 h-5 w-full max-w-[340px] truncate text-center text-sm leading-5 text-white/80 transition-opacity duration-200 motion-reduce:transition-none md:mt-3"
+        className={`mt-1 h-5 w-full max-w-[340px] truncate text-center text-sm leading-5 ${jasny ? 'text-slate-600' : 'text-white/80'} transition-opacity duration-200 md:mt-3`}
       >
         {ROZDZIALY[0].spoczynek}
       </div>
@@ -131,13 +138,13 @@ export default function HeroTelefon({ className = '' }: { className?: string }) 
             aria-label={`${LANDING_ANIMACJA.paskiPrzycisk} ${r.nazwa}`}
             ref={(b) => { paskiRef.current[i] = b; }}
             onClick={() => silnikRef.current?.przejdzDo(i)}
-            className="grid h-6 min-w-11 place-items-center rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
+            className={`grid h-6 min-w-11 place-items-center rounded-md focus-visible:outline focus-visible:outline-2 ${jasny ? 'focus-visible:outline-primary-600' : 'focus-visible:outline-white'}`}
           >
             <i
-              className="relative block h-1 overflow-hidden rounded-sm transition-[width,background-color] duration-300 motion-reduce:transition-none"
-              style={{ width: 20, background: 'rgba(255,255,255,.35)' }}
+              className="relative block h-1 overflow-hidden rounded-sm transition-[width,background-color] duration-300"
+              style={{ width: 20, background: pasekTlo }}
             >
-              <b className="absolute inset-y-0 left-0 block w-0 rounded-sm bg-white" />
+              <b className={`absolute inset-y-0 left-0 block w-0 rounded-sm ${jasny ? 'bg-primary-600' : 'bg-white'}`} />
             </i>
           </button>
         ))}

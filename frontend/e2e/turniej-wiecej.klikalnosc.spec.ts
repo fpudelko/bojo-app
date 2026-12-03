@@ -79,7 +79,7 @@ test.describe('turniej — zakładka „Więcej” dla gościa', () => {
     // nie ma bazy: bywa wolne, stąd dłuższy czas.
     await expect(page).toHaveURL(/tab=wiecej/, { timeout: 20_000 });
 
-    await expect(page.getByRole('heading', { name: /Zorganizuj mecz/ })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /Ten turniej organizuje Bojo/ })).toBeVisible();
 
     const telefon = page.locator('.ha-slot');
     await telefon.scrollIntoViewIfNeeded();
