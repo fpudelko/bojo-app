@@ -78,9 +78,9 @@ export default function CentrumTurnieju({
   const adresMeczu = (m: TurniejMecz) => `/turnieje/${turniej.id}/mecz/${m.id}`;
   // Gole jednym kliknięciem tylko tam, gdzie wynik to gole. Sety i punkty
   // koszykówki (1/2/3) prowadzi się na stronie meczu.
-  // Turniej bez wyników (201): zegar, start i koniec; bez goli i bez wyników.
-  const bezWynikow = turniej.bezWynikow;
-  const szybkieGole = !bezWynikow && !jestSportemSetowym(turniej.sport) && !jestKoszykowka(turniej.sport);
+  // Centrum widzi wyłącznie organizator: wyniki i gole zawsze, także gdy
+  // są ukryte przed kibicami (201, decyzja 2026-12-03).
+  const szybkieGole = !jestSportemSetowym(turniej.sport) && !jestKoszykowka(turniej.sport);
   // Rozpocząć można tylko mecz na wolnej arenie (`doRozpoczecia`).
   const nastepny = c.doRozpoczecia;
 
@@ -135,7 +135,7 @@ export default function CentrumTurnieju({
             <Link prefetch={false} href={adresMeczu(m)} className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 py-2">
               <span className="min-w-0 break-words font-semibold text-ink">{nazwa(m, 'a')}</span>
               <span className="font-display text-4xl font-bold tabular-nums text-ink">
-                {bezWynikow ? 'vs' : `${m.wynikA} : ${m.wynikB}`}
+                {`${m.wynikA} : ${m.wynikB}`}
               </span>
               <span className="min-w-0 break-words text-right font-semibold text-ink">{nazwa(m, 'b')}</span>
             </Link>
@@ -367,7 +367,7 @@ export default function CentrumTurnieju({
       {kartaNajblizsze}
       <div className="flex min-w-0 flex-col gap-4 lg:col-span-2">
         {kartaFinal}
-        {!bezWynikow && kartaWyniki}
+        {kartaWyniki}
       </div>
     </div>
   );

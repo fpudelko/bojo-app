@@ -19,7 +19,8 @@ export interface WartosciZasad {
   /** Zegar meczu w dwóch połowach (197). Domyślnie wyłączone: mecz turnieju
    *  halowego to 10–15 minut bez przerwy w połowie. */
   meczWPolowach: boolean;
-  /** Turniej bez wyników (201), np. dla dzieci: liczy się terminarz. */
+  /** Wyniki ukryte przed kibicami (201), np. turniej dzieci. Organizator
+   *  wpisuje je normalnie; strona, tablica i plakat pokazują terminarz. */
   bezWynikow: boolean;
   /** Kto startuje i kończy mecze (201). */
   trybMeczow: TurniejTrybMeczow;
@@ -81,7 +82,7 @@ export interface ZasadyGryProps {
 export default function ZasadyGry({ format, sport, wartosci, onChange, onZatwierdz, disabled }: ZasadyGryProps) {
   const setowy = !!sport && jestSportemSetowym(sport);
   const maGrupy = format === 'grupy_puchar' || format === 'grupy_finalowa';
-  const maTabele = (format === 'liga' || maGrupy) && !wartosci.bezWynikow;
+  const maTabele = format === 'liga' || maGrupy;
   const maDrabinke = format === 'puchar' || format === 'grupy_puchar';
 
   // Kolumna z polem na dole: gdy podpis obok zawinie się na dwie linie
@@ -182,9 +183,9 @@ export default function ZasadyGry({ format, sport, wartosci, onChange, onZatwier
           className="mt-0.5 h-4 w-4 rounded border-slate-300"
         />
         <span>
-          Turniej bez wyników
+          Ukryj wyniki przed kibicami
           <span className="block text-xs text-slate-500 dark:text-slate-400">
-            Np. dla dzieci. Nikt nie wpisuje wyniku, a strona turnieju nie pokazuje tabel, strzelców ani podium. Zostaje terminarz.
+            Np. turniej dzieci. Wyniki i strzelców wpisujesz normalnie, ale strona turnieju, tablica i plakat pokazują sam terminarz, bez wyników, tabel, strzelców i podium. Wyłączysz to w każdej chwili, a wszystko od razu się pokaże.
           </span>
         </span>
       </label>

@@ -289,7 +289,9 @@ export default function MeczClient() {
   const trwajacy = mecz.status === 'trwa';
   // Turniej bez wyników (201): zegar, start i koniec. Bez goli, wyniku,
   // zawodnika meczu i poprawiania wyniku, którego nie ma.
-  const bezWynikow = turniej?.bezWynikow ?? false;
+  // Ukryte wyniki (201) chowają wynik przed KIBICAMI. Prowadzący wpisuje
+  // wynik i strzelców normalnie (decyzja właściciela 2026-12-03).
+  const bezWynikow = (turniej?.bezWynikow ?? false) && !prowadzi;
   const automat = turniej?.trybMeczow === 'automatyczny';
   // Turniej na zapisach zaczyna się sam przy pierwszym meczu (190,
   // 2026-11-27): prowadzący może zacząć mecz od razu, a okno pyta, czy

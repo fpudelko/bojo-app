@@ -954,7 +954,7 @@ export default function TurniejClient() {
                 <div className="font-medium text-ink">{bezWynikow ? 'Bez wyników' : FORMAT_LABEL[turniej.format]}</div>
                 <div className="text-xs text-slate-500 dark:text-slate-300">
                   {bezWynikow
-                    ? 'Gramy dla zabawy: nikt nie liczy wyników i nie ma tabeli. Sprawdź w terminarzu, kiedy i na którym boisku gra Twoja drużyna.'
+                    ? 'Gramy dla zabawy: organizator nie pokazuje wyników ani tabeli. Sprawdź w terminarzu, kiedy i na którym boisku gra Twoja drużyna.'
                     : opisFormatu(turniej, liczbaWTurnieju)}
                 </div>
               </div>

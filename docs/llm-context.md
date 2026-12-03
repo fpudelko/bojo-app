@@ -381,9 +381,10 @@ o tym informację i może konto odpiąć. Kapitanat i dopisanie się do składu,
 kogoś nie ma, dalej wymagają zatwierdzenia przez kapitana albo organizatora.
 
 **Turniej bez wyników i mecze według godzin.** Organizator turnieju w Bojo może zaznaczyć
-„Turniej bez wyników” (np. turniej dzieci): nikt nie wpisuje wyniku, a strona turnieju,
-tablica na telewizor i karty drużyn nie pokazują wyniku, tabel, strzelców ani podium.
-Zostaje terminarz: godzina, boisko, rywal i przerwy. Niezależnie od tego organizator
+„Ukryj wyniki przed kibicami” (np. turniej dzieci): organizator i prowadzący wpisują wynik
+i strzelców normalnie, ale strona turnieju, tablica na telewizor, karty drużyn i plakat nie
+pokazują kibicom wyniku, tabel, strzelców ani podium. Kibice widzą terminarz: godzinę,
+boisko, rywala i przerwy. Wyłączenie opcji od razu pokazuje wszystko, co wpisano. Niezależnie od tego organizator
 wybiera, kto startuje i kończy mecze: prowadzący („Prowadzący klika”, jak dotąd) albo Bojo
 („Automatycznie wg godzin”: mecz rusza o swojej godzinie i kończy się po czasie gry, bez
 klikania, z opóźnieniem do minuty). Mecz może mieć własny czas gry, więc w jednym turnieju
@@ -531,8 +532,9 @@ liczenia wyników, a Bojo pokazywało zawsze wynik, tabelę i podium i wymagało
 przy każdym boisku klikał „Start” i „Koniec”. Tury grały różnie długo (11 i 12 minut),
 a turniej w Bojo miał jeden czas meczu.
 
-ROZWIĄZANIE BOJO: w zasadach gry turnieju są dwie nowe opcje. „Turniej bez wyników” chowa
-wynik, tabele, strzelców, podium i wpisywanie goli; zostaje terminarz. „Start i koniec
+ROZWIĄZANIE BOJO: w zasadach gry turnieju są dwie nowe opcje. „Ukryj wyniki przed kibicami”
+(do 3.12 „Turniej bez wyników”) chowa przed kibicami wynik, tabele, strzelców i podium;
+organizator wpisuje wynik i gole normalnie, a kibice widzą terminarz. „Start i koniec
 meczów”: „Prowadzący klika” albo „Automatycznie wg godzin” (mecz rusza o swojej godzinie
 i kończy się po czasie gry). Mecz może mieć własny czas gry. Grupa „T1” wyświetla się jako
 „Tura 1”.
