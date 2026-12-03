@@ -239,3 +239,20 @@ function porownajTerminMeczu(a: MeczCentrum, b: MeczCentrum): number {
   if (!a.zaplanowanyAt && b.zaplanowanyAt) return 1;
   return a.numer - b.numer;
 }
+
+/**
+ * Mecze o tej samej godzinie co `pierwszy` (2026-12-03, Luboń: trzy boiska
+ * grają równolegle). Tablica pokazywała jeden „Następny mecz” na całą
+ * szerokość, a dwa pozostałe z tej samej godziny spadały na listę
+ * „Kolejne mecze”, jakby grały później. Bez godziny w planie: sam `pierwszy`.
+ */
+export function meczeTejSamejGodziny<T extends Pick<TurniejMecz, 'id' | 'zaplanowanyAt' | 'druzynaAId' | 'druzynaBId'>>(
+  najblizsze: readonly T[],
+  pierwszy: T | undefined,
+): T[] {
+  if (!pierwszy) return [];
+  if (!pierwszy.zaplanowanyAt) return [pierwszy];
+  const godzina = new Date(pierwszy.zaplanowanyAt).getTime();
+  return najblizsze.filter((m) => m.id === pierwszy.id
+    || (!!m.zaplanowanyAt && new Date(m.zaplanowanyAt).getTime() === godzina && !!m.druzynaAId && !!m.druzynaBId));
+}

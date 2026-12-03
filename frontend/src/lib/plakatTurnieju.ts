@@ -1,7 +1,8 @@
 // Plakat turnieju do wydruku (A4/A3): kod QR do strony turnieju, hasło
 // i zachęta do śledzenia wyników na żywo. Wisi na drzwiach hali, przy
 // bufecie, na tablicy ogłoszeń klubu. Kibic skanuje telefonem i ma wyniki,
-// tabele i strzelców bez pytania „jak stoi?” przy linii boiska.
+// tabele i strzelców bez pytania „jak stoi?” przy linii boiska. Turniej bez
+// wyników dostaje wariant o terminarzu (`PLAKAT_BEZ_WYNIKOW`).
 //
 // Treść i formaty jako czyste funkcje, żeby test sprawdził je bez renderowania
 // (m.in. zakaz długiego myślnika w treści widocznej dla użytkownika).
@@ -35,7 +36,23 @@ export const PLAKAT = {
   co: ['Wyniki meczów na żywo', 'Tabele grup i drabinka', 'Klasyfikacja strzelców'],
   bezKonta: 'Bez instalowania aplikacji. Otwierasz i kibicujesz.',
   stopka: 'Turniej prowadzony w Bojo',
-} as const;
+};
+
+/** Turniej bez wyników (201, np. dzieci w Luboniu): plakat nie obiecuje
+ *  wyników, goli ani tabel, których strona turnieju nie pokaże. Zostaje to,
+ *  po co rodzic skanuje kod: kiedy i gdzie gra jego drużyna. */
+export const PLAKAT_BEZ_WYNIKOW: typeof PLAKAT = {
+  naglowek: 'Terminarz na żywo',
+  haslo: 'Kto, kiedy i na którym boisku',
+  skanuj: PLAKAT.skanuj,
+  co: ['Godziny wszystkich meczów', 'Boisko i kolejność gry', 'Mecze Twojej drużyny'],
+  bezKonta: 'Bez instalowania aplikacji. Otwierasz i wiesz, kiedy grasz.',
+  stopka: PLAKAT.stopka,
+};
+
+export function trescPlakatu(t: Pick<Turniej, 'bezWynikow'>): typeof PLAKAT {
+  return t.bezWynikow ? PLAKAT_BEZ_WYNIKOW : PLAKAT;
+}
 
 /** „środa, 6 stycznia 2027, godz. 9:00”. Surowa data, gdy format zawiedzie. */
 export function terminNaPlakacie(t: Pick<Turniej, 'dataStartu' | 'godzinaStartu'>): string {

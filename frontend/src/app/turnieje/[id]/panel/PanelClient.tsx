@@ -2166,7 +2166,7 @@ export default function PanelClient() {
                   href={adresPlakatu(adresTurnieju)}
                   className="inline-flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-xl border border-slate-300 px-3 text-sm font-semibold text-ink hover:bg-slate-50 dark:border-slate-600 dark:hover:bg-slate-800"
                 >
-                  <Printer className="h-4 w-4" aria-hidden /> Plakat A4/A3 z kodem QR do wyników
+                  <Printer className="h-4 w-4" aria-hidden /> Plakat A4/A3 z kodem QR do {turniej.bezWynikow ? 'terminarza' : 'wyników'}
                 </Link>
               </div>
             </div>

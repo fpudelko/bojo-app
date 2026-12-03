@@ -5,7 +5,7 @@ import KartaMeczu from '@/components/turnieje/KartaMeczu';
 import KartaDruzyny from '@/components/turnieje/KartaDruzyny';
 import ZasadyGry, { DOMYSLNE_ZASADY } from '@/components/turnieje/ZasadyGry';
 import { czasGryMeczu } from '@/lib/zegarMeczu';
-import { centrumTurnieju } from '@/lib/turniejPulpit';
+import { centrumTurnieju, meczeTejSamejGodziny } from '@/lib/turniejPulpit';
 import type { TurniejDruzyna, TurniejMecz } from '@/types';
 
 // Turniej bez wyników i czas gry ustawiany na meczu (migracja 201). Turniej
@@ -84,5 +84,20 @@ describe('ZasadyGry', () => {
   it('bez wyników chowa punktację', () => {
     render(<ZasadyGry format="liga" wartosci={{ ...DOMYSLNE_ZASADY, bezWynikow: true }} onChange={() => {}} />);
     expect(screen.queryByText('Punkty za wygraną')).toBeNull();
+  });
+});
+
+describe('meczeTejSamejGodziny: równoległe mecze na tablicy', () => {
+  const m = (id: string, godz: string | undefined, b: string | null = 'd2') =>
+    mecz({ id, status: 'zaplanowany', zaplanowanyAt: godz, druzynaBId: b ?? undefined });
+  it('zbiera wszystkie mecze z tej samej godziny, bez kolejnej', () => {
+    const lista = [m('a', '2026-12-05T08:00:00Z'), m('b', '2026-12-05T08:00:00.000Z'), m('c', '2026-12-05T08:00:00Z'), m('d', '2026-12-05T08:15:00Z')];
+    expect(meczeTejSamejGodziny(lista, lista[0]).map((x) => x.id)).toEqual(['a', 'b', 'c']);
+  });
+  it('pomija mecz bez drugiej drużyny i nie zgaduje bez godziny', () => {
+    const lista = [m('a', '2026-12-05T08:00:00Z'), m('b', '2026-12-05T08:00:00Z', null), m('c', undefined)];
+    expect(meczeTejSamejGodziny(lista, lista[0]).map((x) => x.id)).toEqual(['a']);
+    expect(meczeTejSamejGodziny(lista, lista[2]).map((x) => x.id)).toEqual(['c']);
+    expect(meczeTejSamejGodziny(lista, undefined)).toEqual([]);
   });
 });

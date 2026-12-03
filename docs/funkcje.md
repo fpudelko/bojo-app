@@ -4998,6 +4998,19 @@ Interfejs nie ma jeszcze pola do ustawienia go ręką: ustawia go skrypt.
 etykietę „Tura 1” (`nazwaGrupyPelna()` w `lib/turniejEtykiety.ts`, używana na stronie
 meczu, w zakładce Drużyny i w panelu).
 
+**Mecze o tej samej godzinie są na tablicy równorzędne (2026-12-03).** Przy kilku boiskach
+`EkranClient` pokazuje wszystkie mecze w toku w równych kolumnach (do trzech, w kolejności
+boisk), a gdy nic nie trwa, całą następną „rundę” (`meczeTejSamejGodziny()`
+w `lib/turniejPulpit.ts`) jako karty „Następne mecze · 09:15” zamiast jednego „Następnego
+meczu” i reszty na liście, jakby grała później. W wąskiej karcie drużyny stoją jedna pod
+drugą (długie nazwy łamały się w środku słowa), a nagłówek to sama nazwa boiska. Lista
+„Kolejne mecze” zaczyna się od następnej godziny, a przerwa sprzed pokazanej rundy
+(„Przyjazd tury 1”) nie trafia pod nią.
+
+**Plakat turnieju bez wyników** (`PLAKAT_BEZ_WYNIKOW`, `trescPlakatu()` w
+`lib/plakatTurnieju.ts`) mówi o terminarzu („Terminarz na żywo”, „Kto, kiedy i na którym
+boisku”), nie o wynikach, golach i tabelach, których strona turnieju nie pokaże.
+
 Testy: `turniejBezWynikow.test.tsx` (Vitest), `supabase/test/turniej-automat.sql`
 (start, koniec, czas z meczu, przegapiony mecz, ręczny start później, brak uprawnień
 dla `anon`/`authenticated`).

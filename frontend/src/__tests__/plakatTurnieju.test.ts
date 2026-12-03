@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  FORMATY_PLAKATU, PLAKAT, adresPlakatu, czyFormatPlakatu, linkDoPodpisu, miejsceNaPlakacie, terminNaPlakacie,
+  FORMATY_PLAKATU, PLAKAT, adresPlakatu, trescPlakatu, czyFormatPlakatu, linkDoPodpisu, miejsceNaPlakacie, terminNaPlakacie,
 } from '@/lib/plakatTurnieju';
 
 describe('plakat turnieju', () => {
@@ -33,5 +33,17 @@ describe('plakat turnieju', () => {
 
   it('treść plakatu bez długiego myślnika', () => {
     expect(JSON.stringify(PLAKAT)).not.toContain('—');
+  });
+});
+
+describe('plakat turnieju bez wyników', () => {
+  it('nie obiecuje wyników, goli, tabel ani strzelców', () => {
+    const t = trescPlakatu({ bezWynikow: true });
+    expect(JSON.stringify(t)).not.toMatch(/wynik|gol|tabel|strzel/i);
+    expect(t.naglowek).toBe('Terminarz na żywo');
+    expect(JSON.stringify(t)).not.toContain('—');
+  });
+  it('zwykły turniej zostaje przy wynikach na żywo', () => {
+    expect(trescPlakatu({ bezWynikow: false })).toBe(PLAKAT);
   });
 });
