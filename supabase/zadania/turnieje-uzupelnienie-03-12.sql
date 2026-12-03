@@ -10,6 +10,15 @@
 --     link do zbiórki Amelki z komunikatem na ekranie na halę (kod QR na
 --     tablicy). Turniej charytatywny bez linku do zbiórki na ekranie to
 --     zmarnowane miejsce.
+--   • Luboń: mecze RĘCZNIE (decyzja 2026-12-03). Skrypt turnieju ustawił
+--     tryb automatyczny; prowadzący (Kamil) sam startuje i kończy każdy
+--     mecz i wpisuje strzelców, dopisując brakujących zawodników ze strony
+--     meczu albo drużyny (migracje 194, 197).
+--   • Luboń: w dniu turnieju PUBLICZNY. Pasek „trwa turniej” na bojo.pl
+--     (`turnieje_na_pasku`, 199) pokazuje wyłącznie turnieje publiczne, więc
+--     „tylko z linku” byłby w sobotę niewidoczny. Zmianę robi jednorazowe
+--     zadanie pg_cron 5.12 o 6:00 UTC (7:00 w Polsce), które po wykonaniu
+--     samo się usuwa. Do tego czasu turniej zostaje „tylko z linku”.
 --   • Lipnica: komunikat na ekranie o celu turnieju (budowa boiska do
 --     siatkówki plażowej, zdanie z opisu turnieju). Bez linku: nie znamy go.
 --   • Wszystkie trzy: hala z katalogu obiektów (`fields`), ale TYLKO gdy
@@ -17,7 +26,7 @@
 --     i dokładny dojazd. Przy 0 albo kilku trafieniach nic się nie dzieje.
 --
 -- NIE NADPISUJE niczego, co ktoś już ustawił w panelu: każde pole zmienia się
--- tylko wtedy, gdy jest puste. Można więc puścić drugi raz bez szkody.
+-- tylko wtedy, gdy jest puste. Wyjątek: tryb meczów Lubonia (świadomie). Można więc puścić drugi raz bez szkody.
 -- NIE ZMIENIA miasta ani nazwy, więc adresy stron turniejów zostają te same.
 --
 -- RĘCZNIE w Supabase (PRODUKCJA) → SQL Editor: część A (podgląd), potem B.
@@ -84,6 +93,24 @@ BEGIN
     RAISE NOTICE 'Luboń: w katalogu % trafień, hala NIE podpięta (dojazd pójdzie po adresie).', v_ile;
   END IF;
 
+  -- Mecze ręcznie: to jedyna zmiana w tym pliku, która NADPISUJE ustawienie.
+  UPDATE turnieje SET tryb_meczow = 'reczny' WHERE id = v_lubon;
+
+  -- Publiczny w dniu turnieju: jednorazowe zadanie, samo się usuwa.
+  IF EXISTS (SELECT 1 FROM pg_extension WHERE extname = 'pg_cron') THEN
+    PERFORM cron.unschedule('bojo-lubon-publiczny-05-12')
+      WHERE EXISTS (SELECT 1 FROM cron.job WHERE jobname = 'bojo-lubon-publiczny-05-12');
+    PERFORM cron.schedule(
+      'bojo-lubon-publiczny-05-12',
+      '0 6 5 12 *',
+      $job$UPDATE turnieje SET widocznosc = 'publiczny' WHERE id = '892089b6-46d0-fbe5-795e-9e2280b34916';
+           SELECT cron.unschedule('bojo-lubon-publiczny-05-12');$job$
+    );
+    RAISE NOTICE 'Luboń: zaplanowane przełączenie na publiczny 5.12 o 7:00 (czasu polskiego).';
+  ELSE
+    RAISE NOTICE 'Luboń: brak pg_cron. 5.12 rano przełącz ręcznie: Ustawienia → Widoczność → Publiczny.';
+  END IF;
+
   -- ── Lipnica: komunikat na ekranie ─────────────────────────────────────────
   UPDATE turnieje SET
     ekran_komunikat = coalesce(ekran_komunikat,
@@ -124,8 +151,16 @@ END
 $$;
 
 -- Kontrola: tak to teraz wygląda.
-SELECT nazwa, miejsce_nazwa, miejsce_adres, field_id IS NOT NULL AS hala_z_katalogu,
-       lat IS NOT NULL AS pinezka, ekran_komunikat, ekran_link, ekran_link_opis
+SELECT nazwa, widocznosc, tryb_meczow, miejsce_nazwa, miejsce_adres, field_id IS NOT NULL AS hala_z_katalogu,
+       lat IS NOT NULL AS pinezka, ekran_komunikat, ekran_link, ekran_link_opis,
+       -- Luboń: zaplanowane przełączenie na publiczny (true do 5.12 rano,
+       -- potem false, bo zadanie po wykonaniu samo się usuwa).
+       CASE WHEN id = '892089b6-46d0-fbe5-795e-9e2280b34916'
+            THEN to_regclass('cron.job') IS NOT NULL
+                 AND (xpath('/row/n/text()', query_to_xml(
+                       'SELECT count(*) AS n FROM cron.job WHERE jobname = ''bojo-lubon-publiczny-05-12''',
+                       false, true, '')))[1]::text::int = 1
+       END AS publiczny_5_12_zaplanowany
   FROM turnieje
  WHERE id IN ('892089b6-46d0-fbe5-795e-9e2280b34916', '2914ae1c-0a28-e7d4-8410-28832be0e16d')
     OR (data_startu = DATE '2027-01-06' AND nazwa ILIKE '%GKS Cup%')
