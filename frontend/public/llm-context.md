@@ -525,7 +525,7 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
 
-### 2026-12-03 — Zakładka „Więcej” na stronie turnieju: zorganizuj własny mecz
+### 2026-12-03 — Kod QR przy nazwie turnieju i zakładka „Więcej”: zorganizuj własny mecz
 
 PROBLEM: gość i zawodnik, który wszedł do Bojo z linku do turnieju, widział tylko turniej
 i nie dowiadywał się, że w Bojo zorganizuje też zwykły mecz albo dołączy do otwartej gry.
@@ -534,9 +534,11 @@ ROZWIĄZANIE BOJO: na stronie turnieju niezalogowany gość i gracz (każdy, kto
 turniejem) ma ostatnią zakładkę „Więcej”. Pokazuje ona to samo co pierwszy ekran strony
 głównej Bojo: hasło „Zorganizuj mecz w dwie minuty”, animację telefonu z zakładaniem meczu
 i przyciski „Zorganizuj mecz” oraz „albo przejrzyj otwarte gry”. Organizator turnieju tej
-zakładki nie widzi (ma „Prowadź” i „Edytuj”).
+zakładki nie widzi (ma „Prowadź” i „Edytuj”). Obok nazwy turnieju każdy widzi mały kod QR;
+dotknięcie powiększa go, a zeskanowanie otwiera stronę turnieju w Bojo na innym telefonie.
 
-MECHANIKA: `components/turnieje/TurniejWiecej.tsx`, zakładka `wiecej` w
+MECHANIKA: kod QR w `components/turnieje/RamkaTurnieju.tsx` (okno `OknoKoduQr`),
+`components/turnieje/TurniejWiecej.tsx`, zakładka `wiecej` w
 `components/turnieje/RamkaTurnieju.tsx`, adres `/turnieje/[id]?tab=wiecej`. Bez migracji.
 Szczegóły w [docs/funkcje.md](./funkcje.md).
 

@@ -91,4 +91,18 @@ test.describe('turniej — zakładka „Więcej” dla gościa', () => {
     await page.getByRole('link', { name: 'Zorganizuj mecz' }).click();
     await expect(page).toHaveURL(/\/wydarzenia\/nowe|\/logowanie/, { timeout: 20_000 });
   });
+
+  test('kod QR przy nazwie powiększa się i prowadzi do turnieju', async ({ page }) => {
+    await page.goto(`/turnieje/${ID}?tab=info`);
+    await page.getByRole('button', { name: 'Pokaż kod QR do turnieju' }).click();
+    const okno = page.getByRole('dialog', { name: TURNIEJ.nazwa });
+    await expect(okno).toBeVisible();
+    await expect(okno.getByRole('img', { name: /Kod QR/ })).toBeVisible();
+    await expect(okno.getByText(`/turnieje/${ID}`)).toBeVisible();
+    // Okno ma przykrywać ekran, nie samą ramkę nagłówka (portal).
+    const box = await okno.boundingBox();
+    expect(box?.height ?? 0).toBeGreaterThan(400);
+    await okno.getByRole('button', { name: 'Zamknij' }).last().click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  });
 });

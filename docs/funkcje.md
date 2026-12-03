@@ -4805,6 +4805,14 @@ własne zdanie żyje w `content/turniejWiecej.ts`. Telefon stoi poza `.ha-kolumn
 głównej, więc `--ha-h` ustawia komponent sam; bez tego `.ha-slot` od 768 px nie ma
 szerokości. Pilnuje `e2e/turniej-wiecej.klikalnosc.spec.ts`.
 
+**Kod QR przy nazwie turnieju (2026-12-03, prośba właściciela).** `RamkaTurnieju` pokazuje
+obok nazwy miniaturę kodu QR z linkiem do strony turnieju (`linkDoTurnieju(adres)`),
+widoczną dla KAŻDEGO (gość, gracz, organizator) i na każdym ekranie z ramką (strona
+turnieju, panel, mecz, drużyna). Dotknięcie otwiera `OknoKoduQr` z dużym kodem. Okno idzie
+przez `createPortal` do `body`: `backdrop-blur` ramki tworzy blok zawierający dla `fixed`,
+więc bez portalu okno przykleiłoby się do nagłówka. Miniatura powstaje po montażu
+(`usePoMontazu`), bo link liczy origin przeglądarki.
+
 **Termin graniczny zapisów.** Kolumna `turnieje.zapisy_do` istniała od `145` i była
 ignorowana przez `przyjmujeZgloszenia()`, która patrzyła wyłącznie na status i limit
 drużyn — organizator wypełniał pole, które nic nie robiło. Dziś pole jest w kreatorze

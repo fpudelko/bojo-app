@@ -12,12 +12,17 @@
 // ekran meczu i drużyny nie musiały ich znać.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
+import { createPortal } from 'react-dom';
 import { ChevronLeft } from 'lucide-react';
 import { useAuth } from '@/lib/auth';
 import { useAdmin } from '@/lib/admin';
 import { getMojaOsobe, uprawnieniaTurnieju } from '@/lib/turnieje';
 import { ZAKLADKI_TURNIEJU, etykietaZakladkiTurnieju, type ZakladkaTurnieju } from '@/lib/turniejEtykiety';
 import { TURNIEJ_WIECEJ } from '@/content/turniejWiecej';
+import { linkDoTurnieju } from '@/lib/turniejShare';
+import { usePoMontazu } from '@/lib/usePoMontazu';
+import KodQr from '@/components/ui/KodQr';
+import OknoKoduQr from '@/components/turnieje/OknoKoduQr';
 import type { Turniej, TurniejOsoba } from '@/types';
 
 export type ZakladkaRamki = ZakladkaTurnieju | 'wiecej' | 'prowadz' | 'edytuj';
@@ -55,6 +60,13 @@ export default function RamkaTurnieju({
     return () => { aktualne = false; };
   }, [turniej.id, user]);
   const u = uprawnieniaTurnieju(turniej, osoba, user?.id, jestAdmin);
+  // KOD QR PRZY NAZWIE (2026-12-03, prośba właściciela): każdy, kto ma stronę
+  // turnieju na ekranie, może ją pokazać komuś obok do zeskanowania. Link
+  // liczy origin przeglądarki, więc miniatura powstaje dopiero po montażu
+  // (inaczej HTML z serwera różniłby się od pierwszego renderu).
+  const poMontazu = usePoMontazu();
+  const [qrOtwarty, setQrOtwarty] = useState(false);
+  const linkQr = poMontazu ? linkDoTurnieju(adres) : null;
   // Na telefonie rząd zakładek jest szerszy niż ekran: „Prowadź” i „Edytuj”
   // stoją za krawędzią. Aktywna zakładka zawsze wjeżdża w widok.
   const pasek = useRef<HTMLElement>(null);
@@ -95,8 +107,33 @@ export default function RamkaTurnieju({
             </Tytul>
           );
         })()}
-        {akcje && <div className="flex shrink-0 items-center gap-2">{akcje}</div>}
+        {(akcje || linkQr) && (
+          <div className="flex shrink-0 items-center gap-2">
+            {akcje}
+            {linkQr && (
+              <button
+                type="button"
+                onClick={() => setQrOtwarty(true)}
+                aria-label="Pokaż kod QR do turnieju"
+                className="shrink-0 rounded-lg border border-slate-200 bg-white p-1 shadow-sm hover:border-slate-300 dark:border-slate-600"
+              >
+                <KodQr tekst={linkQr} etykieta="Kod QR do turnieju" className="block h-11 w-11" />
+              </button>
+            )}
+          </div>
+        )}
       </div>
+      {/* Portal: `backdrop-blur` ramki tworzy blok zawierający dla `fixed`,
+          więc okno w środku ramki przykleiłoby się do niej, nie do ekranu. */}
+      {qrOtwarty && linkQr && createPortal(
+        <OknoKoduQr
+          tytul={turniej.nazwa}
+          opis="Zeskanuj aparatem w telefonie, żeby otworzyć stronę turnieju."
+          link={linkQr}
+          onZamknij={() => setQrOtwarty(false)}
+        />,
+        document.body,
+      )}
       <div className="relative">
       {/* Cień przy prawej krawędzi: mówi, że za nią są jeszcze zakładki. */}
       <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-8 bg-gradient-to-l from-canvas to-transparent md:hidden" />
