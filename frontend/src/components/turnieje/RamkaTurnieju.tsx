@@ -17,9 +17,10 @@ import { useAuth } from '@/lib/auth';
 import { useAdmin } from '@/lib/admin';
 import { getMojaOsobe, uprawnieniaTurnieju } from '@/lib/turnieje';
 import { ZAKLADKI_TURNIEJU, etykietaZakladkiTurnieju, type ZakladkaTurnieju } from '@/lib/turniejEtykiety';
+import { TURNIEJ_WIECEJ } from '@/content/turniejWiecej';
 import type { Turniej, TurniejOsoba } from '@/types';
 
-export type ZakladkaRamki = ZakladkaTurnieju | 'prowadz' | 'edytuj';
+export type ZakladkaRamki = ZakladkaTurnieju | 'wiecej' | 'prowadz' | 'edytuj';
 
 /** Szerokość ramki i treści na każdym ekranie turnieju: ta sama wszędzie. */
 export const SZEROKOSC_TURNIEJU = 'max-w-2xl lg:max-w-6xl lg:px-6';
@@ -57,7 +58,10 @@ export default function RamkaTurnieju({
   // Na telefonie rząd zakładek jest szerszy niż ekran: „Prowadź” i „Edytuj”
   // stoją za krawędzią. Aktywna zakładka zawsze wjeżdża w widok.
   const pasek = useRef<HTMLElement>(null);
-  const zakladekRazem = (turniej.bezWynikow ? 3 : 4) + (u.mozeProwadzic ? 1 : 0) + (u.mozeEdytowac ? 1 : 0);
+  // „Więcej” (Bojo poza turniejem) tylko dla gościa i gracza: zarządzający
+  // mają w tym miejscu „Prowadź” i „Edytuj”.
+  const wiecej = !u.mozeProwadzic && !u.mozeEdytowac;
+  const zakladekRazem = (turniej.bezWynikow ? 3 : 4) + (wiecej ? 1 : 0) + (u.mozeProwadzic ? 1 : 0) + (u.mozeEdytowac ? 1 : 0);
   useEffect(() => {
     const el = pasek.current?.querySelector<HTMLElement>('[aria-current="page"]');
     if (el && pasek.current) {
@@ -73,6 +77,7 @@ export default function RamkaTurnieju({
       etykieta: etykietaZakladkiTurnieju(z, turniej.format, liczbaDruzyn),
       href: `/turnieje/${adres}?tab=${z}`,
     })),
+    ...(wiecej ? [{ klucz: 'wiecej' as const, etykieta: TURNIEJ_WIECEJ.etykietaZakladki, href: `/turnieje/${adres}?tab=wiecej` }] : []),
     ...(u.mozeProwadzic ? [{ klucz: 'prowadz' as const, etykieta: 'Prowadź', href: `${panel}?tab=prowadz`, zarzad: true }] : []),
     ...(u.mozeEdytowac ? [{ klucz: 'edytuj' as const, etykieta: 'Edytuj', href: `${panel}?tab=ustawienia`, zarzad: true }] : []),
   ];

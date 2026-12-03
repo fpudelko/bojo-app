@@ -39,6 +39,7 @@ import Galeria from '@/components/turnieje/Galeria';
 import Sponsorzy from '@/components/turnieje/Sponsorzy';
 import ProsbyDoRozpatrzenia from '@/components/turnieje/ProsbyDoRozpatrzenia';
 import RamkaTurnieju, { SZEROKOSC_TURNIEJU } from '@/components/turnieje/RamkaTurnieju';
+import TurniejWiecej from '@/components/turnieje/TurniejWiecej';
 import KartaDruzyny from '@/components/turnieje/KartaDruzyny';
 import { nazwaSlotu } from '@/components/turnieje/KartaMeczu';
 import SciankaLogowania from '@/components/turnieje/SciankaLogowania';
@@ -70,7 +71,7 @@ import { czyWolnyLos, jestSportemSetowym, opisZasadSetow } from '@/lib/turniejWy
 // zakładkę patrzy. Reszta wraca do bycia zakładką, bo to właśnie „rzecz do
 // porównania" z resztą — ktoś, kto już wie, kiedy grają, nie musi jej wcale
 // otwierać.
-type Zakladka = 'info' | 'mecze' | 'tabela' | 'druzyny';
+type Zakladka = 'info' | 'mecze' | 'tabela' | 'druzyny' | 'wiecej';
 
 
 type WidokMeczow = 'najblizsze' | 'rozegrane';
@@ -200,6 +201,7 @@ export default function TurniejClient() {
   // na napisie „Terminarz jeszcze nie jest gotowy".
   const zakladkaZAdresu: Zakladka | null =
     tabParam === 'info' ? 'info'
+      : tabParam === 'wiecej' ? 'wiecej'
       : tabParam === 'druzyny' ? 'druzyny'
       : tabParam === 'tabela' || tabParam === 'drabinka' ? 'tabela'
       : tabParam === 'mecze' || tabParam === 'terminarz' || tabParam === 'wyniki' ? 'mecze'
@@ -1298,6 +1300,7 @@ export default function TurniejClient() {
             )}
           </div>
         )}
+        {aktywna === 'wiecej' && <TurniejWiecej />}
         </div>
       </main>
       {oknoPotwierdzenia}

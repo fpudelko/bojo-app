@@ -1,0 +1,94 @@
+import { test, expect, type Page } from '@playwright/test';
+
+/**
+ * ZAKŁADKA „WIĘCEJ” NA STRONIE TURNIEJU (2026-12-03).
+ *
+ * Gość, który wszedł z linku do turnieju, dostaje w ostatniej zakładce
+ * animację i przyciski ze strony głównej. Sprawdzamy, że zakładka istnieje,
+ * że telefon z animacją ma realny rozmiar (poza `.ha-kolumna` strony głównej
+ * `.ha-slot` od 768 px tracił szerokość) i że „Zorganizuj mecz” da się kliknąć.
+ *
+ * Atrapa siedzi WYŁĄCZNIE w sieci (`page.route`), wzorem
+ * `turniej-galeria.klikalnosc.spec.ts`.
+ */
+
+const ID = '66666666-6666-4666-8666-666666666666';
+
+const TURNIEJ = {
+  id: ID,
+  organizator_id: '33333333-3333-4333-8333-333333333333',
+  nazwa: 'Turniej z zakładką Więcej',
+  sport: 'piłka nożna',
+  format: 'liga',
+  status: 'zapisy',
+  widocznosc: 'publiczny',
+  data_startu: '2030-06-01',
+  godzina_startu: '10:00',
+  max_druzyn: 8,
+  min_zawodnikow: 5,
+  max_zawodnikow: 10,
+  awansuje_z_grupy: 2,
+  mecz_o_3_miejsce: false,
+  czas_meczu_min: 15,
+  przerwa_min: 5,
+  punkty_za_wygrana: 3,
+  punkty_za_remis: 1,
+  karne_przy_remisie: true,
+  wpisowe_grosz: 0,
+  wymaga_akceptacji: false,
+  created_at: '2030-01-01T00:00:00Z',
+};
+
+async function atrapaTurnieju(page: Page) {
+  await page.route('**/rest/v1/**', (route) => {
+    const url = route.request().url();
+    const obiekt = (route.request().headers()['accept'] ?? '').includes('pgrst.object');
+    const lista = (wiersze: unknown[]) => route.fulfill({
+      status: 200, contentType: 'application/json', body: JSON.stringify(wiersze),
+    });
+    if (url.includes('/rest/v1/turnieje?')) {
+      return obiekt
+        ? route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(TURNIEJ) })
+        : lista([TURNIEJ]);
+    }
+    if (obiekt) {
+      return route.fulfill({
+        status: 406, contentType: 'application/json',
+        body: '{"code":"PGRST116","details":"The result contains 0 rows","message":"JSON object requested, multiple (or no) rows returned"}',
+      });
+    }
+    return lista([]);
+  });
+}
+
+test.describe('turniej — zakładka „Więcej” dla gościa', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => {
+      try { localStorage.setItem('bojo_cookie_consent_v1', '1'); } catch { /* tryb prywatny */ }
+    });
+    await atrapaTurnieju(page);
+  });
+
+  test('zakładka prowadzi do animacji i przycisku „Zorganizuj mecz”', async ({ page }) => {
+    await page.goto(`/turnieje/${ID}?tab=info`);
+
+    const zakladki = page.getByRole('navigation', { name: 'Zakładki turnieju' });
+    const link = zakladki.getByRole('link', { name: 'Więcej' });
+    await link.click();
+    // Miękkie przejście czeka na metadane z serwera, który na atrapie kluczy
+    // nie ma bazy: bywa wolne, stąd dłuższy czas.
+    await expect(page).toHaveURL(/tab=wiecej/, { timeout: 20_000 });
+
+    await expect(page.getByRole('heading', { name: /Zorganizuj mecz/ })).toBeVisible();
+
+    const telefon = page.locator('.ha-slot');
+    await telefon.scrollIntoViewIfNeeded();
+    await expect(telefon).toHaveAttribute('data-gotowy', '1');
+    const box = await telefon.boundingBox();
+    expect(box?.width ?? 0).toBeGreaterThan(150);
+    expect(box?.height ?? 0).toBeGreaterThan(300);
+
+    await page.getByRole('link', { name: 'Zorganizuj mecz' }).click();
+    await expect(page).toHaveURL(/\/wydarzenia\/nowe|\/logowanie/, { timeout: 20_000 });
+  });
+});

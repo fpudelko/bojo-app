@@ -4796,6 +4796,15 @@ udostępniony w okresie zapisów lądował na napisie „Terminarz jeszcze nie j
 Dziś zapisy → Info, zamknięte zapisy i trakt → Mecze (albo Drużyny, gdy terminarza nie
 ma), zakończony → Tabela, odwołany → Info. Adres (`?tab=`) nadal bije domyślną.
 
+**Zakładka „Więcej” dla gościa i gracza (2026-12-03, decyzja właściciela).** Ostatnia
+zakładka w `RamkaTurnieju` (`?tab=wiecej`), widoczna tylko dla kogoś, kto NIE zarządza
+turniejem (zarządzający mają w tym miejscu „Prowadź”/„Edytuj”). Treść to
+`components/turnieje/TurniejWiecej.tsx`: nagłówek, opis i przyciski ze strony głównej
+(`LANDING_HERO`, `LANDING_CTA`) oraz ta sama animacja telefonu (`HeroTelefon`). Jedyne
+własne zdanie żyje w `content/turniejWiecej.ts`. Telefon stoi poza `.ha-kolumna` strony
+głównej, więc `--ha-h` ustawia komponent sam; bez tego `.ha-slot` od 768 px nie ma
+szerokości. Pilnuje `e2e/turniej-wiecej.klikalnosc.spec.ts`.
+
 **Termin graniczny zapisów.** Kolumna `turnieje.zapisy_do` istniała od `145` i była
 ignorowana przez `przyjmujeZgloszenia()`, która patrzyła wyłącznie na status i limit
 drużyn — organizator wypełniał pole, które nic nie robiło. Dziś pole jest w kreatorze
