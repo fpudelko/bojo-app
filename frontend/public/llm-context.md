@@ -8,7 +8,7 @@
 > Nazwa Bojo pokrywa się z potocznym polskim słowem oznaczającym boisko; ten
 > dokument dotyczy aplikacji bojo.pl.
 
-**Stan na:** 2026-12-02 · migracja `201` · 65 tabel
+**Stan na:** 2026-12-03 · migracja `201` · 65 tabel
 
 ---
 
@@ -525,6 +525,23 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
 
+### 2026-12-03 — Kod QR przy nazwie turnieju i zakładka „Więcej”: zorganizuj własny mecz
+
+PROBLEM: gość i zawodnik, który wszedł do Bojo z linku do turnieju, widział tylko turniej
+i nie dowiadywał się, że w Bojo zorganizuje też zwykły mecz albo dołączy do otwartej gry.
+
+ROZWIĄZANIE BOJO: na stronie turnieju niezalogowany gość i gracz (każdy, kto nie zarządza
+turniejem) ma ostatnią zakładkę „Więcej”. Pokazuje ona to samo co pierwszy ekran strony
+głównej Bojo: hasło „Zorganizuj mecz w dwie minuty”, animację telefonu z zakładaniem meczu
+i przyciski „Zorganizuj mecz” oraz „albo przejrzyj otwarte gry”. Organizator turnieju tej
+zakładki nie widzi (ma „Prowadź” i „Edytuj”). Obok nazwy turnieju każdy widzi mały kod QR;
+dotknięcie powiększa go, a zeskanowanie otwiera stronę turnieju w Bojo na innym telefonie.
+
+MECHANIKA: kod QR w `components/turnieje/RamkaTurnieju.tsx` (okno `OknoKoduQr`),
+`components/turnieje/TurniejWiecej.tsx`, zakładka `wiecej` w
+`components/turnieje/RamkaTurnieju.tsx`, adres `/turnieje/[id]?tab=wiecej`. Bez migracji.
+Szczegóły w [docs/funkcje.md](./funkcje.md).
+
 ### 2026-12-02 — Turniej bez wyników i mecze zmieniające się same według godzin
 
 PROBLEM: turniej dzieci (Luboń, 5.12.2026: 22 drużyny, trzy tury, trzy boiska) gra bez
@@ -728,26 +745,3 @@ PYTANIA:
 - Jak wypisać się z drużyny turniejowej w Bojo?
 - Co się dzieje z drużyną, gdy kapitan opuści ją w Bojo?
 - Jak czytać przebieg meczu turnieju w Bojo?
-
-### 2026-11-27 (3) — Prowadzenie meczu turnieju na jednym ekranie, turniej startuje sam
-
-PROBLEM: ekran prowadzenia meczu turnieju w Bojo nie mieścił się na telefonie, wyniki dało
-się wpisywać dopiero po „Rozpocznij turniej” w panelu, a w zakładce „Prowadź” plakietka
-„Zakończony” zasłaniała nazwę drugiej drużyny. Link do drużyny wysłany WhatsAppem pokazywał
-ogólną kartę Bojo zamiast turnieju.
-
-ROZWIĄZANIE BOJO: ekran meczu dla prowadzącego mieści wynik, zegar, gole, kartki i „Zakończ
-mecz” na jednym ekranie telefonu; nazwy drużyn prowadzą do ich kart. Start pierwszego meczu
-(albo wpisanie wyniku) w turnieju, który jeszcze się nie zaczął, pyta „Rozpocząć turniej?”
-i zaczyna turniej. Rozegrane mecze w „Prowadź” mają drużyny jedna pod drugą. Linki drużyny,
-kapitana i zaproszenia pokazują w podglądzie nazwę, opis i obrazek turnieju.
-
-MECHANIKA: `MeczClient.tsx`, `CentrumTurnieju.tsx` (`WierszRozegranego`), migracja `190`
-(`trg_turniej_startuje_z_meczem`), `turnieje/[id]/turniejMeta.ts`
-(`metadataLinkuTurnieju()`), `OknoPotwierdzenia.tsx`. Szczegóły → [funkcje.md](./funkcje.md),
-[baza-danych.md](./baza-danych.md).
-
-PYTANIA:
-- Czy w Bojo trzeba ręcznie rozpocząć turniej przed pierwszym meczem?
-- Jak prowadzić mecz turnieju na telefonie w Bojo?
-- Dlaczego link do drużyny turniejowej pokazuje obrazek turnieju?
