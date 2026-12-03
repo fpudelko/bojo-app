@@ -5291,8 +5291,9 @@ wyliczona jako szary pas z ikoną; legenda awansu nad tabelami; nagłówek stron
   Prośba o wycofanie i o kapitana z potwierdzeniem; „Cofnij prośbę” przy każdej czekającej
   (`anulujProsbe()`, 188). W ramce panelu „Prowadź M… (w trakcie)” zamiast „Wpisz wynik M…”.
 - **Wycofanie, nazwa drużyny i link kapitana z ekranu drużyny (2026-11-25, migracja `187`):**
-  „Ustawienia drużyny” na ekranie drużyny widzi kapitan i organizator. Nazwa: organizator
-  zawsze, kapitan według Ustawienia turnieju „Kapitan może zmienić nazwę drużyny” (do
+  „Ustawienia drużyny” na ekranie drużyny widzi kapitan i organizator (od 2026-12-03 także
+  współorganizator z prawem zarządzania drużynami, tak jak przepuszcza go baza:
+  `czy_zarzadza_druzynami()`). Nazwa: organizator zawsze, kapitan według Ustawienia turnieju „Kapitan może zmienić nazwę drużyny” (do
   zamknięcia zapisów / zawsze / nigdy; `turnieje.kapitan_zmienia_nazwe`, wyzwalacz w bazie).
   Wycofanie: organizator po wpisaniu nazwy drużyny (`wpiszAby`), kapitan tylko „Poproś
   organizatora o wycofanie drużyny” (prośba `wycofanie`, karta `ProsbyDoRozpatrzenia`,
