@@ -81,9 +81,9 @@ BEGIN
     true, v_tryb_meczow, false,
     E'Mikołajkowy turniej dzieci, gramy dla Amelii. Bez wyników: liczy się zabawa.\n\n'
     'Trzy tury, każda z własnymi drużynami:\n'
-    '• Tura 1, rozwojowa: 9:00–11:26, przyjazd do 8:40. Mecze po 11 min.\n'
-    '• Tura 2, średniozaawansowana: 11:56–13:44, przyjazd do 11:36. Mecze po 12 min.\n'
-    '• Tura 3, zaawansowana: 14:09–15:57, przyjazd do 13:49. Mecze po 12 min.\n\n'
+    '• Tura 1, rozwojowa: 9:00–11:26, przyjazd od 8:40. Mecze po 11 min.\n'
+    '• Tura 2, średniozaawansowana: 11:56–13:44, przyjazd od 11:36. Mecze po 12 min.\n'
+    '• Tura 3, zaawansowana: 14:09–15:57, przyjazd od 13:49. Mecze po 12 min.\n\n'
     'Gramy 3+1 na trzech boiskach, 4 minuty przerwy między meczami. Po każdej turze dekoracja.\n\n'
     'Organizator: Klub Sportowy MatchUp / Poma-Gramy, pomagramy@gmail.com, 502 037 796.'
   );
@@ -190,11 +190,11 @@ BEGIN
   -- ── Przerwy (176): przyjazd i dekoracje ───────────────────────────────────
   INSERT INTO turniej_przerwy (turniej_id, od_at, do_at, nazwa, opis) VALUES
     (v_turniej, '2026-12-05 08:40'::timestamp AT TIME ZONE 'Europe/Warsaw', '2026-12-05 09:00'::timestamp AT TIME ZONE 'Europe/Warsaw',
-     'Przyjazd tury 1', 'Drużyny tury 1 (rozwojowej) są na hali do 8:40.'),
+     'Przyjazd tury 1', 'Drużyny tury 1 (rozwojowej) są na hali od 8:40.'),
     (v_turniej, '2026-12-05 11:26'::timestamp AT TIME ZONE 'Europe/Warsaw', '2026-12-05 11:56'::timestamp AT TIME ZONE 'Europe/Warsaw',
-     'Dekoracja tury 1', 'Dekoracja i reorganizacja. Drużyny tury 2 są na hali do 11:36.'),
+     'Dekoracja tury 1', 'Dekoracja i reorganizacja. Drużyny tury 2 są na hali od 11:36.'),
     (v_turniej, '2026-12-05 13:44'::timestamp AT TIME ZONE 'Europe/Warsaw', '2026-12-05 14:09'::timestamp AT TIME ZONE 'Europe/Warsaw',
-     'Dekoracja tury 2', 'Dekoracja i reorganizacja. Drużyny tury 3 są na hali do 13:49.'),
+     'Dekoracja tury 2', 'Dekoracja i reorganizacja. Drużyny tury 3 są na hali od 13:49.'),
     (v_turniej, '2026-12-05 15:57'::timestamp AT TIME ZONE 'Europe/Warsaw', '2026-12-05 16:22'::timestamp AT TIME ZONE 'Europe/Warsaw',
      'Dekoracja tury 3', 'Dekoracja i zakończenie wydarzenia.');
 

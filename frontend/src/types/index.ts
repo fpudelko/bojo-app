@@ -666,7 +666,7 @@ export interface Turniej {
   bramkarzZawodnikId?: string;
   /** Zegar meczu w dwóch połowach; domyślnie jeden ciąg (197). */
   meczWPolowach: boolean;
-  /** Turniej bez wyników (201): bez wyniku, tabel, strzelców i podium. */
+  /** Wyniki ukryte przed kibicami (201): publiczne widoki bez wyniku, tabel, strzelców i podium; organizator wpisuje je normalnie. */
   bezWynikow: boolean;
   /** Kto startuje i kończy mecze: prowadzący czy automat według godzin (201). */
   trybMeczow: TurniejTrybMeczow;

@@ -1081,12 +1081,10 @@ export default function PanelClient() {
   const zakonczMeczAkcja = async (m: TurniejMecz) => {
     const wynik = await potwierdz({
       tytul: `Zakończyć M${m.numer}?`,
-      konsekwencje: turniej.bezWynikow
-        ? ['Mecz zniknie z listy „Teraz”', 'Cofniesz go na stronie meczu']
-        : [
-            `Wynik ${m.wynikA}:${m.wynikB} trafi do tabeli`,
-            'Pomyłkę poprawisz na stronie meczu',
-          ],
+      konsekwencje: [
+        `Wynik ${m.wynikA}:${m.wynikB} trafi do tabeli${turniej.bezWynikow ? ' (kibice go nie widzą)' : ''}`,
+        'Pomyłkę poprawisz na stronie meczu',
+      ],
       potwierdzLabel: 'Zakończ mecz',
     });
     if (wynik !== 'tak') return;
@@ -1873,7 +1871,6 @@ export default function PanelClient() {
                                 meczePoId={meczePoId}
                                 arenyPoId={arenyPoId}
                                 grupyPoId={grupyPoId}
-                                bezWyniku={turniej.bezWynikow}
                               />
                             </div>
                           </div>
@@ -1885,7 +1882,6 @@ export default function PanelClient() {
                             arenyPoId={arenyPoId}
                             grupyPoId={grupyPoId}
                             przygaszona={czyWolnyLos(m)}
-                            bezWyniku={turniej.bezWynikow}
                             onClick={godzinyEdycja ? undefined : () => router.push(`/turnieje/${id}/mecz/${m.id}`)}
                           />
                         )}
