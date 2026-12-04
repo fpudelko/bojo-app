@@ -20,7 +20,8 @@ import {
   getOgloszenia, dodajOgloszenie, usunOgloszenie, getBlikTurnieju,
   domyslnaZakladka, czyTurniejProbny, czyObserwujeTurniej, obserwujTurniej, ustawWyroznieniaTurnieju } from '@/lib/turnieje';
 import { getDruzyny, getDruzynyZeSkladem, getMojaDruzyne, zamienDruzyneWEkipe } from '@/lib/turniejDruzyny';
-import { getMecze, getAreny, getGrupy, getZdarzeniaTurnieju, getPrzerwy } from '@/lib/turniejMecze';
+import { getMecze, getAreny, getGrupy, getZdarzeniaTurnieju, getPrzerwy, zapiszPrzesuniecieTerminarza } from '@/lib/turniejMecze';
+import PrzesunTerminarz from '@/components/turnieje/PrzesunTerminarz';
 import WierszPrzerwy from '@/components/turnieje/WierszPrzerwy';
 import { chwilaWPolsce } from '@/lib/czasPolski';
 import { FAZA_LABEL, FORMAT_LABEL, opisFormatu, etykietaTerminu, stanTurnieju, stanZapisowTurnieju, liczDruzynyWTurnieju, liczCzekajaceZgloszenia, etykietaZdobyczy, etykietaTerminuMeczu, porownajTermin, terminarzZPrzerwami, meczPrzed, zawezDoMeczow, nazwaGrupyPelna } from '@/lib/turniejEtykiety';
@@ -1113,6 +1114,30 @@ export default function TurniejClient() {
         {aktywna === 'mecze' && (
           <div className={dwieKolumny ? 'lg:grid lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start lg:gap-6' : ''}>
           <div className="min-w-0 space-y-4">
+            {/* „PRZESUŃ TERMINARZ” TAKŻE TUTAJ (2026-12-04, prośba z próby
+                Lubonia): organizator i prowadzący często stoją właśnie na
+                liście meczów, kiedy turniej się spóźnia. Kibic tego nie widzi. */}
+            {(uprawnienia.mozeProwadzic || uprawnienia.mozeEdytowac)
+              && mecze.some((m) => m.status === 'zaplanowany' && m.zaplanowanyAt) && (
+              <div className="flex justify-end">
+                <PrzesunTerminarz
+                  turniejId={turniej.id}
+                  mecze={mecze}
+                  przerwy={uprawnienia.mozeEdytowac ? przerwy : []}
+                  nazwaMeczu={(m) => `${nazwaSlotu(m, 'a', druzynyPoId, meczePoId, grupyPoId)} – ${nazwaSlotu(m, 'b', druzynyPoId, meczePoId, grupyPoId)}`}
+                  onZastosuj={async (p) => {
+                    try {
+                      await zapiszPrzesuniecieTerminarza(p);
+                      toast(`Terminarz przesunięty o ${Math.abs(p.minuty)} min`);
+                    } finally {
+                      const [m, pr] = await Promise.all([getMecze(turniej.id), getPrzerwy(turniej.id).catch(() => przerwy)]);
+                      setMecze(m);
+                      setPrzerwy(pr);
+                    }
+                  }}
+                />
+              </div>
+            )}
             {mojaDruzyna && naszychMeczow > 0 && (
               <div className="flex gap-1 rounded-xl bg-slate-100 dark:bg-slate-800 p-1">
                 {([true, false] as const).map((nasze) => (

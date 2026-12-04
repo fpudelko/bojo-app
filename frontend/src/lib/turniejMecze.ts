@@ -598,3 +598,22 @@ export async function usunPrzerwe(id: string): Promise<void> {
   const { error } = await supabase.from('turniej_przerwy').delete().eq('id', id);
   if (error) throw new Error(error.message);
 }
+
+/**
+ * Zapis przesunięcia terminarza (`lib/przesuniecieTerminarza.ts`, 2026-12-04):
+ * po 8 zapisów naraz, bo przy 60 meczach jeden po drugim to kilka sekund
+ * czekania przy stoliku. Wspólne dla panelu („Prowadź”, Terminarz) i zakładki
+ * Mecze na stronie turnieju.
+ */
+export async function zapiszPrzesuniecieTerminarza(p: {
+  mecze: { id: string; zaplanowanyAt: string }[];
+  przerwy: { id: string; odAt: string; doAt: string; nazwa: string; opis?: string }[];
+}): Promise<void> {
+  const zadania: (() => Promise<void>)[] = [
+    ...p.mecze.map((m) => () => updateMecz(m.id, { zaplanowanyAt: m.zaplanowanyAt })),
+    ...p.przerwy.map((x) => () => zmienPrzerwe(x.id, { odAt: x.odAt, doAt: x.doAt, nazwa: x.nazwa, opis: x.opis })),
+  ];
+  for (let i = 0; i < zadania.length; i += 8) {
+    await Promise.all(zadania.slice(i, i + 8).map((z) => z()));
+  }
+}
