@@ -45,3 +45,13 @@ describe('tekstLinkuKapitana', () => {
     ].join('\n'));
   });
 });
+
+// Instrukcja dla drużyn (2026-12-04): link na końcu wiadomości, gdy znamy adres turnieju.
+describe('wiadomości kapitanów z instrukcją', () => {
+  it('dopisuje link do instrukcji pod pustą linią', () => {
+    const t = tekstLinkuKapitana('Cup', { nazwa: 'KS Pyry', kod: 'ABC123' }, 'https://www.bojo.pl', 'cup-2027');
+    expect(t.endsWith('https://bojo.pl/k/ABC123\n\nInstrukcja krok po kroku: https://bojo.pl/turnieje/cup-2027/instrukcja')).toBe(true);
+    const k = tekstLinkowKapitanow('Cup', [{ druzynaId: '1', nazwa: 'A', kod: 'X' }], 'https://bojo.pl', 'cup-2027');
+    expect(k.endsWith('\n\nInstrukcja krok po kroku: https://bojo.pl/turnieje/cup-2027/instrukcja')).toBe(true);
+  });
+});

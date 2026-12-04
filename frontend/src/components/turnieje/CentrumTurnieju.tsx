@@ -19,7 +19,7 @@
 import type { ReactNode } from 'react';
 import Link from 'next/link';
 import ZegarNaZywo from './ZegarNaZywo';
-import { Coffee, MapPin, Undo2 } from 'lucide-react';
+import { Coffee, MapPin, Undo2, Flag } from 'lucide-react';
 import Button from '@/components/ui/Button';
 import { nazwaSlotu } from '@/components/turnieje/KartaMeczu';
 import { centrumTurnieju } from '@/lib/turniejPulpit';
@@ -124,6 +124,7 @@ export default function CentrumTurnieju({
     const przyciskZegara = ruszaZegar
       ? 'inline-flex min-h-[44px] items-center rounded-xl bg-primary-600 px-4 text-sm font-semibold text-white shadow-sm hover:bg-primary-700'
       : 'inline-flex min-h-[44px] items-center rounded-xl border border-slate-300 bg-white px-4 text-sm font-medium text-ink hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-800 dark:hover:bg-slate-700';
+    const przyciskGola = 'inline-flex min-h-[48px] w-full items-center justify-center rounded-xl border-2 border-primary-600 bg-white px-2 text-base font-extrabold tracking-wide text-primary-700 hover:bg-primary-50 active:bg-primary-100 dark:bg-slate-800 dark:text-primary-300 dark:hover:bg-slate-700';
     const przyciskPolowy = 'inline-flex min-h-[44px] items-center rounded-xl border border-slate-300 bg-white px-3 text-sm font-medium text-ink hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-800 dark:hover:bg-slate-700';
     return (
       <>
@@ -152,33 +153,51 @@ export default function CentrumTurnieju({
             </span>
           </div>
         )}
-        <Link prefetch={false} href={adresMeczu(m)} className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 py-2">
-          <span className="min-w-0 break-words font-semibold text-ink">{nazwa(m, 'a')}</span>
-          <span className="font-display text-4xl font-bold tabular-nums text-ink">
+        {/* GOLE POD DRUŻYNAMI, KONIEC MECZU OSOBNO (2026-12-04, uwaga
+            właściciela). „+ GOL” stoi w tej samej kolumnie co nazwa drużyny,
+            więc podpis „dla kogo” jest zbędny. „Zakończ mecz” wyjechał
+            z rzędu goli do stopki karty i ma inny kolor: wcześniej trzy
+            przyciski tej samej wielkości w jednym rzędzie i ten zielony,
+            kończący mecz, kusił kciuk szukający gola. Grafit, nie zieleń
+            (zielone jest „Start”) i nie czerwień (koniec meczu to nie błąd). */}
+        <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-x-3 gap-y-2 py-2">
+          <Link prefetch={false} href={adresMeczu(m)} className="min-w-0 break-words font-semibold text-ink">{nazwa(m, 'a')}</Link>
+          <Link prefetch={false} href={adresMeczu(m)} className="font-display text-4xl font-bold tabular-nums text-ink">
             {`${m.wynikA} : ${m.wynikB}`}
-          </span>
-          <span className="min-w-0 break-words text-right font-semibold text-ink">{nazwa(m, 'b')}</span>
-        </Link>
-        <div className="mt-2 grid grid-cols-3 gap-2">
-          {szybkieGole && m.druzynaAId && m.druzynaBId ? (
+          </Link>
+          <Link prefetch={false} href={adresMeczu(m)} className="min-w-0 break-words text-right font-semibold text-ink">{nazwa(m, 'b')}</Link>
+          {szybkieGole && m.druzynaAId && m.druzynaBId && (
             <>
-              <Button variant="outline" className="min-h-[44px] min-w-0 px-2" title={`Gol: ${nazwa(m, 'a')}`} onClick={() => onGol(m, m.druzynaAId!)}>
-                <span className="flex min-w-0 flex-col leading-tight">
-                  <span className="font-bold">+ GOL</span>
-                  <span className="truncate text-xs font-normal text-slate-500 dark:text-slate-400">{nazwa(m, 'a')}</span>
-                </span>
-              </Button>
-              <Button variant="outline" className="min-h-[44px] min-w-0 px-2" title={`Gol: ${nazwa(m, 'b')}`} onClick={() => onGol(m, m.druzynaBId!)}>
-                <span className="flex min-w-0 flex-col leading-tight">
-                  <span className="font-bold">+ GOL</span>
-                  <span className="truncate text-xs font-normal text-slate-500 dark:text-slate-400">{nazwa(m, 'b')}</span>
-                </span>
-              </Button>
+              <button type="button" className={przyciskGola} aria-label={`Gol: ${nazwa(m, 'a')}`} onClick={() => onGol(m, m.druzynaAId!)}>
+                + GOL
+              </button>
+              <span aria-hidden />
+              <button type="button" className={przyciskGola} aria-label={`Gol: ${nazwa(m, 'b')}`} onClick={() => onGol(m, m.druzynaBId!)}>
+                + GOL
+              </button>
+            </>
+          )}
+        </div>
+        <div className="mt-2 flex flex-wrap items-center gap-x-1 gap-y-1 border-t border-slate-100 pt-2 dark:border-slate-700">
+          {szybkieGole ? (
+            <>
+              <Link prefetch={false} href={adresMeczu(m)} className="inline-flex min-h-[36px] items-center text-xs font-medium text-slate-500 hover:text-ink dark:text-slate-400">
+                Strzelcy i kartki
+              </Link>
+              {m.wynikA + m.wynikB > 0 && (
+                <button
+                  type="button"
+                  onClick={() => onCofnij(m)}
+                  className="inline-flex min-h-[36px] items-center gap-1 rounded-lg px-2 text-sm font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700"
+                >
+                  <Undo2 className="h-4 w-4" aria-hidden /> Cofnij<span className="hidden sm:inline"> ostatnie</span>
+                </button>
+              )}
             </>
           ) : (
             <Link prefetch={false}
               href={adresMeczu(m)}
-              className="col-span-2 inline-flex min-h-[44px] items-center justify-center rounded-xl border border-slate-300 px-3 text-sm font-medium text-ink hover:bg-slate-50 dark:border-slate-600 dark:hover:bg-slate-700"
+              className="inline-flex min-h-[40px] items-center justify-center rounded-xl border border-slate-300 px-3 text-sm font-medium text-ink hover:bg-slate-50 dark:border-slate-600 dark:hover:bg-slate-700"
             >
               Prowadź mecz
             </Link>
@@ -187,30 +206,20 @@ export default function CentrumTurnieju({
           {karne ? (
             <Link prefetch={false}
               href={adresMeczu(m)}
-              className="inline-flex min-h-[44px] items-center justify-center rounded-xl bg-primary-600 px-3 text-sm font-medium text-white hover:bg-primary-700"
+              className="ml-auto inline-flex min-h-[40px] items-center justify-center rounded-xl bg-primary-600 px-3.5 text-sm font-semibold text-white hover:bg-primary-700"
             >
               Karne
             </Link>
           ) : (
-            <Button className="min-h-[44px]" onClick={() => onZakoncz(m)}>Zakończ mecz</Button>
+            <button
+              type="button"
+              onClick={() => onZakoncz(m)}
+              className="ml-auto inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-slate-800 px-3.5 text-sm font-semibold text-white hover:bg-slate-900 dark:bg-slate-200 dark:text-slate-900 dark:hover:bg-white"
+            >
+              <Flag className="h-4 w-4" aria-hidden /> Zakończ mecz
+            </button>
           )}
         </div>
-        {szybkieGole && (
-          <div className="mt-2 flex items-center justify-between gap-3">
-            <Link prefetch={false} href={adresMeczu(m)} className="text-xs font-medium text-slate-500 hover:text-ink dark:text-slate-400">
-              Strzelcy i kartki na stronie meczu
-            </Link>
-            {m.wynikA + m.wynikB > 0 && (
-              <button
-                type="button"
-                onClick={() => onCofnij(m)}
-                className="inline-flex min-h-[36px] items-center gap-1 rounded-lg px-2 text-sm font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700"
-              >
-                <Undo2 className="h-4 w-4" aria-hidden /> Cofnij ostatnie
-              </button>
-            )}
-          </div>
-        )}
       </>
     );
   };

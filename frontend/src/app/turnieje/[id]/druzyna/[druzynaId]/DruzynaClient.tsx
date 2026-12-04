@@ -421,7 +421,7 @@ export default function DruzynaClient() {
       const linki = await przygotujLinkiKapitanow(id);
       const ten = linki.find((l) => l.druzynaId === druzyna.id && l.kod);
       if (!ten) { toast('Ta drużyna ma już kapitana', 'error'); return; }
-      const tekst = tekstLinkuKapitana(turniej.nazwa, ten, window.location.origin);
+      const tekst = tekstLinkuKapitana(turniej.nazwa, ten, window.location.origin, adresTurnieju);
       if (navigator.share) {
         try { await navigator.share({ text: tekst }); } catch { /* anulowanie arkusza */ }
         return;

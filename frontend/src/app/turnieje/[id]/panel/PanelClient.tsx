@@ -6,8 +6,9 @@ import { useAdres, useAdresWPasku } from '@/lib/useAdres';
 import { useEffect, useMemo, useState } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { Download, Plus, Check, X as XIcon, Trash2, Ban, ChevronRight, QrCode, Loader2, Mail, Printer } from 'lucide-react';
+import { Download, Plus, Check, X as XIcon, Trash2, Ban, ChevronRight, QrCode, Loader2, Mail, Printer, BookOpen } from 'lucide-react';
 import { adresPlakatu } from '@/lib/plakatTurnieju';
+import { adresInstrukcji } from '@/lib/instrukcjaTurnieju';
 import Header from '@/components/layout/Header';
 import Button from '@/components/ui/Button';
 import CoverUpload from '@/components/ui/CoverUpload';
@@ -1561,6 +1562,12 @@ export default function PanelClient() {
                     Każda drużyna bez kapitana dostaje swój link. Kapitan otwiera go, loguje się i przejmuje drużynę.
                     Link działa raz.
                   </p>
+                  <Link prefetch={false}
+                    href={adresInstrukcji(adresTurnieju)}
+                    className="mt-1.5 inline-flex min-h-[36px] items-center gap-1.5 text-sm font-medium text-primary-700 hover:underline dark:text-primary-300"
+                  >
+                    <BookOpen className="h-4 w-4" aria-hidden /> Instrukcja dla kapitanów (PDF do wysłania)
+                  </Link>
                 </div>
                 {linkiKapitanow === null ? (
                   <Button
@@ -1582,7 +1589,7 @@ export default function PanelClient() {
                             <>
                               <button
                                 type="button"
-                                onClick={() => kopiuj(tekstLinkuKapitana(turniej.nazwa, l, window.location.origin), `Link kapitana: ${l.nazwa}`)}
+                                onClick={() => kopiuj(tekstLinkuKapitana(turniej.nazwa, l, window.location.origin, adresTurnieju), `Link kapitana: ${l.nazwa}`)}
                                 className="shrink-0 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-medium text-ink dark:border-slate-600"
                               >
                                 Kopiuj link
@@ -1611,7 +1618,7 @@ export default function PanelClient() {
                     {linkiKapitanow.some((l) => l.kod) ? (
                       <Button
                         size="sm"
-                        onClick={() => kopiuj(tekstLinkowKapitanow(turniej.nazwa, linkiKapitanow, window.location.origin), 'Komplet linków')}
+                        onClick={() => kopiuj(tekstLinkowKapitanow(turniej.nazwa, linkiKapitanow, window.location.origin, adresTurnieju), 'Komplet linków')}
                         className="w-full"
                       >
                         Kopiuj wszystkie linki (do wklejenia na WhatsApp)
@@ -2197,6 +2204,12 @@ export default function PanelClient() {
                   className="inline-flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-xl border border-slate-300 px-3 text-sm font-semibold text-ink hover:bg-slate-50 dark:border-slate-600 dark:hover:bg-slate-800"
                 >
                   <Printer className="h-4 w-4" aria-hidden /> Plakat A4/A3 z kodem QR do {turniej.bezWynikow ? 'terminarza' : 'wyników'}
+                </Link>
+                <Link prefetch={false}
+                  href={adresInstrukcji(adresTurnieju)}
+                  className="mt-2 inline-flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-xl border border-slate-300 px-3 text-sm font-semibold text-ink hover:bg-slate-50 dark:border-slate-600 dark:hover:bg-slate-800"
+                >
+                  <BookOpen className="h-4 w-4" aria-hidden /> Instrukcja dla kapitanów i zawodników
                 </Link>
               </div>
             </div>

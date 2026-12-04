@@ -5278,6 +5278,19 @@ wyliczona jako szary pas z ikoną; legenda awansu nad tabelami; nagłówek stron
     (`visibility` w `@media print`), marginesy 0, `print-color-adjust: exact`, jedna strona.
     Wejścia: link „Plakat z kodem QR” w pasku panelu (od `lg`) i „Plakat do wydruku”
     w Edytuj → Ustawienia, pod wyborem ekranu.
+    **„Pobierz PDF”** (2026-12-04): `lib/pobierzPdf.ts` robi zdjęcie arkusza paczką
+    `html-to-image` (JPEG, ~8 px na mm, czcionki strony), a `lib/pdfZObrazu.ts` składa z niego
+    jednostronicowy PDF w wybranym formacie (JPEG wchodzi bez przekodowania, filtr
+    `DCTDecode`, bez biblioteki PDF). Paczka ładuje się dynamicznie, dopiero po kliknięciu.
+    „Drukuj” zostaje obok jako druga droga.
+  - **Instrukcja dla drużyn** (2026-12-04; `/turnieje/[id]/instrukcja`, `InstrukcjaClient.tsx`,
+    treść w `lib/instrukcjaTurnieju.ts`): kartka A4 o tym samym szkielecie co plakat (bez ramki
+    aplikacji, `noindex`, „Pobierz PDF” i „Drukuj”). Kroki kapitana (link od organizatora,
+    konto, „Przejmij drużynę”, „Dopisz”/„Udostępnij”) i zawodnika („To ja”, „Poproś
+    o dołączenie”), kod QR do „Znajdź swoją drużynę” (`/turnieje/[id]/jestem`, 199), zdanie dla
+    kibiców (wariant dla „Ukryj wyniki przed kibicami”). Wejścia: Ustawienia, pod plakatem,
+    oraz link w karcie „Linki dla kapitanów”. `tekstLinkuKapitana()` i `tekstLinkowKapitanow()`
+    z adresem turnieju dopisują na końcu wiadomości „Instrukcja krok po kroku: …”.
   - **Strona turnieju, zakładka Mecze:** od `lg` dwie kolumny, po prawej przyklejone tabele
     grup z legendą awansu i linkiem do zakładki „Tabela i drabinka”. Ta zakładka zostaje
     także na komputerze, bo niesie drabinkę i mecze grup.
@@ -5354,6 +5367,14 @@ wyliczona jako szary pas z ikoną; legenda awansu nad tabelami; nagłówek stron
     zegara, `min-h-[44px]`. Zielony, nie czerwony (prośba Jacha): czerwień w Bojo znaczy
     „coś poszło źle” (AGENTS.md, kolorystyka). „Start” z listy dalej tylko wprowadza mecz
     na boisko; zegar rusza osobno.
+  - **Gole pod drużynami, „Zakończ mecz” osobno** (2026-12-04, uwaga właściciela): nazwy,
+    wynik i dwa „+ GOL” leżą w jednej siatce `1fr auto 1fr`, więc przycisk gola stoi pod
+    nazwą swojej drużyny i nie potrzebuje podpisu (nazwa jest w `aria-label`). „+ GOL” to
+    zielony obrys, `min-h-[48px]`. „Zakończ mecz” wyjechał z rzędu goli do stopki karty
+    (obok „Strzelcy i kartki” i „Cofnij ostatnie”, na telefonie samo „Cofnij”): mniejszy,
+    grafitowy (`bg-slate-800`), z ikoną flagi. Nie zielony, bo zielone jest „Start”, i nie
+    czerwony, bo koniec meczu to nie błąd. „Karne” przy remisie w pucharze zostaje zielone
+    w tym samym miejscu.
   - **Szerzej od `xl`:** `SZEROKOSC_PROWADZENIA` (`xl:max-w-[100rem]`) w `RamkaTurnieju`
     (prop `szeroka`) i w `<main>` panelu, tylko na zakładce `prowadz`.
   - **„Przesuń terminarz”** (`components/turnieje/PrzesunTerminarz.tsx`, ikona zegara,
