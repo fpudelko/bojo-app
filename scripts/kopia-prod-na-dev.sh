@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Kopiuje z PRODUKCJI na DEV boiska z Poznania oraz mecze i turnieje, które
-# się w Poznaniu odbywają, z ANONIMIZACJĄ osób (decyzja właściciela 2026-12-04).
+# Kopiuje z PRODUKCJI na DEV boiska z Poznania, mecze, które się w Poznaniu
+# odbywają, i wszystkie turnieje, z ANONIMIZACJĄ osób (decyzja właściciela 2026-12-04).
 #
 # ─────────────────────────────────────────────────────────────────────────────
 # PO CO
@@ -77,7 +77,10 @@ PROSTOKAT="BETWEEN 52.29 AND 52.51"
 PROSTOKAT_LNG="BETWEEN 16.73 AND 17.08"
 POZ_POLA="SELECT id FROM public.fields WHERE city = 'Poznań' OR (lat $PROSTOKAT AND lng $PROSTOKAT_LNG)"
 MECZE="SELECT id FROM public.events e WHERE e.field_id IN ($POZ_POLA) OR (e.lat $PROSTOKAT AND e.lng $PROSTOKAT_LNG) OR e.custom_address ILIKE '%poznań%'"
-TURNIEJE="SELECT id FROM public.turnieje t WHERE t.field_id IN ($POZ_POLA) OR t.miasto ILIKE 'poznań%' OR (t.lat $PROSTOKAT AND t.lng $PROSTOKAT_LNG)"
+# Turnieje: WSZYSTKIE. Na produkcji jest ich kilka, a filtr po mieście
+# (boisko, `miasto`, współrzędne) przepuszczał 1 z ~5: reszta nie ma
+# przypiętego boiska ani miasta, bo kreator tego nie wymaga.
+TURNIEJE="SELECT id FROM public.turnieje"
 POLA="SELECT id FROM public.fields WHERE id IN ($POZ_POLA)
   OR id IN (SELECT field_id FROM public.events WHERE id IN ($MECZE))
   OR id IN (SELECT field_id FROM public.turnieje WHERE id IN ($TURNIEJE))
@@ -107,6 +110,14 @@ TABELE=(
   "turniej_osoby|turniej_id IN ($TURNIEJE)"
   "turniej_ogloszenia|turniej_id IN ($TURNIEJE)"
 )
+
+# ── 0. Ile jest na produkcji (same liczby: log Actions jest publiczny) ───
+echo "→ Produkcja: co jest, co bierzemy"
+prod -F ' ' -c "SELECT 'mecze wszystkie:', count(*),
+                       '| z Poznania:', count(*) FILTER (WHERE id IN ($MECZE)),
+                       '| z markerem testowym w opisie:', count(*) FILTER (WHERE description ~ '\[(TEST|TEST-G|TEST-J|REG|TAK|DWA|PRZED|TUR|TPT)\]')
+                FROM public.events" | sed 's/^/  /'
+prod -F ' ' -c "SELECT 'turnieje wszystkie:', count(*) FROM public.turnieje" | sed 's/^/  /'
 
 # ── 1. Schemat roboczy na dev ───────────────────────────────────────────────
 echo "→ Przygotowuję schemat roboczy „kopia” na dev"

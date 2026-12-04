@@ -701,8 +701,8 @@ paczki — inaczej następne stawianie bazy od zera pominie twój plik.
 
 `scripts/kopia-prod-na-dev.sh`, uruchamiany workflowem `kopia-prod-na-dev.yml`
 (Actions → Run workflow albo zmiana pliku `supabase/kopia-prod-na-dev.uruchom`
-na gałęzi `claude/**`). Przelewa boiska z Poznania oraz mecze i turnieje, które się
-tam odbywają, ze składami, wynikami i drabinkami. Decyzja właściciela z 2026-12-04:
+na gałęzi `claude/**`). Przelewa boiska z Poznania, mecze, które się tam odbywają, i WSZYSTKIE
+turnieje (filtr po mieście gubił te bez boiska i miasta), ze składami, wynikami i drabinkami. Decyzja właściciela z 2026-12-04:
 **z anonimizacją**, bo dev jest dostępny z publicznych podglądów, a konta testowe
 mają wspólne hasło.
 
