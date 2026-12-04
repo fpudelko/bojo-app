@@ -3,7 +3,7 @@
 import { tabeleGrupTurnieju, maRemisWTabeli } from '@/lib/turniejTabela';
 import { useAdmin } from '@/lib/admin';
 import { useAdres, useAdresWPasku } from '@/lib/useAdres';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { Download, Plus, Check, X as XIcon, Trash2, Ban, ChevronRight, QrCode, Loader2, Mail, Printer, BookOpen } from 'lucide-react';
@@ -44,6 +44,7 @@ import {
   getGrupy, dodajGrupe, usunGrupe, getAreny, dodajArene, zmienNazweAreny, usunArene,
   ustawKolejnoscGrupy, ustawKomentarzGrupy,
   getMecze, zapiszTerminarz, updateMecz, rozpocznijMecz, dodajZdarzenie, zakonczMecz, cofnijOstatnieZdarzenie,
+  usunZdarzenie, ustawStrzelca, zamienGolSamoboj, dopiszZawodnikaWMeczu,
   getPrzerwy, dodajPrzerwe, zmienPrzerwe, usunPrzerwe, zapiszPrzesuniecieTerminarza,
 } from '@/lib/turniejMecze';
 import WierszPrzerwy from '@/components/turnieje/WierszPrzerwy';
@@ -145,7 +146,12 @@ export default function PanelClient() {
   const [podglad, setPodglad] = useState<NowyMecz[] | null>(null);
   // „+ GOL” z karty „Prowadź” od razu pyta o strzelca (2026-11-27): wpisanie
   // go później na stronie meczu było trudne, więc nikt tego nie robił.
-  const [arkuszGola, setArkuszGola] = useState<{ mecz: TurniejMecz; druzynaId: string; typ: 'gol' | 'samobojczy' } | null>(null);
+  /** `druzynaId` = drużyna, której skład pokazuje arkusz (przy samobóju:
+   *  rywal tej, która dostała gola). `zamiana` = gol został już zapisany
+   *  dla drugiej drużyny i po wyborze zamienia się w samobója (195). */
+  const [arkuszGola, setArkuszGola] = useState<{ mecz: TurniejMecz; druzynaId: string; typ: 'gol' | 'samobojczy'; zamiana?: boolean } | null>(null);
+  /** Id gola zapisanego od pierwszego dotknięcia; arkusz tylko dopisuje strzelca. */
+  const swiezyGol = useRef<Promise<string | undefined> | null>(null);
   // W „Prowadź” w trakcie turnieju cały terminarz jest zwinięty: na górze
   // stoi to, co prowadzący klika za chwilę.
   const [pokazCalyTerminarz, setPokazCalyTerminarz] = useState(false);
@@ -1090,24 +1096,62 @@ export default function PanelClient() {
     catch (e) { toast(e instanceof Error ? e.message : 'Nie udało się rozpocząć meczu', 'error'); }
   };
 
-  // Gol bez strzelca, jednym kliknięciem. Wynik liczy wyzwalacz (147) ze
-  // zdarzeń, więc to ten sam zapis co „GOL” na stronie meczu; strzelca można
-  // dopisać tam. Wynik na ekranie rośnie od razu, baza go potwierdza.
-  const golAkcja = (m: TurniejMecz, druzynaId: string) => setArkuszGola({ mecz: m, druzynaId, typ: 'gol' });
+  // GOL OD PIERWSZEGO DOTKNIĘCIA (2026-12-04, zgłoszenie z turnieju dzieci:
+  // „nie dodał się gol w momencie kliknięcia”). Konsola w panelu zapisywała
+  // gola dopiero po wyborze strzelca, choć strona meczu robi to od 2026-11-28
+  // od razu. Teraz tak samo: „+ GOL” zapisuje gola, arkusz tylko dopisuje
+  // strzelca, zamknięcie arkusza (X) cofa gola, „Samobój” zamienia go
+  // w samobója rywala po wyborze zawodnika. Wynik liczy wyzwalacz (147).
+  const golAkcja = (m: TurniejMecz, druzynaId: string) => {
+    const strona = druzynaId === m.druzynaAId ? 'wynikA' : 'wynikB';
+    setMecze((lista) => lista.map((x) => (x.id === m.id ? { ...x, [strona]: x[strona] + 1 } : x)));
+    swiezyGol.current = dodajZdarzenie(m.id, { druzynaId, typ: 'gol', minuta: minutaMeczu(m, new Date(), czasGryMeczu(m, turniej)) })
+      .then((z) => z.id)
+      .catch((e) => {
+        toast(e instanceof Error ? e.message : 'Nie udało się zapisać gola', 'error');
+        setArkuszGola(null);
+        void wczytaj();
+        return undefined;
+      });
+    setArkuszGola({ mecz: m, druzynaId, typ: 'gol' });
+  };
   const zapiszGol = async (zawodnikId: string | undefined) => {
     if (!arkuszGola) return;
-    const { mecz: m, druzynaId, typ } = arkuszGola;
+    const { zamiana } = arkuszGola;
     setArkuszGola(null);
-    // Samobój: zdarzenie ma drużynę strzelającego, punkt idzie rywalowi (147).
-    const dlaDruzyny = typ === 'samobojczy' ? (druzynaId === m.druzynaAId ? m.druzynaBId : m.druzynaAId) : druzynaId;
-    const strona = dlaDruzyny === m.druzynaAId ? 'wynikA' : 'wynikB';
-    setMecze((lista) => lista.map((x) => (x.id === m.id ? { ...x, [strona]: x[strona] + 1 } : x)));
+    const idZ = await swiezyGol.current;
+    swiezyGol.current = null;
+    if (!idZ) return;
     try {
-      await dodajZdarzenie(m.id, { druzynaId, typ, zawodnikId, minuta: minutaMeczu(m, new Date(), czasGryMeczu(m, turniej)) });
+      if (zamiana) await zamienGolSamoboj(idZ, zawodnikId ?? null);
+      else if (zawodnikId) await ustawStrzelca(idZ, zawodnikId);
     } catch (e) {
-      toast(e instanceof Error ? e.message : 'Nie udało się zapisać gola', 'error');
+      toast(e instanceof Error ? e.message : 'Nie udało się zapisać strzelca', 'error');
     }
     await wczytaj();
+  };
+  const anulujGol = async () => {
+    setArkuszGola(null);
+    const idZ = await swiezyGol.current;
+    swiezyGol.current = null;
+    if (!idZ) return;
+    try {
+      await usunZdarzenie(idZ);
+      toast('Gol cofnięty');
+    } catch (e) {
+      toast(e instanceof Error ? e.message : 'Nie udało się cofnąć gola', 'error');
+    }
+    await wczytaj();
+  };
+  const dopiszZawodnika = async (meczId: string, druzynaId: string, imie: string): Promise<string> => {
+    try {
+      const noweId = await dopiszZawodnikaWMeczu(meczId, druzynaId, imie);
+      // Bez przeładowania: id od razu idzie do zapiszGol, a ten i tak wczytuje.
+      return noweId;
+    } catch (e) {
+      toast(e instanceof Error ? e.message : 'Nie udało się dopisać zawodnika', 'error');
+      throw e;
+    }
   };
 
   const zakonczMeczAkcja = async (m: TurniejMecz) => {
@@ -2479,16 +2523,23 @@ export default function PanelClient() {
         const rywal = druzynaId === m.druzynaAId ? m.druzynaBId : m.druzynaAId;
         return (
           <ArkuszSkladu
-            tytul={typ === 'gol' ? 'Kto strzelił?' : 'Kto strzelił samobója?'}
+            // Gol już jest w wyniku: tytuł mówi to wprost, żeby nikt nie
+            // dotknął „+ GOL” drugi raz, myśląc, że pierwszy się nie zapisał.
+            tytul={typ === 'gol' ? 'Gol zapisany. Kto strzelił?' : 'Kto strzelił samobója?'}
             podtytul={druzyna?.nazwa}
             zawodnicy={druzyna?.zawodnicy ?? []}
             etykietaPominiecia="Zapisz bez strzelca"
-            akcjaDodatkowa={typ === 'gol' && rywal ? {
+            onDopisz={(imie) => dopiszZawodnika(m.id, druzynaId, imie)}
+            akcjaDodatkowa={!rywal ? undefined : typ === 'gol' ? {
               etykieta: 'Samobój',
-              onClick: () => setArkuszGola({ mecz: m, druzynaId: rywal, typ: 'samobojczy' }),
-            } : undefined}
+              czerwona: true,
+              onClick: () => setArkuszGola({ mecz: m, druzynaId: rywal, typ: 'samobojczy', zamiana: true }),
+            } : {
+              etykieta: 'To nie samobój',
+              onClick: () => setArkuszGola({ mecz: m, druzynaId: rywal, typ: 'gol' }),
+            }}
             onWybor={(zawodnikId) => { void zapiszGol(zawodnikId); }}
-            onZamknij={() => setArkuszGola(null)}
+            onZamknij={() => { void anulujGol(); }}
           />
         );
       })()}
