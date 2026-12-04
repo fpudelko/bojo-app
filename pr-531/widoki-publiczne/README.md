@@ -1,9 +1,9 @@
 # Zrzuty — PR #531 · widoki-publiczne
 
-Przebieg [`47442586699`](https://github.com/fpudelko/bojo-app/actions/runs/47442586699)
+Przebieg [`47443486663`](https://github.com/fpudelko/bojo-app/actions/runs/47443486663)
  · [wróć do PR-a](https://github.com/fpudelko/bojo-app/pull/531)
 
-Zmienione widoki: **32** · nowe widoki: **0**
+Zmienione widoki: **44** · nowe widoki: **14**
 
 Raport kasuje się sam po 7 dniach.
 
@@ -364,6 +364,28 @@ w czytelnej skali, potem całe strony obok siebie.
 
 </details>
 
+### trasa-boiska-pilka-nozna
+
+<table><tr>
+<td width="50%" align="center"><b>było</b><br>
+<img src="wycinek__trasa-boiska-pilka-nozna__expected.png" width="100%"></td>
+<td width="50%" align="center"><b>jest</b><br>
+<img src="wycinek__trasa-boiska-pilka-nozna__actual.png" width="100%"></td>
+</tr></table>
+
+<table><tr>
+<td width="50%" align="center"><b>cała strona — było</b><br>
+<img src="roznica__trasa-boiska-pilka-nozna__expected.png" width="100%"></td>
+<td width="50%" align="center"><b>cała strona — jest</b><br>
+<img src="roznica__trasa-boiska-pilka-nozna__actual.png" width="100%"></td>
+</tr></table>
+
+<details><summary>nakładka z podświetlonymi pikselami</summary>
+
+<img src="roznica__trasa-boiska-pilka-nozna__diff.png" width="100%">
+
+</details>
+
 ### trasa-dlaczego-bojo
 
 <table><tr>
@@ -493,6 +515,28 @@ w czytelnej skali, potem całe strony obok siebie.
 <details><summary>nakładka z podświetlonymi pikselami</summary>
 
 <img src="roznica__trasa-logowanie__diff.png" width="100%">
+
+</details>
+
+### trasa-nie-ma-strony
+
+<table><tr>
+<td width="50%" align="center"><b>było</b><br>
+<img src="wycinek__trasa-nie-ma-strony__expected.png" width="100%"></td>
+<td width="50%" align="center"><b>jest</b><br>
+<img src="wycinek__trasa-nie-ma-strony__actual.png" width="100%"></td>
+</tr></table>
+
+<table><tr>
+<td width="50%" align="center"><b>cała strona — było</b><br>
+<img src="roznica__trasa-nie-ma-strony__expected.png" width="100%"></td>
+<td width="50%" align="center"><b>cała strona — jest</b><br>
+<img src="roznica__trasa-nie-ma-strony__actual.png" width="100%"></td>
+</tr></table>
+
+<details><summary>nakładka z podświetlonymi pikselami</summary>
+
+<img src="roznica__trasa-nie-ma-strony__diff.png" width="100%">
 
 </details>
 
@@ -628,6 +672,50 @@ w czytelnej skali, potem całe strony obok siebie.
 
 </details>
 
+### trasa-sport-miasto-poznan
+
+<table><tr>
+<td width="50%" align="center"><b>było</b><br>
+<img src="wycinek__trasa-sport-miasto-poznan__expected.png" width="100%"></td>
+<td width="50%" align="center"><b>jest</b><br>
+<img src="wycinek__trasa-sport-miasto-poznan__actual.png" width="100%"></td>
+</tr></table>
+
+<table><tr>
+<td width="50%" align="center"><b>cała strona — było</b><br>
+<img src="roznica__trasa-sport-miasto-poznan__expected.png" width="100%"></td>
+<td width="50%" align="center"><b>cała strona — jest</b><br>
+<img src="roznica__trasa-sport-miasto-poznan__actual.png" width="100%"></td>
+</tr></table>
+
+<details><summary>nakładka z podświetlonymi pikselami</summary>
+
+<img src="roznica__trasa-sport-miasto-poznan__diff.png" width="100%">
+
+</details>
+
+### trasa-sport-miasto-warszawa
+
+<table><tr>
+<td width="50%" align="center"><b>było</b><br>
+<img src="wycinek__trasa-sport-miasto-warszawa__expected.png" width="100%"></td>
+<td width="50%" align="center"><b>jest</b><br>
+<img src="wycinek__trasa-sport-miasto-warszawa__actual.png" width="100%"></td>
+</tr></table>
+
+<table><tr>
+<td width="50%" align="center"><b>cała strona — było</b><br>
+<img src="roznica__trasa-sport-miasto-warszawa__expected.png" width="100%"></td>
+<td width="50%" align="center"><b>cała strona — jest</b><br>
+<img src="roznica__trasa-sport-miasto-warszawa__actual.png" width="100%"></td>
+</tr></table>
+
+<details><summary>nakładka z podświetlonymi pikselami</summary>
+
+<img src="roznica__trasa-sport-miasto-warszawa__diff.png" width="100%">
+
+</details>
+
 ### trasa-strona-glowna
 
 <table><tr>
@@ -647,6 +735,94 @@ w czytelnej skali, potem całe strony obok siebie.
 <details><summary>nakładka z podświetlonymi pikselami</summary>
 
 <img src="roznica__trasa-strona-glowna__diff.png" width="100%">
+
+</details>
+
+### trasa-turniej-panel
+
+<table><tr>
+<td width="50%" align="center"><b>było</b><br>
+<img src="wycinek__trasa-turniej-panel__expected.png" width="100%"></td>
+<td width="50%" align="center"><b>jest</b><br>
+<img src="wycinek__trasa-turniej-panel__actual.png" width="100%"></td>
+</tr></table>
+
+<table><tr>
+<td width="50%" align="center"><b>cała strona — było</b><br>
+<img src="roznica__trasa-turniej-panel__expected.png" width="100%"></td>
+<td width="50%" align="center"><b>cała strona — jest</b><br>
+<img src="roznica__trasa-turniej-panel__actual.png" width="100%"></td>
+</tr></table>
+
+<details><summary>nakładka z podświetlonymi pikselami</summary>
+
+<img src="roznica__trasa-turniej-panel__diff.png" width="100%">
+
+</details>
+
+### trasa-turniej-zglos
+
+<table><tr>
+<td width="50%" align="center"><b>było</b><br>
+<img src="wycinek__trasa-turniej-zglos__expected.png" width="100%"></td>
+<td width="50%" align="center"><b>jest</b><br>
+<img src="wycinek__trasa-turniej-zglos__actual.png" width="100%"></td>
+</tr></table>
+
+<table><tr>
+<td width="50%" align="center"><b>cała strona — było</b><br>
+<img src="roznica__trasa-turniej-zglos__expected.png" width="100%"></td>
+<td width="50%" align="center"><b>cała strona — jest</b><br>
+<img src="roznica__trasa-turniej-zglos__actual.png" width="100%"></td>
+</tr></table>
+
+<details><summary>nakładka z podświetlonymi pikselami</summary>
+
+<img src="roznica__trasa-turniej-zglos__diff.png" width="100%">
+
+</details>
+
+### trasa-turnieje
+
+<table><tr>
+<td width="50%" align="center"><b>było</b><br>
+<img src="wycinek__trasa-turnieje__expected.png" width="100%"></td>
+<td width="50%" align="center"><b>jest</b><br>
+<img src="wycinek__trasa-turnieje__actual.png" width="100%"></td>
+</tr></table>
+
+<table><tr>
+<td width="50%" align="center"><b>cała strona — było</b><br>
+<img src="roznica__trasa-turnieje__expected.png" width="100%"></td>
+<td width="50%" align="center"><b>cała strona — jest</b><br>
+<img src="roznica__trasa-turnieje__actual.png" width="100%"></td>
+</tr></table>
+
+<details><summary>nakładka z podświetlonymi pikselami</summary>
+
+<img src="roznica__trasa-turnieje__diff.png" width="100%">
+
+</details>
+
+### trasa-turnieje-nowe
+
+<table><tr>
+<td width="50%" align="center"><b>było</b><br>
+<img src="wycinek__trasa-turnieje-nowe__expected.png" width="100%"></td>
+<td width="50%" align="center"><b>jest</b><br>
+<img src="wycinek__trasa-turnieje-nowe__actual.png" width="100%"></td>
+</tr></table>
+
+<table><tr>
+<td width="50%" align="center"><b>cała strona — było</b><br>
+<img src="roznica__trasa-turnieje-nowe__expected.png" width="100%"></td>
+<td width="50%" align="center"><b>cała strona — jest</b><br>
+<img src="roznica__trasa-turnieje-nowe__actual.png" width="100%"></td>
+</tr></table>
+
+<details><summary>nakładka z podświetlonymi pikselami</summary>
+
+<img src="roznica__trasa-turnieje-nowe__diff.png" width="100%">
 
 </details>
 
@@ -694,6 +870,50 @@ w czytelnej skali, potem całe strony obok siebie.
 
 </details>
 
+### trasa-zaproszenie-do-grupy
+
+<table><tr>
+<td width="50%" align="center"><b>było</b><br>
+<img src="wycinek__trasa-zaproszenie-do-grupy__expected.png" width="100%"></td>
+<td width="50%" align="center"><b>jest</b><br>
+<img src="wycinek__trasa-zaproszenie-do-grupy__actual.png" width="100%"></td>
+</tr></table>
+
+<table><tr>
+<td width="50%" align="center"><b>cała strona — było</b><br>
+<img src="roznica__trasa-zaproszenie-do-grupy__expected.png" width="100%"></td>
+<td width="50%" align="center"><b>cała strona — jest</b><br>
+<img src="roznica__trasa-zaproszenie-do-grupy__actual.png" width="100%"></td>
+</tr></table>
+
+<details><summary>nakładka z podświetlonymi pikselami</summary>
+
+<img src="roznica__trasa-zaproszenie-do-grupy__diff.png" width="100%">
+
+</details>
+
+### trasa-zaproszenie-do-gry
+
+<table><tr>
+<td width="50%" align="center"><b>było</b><br>
+<img src="wycinek__trasa-zaproszenie-do-gry__expected.png" width="100%"></td>
+<td width="50%" align="center"><b>jest</b><br>
+<img src="wycinek__trasa-zaproszenie-do-gry__actual.png" width="100%"></td>
+</tr></table>
+
+<table><tr>
+<td width="50%" align="center"><b>cała strona — było</b><br>
+<img src="roznica__trasa-zaproszenie-do-gry__expected.png" width="100%"></td>
+<td width="50%" align="center"><b>cała strona — jest</b><br>
+<img src="roznica__trasa-zaproszenie-do-gry__actual.png" width="100%"></td>
+</tr></table>
+
+<details><summary>nakładka z podświetlonymi pikselami</summary>
+
+<img src="roznica__trasa-zaproszenie-do-gry__diff.png" width="100%">
+
+</details>
+
 ### wylogowany-grupy
 
 <table><tr>
@@ -715,4 +935,109 @@ w czytelnej skali, potem całe strony obok siebie.
 <img src="roznica__wylogowany-grupy__diff.png" width="100%">
 
 </details>
+
+### zacheta-instalacji-android
+
+<table><tr>
+<td width="50%" align="center"><b>było</b><br>
+<img src="wycinek__zacheta-instalacji-android__expected.png" width="100%"></td>
+<td width="50%" align="center"><b>jest</b><br>
+<img src="wycinek__zacheta-instalacji-android__actual.png" width="100%"></td>
+</tr></table>
+
+<table><tr>
+<td width="50%" align="center"><b>cała strona — było</b><br>
+<img src="roznica__zacheta-instalacji-android__expected.png" width="100%"></td>
+<td width="50%" align="center"><b>cała strona — jest</b><br>
+<img src="roznica__zacheta-instalacji-android__actual.png" width="100%"></td>
+</tr></table>
+
+<details><summary>nakładka z podświetlonymi pikselami</summary>
+
+<img src="roznica__zacheta-instalacji-android__diff.png" width="100%">
+
+</details>
+
+### zacheta-instalacji-ios
+
+<table><tr>
+<td width="50%" align="center"><b>było</b><br>
+<img src="wycinek__zacheta-instalacji-ios__expected.png" width="100%"></td>
+<td width="50%" align="center"><b>jest</b><br>
+<img src="wycinek__zacheta-instalacji-ios__actual.png" width="100%"></td>
+</tr></table>
+
+<table><tr>
+<td width="50%" align="center"><b>cała strona — było</b><br>
+<img src="roznica__zacheta-instalacji-ios__expected.png" width="100%"></td>
+<td width="50%" align="center"><b>cała strona — jest</b><br>
+<img src="roznica__zacheta-instalacji-ios__actual.png" width="100%"></td>
+</tr></table>
+
+<details><summary>nakładka z podświetlonymi pikselami</summary>
+
+<img src="roznica__zacheta-instalacji-ios__diff.png" width="100%">
+
+</details>
+
+## Nowe widoki
+
+Nie było ich wcześniej, więc nie ma z czym porównywać —
+to jest po prostu to, co widzi użytkownik.
+
+### zrzuty-komputer · trasa-link-kapitana
+
+![zrzuty-komputer · trasa-link-kapitana](nowy__zrzuty-komputer__trasa-link-kapitana.png)
+
+### zrzuty-komputer · trasa-tablica-na-telewizor
+
+![zrzuty-komputer · trasa-tablica-na-telewizor](nowy__zrzuty-komputer__trasa-tablica-na-telewizor.png)
+
+### zrzuty-komputer · trasa-turniej-ekran
+
+![zrzuty-komputer · trasa-turniej-ekran](nowy__zrzuty-komputer__trasa-turniej-ekran.png)
+
+### zrzuty-komputer · trasa-turniej-instrukcja
+
+![zrzuty-komputer · trasa-turniej-instrukcja](nowy__zrzuty-komputer__trasa-turniej-instrukcja.png)
+
+### zrzuty-komputer · trasa-turniej-jestem
+
+![zrzuty-komputer · trasa-turniej-jestem](nowy__zrzuty-komputer__trasa-turniej-jestem.png)
+
+### zrzuty-komputer · trasa-turniej-plakat
+
+![zrzuty-komputer · trasa-turniej-plakat](nowy__zrzuty-komputer__trasa-turniej-plakat.png)
+
+### zrzuty-komputer · trasa-zaproszenie-osoby
+
+![zrzuty-komputer · trasa-zaproszenie-osoby](nowy__zrzuty-komputer__trasa-zaproszenie-osoby.png)
+
+### zrzuty-telefon · trasa-link-kapitana
+
+![zrzuty-telefon · trasa-link-kapitana](nowy__zrzuty-telefon__trasa-link-kapitana.png)
+
+### zrzuty-telefon · trasa-tablica-na-telewizor
+
+![zrzuty-telefon · trasa-tablica-na-telewizor](nowy__zrzuty-telefon__trasa-tablica-na-telewizor.png)
+
+### zrzuty-telefon · trasa-turniej-ekran
+
+![zrzuty-telefon · trasa-turniej-ekran](nowy__zrzuty-telefon__trasa-turniej-ekran.png)
+
+### zrzuty-telefon · trasa-turniej-instrukcja
+
+![zrzuty-telefon · trasa-turniej-instrukcja](nowy__zrzuty-telefon__trasa-turniej-instrukcja.png)
+
+### zrzuty-telefon · trasa-turniej-jestem
+
+![zrzuty-telefon · trasa-turniej-jestem](nowy__zrzuty-telefon__trasa-turniej-jestem.png)
+
+### zrzuty-telefon · trasa-turniej-plakat
+
+![zrzuty-telefon · trasa-turniej-plakat](nowy__zrzuty-telefon__trasa-turniej-plakat.png)
+
+### zrzuty-telefon · trasa-zaproszenie-osoby
+
+![zrzuty-telefon · trasa-zaproszenie-osoby](nowy__zrzuty-telefon__trasa-zaproszenie-osoby.png)
 
