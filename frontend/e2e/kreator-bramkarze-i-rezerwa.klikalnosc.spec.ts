@@ -3,10 +3,9 @@ import { test, expect, type Page } from '@playwright/test';
 /**
  * DWIE DECYZJE PRODUKTOWE NA KROKU 1 KREATORA.
  *
- * 1. LISTA REZERWOWA STARTUJE WŁĄCZONA. Kreator był jedynym miejscem w Bojo,
- *    które startowało z `false` — kolumna ma `DEFAULT true` (migracja 124),
- *    strona edycji i mapper czytają `?? true`. Każdy nowy mecz powstawał więc
- *    bez rezerwy wbrew reszcie systemu.
+ * 1. LISTA REZERWOWA STARTUJE WYŁĄCZONA (decyzja właściciela z 2026-12-04,
+ *    wcześniej startowała włączona). Organizator włącza ją świadomie;
+ *    istniejące mecze zachowują rezerwę (`DEFAULT true`, migracja 124).
  *
  * 2. WŁĄCZONY PRZEŁĄCZNIK „BRAMKARZE OSOBNO" NIE POKAZUJE JUŻ OPCJI
  *    „BEZ PODZIAŁU NA ROLE". To jest stan WYŁĄCZONEGO przełącznika, nie wybór
@@ -63,17 +62,18 @@ async function zalogowany(page: Page) {
   });
 }
 
-test('lista rezerwowa jest włączona od razu po otwarciu kreatora', async ({ page }) => {
+test('lista rezerwowa jest wyłączona po otwarciu kreatora i da się ją włączyć', async ({ page }) => {
   await zalogowany(page);
   await page.goto('/wydarzenia/nowe');
 
   // Podpis pod licznikiem miejsc mówi, co się NAPRAWDĘ stanie przy komplecie.
-  // Przy wyłączonej rezerwie stoi tam „Przy komplecie zapisy będą zamknięte."
-  await expect(page.getByText('Kolejni chętni trafią na listę rezerwową.').first())
+  await expect(page.getByText('Przy komplecie zapisy będą zamknięte.').first())
     .toBeVisible({ timeout: 15_000 });
+  // Przy wyłączonej rezerwie pytanie o czas na decyzję nie ma treści.
+  await expect(page.getByText(/Czas na decyzję z rezerwy|Ile czasu/i)).toHaveCount(0);
 
-  // Skoro rezerwa jest włączona, pytanie o czas na decyzję ma treść i jest
-  // widoczne bez klikania czegokolwiek.
+  await page.getByRole('switch', { name: /Lista rezerwowa/i }).click();
+  await expect(page.getByText('Kolejni chętni trafią na listę rezerwową.').first()).toBeVisible();
   await expect(page.getByText(/Czas na decyzję z rezerwy|Ile czasu/i).first()).toBeVisible();
 });
 

@@ -898,13 +898,15 @@ wysyła wartość i nadal się waliduje. Wyłączenie „Mecz płatny" CZYŚCI k
 Na dole kroku stoi „Biorę udział" (z wyborem bramkarz/z pola, gdy podział jest
 włączony) — pod przełącznikiem, który tę kontrolkę włącza, nie nad nim.
 
-**„Lista rezerwowa" startuje WŁĄCZONA — od 2026-08-27, decyzja właściciela.** Pozostałe
-dwa przełączniki dokładają zachowanie, którego domyślnie nie ma (mecz płatny, podział na
-bramkarzy); rezerwa jest odwrotnie — to zachowanie domyślne w całej reszcie systemu, więc
-przełącznik służy do jej WYŁĄCZENIA. Kreator był jedynym miejscem startującym z `false`,
-przy `DEFAULT true` w kolumnie (migracja `124`), `?? true` na stronie edycji i `?? true`
-w mapperze `lib/events.ts` — czyli każdy nowy mecz powstawał bez rezerwy wbrew czterem
-innym miejscom. Zgodność wszystkich czterech pilnuje `src/__tests__/listaRezerwowa.test.ts`.
+**„Lista rezerwowa" w kreatorze startuje WYŁĄCZONA — od 2026-12-04, decyzja właściciela**
+(od 2026-08-27 startowała włączona). Wszystkie trzy przełączniki kroku 1 dokładają
+zachowanie, które organizator włącza świadomie. Domyślne `false` dotyczy WYŁĄCZNIE
+kreatora: kolumna ma `DEFAULT true` (migracja `124`), strona edycji i mapper
+`lib/events.ts` czytają `?? true`, więc istniejący mecz nie traci rezerwy po cichu.
+Pilnuje tego `src/__tests__/listaRezerwowa.test.ts`.
+
+**Krzyżyk w pasku kroków kreatora** (od 2026-12-04) zamyka tworzenie meczu przez
+`useWstecz('/wydarzenia')`; szkic w localStorage zostaje.
 
 **Włączony przełącznik „Bramkarze osobno" nie pokazuje już „Bez podziału na role"**
 (ta sama data). `UstawieniaBramkarzy` ma trzy tryby, z których pierwszy (`gk: false`)

@@ -76,20 +76,17 @@ describe('lista rezerwowa jako wybór organizatora', () => {
     expect(kreator).toMatch(/\{reserveEnabled && \(/);
   });
 
-  it('KREATOR startuje z rezerwą WŁĄCZONĄ — tak jak reszta systemu', () => {
-    // Kreator był jedynym miejscem, które startowało z `false`, więc KAŻDY nowy
-    // mecz powstawał bez rezerwy wbrew kolumnie z `DEFAULT true`, stronie
-    // edycji i mapperowi. Rezerwa jest zachowaniem domyślnym; przełącznik
-    // służy do jej WYŁĄCZENIA, nie do włączenia.
-    expect(stronaKreatora).toMatch(/const \[reserveEnabled, setReserveEnabled\] = useState\(true\)/);
-    // Szkic sprzed tej zmiany też ma wejść jako włączony — inaczej stary
-    // localStorage przywracałby porzucone „wyłączone" bez wiedzy autora.
-    expect(stronaKreatora).toMatch(/setReserveEnabled\(v\.reserveEnabled \?\? true\)/);
+  it('KREATOR startuje z rezerwą WYŁĄCZONĄ — decyzja właściciela z 2026-12-04', () => {
+    // Nowy mecz: organizator włącza rezerwę świadomie. Szkic bez tego pola
+    // też wchodzi jako wyłączony, spójnie z domyślnym stanem kreatora.
+    expect(stronaKreatora).toMatch(/const \[reserveEnabled, setReserveEnabled\] = useState\(false\)/);
+    expect(stronaKreatora).toMatch(/setReserveEnabled\(v\.reserveEnabled \?\? false\)/);
   });
 
-  it('wszystkie cztery miejsca mówią to samo o domyślnej rezerwie', () => {
+  it('ISTNIEJĄCE mecze nie tracą rezerwy po cichu (baza, edycja, mapper)', () => {
+    // Domyślne `false` dotyczy wyłącznie kreatora. Mecz bez wartości w bazie
+    // albo sprzed migracji ma dalej prowadzić rezerwę.
     expect(migracja).toMatch(/reserve_enabled\s+BOOLEAN\s+NOT NULL\s+DEFAULT true/i);
-    expect(stronaKreatora).toMatch(/useState\(true\)/);
     expect(stronaEdycji).toMatch(/setReserveEnabled\(ev\.reserveEnabled \?\? true\)/);
     expect(mapper).toMatch(/reserveEnabled: row\.reserve_enabled \?\? true/);
   });
