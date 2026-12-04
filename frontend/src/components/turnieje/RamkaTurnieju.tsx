@@ -5,7 +5,8 @@
 // się, gdzie jestem i jak wrócić”). Jeden nagłówek na KAŻDYM ekranie
 // turnieju: strona publiczna, panel, mecz i drużyna. Nazwa turnieju i jeden
 // rząd zakładek zawsze w tym samym miejscu i tej samej szerokości; zarządzający
-// dostaje w tym samym rzędzie „Prowadź” (dzień turnieju) i „Edytuj”
+// dostaje w tym samym rzędzie „Prowadź” (dzień turnieju) i „Ustawienia”
+// (do 2026-12-04 „Edytuj”)
 // (przygotowanie), prowadzący mecze samo „Prowadź”.
 //
 // Uprawnienia ramka liczy sama (organizator, admin, `turniej_osoby`), żeby
@@ -91,7 +92,7 @@ export default function RamkaTurnieju({
     })),
     ...(wiecej ? [{ klucz: 'wiecej' as const, etykieta: TURNIEJ_WIECEJ.etykietaZakladki, href: `/turnieje/${adres}?tab=wiecej` }] : []),
     ...(u.mozeProwadzic ? [{ klucz: 'prowadz' as const, etykieta: 'Prowadź', href: `${panel}?tab=prowadz`, zarzad: true }] : []),
-    ...(u.mozeEdytowac ? [{ klucz: 'edytuj' as const, etykieta: 'Edytuj', href: `${panel}?tab=ustawienia`, zarzad: true }] : []),
+    ...(u.mozeEdytowac ? [{ klucz: 'edytuj' as const, etykieta: 'Ustawienia', href: `${panel}?tab=ustawienia`, zarzad: true }] : []),
   ];
 
   return (

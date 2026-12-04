@@ -4798,7 +4798,7 @@ ma), zakończony → Tabela, odwołany → Info. Adres (`?tab=`) nadal bije domy
 
 **Zakładka „Więcej” dla gościa i gracza (2026-12-03, decyzja właściciela).** Ostatnia
 zakładka w `RamkaTurnieju` (`?tab=wiecej`), widoczna tylko dla kogoś, kto NIE zarządza
-turniejem (zarządzający mają w tym miejscu „Prowadź”/„Edytuj”). Treść to
+turniejem (zarządzający mają w tym miejscu „Prowadź”/„Ustawienia”). Treść to
 `components/turnieje/TurniejWiecej.tsx`: jasna karta (pierwsza wersja z ciemnym tłem
 strony głównej wyglądała „za bardzo jak strona główna”), nagłówek „Ten turniej organizuje
 Bojo. Zwykłe mecze też.”, zdanie o dobieraniu graczy i otwartych grach, dwa małe przyciski
@@ -5327,6 +5327,16 @@ wyliczona jako szary pas z ikoną; legenda awansu nad tabelami; nagłówek stron
   kapitana” (`przygotujLinkiKapitanow()` + `tekstLinkuKapitana()`, ta sama treść co przy
   komplecie; pojedynczy „Kopiuj link” w Edytuj → Drużyny też ją kopiuje). Link drużyny
   `/t/…` z adresem kanonicznym (`kanonicznyOrigin()`, bez `www.`).
+- **Nazwy i układ po uwagach z 2026-12-04 (prośby właściciela):** zakładka zarządzania
+  w ramce nazywa się **„Ustawienia”** (do 2026-12-04 „Edytuj”, klucz `edytuj` bez zmian),
+  a jej podzakładka dawniej „Ustawienia” to dziś **„Ogólne”** (`?tab=ustawienia` bez zmian),
+  żeby dwie „Ustawienia” nie stały jedna pod drugą. Przycisk i sekcja „Tablica wyników”
+  w panelu to **„Wyniki na TV”**. **Zbiórka na Info:** link z „Wyniki na TV”
+  (`turnieje.ekran_link`, `ekran_link_opis`, migracja `180`) pokazuje się na zakładce Info
+  jako karta z podpisem i adresem; adres sprawdza `zbiorkaTurnieju()` w
+  `lib/ekranTurnieju.ts` (tylko http(s), ta sama funkcja co na tablicy na hali).
+  **Ekran prowadzenia meczu:** Start / Pauza / Wznów stoją po prawej od zegara;
+  pod wynikiem zostają wyłącznie „Koniec połowy” / „Koniec meczu” i „Start 2. połowy”.
 - **Stała ramka turnieju i panel „Prowadź” / „Edytuj” (2026-11-25):**
   `components/turnieje/RamkaTurnieju.tsx` to jeden nagłówek na stronie turnieju, w panelu,
   na meczu i na drużynie: nazwa turnieju (link do Info; `<h1>` tylko na stronie turnieju

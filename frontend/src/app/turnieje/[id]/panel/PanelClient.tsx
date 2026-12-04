@@ -92,7 +92,9 @@ const ETYKIETY_PANELU: Record<PanelTab, string> = {
   terminarz: 'Terminarz',
   druzyny: 'Drużyny',
   wyglad: 'Wygląd strony',
-  ustawienia: 'Ustawienia',
+  // „Ogólne”, nie „Ustawienia”: od 2026-12-04 tak nazywa się cała zakładka
+  // zarządzania w ramce (dawne „Edytuj”), więc podzakładka by ją powtarzała.
+  ustawienia: 'Ogólne',
 };
 
 const LITERY_GRUP = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
@@ -1112,7 +1114,7 @@ export default function PanelClient() {
                 zostaje na laptopie. Wybór układu przed otwarciem. */}
             <details className="relative">
               <summary className="inline-flex min-h-[36px] cursor-pointer list-none items-center rounded-xl border border-slate-300 px-3 text-sm font-medium text-ink hover:bg-slate-50 dark:border-slate-600 dark:hover:bg-slate-800 [&::-webkit-details-marker]:hidden">
-                Tablica wyników
+                Wyniki na TV
               </summary>
               <div className="absolute right-0 z-30 mt-1 max-h-[75vh] w-80 overflow-y-auto rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg dark:border-slate-700 dark:bg-slate-800">
                 <WyborEkranu adresTurnieju={adresTurnieju} />
@@ -1919,7 +1921,7 @@ export default function PanelClient() {
             <p className="text-xs text-slate-500 dark:text-slate-400">
               {zakladka === 'wyglad'
                 ? 'To widzi każdy na zakładce Info: okładka, nazwa, opis, regulamin, zdjęcia i sponsorzy.'
-                : 'Jak działa turniej: ludzie, tablica wyników, termin i miejsce, zasady gry, zapisy.'}
+                : 'Jak działa turniej: ludzie, wyniki na TV, termin i miejsce, zasady gry, zapisy.'}
             </p>
 
             {zakladka === 'ustawienia' && (<>
@@ -2115,7 +2117,7 @@ export default function PanelClient() {
               <div>
                 {/* „Ekran na halę” i „Wyniki na telewizor” nie mówiły, co to
                     jest (uwagi właściciela 2026-11-25). „Tablica wyników” z opisem, gdzie się wyświetla. */}
-                <h2 className="text-sm font-semibold text-ink">Tablica wyników</h2>
+                <h2 className="text-sm font-semibold text-ink">Wyniki na TV</h2>
                 <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
                   Gotowa do wyświetlenia na telewizorze, telebimie albo projektorze: bieżący mecz, wyniki, tabele i terminarz. Ogłoszenie i kod QR zbiórki też się na niej pokażą.
                 </p>

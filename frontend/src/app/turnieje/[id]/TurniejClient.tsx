@@ -7,7 +7,8 @@ import { useAdres, useAdresWPasku } from '@/lib/useAdres';
 import { useEffect, useState } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { CalendarDays, MapPin, Users, Navigation, Share2, ChevronDown, ChevronRight, Trophy, Wallet, UserRound, Bell, BellRing } from 'lucide-react';
+import { CalendarDays, MapPin, Users, Navigation, Share2, ChevronDown, ChevronRight, Trophy, Wallet, UserRound, Bell, BellRing, HeartHandshake, ExternalLink } from 'lucide-react';
+import { zbiorkaTurnieju, adresDoPodpisu } from '@/lib/ekranTurnieju';
 import Header from '@/components/layout/Header';
 import Button from '@/components/ui/Button';
 import { useAuth } from '@/lib/auth';
@@ -333,6 +334,7 @@ export default function TurniejClient() {
   // właściciela): ukrywał tylko „Panel”, galerię i ogłoszenia, a zarządzanie
   // wyjeżdża do osobnych zakładek organizatora, więc nie miał czego chować.
   const uprawnienia = uprawnieniaTurnieju(turniej, osoba, user?.id, jestAdmin);
+  const zbiorka = zbiorkaTurnieju(turniej);
   const druzynyPoId = new Map(druzyny.map((d) => [d.id, d.nazwa]));
   const meczePoId = new Map(mecze.map((m) => [m.id, m]));
   const arenyPoId = new Map(areny.map((a) => [a.id, a.nazwa]));
@@ -911,6 +913,25 @@ export default function TurniejClient() {
               <Bell className="h-4 w-4" /> Obserwuj turniej
             </Link>
           )
+        )}
+
+        {/* ZBIÓRKA NA INFO (2026-12-04, prośba właściciela): link ustawiony
+            w „Wyniki na TV” był widoczny wyłącznie na tablicy na hali, więc
+            kibic w domu i zawodnik z telefonem nie mieli jak go otworzyć. */}
+        {aktywna === 'info' && zbiorka && (
+          <a
+            href={zbiorka.link}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center gap-3 rounded-2xl border border-primary-200 bg-primary-50 p-4 shadow-sm hover:bg-primary-100 dark:border-primary-800 dark:bg-primary-900/30 dark:hover:bg-primary-900/50"
+          >
+            <HeartHandshake className="h-6 w-6 shrink-0 text-primary-700 dark:text-primary-300" aria-hidden />
+            <span className="min-w-0 flex-1">
+              <span className="block font-semibold text-ink">{zbiorka.opis}</span>
+              <span className="block truncate text-xs text-slate-600 dark:text-slate-300">{adresDoPodpisu(zbiorka.link)}</span>
+            </span>
+            <ExternalLink className="h-4 w-4 shrink-0 text-primary-700 dark:text-primary-300" aria-hidden />
+          </a>
         )}
 
         {aktywna === 'info' && (

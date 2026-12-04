@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { adresEkranu, ukladyNaZmiane, przerwaTeraz, czyUkladEkranu, adresDoPodpisu, UKLADY_EKRANU } from '@/lib/ekranTurnieju';
+import { adresEkranu, ukladyNaZmiane, przerwaTeraz, czyUkladEkranu, adresDoPodpisu, zbiorkaTurnieju, UKLADY_EKRANU } from '@/lib/ekranTurnieju';
 
 // Ekran turnieju na halę: adres z układem i motywem, układy „Na zmianę”
 // i przerwa w toku. Czyste funkcje, bo ekran sprawdza się dopiero w hali.
@@ -50,5 +50,22 @@ describe('podgladUkladu', () => {
         expect(existsSync(sciezka), sciezka).toBe(true);
       }
     }
+  });
+});
+
+describe('zbiorkaTurnieju', () => {
+  it('bez linku nie ma zbiórki', () => {
+    expect(zbiorkaTurnieju({})).toBeNull();
+    expect(zbiorkaTurnieju({ ekranLink: '   ' })).toBeNull();
+  });
+  it('tylko adres http(s): nic innego nie trafia do href', () => {
+    expect(zbiorkaTurnieju({ ekranLink: 'javascript:alert(1)' })).toBeNull();
+    expect(zbiorkaTurnieju({ ekranLink: 'zrzutka.pl/abc' })).toBeNull();
+  });
+  it('podpis organizatora albo domyślny', () => {
+    expect(zbiorkaTurnieju({ ekranLink: 'https://zrzutka.pl/abc', ekranLinkOpis: ' Dla Amelii ' }))
+      .toEqual({ link: 'https://zrzutka.pl/abc', opis: 'Dla Amelii' });
+    expect(zbiorkaTurnieju({ ekranLink: 'https://zrzutka.pl/abc', ekranLinkOpis: '' }))
+      .toEqual({ link: 'https://zrzutka.pl/abc', opis: 'Wesprzyj zbiórkę' });
   });
 });

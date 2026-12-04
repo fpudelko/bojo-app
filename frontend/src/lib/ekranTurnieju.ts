@@ -70,3 +70,15 @@ export function przerwaTeraz<P extends Pick<TurniejPrzerwa, 'odAt' | 'doAt'>>(pr
 export function adresDoPodpisu(link: string): string {
   return link.replace(/^https?:\/\//i, '').replace(/\/$/, '');
 }
+
+/**
+ * Zbiórka turnieju (link z „Wyniki na TV”, migracja 180): adres i podpis.
+ * Wspólne dla tablicy na hali i zakładki Info (od 2026-12-04, prośba
+ * właściciela: zbiórka była widoczna wyłącznie na telewizorze). Tylko adres
+ * http(s), bo trafia do `href` i do kodu QR.
+ */
+export function zbiorkaTurnieju(t: { ekranLink?: string; ekranLinkOpis?: string }): { link: string; opis: string } | null {
+  const link = t.ekranLink?.trim() ?? '';
+  if (!/^https?:\/\//i.test(link)) return null;
+  return { link, opis: t.ekranLinkOpis?.trim() || 'Wesprzyj zbiórkę' };
+}
