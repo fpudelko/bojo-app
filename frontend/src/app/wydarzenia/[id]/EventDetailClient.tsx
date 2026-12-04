@@ -2443,9 +2443,6 @@ export default function EventDetailClient() {
   // `myConfirmed`, czyli wiersz z miejscem w składzie albo w kolejce —
   // „Obserwuję" (`rsvp = 'maybe'`) do niego nie należy, więc obserwujący
   // dalej dostaje pasek „Dołącz", którego naprawdę potrzebuje.
-  const statusBarVisible = !!user && !!(myParticipation || myPendingRequest)
-    && !mojTokenGoscia
-    && !eventStarted && !isCancelled;
   // Zakładka Rozmowa ma zachowywać się jak ekran czatu — stała wysokość
   // widocznego okna minus pasek nawigacji (który ZOSTAJE; klawiatura go
   // zakrywa, patrz `lib/oknoCzatu.ts`), żeby kontener rozmowy sięgnął
@@ -2970,7 +2967,7 @@ export default function EventDetailClient() {
           ma sięgać do samego dołu ekranu, nie zostawiać pod sobą odstęp. */}
       <main
         className={`flex-1 w-full max-w-2xl mx-auto space-y-4 ${
-          rozmowaPelnoekranowa ? 'flex min-h-0 flex-col overflow-hidden' : (joinBarVisible || statusBarVisible) ? 'pb-32' : 'pb-8'
+          rozmowaPelnoekranowa ? 'flex min-h-0 flex-col overflow-hidden' : joinBarVisible ? 'pb-32' : 'pb-8'
         }`}
         {...gestSwipe}
       >
@@ -3169,6 +3166,30 @@ export default function EventDetailClient() {
               )}
             </div>
               </div>
+              {/* "Do kalendarza" and "Nawiguj" right under the scoreboard for
+                  someone in the game, as on the mockup: the two things a
+                  player does next, without opening the Info tab. */}
+              {myParticipation && !eventStarted && !isCancelled && (
+                <div className="mt-3 grid grid-cols-2 gap-2.5">
+                  <button
+                    type="button"
+                    onClick={handleDoKalendarza}
+                    className="flex min-h-[48px] items-center justify-center gap-2 rounded-[12px] bg-white/10 px-3 text-[15px] font-semibold text-white transition hover:bg-white/15"
+                  >
+                    <CalendarPlus className="h-[18px] w-[18px]" /> Do kalendarza
+                  </button>
+                  {dojazdHref ? (
+                    <a
+                      href={dojazdHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex min-h-[48px] items-center justify-center gap-2 rounded-[12px] bg-white/10 px-3 text-[15px] font-semibold text-white transition hover:bg-white/15"
+                    >
+                      <Navigation className="h-[18px] w-[18px]" /> Nawiguj
+                    </a>
+                  ) : <span />}
+                </div>
+              )}
             </div>
           )}
         </div>
@@ -4286,44 +4307,6 @@ export default function EventDetailClient() {
                 />
               </div>
             )}
-            {/* TYLKO gdy nie ma dolnego paska stanu — zgłoszone wprost: przy
-                widocznym pasku to samo wyjście stało dwa razy na jednym ekranie,
-                raz w treści i raz nad nim.
-
-                Warunek jest `!statusBarVisible`, a nie zwykłe usunięcie, bo pasek
-                NIE pokazuje się zawsze, gdy widać ten przycisk: znika też
-                gościowi wchodzącemu z tokenem (`mojTokenGoscia`), któremu ten
-                sam przycisk zostaje jedyną drogą wyjścia. Dzięki temu warunkowi
-                oba wyjścia są też ROZŁĄCZNE — nigdy nie stoją na ekranie naraz —
-                na czym opierają się helpery `wypiszSie()` i `niezapisany()`
-                w `e2e/scenariusze.spec.ts`.
-
-                `!isCancelled` osobno (X-11): mecz odwołany nie ma z czego się
-                wypisywać — nie odbędzie się niezależnie od tego, czy ktoś
-                zostanie w składzie. Do tej poprawki przycisk stał pod banerem
-                „Mecz odwołany" tylko dlatego, że `statusBarVisible` gaśnie
-                razem z paskiem, nie dlatego, że ktoś tego chciał. */}
-            {!statusBarVisible && !isCancelled && (
-            <button
-              onClick={() => setLeaveConfirmOpen(true)} disabled={busy}
-              // Czerwony od razu, nie dopiero pod kursorem. Wcześniej przycisk
-              // był szary i czerwieniał na `hover` — czyli na telefonie NIGDY,
-              // bo tam kursora nie ma. Wypisanie się jest odwracalne i nie jest
-              // groźne, więc nie robimy z niego pełnej czerwieni ostrzegawczej
-              // (ta zostaje dla „Usuń na stałe").
-              //
-              // BEZ RAMKI I TŁA — od 2026-08-30. Pełnoszerokościowy przycisk
-              // z białym tłem i czerwoną ramką wizualnie konkurował z kartami
-              // treści (skład, miejsce) o tej samej geometrii, mimo że to
-              // wyjście, nie akcja główna strony. Zgłoszone wprost z sesji QA:
-              // „Wypisz się" nie powinno być bardziej widoczne niż skład
-              // i miejsce. Sam tekst w czerwieni, wyśrodkowany, nadal 44px
-              // wysokości (WCAG 2.5.5), ale bez pudełka.
-              className="flex h-11 w-full items-center justify-center text-sm font-semibold text-red-600 transition-colors hover:text-red-700"
-            >
-              {amIReserve ? 'Wypisz się z rezerwy' : 'Wypisz się z meczu'}
-            </button>
-            )}
           </div>
         )}
 
@@ -4553,88 +4536,6 @@ export default function EventDetailClient() {
           </div>
         )}
 
-        {/* ── PASEK STANU (zapisany) ── Siada NAD dolną nawigacją
-            (`--dol-bezpieczny`, ten sam wzorzec co `CookieBanner`), a nie
-            ZAMIAST niej. Pasek „Dołącz" i pasek gościa wołają `HideBottomNav`,
-            bo dotyczą krótkiej chwili przed zapisem; mecz, w którym się gra,
-            otwiera się wielokrotnie i przez wiele dni — zabranie na nim
-            nawigacji byłoby gorsze niż problem, który to naprawia.
-
-            Pasek NIE powtarza wyjaśnień z treści (co znaczy rezerwa, na co
-            czeka prośba — bloki niżej). Odpowiada na dwa pytania, które
-            wcześniej wymagały przewijania: „jaki mam status" i „jak z tego
-            wyjść". */}
-        {tab !== 'rozmowa' && statusBarVisible && (
-          <div
-            data-pasek-dolny
-            data-pasek-meczu className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-100 bg-canvas/90 px-4 py-3 backdrop-blur-md dark:border-slate-700"
-            style={{ marginBottom: 'var(--dol-bezpieczny)' }}
-          >
-            <div className="mx-auto flex max-w-2xl items-center gap-3">
-              <p className="min-w-0 flex-1 text-sm">
-                <span className="font-semibold text-ink">
-                  {/* Oferta zwolnionego miejsca stoi PRZED „Rezerwa" — inny
-                      stan, nie jej odmiana: rezerwowy z aktywną ofertą już nie
-                      czeka w kolejce, czeka na WŁASNĄ decyzję (X-3). Do tej
-                      poprawki pasek mówił „Rezerwa: 1. w kolejce · Wypisz się"
-                      i zasłaniał kartę oferty leżącą pod nim razem z dolną
-                      nawigacją — decyzja z godziną na zegarze wypadała spod
-                      kciuka. */}
-                  {myClaimOffer
-                    ? 'Zwolniło się miejsce, jest Twoje'
-                    : myPendingRequest
-                      ? 'Czekasz na akceptację'
-                      : amIReserve
-                        ? `Rezerwa${myReservePosition ? `: ${myReservePosition}. w kolejce` : ''}`
-                        : 'Jesteś w składzie'}
-                  {!myPendingRequest && !myClaimOffer && myConfirmed?.isGoalkeeper ? ' · bramkarz' : ''}
-                </span>
-                {/* Podpis WYŁĄCZNIE tam, gdzie dokłada fakt, którego nie ma
-                    w wierszu nad nim. Dla składu stało tu „Masz miejsce
-                    w składzie" — czyli „Jesteś w składzie" jeszcze raz, innymi
-                    słowami; do tego „miejsce" czyta się w tej apce także jako
-                    boisko („Miejsce: Szkoła Podstawowa nr 61"), więc podpis
-                    nie tylko powtarzał, ale i mylił. Zgłoszone wprost. */}
-                {(myClaimOffer || myPendingRequest || amIReserve) && (
-                  <span className="block truncate text-xs text-slate-500 dark:text-slate-400">
-                    {myClaimOffer
-                      ? (claimDeadline ? `Masz czas do ${format(claimDeadline, 'HH:mm', { locale: pl })}` : 'Potwierdź, żeby wejść do składu')
-                      : myPendingRequest
-                        ? 'Organizator jeszcze nie potwierdził'
-                        : 'Wejdziesz, gdy ktoś się wypisze'}
-                  </span>
-                )}
-              </p>
-              {myClaimOffer ? (
-                // „Odpuszczam" zostaje wyłącznie w karcie oferty pod treścią —
-                // decyzja odmowna nie musi być pod kciukiem na każdej zakładce.
-                <button
-                  onClick={handleAcceptClaim}
-                  disabled={busy}
-                  className="h-11 shrink-0 rounded-xl bg-primary-700 px-4 text-sm font-bold text-white transition hover:bg-primary-800 disabled:opacity-50"
-                >
-                  Wchodzę
-                </button>
-              ) : myParticipation && (
-                <button
-                  onClick={() => setLeaveConfirmOpen(true)}
-                  disabled={busy}
-                  // „Wypisz się", a NIE „Wypisz się z meczu": krócej, bo pasek
-                  // ma na to wąską kolumnę obok statusu. Przycisk w treści niesie
-                  // pełny napis, ale oba są dziś ROZŁĄCZNE (tamten renderuje się
-                  // wyłącznie przy `!statusBarVisible`), więc nie ma już dwóch
-                  // elementów o tej samej roli i podobnej nazwie na jednym
-                  // ekranie. Helpery `wypiszSie()`/`niezapisany()`
-                  // w `e2e/scenariusze.spec.ts` łapią oba napisy jednym wzorcem.
-                  className="h-11 shrink-0 px-2 text-sm font-semibold text-red-600 transition-colors hover:text-red-700 disabled:opacity-50"
-                >
-                  Wypisz się
-                </button>
-              )}
-            </div>
-          </div>
-        )}
-
         {tab !== 'rozmowa' && joinBarVisible && <HideBottomNav />}
         {tab !== 'rozmowa' && joinBarVisible && (
           <div
@@ -4646,13 +4547,15 @@ export default function EventDetailClient() {
             style={{ paddingBottom: 'calc(1.5rem + env(safe-area-inset-bottom))' }}
           >
             <div className="mx-auto flex max-w-2xl items-center gap-3.5">
-              {/* Price next to the CTA, as on the mockup (direction A). */}
-              <div className="shrink-0">
+              {/* Price next to the CTA, as on the mockup (direction A). Not for
+                  a visitor without an account: the scoreboard right above says
+                  the same, and the bar needs the width for two buttons. */}
+              {user && <div className="shrink-0">
                 <div className="text-xs text-slate-400">
                   {isFull ? 'Komplet' : freeSpots === 1 ? 'Ostatnie miejsce' : withCount(freeSpots, 'wolne miejsce', 'wolne miejsca', 'wolnych miejsc')}
                 </div>
                 <div className="font-display text-xl font-extrabold text-white">{costPln ?? 'Za darmo'}</div>
-              </div>
+              </div>}
               <div className="min-w-0 flex-1">
               {/* KOMPLET BEZ REZERWY ROZSTRZYGA SIĘ PRZED PYTANIEM O KONTO.
                   Ta gałąź stała dotąd niżej i miała warunek `user &&`, więc
@@ -5029,6 +4932,24 @@ export default function EventDetailClient() {
               eventId={event.id}
               joinedUserIds={new Set(participants.map((p) => p.userId).filter((id): id is string => !!id))}
             />
+          </div>
+        )}
+
+        {/* ── WYPISZ SIĘ ── at the very bottom of the Skład tab, not in a bar
+            that follows the scroll (owner's call, 2026-12-04, as on the
+            mockup). Clearly visible: an outlined red button, still not a full
+            red fill, which stays reserved for "Usuń na stałe". A cancelled
+            match has nothing to leave (X-11). A guest who came with a token
+            uses the same button. */}
+        {user && myParticipation && !eventStarted && !isCancelled && (
+          <div className="px-4 pt-2">
+            <button
+              onClick={() => setLeaveConfirmOpen(true)}
+              disabled={busy}
+              className="flex min-h-[48px] w-full items-center justify-center rounded-[12px] border border-red-500/40 text-[15px] font-bold text-red-400 transition-colors hover:bg-red-500/10 disabled:opacity-50"
+            >
+              {amIReserve ? 'Wypisz się z rezerwy' : 'Wypisz się z meczu'}
+            </button>
           </div>
         )}
 

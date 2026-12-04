@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Loader2 } from 'lucide-react';
 import AuthForm from '@/components/auth/AuthForm';
 import { LogoPill } from '@/components/Logo';
+import LinieBoiska from '@/components/home/landing/LinieBoiska';
 import { useAuth } from '@/lib/auth';
 import { bezpiecznyCel, odbierzPowrot, ostatniZamierzonyCel } from '@/lib/powrotPoLogowaniu';
 
@@ -65,12 +66,7 @@ export default function LoginPage() {
   return (
     <div className="relative flex min-h-screen flex-col overflow-hidden bg-slate-950">
       {/* Pitch markings behind the form, the same drawing as on the mockups. */}
-      <svg aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full" viewBox="0 0 400 800" preserveAspectRatio="none" fill="none" stroke="white" strokeOpacity="0.06" strokeWidth="2">
-        <rect x="16" y="16" width="368" height="768" vectorEffect="non-scaling-stroke" />
-        <line x1="16" y1="400" x2="384" y2="400" vectorEffect="non-scaling-stroke" />
-        <rect x="110" y="16" width="180" height="90" vectorEffect="non-scaling-stroke" />
-        <rect x="110" y="694" width="180" height="90" vectorEffect="non-scaling-stroke" />
-      </svg>
+      <LinieBoiska />
       <Suspense fallback={<div className="relative z-10 flex-1" />}>
         <LoginInner />
       </Suspense>

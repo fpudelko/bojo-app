@@ -546,7 +546,10 @@ kalendarz. Lista meczów ma szybkie filtry: Dziś, 3 dni, Tydzień, sporty. Logo
 osobny ekran „Wejdź na boisko.”. Strona główna zaczyna się od „Skład zbiera się sam.”
 i porównania wątku z komunikatora z kartą meczu w Bojo. Główne przyciski akcji są
 bursztynowe. Znaczenia kolorów się nie zmieniły: komplet i prośby niebieskie, wiadomości
-różowe, nowości pomarańczowe, zamknięte zapisy szare.
+różowe, nowości pomarańczowe, zamknięte zapisy szare. Na stronie meczu Bojo nie ma już
+paska przyklejonego do dołu ekranu ze statusem zapisu: gracz w składzie widzi kartę
+„Grasz” na górze, a przycisk „Wypisz się z meczu” jest na samym dole zakładki Skład.
+Niezalogowany widzi w nagłówku Bojo przycisk „Zaloguj się”.
 
 MECHANIKA: `app/layout.tsx` (`forcedTheme="dark"`), `tailwind.config.ts` (skala `slate`
 przebarwiona na zieleń), `components/layout/TytulEkranu.tsx`, `components/layout/Header.tsx`,
@@ -557,6 +560,7 @@ przebarwiona na zieleń), `components/layout/TytulEkranu.tsx`, `components/layou
 ([docs/makiety.md](./makiety.md)). Szczegóły w [docs/funkcje.md](./funkcje.md).
 
 PYTANIA:
+- Gdzie w Bojo jest przycisk „Wypisz się” na stronie meczu?
 - Czy Bojo ma jasny motyw?
 - Gdzie w Bojo widać, ile osób jest zapisanych na mecz?
 - Dlaczego przycisk „Dołącz” w Bojo jest pomarańczowy?

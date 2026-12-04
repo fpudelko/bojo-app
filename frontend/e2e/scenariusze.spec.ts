@@ -198,12 +198,10 @@ async function zeSprzataniem(proba: () => Promise<void>, sprzatanie: () => Promi
   if (blad) throw blad;
 }
 
-/** Napis na wyjściu ze składu. DWA warianty, bo są dwa rozłączne miejsca:
- *  dolny pasek stanu mówi krótko „Wypisz się" (ma na to wąską kolumnę obok
- *  statusu), a przycisk w treści — pełne „Wypisz się z meczu/rezerwy". Ten
- *  drugi renderuje się WYŁĄCZNIE tam, gdzie paska nie ma (mecz odwołany, gość
- *  z tokenem), więc na ekranie nigdy nie stoją naraz i wzorzec łapiący oba
- *  nie może trafić w dwa elementy. */
+/** Napis na wyjściu ze składu. Od 2026-12-04 jest jedno miejsce: przycisk
+ *  na dole zakładki Skład („Wypisz się z meczu/rezerwy"); przyklejony pasek
+ *  z krótkim „Wypisz się" zniknął. Wzorzec łapie też krótki napis, żeby
+ *  ewentualny powrót paska nie wywrócił sprzątania. */
 const WYJSCIE_ZE_SKLADU = /^wypisz się( z (meczu|rezerwy))?$/i;
 
 async function wypiszSie(page: Page) {
@@ -403,16 +401,12 @@ test.describe('dołączanie do meczu', () => {
     // Sedno: komunikat mówi o SKŁADZIE, nie o rezerwie.
     await expect(chmurka(page).getByText(/dołączyłeś do meczu/i)).toBeVisible();
     await expect(tresc(page).getByText('3 / 10')).toBeVisible();
-    // Przyklejony pasek stanu ZOSTAJE po dołączeniu. Wcześniej gasł razem
-    // z paskiem „Dołącz", więc status i „Wypisz się" zjeżdżały do treści,
-    // poniżej zgięcia ekranu — zgłoszone wprost z sesji QA na telefonie.
-    // Asercja szła kiedyś po PODPISIE paska („Masz miejsce w składzie"), bo
-    // sam napis „Jesteś w składzie" pada też w chmurce i w oknie po zapisie.
-    // Podpis zniknął 2026-09-13 (powtarzał wiersz nad sobą), więc pasek łapiemy
-    // po `data-pasek-dolny` — atrybut trzyma się układu lepiej niż tekst.
-    await expect(
-      page.locator('[data-pasek-dolny]').getByText('Jesteś w składzie'),
-    ).toBeVisible();
+    // Od 2026-12-04 status mówi karta „Grasz" na górze strony, a wyjście
+    // stoi jako przycisk NA DOLE zakładki Skład, nie w pasku przyklejonym do
+    // ekranu (decyzja właściciela, jak na makiecie). Sprawdzamy oba końce:
+    // jest status i jest JEDNO wyjście.
+    await expect(tresc(page).getByText(/^Grasz\./).first()).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Wypisz się z meczu' })).toHaveCount(1);
     await bezChmurki(page);
     await uspokoj(page);
     const po = page.locator('[data-licznik-meczu]').filter({ hasText: '3 / 10' });

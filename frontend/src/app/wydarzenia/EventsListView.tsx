@@ -597,97 +597,88 @@ export default function EventsListView({ widzianoWczesniej, zarzadzaAdresem = fa
         </div>
       )}
 
-      {/* Pusto */}
+      {/* Pusto. Direction A (2026-12-04): the mockup's empty scoreboard, a big
+          dim "0 / 0", one headline, one amber action and the alert as the
+          secondary button. Who goes where is unchanged:
+            - with filters → clearing them is the nearest fix (link below);
+            - no squad yet → the code from friends comes first, because an
+              open game by someone who knows nobody here ends up empty;
+            - otherwise → organise your own game. */}
       {pustaLista && (
-        <div className="flex flex-col items-center justify-center px-4 py-20 text-center">
-          <span className="mb-4 text-5xl">⚽</span>
-          <p className="text-base font-bold text-slate-700 dark:text-slate-300">
+        <div className="mx-auto flex max-w-sm flex-col items-center gap-5 px-4 pb-16 pt-12 text-center">
+          <div aria-hidden="true" className="flex items-baseline gap-2 font-display">
+            <span className="text-[96px] font-extrabold leading-[0.8] text-[#4f7a62]">0</span>
+            <span className="text-4xl font-semibold text-[#1d4a32]">/ 0</span>
+          </div>
+          <h2 className="font-display text-[28px] font-extrabold leading-tight text-white">
             {ukryteKomplety > 0
-              ? (ukryteKomplety === 1 ? 'Jedyny mecz w okolicy ma komplet' : 'Wszystkie mecze w okolicy mają komplet')
-              : hasFilters ? 'Brak meczów' : 'Nie ma teraz otwartych gier w okolicy'}
-          </p>
-          {/* Pusty stan ma prowadzić dalej, a nie tylko stwierdzać brak.
-              Komu dokąd:
-                - z filtrem → wyczyść filtr, to najbliższa przyczyna pustki;
-                - bez ekipy → kod od kolegów, bo tak wygląda pierwszy mecz
-                  w praktyce (otwarte gry dopiero się rozkręcają, więc „stwórz
-                  mecz publiczny" komuś, kto nikogo tu nie zna, kończy się
-                  meczem bez ludzi — czyli najgorszym pierwszym wrażeniem);
-                - z ekipą → własny mecz, bo ma kogo na niego zaprosić. */}
-          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+              ? (ukryteKomplety === 1 ? 'Jedyny mecz w okolicy ma komplet.' : 'Wszystkie mecze w okolicy mają komplet.')
+              : hasFilters ? 'Nic nie pasuje do filtrów.' : 'Na razie cisza na boiskach w okolicy.'}
+          </h2>
+          <p className="text-slate-200">
             {ukryteKomplety > 0
               ? 'Możesz je obejrzeć i zapisać się na listę rezerwową.'
               : hasFilters
-              ? 'Zmień filtr albo wrzuć własny mecz.'
+              ? 'Zmień filtr albo załóż własny mecz.'
               : mamEkipe === false
-                ? 'Grasz ze stałą ekipą? Wejdź do niej kodem od kolegów, mecze ekipy zobaczysz w „Grupy".'
-                : 'Wrzuć własny, trafi na listę otwartych gier.'}
+                ? 'Grasz ze stałą ekipą? Wejdź do niej kodem od kolegów, mecze ekipy zobaczysz w „Ekipach".'
+                : 'Załóż mecz jako pierwszy albo daj znać, że czekasz: powiadomimy Cię, gdy ktoś wystawi grę.'}
           </p>
-          {/* Najpierw odpowiedź na to, po co ktoś tu przyszedł: skoro meczu
-              nie ma DZIŚ, jedyne sensowne „dalej" to dowiedzieć się, gdy
-              będzie. Dopiero pod spodem czyszczenie filtrów i własny mecz —
-              obie te drogi każą coś zrobić, ta jedna działa sama. */}
-          {/* JEDEN przycisk, nie dwa warianty — 2026-09-15. Dotąd przy
-              istniejącym alercie stała tu ramka „Damy znać…" z odsyłaczem do
-              zmiany ustawień; odkąd alertów może być wiele, „mam alert" nie
-              znaczy już „mam alert NA TO", a zmienia się je w profilu
-              (`components/profil/MojeAlerty.tsx`). Przycisk robi zawsze to
-              samo: zakłada alert z tego, co jest teraz na ekranie. */}
+
+          {!hasFilters && mamEkipe === false ? (
+            <Link
+              href="/grupy"
+              className="flex min-h-[56px] w-full items-center justify-center gap-2 rounded-[14px] bg-accent-500 px-6 text-[17px] font-bold text-[#1a1205]"
+            >
+              <Users className="h-5 w-5" /> Dołącz do ekipy
+            </Link>
+          ) : (
+            <Link
+              href="/wydarzenia/nowe"
+              className="flex min-h-[56px] w-full items-center justify-center gap-2 rounded-[14px] bg-accent-500 px-6 text-[17px] font-bold text-[#1a1205]"
+            >
+              Zorganizuj mecz
+            </Link>
+          )}
+
+          {/* ONE button, not two variants (2026-09-15): it always creates an
+              alert from what is on screen now; alerts are managed in the profile. */}
           {SHOW_GAME_ALERTS && (
             <button
               type="button"
               onClick={otworzAlert}
-              className="mt-5 flex w-full max-w-sm items-center justify-center gap-2 rounded-2xl bg-primary-700 px-5 py-4 text-base font-bold text-white transition-transform active:scale-[0.98]"
+              className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-[12px] bg-white/10 px-5 text-[15px] font-semibold text-white transition hover:bg-white/15"
             >
-              <Bell className="h-5 w-5 shrink-0" />
+              <Bell className="h-[18px] w-[18px] shrink-0" />
               Powiadom mnie, gdy się pojawi
             </button>
           )}
 
-          {/* Odsyłacz pokazuje się tylko wtedy, gdy naprawdę jest co pokazać
-              (`ukryteKomplety > 0`), a nie „gdy filtr stoi na 1". Filtr stoi na
-              1 domyślnie, więc bez tego warunku obiecywałby komplety także tam,
-              gdzie nie ma żadnych meczów. */}
+          {/* Shown only when there really is something to show
+              (`ukryteKomplety > 0`), not whenever the filter sits at 1. */}
           {ukryteKomplety > 0 && (
             <button
               type="button"
               onClick={() => { setMinFreeSpots(0); setDraftMinFreeSpots(0); }}
-              className="mt-4 text-sm font-semibold text-primary-700 underline"
+              className="text-sm font-semibold text-primary-300 underline underline-offset-4"
             >
               Zobacz też mecze z kompletem
             </button>
           )}
-
           {hasFilters && (
             <button
               type="button"
               onClick={clearFilters}
-              className="mt-4 text-sm font-semibold text-primary-700 underline"
+              className="text-sm font-semibold text-primary-300 underline underline-offset-4"
             >
               Wyczyść filtry
             </button>
           )}
-          {!hasFilters && mamEkipe === false ? (
-            <>
-              <Link
-                href="/grupy"
-                className="mt-5 inline-flex items-center gap-2 rounded-xl bg-accent-500 px-5 py-3 text-sm font-bold text-primary-950"
-              >
-                <Users className="h-4 w-4" /> Dołącz do ekipy
-              </Link>
-              <Link href="/wydarzenia/nowe" className="mt-3 text-sm font-semibold text-primary-700 underline">
-                albo stwórz własny mecz
-              </Link>
-            </>
-          ) : (
-            <Link
-              href="/wydarzenia/nowe"
-              className="mt-5 inline-flex items-center gap-2 rounded-xl bg-accent-500 px-5 py-3 text-sm font-bold text-primary-950"
-            >
-              <Plus className="h-4 w-4" /> Stwórz mecz
+          {!hasFilters && mamEkipe === false && (
+            <Link href="/wydarzenia/nowe" className="text-sm font-semibold text-primary-300 underline underline-offset-4">
+              albo zorganizuj własny mecz
             </Link>
           )}
-
         </div>
       )}
     </>

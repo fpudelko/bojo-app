@@ -205,11 +205,16 @@ export function EventBrowseCard({ event, distance, relation, unreadMessages, isN
       } ${past ? 'opacity-60' : 'hover:border-[#2c6a49]'}`}
     >
       {/* Time column: hour in the display face, sport as one word (mockup). */}
-      <div className="relative flex w-14 shrink-0 flex-col items-center justify-center text-center">
+      <div className="relative flex w-16 shrink-0 flex-col items-center justify-center text-center">
         <span className="font-display text-[22px] font-extrabold leading-none tracking-[-0.02em] text-white tabular-nums">
           {timeLabel || '--:--'}
         </span>
         <span className="mt-1 text-[11px] text-slate-400">{sportLabel(event.sport).split(' ')[0]}</span>
+        {/* Countdown sits under the hour it counts down to (owner's call,
+            2026-12-04); the day itself is already in the section header. */}
+        {until && !cancelled && (
+          <span className="mt-1 text-[11px] font-bold leading-tight text-accent-500">{until}</span>
+        )}
         {isNew && (
           <span className="absolute -left-1 -top-1 h-3 w-3 rounded-full bg-orange-500 ring-2 ring-slate-800" />
         )}
@@ -235,7 +240,6 @@ export function EventBrowseCard({ event, distance, relation, unreadMessages, isN
               <Crown className="h-3 w-3 shrink-0" /> Organizujesz
             </span>
           )}
-          {until && !cancelled && <span className="text-accent-500">{dayLabel === 'Dzisiaj' ? 'Dzisiaj · ' : ''}{until}</span>}
           {!past && (ilePrósb > 0 ? (
             <span className="rounded-full bg-blue-900 px-2 py-0.5 text-blue-100">
               {withCount(ilePrósb, 'prośba', 'prośby', 'próśb')}

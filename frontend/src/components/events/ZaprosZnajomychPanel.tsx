@@ -87,31 +87,32 @@ export default function ZaprosZnajomychPanel(
     // trafiać w nagłówek — bez przycisków. Atrybut trzyma się układu.
     <div
       data-zapros-znajomych
-      className="rounded-2xl border border-slate-100 bg-white px-4 py-3 shadow-sm dark:border-slate-700 dark:bg-slate-800"
+      className="rounded-[16px] border border-slate-700 bg-slate-800 px-4 py-3"
     >
-      <div className="flex items-center gap-2">
-        <Share2 className="h-4 w-4 shrink-0 text-slate-400" />
-        {/* „Zaproś", nie „Zaproś znajomych" — zgłoszone wprost 2026-09-13.
-            Słowo zawężało do kumpli, a z tej karty wychodzą dziś cztery różne
-            drogi: link, kopiowanie, zaproszenie z ekipy i otwarcie meczu dla
-            okolicy — czyli głównie dla ludzi, których organizator nie zna. */}
-        <p className="flex-1 text-sm font-semibold text-slate-800 dark:text-slate-100">Zaproś</p>
-      </div>
-      {/* `flex-wrap`, nie sztywny rząd — trzeci przycisk (`onZaprosZGrupy`)
-          na 360 px nie mieści się już obok dwóch pozostałych w jednej linii. */}
-      <div className="mt-2.5 flex flex-wrap gap-2">
+      {/* "Zaproś", "Udostępnij" and "Kopiuj" in ONE line (owner's call,
+          2026-12-04). "Zaproś", not "Zaproś znajomych" (2026-09-13): the card
+          leads to link, copy, squad invite and opening the game to the area,
+          mostly for people the organiser does not know. The extra buttons
+          wrap below on a 360 px phone. */}
+      <div className="flex flex-wrap items-center gap-2">
+        <p className="mr-auto flex items-center gap-2 text-sm font-semibold text-white">
+          <Share2 className="h-4 w-4 shrink-0 text-slate-400" /> Zaproś
+        </p>
         <button
           onClick={share}
-          className="flex items-center gap-1.5 rounded-xl bg-primary-700 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-primary-800 active:scale-95"
+          className="flex h-9 items-center gap-1.5 rounded-[10px] bg-primary-700 px-3 text-xs font-semibold text-white transition hover:bg-primary-800 active:scale-95"
         >
           <Share2 className="h-3.5 w-3.5" /> Udostępnij
         </button>
         <button
           onClick={copyLink}
-          className="flex items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 active:scale-95 dark:border-slate-600 dark:text-slate-200"
+          className="flex h-9 items-center gap-1.5 rounded-[10px] border border-slate-600 px-3 text-xs font-semibold text-slate-200 transition hover:bg-white/5 active:scale-95"
         >
-          {copied ? <><Check className="h-3.5 w-3.5 text-green-600" /> OK</> : <><Copy className="h-3.5 w-3.5" /> Kopiuj</>}
+          {copied ? <><Check className="h-3.5 w-3.5 text-green-500" /> OK</> : <><Copy className="h-3.5 w-3.5" /> Kopiuj</>}
         </button>
+      </div>
+      {(onZaprosZGrupy || onOtworzDlaOkolicy) && (
+      <div className="mt-2.5 flex flex-wrap gap-2">
         {onZaprosZGrupy && (
           <button
             onClick={onZaprosZGrupy}
@@ -131,6 +132,7 @@ export default function ZaprosZnajomychPanel(
           </button>
         )}
       </div>
+      )}
     </div>
   );
 }

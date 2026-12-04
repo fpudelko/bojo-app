@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState, useEffect, useRef } from 'react';
-import { Plus, LogOut, User, UserCircle, Map, Settings } from 'lucide-react';
+import { Plus, LogOut, User, Map, Settings } from 'lucide-react';
 import { clsx } from 'clsx';
 import { useAuth, displayName, avatarUrl } from '@/lib/auth';
 import { useAdmin } from '@/lib/admin';
@@ -50,10 +50,6 @@ export default function Header({
     ? `/logowanie?next=${encodeURIComponent(pathname)}`
     : '/logowanie';
 
-  // „Dołącz" prowadzi na ten sam ekran co logowanie, ale otwiera go od razu
-  // w trybie zakładania konta — inaczej przycisk obiecuje rejestrację,
-  // a pokazuje formularz logowania.
-  const registerHref = `${loginHref}${loginHref.includes('?') ? '&' : '?'}mode=rejestracja`;
 
   // Transparent-over-hero look: no background/border/shadow, white logo and
   // icons, until the visitor scrolls or turns out to be logged in. Position
@@ -208,24 +204,13 @@ export default function Header({
               )}
               {!loading && !user && (
                 <>
-                  {/* Na desktopie jest miejsce na oba wejścia z nazwami, więc
-                      nie chowamy logowania pod ikonę tak jak na telefonie. */}
+                  {/* One entry, as on the mockup: "Zaloguj się". Creating an
+                      account is one tap away on that screen ("Załóż je"). */}
                   <Link
                     href={loginHref}
-                    className={clsx(
-                      'px-3 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors',
-                      overlay
-                        ? 'text-white/85 hover:text-white hover:bg-white/10'
-                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-white/[0.06]',
-                    )}
+                    className="inline-flex min-h-[44px] items-center rounded-[12px] bg-white/10 px-5 text-[15px] font-semibold text-white transition-colors hover:bg-white/15"
                   >
                     Zaloguj się
-                  </Link>
-                  <Link
-                    href={registerHref}
-                    className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold bg-primary-700 text-white hover:bg-primary-800 transition-colors"
-                  >
-                    Dołącz
                   </Link>
                 </>
               )}
@@ -241,7 +226,7 @@ export default function Header({
                 pięć miejsc jest zajętych, a powiadomienia mają być widoczne na
                 KAŻDYM ekranie — nagłówek jest jedynym elementem obecnym wszędzie.
 
-                Wylogowany: mapa + Dołącz + awatar (logowanie). Pasek jest tu
+                Wylogowany: mapa + „Zaloguj się” (od 2026-12-04, wcześniej „Dołącz” i ikona). Pasek jest tu
                 marketingowy, nie nawigacyjny — do /wydarzenia i /wydarzenia/nowe
                 prowadzą CTA w treści landingu, klikalny krok „Stwórz mecz”,
                 pływający przycisk + oraz linki w stopce. */}
@@ -259,25 +244,10 @@ export default function Header({
                     <Map className="w-5 h-5" />
                   </Link>
                   <Link
-                    href={registerHref}
-                    className={clsx(
-                      'inline-flex items-center px-3.5 py-2 rounded-lg text-sm font-semibold whitespace-nowrap transition-colors',
-                      overlay
-                        ? 'bg-white/15 text-white border border-white/25 hover:bg-white/25'
-                        : 'bg-primary-700 text-white hover:bg-primary-800',
-                    )}
-                  >
-                    Dołącz
-                  </Link>
-                  <Link
                     href={loginHref}
-                    aria-label="Zaloguj się"
-                    className={clsx(
-                      'p-2 rounded-lg transition-colors',
-                      overlay ? 'text-white hover:bg-white/10' : 'text-slate-600 hover:bg-slate-100',
-                    )}
+                    className="inline-flex min-h-[40px] items-center whitespace-nowrap rounded-[12px] bg-white/10 px-4 text-sm font-semibold text-white transition-colors hover:bg-white/15"
                   >
-                    <UserCircle className="w-6 h-6" />
+                    Zaloguj się
                   </Link>
                 </>
               )}

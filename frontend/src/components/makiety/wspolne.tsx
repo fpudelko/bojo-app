@@ -128,7 +128,9 @@ export function LinieBoiska({ className = '' }: { className?: string }) {
       <line x1="16" y1="400" x2="384" y2="400" vectorEffect="non-scaling-stroke" />
       <ellipse cx="200" cy="400" rx="70" ry="70" vectorEffect="non-scaling-stroke" />
       <rect x="110" y="16" width="180" height="90" vectorEffect="non-scaling-stroke" />
+      <path d="M160 106 A50 50 0 0 0 240 106" vectorEffect="non-scaling-stroke" />
       <rect x="110" y="694" width="180" height="90" vectorEffect="non-scaling-stroke" />
+      <path d="M160 694 A50 50 0 0 1 240 694" vectorEffect="non-scaling-stroke" />
     </svg>
   );
 }

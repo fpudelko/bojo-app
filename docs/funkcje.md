@@ -809,13 +809,23 @@ ich układ, nie tylko kolory.
 - **Znajdź grę** (`EventsListView`): tytuł, kwadratowe przyciski mapy i filtrów,
   szukajka, rząd chipów (Wszystkie, Dziś, 3 dni, Tydzień, sporty, „Obiekty →”
   prowadzące na `/mapa?gry=0`), nagłówki dni „Dziś · środa”. Karta meczu
-  (`EventBrowseCard`): godzina i sport po lewej, licznik `X/Y` jak tablica wyników
-  po prawej, plakietka stanu (bursztyn ostatnie miejsce, błękit komplet, szarość
-  zamknięte).
+  (`EventBrowseCard`): godzina i sport po lewej, pod nimi odliczanie „za 43 min”
+  (bursztyn, tylko w ciągu doby), licznik `X/Y` jak tablica wyników po prawej
+  w kolorze stanu: biały wolne, bursztyn 1-2 miejsca, błękit komplet, szarość
+  zamknięte. Pusta lista to „0 / 0” i „Na razie cisza na boiskach w okolicy.”
+  z bursztynowym „Zorganizuj mecz” i „Powiadom mnie, gdy się pojawi” pod nim.
+- **Nagłówek dla niezalogowanego**: jeden przycisk „Zaloguj się” (wcześniej
+  „Dołącz” i ikona konta); zakładanie konta jest na ekranie logowania („Załóż je”).
+  Tło strony głównej i logowania to linie boiska z kołem środkowym i łukami przed
+  polami karnymi (`components/home/landing/LinieBoiska.tsx`).
 - **Strona meczu**: nadtytuł z datą, tytuł 32 px, licznik 96 px z ceną i rzędem
   slotów, zielony pasek „Grasz. Masz miejsce nr N.”, zakładki **Skład / Rozmowa /
   Info** (termin, miejsce, cechy meczu i organizator przeszły do zakładki „Info”),
-  ponumerowany skład, ciemny pasek zapisu z ceną po lewej.
+  ponumerowany skład, ciemny pasek zapisu z ceną po lewej (cena tylko dla
+  zalogowanego; niezalogowany ma w pasku same przyciski). **Przyklejonego paska
+  „Jesteś w składzie / Wypisz się” już nie ma**: status mówi karta „Grasz” na
+  górze, a „Wypisz się z meczu/rezerwy” to obrysowany czerwony przycisk na samym
+  dole zakładki Skład. „Zaproś”, „Udostępnij” i „Kopiuj” stoją w jednym wierszu.
 - **Moje gry**: najbliższy mecz jako duża karta z licznikiem i prośbami, reszta jako
   wiersze kalendarza („Dalej w kalendarzu”: dzień tygodnia, numer dnia, tytuł,
   godzina, miejsce, rola, `X/Y`), turnieje pod meczami
