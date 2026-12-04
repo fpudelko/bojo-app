@@ -329,7 +329,10 @@ rzeczy do zrobienia (drużyny, zgłoszenia, terminarz, wpisowe, BLIK) i przycisk
 „Rozpocznij turniej", w trakcie turnieju licznik „Rozegrane X z Y meczów" i listę
 meczów czekających na wynik (najpierw trwające, potem po numerze meczu, nie po
 godzinie). Pulpit nie liczy opóźnienia względem godzin terminarza: turniejem steruje
-klikanie organizatora, nie zegar. Tabela grupy, drabinka i klasyfikacja strzelców (i zawodników meczu, gdy organizator ich wskazał)
+klikanie organizatora, nie zegar. Gdy turniej się spóźnia albo idzie szybciej,
+organizator lub prowadzący przesuwa terminarz ręcznie przyciskiem z ikoną zegara
+(„Przesuń terminarz”): wszystkie zaplanowane mecze od wskazanego, razem z późniejszymi
+przerwami, przesuwają się o tę samą liczbę minut, a ostatnie przesunięcie da się cofnąć. Tabela grupy, drabinka i klasyfikacja strzelców (i zawodników meczu, gdy organizator ich wskazał)
 liczą się same z zapisanych wyników. Strona turnieju ma cztery zakładki — Info, Mecze
 (przełącznik Najbliższe/Rozegrane, a dla grającego dodatkowo Nasze/Wszystkie), Tabela
 i drabinka, Drużyny. Która otwiera się domyślnie, zależy od stanu turnieju: w zapisach
@@ -525,6 +528,28 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
 
+### 2026-12-04 (2) — Turniej na kilku boiskach: mecze w toku obok siebie i przesuwanie terminarza
+
+PROBLEM: na próbie turnieju z trzema boiskami organizator przy laptopie nie widział
+naraz trzech meczów w toku (trzeci był pod krawędzią ekranu), lista następnych meczów
+nie mówiła, na którym boisku gra mecz, a spóźniony harmonogram trzeba było poprawiać
+godzina po godzinie. Biały przycisk Start nad zegarem łatwo było przeoczyć.
+
+ROZWIĄZANIE BOJO: w zakładce „Prowadź” panelu turnieju dwa i więcej meczów w toku stoją
+obok siebie w osobnych kartach, a „Następne do rozegrania” schodzi pod nie i układa się
+w kolumnach (przy trzech boiskach jeden rząd to jedna kolejka). Każdy wiersz meczu ma
+pod godziną nazwę boiska (gdy turniej ma więcej niż jedno). Lista pokazuje do 16 meczów
+i przewija się w swoim okienku, a ekran „Prowadź” na dużym monitorze jest szerszy.
+Przycisk zegara Start/Wznów jest zielony i wypełniony. Przycisk z ikoną zegara
+„Przesuń terminarz” opóźnia albo przyśpiesza wszystkie zaplanowane mecze od wybranego
+o 5–240 minut, razem z późniejszymi przerwami; obok pojawia się „Cofnij”.
+
+MECHANIKA: `components/turnieje/CentrumTurnieju.tsx`, `PrzesunTerminarz.tsx`,
+`lib/przesuniecieTerminarza.ts`, `SZEROKOSC_PROWADZENIA` w `RamkaTurnieju.tsx`,
+`PanelClient.tsx` (przesunięcie zapisuje `updateMecz()` i `zmienPrzerwe()`). Panel ładuje
+przerwy i numer BLIK razem z resztą danych. Bez migracji. Szczegóły
+w [docs/funkcje.md](./funkcje.md).
+
 ### 2026-12-04 — Turniej: zbiórka na Info, zakładka „Ustawienia”, „Wyniki na TV”, Start obok zegara
 
 PROBLEM: link do zbiórki (np. dla chorego dziecka) ustawiony przez organizatora turnieju
@@ -713,26 +738,3 @@ PYTANIA:
 - Skąd wiem na stronie Bojo, że trwa turniej?
 - Jak znaleźć swoją drużynę w turnieju bez linku od kapitana?
 - Czy „To ja” w składzie turniejowym wymaga zgody kapitana?
-
-### 2026-11-28 — Mecz może wymagać numeru telefonu przy zapisie
-
-PROBLEM: organizator meczu w Bojo nie miał jak zadzwonić do składu, żeby upewnić się, że
-ktoś przyjdzie, albo uprzedzić o zmianie godziny lub boiska. Numer gracza był tylko w jego
-profilu, opcjonalny, a do tego był czytelny dla każdego przez publiczne API Bojo.
-
-ROZWIĄZANIE BOJO: przełącznik „Wymagaj numeru telefonu” w ustawieniach meczu. Zapis bez
-numeru nie przejdzie: okno zapisu prosi o numer (zalogowany gracz zapisuje go w profilu,
-gość bez konta podaje go obok e-maila). Organizator widzi numer pod nazwiskiem w składzie
-i dzwoni jednym dotknięciem. Numer z profilu widzi odtąd wyłącznie jego właściciel
-i organizator meczu z tym wymogiem.
-
-MECHANIKA: migracja `198` (`events.require_phone`, wyzwalacz `pilnuj_wymaganego_telefonu()`,
-`telefony_skladu()`, `moj_telefon()`, `zapisz_moj_telefon()`, uprawnienia kolumnowe na
-`profiles`), `lib/telefon.ts`, `EventVisibilityFields.tsx`, `TelefonUczestnika.tsx`,
-okna zapisu w `EventDetailClient.tsx`. Szczegóły → [funkcje.md](./funkcje.md),
-[baza-danych.md](./baza-danych.md).
-
-PYTANIA:
-- Jak wymagać numeru telefonu przy zapisie na mecz w Bojo?
-- Gdzie organizator w Bojo widzi numery telefonów składu?
-- Kto widzi mój numer telefonu w Bojo?

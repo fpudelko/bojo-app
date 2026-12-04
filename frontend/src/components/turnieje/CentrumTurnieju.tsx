@@ -19,7 +19,7 @@
 import type { ReactNode } from 'react';
 import Link from 'next/link';
 import ZegarNaZywo from './ZegarNaZywo';
-import { Coffee, Undo2 } from 'lucide-react';
+import { Coffee, MapPin, Undo2 } from 'lucide-react';
 import Button from '@/components/ui/Button';
 import { nazwaSlotu } from '@/components/turnieje/KartaMeczu';
 import { centrumTurnieju } from '@/lib/turniejPulpit';
@@ -53,7 +53,13 @@ export interface CentrumTurniejuProps {
   onZegar: (m: TurniejMecz, zmiana: ZmianaZegara) => void;
   /** Kasuje ostatnie zdarzenie meczu (pomyłka przy „+ Gol”). */
   onCofnij: (m: TurniejMecz) => void;
+  /** Przycisk „Przesuń terminarz” w nagłówku następnych meczów (2026-12-04). */
+  przesunTerminarz?: ReactNode;
 }
+
+/** Ile następnych meczów na telefonie i od `lg` (lista przewija się w okienku). */
+const NAJBLIZSZE_TELEFON = 4;
+const NAJBLIZSZE_LG = 16;
 
 const karta = 'rounded-2xl border border-slate-100 dark:border-slate-700 bg-white dark:bg-slate-800 p-4 shadow-sm';
 const naglowek = 'mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400';
@@ -63,11 +69,18 @@ const godzina = (m: Pick<TurniejMecz, 'zaplanowanyAt'>) =>
 
 export default function CentrumTurnieju({
   turniej, mecze, przerwy, druzynyPoId, meczePoId, arenyPoId, grupyPoId,
-  liczbaZgloszen, liczbaAren, teraz, onRozpocznij, onGol, onZakoncz, onCofnij, onZegar,
+  liczbaZgloszen, liczbaAren, teraz, onRozpocznij, onGol, onZakoncz, onCofnij, onZegar, przesunTerminarz,
 }: CentrumTurniejuProps) {
+  // DŁUŻSZA LISTA NASTĘPNYCH (2026-12-04, próba Lubonia): przy czterech
+  // meczach karta obok meczu w toku była w połowie pusta. Od `lg` lista ma
+  // NAJBLIZSZE_LG meczów i przewija się w swoim okienku; na telefonie
+  // zostają cztery, bo tam lista stoi pod meczem w toku, nie obok.
   const c = centrumTurnieju(mecze, teraz, {
-    najblizsze: 4, ostatnie: 6, liczbaAren, czasMeczuMin: turniej.czasMeczuMin,
+    najblizsze: NAJBLIZSZE_LG, ostatnie: 6, liczbaAren, czasMeczuMin: turniej.czasMeczuMin,
   });
+  // Boisko małym drukiem w wierszu meczu, tylko przy kilku arenach: przy
+  // jednej powtarzałoby się w każdym wierszu (2026-12-04, Luboń: 3 boiska).
+  const boisko = (m: TurniejMecz) => (liczbaAren > 1 && m.arenaId ? arenyPoId.get(m.arenaId) : undefined);
   const nazwa = (m: TurniejMecz, s: 'a' | 'b') => nazwaSlotu(m, s, druzynyPoId, meczePoId, grupyPoId);
   // „Gr. A” nad godziną w wierszu meczu (2026-11-27).
   // Mecze końcowe po krótkiej nazwie: „Mecz o 3. miejsce” nie mieści się nad godziną.
@@ -93,109 +106,139 @@ export default function CentrumTurnieju({
   const startFazyKoncowej = meczeFazyKoncowej[0];
 
   // ── Teraz ────────────────────────────────────────────────────────────────
-  const kartaTeraz = (
-    <section className={`${karta} border-2 border-primary-600 bg-primary-50/70 dark:border-primary-500 dark:bg-primary-950/30`} aria-label="Teraz">
-      {c.naZywo.length > 0 ? c.naZywo.map((m, i) => {
-        const arena = m.arenaId ? arenyPoId.get(m.arenaId) : undefined;
-        // Zegar sterowany ręcznie (182). Tyka co sekundę sam (`ZegarNaZywo`),
-        // stoi NAD wynikiem i jest duży: na stoliku prowadzący zerka na niego
-        // co chwilę (uwaga z turnieju 2026-11-28). Połowy tylko wtedy, gdy
-        // turniej je ma (197).
-        const faza = fazaZegara(m);
-        const polowy = zPolowami(m, turniej.meczWPolowach);
-        const karne = wymaganeKarne(m.faza, m.wynikA, m.wynikB);
-        const przyciskZegara = 'rounded-full border border-slate-300 px-3 py-1 text-sm font-medium text-ink hover:bg-slate-50 dark:border-slate-600 dark:hover:bg-slate-700';
-        return (
-          <div key={m.id} className={i > 0 ? 'mt-4 border-t border-slate-100 pt-4 dark:border-slate-700' : ''}>
-            <p className={`${naglowek} mb-2 inline-flex items-center gap-1.5 text-primary-700 dark:text-primary-300`}>
-              <span className="h-2 w-2 animate-pulse rounded-full bg-primary-600" aria-hidden />
-              W trakcie · M{m.numer}{arena ? ` · ${arena}` : ''}
-            </p>
-            {!jestSportemSetowym(turniej.sport) && (
-              <div className="flex flex-col items-center gap-2">
-                <ZegarNaZywo mecz={m} czasMeczuMin={czasGryMeczu(m, turniej)} meczWPolowach={turniej.meczWPolowach} className="text-4xl" />
-                {/* Sterowanie zegarem także z laptopa: start i pauza. Koniec
-                    meczu przyciskiem niżej. */}
-                <span className="inline-flex flex-wrap justify-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => onZegar(m, faza === 'gra' ? pauzaZegara(m, new Date()) : startZegara(m, new Date()))}
-                    className={przyciskZegara}
-                  >
-                    {faza === 'gra' ? 'Pauza' : faza === 'pauza' ? 'Wznów' : faza === 'przerwa' ? 'Start 2. poł.' : 'Start'}
-                  </button>
-                  {polowy && faza !== 'przerwa' && faza !== 'czeka' && (m.polowa ?? 1) === 1 && (
-                    <button type="button" onClick={() => onZegar(m, koniecPolowy())} className={przyciskZegara}>
-                      Koniec połowy
-                    </button>
-                  )}
+  const kartaTerazCls = `${karta} border-2 border-primary-600 bg-primary-50/70 dark:border-primary-500 dark:bg-primary-950/30`;
+  const meczWToku = (m: TurniejMecz) => {
+    const arena = m.arenaId ? arenyPoId.get(m.arenaId) : undefined;
+    // Zegar sterowany ręcznie (182). Tyka co sekundę sam (`ZegarNaZywo`)
+    // i jest duży: na stoliku prowadzący zerka na niego co chwilę (uwaga
+    // z turnieju 2026-11-28). Połowy tylko wtedy, gdy turniej je ma (197).
+    const faza = fazaZegara(m);
+    const polowy = zPolowami(m, turniej.meczWPolowach);
+    const karne = wymaganeKarne(m.faza, m.wynikA, m.wynikB);
+    // START WYPEŁNIONY, pauza obrysem (2026-12-04, próba Lubonia): biały
+    // „Start” nad zegarem ginął, a prowadzący brał „Start” z listy za
+    // uruchomienie czasu. Przycisk, który ruszy zegar, ma być pierwszą rzeczą,
+    // którą widać. Zielony, nie czerwony: czerwień w Bojo znaczy „coś poszło
+    // źle” (AGENTS.md, kolorystyka).
+    const ruszaZegar = faza !== 'gra';
+    const przyciskZegara = ruszaZegar
+      ? 'inline-flex min-h-[44px] items-center rounded-xl bg-primary-600 px-4 text-sm font-semibold text-white shadow-sm hover:bg-primary-700'
+      : 'inline-flex min-h-[44px] items-center rounded-xl border border-slate-300 bg-white px-4 text-sm font-medium text-ink hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-800 dark:hover:bg-slate-700';
+    const przyciskPolowy = 'inline-flex min-h-[44px] items-center rounded-xl border border-slate-300 bg-white px-3 text-sm font-medium text-ink hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-800 dark:hover:bg-slate-700';
+    return (
+      <>
+        <p className={`${naglowek} mb-2 inline-flex items-center gap-1.5 text-primary-700 dark:text-primary-300`}>
+          <span className="h-2 w-2 animate-pulse rounded-full bg-primary-600" aria-hidden />
+          W trakcie · M{m.numer}{arena ? ` · ${arena}` : ''}
+        </p>
+        {!jestSportemSetowym(turniej.sport) && (
+          // Start i pauza PO PRAWEJ OD ZEGARA (2026-12-04, jak na stronie
+          // meczu): ręka idzie do przycisku tam, gdzie patrzy oko.
+          <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2">
+            <ZegarNaZywo mecz={m} czasMeczuMin={czasGryMeczu(m, turniej)} meczWPolowach={turniej.meczWPolowach} className="text-4xl" />
+            <span className="inline-flex flex-wrap justify-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => onZegar(m, faza === 'gra' ? pauzaZegara(m, new Date()) : startZegara(m, new Date()))}
+                className={przyciskZegara}
+              >
+                {faza === 'gra' ? 'Pauza' : faza === 'pauza' ? 'Wznów' : faza === 'przerwa' ? 'Start 2. poł.' : 'Start'}
+              </button>
+              {polowy && faza !== 'przerwa' && faza !== 'czeka' && (m.polowa ?? 1) === 1 && (
+                <button type="button" onClick={() => onZegar(m, koniecPolowy())} className={przyciskPolowy}>
+                  Koniec połowy
+                </button>
+              )}
+            </span>
+          </div>
+        )}
+        <Link prefetch={false} href={adresMeczu(m)} className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 py-2">
+          <span className="min-w-0 break-words font-semibold text-ink">{nazwa(m, 'a')}</span>
+          <span className="font-display text-4xl font-bold tabular-nums text-ink">
+            {`${m.wynikA} : ${m.wynikB}`}
+          </span>
+          <span className="min-w-0 break-words text-right font-semibold text-ink">{nazwa(m, 'b')}</span>
+        </Link>
+        <div className="mt-2 grid grid-cols-3 gap-2">
+          {szybkieGole && m.druzynaAId && m.druzynaBId ? (
+            <>
+              <Button variant="outline" className="min-h-[44px] min-w-0 px-2" title={`Gol: ${nazwa(m, 'a')}`} onClick={() => onGol(m, m.druzynaAId!)}>
+                <span className="flex min-w-0 flex-col leading-tight">
+                  <span className="font-bold">+ GOL</span>
+                  <span className="truncate text-xs font-normal text-slate-500 dark:text-slate-400">{nazwa(m, 'a')}</span>
                 </span>
-              </div>
-            )}
-            <Link prefetch={false} href={adresMeczu(m)} className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 py-2">
-              <span className="min-w-0 break-words font-semibold text-ink">{nazwa(m, 'a')}</span>
-              <span className="font-display text-4xl font-bold tabular-nums text-ink">
-                {`${m.wynikA} : ${m.wynikB}`}
-              </span>
-              <span className="min-w-0 break-words text-right font-semibold text-ink">{nazwa(m, 'b')}</span>
+              </Button>
+              <Button variant="outline" className="min-h-[44px] min-w-0 px-2" title={`Gol: ${nazwa(m, 'b')}`} onClick={() => onGol(m, m.druzynaBId!)}>
+                <span className="flex min-w-0 flex-col leading-tight">
+                  <span className="font-bold">+ GOL</span>
+                  <span className="truncate text-xs font-normal text-slate-500 dark:text-slate-400">{nazwa(m, 'b')}</span>
+                </span>
+              </Button>
+            </>
+          ) : (
+            <Link prefetch={false}
+              href={adresMeczu(m)}
+              className="col-span-2 inline-flex min-h-[44px] items-center justify-center rounded-xl border border-slate-300 px-3 text-sm font-medium text-ink hover:bg-slate-50 dark:border-slate-600 dark:hover:bg-slate-700"
+            >
+              Prowadź mecz
             </Link>
-            <div className="mt-2 grid grid-cols-3 gap-2">
-              {szybkieGole && m.druzynaAId && m.druzynaBId ? (
-                <>
-                  <Button variant="outline" className="min-h-[44px] min-w-0 px-2" title={`Gol: ${nazwa(m, 'a')}`} onClick={() => onGol(m, m.druzynaAId!)}>
-                    <span className="flex min-w-0 flex-col leading-tight">
-                      <span className="font-bold">+ GOL</span>
-                      <span className="truncate text-xs font-normal text-slate-500 dark:text-slate-400">{nazwa(m, 'a')}</span>
-                    </span>
-                  </Button>
-                  <Button variant="outline" className="min-h-[44px] min-w-0 px-2" title={`Gol: ${nazwa(m, 'b')}`} onClick={() => onGol(m, m.druzynaBId!)}>
-                    <span className="flex min-w-0 flex-col leading-tight">
-                      <span className="font-bold">+ GOL</span>
-                      <span className="truncate text-xs font-normal text-slate-500 dark:text-slate-400">{nazwa(m, 'b')}</span>
-                    </span>
-                  </Button>
-                </>
-              ) : (
-                <Link prefetch={false}
-                  href={adresMeczu(m)}
-                  className="col-span-2 inline-flex min-h-[44px] items-center justify-center rounded-xl border border-slate-300 px-3 text-sm font-medium text-ink hover:bg-slate-50 dark:border-slate-600 dark:hover:bg-slate-700"
-                >
-                  Prowadź mecz
-                </Link>
-              )}
-              {/* Remis w fazie pucharowej: karne wpisuje się na stronie meczu. */}
-              {karne ? (
-                <Link prefetch={false}
-                  href={adresMeczu(m)}
-                  className="inline-flex min-h-[44px] items-center justify-center rounded-xl bg-primary-600 px-3 text-sm font-medium text-white hover:bg-primary-700"
-                >
-                  Karne
-                </Link>
-              ) : (
-                <Button className="min-h-[44px]" onClick={() => onZakoncz(m)}>Zakończ mecz</Button>
-              )}
-            </div>
-            {szybkieGole && (
-              <div className="mt-2 flex items-center justify-between gap-3">
-                <Link prefetch={false} href={adresMeczu(m)} className="text-xs font-medium text-slate-500 hover:text-ink dark:text-slate-400">
-                  Strzelcy i kartki na stronie meczu
-                </Link>
-                {m.wynikA + m.wynikB > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => onCofnij(m)}
-                    className="inline-flex min-h-[36px] items-center gap-1 rounded-lg px-2 text-sm font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700"
-                  >
-                    <Undo2 className="h-4 w-4" aria-hidden /> Cofnij ostatnie
-                  </button>
-                )}
-              </div>
+          )}
+          {/* Remis w fazie pucharowej: karne wpisuje się na stronie meczu. */}
+          {karne ? (
+            <Link prefetch={false}
+              href={adresMeczu(m)}
+              className="inline-flex min-h-[44px] items-center justify-center rounded-xl bg-primary-600 px-3 text-sm font-medium text-white hover:bg-primary-700"
+            >
+              Karne
+            </Link>
+          ) : (
+            <Button className="min-h-[44px]" onClick={() => onZakoncz(m)}>Zakończ mecz</Button>
+          )}
+        </div>
+        {szybkieGole && (
+          <div className="mt-2 flex items-center justify-between gap-3">
+            <Link prefetch={false} href={adresMeczu(m)} className="text-xs font-medium text-slate-500 hover:text-ink dark:text-slate-400">
+              Strzelcy i kartki na stronie meczu
+            </Link>
+            {m.wynikA + m.wynikB > 0 && (
+              <button
+                type="button"
+                onClick={() => onCofnij(m)}
+                className="inline-flex min-h-[36px] items-center gap-1 rounded-lg px-2 text-sm font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700"
+              >
+                <Undo2 className="h-4 w-4" aria-hidden /> Cofnij ostatnie
+              </button>
             )}
           </div>
-        );
-      }) : nastepny ? (
+        )}
+      </>
+    );
+  };
+
+  // KILKA MECZÓW NARAZ (2026-12-04, Luboń: 3 boiska grają równolegle).
+  // Do tej pory mecze w toku stały jeden pod drugim w jednej karcie, więc
+  // trzeci był pod krawędzią ekranu. Od dwóch meczów w toku każdy dostaje
+  // własną kartę i stają OBOK SIEBIE, a następne do rozegrania schodzą pod
+  // nie (pomysł Jacha).
+  const kilkaNaZywo = c.naZywo.length >= 2;
+  const kartaTeraz = kilkaNaZywo ? (
+    <div
+      aria-label="Teraz"
+      className={`grid min-w-0 grid-cols-1 gap-4 lg:col-span-2 lg:grid-cols-2 [&>*]:min-w-0 ${c.naZywo.length >= 3 ? 'xl:grid-cols-3' : ''}`}
+    >
+      {c.naZywo.map((m) => (
+        <section key={m.id} className={kartaTerazCls} aria-label={`Mecz M${m.numer} w trakcie`}>
+          {meczWToku(m)}
+        </section>
+      ))}
+    </div>
+  ) : (
+    <section className={kartaTerazCls} aria-label="Teraz">
+      {c.naZywo.length === 1 ? meczWToku(c.naZywo[0]) : nastepny ? (
         <>
-          <p className={naglowek}>Teraz nic nie trwa · następny o {godzina(nastepny)}</p>
+          <p className={naglowek}>
+            Teraz nic nie trwa · następny o {godzina(nastepny)}{boisko(nastepny) ? ` · ${boisko(nastepny)}` : ''}
+          </p>
           <div className="flex items-center gap-3 py-2">
             <span className="min-w-0 flex-1 break-words text-lg font-semibold text-ink">{para(nastepny)}</span>
             <Button onClick={() => onRozpocznij(nastepny)} className="shrink-0 min-h-[44px]">
@@ -220,25 +263,46 @@ export default function CentrumTurnieju({
   );
 
   // ── Najbliższe ───────────────────────────────────────────────────────────
+  // Obok jednego meczu w toku karta rozciąga się do jego wysokości, a lista
+  // przewija się w środku. Pod kilkoma meczami w toku stoi na całą szerokość.
+  let licznikMeczow = 0;
   const kartaNajblizsze = (
-    <section className={karta} aria-label="Najbliższe mecze">
-      <p className={naglowek}>Następne do rozegrania</p>
+    <section className={`${karta} flex flex-col ${kilkaNaZywo ? 'lg:col-span-2' : ''}`} aria-label="Najbliższe mecze">
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <p className={`${naglowek} mb-0`}>Następne do rozegrania</p>
+        {przesunTerminarz}
+      </div>
       {c.najblizsze.length === 0 ? (
         <p className="text-sm text-slate-500">Nic więcej w terminarzu.</p>
       ) : (
-        <div className="divide-y divide-slate-100 dark:divide-slate-700">
-          {terminarzZPrzerwami(c.najblizsze, przerwy.filter((p) => new Date(p.doAt) > teraz), { ...turniej, poprzedni: meczPrzed(mecze, c.najblizsze[0]) }).map((w) => (
-            w.typ === 'przerwa' ? (
-              <p key={w.przerwaId ?? `p-${w.od}`} className="my-1.5 flex items-center gap-2 rounded-lg bg-slate-100 px-3 py-1.5 text-xs text-slate-600 dark:bg-slate-700/60 dark:text-slate-300">
-                <Coffee className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden />
-                <span className="min-w-0 truncate">{w.nazwa ?? 'Przerwa'} {w.od}–{w.do}</span>
-              </p>
-            ) : (
+        <div
+          data-testid="lista-nastepnych"
+          className={`-mx-1 divide-y divide-slate-100 px-1 dark:divide-slate-700 lg:min-h-0 lg:flex-1 lg:overflow-y-auto ${kilkaNaZywo
+            // Pod kilkoma meczami w toku lista ma całą szerokość, więc idzie
+            // W KOLUMNACH: przy trzech boiskach jeden rząd to jedna kolejka.
+            ? 'lg:grid lg:max-h-[26rem] lg:grid-cols-2 lg:gap-x-6 lg:divide-y-0 xl:grid-cols-3'
+            : 'lg:max-h-[34rem]'}`}
+        >
+          {terminarzZPrzerwami(c.najblizsze, przerwy.filter((p) => new Date(p.doAt) > teraz), { ...turniej, poprzedni: meczPrzed(mecze, c.najblizsze[0]) }).map((w) => {
+            // Na telefonie pierwsze NAJBLIZSZE_TELEFON meczów, reszta od `lg`.
+            const tylkoSzeroko = licznikMeczow >= NAJBLIZSZE_TELEFON;
+            if (w.typ === 'przerwa') {
+              return (
+                <p key={w.przerwaId ?? `p-${w.od}`} className={`my-1.5 items-center gap-2 rounded-lg bg-slate-100 px-3 py-1.5 text-xs text-slate-600 dark:bg-slate-700/60 dark:text-slate-300 lg:col-span-full ${tylkoSzeroko ? 'hidden lg:flex' : 'flex'}`}>
+                  <Coffee className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden />
+                  <span className="min-w-0 truncate">{w.nazwa ?? 'Przerwa'} {w.od}–{w.do}</span>
+                </p>
+              );
+            }
+            licznikMeczow += 1;
+            return (
               <WierszMeczu
                 key={w.mecz.id}
+                className={`${tylkoSzeroko ? 'hidden lg:flex' : 'flex'} ${kilkaNaZywo ? 'lg:border-b lg:border-slate-100 dark:lg:border-slate-700' : ''}`}
                 godzina={godzina(w.mecz)}
                 numer={w.mecz.numer}
                 faza={fazaKrotko(w.mecz)}
+                boisko={boisko(w.mecz)}
                 druzyny={[nazwa(w.mecz, 'a'), nazwa(w.mecz, 'b')]}
                 href={adresMeczu(w.mecz)}
                 // „Start” na każdym meczu, który ma obie drużyny (2026-11-27):
@@ -248,8 +312,8 @@ export default function CentrumTurnieju({
                   ? { etykieta: 'Start', onClick: () => onRozpocznij(w.mecz) }
                   : undefined}
               />
-            )
-          ))}
+            );
+          })}
         </div>
       )}
       {c.liczbaDoRozegrania > c.najblizsze.length && (
@@ -348,7 +412,7 @@ export default function CentrumTurnieju({
       </p>
       <div className="divide-y divide-slate-100 dark:divide-slate-700">
         {meczeFazyKoncowej.map((m) => (
-          <WierszMeczu key={m.id} godzina={godzina(m)} numer={m.numer} faza={fazaKrotko(m)} druzyny={[nazwa(m, 'a'), nazwa(m, 'b')]} href={adresMeczu(m)} />
+          <WierszMeczu key={m.id} godzina={godzina(m)} numer={m.numer} faza={fazaKrotko(m)} boisko={boisko(m)} druzyny={[nazwa(m, 'a'), nazwa(m, 'b')]} href={adresMeczu(m)} />
         ))}
       </div>
     </section>
@@ -417,10 +481,14 @@ function WierszRozegranego({ numer, walkower, druzyny, href }: {
  * mniejszą czcionką w dwóch równych połówkach: każda ucina się sama, więc
  * zawsze widać początek obu, zamiast pierwszej w całości i „Mł…”.
  */
-function WierszMeczu({ godzina, numer, faza, druzyny, href, akcja }: {
+function WierszMeczu({ godzina, numer, faza, boisko, druzyny, href, akcja, className = 'flex' }: {
   godzina?: string;
   numer: number;
   faza?: string;
+  /** Boisko pod godziną, małym drukiem (tylko przy kilku arenach). */
+  boisko?: string;
+  /** Wyświetlanie wiersza (`flex` albo `hidden lg:flex`). */
+  className?: string;
   druzyny: [string, string];
   href: string;
   akcja?: { etykieta: string; onClick?: () => void; href?: string };
@@ -428,10 +496,15 @@ function WierszMeczu({ godzina, numer, faza, druzyny, href, akcja }: {
   const przycisk = 'inline-flex min-h-[36px] shrink-0 items-center rounded-xl border border-slate-300 px-2.5 text-sm font-medium text-ink hover:bg-slate-50 dark:border-slate-600 dark:hover:bg-slate-700';
   const [a, b] = druzyny;
   return (
-    <div className="flex min-h-[48px] items-center gap-3 py-1.5">
+    <div className={`${className} min-h-[48px] items-center gap-3 py-1.5`}>
       <span className="w-[4.5rem] shrink-0 leading-tight">
         <span className="block truncate text-[11px] text-slate-500 dark:text-slate-400">M{numer}{faza ? ` · ${faza}` : ''}</span>
         {godzina && <span className="block text-sm font-bold tabular-nums text-ink">{godzina}</span>}
+        {boisko && (
+          <span className="flex items-center gap-0.5 text-[11px] font-medium text-slate-500 dark:text-slate-400">
+            <MapPin className="h-3 w-3 shrink-0" aria-hidden /><span className="truncate">{boisko}</span>
+          </span>
+        )}
       </span>
       <Link prefetch={false} href={href} title={`${a} – ${b}`} className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-1 text-[13px] text-ink hover:underline">
         <span className="truncate text-right">{a}</span>
