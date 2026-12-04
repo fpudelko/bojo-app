@@ -239,7 +239,7 @@ export default async function SportCategoryPage(
               zapomnieć o mieście dopisanym do `MIASTA`. */}
           {FOCUS_SPORT_BY_SLUG[params.sport] && (
             <p className="text-sm text-slate-600">
-              Szukasz gry? Zobacz otwarte mecze{' '}
+              Szukasz meczu? Zobacz otwarte mecze{' '}
               {MIASTA.map((m, i) => (
                 <span key={m.slug}>
                   {i > 0 && ' · '}

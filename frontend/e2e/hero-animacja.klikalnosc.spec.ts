@@ -44,7 +44,7 @@ test.describe('hero: stałe elementy', () => {
     await expect(page.getByRole('heading', { level: 1 })).toContainText('sam.');
     await expect(page.getByRole('heading', { level: 2, name: LANDING_POKAZ.h2 })).toBeAttached();
     await expect(page.getByRole('link', { name: 'Zorganizuj mecz' }).first()).toHaveAttribute('href', '/wydarzenia/nowe');
-    await expect(page.getByRole('link', { name: /albo przejrzyj otwarte gry/ })).toHaveAttribute('href', '/wydarzenia');
+    await expect(page.getByRole('link', { name: /albo przejrzyj otwarte mecze/ })).toHaveAttribute('href', '/wydarzenia');
     for (const t of LANDING_HERO.trust) await expect(page.getByText(t, { exact: true }).first()).toBeVisible();
     await expect(page.getByRole('button', { name: /pauza|od początku|wznów/i })).toHaveCount(0);
   });

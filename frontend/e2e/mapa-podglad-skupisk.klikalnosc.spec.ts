@@ -76,14 +76,14 @@ test('przycisk w arkuszu filtrów liczy skupiska kadru mapy, nie 15-km listę st
   await expect(page.getByText('w tym widoku mapy').filter({ visible: true }).first()).toBeVisible();
 });
 
-test('„Gry dziś" wraca do lokalnego licznika, bo skupiska nic nie wiedzą o meczach', async ({ page }) => {
+test('„Mecze dziś" wraca do lokalnego licznika, bo skupiska nic nie wiedzą o meczach', async ({ page }) => {
   await podstaw(page);
   await page.goto('/mapa?gry=0');
   await expect(page.locator('.leaflet-container')).toBeVisible({ timeout: 15_000 });
   await page.waitForTimeout(2000);
 
   await page.getByRole('button', { name: /Filtry/i }).filter({ visible: true }).first().click();
-  await page.getByRole('button', { name: /Gry dziś/i }).filter({ visible: true }).first().click();
+  await page.getByRole('button', { name: /Mecze dziś/i }).filter({ visible: true }).first().click();
 
   const przycisk = page.getByRole('button', { name: /^Pokaż \d+ bois/i }).filter({ visible: true }).first();
   // Bez meczów w atrapie zdarzeń lokalna lista startowa (trójka) filtruje się

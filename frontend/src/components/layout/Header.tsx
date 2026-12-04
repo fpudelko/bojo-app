@@ -16,7 +16,7 @@ import BanerTurniejuNaZywo from '@/components/turnieje/BanerTurniejuNaZywo';
 
 // Ordered by user-journey priority: discover → map
 const NAV_LINKS = [
-  { href: '/wydarzenia', label: 'Znajdź grę', earlyStage: true },
+  { href: '/wydarzenia', label: 'Znajdź mecz', earlyStage: true },
   { href: '/mapa?gry=0', label: 'Mapa boisk' },
 ];
 

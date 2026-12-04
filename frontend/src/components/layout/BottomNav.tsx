@@ -336,8 +336,8 @@ export default function BottomNav({ hidden = false }: { hidden?: boolean }) {
         unreadEventTitle ? `Nowa wiadomość w meczu ${unreadEventTitle}` : 'Nowa wiadomość w Twoim meczu',
         '/rozmowy'],
       ['wiadomosci-grupy', unreadGroups, unreadGroupName ? `Nowa wiadomość w grupie ${unreadGroupName}` : 'Nowa wiadomość w Twojej ekipie', '/rozmowy'],
-      ['nowy-mecz-grupy', newGroupEvents, newGroup ? `Nowa gra w grupie ${newGroup.name}` : 'Nowa gra w Twojej ekipie', '/grupy'],
-      ['pobliskie-nowe', nearbyNew, 'Nowa gra w promieniu 5 km', '/mapa'],
+      ['nowy-mecz-grupy', newGroupEvents, newGroup ? `Nowy mecz w grupie ${newGroup.name}` : 'Nowy mecz w Twojej ekipie', '/grupy'],
+      ['pobliskie-nowe', nearbyNew, 'Nowy mecz w promieniu 5 km', '/mapa'],
       // Ten sam wzorzec co wyżej, dla drugiego gestu w tym pasku — zapala się,
       // gdy jest w ogóle CO otworzyć skrótem (ktoś ma choć jedną ekipę).
       ['przytrzymaj-grupy', maGrupy, 'Przytrzymaj „Ekipy" → najbliższa ekipa', '/grupy'],

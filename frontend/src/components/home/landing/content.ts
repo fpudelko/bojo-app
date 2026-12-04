@@ -21,7 +21,7 @@ import { KONTAKT_HREF } from '@/content/kontakt';
 // tym fragmentem: nazwa encji na początku, cztery fakty, zero przymiotników.
 export const LANDING_DIRECT_ANSWER =
   'Bojo to darmowa aplikacja webowa do organizowania amatorskich meczów. ' +
-  'Zakładasz grę (sport, boisko z mapy, termin i liczba miejsc) i wysyłasz ' +
+  'Zakładasz mecz (sport, boisko z mapy, termin i liczba miejsc) i wysyłasz ' +
   'jeden link tam, gdzie Twoja grupa już rozmawia. Osoba z linkiem zapisuje ' +
   'się bez zakładania konta, podając imię i e-mail. Bojo liczy zajęte ' +
   'miejsca, prowadzi listę rezerwową z widoczną kolejnością i dzieli koszt ' +
@@ -29,7 +29,7 @@ export const LANDING_DIRECT_ANSWER =
 
 export const LANDING_CTA = {
   primary: { label: 'Zorganizuj mecz', href: '/wydarzenia/nowe' },
-  secondary: { label: 'albo przejrzyj otwarte gry', href: '/wydarzenia' },
+  secondary: { label: 'albo przejrzyj otwarte mecze', href: '/wydarzenia' },
 } as const;
 
 export const LANDING_HERO = {
@@ -155,8 +155,8 @@ export const LANDING_STEPS = [
     wczesnyEtap: true,
     title: 'Brakuje ludzi? Otwórz mecz',
     body:
-      'Ustaw mecz jako publiczny, a trafi na listę otwartych gier: gracze znajdą mecz, ' +
-      'Ty znajdziesz brakujących do składu. Graczy szukających gry wciąż przybywa, na ' +
+      'Ustaw mecz jako publiczny, a trafi na listę otwartych meczów: gracze znajdą mecz, ' +
+      'Ty znajdziesz brakujących do składu. Graczy szukających meczu wciąż przybywa, na ' +
       'razie najpewniejszy skład zbierzesz linkiem do znajomych.',
   },
 ] as const;
@@ -262,8 +262,8 @@ export const LANDING_MISJA = {
   tytul: 'Bojo robi mały zespół, który sam zbiera składy',
   akapity: [
     'Misja Bojo jest jedna: łączyć ludzi przez najprostszy sposób organizowania ' +
-    'i dołączania do amatorskich gier. Docelowo każdy, kto ma czas i ochotę zagrać, ' +
-    'znajdzie w okolicy otwartą grę, a organizator znajdzie brakujące osoby do składu.',
+    'i dołączania do amatorskich meczów. Docelowo każdy, kto ma czas i ochotę zagrać, ' +
+    'znajdzie w okolicy otwarty mecz, a organizator znajdzie brakujące osoby do składu.',
     'Zaczynamy od organizatorów, bo to oni przyprowadzają resztę. Dziś Bojo zdejmuje ' +
     'z Ciebie liczenie składu, kolejkę chętnych i rozliczenie za obiekt. Im więcej ' +
     'organizatorów wystawia tu mecze, tym bliżej do tego, żeby brakującego gracza dało ' +

@@ -96,7 +96,7 @@ export const IKONY: Record<string, IkonaPowiadomienia> = {
   // Bursztyn, nie czerwień: „brakuje graczy" jest ostrzeżeniem, o które
   // jeszcze można zadbać, nie awarią — ta sama para znaczeń co bursztynowy
   // baner „Obserwujesz" w `EventDetailClient.tsx`.
-  gra_zagrozona:                { Ikona: AlertTriangle, klasa: 'bg-amber-50 text-amber-700',    rodzaj: 'Gra zagrożona' },
+  gra_zagrozona:                { Ikona: AlertTriangle, klasa: 'bg-amber-50 text-amber-700',    rodzaj: 'Mecz zagrożony' },
   // Turniej (migracja 145). Zgłoszenie prosi ORGANIZATORA o decyzję —
   // niebieski, jak każde „wymaga akceptacji uczestnictwa" w AGENTS.md.
   // Decyzja organizatora i przejęcie drużyny są neutralne (nie awaria).

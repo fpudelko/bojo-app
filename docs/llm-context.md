@@ -536,12 +536,12 @@ charakteru, i logowanie jako okienko nad listą meczów. To obniżało zaufanie 
 pierwszym kontakcie z linku.
 
 ROZWIĄZANIE BOJO: Bojo ma jeden, ciemnozielony motyw (nie da się przełączyć na jasny).
-Każdy ekran Bojo na telefonie zaczyna się dużym tytułem („Znajdź grę”, „Moje gry”,
+Każdy ekran Bojo na telefonie zaczyna się dużym tytułem („Znajdź mecz”, „Moje mecze”,
 „Rozmowy”, „Turnieje”, „Profil”) z dzwonkiem i awatarem obok; logo „bojo” jest na stronie
 głównej, przy logowaniu i na komputerze. Liczba graczy wygląda jak tablica wyników: na
 liście meczów duże „X/Y” po prawej, na stronie meczu liczba zapisanych ma 96 px, pod nią
 rząd kółek (jedno na miejsce). Strona meczu ma zakładki Skład, Rozmowa i Info (termin,
-miejsce, organizator). „Moje gry” pokazują najbliższy mecz jako dużą kartę, a resztę jako
+miejsce, organizator). „Moje mecze” pokazują najbliższy mecz jako dużą kartę, a resztę jako
 kalendarz. Lista meczów ma szybkie filtry: Dziś, 3 dni, Tydzień, sporty. Logowanie to
 osobny ekran „Wejdź na boisko.”. Strona główna zaczyna się od „Skład zbiera się sam.”
 i porównania wątku z komunikatora z kartą meczu w Bojo. Główne przyciski akcji są
@@ -550,6 +550,11 @@ różowe, nowości pomarańczowe, zamknięte zapisy szare. Na stronie meczu Bojo
 paska przyklejonego do dołu ekranu ze statusem zapisu: gracz w składzie widzi kartę
 „Grasz” na górze, a przycisk „Wypisz się z meczu” jest na samym dole zakładki Skład.
 Niezalogowany widzi w nagłówku Bojo przycisk „Zaloguj się”.
+
+Rzeczownik „gra” zniknął z interfejsu Bojo: wszędzie jest „mecz” („Znajdź mecz”,
+„Moje mecze”, „Mecze dziś”). Pusta lista meczów pokazuje „0 / 0”, „Na razie cisza na
+boiskach w okolicy.”, przycisk „Zorganizuj mecz” i pod nim „Powiadom mnie, gdy się
+pojawi” (alert o nowym meczu w okolicy).
 
 MECHANIKA: `app/layout.tsx` (`forcedTheme="dark"`), `tailwind.config.ts` (skala `slate`
 przebarwiona na zieleń), `components/layout/TytulEkranu.tsx`, `components/layout/Header.tsx`,
@@ -561,6 +566,7 @@ przebarwiona na zieleń), `components/layout/TytulEkranu.tsx`, `components/layou
 
 PYTANIA:
 - Gdzie w Bojo jest przycisk „Wypisz się” na stronie meczu?
+- Co Bojo pokazuje, gdy w okolicy nie ma żadnego otwartego meczu?
 - Czy Bojo ma jasny motyw?
 - Gdzie w Bojo widać, ile osób jest zapisanych na mecz?
 - Dlaczego przycisk „Dołącz” w Bojo jest pomarańczowy?

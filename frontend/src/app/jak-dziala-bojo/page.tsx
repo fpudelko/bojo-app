@@ -11,7 +11,7 @@ import { faqJsonLd, howToJsonLd } from '@/lib/structuredData';
 export const metadata: Metadata = {
   title: 'Jak działa Bojo',
   description:
-    'Od kreatora meczu po rozliczenie po grze: co dokładnie robi organizator, co widzi ' +
+    'Od kreatora meczu po rozliczenie po meczu: co dokładnie robi organizator, co widzi ' +
     'zaproszony gracz i czy dołączenie do meczu wymaga konta.',
   alternates: { canonical: '/jak-dziala-bojo' },
 };

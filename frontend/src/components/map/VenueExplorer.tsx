@@ -120,10 +120,10 @@ function boiskoSlowo(n: number): string {
 }
 
 function gamesWord(n: number): string {
-  if (n === 1) return 'gra';
+  if (n === 1) return 'mecz';
   const m10 = n % 10, m100 = n % 100;
-  if (m10 >= 2 && m10 <= 4 && (m100 < 10 || m100 >= 20)) return 'gry';
-  return 'gier';
+  if (m10 >= 2 && m10 <= 4 && (m100 < 10 || m100 >= 20)) return 'mecze';
+  return 'meczów';
 }
 
 /**
@@ -527,7 +527,7 @@ function SearchToolbar({
         ariaLabel="Co pokazać"
         value={showGames ? 'gry' : 'obiekty'}
         onChange={(v) => { if ((v === 'gry') !== showGames) onToggleShowGames(); }}
-        options={[{ value: 'gry', label: 'Gry' }, { value: 'obiekty', label: 'Obiekty' }] as const}
+        options={[{ value: 'gry', label: 'Mecze' }, { value: 'obiekty', label: 'Obiekty' }] as const}
       />
 
       <div className="ml-auto flex items-center gap-2">
@@ -1500,7 +1500,7 @@ export default function VenueExplorer({
     if (miejscowosc) return `w promieniu ${promienKm} km od: ${miejscowosc.nazwa}`;
     // Obiekty z grą dziś zbierają się z całego kraju, nie z kadru — dopisek
     // musi to powiedzieć, inaczej licznik wygląda na zawartość widoku.
-    if (graDzisWszedzie) return 'z grą dziś w całej Polsce';
+    if (graDzisWszedzie) return 'z meczem dziś w całej Polsce';
     // Ta sama gałąź co w `fields` — przy oddalonej mapie lista pokazuje
     // okolicę dobraną na starcie, nie zawartość kadru.
     if (trybSkupiskTeraz && allFields.length === 0) return `w Twojej okolicy (${PROMIEN_LISTY_KM} km)`;
@@ -1664,7 +1664,7 @@ export default function VenueExplorer({
       if (draftOnlyGamesToday) return `w Twojej okolicy (${PROMIEN_LISTY_KM} km), nie w całym katalogu`;
       return previewSkupiskCount != null ? 'w tym widoku mapy' : `w Twojej okolicy (${PROMIEN_LISTY_KM} km), nie w całym katalogu`;
     }
-    if (graDzisWszedzie) return 'z grą dziś w całej Polsce';
+    if (graDzisWszedzie) return 'z meczem dziś w całej Polsce';
     return 'w tym kadrze mapy';
   }, [draftMiejscowosc, draftPromienKm, searchResults, search, trybSkupisk, draftOnlyGamesToday,
       previewSkupiskCount, graDzisWszedzie]);
@@ -1895,7 +1895,7 @@ export default function VenueExplorer({
         </section>
 
         <section>
-          <TogglePill label="Gry dziś" icon={<CalendarCheck className="h-3.5 w-3.5 shrink-0" />}
+          <TogglePill label="Mecze dziś" icon={<CalendarCheck className="h-3.5 w-3.5 shrink-0" />}
             active={draftOnlyGamesToday} onClick={() => setDraftOnlyGamesToday((v) => !v)} />
         </section>
 
@@ -2048,55 +2048,68 @@ export default function VenueExplorer({
                 zdjęcia) kontra brak meczów w ogóle (nie ma czego zdejmować) —
                 i w obu wypadkach dajemy wyjście dalej. */}
             {gamesRows.length === 0 && (
-              <div className="pt-10 text-center">
-                <p className="text-sm text-slate-500 dark:text-slate-400">
+              // Direction A empty scoreboard, as on the mockup: "0 / 0", one
+              // headline, amber "Zorganizuj mecz" and the alert as a full-width
+              // secondary button IN the screen (the floating pill is hidden
+              // while the list is empty, see below).
+              <div className="mx-auto flex max-w-sm flex-col items-center gap-5 px-5 pb-8 pt-10 text-center">
+                <div aria-hidden="true" className="flex items-baseline gap-2 font-display">
+                  <span className="text-[96px] font-extrabold leading-[0.8] text-[#4f7a62]">0</span>
+                  <span className="text-4xl font-semibold text-[#1d4a32]">/ 0</span>
+                </div>
+                <h2 className="font-display text-[28px] font-extrabold leading-tight text-white">
                   {ukryteKomplety > 0
-                    ? `${ukryteKomplety === 1 ? 'Jedyny mecz w okolicy ma' : 'Wszystkie mecze w okolicy mają'} komplet`
-                    : liczbaFiltrow > 0 ? 'Żaden mecz nie pasuje do filtrów' : 'Nie ma teraz otwartych meczów'}
-                </p>
-                <p className="mx-auto mt-1 max-w-[15rem] text-xs text-slate-400">
+                    ? `${ukryteKomplety === 1 ? 'Jedyny mecz w okolicy ma' : 'Wszystkie mecze w okolicy mają'} komplet.`
+                    : liczbaFiltrow > 0 ? 'Nic nie pasuje do filtrów.' : 'Na razie cisza na boiskach w okolicy.'}
+                </h2>
+                <p className="text-slate-200">
                   {ukryteKomplety > 0
                     ? 'Możesz je obejrzeć i zapisać się na listę rezerwową.'
                     : liczbaFiltrow > 0
                       ? 'Poluzuj filtry albo zorganizuj własny mecz.'
-                      : 'Zorganizuj własny, zajmie minutę i pokaże się tu innym.'}
+                      : SHOW_GAME_ALERTS
+                        ? 'Załóż mecz jako pierwszy albo włącz powiadomienie: damy znać, gdy ktoś wystawi mecz w okolicy.'
+                        : 'Załóż mecz jako pierwszy, zajmie minutę.'}
                 </p>
-                <div className="mt-4 flex flex-col items-center gap-2">
-                  <Link
-                    href="/wydarzenia/nowe"
-                    className="rounded-xl bg-primary-700 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-primary-800"
-                  >
-                    Zorganizuj mecz
-                  </Link>
-                  {/* DOMYŚLNE „co najmniej 1 wolne miejsce" UMIE SCHOWAĆ CAŁĄ
-                      LISTĘ (komplety), a nic na ekranie by tego nie zdradziło —
-                      plakietka filtrów milczy, bo to stan domyślny, nie wybór
-                      człowieka. Dlatego pusta lista mówi o tym wprost i daje
-                      jedno dotknięcie, żeby to cofnąć. Bez tego byłaby to
-                      dokładnie ta cisza, przed którą ostrzega AGENTS.md przy
-                      filtrach, które „po cichu nic nie robią" — tylko w drugą
-                      stronę: filtr działa, a nie widać, że istnieje. */}
-                  {ukryteKomplety > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => { setGamesMinFreeSpots(0); setDraftGamesMinFreeSpots(0); }}
-                      className="text-sm font-semibold text-primary-700 underline underline-offset-2 hover:text-primary-800"
-                    >
-                      Zobacz też mecze z kompletem
-                    </button>
-                  )}
+                <Link
+                  href="/wydarzenia/nowe"
+                  className="flex min-h-[56px] w-full items-center justify-center rounded-[14px] bg-accent-500 px-6 text-[17px] font-bold text-[#1a1205]"
+                >
+                  Zorganizuj mecz
+                </Link>
+                {SHOW_GAME_ALERTS && (
                   <button
                     type="button"
-                    onClick={toggleShowGames}
-                    className="text-sm font-semibold text-primary-700 underline underline-offset-2 hover:text-primary-800"
+                    onClick={otworzAlert}
+                    className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-[12px] bg-white/10 px-5 text-[15px] font-semibold text-white transition hover:bg-white/15"
                   >
-                    Zobacz boiska w okolicy
+                    <Bell className="h-[18px] w-[18px] shrink-0" aria-hidden />
+                    {liczbaFiltrow > 0 ? 'Powiadom o takich meczach' : 'Powiadom mnie, gdy się pojawi'}
                   </button>
-                </div>
+                )}
+                {/* The default "at least 1 free spot" can hide the whole list
+                    (full games) without any filter badge showing it, so the
+                    empty list says so and offers one tap to undo it. */}
+                {ukryteKomplety > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => { setGamesMinFreeSpots(0); setDraftGamesMinFreeSpots(0); }}
+                    className="text-sm font-semibold text-primary-300 underline underline-offset-4"
+                  >
+                    Zobacz też mecze z kompletem
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={toggleShowGames}
+                  className="text-sm font-semibold text-primary-300 underline underline-offset-4"
+                >
+                  Zobacz boiska w okolicy
+                </button>
               </div>
             )}
             </div>
-            {przyciskAlertu}
+            {gamesRows.length > 0 && przyciskAlertu}
           </div>
         ) : (
           <div ref={sidebarRef} className="flex-1 overflow-y-auto p-3 space-y-2.5">
@@ -2437,19 +2450,6 @@ export default function VenueExplorer({
           </div>
         )}
 
-        {showGames && gamesRows.length === 0 && (
-          <div
-            className="md:hidden pointer-events-none fixed inset-x-0 bottom-0 z-[1001] flex justify-center px-3"
-            // Nad paskiem nawigacji, nie pod nim: `absolute bottom-6` mierzyło
-            // od dołu kontenera mapy (`h-[100dvh]`), czyli od dołu ekranu —
-            // dokładnie tam, gdzie stoi pasek `z-[1200]`, który to przykrywał.
-            style={{ paddingBottom: 'calc(var(--bottom-nav-h) + 1.25rem)' }}
-          >
-            <div className="rounded-2xl bg-white px-5 py-3 shadow-xl text-sm text-slate-500">
-              Brak meczów dla tych filtrów
-            </div>
-          </div>
-        )}
       </div>
     </div>
   );

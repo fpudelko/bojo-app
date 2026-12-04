@@ -176,9 +176,9 @@ export default function PodsumowanieMeczu({
             .find((p) => p.klucz === 'przypomnienie' || p.klucz === 'przypomnienie_za_pozno');
           return pozycja?.klucz === 'przypomnienie'
             ? `Po publikacji Bojo przypomni składowi automatycznie, ok. ${godzinaPolska(pozycja.kiedy)} `
-              + 'dzień wcześniej, i powiadomi wszystkich, jeśli zmienisz termin, miejsce albo odwołasz grę.'
+              + 'dzień wcześniej, i powiadomi wszystkich, jeśli zmienisz termin, miejsce albo odwołasz mecz.'
             : 'Ten termin jest za blisko na automatyczne przypomnienie dzień wcześniej: wyślij link sam. '
-              + 'Bojo i tak powiadomi wszystkich, jeśli zmienisz termin, miejsce albo odwołasz grę.';
+              + 'Bojo i tak powiadomi wszystkich, jeśli zmienisz termin, miejsce albo odwołasz mecz.';
         })()}
       </p>
     </section>

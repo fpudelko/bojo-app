@@ -103,4 +103,5 @@ export const ZAKAZANE_WSZEDZIE = [
 export const ZAKAZANE_W_TSX = [
   'zobacz[aąę].*gracze.*okolic',
   'otwart(e|ych) gr[ay].*okolic',
+  'otwart(e|ych) mecz(e|ów).*okolic',
 ] as const;

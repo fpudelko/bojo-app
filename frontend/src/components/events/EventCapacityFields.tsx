@@ -153,7 +153,7 @@ export function MiejscaWSkladzie({
                 onClick={() => onMinPlayersChange(Math.min(maxPlayers, Math.max(2, maxPlayers - 2)))}
                 className="text-xs font-medium text-primary-700 hover:text-primary-800"
               >
-                + Ustaw minimum, żeby gra się odbyła
+                + Ustaw minimum, żeby mecz się odbył
               </button>
             ) : (
               <div className="flex items-center gap-2">
@@ -173,7 +173,7 @@ export function MiejscaWSkladzie({
               </div>
             )}
             <p className="mt-1 text-xs text-slate-400">
-              Poniżej progu Bojo pokaże „Gra zagrożona" i pozwoli zapytać ekipę, kto jeszcze wchodzi.
+              Poniżej progu Bojo pokaże „Mecz zagrożony" i pozwoli zapytać ekipę, kto jeszcze wchodzi.
             </p>
           </div>
         )}

@@ -4,7 +4,7 @@
 export const TURNIEJ_WIECEJ = {
   etykietaZakladki: 'Więcej',
   naglowek: 'Ten turniej organizuje Bojo. Zwykłe mecze też.',
-  opis: 'Dobieraj graczy albo dołączaj do otwartych gier.',
+  opis: 'Dobieraj graczy albo dołączaj do otwartych meczów.',
   zorganizuj: { label: 'Zorganizuj mecz', href: '/wydarzenia/nowe' },
-  dolacz: { label: 'Znajdź otwartą grę', href: '/wydarzenia' },
+  dolacz: { label: 'Znajdź otwarty mecz', href: '/wydarzenia' },
 } as const;

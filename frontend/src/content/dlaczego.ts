@@ -80,7 +80,7 @@ export const TABELA_POROWNAWCZA: readonly WierszPorownania[] = [
   { co: 'Kto ile płaci', fb: 'liczone w pamięci', bojo: 'koszt dzielony, zniżki z kart sportowych, odhaczanie wpłat' },
   { co: 'Kto jeszcze nie oddał', fb: 'przewijasz wątek', bojo: 'gotowa wiadomość jednym przyciskiem' },
   { co: 'Odwołanie meczu', fb: 'wiadomość, którą ktoś przegapi', bojo: 'wszyscy zapisani dostają powiadomienie w aplikacji' },
-  { co: 'Historia gier', fb: 'przepada w wątku', bojo: 'lista meczów, składy i wyniki w jednym miejscu' },
+  { co: 'Historia meczów', fb: 'przepada w wątku', bojo: 'lista meczów, składy i wyniki w jednym miejscu' },
   { co: 'Nowa osoba w ekipie', fb: 'musi wejść do grupy', bojo: 'wystarczy link' },
   { co: 'Dostęp dla obcych', fb: 'grupa albo publiczna, albo zamknięta', bojo: 'mecz publiczny (na liście) albo prywatny (tylko z linkiem)' },
 ];
@@ -104,12 +104,12 @@ export const DLACZEGO_PROZA: readonly SekcjaProza[] = [
     tytul: 'Misja Bojo i na jakim etapie dziś jesteśmy',
     akapity: [
       'Misja Bojo: łączyć ludzi przez najprostszy sposób organizowania i dołączania do ' +
-      'amatorskich gier sportowych. Docelowo każdy, kto ma czas i ochotę zagrać, znajdzie ' +
-      'w okolicy otwartą grę do dołączenia, a organizator znajdzie brakujące osoby do ' +
-      'składu. Im więcej organizatorów i graczy korzysta z Bojo, tym więcej takich gier ' +
+      'amatorskich meczów. Docelowo każdy, kto ma czas i ochotę zagrać, znajdzie ' +
+      'w okolicy otwarty mecz do dołączenia, a organizator znajdzie brakujące osoby do ' +
+      'składu. Im więcej organizatorów i graczy korzysta z Bojo, tym więcej takich meczów ' +
       'jest do wyboru i tym łatwiej znaleźć zarówno otwarty mecz, jak i brakujących do ' +
       'składu.',
-      'Dziś jesteśmy na początku tej drogi: publicznych gier na liście otwartych meczów ' +
+      'Dziś jesteśmy na początku tej drogi: publicznych meczów na liście otwartych meczów ' +
       'bywa mało, więc najpewniejszy skład zbierzesz linkiem do swoich, nie licząc na to, ' +
       'że dopiszą się obcy. Katalog obejmuje ponad 30 000 obiektów sportowych w całej ' +
       'Polsce, ale szczegóły (nawierzchnię, typ obiektu, zdjęcia) uzupełniamy obiekt po ' +

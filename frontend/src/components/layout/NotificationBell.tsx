@@ -500,7 +500,7 @@ export default function NotificationBell() {
             tytul="Powiadomienia"
             PustaIkona={Bell}
             pustyTytul="Brak powiadomień"
-            pustyOpis="Damy znać, gdy coś się wydarzy w Twoich grach."
+            pustyOpis="Damy znać, gdy coś się wydarzy w Twoich meczach."
           />
         )}
       </div>

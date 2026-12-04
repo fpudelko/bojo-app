@@ -55,7 +55,7 @@ export const FAQ: readonly PytanieFaq[] = [
     kategoria: 'podstawy',
     naLandingu: true,
     q: 'Czy Bojo jest darmowe?',
-    a: 'Tak. Tworzenie meczów, dołączanie do gier, grupy i mapa boisk są bezpłatne. ' +
+    a: 'Tak. Tworzenie meczów, dołączanie do meczów, grupy i mapa boisk są bezpłatne. ' +
       'Nie ma abonamentu ani opłat od organizatora.',
   },
   {
@@ -142,7 +142,7 @@ export const FAQ: readonly PytanieFaq[] = [
     kategoria: 'organizator',
     naLandingu: true,
     q: 'Czym różni się mecz publiczny od prywatnego?',
-    a: 'Mecz publiczny widnieje na liście gier i każdy zalogowany może dołączyć. Mecz ' +
+    a: 'Mecz publiczny widnieje na liście meczów i każdy zalogowany może dołączyć. Mecz ' +
       'prywatny jest dostępny wyłącznie dla osób z linkiem albo kodem dołączenia.',
   },
   {
@@ -228,7 +228,7 @@ export const FAQ: readonly PytanieFaq[] = [
   {
     kategoria: 'organizator',
     q: 'Co zrobić, gdy brakuje osoby na mecz?',
-    a: 'Ustaw mecz jako publiczny, trafia wtedy na listę otwartych gier i na stronę ' +
+    a: 'Ustaw mecz jako publiczny, trafia wtedy na listę otwartych meczów i na stronę ' +
       'swojego sportu i miasta, więc może dopisać się ktoś spoza ekipy. Chętni ponad ' +
       'limit ustawiają się w kolejce rezerwowej z widoczną kolejnością; gdy ktoś się ' +
       'wypisze, zwolnione miejsce proponujesz wybranej osobie z rezerwy.',

@@ -183,7 +183,7 @@ export function zbudujPodsumowanie(v: DanePodsumowania): WierszPodsumowania[] {
 
   // ── Kto widzi ─────────────────────────────────────────────────────────────
   const widocznosc = v.visibility === 'public'
-    ? 'Publiczny: trafi na listę otwartych gier'
+    ? 'Publiczny: trafi na listę otwartych meczów'
     : 'Prywatny: wejdą tylko osoby z linkiem';
   wiersze.push({
     klucz: 'widocznosc',

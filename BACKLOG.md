@@ -992,6 +992,18 @@ Katalog urósł międzyczasie do 36 268 wierszy; backfill lokalizacji przeszedł
 
 ## 8. Pomysły jeszcze niezbudowane
 
+### „Daj znać, że czekasz": sygnał popytu na pustej liście meczów (pomysł 2026-12-04)
+Makieta kierunku A miała na pustej liście („Na razie cisza na boiskach w okolicy.")
+zdanie „albo daj znać, że czekasz". Takiej funkcji nie ma, więc z interfejsu je zdjęto;
+zostało „włącz powiadomienie" (alert o nowym meczu, `SHOW_GAME_ALERTS`). Pomysł:
+jedno dotknięcie „Czekam na mecz w okolicy" zapisuje popyt (sport, okolica, pora),
+a organizatorzy w tym promieniu widzą przy zakładaniu meczu „N osób czeka na mecz
+w okolicy" i dostają powiadomienie, gdy próg się zbierze. Naturalnie dla osób
+z włączonymi powiadomieniami: to ten sam zapis co alert, tylko widoczny dla drugiej
+strony. Do rozstrzygnięcia: anonimowość (liczba, nie nazwiska), wygasanie sygnału,
+czy pokazywać liczbę przy jednej osobie. Zgodne z przesłanką strategiczną wyżej
+tylko jako tani test popytu na otwarte mecze, nie priorytet.
+
 ### ~~Przejęcie profilu gościa (claim)~~ — ZROBIONE (PR #104, migracja `066`)
 Zrealizowane inaczej niż w szkicu niżej: token nadaje wyzwalacz w bazie (nie kod
 aplikacji), trasa to `/gracz/przejmij/[token]`, a przejęcie obejmuje JEDEN wiersz,

@@ -163,7 +163,7 @@ export default function RozmowyClient() {
                 href="/wydarzenia"
                 className="inline-flex min-h-[44px] items-center rounded-xl bg-primary-700 px-4 text-sm font-semibold text-white transition hover:bg-primary-800"
               >
-                Znajdź grę
+                Znajdź mecz
               </Link>
               <Link
                 href="/grupy"

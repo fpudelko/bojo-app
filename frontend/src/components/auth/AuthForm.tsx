@@ -236,7 +236,7 @@ export default function AuthForm({ next, onSuccess, initialMode, powod, duzyTytu
         <h2 className="font-display text-2xl font-bold tracking-tight text-ink">{TITLES[mode]}</h2>
       )}
       <p className={duzyTytul ? 'mt-3 text-base leading-relaxed text-slate-200' : 'mt-1 text-sm text-slate-500'}>
-        {mode === 'signin' && ((powod && POWODY[powod]) || (duzyTytul ? 'Zaloguj się, żeby organizować mecze i widzieć swoje gry w jednym miejscu.' : 'Wejdź na swoje konto, żeby grać i organizować mecze.'))}
+        {mode === 'signin' && ((powod && POWODY[powod]) || (duzyTytul ? 'Zaloguj się, żeby organizować mecze i widzieć swoje mecze w jednym miejscu.' : 'Wejdź na swoje konto, żeby grać i organizować mecze.'))}
         {mode === 'signup' && ((powod && POWODY_REJESTRACJI[powod]) || 'Załóż konto w kilka sekund, wystarczy e-mail.')}
         {mode === 'magic' && 'Wyślemy Ci jednorazowy link, bez hasła.'}
         {mode === 'reset' && 'Podaj e-mail, a wyślemy link do zmiany hasła.'}

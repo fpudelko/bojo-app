@@ -1846,7 +1846,7 @@ export default function EventDetailClient() {
         // F-7 (docs/faza1-organizator-plan.md): „zobaczą go gracze z okolicy"
         // obiecywało podaż, której dziś za mało — landing mówi to samo wprost
         // w sekcji „Gdzie jesteśmy dziś" (`content.ts`, `LANDING_MISJA.uczciwie`).
-        'Mecz trafi na publiczną listę otwartych gier w Bojo. Graczy szukających '
+        'Mecz trafi na publiczną listę otwartych meczów w Bojo. Graczy szukających '
           + 'meczu dopiero przybywa: najpewniej uzupełnisz skład linkiem do znajomych.',
         'Kto ma link, i tak mógł dołączyć, to nie zmienia dostępu, tylko dokłada mecz do listy.',
         'Da się cofnąć: „Kto widzi ten mecz" wraca na prywatny jednym kliknięciem.',
@@ -3596,7 +3596,7 @@ export default function EventDetailClient() {
                     href={dojazdHref}
                     target="_blank"
                     rel="noopener noreferrer"
-                    aria-label="Nawiguj do miejsca gry"
+                    aria-label="Nawiguj do miejsca meczu"
                     title="Nawiguj"
                     className="-mr-2 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-slate-500 transition hover:bg-slate-100 hover:text-primary-700 active:scale-95 dark:text-slate-400 dark:hover:bg-slate-700"
                   >

@@ -187,7 +187,7 @@ function MojeGryContent() {
         {/* Bez nagłówka "Twoje mecze" i przycisku "+ Nowy mecz" — mecz
             tworzy się z FAB-a w dolnej nawigacji, dostępnego z każdego ekranu. */}
 
-        <TytulEkranu tytul="Moje gry" prawo={<span className="md:hidden"><MobileIdentityRow /></span>} className="-mt-6" />
+        <TytulEkranu tytul="Moje mecze" prawo={<span className="md:hidden"><MobileIdentityRow /></span>} className="-mt-6" />
 
         {/* CZTERY RÓWNE KOLUMNY, ZERO PRZEWIJANIA W BOK.
             Rząd przewijał się poziomo, więc na 360-pikselowym telefonie

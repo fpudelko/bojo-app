@@ -480,7 +480,7 @@ function NewEventForm() {
           <ul className="mt-5 grid gap-2 text-sm text-slate-700">
             <li className="flex items-start gap-2"><span aria-hidden="true">✓</span> Lista zapisów aktualizuje się na żywo</li>
             <li className="flex items-start gap-2"><span aria-hidden="true">✓</span> Skład, rezerwa i podział kosztów liczą się same</li>
-            <li className="flex items-start gap-2"><span aria-hidden="true">✓</span> Mecz publiczny trafia na listę otwartych gier w Bojo</li>
+            <li className="flex items-start gap-2"><span aria-hidden="true">✓</span> Mecz publiczny trafia na listę otwartych meczów w Bojo</li>
           </ul>
 
           <div className="mt-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-card">

@@ -235,7 +235,7 @@ export default async function SportMiastoPage(
           </Link>
           {miastoGraj && sportGrajSlug && (
             <Link href={`/${sportGrajSlug}/${miastoGraj.slug}`} className="text-primary-600 hover:underline text-sm">
-              Szukasz gry {miastoGraj.miejscownik}? Zobacz otwarte mecze →
+              Szukasz meczu {miastoGraj.miejscownik}? Zobacz otwarte mecze →
             </Link>
           )}
         </div>

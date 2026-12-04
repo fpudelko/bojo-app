@@ -793,7 +793,7 @@ makietach”. Makiety (`components/makiety/`) są wzorcem; ekrany aplikacji odtw
 ich układ, nie tylko kolory.
 
 - **Zalogowany na telefonie NIE ma paska z logo.** Każdy ekran główny ma duży tytuł
-  (`components/layout/TytulEkranu.tsx`: „Znajdź grę”, „Moje gry”, „Rozmowy”,
+  (`components/layout/TytulEkranu.tsx`: „Znajdź mecz”, „Moje mecze”, „Rozmowy”,
   „Turnieje”, „Profil”) z dzwonkiem i awatarem po prawej (`MobileIdentityRow`).
   `Header` ukrywa się na telefonie dla każdego zalogowanego (`suppressMobileBar`);
   logo zostaje na stronie głównej, przy logowaniu i na komputerze. Pierwsza wersja
@@ -806,14 +806,25 @@ ich układ, nie tylko kolory.
   pory `zinc-*` (`lib/stanZapisow.ts`), nie `slate-*`. `globals.css` podmienia
   `bg-white` na kolor karty, więc element, który MUSI być biały (przycisk Google,
   kod QR turnieju), używa `bg-[#ffffff]`.
-- **Znajdź grę** (`EventsListView`): tytuł, kwadratowe przyciski mapy i filtrów,
+- **Znajdź mecz** (`EventsListView`): tytuł, kwadratowe przyciski mapy i filtrów,
   szukajka, rząd chipów (Wszystkie, Dziś, 3 dni, Tydzień, sporty, „Obiekty →”
   prowadzące na `/mapa?gry=0`), nagłówki dni „Dziś · środa”. Karta meczu
   (`EventBrowseCard`): godzina i sport po lewej, pod nimi odliczanie „za 43 min”
   (bursztyn, tylko w ciągu doby), licznik `X/Y` jak tablica wyników po prawej
   w kolorze stanu: biały wolne, bursztyn 1-2 miejsca, błękit komplet, szarość
   zamknięte. Pusta lista to „0 / 0” i „Na razie cisza na boiskach w okolicy.”
-  z bursztynowym „Zorganizuj mecz” i „Powiadom mnie, gdy się pojawi” pod nim.
+  z bursztynowym „Zorganizuj mecz” i „Powiadom mnie, gdy się pojawi” pod nim, na
+  `/wydarzenia` i na liście meczów w `/mapa` (`VenueExplorer`) tak samo. Przy pustej
+  liście alert jest przyciskiem W TREŚCI (szary, pełna szerokość, jak na makiecie);
+  pływająca pastylka „Powiadom o nowych meczach” i dymek „Brak meczów dla tych
+  filtrów” pokazują się tylko nad niepustą listą. Zdanie z makiety „daj znać, że
+  czekasz” NIE weszło, bo takiej funkcji nie ma (pomysł w BACKLOG.md, §8).
+- **„Mecz”, nie „gra”** (decyzja właściciela 2026-12-04, „mamy pomieszane pojęcia”):
+  rzeczownik w treści widocznej dla gracza to zawsze mecz („Znajdź mecz”, „Moje
+  mecze”, „Mecze dziś”, przełącznik „Mecze / Obiekty”, „Nowy mecz w promieniu 5 km”).
+  Czasownik zostaje („kto gra”, „grasz”), tak samo terminy turniejowe („czas gry”,
+  „zasady gry”, „awans bez gry”). Adresy bez zmian: `/moje-gry`, `?gry=0`. Reguła
+  zakazanych fraz (`ZAKAZANE_W_TSX`) łapie też „otwarte mecze … w okolicy”.
 - **Nagłówek dla niezalogowanego**: jeden przycisk „Zaloguj się” (wcześniej
   „Dołącz” i ikona konta); zakładanie konta jest na ekranie logowania („Załóż je”).
   Tło strony głównej i logowania to linie boiska z kołem środkowym i łukami przed
@@ -826,7 +837,7 @@ ich układ, nie tylko kolory.
   „Jesteś w składzie / Wypisz się” już nie ma**: status mówi karta „Grasz” na
   górze, a „Wypisz się z meczu/rezerwy” to obrysowany czerwony przycisk na samym
   dole zakładki Skład. „Zaproś”, „Udostępnij” i „Kopiuj” stoją w jednym wierszu.
-- **Moje gry**: najbliższy mecz jako duża karta z licznikiem i prośbami, reszta jako
+- **Moje mecze**: najbliższy mecz jako duża karta z licznikiem i prośbami, reszta jako
   wiersze kalendarza („Dalej w kalendarzu”: dzień tygodnia, numer dnia, tytuł,
   godzina, miejsce, rola, `X/Y`), turnieje pod meczami
   (`components/mojeGry/KalendarzMeczow.tsx`).
@@ -1600,8 +1611,8 @@ samej stronie. Sam komponent `ObservingSection` zniknął razem z pulpitem na `/
 pozostałością po skróconym wariancie z dawnego pulpitu na `/`; zostają, bo `/grupy/[id]`
 nadal korzysta ze skracania.)
 
-Pusty stan „Nadchodzące" to `PustyStanMeczow` („Nie masz zaplanowanych gier" +
-„Stwórz mecz" / „Znajdź grę"), renderowany, gdy `playing` jest puste. Odpowiada na inne
+Pusty stan „Nadchodzące" to `PustyStanMeczow` („Nie masz zaplanowanych meczów" +
+„Stwórz mecz" / „Znajdź mecz"), renderowany, gdy `playing` jest puste. Odpowiada na inne
 pytanie niż lista — „nie mam nic, co teraz?" — i daje dwie drogi wyjścia zamiast pustki.
 
 Nagłówek „Twoje mecze" i przycisk „+ Nowy mecz" zniknęły ze strony — mecz tworzy się

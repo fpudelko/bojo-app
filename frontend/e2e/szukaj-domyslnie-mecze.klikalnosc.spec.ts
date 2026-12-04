@@ -93,7 +93,7 @@ test('gołe /mapa pokazuje otwarte mecze w liście, nie katalog boisk', async ({
   // zmiana domyślnej wartości z powrotem na 0 zapali ten test.
   await expect(page.getByText('Komplet pojutrze')).toHaveCount(0);
 
-  await expect(widoczny(page, 'Gry')).toHaveAttribute('aria-checked', 'true');
+  await expect(widoczny(page, 'Mecze')).toHaveAttribute('aria-checked', 'true');
   await expect(widoczny(page, 'Lista')).toHaveAttribute('aria-checked', 'true');
 });
 

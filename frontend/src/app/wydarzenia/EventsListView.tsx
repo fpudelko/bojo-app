@@ -582,7 +582,7 @@ export default function EventsListView({ widzianoWczesniej, zarzadzaAdresem = fa
               Mobile-first: przycisk pełnej szerokości, w rzędzie dopiero od sm:. */}
           {!user && (
             <div className="mt-5 rounded-2xl border border-slate-200 bg-white p-4 text-center dark:border-slate-700 dark:bg-slate-800">
-              <p className="font-semibold text-ink">Nie ma Twojej gry?</p>
+              <p className="font-semibold text-ink">Nie ma Twojego meczu?</p>
               <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
                 Wystaw własną, kreator ma trzy kroki i zajmuje dwie minuty.
               </p>
@@ -622,7 +622,7 @@ export default function EventsListView({ widzianoWczesniej, zarzadzaAdresem = fa
               ? 'Zmień filtr albo załóż własny mecz.'
               : mamEkipe === false
                 ? 'Grasz ze stałą ekipą? Wejdź do niej kodem od kolegów, mecze ekipy zobaczysz w „Ekipach".'
-                : 'Załóż mecz jako pierwszy albo daj znać, że czekasz: powiadomimy Cię, gdy ktoś wystawi grę.'}
+                : 'Załóż mecz jako pierwszy albo włącz powiadomienie: damy znać, gdy ktoś wystawi mecz w okolicy.'}
           </p>
 
           {!hasFilters && mamEkipe === false ? (
@@ -706,7 +706,7 @@ export default function EventsListView({ widzianoWczesniej, zarzadzaAdresem = fa
           the filter sheet still holds everything else. */}
       <div className="px-4">
         <TytulEkranu
-          tytul="Znajdź grę"
+          tytul="Znajdź mecz"
           prawo={<>
             {inviteBadge}
             <button

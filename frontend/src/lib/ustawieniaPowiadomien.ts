@@ -159,7 +159,7 @@ export const RODZAJE_POWIADOMIEN: RodzajPowiadomienia[] = [
     // ta sama rodzina co zmiana terminu — plan na wieczór staje pod znakiem
     // zapytania; „potwierdzona" jest samą dobrą wiadomością, więc nie.
     typ: 'gra_zagrozona',
-    nazwa: 'Gra zagrożona',
+    nazwa: 'Mecz zagrożony',
     opis: 'Skład spadł poniżej minimum, mecz może się nie odbyć',
     wazne: true,
   },

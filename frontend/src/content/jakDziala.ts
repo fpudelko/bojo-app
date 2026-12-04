@@ -70,11 +70,11 @@ export const JAK_DZIALA: readonly SekcjaJakDziala[] = [
     label: 'Gdy brakuje 1-2 graczy',
     tytul: 'Co zrobić, gdy brakuje 1-2 graczy do składu',
     akapity: [
-      'Ustaw mecz jako publiczny, trafi na listę otwartych gier i będzie mógł do niego ' +
+      'Ustaw mecz jako publiczny, trafi na listę otwartych meczów i będzie mógł do niego ' +
       'dołączyć każdy zalogowany gracz, nie tylko osoby, które dostały Twój link. To ten ' +
       'sam przełącznik z kroku 3 kreatora (patrz wyżej), możesz go zmienić też później, ' +
       'w ustawieniach już założonego meczu.',
-      'Warto mieć realistyczne oczekiwania: publicznych gier na liście bywa dziś niewiele, ' +
+      'Warto mieć realistyczne oczekiwania: publicznych meczów na liście bywa dziś niewiele, ' +
       'więc najpewniejszy sposób na dobranie brakujących osób to nadal link do własnej ' +
       'ekipy (patrz wyżej). Otwarcie meczu publicznie to dodatkowa szansa, nie gwarancja ' +
       'kompletu.',
@@ -148,7 +148,7 @@ export const JAK_DZIALA: readonly SekcjaJakDziala[] = [
       'włączone wyniki, zapisuje się w statystykach graczy na ich profilach. Powtarzasz ' +
       'mecz jednym kliknięciem, z tym samym miejscem, ustawieniami i ceną, zmieniasz ' +
       'tylko termin. Zapraszasz gości bez konta, żeby przejęli swój wpis i mieli od tej ' +
-      'pory historię gier w jednym miejscu.',
+      'pory historię meczów w jednym miejscu.',
     ],
   },
   {
@@ -168,7 +168,7 @@ export const JAK_DZIALA: readonly SekcjaJakDziala[] = [
       'liście rezerwowej", nad już zaktualizowaną listą uczestników.',
       'Dopiero potem pojawia się propozycja dokończenia konta. Można ją pominąć i po ' +
       'prostu zostać zapisanym.',
-      'Kto zakłada konto, przejmuje swój wpis: historia gier i statystyki lecą razem ' +
+      'Kto zakłada konto, przejmuje swój wpis: historia meczów i statystyki lecą razem ' +
       'z nim od tej pory.',
     ],
   },
