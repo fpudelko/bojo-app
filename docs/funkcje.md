@@ -5358,7 +5358,9 @@ wyliczona jako szary pas z ikoną; legenda awansu nad tabelami; nagłówek stron
     (prop `szeroka`) i w `<main>` panelu, tylko na zakładce `prowadz`.
   - **„Przesuń terminarz”** (`components/turnieje/PrzesunTerminarz.tsx`, ikona zegara,
     podpis od `sm` w „Prowadź”; pełny przycisk w Ustawienia → Terminarz obok „Dodaj
-    przerwę”). Okno: Opóźnij/Przyśpiesz, „Od meczu” (zaplanowane z godziną, po godzinie),
+    przerwę” i nad listą w zakładce Mecze strony turnieju dla `mozeProwadzic`/`mozeEdytowac`,
+    gdy jest choć jeden zaplanowany mecz z godziną). Zapis: `zapiszPrzesuniecieTerminarza()`
+    w `lib/turniejMecze.ts`, wspólny dla panelu i zakładki Mecze. Okno: Opóźnij/Przyśpiesz, „Od meczu” (zaplanowane z godziną, po godzinie),
     5/10/15/20/30 albo własna liczba minut (do 240), podgląd „M12: 10:30 → 10:40, przesunie
     się N meczów i M przerw”. Liczy `przesuniecieTerminarza()` w
     `lib/przesuniecieTerminarza.ts`: wszystkie ZAPLANOWANE mecze z godziną nie wcześniejszą
@@ -5370,6 +5372,10 @@ wyliczona jako szary pas z ikoną; legenda awansu nad tabelami; nagłówek stron
     cofa TE SAME mecze i przerwy, pomijając mecze, które w międzyczasie się zaczęły.
     To nie jest „opóźnienie względem planu” z decyzji z 2026-11-08: pulpit dalej go nie
     liczy, terminarz przesuwa człowiek.
+  - **Turnieje Bojo publiczne (migracja `202`):** turnieje kont prowadzących turnieje Bojo
+    stojące na „Tylko z linku” przechodzą na „Publiczny” (bez prób, `[TPT]`, szkiców
+    i odwołanych; cudzych turniejów nie rusza). Nowe są publiczne domyślnie od `145`;
+    zmiana na prywatny: Ustawienia → Ogólne → Widoczność.
   - **Szybsze wejście w panel:** `wczytaj()` pobiera przerwy i numer BLIK w tym samym
     `Promise.all` co resztę (wcześniej dwie kolejne rundy do bazy po reszcie danych, przy
     każdym wejściu i po każdej akcji).

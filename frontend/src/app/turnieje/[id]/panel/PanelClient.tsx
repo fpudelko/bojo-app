@@ -43,7 +43,7 @@ import {
   getGrupy, dodajGrupe, usunGrupe, getAreny, dodajArene, zmienNazweAreny, usunArene,
   ustawKolejnoscGrupy, ustawKomentarzGrupy,
   getMecze, zapiszTerminarz, updateMecz, rozpocznijMecz, dodajZdarzenie, zakonczMecz, cofnijOstatnieZdarzenie,
-  getPrzerwy, dodajPrzerwe, zmienPrzerwe, usunPrzerwe,
+  getPrzerwy, dodajPrzerwe, zmienPrzerwe, usunPrzerwe, zapiszPrzesuniecieTerminarza,
 } from '@/lib/turniejMecze';
 import WierszPrzerwy from '@/components/turnieje/WierszPrzerwy';
 import {
@@ -1043,18 +1043,11 @@ export default function PanelClient() {
   const meczePoId = new Map(mecze.map((m) => [m.id, m]));
   const arenyPoId = new Map(areny.map((a) => [a.id, a.nazwa]));
 
-  // PRZESUNIĘCIE TERMINARZA (2026-12-04): zapis po kilka meczów naraz, bo
-  // przy 60 meczach jeden po drugim to kilka sekund czekania przy stoliku.
-  // Przerwy przesuwa tylko ten, kto może je edytować (prowadzący mecze nie).
+  // PRZESUNIĘCIE TERMINARZA (2026-12-04). Przerwy przesuwa tylko ten, kto
+  // może je edytować (prowadzący mecze nie): `przerwy` niżej.
   const przesunTerminarzAkcja = async (p: PrzesuniecieTerminarza) => {
-    const zadania: (() => Promise<void>)[] = [
-      ...p.mecze.map((m) => () => updateMecz(m.id, { zaplanowanyAt: m.zaplanowanyAt })),
-      ...p.przerwy.map((x) => () => zmienPrzerwe(x.id, { odAt: x.odAt, doAt: x.doAt, nazwa: x.nazwa, opis: x.opis })),
-    ];
     try {
-      for (let i = 0; i < zadania.length; i += 8) {
-        await Promise.all(zadania.slice(i, i + 8).map((z) => z()));
-      }
+      await zapiszPrzesuniecieTerminarza(p);
       toast(`Terminarz przesunięty o ${Math.abs(p.minuty)} min (${withCount(p.mecze.length, 'mecz', 'mecze', 'meczów')})`);
     } finally {
       await wczytaj();

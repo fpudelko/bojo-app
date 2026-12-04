@@ -8,7 +8,7 @@
 > Nazwa Bojo pokrywa się z potocznym polskim słowem oznaczającym boisko; ten
 > dokument dotyczy aplikacji bojo.pl.
 
-**Stan na:** 2026-12-04 · migracja `201` · 65 tabel
+**Stan na:** 2026-12-04 · migracja `202` · 65 tabel
 
 ---
 
@@ -546,9 +546,11 @@ o 5–240 minut, razem z późniejszymi przerwami; obok pojawia się „Cofnij�
 
 MECHANIKA: `components/turnieje/CentrumTurnieju.tsx`, `PrzesunTerminarz.tsx`,
 `lib/przesuniecieTerminarza.ts`, `SZEROKOSC_PROWADZENIA` w `RamkaTurnieju.tsx`,
-`PanelClient.tsx` (przesunięcie zapisuje `updateMecz()` i `zmienPrzerwe()`). Panel ładuje
-przerwy i numer BLIK razem z resztą danych. Bez migracji. Szczegóły
-w [docs/funkcje.md](./funkcje.md).
+`PanelClient.tsx`, `TurniejClient.tsx` (przesunięcie zapisuje
+`zapiszPrzesuniecieTerminarza()` w `lib/turniejMecze.ts`; przycisk jest też w zakładce
+Mecze dla organizatora i prowadzącego). Panel ładuje przerwy i numer BLIK razem z resztą
+danych. Migracja `202` ustawia turnieje prowadzone przez Bojo jako publiczne (do
+zmiany w Ustawienia → Ogólne). Szczegóły w [docs/funkcje.md](./funkcje.md).
 
 ### 2026-12-04 — Turniej: zbiórka na Info, zakładka „Ustawienia”, „Wyniki na TV”, Start obok zegara
 
