@@ -8,7 +8,7 @@
 > Nazwa Bojo pokrywa się z potocznym polskim słowem oznaczającym boisko; ten
 > dokument dotyczy aplikacji bojo.pl.
 
-**Stan na:** 2026-12-04 · migracja `202` · 65 tabel
+**Stan na:** 2026-12-04 · migracja `203` · 65 tabel
 
 ---
 
@@ -528,6 +528,21 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
 
+### 2026-12-04 (5) — Szybsze ładowanie „Meczów” i „Twoich turniejów”
+
+PROBLEM: ekran „Mecze” w Bojo (`/moje-gry`) długo pokazywał puste szare karty, zanim pojawiła
+się lista meczów i karty turniejów, szczególnie na telefonie.
+
+ROZWIĄZANIE BOJO: ekran wysyła o ok. 40% mniej zapytań do serwera (każde szło wcześniej
+dwa razy), lista meczów czeka na dwie podróże do serwera zamiast czterech, a baza ma indeksy
+pod listy „moje” i dzwonek powiadomień, więc ich czas nie rośnie razem z liczbą wpisów.
+Wygląd i zawartość ekranu bez zmian.
+
+MECHANIKA: `stabilnyUzytkownik()` w `lib/auth.tsx` (ten sam obiekt użytkownika przy
+odświeżeniu sesji), równoległe zapytania w `getMyParticipatedEvents()`
+i `getMyActiveEventIds()` (`lib/events.ts`), jedno pobranie listy publicznych turniejów
+w `MojeTurniejeSekcja`, migracja `203`.
+
 ### 2026-12-04 (4) — Turniej: zakładka „Prowadź” ma pełną konsolę meczu, tę samą co strona meczu
 
 PROBLEM: w panelu turnieju Bojo zakładka „Prowadź” miała uboższą kartę meczu w toku niż strona
@@ -723,24 +738,3 @@ kapitan najpierw wybiera siebie z listy. Zdjęcie na profilu gracza powiększa s
 
 MECHANIKA: flaga `SHOW_TURNIEJE` włączona, `OknoNaTelewizor`, trasa `/tv`, `PodgladZdjecia`.
 Szczegóły w [docs/funkcje.md](./funkcje.md).
-
-### 2026-11-30 — Turniej: zegar bez połów, gol od pierwszego dotknięcia, wyróżnienia, baner na żywo
-
-PROBLEM: na turnieju w Bojo zegar w „Prowadź” nie tykał na żywo, mecz musiał mieć dwie połowy,
-gol zapisywał się dopiero po wybraniu strzelca, prowadzący mecze nie mógł dopisać zawodnika na
-ekranie drużyny, a strona główna nie mówiła, że turniej właśnie trwa. Podsumowanie turnieju nie
-miało najlepszego gracza ani bramkarza, a król strzelców był bez drużyny.
-
-ROZWIĄZANIE BOJO: zegar meczu turnieju tyka co sekundę, stoi nad wynikiem i domyślnie liczy cały
-mecz bez połów (połowy włącza ustawienie „Mecz w dwóch połowach”). „+ GOL” zapisuje gola od razu,
-a okno „Gol zapisany. Kto strzelił?” tylko dopisuje strzelca; zamknięcie okna cofa gola.
-Prowadzący mecze dopisuje zawodnika na ekranie drużyny (bez usuwania). Organizator wskazuje
-najlepszego gracza i najlepszego bramkarza turnieju; trafiają do podsumowania i tekstu „Udostępnij
-wyniki”, a król strzelców ma drużynę w nawiasie. Gdy publiczny turniej trwa, na górze strony
-głównej i „Meczów” stoi pasek „Na żywo” z przyciskiem do drużyn. Tablica na halę pokazuje w
-rotacji „Twoje mecze”: jak zalogować się, żeby widzieć mecze swojej drużyny, i jedno zdanie
-o Bojo, to samo co w stopce strony.
-
-MECHANIKA: migracja `197`, `lib/zegarMeczu.ts` (`zPolowami()`), `ZegarNaZywo`,
-`BanerTurniejuNaZywo`, `ustawWyroznieniaTurnieju()`, `dopiszZawodnikaDoDruzyny()`. Szczegóły
-w [docs/funkcje.md](./funkcje.md).

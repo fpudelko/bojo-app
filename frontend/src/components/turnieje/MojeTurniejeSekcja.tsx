@@ -13,10 +13,8 @@ import KartaTurnieju from './KartaTurnieju';
 
 export default function MojeTurniejeSekcja({ userId, pokazWejscie }: { userId: string | null; pokazWejscie: boolean }) {
   const [moje, setMoje] = useState<MojTurniej[]>([]);
-  // Czy poza moimi jest jakikolwiek inny publiczny turniej (2026-11-28,
-  // uwaga właściciela): „Wszystkie turnieje” przy jedynym turnieju na liście
-  // prowadziło do tej samej karty. `null` = jeszcze nie wiemy.
-  const [saInne, setSaInne] = useState<boolean | null>(null);
+  // `null` = jeszcze nie wiemy, 'blad' = serwer nie odpowiedział.
+  const [publiczneIds, setPubliczneIds] = useState<string[] | 'blad' | null>(null);
 
   useEffect(() => {
     if (!userId) { setMoje([]); return; }
@@ -27,17 +25,23 @@ export default function MojeTurniejeSekcja({ userId, pokazWejscie }: { userId: s
     return () => { aktualne = false; };
   }, [userId]);
 
+  // Publiczne pobierane RAZ, równolegle z moimi. Wcześniej efekt zależał od
+  // `moje`, więc lista szła drugi raz, gdy tylko doszły moje turnieje
+  // (zmierzone 2026-12-04), a „czy są inne” liczy się z gotowych id.
   useEffect(() => {
     let aktualne = true;
     getTurniejePubliczne(20)
-      .then((lista) => {
-        if (!aktualne) return;
-        const moja = new Set(moje.map((m) => m.turniej.id));
-        setSaInne(lista.some((t) => !moja.has(t.id)));
-      })
-      .catch(() => { if (aktualne) setSaInne(true); });
+      .then((lista) => { if (aktualne) setPubliczneIds(lista.map((t) => t.id)); })
+      .catch(() => { if (aktualne) setPubliczneIds('blad'); });
     return () => { aktualne = false; };
-  }, [moje]);
+  }, []);
+
+  // Czy poza moimi jest jakikolwiek inny publiczny turniej (2026-11-28,
+  // uwaga właściciela): „Wszystkie turnieje” przy jedynym turnieju na liście
+  // prowadziło do tej samej karty. Przy błędzie serwera: pokaż wejście.
+  const moja = new Set(moje.map((m) => m.turniej.id));
+  const saInne = publiczneIds === 'blad'
+    || (publiczneIds !== null && publiczneIds.some((id) => !moja.has(id)));
 
   if (moje.length === 0 && !pokazWejscie) return null;
 
