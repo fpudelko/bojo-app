@@ -25,7 +25,7 @@
 export const KOLOR_PASKA_KOMPLET = '#2563eb';
 
 /** Klasy Tailwinda plakietki „Komplet" — tło, tekst, obramowanie. */
-export const PLAKIETKA_KOMPLET = 'bg-blue-50 text-blue-700 border border-blue-200';
+export const PLAKIETKA_KOMPLET = 'bg-blue-900 text-blue-100 border border-blue-800';
 
 /** Klasy Tailwinda wypełnienia paska, gdy pasek malowany jest klasą, nie stylem. */
 export const PASEK_KOMPLET = 'bg-blue-600';

@@ -7,7 +7,6 @@ import {
   Users, ArrowLeft, Loader2, CalendarPlus, Link2, Check, Share2, Info, ChevronDown,
 } from 'lucide-react';
 import Header from '@/components/layout/Header';
-import NotificationBell from '@/components/layout/NotificationBell';
 import { useOknoCzatu, styleOknaCzatu, odstepNadPaskiem, WYSOKOSC_CZATU_BEZ_POMIARU } from '@/lib/oknoCzatu';
 import { EventBrowseCard } from '@/components/EventBrowseCard';
 import NajblizszyMeczGrupy from '@/components/groups/NajblizszyMeczGrupy';
@@ -375,7 +374,7 @@ export default function GroupDetailClient() {
   if (loading) {
     return (
       <div className="flex min-h-screen flex-col bg-canvas">
-        <Header showMobileWordmark />
+        <Header />
         <main className="mx-auto w-full max-w-2xl flex-1 px-4 py-8">
           <div className="h-24 animate-pulse rounded-2xl border border-slate-100 bg-white dark:border-slate-700 dark:bg-slate-800" />
         </main>
@@ -386,7 +385,7 @@ export default function GroupDetailClient() {
   if (notFound || !group) {
     return (
       <div className="flex min-h-screen flex-col bg-canvas">
-        <Header showMobileWordmark />
+        <Header />
         <main className="flex flex-1 items-center justify-center px-4 text-center">
           <div>
             <Users className="mx-auto mb-3 h-10 w-10 text-slate-300 dark:text-slate-600" />
@@ -487,9 +486,6 @@ export default function GroupDetailClient() {
                   <Link2 className="h-3.5 w-3.5" /> <span className="hidden sm:inline">Zaproś</span>
                 </button>
               )}
-              <div className="shrink-0 md:hidden">
-                <NotificationBell />
-              </div>
             </div>
 
             {przelacznikOtwarty && (

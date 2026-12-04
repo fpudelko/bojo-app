@@ -22,6 +22,24 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
+        // SLATE IS GREEN (2026-12-04). Bojo is dark-only ("scoreboard" look,
+        // docs/makiety.md), and ~900 places use slate for cards, borders and
+        // muted text, mostly through `dark:` variants that beat the remaps in
+        // globals.css. Re-tinting the scale here turns every one of them from
+        // navy to pitch green at once, without touching component logic.
+        slate: {
+          50: '#f2f7f4',
+          100: '#e2eee7',
+          200: '#cfe3d7',
+          300: '#b3cfbf',
+          400: '#9dbfab',
+          500: '#6f9381',
+          600: '#2a5f43',
+          700: '#1d4a32',
+          800: '#0b2a1a',
+          900: '#061d12',
+          950: '#04150d',
+        },
         // Working brand palette — finalną zatwierdzi grafik.
         primary: {
           50:  '#f0fdf5',

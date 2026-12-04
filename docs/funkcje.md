@@ -784,7 +784,31 @@ panel admina, profil, motyw, Wyloguj), już jest dostępne w dolnym panelu nawig
 Skutek uboczny: dzwonek powiadomień, wcześniej wyłącznie w bloku `hidden md:flex`, jest
 teraz dostępny na telefonie.
 
-### Pasek znika całkiem na `/`, `/wydarzenia`, `/mapa`
+### Logo widoczne na stałe, tylko ciemny motyw (od 2026-12-04)
+
+**Stan dzisiejszy, ważniejszy niż opis historyczny poniżej.** Decyzja właściciela
+przy przejściu na kierunek wizualny A („tablica wyników”, makiety pod `/makiety`,
+[makiety.md](./makiety.md)):
+
+- **Pasek Header z logo „bojo” jest na KAŻDYM ekranie**, także dla zalogowanego na
+  telefonie. `hideMobileBarForUser` nic już nie robi (zostaje dla zgodności wywołań),
+  `showMobileWordmark` usunięty, a `MobileIdentityRow` zwraca `null`: dzwonek i awatar
+  wróciły do paska. Duplikat dzwonka w nagłówku ekipy (`/grupy/[id]`) usunięty.
+- **Aplikacja jest wyłącznie ciemna.** `layout.tsx` wymusza `forcedTheme="dark"`,
+  przełączniki motywu zniknęły z nagłówka i z `/profil` (sekcja „Wygląd”).
+- **Skala `slate` w `tailwind.config.ts` jest zielona** (tła `#061d12`/`#0b2a1a`,
+  ramki `#1d4a32`), więc istniejące klasy `dark:bg-slate-800` dają zielone karty bez
+  przepisywania komponentów. Neutralna szarość (stan „Zapisy zamknięte”) to od tej
+  pory `zinc-*` (`lib/stanZapisow.ts`), nie `slate-*`.
+- **Karta meczu na liście** (`EventBrowseCard`): godzina dużym krojem po lewej,
+  licznik `X/Y graczy` jak tablica wyników po prawej, pod nim plakietka stanu
+  (wolne, ostatnie miejsce bursztynem, komplet błękitem, zamknięte szarością).
+- **Strona meczu**: bursztynowy nadtytuł z datą, duży tytuł, zakładki jako pigułki,
+  licznik 96 px z ceną i rzędem slotów (jedno kółko na miejsce, do 30 miejsc),
+  ciemny pasek zapisu z bursztynowym przyciskiem.
+- **Kreator meczu**: „Dalej” i „Sprawdź i opublikuj” bursztynowe (`variant="accent"`).
+
+### Pasek znika całkiem na `/`, `/wydarzenia`, `/mapa` (historyczne, do 2026-12-04)
 
 Na tych trzech trasach zalogowany na mobile **w ogóle nie widzi paska Header** — dzwonek
 i awatar wędrują do własnego wiersza strony, wzorem tego, jak od dawna robi to pulpit
@@ -844,7 +868,6 @@ obiekty, robi to na `/profil` (`app/profil/page.tsx`), nie w nagłówku:
 |---|---|---|
 | Moje statystyki | zawsze | link do `/gracz/[id]` |
 | Moje obiekty | `hasManagedVenue(userId)` (`lib/api.ts`) | zarządza ≥1 obiektem |
-| Wygląd (jasny/ciemny) | `next-themes` załadowany | `useTheme()`, ten sam wzorzec co w `Header.tsx` |
 | Panel administratora | `useAdmin()` | lista z `lib/adminLinks.ts` — ta sama, co w `AdminMenu` na desktopie |
 | Wyloguj się | zawsze | istniało już wcześniej |
 

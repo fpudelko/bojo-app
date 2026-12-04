@@ -528,6 +528,33 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
 
+### 2026-12-04 (4) — Nowy wygląd Bojo: ciemny motyw, logo na stałe, liczniki jak tablica wyników
+
+PROBLEM: Bojo wyglądało na aplikację złożoną z gotowych klocków: jasne karty, mały
+zielony licznik „1/10”, logo znikające na telefonie po zalogowaniu i dwa motywy
+(jasny i ciemny), z których żaden nie miał charakteru. To obniżało zaufanie przy
+pierwszym kontakcie z linku.
+
+ROZWIĄZANIE BOJO: Bojo ma jeden, ciemnozielony motyw (nie da się przełączyć na jasny).
+Logo „bojo” jest widoczne w górnym pasku na każdym ekranie, razem z dzwonkiem i awatarem.
+Liczba graczy w meczu wygląda jak tablica wyników: na liście meczów duża liczba „X/Y”
+po prawej stronie karty i duża godzina po lewej; na stronie meczu liczba zapisanych ma
+96 px, obok cena, pod spodem rząd kółek (jedno na miejsce, puste przerywane). Główne
+przyciski akcji („Dołącz”, „Dalej” w kreatorze, „Zorganizuj mecz”) są bursztynowe.
+Znaczenia kolorów się nie zmieniły: komplet i prośby niebieskie, wiadomości różowe,
+nowości pomarańczowe, zamknięte zapisy szare.
+
+MECHANIKA: `app/layout.tsx` (`forcedTheme="dark"`), `tailwind.config.ts` (skala `slate`
+przebarwiona na zieleń), `app/globals.css`, `components/layout/Header.tsx`,
+`components/EventBrowseCard.tsx`, `app/wydarzenia/[id]/EventDetailClient.tsx`,
+`lib/stanZapisow.ts` (szarość `zinc`). Wzorzec: makiety pod `/makiety`
+([docs/makiety.md](./makiety.md)). Szczegóły w [docs/funkcje.md](./funkcje.md).
+
+PYTANIA:
+- Czy Bojo ma jasny motyw?
+- Gdzie w Bojo widać, ile osób jest zapisanych na mecz?
+- Dlaczego przycisk „Dołącz” w Bojo jest pomarańczowy?
+
 ### 2026-12-04 (3) — Turniej: PDF plakatu, instrukcja dla drużyn, „Zakończ mecz” osobno od goli
 
 PROBLEM: plakat turnieju dało się tylko wydrukować z przeglądarki, a na telefonie okno
@@ -727,24 +754,4 @@ o Bojo, to samo co w stopce strony.
 MECHANIKA: migracja `197`, `lib/zegarMeczu.ts` (`zPolowami()`), `ZegarNaZywo`,
 `BanerTurniejuNaZywo`, `ustawWyroznieniaTurnieju()`, `dopiszZawodnikaDoDruzyny()`. Szczegóły
 w [docs/funkcje.md](./funkcje.md).
-
-### 2026-11-28 — Turniej: link kapitana z kodu QR wraca po każdym logowaniu
-
-PROBLEM: kapitan turnieju w Bojo zeskanował kod QR z linkiem kapitana, zalogował się przez
-Google i zamiast ekranu przejęcia drużyny zobaczył „Moje mecze”. Formularz pod linkiem
-otwierał się jako logowanie, więc ktoś bez konta wpisywał e-mail i nowe hasło i dostawał
-„Nieprawidłowy e-mail lub hasło”. Organizator i kapitan widzieli zielone „Ustaw kapitanem”
-przy każdym zawodniku z kontem, także gdy drużyna miała już kapitana, co wyglądało jak
-zadanie do wykonania.
-
-ROZWIĄZANIE BOJO: link kapitana (`/k/<kod>`) i link drużyny (`/t/<kod>`) są zapamiętane od
-chwili otwarcia, więc po logowaniu dowolną drogą (Google, e-mail, przycisk w nagłówku)
-Bojo wraca do linku. Przycisk logowania na tych stronach otwiera od razu zakładanie konta
-z dopiskiem „Pierwszy raz w Bojo? Załóż konto…”; kto ma już konto na ten adres, dostaje
-„Masz już konto? Zaloguj się na ten adres”. Gdy drużyna ma kapitana, „Ustaw kapitanem” jest
-schowane za „zmień” przy obecnym kapitanie, a przekazanie kapitana wymaga potwierdzenia.
-
-MECHANIKA: `pilnujPowrotu()` i `adresRejestracjiZLinku()` w `lib/powrotPoLogowaniu.ts`,
-`HomeSwitch` odbiera zapamiętany cel przed przekierowaniem na `/moje-gry`, `/logowanie`
-bierze zapamiętany cel, gdy w adresie nie ma `?next=`. Bez migracji.
 

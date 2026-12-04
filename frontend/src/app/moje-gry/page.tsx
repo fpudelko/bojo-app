@@ -155,7 +155,7 @@ function MojeGryContent() {
   if (!authLoading && !user) {
     return (
       <div className="min-h-screen flex flex-col">
-        <Header showMobileWordmark />
+        <Header />
         <main className="flex-1 flex items-center justify-center px-4">
           <div className="text-center max-w-sm">
             <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary-50">
@@ -174,7 +174,7 @@ function MojeGryContent() {
 
   return (
     <div className="min-h-screen flex flex-col bg-canvas">
-      <Header showMobileWordmark banerTurnieju />
+      <Header banerTurnieju />
       <main className="flex-1 max-w-2xl mx-auto w-full px-4 py-8 space-y-6" {...gestSwipe}>
 
         {/* Bez nagłówka "Twoje mecze" i przycisku "+ Nowy mecz" — mecz

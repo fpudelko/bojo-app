@@ -295,7 +295,7 @@ export default function TurniejClient() {
   if (ladowanie) {
     return (
       <div className="flex min-h-screen flex-col bg-canvas">
-        <Header showMobileWordmark />
+        <Header />
         <div className="flex-1 py-24 text-center text-sm text-slate-400">Ładuję…</div>
       </div>
     );
@@ -304,7 +304,7 @@ export default function TurniejClient() {
   if (bladWczytania && !turniej) {
     return (
       <div className="flex min-h-screen flex-col bg-canvas">
-        <Header showMobileWordmark />
+        <Header />
         <div className="flex-1 py-24 text-center">
           <p className="font-medium text-ink">Nie udało się wczytać turnieju</p>
           <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Sprawdź połączenie i spróbuj ponownie.</p>
@@ -322,7 +322,7 @@ export default function TurniejClient() {
   if (notFound || !turniej) {
     return (
       <div className="flex min-h-screen flex-col bg-canvas">
-        <Header showMobileWordmark />
+        <Header />
         <div className="flex-1 py-24 text-center">
           <p className="font-medium text-ink">Nie znaleziono turnieju</p>
           <Link prefetch={false} href="/turnieje" className="mt-2 inline-block text-sm text-primary-600">Wróć do listy turniejów</Link>
@@ -573,7 +573,7 @@ export default function TurniejClient() {
 
   return (
     <div className="flex min-h-screen flex-col bg-canvas">
-      <Header showMobileWordmark />
+      <Header />
       {/* STAŁA RAMKA (2026-11-25): ten sam nagłówek i zakładki na stronie
           turnieju, w panelu, na meczu i na drużynie. Dawny przycisk „Panel”
           to dziś zakładki „Prowadź” i „Edytuj” w tym samym rzędzie. */}

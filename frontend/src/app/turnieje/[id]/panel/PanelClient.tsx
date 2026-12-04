@@ -285,7 +285,7 @@ export default function PanelClient() {
   if (authLoading || ladowanie) {
     return (
       <div className="flex min-h-screen flex-col bg-canvas">
-        <Header showMobileWordmark />
+        <Header />
         <div className="flex-1 py-24 text-center text-sm text-slate-400">Ładuję…</div>
       </div>
     );
@@ -299,7 +299,7 @@ export default function PanelClient() {
   if (!turniej) {
     return (
       <div className="flex min-h-screen flex-col bg-canvas">
-        <Header showMobileWordmark />
+        <Header />
         <div className="flex-1 py-24 text-center text-sm text-slate-500">Nie znaleziono turnieju.</div>
       </div>
     );
@@ -308,7 +308,7 @@ export default function PanelClient() {
   if (!uprawnienia?.mozeEdytowac && !uprawnienia?.mozeZarzadzacDruzynami && !uprawnienia?.mozeProwadzic) {
     return (
       <div className="flex min-h-screen flex-col bg-canvas">
-        <Header showMobileWordmark />
+        <Header />
         <main className="mx-auto w-full max-w-lg flex-1 px-4 py-16 text-center">
           <p className="font-medium text-ink">Ten panel jest dla organizatora turnieju</p>
           <Link prefetch={false} href={`/turnieje/${id}`} className="mt-3 inline-block text-sm text-primary-600">Wróć do turnieju</Link>
@@ -1128,7 +1128,7 @@ export default function PanelClient() {
 
   return (
     <div className="flex min-h-screen flex-col bg-canvas">
-      <Header showMobileWordmark />
+      <Header />
       {/* STAŁA RAMKA (2026-11-25): ten sam nagłówek i zakładki co na stronie
           turnieju. „Prowadź” i „Edytuj” to zakładki w tym samym rzędzie,
           a „Edytuj” ma pod spodem podzakładki Terminarz, Drużyny, Ustawienia. */}

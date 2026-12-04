@@ -41,7 +41,7 @@ export default function ZaproszenieOsobyPage() {
 
   const ramka = (tresc: React.ReactNode) => (
     <div className="flex min-h-screen flex-col bg-canvas">
-      <Header showMobileWordmark />
+      <Header />
       <main className="mx-auto w-full max-w-lg flex-1 px-4 py-10">{tresc}</main>
     </div>
   );

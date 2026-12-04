@@ -481,7 +481,7 @@ export default function DruzynaClient() {
   if (ladowanie || ladujeSesje) {
     return (
       <div className="flex min-h-screen flex-col bg-canvas">
-        <Header showMobileWordmark />
+        <Header />
         <div className="flex-1 py-24 text-center text-sm text-slate-400">Ładuję…</div>
       </div>
     );
@@ -490,7 +490,7 @@ export default function DruzynaClient() {
   if (nieZnaleziono || !turniej || !druzyna) {
     return (
       <div className="flex min-h-screen flex-col bg-canvas">
-        <Header showMobileWordmark />
+        <Header />
         <main className="mx-auto w-full max-w-lg flex-1 px-4 py-16 text-center">
           <p className="font-medium text-ink">Nie ma takiej drużyny</p>
           <Link prefetch={false} href={`/turnieje/${id}`} className="mt-3 inline-block text-sm font-medium text-primary-600">
@@ -533,7 +533,7 @@ export default function DruzynaClient() {
 
   return (
     <div className="flex min-h-screen flex-col bg-canvas">
-      <Header showMobileWordmark />
+      <Header />
       {/* STAŁA RAMKA (2026-11-25): ten sam nagłówek i zakładki co na stronie
           turnieju; zaznaczone „Drużyny”, a „‹ Drużyny” wraca do listy. */}
       <RamkaTurnieju

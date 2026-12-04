@@ -466,7 +466,7 @@ function NewEventForm() {
     };
     return (
       <div className="min-h-screen flex flex-col bg-canvas">
-        <Header showMobileWordmark />
+        <Header />
         <main className="flex-1 max-w-2xl mx-auto w-full px-4 py-8">
           <h1 className="font-display text-2xl sm:text-3xl font-bold text-ink">
             Zorganizuj mecz
@@ -785,7 +785,7 @@ function NewEventForm() {
   return (
     <div className="min-h-screen flex flex-col">
       <HideBottomNav />
-      <Header showMobileWordmark />
+      <Header />
 
       {/* Step indicator — sticky under the header. Numbers are clickable:
           jumping ahead runs the same validation as "Dalej" and stops on the
@@ -1357,13 +1357,14 @@ function NewEventForm() {
                   odbiera przeglądarce powód, żeby cokolwiek wysyłać. Mecz
                   powstaje wyłącznie przez jawne wywołanie `handleSubmit`. */}
               {step < 3 ? (
-                <Button key="dalej" type="button" size="lg" className="flex-1" onClick={() => attemptGoToStep(step + 1)}>
+                <Button key="dalej" type="button" variant="accent" size="lg" className="flex-1" onClick={() => attemptGoToStep(step + 1)}>
                   Dalej →
                 </Button>
               ) : (
                 <Button
                   key="opublikuj"
                   type="button"
+                  variant="accent"
                   size="lg"
                   className="flex-1"
                   onClick={() => { setPodgladOtwarty(true); track('wizard_summary_open'); }}

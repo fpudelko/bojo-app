@@ -139,7 +139,7 @@ export default function JestemClient() {
 
   const ramka = (tresc: React.ReactNode) => (
     <div className="min-h-screen flex flex-col bg-canvas">
-      <Header showMobileWordmark />
+      <Header />
       <main className="mx-auto w-full max-w-lg flex-1 px-4 py-6">{tresc}</main>
       {oknoPotwierdzenia}
     </div>

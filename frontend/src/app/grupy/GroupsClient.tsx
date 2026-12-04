@@ -152,7 +152,7 @@ export default function GroupsPage() {
   if (!authLoading && !user) {
     return (
       <div className="flex min-h-screen flex-col">
-        <Header showMobileWordmark />
+        <Header />
         <main className="flex flex-1 items-center justify-center px-4">
           <div className="max-w-sm text-center">
             <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary-50">
@@ -173,7 +173,7 @@ export default function GroupsPage() {
 
   return (
     <div className="flex min-h-screen flex-col bg-canvas">
-      <Header showMobileWordmark />
+      <Header />
       <main className="mx-auto w-full max-w-2xl flex-1 space-y-5 px-4 py-8">
         <div className="flex items-center justify-between">
           <h1 className="font-display text-2xl font-bold text-ink sm:text-3xl">Twoje ekipy</h1>

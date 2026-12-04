@@ -105,7 +105,7 @@ export default function TurniejeClient() {
 
   return (
     <div className="flex min-h-screen flex-col bg-canvas">
-      <Header showMobileWordmark />
+      <Header />
       <main className="mx-auto w-full max-w-2xl flex-1 space-y-5 px-4 py-8">
         <div className="flex items-center justify-between gap-3">
           <h1 className="font-display text-2xl font-bold text-ink">Turnieje</h1>

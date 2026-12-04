@@ -429,7 +429,7 @@ export default function BottomNav({ hidden = false }: { hidden?: boolean }) {
         aria-label={ariaSuffix ? `${label}${ariaSuffix}` : undefined}
         className={clsx(
           'flex h-full flex-col items-center justify-center gap-0.5 text-[10px] font-semibold tracking-wide transition-colors',
-          active ? 'text-primary-700' : 'text-slate-400 hover:text-slate-600',
+          active ? 'text-accent-500 font-bold' : 'text-slate-400 hover:text-slate-200',
           gest && 'select-none [-webkit-touch-callout:none]',
         )}
         {...gest}
@@ -514,7 +514,7 @@ export default function BottomNav({ hidden = false }: { hidden?: boolean }) {
       // środku ekranu, na polu do pisania.
       data-pasek-dolny
       className={clsx(
-        'fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur-sm border-t border-slate-200/70',
+        'fixed bottom-0 inset-x-0 bg-slate-950/95 backdrop-blur-sm border-t border-slate-700',
         WARSTWA.nawigacjaDolna,
         // `hidden`, nie odmontowanie — patrz komentarz w BottomNavGate.tsx.
         // `md:hidden` zostaje osobno: pasek i tak jest tylko na telefonie.
@@ -561,7 +561,7 @@ export default function BottomNav({ hidden = false }: { hidden?: boolean }) {
           aria-label="Stwórz nowy mecz"
           className="flex h-full flex-col items-center justify-center gap-0.5 pb-2 group"
         >
-          <span className="flex h-12 w-12 -mt-4 items-center justify-center rounded-full bg-primary-700 text-white shadow-lg ring-4 ring-white group-active:scale-95 transition-transform">
+          <span className="flex h-12 w-12 -mt-4 items-center justify-center rounded-full bg-accent-500 text-[#1a1205] shadow-[0_8px_24px_rgba(245,166,35,0.35)] ring-4 ring-slate-950 group-active:scale-95 transition-transform">
             <Plus className="w-6 h-6" />
           </span>
           <span className="text-[10px] font-semibold text-slate-400 tracking-wide">Nowy</span>

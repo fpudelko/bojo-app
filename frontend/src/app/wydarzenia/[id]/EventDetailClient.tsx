@@ -985,7 +985,7 @@ export default function EventDetailClient() {
   if (loading) {
     return (
       <div className="min-h-screen flex flex-col">
-        <Header showMobileWordmark />
+        <Header />
         <main className="flex-1 max-w-2xl mx-auto w-full px-4 py-8">
           <div className="h-40 bg-slate-100 rounded-xl animate-pulse" />
         </main>
@@ -995,7 +995,7 @@ export default function EventDetailClient() {
   if (bladWczytania) {
     return (
       <div className="min-h-screen flex flex-col">
-        <Header showMobileWordmark />
+        <Header />
         <main className="flex-1 flex items-center justify-center px-4">
           <div className="w-full max-w-sm text-center">
             <WifiOff className="mx-auto mb-3 h-10 w-10 text-slate-300" />
@@ -1014,7 +1014,7 @@ export default function EventDetailClient() {
   if (notFound || !event) {
     return (
       <div className="min-h-screen flex flex-col">
-        <Header showMobileWordmark />
+        <Header />
         <main className="flex-1 flex items-center justify-center px-4 text-center text-slate-500">
           <div>
             <X className="w-10 h-10 mx-auto mb-3 text-slate-300" />
@@ -2952,7 +2952,7 @@ export default function EventDetailClient() {
       className={`flex flex-col bg-canvas ${rozmowaPelnoekranowa ? `${WYSOKOSC_CZATU_BEZ_POMIARU} overflow-hidden` : 'min-h-screen'}`}
       style={rozmowaPelnoekranowa ? styleOknaCzatu(oknoCzatu) : undefined}
     >
-      <Header showMobileWordmark />
+      <Header />
       {/* pb-32 kompensował fixed pasek "Dołącz"/"Obserwuj" — a ten pokazuje
           się tylko dopóki joinBarVisible. Bez niego 128 px to czysta pustka
           pod treścią. Na zakładce Rozmowa oba paddingi są zbędne — rozmowa
@@ -2967,7 +2967,7 @@ export default function EventDetailClient() {
         {/* Nazwa meczu i zakładki razem w jednym sticky kontenerze — tak jak
             na `/grupy/[id]`: dwa osobne `sticky top-0` elementy nakładałyby
             się na tej samej wysokości zamiast układać w stos. */}
-        <div className={`${rozmowaPelnoekranowa ? '' : 'sticky top-0 z-[1010]'} bg-canvas`}>
+        <div className="bg-canvas">
           {/* ── TOP BAR ── nazwa meczu, nie akcje — „Udostępnij"/„Kopiuj"
               przeniosły się pod zakładki, w miejsce dawnego <h1> (patrz HEADER
               niżej), żeby nazwa była pierwszą rzeczą widoczną na stronie,
@@ -2984,9 +2984,15 @@ export default function EventDetailClient() {
             >
               <ArrowLeft className="h-4 w-4" strokeWidth={2.25} />
             </button>
-            <h1 className="min-w-0 flex-1 truncate text-lg font-extrabold tracking-tight text-ink">
-              {eventDisplayTitle(event)}
-            </h1>
+            {/* DIRECTION A (2026-12-04): amber date overline, title in the
+                display face at full size, place underneath. In the full-screen
+                chat the compact one-line title stays, so the thread keeps
+                the room. */}
+            {rozmowaPelnoekranowa ? (
+              <h1 className="min-w-0 flex-1 truncate font-display text-lg font-extrabold tracking-tight text-ink">
+                {eventDisplayTitle(event)}
+              </h1>
+            ) : <span className="flex-1" />}
             {/* Stały skrót do „Wyślij link znajomym". Panel „Mecz gotowy" żyje
                 tylko tuż po publikacji (`?utworzono=1`), a organizator wraca
                 do składu i chce wysłać link ponownie, więc akcja musi
@@ -3004,6 +3010,22 @@ export default function EventDetailClient() {
             )}
           </div>
 
+          {!rozmowaPelnoekranowa && (
+            <div className="flex flex-col gap-1.5 px-5 pb-4 pt-1" data-termin-meczu-naglowek>
+              <p className="text-xs font-bold uppercase tracking-[0.1em] text-accent-500" data-termin-meczu>
+                {zWielkiejLitery(dataPelna)}{timeStr ? ` · ${timeStr}` : ''}
+              </p>
+              <h1 className="font-display text-[32px] font-extrabold leading-[1.04] tracking-[-0.02em] text-white md:text-5xl">
+                {eventDisplayTitle(event)}
+              </h1>
+              {venueBadgeLabel && (
+                <p className="text-sm text-slate-400">{eventLoc.primary}</p>
+              )}
+            </div>
+          )}
+        </div>
+
+        <div className={`${rozmowaPelnoekranowa ? '' : 'sticky top-0 z-[1010]'} bg-canvas pb-2`}>
           {/* Zakładki — analogicznie do /grupy/[id], dostosowane do pojedynczego
               meczu: Skład to lista uczestników i zapisy (dawne "Info"), Rozmowa
               zastępuje dawne komentarze (EventComments) tym samym mechanizmem
@@ -3013,8 +3035,8 @@ export default function EventDetailClient() {
               meczu i sticky pasek dołączenia są uniwersalne — widoczne na każdej
               zakładce oprócz Rozmowy. `scrollbar-hide`: przewijanie zakładek
               w bok nie ma pokazywać poziomego paska przewijania. */}
-          <div className="border-b border-slate-100 px-4">
-            <div className="scrollbar-hide flex gap-5 overflow-x-auto">
+          <div className="px-4 pt-1">
+            <div className="scrollbar-hide flex gap-1.5 overflow-x-auto rounded-[14px] bg-slate-800 p-1">
               {/* „Ustawienia" to panel organizatora (treść niżej i tak
                   wymaga `canManageEvent`) — sam przycisk zakładki musi
                   zniknąć razem z nią, inaczej ktoś bez żadnej roli w meczu
@@ -3025,10 +3047,10 @@ export default function EventDetailClient() {
                 <button
                   key={t}
                   onClick={() => goToTab(t)}
-                  className={`pb-2.5 text-sm transition-colors whitespace-nowrap ${
+                  className={`flex min-h-10 flex-1 items-center justify-center whitespace-nowrap rounded-[10px] px-3 text-sm transition-colors ${
                     tab === t
-                      ? 'border-b-2 border-primary-700 font-semibold text-primary-700'
-                      : 'text-slate-500 hover:text-ink'
+                      ? 'bg-primary-700 font-bold text-white'
+                      : 'font-semibold text-slate-200 hover:text-white'
                   }`}
                 >
                   {label}
@@ -3036,7 +3058,7 @@ export default function EventDetailClient() {
                       Konwencje). Własne komentarze nigdy nie liczą się jako
                       nieprzeczytane. */}
                   {t === 'rozmowa' && nieprzeczytaneRozmowa > 0 && (
-                    <span className="ml-1.5 rounded-full bg-pink-600 px-1.5 py-0.5 text-[10px] font-bold text-white">{nieprzeczytaneRozmowa}</span>
+                    <span className="ml-1.5 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-pink-500 px-1.5 text-[11px] font-bold text-white">{nieprzeczytaneRozmowa}</span>
                   )}
                 </button>
               ))}
@@ -3636,12 +3658,41 @@ export default function EventDetailClient() {
             Też wyłącznie w „Składzie" — patrz komentarz przy nagłówku wyżej. */}
         {tab === 'sklad' && (
         <div id="sklad" className="px-4">
-          <div className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-100">
-            <div className="text-center">
-              <span className="text-3xl font-extrabold tracking-tight text-primary-700">
-                {takenSpots} / {event.maxPlayers}
+          <div className="rounded-[20px] border border-slate-700 bg-slate-800 p-[18px] md:p-8">
+            {/* Scoreboard (direction A, 2026-12-04): the headcount is the one
+                number a player opens this page for, so it gets the display
+                face at full size, price on the right, then one slot per place.
+                Same data as before, only the presentation. */}
+            <div className="flex items-baseline gap-2 font-display tabular-nums">
+              <span className={`text-[96px] font-extrabold leading-[0.85] tracking-[-0.05em] ${
+                isFull ? 'text-blue-300' : 'text-accent-500'
+              }`}>{takenSpots}</span>
+              <span className="text-4xl font-semibold leading-none text-[#4f7a62]">/ {event.maxPlayers}</span>
+              <span className="ml-auto self-center text-right font-sans">
+                <span className="block font-bold text-white">{costPln ? `${costPln} / os.` : 'Za darmo'}</span>
+                {costPln && event.sportsCardDiscountGrosze != null && (
+                  <span className="block text-xs text-slate-400">z kartą sportową taniej</span>
+                )}
               </span>
             </div>
+            {event.maxPlayers > 0 && event.maxPlayers <= 30 && (
+              <div
+                className="mt-4 grid gap-1.5"
+                style={{ gridTemplateColumns: `repeat(${Math.min(event.maxPlayers, 10)}, minmax(0, 1fr))` }}
+                aria-hidden="true"
+              >
+                {Array.from({ length: event.maxPlayers }, (_, i) => {
+                  const p = regulars[i];
+                  if (!p) return <span key={i} className={`aspect-square rounded-full border-2 border-dashed ${isCancelled ? 'border-slate-600' : 'border-accent-500'}`} />;
+                  const ini = (p.name || '?').split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
+                  return (
+                    <span key={i} className="flex aspect-square items-center justify-center rounded-full bg-primary-700 text-[10px] font-bold text-white">
+                      {ini}
+                    </span>
+                  );
+                })}
+              </div>
+            )}
 
             {/* Kolor paska i komplet = NIEBIESKI, nie czerwony — tak jak
                 wszędzie indziej w apce (`lib/komplet.ts`, decyzja właściciela
@@ -3649,7 +3700,7 @@ export default function EventDetailClient() {
                 stanem, o który się gra, nie awarią). Ta strona była JEDYNYM
                 miejscem, które tego nie stosowało — `#ef4444` malowało pasek
                 na czerwono dokładnie w chwili, gdy organizator osiągnął cel. */}
-            <div className="mt-3 h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
+            <div className={`mt-3 h-1.5 w-full overflow-hidden rounded-full bg-slate-700 ${event.maxPlayers > 0 && event.maxPlayers <= 30 ? 'hidden' : ''}`}>
               <div
                 className={`h-full rounded-full transition-all ${
                   isFull ? PASEK_KOMPLET : takenSpots / event.maxPlayers >= 0.8 ? 'bg-amber-400' : 'bg-primary-600'
@@ -3671,8 +3722,8 @@ export default function EventDetailClient() {
                 Sama liczba (3/4) i pasek wyżej zostają — to fakt o składzie,
                 nie zapowiedź wolnych miejsc. */}
             {!isCancelled && (
-            <p className={`mt-3 text-center text-sm font-bold ${
-              isFull ? 'text-blue-700' : freeSpots <= 2 ? 'text-amber-600' : 'text-slate-600'
+            <p className={`mt-3 text-sm font-bold ${
+              isFull ? 'text-blue-300' : freeSpots <= 2 ? 'text-accent-500' : 'text-slate-300'
             }`}>
               {isFull
                 // Miejsce trzymane dla oferty NIE JEST kompletem w zwykłym
@@ -3699,7 +3750,7 @@ export default function EventDetailClient() {
                 „2 miejsca dla bramkarzy", a zawodnik z pola i tak lądował na
                 rezerwie — dowiadując się o tym dopiero po zapisaniu się. */}
             {!isCancelled && gkEnabled && !isFull && (
-              <p className="mt-1 text-center text-xs text-slate-500">
+              <p className="mt-1 text-xs text-slate-400">
                 {wolne.rozdzielone
                   ? <>
                       {wolne.pole > 0 ? `${wolne.pole} w polu` : 'pole: komplet'}
@@ -4559,7 +4610,7 @@ export default function EventDetailClient() {
         {tab !== 'rozmowa' && joinBarVisible && (
           <div
             data-pasek-dolny
-            className="fixed bottom-0 inset-x-0 z-30 border-t border-slate-100 dark:border-slate-700 bg-canvas/90 px-4 pb-6 pt-3 backdrop-blur-md"
+            className="fixed bottom-0 inset-x-0 z-30 border-t border-slate-700 bg-slate-950 px-5 pb-6 pt-3.5"
             // Ten pasek chowa dolną nawigację (`HideBottomNav` wyżej), więc
             // `--bottom-nav-h` jest wtedy zerem — samo `pb-6` w apce kończyło
             // się przyciskiem tuż nad kreską gestów iOS.
@@ -4590,7 +4641,7 @@ export default function EventDetailClient() {
                         const powrot = `${window.location.pathname}`;
                         window.location.href = `/logowanie?next=${encodeURIComponent(powrot)}`;
                       }}
-                      className="flex h-12 items-center justify-center rounded-2xl bg-slate-700 px-4 text-[15px] font-bold text-white transition active:scale-[0.99]"
+                      className="flex min-h-[56px] items-center justify-center rounded-[14px] bg-white/10 px-4 text-[15px] font-bold text-white transition active:scale-[0.99]"
                     >
                       Zaloguj się
                     </button>
@@ -4598,7 +4649,7 @@ export default function EventDetailClient() {
                     <button
                       onClick={() => setLeaveConfirmOpen(true)}
                       disabled={busy}
-                      className="flex h-12 items-center justify-center gap-1.5 rounded-2xl border border-amber-300 bg-amber-50 px-5 text-[14px] font-semibold text-amber-800 transition active:scale-[0.99] disabled:opacity-50"
+                      className="flex min-h-[56px] items-center justify-center gap-1.5 rounded-[14px] border border-accent-500/50 bg-transparent px-5 text-[14px] font-semibold text-accent-400 transition active:scale-[0.99] disabled:opacity-50"
                     >
                       <Eye className="h-4 w-4" strokeWidth={2.25} /> Obserwujesz
                     </button>
@@ -4606,7 +4657,7 @@ export default function EventDetailClient() {
                     <button
                       onClick={handleMaybe}
                       disabled={busy}
-                      className="flex h-12 items-center justify-center rounded-2xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-5 text-[14px] font-semibold text-slate-600 dark:text-slate-300 transition active:scale-[0.99] disabled:opacity-50"
+                      className="flex min-h-[56px] items-center justify-center rounded-[14px] bg-white/10 px-5 text-[15px] font-semibold text-white hover:bg-white/15 transition active:scale-[0.99] disabled:opacity-50"
                     >
                       Obserwuj
                     </button>
@@ -4616,7 +4667,7 @@ export default function EventDetailClient() {
                 <div className="flex gap-2">
                   <button
                     onClick={otworzOknoZapisuGoscia}
-                    className="flex h-12 flex-1 items-center justify-center rounded-2xl bg-accent-500 text-[15px] font-bold text-primary-950 transition active:scale-[0.99]"
+                    className="flex min-h-[56px] flex-1 items-center justify-center gap-2 rounded-[14px] bg-accent-500 text-[17px] font-bold text-[#1a1205] hover:bg-accent-400 transition active:scale-[0.99]"
                   >
                     {/* Przy komplecie mówimy to WPROST na przycisku, a nie
                         dopiero w oknie: „Dołącz bez konta" na pełnym meczu
@@ -4628,7 +4679,7 @@ export default function EventDetailClient() {
                       const powrot = `${window.location.pathname}?dolacz=1`;
                       window.location.href = `/logowanie?next=${encodeURIComponent(powrot)}&powod=dolacz`;
                     }}
-                    className="flex h-12 items-center justify-center rounded-2xl bg-slate-700 text-[15px] font-bold text-white transition active:scale-[0.99] px-4"
+                    className="flex min-h-[56px] items-center justify-center rounded-[14px] bg-white/10 text-[15px] font-bold text-white transition active:scale-[0.99] px-4"
                   >
                     Zaloguj się
                   </button>
@@ -4638,7 +4689,7 @@ export default function EventDetailClient() {
                   <button
                     onClick={() => { setJoinRole('player'); setJoinAsReserve(false); otworzOknoZapisu(); }}
                     disabled={busy}
-                    className="flex h-12 flex-1 items-center justify-center rounded-2xl bg-accent-500 text-[15px] font-bold text-primary-950 transition active:scale-[0.99] disabled:opacity-50"
+                    className="flex min-h-[56px] flex-1 items-center justify-center gap-2 rounded-[14px] bg-accent-500 text-[17px] font-bold text-[#1a1205] hover:bg-accent-400 transition active:scale-[0.99] disabled:opacity-50"
                   >
                     Dołącz →
                   </button>
@@ -4646,7 +4697,7 @@ export default function EventDetailClient() {
                     <button
                       onClick={() => setLeaveConfirmOpen(true)}
                       disabled={busy}
-                      className="flex h-12 items-center justify-center gap-1.5 rounded-2xl border border-amber-300 bg-amber-50 px-5 text-[14px] font-semibold text-amber-800 transition active:scale-[0.99] disabled:opacity-50"
+                      className="flex min-h-[56px] items-center justify-center gap-1.5 rounded-[14px] border border-accent-500/50 bg-transparent px-5 text-[14px] font-semibold text-accent-400 transition active:scale-[0.99] disabled:opacity-50"
                     >
                       <Eye className="h-4 w-4" strokeWidth={2.25} /> Obserwujesz
                     </button>
@@ -4654,7 +4705,7 @@ export default function EventDetailClient() {
                     <button
                       onClick={handleMaybe}
                       disabled={busy}
-                      className="flex h-12 items-center justify-center rounded-2xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-5 text-[14px] font-semibold text-slate-600 dark:text-slate-300 transition active:scale-[0.99] disabled:opacity-50"
+                      className="flex min-h-[56px] items-center justify-center rounded-[14px] bg-white/10 px-5 text-[15px] font-semibold text-white hover:bg-white/15 transition active:scale-[0.99] disabled:opacity-50"
                     >
                       Obserwuj
                     </button>
@@ -4681,7 +4732,7 @@ export default function EventDetailClient() {
                       <button
                         onClick={() => setLeaveConfirmOpen(true)}
                         disabled={busy}
-                        className="flex h-12 items-center justify-center gap-1.5 rounded-2xl border border-amber-300 bg-amber-50 px-5 text-[14px] font-semibold text-amber-800 transition active:scale-[0.99] disabled:opacity-50"
+                        className="flex min-h-[56px] items-center justify-center gap-1.5 rounded-[14px] border border-accent-500/50 bg-transparent px-5 text-[14px] font-semibold text-accent-400 transition active:scale-[0.99] disabled:opacity-50"
                       >
                         <Eye className="h-4 w-4" strokeWidth={2.25} /> Obserwujesz
                       </button>
@@ -4689,7 +4740,7 @@ export default function EventDetailClient() {
                       <button
                         onClick={handleMaybe}
                         disabled={busy}
-                        className="flex h-12 items-center justify-center rounded-2xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-5 text-[14px] font-semibold text-slate-600 dark:text-slate-300 transition active:scale-[0.99] disabled:opacity-50"
+                        className="flex min-h-[56px] items-center justify-center rounded-[14px] bg-white/10 px-5 text-[15px] font-semibold text-white hover:bg-white/15 transition active:scale-[0.99] disabled:opacity-50"
                       >
                         Obserwuj
                       </button>

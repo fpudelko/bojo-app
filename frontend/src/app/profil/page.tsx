@@ -3,8 +3,7 @@
 import { useRef, useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { useTheme } from 'next-themes';
-import { User, Check, LogOut, Trash2, Phone, AlertTriangle, BarChart2, Building2, Sun, Moon, ChevronRight, MessageSquareWarning, Trophy } from 'lucide-react';
+import { User, Check, LogOut, Trash2, Phone, AlertTriangle, BarChart2, Building2, ChevronRight, MessageSquareWarning, Trophy } from 'lucide-react';
 import Header from '@/components/layout/Header';
 import Button from '@/components/ui/Button';
 import { useAuth, displayName, avatarUrl } from '@/lib/auth';
@@ -26,11 +25,8 @@ export default function ProfilePage() {
   const { user, loading, signOut, updateDisplayName, uploadAvatar } = useAuth();
   const mamTurnieje = useMamTurnieje();
   const isAdmin = useAdmin();
-  const { resolvedTheme, setTheme } = useTheme();
   // Guard against the server/client theme mismatch on first paint — same
   // pattern as components/layout/Header.tsx.
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
   const [hasVenue, setHasVenue] = useState(false);
   const [name, setName] = useState('');
   const [editing, setEditing] = useState(false);
@@ -77,7 +73,7 @@ export default function ProfilePage() {
   if (loading) {
     return (
       <div className="min-h-screen flex flex-col">
-        <Header showMobileWordmark />
+        <Header />
         <main className="flex-1 max-w-lg mx-auto w-full px-4 py-8">
           <div className="h-40 bg-slate-100 rounded-xl animate-pulse" />
         </main>
@@ -88,7 +84,7 @@ export default function ProfilePage() {
   if (!user) {
     return (
       <div className="min-h-screen flex flex-col">
-        <Header showMobileWordmark />
+        <Header />
         <main className="flex-1 flex items-center justify-center px-4">
           <div className="text-center max-w-sm">
             <User className="w-10 h-10 mx-auto mb-4 text-slate-300" />
@@ -186,7 +182,7 @@ export default function ProfilePage() {
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-50">
-      <Header showMobileWordmark />
+      <Header />
       <main className="flex-1 max-w-lg mx-auto w-full px-4 py-8 space-y-4">
         <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">Profil</h1>
 
@@ -350,23 +346,6 @@ export default function ProfilePage() {
           )}
         </div>
 
-        {/* Wygląd — przeniesione z Header.tsx (mobile straciło hamburger) */}
-        {mounted && (
-          <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                {resolvedTheme === 'dark' ? <Moon className="w-4 h-4 text-slate-400" /> : <Sun className="w-4 h-4 text-slate-400" />}
-                <span className="text-sm font-medium text-slate-700">Wygląd</span>
-              </div>
-              <button
-                onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
-                className="text-xs text-primary-600 hover:text-primary-700 font-medium"
-              >
-                {resolvedTheme === 'dark' ? 'Włącz tryb jasny' : 'Włącz tryb ciemny'}
-              </button>
-            </div>
-          </div>
-        )}
 
         {/* Pomoc — TU, a nie tylko w stopce. Od 2026-08-23 stopka jest szerzej
             (landing, strony treści, huby katalogu, listy meczów i ekip), ale

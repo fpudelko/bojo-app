@@ -3,9 +3,8 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState, useEffect, useRef } from 'react';
-import { Plus, LogOut, User, UserCircle, Map, Settings, Sun, Moon } from 'lucide-react';
+import { Plus, LogOut, User, UserCircle, Map, Settings } from 'lucide-react';
 import { clsx } from 'clsx';
-import { useTheme } from 'next-themes';
 import { useAuth, displayName, avatarUrl } from '@/lib/auth';
 import { useAdmin } from '@/lib/admin';
 import { hasManagedVenue } from '@/lib/api';
@@ -31,18 +30,13 @@ interface HeaderProps {
    *  zalogowanych, żeby nie dublować dzwonka/awatara, które strona już
    *  pokazuje we własnej treści. */
   hideMobileBarForUser?: boolean;
-  /** Zalogowany na mobile ma tu dziś pusty slot (LogoPill jest `hidden md:block`)
-   *  — ten prop wypełnia go kompaktowym linkiem tekstowym „bojo" zamiast zostawiać
-   *  pusto. Używane tam, gdzie hideMobileBarForUser NIE jest ustawione (pasek
-   *  Header zostaje widoczny): /moje-gry, /grupy, widok wydarzenia. */
-  showMobileWordmark?: boolean;
   /** Pasek „Na żywo” z trwającym publicznym turniejem (2026-11-28): strona
    *  główna i „Mecze”. Nad treścią nagłówka, więc stoi też nad hero. */
   banerTurnieju?: boolean;
 }
 
 export default function Header({
-  transparentOverHero = false, hideMobileBarForUser = false, showMobileWordmark = false, banerTurnieju = false,
+  transparentOverHero = false, hideMobileBarForUser = false, banerTurnieju = false,
 }: HeaderProps = {}) {
   const pathname = usePathname();
   const [scrolled, setScrolled] = useState(false);
@@ -50,9 +44,6 @@ export default function Header({
   const isAdmin = useAdmin();
   const userAvatar = avatarUrl(user);
   const [hasVenue, setHasVenue] = useState(false);
-  const { resolvedTheme, setTheme } = useTheme();
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
 
   // Send users back to where they were after logging in.
   const loginHref = pathname && pathname !== '/'
@@ -73,11 +64,12 @@ export default function Header({
   // right at the scroll threshold. Staying fixed keeps that offset constant.
   const overlay = transparentOverHero && !scrolled && !user;
 
-  // Strona sama pokazuje dzwonek+awatar w swoim własnym wierszu (MobileIdentityRow)
-  // — ten pasek staje się na mobile zbędnym duplikatem. Nigdy nie dotyczy
-  // wylogowanych (pasek tam jest marketingowy, nie tożsamościowy) ani desktopu
-  // (tam nikt nie prosił o zmianę).
-  const suppressMobileBar = hideMobileBarForUser && !loading && !!user;
+  // LOGO STAYS ON SCREEN (owner's call, 2026-12-04): the bar with the "bojo"
+  // wordmark is never hidden any more, so `hideMobileBarForUser` is now a
+  // no-op kept for call-site compatibility. MobileIdentityRow renders nothing
+  // for the same reason: the bell and avatar live here again on every screen.
+  void hideMobileBarForUser;
+  const suppressMobileBar = false;
 
   useEffect(() => {
     if (!user) { setHasVenue(false); return; }
@@ -98,7 +90,7 @@ export default function Header({
         transparentOverHero ? 'fixed w-full' : 'sticky',
         overlay
           ? 'bg-transparent border-b border-transparent'
-          : 'bg-white/90 dark:bg-[#0D1117]/95 backdrop-blur-md supports-[backdrop-filter]:bg-white/80 dark:supports-[backdrop-filter]:bg-[#0D1117]/88 border-b border-slate-200/70 dark:border-white/[0.07]',
+          : 'bg-white/90 dark:bg-[#061d12]/95 backdrop-blur-md supports-[backdrop-filter]:bg-white/80 dark:supports-[backdrop-filter]:bg-[#061d12]/88 border-b border-slate-200/70 dark:border-white/[0.07]',
         scrolled && !overlay && 'shadow-[0_2px_16px_0_rgba(0,0,0,0.08)]',
         suppressMobileBar && 'hidden md:block',
       )}>
@@ -117,10 +109,10 @@ export default function Header({
             {/* Kompaktowy wordmark dla stron, które zostawiają pasek Header na
                 mobile (nie ma tam MobileIdentityRow) — ten sam pusty slot, zero
                 dodatkowej wysokości. */}
-            {showMobileWordmark && !loading && user && (
+            {!loading && user && (
               <Link
                 href="/"
-                className="md:hidden font-display text-lg font-bold tracking-tight text-primary-700"
+                className="md:hidden font-display text-[22px] font-extrabold tracking-[-0.02em] text-white"
                 aria-label="Strona główna Bojo"
               >
                 bojo
@@ -186,16 +178,6 @@ export default function Header({
                     </Link>
                   )}
                   {isAdmin && <AdminMenu pathname={pathname} />}
-                  {mounted && (
-                    <button
-                      onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
-                      className="p-2 rounded-lg text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800 transition-colors"
-                      aria-label={resolvedTheme === 'dark' ? 'Włącz tryb jasny' : 'Włącz tryb ciemny'}
-                      title={resolvedTheme === 'dark' ? 'Tryb jasny' : 'Tryb ciemny'}
-                    >
-                      {resolvedTheme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-                    </button>
-                  )}
                   <NotificationBell />
                   <Link
                     href="/wydarzenia/nowe"
@@ -225,21 +207,6 @@ export default function Header({
               )}
               {!loading && !user && (
                 <>
-                  {mounted && (
-                    <button
-                      onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
-                      className={clsx(
-                        'p-2 rounded-lg transition-colors',
-                        overlay
-                          ? 'text-white/80 hover:bg-white/10'
-                          : 'text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800',
-                      )}
-                      aria-label={resolvedTheme === 'dark' ? 'Włącz tryb jasny' : 'Włącz tryb ciemny'}
-                      title={resolvedTheme === 'dark' ? 'Tryb jasny' : 'Tryb ciemny'}
-                    >
-                      {resolvedTheme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-                    </button>
-                  )}
                   {/* Na desktopie jest miejsce na oba wejścia z nazwami, więc
                       nie chowamy logowania pod ikonę tak jak na telefonie. */}
                   <Link
@@ -366,7 +333,7 @@ function AdminMenu({ pathname }: { pathname: string }) {
         <Settings className="w-4 h-4" />
       </button>
       {open && (
-        <div className="absolute right-0 mt-2 w-56 rounded-xl border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#161C27] py-1.5 shadow-card-hover dark:shadow-[0_12px_40px_-8px_rgba(0,0,0,0.6)] z-[1020]">
+        <div className="absolute right-0 mt-2 w-56 rounded-xl border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#0b2a1a] py-1.5 shadow-card-hover dark:shadow-[0_12px_40px_-8px_rgba(0,0,0,0.6)] z-[1020]">
           <p className="px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Admin</p>
           {ADMIN_LINKS.map(({ href, label, Icon }) => (
             <Link

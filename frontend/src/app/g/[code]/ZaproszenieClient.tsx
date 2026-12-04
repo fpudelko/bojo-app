@@ -49,7 +49,7 @@ export default function ZaproszenieClient({
   if (loading || user) {
     return (
       <div className="flex min-h-screen flex-col bg-canvas">
-        <Header showMobileWordmark />
+        <Header />
         <main className="flex flex-1 items-center justify-center">
           <Loader2 className="h-6 w-6 animate-spin text-slate-300" />
         </main>
@@ -67,7 +67,7 @@ export default function ZaproszenieClient({
 
   return (
     <div className="flex min-h-screen flex-col bg-canvas">
-      <Header showMobileWordmark />
+      <Header />
       <main className="mx-auto w-full max-w-md flex-1 px-4 py-10">
         <div className="text-center">
           <span className="mx-auto flex h-16 w-16 items-center justify-center overflow-hidden rounded-2xl bg-gradient-to-br from-primary-700 to-primary-900 text-3xl shadow-sm">

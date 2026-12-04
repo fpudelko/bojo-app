@@ -34,14 +34,15 @@
 import { PLAKIETKA_KOMPLET, PASEK_KOMPLET, KOLOR_PASKA_KOMPLET } from './komplet';
 
 /** Klasy Tailwinda plakietki „Zapisy zamknięte" — tło, tekst, obramowanie. */
-export const PLAKIETKA_ZAPISY_ZAMKNIETE = 'bg-slate-100 text-slate-600 border border-slate-300';
+export const PLAKIETKA_ZAPISY_ZAMKNIETE = 'bg-zinc-700 text-zinc-100 border border-zinc-500';
 
 /** Wypełnienie paska zapełnienia, gdy zapisy są zamknięte. */
-export const PASEK_ZAPISY_ZAMKNIETE = 'bg-slate-400';
+export const PASEK_ZAPISY_ZAMKNIETE = 'bg-zinc-400';
 
 /** To samo, ale jako wartość CSS — dwie karty malują pasek stylem, nie klasą
- *  (`slate-400`, ten sam odcień co `PASEK_ZAPISY_ZAMKNIETE`). */
-export const KOLOR_PASKA_ZAPISY_ZAMKNIETE = '#94a3b8';
+ *  (`zinc-400`, ten sam odcień co `PASEK_ZAPISY_ZAMKNIETE`). Zinc, not slate:
+ *  since 2026-12-04 slate is pitch-green and would read as "free places". */
+export const KOLOR_PASKA_ZAPISY_ZAMKNIETE = '#a1a1aa';
 
 export const NAPIS_ZAPISY_ZAMKNIETE = 'Zapisy zamknięte';
 

@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { format, parseISO } from 'date-fns';
 import { pl } from 'date-fns/locale';
-import { Clock, MapPin, Crown, MessageCircle } from 'lucide-react';
+import { Crown, MessageCircle } from 'lucide-react';
 import type { EventItem } from '@/types';
 import type { MyEventStatus, MyEventRelation } from '@/lib/events';
 import { sportEmoji, sportColor } from '@/lib/sports';
@@ -184,203 +184,125 @@ export function EventBrowseCard({ event, distance, relation, unreadMessages, isN
   // żeby jedna wypierała drugą.
   const gram = !past && relation?.status === 'playing';
 
+  // DIRECTION A (2026-12-04): scoreboard row. Time in the display face on the
+  // left, headcount as a big number on the right, everything else in between.
+  // Every badge and rule from the previous card is still here; only the
+  // layout and type changed.
+  const kolorLicznika = past
+    ? 'text-slate-500'
+    : event.zapisyZamkniete
+      ? 'text-zinc-400'
+      : full
+        ? 'text-blue-300'
+        : max > 0 && left <= 2
+          ? 'text-accent-500'
+          : 'text-white';
+  const kolorPaska = event.zapisyZamkniete || full
+    ? barColor
+    : left <= 2 ? '#F5A623' : '#22a05a';
+
   return (
     <Link
       href={`/wydarzenia/${event.id}`}
-      className={`flex overflow-hidden rounded-2xl shadow-[0_2px_8px_rgba(0,0,0,0.04)] ring-1 transition-shadow active:scale-[0.995] ${
+      className={`flex items-stretch gap-3.5 rounded-[18px] border p-3.5 transition-colors active:scale-[0.995] ${
         gram
-          ? 'bg-primary-50/60 ring-primary-200 dark:bg-primary-950/40 dark:ring-primary-800'
-          : 'bg-white ring-slate-100 dark:bg-slate-800 dark:ring-slate-700'
-      } ${past ? 'opacity-60' : 'hover:shadow-[0_4px_16px_rgba(0,0,0,0.08)]'}`}
-      style={{ borderLeft: `4px solid ${past ? '#94a3b8' : color}` }}
+          ? 'border-primary-600 bg-primary-950/60'
+          : 'border-slate-700 bg-slate-800'
+      } ${past ? 'opacity-60' : 'hover:border-[#2c6a49]'}`}
     >
-      {/* min-w-0: without it this flex item refuses to shrink below its
-          content width, a long title stretches the row and the badges on
-          the right get clipped by the card's overflow-hidden. */}
-      <div className="min-w-0 flex-1 p-3">
-        {/* top: icon + title + price */}
-        <div className="flex items-start gap-2.5">
-          <div
-            className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-xl"
-            style={{ backgroundColor: `${color}1a`, boxShadow: `inset 0 0 0 1px ${color}33` }}
-            aria-hidden="true"
-          >
-            {emoji}
-            {isNew && (
-              <span className="absolute -right-1 -top-1 h-3 w-3 rounded-full bg-orange-500 ring-2 ring-white dark:ring-slate-800" />
+      {/* Time column */}
+      <div className="relative flex w-14 shrink-0 flex-col items-center justify-center text-center">
+        <span className="font-display text-[22px] font-extrabold leading-none tracking-[-0.02em] text-white tabular-nums">
+          {timeLabel || '--:--'}
+        </span>
+        <span className={`mt-1 text-[11px] font-semibold ${soon && !cancelled ? 'text-accent-500' : 'text-slate-400'}`}>
+          {dayLabel}
+        </span>
+        <span className="mt-0.5 text-sm leading-none" aria-hidden="true">{emoji}</span>
+        {isNew && (
+          <span className="absolute -left-1 -top-1 h-3 w-3 rounded-full bg-orange-500 ring-2 ring-slate-800" />
+        )}
+      </div>
+
+      {/* min-w-0: lets long titles clamp instead of pushing the counter out. */}
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <h3 className="text-[15px] font-semibold leading-snug text-white line-clamp-2">{title}</h3>
+        {(location || distance !== undefined) && (
+          <div className="flex items-start gap-1.5 text-[13px] text-slate-400">
+            {location && <span className="min-w-0 line-clamp-1">{location}</span>}
+            {distance !== undefined && (
+              <span className="shrink-0">· {distance < 1 ? `${Math.round(distance * 1000)} m` : `${distance.toFixed(1)} km`}</span>
             )}
           </div>
-
-          <div className="min-w-0 flex-1">
-            <div className="flex items-start justify-between gap-2">
-              {/* `line-clamp-2`, nie `truncate`: plakietki obok są `shrink-0`,
-                  więc na 390 px tytułowi zostawało ~150 px i „Czwartkowa
-                  gierka" wychodziło jako „Czwartkowa …". Dwie linie mieszczą
-                  normalną nazwę w całości, a bardzo długą ucinają dopiero
-                  wtedy, gdy naprawdę nie ma jej gdzie zmieścić. */}
-              <h3 className="min-w-0 flex-1 text-sm font-bold leading-tight text-ink line-clamp-2">{title}</h3>
-              <div className="shrink-0 flex items-center gap-2">
-                {!past ? (
-                  <>
-                    <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
-                      free ? 'bg-green-50 text-green-700' : 'bg-amber-100 text-amber-700'
-                    }`}>
-                      {priceLabel}
-                    </span>
-                    {/* Konkretna liczba próśb WYPIERA ogólne „Wymaga
-                        akceptacji": ta sama niebieska barwa (AGENTS.md:
-                        niebieski = „wymaga akceptacji uczestnictwa"), tylko
-                        zdanie mocniejsze — „2 prośby" znaczy „czekają na
-                        CIEBIE", a nie „ten mecz ma taki tryb zapisu".
-                        Najwyżej JEDNA z tych dwóch naraz, więc rząd tytułu
-                        niesie tyle samo plakietek co zawsze. */}
-                    {ilePrósb > 0 ? (
-                      <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-bold text-blue-700">
-                        {withCount(ilePrósb, 'prośba', 'prośby', 'próśb')}
-                      </span>
-                    ) : event.requireApproval && (
-                      <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-bold text-blue-700">
-                        Wymaga akceptacji
-                      </span>
-                    )}
-                  </>
-                ) : (
-                  paymentBadge && (
-                    <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${paymentBadge.cls}`}>
-                      {paymentBadge.label}
-                    </span>
-                  )
-                )}
-              </div>
-            </div>
-
-            <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
-              {/* Ownership tag — a property of the match, not a status. Lives in
-                  the meta row so it never competes with the CTA slot below. */}
-              {relation?.isOrganizer && (
-                <span className="flex items-center gap-1 font-semibold text-primary-700">
-                  <Crown className="h-3 w-3 shrink-0" />
-                  Organizujesz
-                </span>
-              )}
-              {/* Odliczanie WYŁĄCZNIE dla meczu, który się odbędzie — `until`
-                  liczy się z terminu w bazie, a odwołanie go nie zmienia.
-                  Bez tego warunku odwołany mecz zaplanowany na dziś dostawał
-                  bursztynowe „Dzisiaj · 19:00 · za 4 h" tuż obok szarego chipu
-                  „Anulowany" — czyli wyglądał jak coś, na co trzeba zdążyć.
-                  Zgłoszone wprost z sesji QA. */}
-              <span className={`flex items-center gap-1 font-medium ${soon && !cancelled ? 'text-amber-600' : 'text-slate-500'}`}>
-                <Clock className="h-3 w-3" />
-                {dayLabel}{timeLabel ? ` · ${timeLabel}` : ''}
-                {until && !cancelled && ` · ${until}`}
-              </span>
-            </div>
-
-            {/* MIEJSCE W WŁASNYM WIERSZU, nie obok godziny.
-                Dzieliło wiersz z „Organizujesz" i terminem, a `flex-1` znaczy
-                „weź, co zostanie" — przy meczu, który się organizuje, zostawało
-                jakieś 80 px i z nazwy obiektu robiło się „Kompleks …",
-                „Orlik …", „Orli…". Trzy karty pod sobą mówiły wtedy dokładnie
-                tyle samo o miejscu: nic. `flex-wrap` tego nie ratował, bo
-                element, który potrafi skurczyć się do zera, nigdy nie zawija.
-
-                Kosztem jest kilkanaście pikseli wysokości karty — tanio jak na
-                jedyną informację, która odpowiada na „czy mi po drodze".
-                Odległość stoi tutaj, przy nazwie obiektu, bo mówi o tym samym. */}
-            {/* `line-clamp-2`, nie `truncate` — ten sam wzorzec i ten sam powód
-                co przy tytule wyżej. Nazwy katalogowych obiektów bywają
-                długie („Zespół Szkół Ogólnokształcących nr 2 im. …"), a jedna
-                linijka ucinała je w połowie słowa niezależnie od tego, ile
-                miejsca własny wiersz już dał. Zgłoszone wprost z sesji QA. */}
-            {(location || distance !== undefined) && (
-              <div className="mt-0.5 flex items-start gap-2 text-xs">
-                {location && (
-                  <span className="flex min-w-0 flex-1 items-start gap-1 text-slate-500">
-                    <MapPin className="mt-0.5 h-3 w-3 shrink-0" />
-                    <span className="min-w-0 line-clamp-2">{location}</span>
-                  </span>
-                )}
-                {distance !== undefined && (
-                  <span className="shrink-0 font-medium text-primary-700">
-                    {distance < 1 ? `${Math.round(distance * 1000)} m` : `${distance.toFixed(1)} km`}
-                  </span>
-                )}
-              </div>
-            )}
-          </div>
+        )}
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] font-bold">
+          {relation?.isOrganizer && (
+            <span className="flex items-center gap-1 text-primary-400">
+              <Crown className="h-3 w-3 shrink-0" /> Organizujesz
+            </span>
+          )}
+          {until && !cancelled && <span className="text-accent-500">{until}</span>}
+          {!past && (
+            <span className={free ? 'text-primary-400' : 'text-accent-400'}>{priceLabel}</span>
+          )}
+          {!past && (ilePrósb > 0 ? (
+            <span className="rounded-full bg-blue-900 px-2 py-0.5 text-blue-100">
+              {withCount(ilePrósb, 'prośba', 'prośby', 'próśb')}
+            </span>
+          ) : event.requireApproval && (
+            <span className="rounded-full bg-blue-900 px-2 py-0.5 text-blue-100">Wymaga akceptacji</span>
+          ))}
+          {past && paymentBadge && (
+            <span className={`rounded-full px-2 py-0.5 ${paymentBadge.label === 'Zapłać' || paymentBadge.label.includes('nie zapła') ? 'bg-accent-500 text-[#1a1205]' : 'bg-primary-900 text-primary-200'}`}>
+              {paymentBadge.label}
+            </span>
+          )}
+          {plakietkaRozmowy}
         </div>
-
-        {/* progress / past indicator */}
-        {past ? (
-          <div className="mt-2.5 flex items-center gap-2">
-            {cancelled ? (
-              // Czerwień, nie szarość — tak jak wszędzie indziej, gdzie ta
-              // apka mówi o odwołaniu (`NotificationBell.tsx`, baner na
-              // stronie meczu: „czerwień znaczy «coś poszło źle»: mecz
-              // odwołany, błąd, usunięcie", `lib/komplet.ts`). Szary chip
-              // obok bursztynowego odliczania czytał się jak stan neutralny,
-              // nie jak informacja, że mecz się nie odbędzie. Zgłoszone
-              // wprost z sesji QA.
-              <span className="rounded-full bg-red-50 dark:bg-red-950/40 px-2.5 py-0.5 text-[11px] font-semibold text-red-600 dark:text-red-400">Anulowany</span>
-            ) : (
-              <span className="rounded-full bg-slate-100 dark:bg-slate-700 px-2.5 py-0.5 text-[11px] font-semibold text-slate-500 dark:text-slate-400">Rozegrany</span>
-            )}
-            {max > 0 && (
-              <span className="text-xs text-slate-500 dark:text-slate-400">{withCount(taken, 'gracz', 'gracze', 'graczy')}</span>
-            )}
-            {/* Ta sama plakietka nieprzeczytanych co w karcie nadchodzącego meczu
-                niżej — bez niej mecz z Historii z nieprzeczytaną wiadomością
-                zapalał wskaźnik nieprzeczytanych w nawigacji (patrz `lib/rozmowy.ts`,
-                nie filtruje po dacie), ale nigdzie na karcie tego nie było widać:
-                ten branch JSX w ogóle nie renderował plakietki, niezależnie od
-                propa `unreadMessages`. Zgłoszone wprost — „mam kropkę, nie mam
-                gdzie szukać wiadomości". Owijka `ml-auto` trzyma parę (plakietka +
-                statusChip) razem przy prawej krawędzi, nawet gdy któregoś z nich
-                brakuje (np. organizator bez własnego udziału nie ma statusChipu). */}
-            {(pokazNieprzeczytane || statusChip) && (
-              <span className="ml-auto flex items-center gap-2">
-                {plakietkaRozmowy}
-                {statusChip && (
-                  <span className={`rounded-full border px-2 py-0.5 text-[11px] font-bold ${statusChip.cls}`}>
-                    {statusChip.label}
-                  </span>
-                )}
-              </span>
-            )}
+        {!past && max > 0 && (
+          <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-slate-700">
+            <div className="h-full rounded-full transition-all" style={{ width: `${pct}%`, backgroundColor: kolorPaska }} />
           </div>
+        )}
+      </div>
+
+      {/* Scoreboard column */}
+      <div className="flex shrink-0 flex-col items-end justify-center gap-1.5">
+        {max > 0 && (
+          <span className={`text-right font-display font-extrabold leading-none tabular-nums ${kolorLicznika}`}>
+            <span className="text-2xl tracking-[-0.03em]">{taken}/{max}</span>
+            <span className="block text-[11px] font-semibold tracking-normal text-slate-400"> graczy</span>
+          </span>
+        )}
+        {past ? (
+          cancelled ? (
+            <span className="rounded-full bg-red-900 px-2.5 py-1 text-[11px] font-bold text-red-100">Anulowany</span>
+          ) : statusChip ? (
+            <span className="rounded-full bg-slate-700 px-2.5 py-1 text-[11px] font-bold text-slate-200">{statusChip.label}</span>
+          ) : (
+            <span className="rounded-full border border-slate-700 px-2.5 py-1 text-[11px] font-bold text-slate-400">Rozegrany</span>
+          )
+        ) : statusChip ? (
+          <span className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${STATUS_CHIP_A[relation!.status] ?? 'bg-slate-700 text-slate-200'}`}>
+            {statusChip.label}
+          </span>
+        ) : stanZapisow ? (
+          <span className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${stanZapisow.klasy}`}>{stanZapisow.napis}</span>
         ) : max > 0 ? (
-          <>
-            <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-700">
-              <div
-                className="h-full rounded-full transition-all"
-                style={{ width: `${pct}%`, backgroundColor: barColor }}
-              />
-            </div>
-            <div className="mt-1.5 flex items-center justify-between gap-2">
-              <span className="truncate text-xs font-semibold text-slate-700 dark:text-slate-300">{taken}/{max} graczy</span>
-              <div className="flex shrink-0 items-center gap-3">
-                {stanZapisow ? (
-                  <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${stanZapisow.klasy}`}>
-                    {stanZapisow.napis}
-                  </span>
-                ) : (
-                  <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-700">
-                    {withCount(left, 'wolne miejsce', 'wolne miejsca', 'wolnych miejsc')}
-                  </span>
-                )}
-                {plakietkaRozmowy}
-                {statusChip ? (
-                  <span className={`rounded-full border px-2 py-0.5 text-[11px] font-bold ${statusChip.cls}`}>
-                    {statusChip.label}
-                  </span>
-                ) : !full && (
-                  <span className="text-xs font-bold text-primary-700">Dołącz →</span>
-                )}
-              </div>
-            </div>
-          </>
+          <span className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${left <= 2 ? 'bg-accent-500 text-[#1a1205]' : 'border border-slate-600 text-slate-300'}`}>
+            {left <= 2 ? (left === 1 ? 'Ostatnie miejsce' : withCount(left, 'wolne miejsce', 'wolne miejsca', 'wolnych miejsc')) : `Wolne ${left}`}
+          </span>
         ) : null}
       </div>
     </Link>
   );
 }
+
+// Direction A colours for the participation chip (same meanings as STATUS_CHIP).
+const STATUS_CHIP_A: Partial<Record<MyEventStatus, string>> = {
+  playing: 'bg-primary-600 text-white',
+  reserve: 'bg-slate-700 text-slate-200',
+  observing: 'border border-accent-500/50 text-accent-400',
+  pending: 'bg-blue-900 text-blue-100',
+  invited: 'bg-accent-500 text-[#1a1205]',
+};
