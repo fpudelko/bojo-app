@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { MapPin, Lock, ChevronDown, X, Users, Check } from 'lucide-react';
+import { MapPin, Lock, ChevronDown, X, Users } from 'lucide-react';
 import { clsx } from 'clsx';
 import Header from '@/components/layout/Header';
 import Button from '@/components/ui/Button';
@@ -52,6 +52,8 @@ import { zl } from '@/lib/kwota';
 // lokalizacji — mapa, szukanie, katalog — jest najdroższą interakcją w całym
 // kreatorze i stał dotąd na samym wejściu, przed jakimkolwiek rozpędem.
 const STEP_TITLES = ['Kiedy', 'Gdzie', 'Dla kogo'] as const;
+// Big per-step heading (direction A): the question the step answers.
+const TYTULY_KROKOW = ['W co i kiedy gracie?', 'Gdzie gracie?', 'Dla kogo jest mecz?'] as const;
 
 // Który krok pokazać, gdy walidacja na submit znajdzie błąd w polu spoza
 // bieżącego kroku (np. brak lokalizacji albo zły numer BLIK, gdy organizator
@@ -790,42 +792,32 @@ function NewEventForm() {
       {/* Step indicator — sticky under the header. Numbers are clickable:
           jumping ahead runs the same validation as "Dalej" and stops on the
           first step that blocks. */}
-      {/* top-12 na mobile: Header dla zalogowanych jest tam h-12, nie h-16 —
-          bez tego zostawałaby 16px szpara nad wskaźnikiem kroków. */}
-      <div className="sticky top-12 z-[900] border-b border-slate-200 bg-canvas dark:border-slate-700 md:top-16">
-        <div className="mx-auto flex max-w-2xl items-center gap-2 px-4 py-2.5">
-          {[1, 2, 3].map((n) => {
-            const done = n < step;
-            const current = n === step;
-            return (
-              <button
-                key={n}
-                type="button"
-                onClick={() => attemptGoToStep(n)}
-                aria-current={current ? 'step' : undefined}
-                aria-label={`Krok ${n}: ${STEP_TITLES[n - 1]}`}
-                className={clsx(
-                  'flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-bold transition-all',
-                  'focus:outline-none focus:ring-2 focus:ring-primary-600 focus:ring-offset-2',
-                  (current || done) && 'bg-primary-700 text-white',
-                  current && 'ring-4 ring-primary-100 dark:ring-primary-900',
-                  !current && !done && 'bg-slate-100 text-slate-400 dark:bg-slate-700 dark:text-slate-400',
-                )}
-              >
-                {done ? <Check className="h-4 w-4" strokeWidth={3} /> : n}
-              </button>
-            );
-          })}
-          <span className="ml-1 truncate text-sm font-medium text-slate-500 dark:text-slate-400">
-            {STEP_TITLES[step - 1]}
-          </span>
+      {/* top-0 na mobile: od 2026-12-04 zalogowany nie ma tam paska Header
+          (kreator wymaga konta), więc wskaźnik kroków przykleja się do góry. */}
+      <div className="sticky top-0 z-[900] bg-canvas md:top-16">
+        {/* Direction A (2026-12-04): three progress bars and "n z 3", as on
+            the mockup. Each bar stays a button with a 44 px tap target. */}
+        <div className="mx-auto flex max-w-2xl items-center gap-2 px-4">
+          {[1, 2, 3].map((n) => (
+            <button
+              key={n}
+              type="button"
+              onClick={() => attemptGoToStep(n)}
+              aria-current={n === step ? 'step' : undefined}
+              aria-label={`Krok ${n}: ${STEP_TITLES[n - 1]}`}
+              className="flex h-11 flex-1 items-center rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+            >
+              <span className={clsx('h-1 w-full rounded-full transition-colors', n <= step ? 'bg-accent-500' : 'bg-slate-700')} />
+            </button>
+          ))}
+          <span className="ml-2 shrink-0 text-sm font-semibold tabular-nums text-slate-400">{step} z 3</span>
         </div>
       </div>
 
       {/* pb-0: pasek akcji jest sticky bottom-0 i sam dodaje swój padding
           (linia niżej z env(safe-area-inset-bottom)) — dawny `py-8` zostawiał
           pod nim dodatkowe 32 px pustego tła. */}
-      <main className="flex-1 max-w-2xl mx-auto w-full px-4 pt-8 pb-0">
+      <main className="flex-1 max-w-2xl mx-auto w-full px-4 pt-5 pb-0">
         {/* Pasek z grupą znika na kroku 3 — tam stoi pełny wybór grupy
             („Mecz w ramach grupy" z przyciskiem Zmień), więc pasek mówił
             dokładnie to samo dwa razy, jeden pod drugim. Na krokach 1–2 zostaje:
@@ -862,6 +854,10 @@ function NewEventForm() {
           </div>
         )}
 
+        <h1 className="mb-6 font-display text-[36px] font-extrabold leading-none tracking-[-0.02em] text-white">
+          {TYTULY_KROKOW[step - 1]}
+        </h1>
+
         <form onSubmit={handleSubmit} onKeyDown={blokujEnter} className="space-y-5">
 
           {/* ── STEP 1 ── */}
@@ -877,10 +873,10 @@ function NewEventForm() {
                       type="button"
                       onClick={() => selectSport(s)}
                       className={[
-                        'flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border px-3 py-2 text-sm font-medium transition-colors',
+                        'flex min-h-[48px] shrink-0 items-center gap-2 whitespace-nowrap rounded-[14px] border-2 px-4 text-[15px] font-semibold transition-colors',
                         sport === s
-                          ? 'bg-primary-700 text-white border-primary-700'
-                          : 'bg-white text-slate-700 border-slate-200 hover:border-primary-400',
+                          ? 'border-accent-500 bg-slate-800 text-white'
+                          : 'border-slate-700 bg-slate-800 text-slate-200 hover:border-[#2c6a49]',
                       ].join(' ')}
                     >
                       <span>{sportEmoji(s)}</span>
@@ -891,7 +887,7 @@ function NewEventForm() {
                 {/* Native select disguised as a small button — opens the system
                     picker, useful when the wanted sport is scrolled out of view. */}
                 <div className="relative shrink-0">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500">
+                  <div className="flex h-12 w-12 items-center justify-center rounded-[14px] border-2 border-slate-700 bg-slate-800 text-slate-300">
                     <ChevronDown className="h-4 w-4" />
                   </div>
                   <select

@@ -1,9 +1,9 @@
 'use client';
 
-import { useRef, useState, useEffect } from 'react';
+import { useRef, useState, useEffect, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { User, Check, LogOut, Trash2, Phone, AlertTriangle, BarChart2, Building2, ChevronRight, MessageSquareWarning, Trophy } from 'lucide-react';
+import { User, Bell, Camera, MapPin, ChevronDown, Check, LogOut, Trash2, Phone, AlertTriangle, Building2, ChevronRight, MessageSquareWarning, Trophy } from 'lucide-react';
 import Header from '@/components/layout/Header';
 import Button from '@/components/ui/Button';
 import { useAuth, displayName, avatarUrl } from '@/lib/auth';
@@ -19,6 +19,44 @@ import { mojTelefon, zapiszMojTelefon } from '@/lib/telefon';
 import PowiadomieniaPush from '@/components/PowiadomieniaPush';
 import UstawieniaMaili from '@/components/UstawieniaMaili';
 import MojeAlerty from '@/components/profil/MojeAlerty';
+import TytulEkranu from '@/components/layout/TytulEkranu';
+import { getPlayerStats } from '@/lib/players';
+import type { PlayerAggregateStats } from '@/types';
+
+function WierszUstawien({ id, Ikona, tytul, wartosc, otwarteZKotwicy = false, children }: {
+  id?: string;
+  Ikona: typeof Bell;
+  tytul: string;
+  wartosc?: string;
+  otwarteZKotwicy?: boolean;
+  children: ReactNode;
+}) {
+  const [otwarte, setOtwarte] = useState(false);
+  useEffect(() => {
+    if (otwarteZKotwicy && id && window.location.hash === `#${id}`) setOtwarte(true);
+  }, [id, otwarteZKotwicy]);
+  return (
+    <div id={id} className="scroll-mt-20">
+      <button
+        type="button"
+        onClick={() => setOtwarte((o) => !o)}
+        aria-expanded={otwarte}
+        className="flex min-h-[56px] w-full items-center gap-3.5 text-left hover:bg-white/5"
+      >
+        <Ikona className="h-5 w-5 shrink-0 text-slate-400" />
+        <span className="flex-1 text-[15px] text-white">{tytul}</span>
+        {wartosc && <span className="max-w-[45%] truncate text-sm text-slate-400">{wartosc}</span>}
+        <ChevronDown className={`h-4 w-4 shrink-0 text-slate-500 transition-transform ${otwarte ? 'rotate-180' : ''}`} />
+      </button>
+      {otwarte && <div className="pb-4">{children}</div>}
+    </div>
+  );
+}
+
+function inicjaly(imie: string) {
+  const s = imie.trim().split(/\s+/).filter(Boolean);
+  return ((s[0]?.[0] ?? '?') + (s[1]?.[0] ?? '')).toUpperCase();
+}
 
 export default function ProfilePage() {
   const router = useRouter();
@@ -28,6 +66,13 @@ export default function ProfilePage() {
   // Guard against the server/client theme mismatch on first paint — same
   // pattern as components/layout/Header.tsx.
   const [hasVenue, setHasVenue] = useState(false);
+  const [statystyki, setStatystyki] = useState<PlayerAggregateStats | null>(null);
+  useEffect(() => {
+    if (!user) return;
+    let aktualne = true;
+    getPlayerStats(user.id).then((st) => { if (aktualne) setStatystyki(st); }).catch(() => {});
+    return () => { aktualne = false; };
+  }, [user]);
   const [name, setName] = useState('');
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -184,118 +229,125 @@ export default function ProfilePage() {
     <div className="min-h-screen flex flex-col bg-slate-50">
       <Header />
       <main className="flex-1 max-w-lg mx-auto w-full px-4 py-8 space-y-4">
-        <h1 className="font-display text-[28px] font-extrabold tracking-[-0.02em] text-white">Profil</h1>
+        <TytulEkranu tytul="Profil" className="-mt-6" />
 
-        {/* Identity card */}
-        <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-6 space-y-5">
-          {/* Avatar */}
-          <div className="flex flex-col items-center gap-2">
-            {currentAvatarUrl ? (
-              <img src={currentAvatarUrl} alt="Awatar" className="w-20 h-20 rounded-full object-cover ring-4 ring-primary-700" />
-            ) : (
-              <div className="w-20 h-20 rounded-full bg-primary-700 text-white font-display flex items-center justify-center text-3xl font-extrabold shrink-0">
-                {currentName.charAt(0).toUpperCase()}
-              </div>
-            )}
-            <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleAvatarChange} />
+        {/* Identity: direction A (2026-12-04): avatar, name and e-mail in one
+            row, "Edytuj" opens the name editor in place. Tapping the avatar
+            changes the photo. */}
+        <div className="space-y-4">
+          <div className="flex items-center gap-4">
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
               disabled={avatarUploading}
-              className="text-xs text-primary-600 hover:text-primary-700 font-medium disabled:opacity-50"
+              aria-label="Zmień zdjęcie"
+              className="relative shrink-0 rounded-full disabled:opacity-50"
             >
-              {avatarUploading ? 'Przesyłanie…' : 'Zmień zdjęcie'}
+              {currentAvatarUrl ? (
+                <img src={currentAvatarUrl} alt="Awatar" className="h-[72px] w-[72px] rounded-full object-cover" />
+              ) : (
+                <span className="flex h-[72px] w-[72px] items-center justify-center rounded-full bg-primary-700 font-display text-2xl font-extrabold text-white">
+                  {inicjaly(currentName)}
+                </span>
+              )}
+              <span className="absolute -bottom-0.5 -right-0.5 flex h-6 w-6 items-center justify-center rounded-full border-2 border-slate-950 bg-slate-700 text-white">
+                <Camera className="h-3 w-3" />
+              </span>
             </button>
-            {avatarError && <p className="text-xs text-red-600 text-center">{avatarError}</p>}
-          </div>
-
-          <div className="flex items-center gap-4 min-w-0">
-            <div className="min-w-0">
-              <p className="font-semibold text-slate-900 text-lg truncate">{currentName}</p>
-              <p className="text-sm text-slate-400 truncate">{user.email}</p>
+            <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleAvatarChange} />
+            <div className="min-w-0 flex-1">
+              <p className="truncate font-display text-2xl font-extrabold tracking-[-0.02em] text-white">{currentName}</p>
+              <p className="truncate text-sm text-slate-400">{user.email}</p>
+              {saved && <span className="mt-0.5 flex items-center gap-1 text-xs text-primary-300"><Check className="h-3 w-3" /> Zapisano</span>}
+              {avatarUploading && <span className="text-xs text-slate-400">Przesyłanie zdjęcia…</span>}
             </div>
-          </div>
-
-          {/* Display name */}
-          <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">Imię i nazwisko</label>
-            {editing ? (
-              <div className="space-y-2">
-                <input
-                  type="text" value={name} onChange={(e) => setName(e.target.value)}
-                  onKeyDown={(e) => e.key === 'Enter' && handleSave()}
-                  placeholder="np. Jan Kowalski" className={inputCls} maxLength={40} autoFocus
-                />
-                <p className="text-xs text-slate-500">
-                  Pod tą nazwą widzą Cię gracze na stronie meczu, dlatego prosimy o imię
-                  i nazwisko, nie pseudonim.
-                </p>
-                {error && <p className="text-sm text-red-600">{error}</p>}
-                <div className="flex gap-2">
-                  <Button onClick={handleSave} isLoading={saving} className="flex-1">Zapisz</Button>
-                  <Button onClick={() => { setEditing(false); setError(null); }} variant="outline" className="flex-1" disabled={saving}>Anuluj</Button>
-                </div>
-              </div>
-            ) : (
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <p className="text-sm text-slate-800">{currentName}</p>
-                  {saved && <span className="flex items-center gap-1 text-xs text-green-600"><Check className="w-3 h-3" /> Zapisano</span>}
-                </div>
-                <button onClick={handleStartEdit} className="text-xs text-primary-600 hover:text-primary-700 font-medium">Zmień</button>
-              </div>
+            {!editing && (
+              <button onClick={handleStartEdit} className="shrink-0 text-sm font-bold text-accent-500 hover:text-accent-400">Edytuj</button>
             )}
           </div>
+          {avatarError && <p className="text-xs text-red-400">{avatarError}</p>}
+          {editing && (
+            <div className="space-y-2 rounded-[20px] border border-slate-700 bg-slate-800 p-4">
+              <label className="block text-xs font-bold uppercase tracking-[0.1em] text-slate-400">Imię i nazwisko</label>
+              <input
+                type="text" value={name} onChange={(e) => setName(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && handleSave()}
+                placeholder="np. Jan Kowalski" className={inputCls} maxLength={40} autoFocus
+              />
+              <p className="text-xs text-slate-400">
+                Pod tą nazwą widzą Cię gracze na stronie meczu, dlatego prosimy o imię
+                i nazwisko, nie pseudonim.
+              </p>
+              {error && <p className="text-sm text-red-400">{error}</p>}
+              <div className="flex gap-2">
+                <Button onClick={handleSave} isLoading={saving} className="flex-1">Zapisz</Button>
+                <Button onClick={() => { setEditing(false); setError(null); }} variant="outline" className="flex-1" disabled={saving}>Anuluj</Button>
+              </div>
+            </div>
+          )}
+        </div>
 
-          {/* E-mail */}
+        {/* Stats tiles from the mockup; the full history lives on /gracz/[id]. */}
+        <div className="grid grid-cols-3 gap-2.5">
+          {[
+            [statystyki ? String(statystyki.matchesPlayed) : '·', 'meczów'],
+            [statystyki ? String(statystyki.goalsTotal) : '·', 'gole'],
+            [statystyki ? (statystyki.eventsJoined > 0 ? `${Math.round(((statystyki.eventsJoined - statystyki.noShows) / statystyki.eventsJoined) * 100)}%` : '–') : '·', 'obecności'],
+          ].map(([liczba, podpis]) => (
+            <div key={podpis} className="rounded-[18px] border border-slate-700 bg-slate-800 px-2 py-4 text-center">
+              <div className="font-display text-[32px] font-extrabold leading-none tracking-[-0.03em] text-accent-500 tabular-nums">{liczba}</div>
+              <div className="mt-1.5 text-xs text-slate-400">{podpis}</div>
+            </div>
+          ))}
+        </div>
+        <Link href={`/gracz/${user.id}`} className="block py-1 text-center text-sm font-bold text-white hover:text-primary-300">
+          Zobacz, jak widzą Cię inni →
+        </Link>
+
+        {(hasVenue || SHOW_TURNIEJE || mamTurnieje) && (
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">E-mail</label>
-            <p className="text-sm text-slate-500">{user.email}</p>
+            <p className="mb-1 text-xs font-bold uppercase tracking-[0.1em] text-slate-400">Twoje miejsca</p>
+            <div className="divide-y divide-[#12392577]">
+              {hasVenue && (
+                <Link href="/obiekt" className="flex min-h-[56px] items-center gap-3.5 hover:bg-white/5">
+                  <Building2 className="h-5 w-5 shrink-0 text-slate-400" />
+                  <span className="flex-1 text-[15px] text-white">Moje obiekty</span>
+                  <ChevronRight className="h-4 w-4 shrink-0 text-slate-500" />
+                </Link>
+              )}
+              {(SHOW_TURNIEJE || mamTurnieje) && (
+                <Link href="/turnieje" className="flex min-h-[56px] items-center gap-3.5 hover:bg-white/5">
+                  <Trophy className="h-5 w-5 shrink-0 text-slate-400" />
+                  <span className="flex-1 text-[15px] text-white">Turnieje</span>
+                  <ChevronRight className="h-4 w-4 shrink-0 text-slate-500" />
+                </Link>
+              )}
+            </div>
           </div>
-        </div>
-        {/* Nawigacja — dawniej częściowo w hamburgerze (Header.tsx); mobile
-            straciło ten hamburger dla zalogowanych, więc "Moje statystyki"
-            i "Moje obiekty" mają tu swój jedyny dom. */}
-        <div className="bg-white rounded-2xl shadow-sm border border-slate-100 divide-y divide-slate-100 overflow-hidden">
-          <Link
-            href={`/gracz/${user.id}`}
-            className="flex items-center gap-3 px-4 py-3.5 hover:bg-slate-50 transition-colors"
-          >
-            <BarChart2 className="w-4 h-4 text-slate-400 shrink-0" />
-            <span className="flex-1 text-sm font-medium text-slate-700">Moje statystyki</span>
-            <ChevronRight className="w-4 h-4 text-slate-300 shrink-0" />
-          </Link>
-          {hasVenue && (
-            <Link
-              href="/obiekt"
-              className="flex items-center gap-3 px-4 py-3.5 hover:bg-slate-50 transition-colors"
-            >
-              <Building2 className="w-4 h-4 text-slate-400 shrink-0" />
-              <span className="flex-1 text-sm font-medium text-slate-700">Moje obiekty</span>
-              <ChevronRight className="w-4 h-4 text-slate-300 shrink-0" />
-            </Link>
-          )}
-          {(SHOW_TURNIEJE || mamTurnieje) && (
-            <Link
-              href="/turnieje"
-              className="flex items-center gap-3 px-4 py-3.5 hover:bg-slate-50 transition-colors"
-            >
-              <Trophy className="w-4 h-4 text-slate-400 shrink-0" />
-              <span className="flex-1 text-sm font-medium text-slate-700">Turnieje</span>
-              <ChevronRight className="w-4 h-4 text-slate-300 shrink-0" />
-            </Link>
-          )}
-        </div>
+        )}
 
+        <p className="pt-2 text-xs font-bold uppercase tracking-[0.1em] text-slate-400">Ustawienia</p>
 
-        {/* Phone with consent */}
-        <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-6 space-y-4">
-          <div className="flex items-center gap-2">
-            <Phone className="w-4 h-4 text-slate-400" />
-            <h2 className="text-sm font-semibold text-slate-900">Numer telefonu</h2>
-            <span className="text-xs text-slate-400 font-normal">(opcjonalny)</span>
-          </div>
-
+        {/* Settings as one list of rows (direction A, 2026-12-04). Each row
+            unfolds in place, so every option from the old cards stays here;
+            nothing moved to a sub-page. */}
+        <div className="divide-y divide-[#12392577] border-y border-[#12392577]">
+          {/* `id` is the target of the bell panel link (`/profil#powiadomienia`):
+              the row opens by itself and `scroll-mt` keeps it clear of the header. */}
+          <WierszUstawien id="powiadomienia" Ikona={Bell} tytul="Powiadomienia" wartosc="Telefon i mail" otwarteZKotwicy>
+            <div className="space-y-4">
+              <PowiadomieniaPush />
+              {/* E-mail separately and WITHOUT the browser-permission condition. */}
+              <UstawieniaMaili />
+            </div>
+          </WierszUstawien>
+          {/* New-match alerts: the only settings home for them (migration 149
+              made alerts open-ended, so they must be switchable off here). */}
+          <WierszUstawien Ikona={MapPin} tytul="Alerty o nowych meczach">
+            <MojeAlerty />
+          </WierszUstawien>
+          <WierszUstawien Ikona={Phone} tytul="Numer telefonu" wartosc={phone || 'Nie podano'}>
+            <div className="space-y-3 rounded-[16px] border border-slate-700 bg-slate-800 p-4">
           {!phoneEditMode ? (
             <div className="flex items-center justify-between">
               <p className="text-sm text-slate-600">
@@ -344,47 +396,19 @@ export default function ProfilePage() {
               </div>
             </div>
           )}
-        </div>
-
-
-        {/* Pomoc — TU, a nie tylko w stopce. Od 2026-08-23 stopka jest szerzej
-            (landing, strony treści, huby katalogu, listy meczów i ekip), ale
-            nadal NIE MA JEJ na ekranach, na których coś realnie pada: strona
-            meczu, moje gry, mapa. Profil jest jedynym miejscem, do którego
-            zalogowany trafia z każdego z nich. */}
-        <div className="rounded-2xl border border-slate-200/80 bg-white dark:border-slate-700/80 dark:bg-slate-800">
-          <Link
-            href="/zglos-blad"
-            className="flex items-center justify-between gap-3 px-4 py-3.5 text-sm font-medium text-ink dark:text-slate-100"
-          >
-            <span className="flex items-center gap-2.5">
-              <MessageSquareWarning className="h-4 w-4 text-slate-400" />
-              Zgłoś błąd
-            </span>
-            <ChevronRight className="h-4 w-4 shrink-0 text-slate-300 dark:text-slate-600" />
+            </div>
+          </WierszUstawien>
+          {/* Help lives HERE as well: the footer is missing on the screens where
+              things actually break (match page, moje gry, map). */}
+          <Link href="/zglos-blad" className="flex min-h-[56px] items-center gap-3.5 hover:bg-white/5">
+            <MessageSquareWarning className="h-5 w-5 shrink-0 text-slate-400" />
+            <span className="flex-1 text-[15px] text-white">Zgłoś błąd</span>
+            <ChevronRight className="h-4 w-4 shrink-0 text-slate-500" />
           </Link>
-        </div>
-
-        {/* Powiadomienia push — nad panelem administratora i nad wylogowaniem,
-            bo dotyczą wszystkich, a nie tylko mnie.
-
-            `id` jest celem odnośnika z panelu powiadomień (`/profil#powiadomienia`):
-            wejście w ustawienia ma od razu pokazać tę kartę, a nie górę profilu,
-            z której trzeba jej dopiero szukać. `scroll-mt` odsuwa ją spod
-            przyklejonego nagłówka — bez tego kotwica ląduje pod paskiem. */}
-        <div id="powiadomienia" className="scroll-mt-20 space-y-4">
-          <PowiadomieniaPush />
-          {/* Poczta OSOBNO i BEZ warunku na zgodę przeglądarki — patrz
-              `UstawieniaMaili`. Pod tą samą kotwicą `#powiadomienia`, bo to
-              jedno miejsce, którego człowiek szuka, gdy chce coś wyciszyć. */}
-          <UstawieniaMaili />
-          {/* ALERTY O NOWYCH MECZACH — tu, a nie w wyszukiwarce meczów.
-              Do 2026-09-15 alert nie istniał w żadnych ustawieniach: żeby go
-              wyłączyć, trzeba było wejść na `/mapa` albo `/wydarzenia`
-              i natknąć się na jedno z wejść. Odkąd alert jest domyślnie
-              bezterminowy (migracja `149`), brak takiego miejsca prowadzi
-              dokładnie tam, przed czym broni się `UstawieniaMaili` wyżej. */}
-          <MojeAlerty />
+          <button onClick={() => signOut()} className="flex min-h-[56px] w-full items-center gap-3.5 text-left hover:bg-white/5">
+            <LogOut className="h-5 w-5 shrink-0 text-slate-400" />
+            <span className="flex-1 text-[15px] text-white">Wyloguj się</span>
+          </button>
         </div>
 
         {/* Panel administratora — przeniesione z Header.tsx (mobile straciło
@@ -408,16 +432,6 @@ export default function ProfilePage() {
           </div>
         )}
 
-        {/* Sign out */}
-        <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-4">
-          <button
-            onClick={() => signOut()}
-            className="w-full flex items-center gap-2 text-sm text-slate-600 hover:text-red-600 hover:bg-red-50 rounded-lg px-3 py-2 transition-colors"
-          >
-            <LogOut className="w-4 h-4" /> Wyloguj się
-          </button>
-        </div>
-
         {/* Usuwanie konta — celowo dyskretne, ten sam wzorzec co na stronie
             grupy (`GroupDetailClient`). Czerwona ramka z nagłówkiem „Strefa
             niebezpieczna" na stałe w widoku czytała się jak zaproszenie:
@@ -429,7 +443,7 @@ export default function ProfilePage() {
             <div className="flex justify-center">
               <button
                 onClick={() => setDeleteConfirm(true)}
-                className="inline-flex items-center gap-1.5 text-xs text-slate-400 transition-colors hover:text-red-600 dark:text-slate-500"
+                className="inline-flex items-center gap-1.5 text-sm text-red-400/80 transition-colors hover:text-red-400"
               >
                 <Trash2 className="h-3.5 w-3.5" /> Usuń konto
               </button>

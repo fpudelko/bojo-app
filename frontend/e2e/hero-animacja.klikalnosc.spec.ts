@@ -1,10 +1,11 @@
 import { test, expect, type Page } from '@playwright/test';
 import { datyHero } from '../src/lib/datyHero';
-import { LANDING_ANIMACJA, LANDING_HERO } from '../src/components/home/landing/content';
+import { LANDING_ANIMACJA, LANDING_HERO, LANDING_POKAZ } from '../src/components/home/landing/content';
 
 /**
  * ANIMACJA NA PIERWSZYM EKRANIE STRONY GŁÓWNEJ (hero).
  *
+ * (Od 2026-12-04 telefon stoi w sekcji POD pierwszym ekranem, `LandingPokaz`.)
  * Nagłówek, opis i przyciski są STAŁE, a pod telefonem stoi pięć pasków
  * rozdziałów, które trzeba dać się kliknąć. Test pilnuje rzeczy, których nie
  * widzi ani `tsc`, ani Vitest, a które psuły się przy przenoszeniu makiety:
@@ -37,18 +38,21 @@ const paski = (page: Page) => page.getByRole('group', { name: LANDING_ANIMACJA.p
 test.describe('hero: stałe elementy', () => {
   test('nagłówek, przyciski i rząd zaufania są na miejscu, bez Pauzy i „Od początku”', async ({ page }) => {
     await otworz(page);
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('Zorganizuj mecz');
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('w dwie minuty');
+    // Od 2026-12-04 pierwszy ekran to „Skład zbiera się sam.”, a telefon
+    // z animacją stoi sekcję niżej pod nagłówkiem LANDING_POKAZ.h2.
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Skład');
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('sam.');
+    await expect(page.getByRole('heading', { level: 2, name: LANDING_POKAZ.h2 })).toBeAttached();
     await expect(page.getByRole('link', { name: 'Zorganizuj mecz' }).first()).toHaveAttribute('href', '/wydarzenia/nowe');
     await expect(page.getByRole('link', { name: /albo przejrzyj otwarte gry/ })).toHaveAttribute('href', '/wydarzenia');
     for (const t of LANDING_HERO.trust) await expect(page.getByText(t, { exact: true }).first()).toBeVisible();
     await expect(page.getByRole('button', { name: /pauza|od początku|wznów/i })).toHaveCount(0);
   });
 
-  test('nagłówek ma dokładnie dwie linie', async ({ page }) => {
+  test('nagłówek ma dokładnie trzy linie', async ({ page }) => {
     await otworz(page);
     const linie = await page.locator('h1').evaluate((h) => Math.round(h.getBoundingClientRect().height / parseFloat(getComputedStyle(h).lineHeight)));
-    expect(linie).toBe(2);
+    expect(linie).toBe(3);
   });
 
   test('hydracja bez błędów (React #418/#423/#425)', async ({ page }) => {
@@ -63,20 +67,21 @@ test.describe('hero: stałe elementy', () => {
 });
 
 test.describe('hero: rozmiar telefonu na komputerze', () => {
-  test('na wysokim oknie paski kończą się na wysokości rzędu „Za darmo / Google lub e-mail”', async ({ page, isMobile }) => {
+  test('telefon ma realny rozmiar i mieści się na ekranie razem z paskami', async ({ page, isMobile }) => {
     test.skip(isMobile, 'układ dwukolumnowy jest od 768 px');
     await page.setViewportSize({ width: 1600, height: 1000 });
     await otworz(page);
-    const { paski: dol, zaufanie, szer } = await page.evaluate(() => {
-      const ostatni = Array.from(document.querySelectorAll('.hero-first-screen > *')).pop()!.getBoundingClientRect();
+    await page.locator('.ha-slot').scrollIntoViewIfNeeded();
+    const { gora, dol, szer } = await page.evaluate(() => {
+      const slot = document.querySelector('.ha-slot')!.getBoundingClientRect();
       return {
-        paski: document.querySelector('[role=group]')!.getBoundingClientRect().bottom,
-        zaufanie: ostatni.bottom,
-        szer: document.querySelector('.ha-slot')!.getBoundingClientRect().width,
+        gora: slot.top,
+        dol: document.querySelector('[role=group]')!.getBoundingClientRect().bottom,
+        szer: slot.width,
       };
     });
-    expect(Math.abs(dol - zaufanie)).toBeLessThanOrEqual(2);
     expect(szer).toBeGreaterThan(280);
+    expect(dol - gora).toBeLessThanOrEqual(1000);
   });
 });
 

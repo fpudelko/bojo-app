@@ -1,5 +1,8 @@
 'use client';
 
+import Link from 'next/link';
+import { useAuth, displayName, avatarUrl } from '@/lib/auth';
+import NotificationBell from './NotificationBell';
 
 /**
  * Dzwonek + awatar w jednym wierszu — zastępuje mobilny pasek Header tam,
@@ -11,8 +14,21 @@
  * bezwarunkowo.
  */
 export default function MobileIdentityRow() {
-  // Since 2026-12-04 the Header bar (logo, bell, avatar) is visible on every
-  // screen, so this row would only duplicate it. Kept as a no-op so the pages
-  // that mount it keep their layout; remove call sites when convenient.
-  return null;
+  const { user } = useAuth();
+  if (!user) return null;
+  const userAvatar = avatarUrl(user);
+  return (
+    <div className="flex shrink-0 items-center gap-1">
+      <NotificationBell />
+      <Link href="/profil" aria-label="Twój profil" className="shrink-0">
+        {userAvatar ? (
+          <img src={userAvatar} alt="" className="h-9 w-9 rounded-full object-cover" />
+        ) : (
+          <span className="flex h-9 w-9 items-center justify-center rounded-full bg-primary-700 text-xs font-bold text-white">
+            {displayName(user).charAt(0).toUpperCase()}
+          </span>
+        )}
+      </Link>
+    </div>
+  );
 }

@@ -1,6 +1,8 @@
 'use client';
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
+import { addDays, format } from 'date-fns';
+import { pl } from 'date-fns/locale';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -25,7 +27,7 @@ import Stepper from '@/components/ui/Stepper';
 import WyborKiedy from '@/components/ui/WyborKiedy';
 import { PROMIENIE_SUWAK_KM, indeksPromienia, promienZIndeksu } from '@/lib/miejscowosci';
 import PrzyciskMojaLokalizacja from '@/components/ui/PrzyciskMojaLokalizacja';
-import SegmentedToggle from '@/components/ui/SegmentedToggle';
+import TytulEkranu from '@/components/layout/TytulEkranu';
 import MobileIdentityRow from '@/components/layout/MobileIdentityRow';
 import UzupelnijProfilBanner from '@/components/home/dashboard/UzupelnijProfilBanner';
 import { useAuth } from '@/lib/auth';
@@ -497,7 +499,7 @@ export default function EventsListView({ widzianoWczesniej, zarzadzaAdresem = fa
         aria-label="Szukaj meczu"
         id={`wydarzenia-szukaj-${idSuffix}`}
         placeholder={placeholder}
-        className="w-full rounded-2xl bg-slate-100 py-2.5 pl-10 pr-9 text-sm text-ink transition-colors placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary-600 dark:bg-slate-700 dark:placeholder:text-slate-500 dark:focus:bg-slate-700"
+        className="h-12 w-full rounded-[14px] border border-slate-700 bg-slate-800 pl-10 pr-9 text-[15px] text-white transition-colors placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-primary-600"
       />
       {query && (
         <button
@@ -549,9 +551,11 @@ export default function EventsListView({ widzianoWczesniej, zarzadzaAdresem = fa
             <div className="space-y-6">
               {grouped.map(({ group, rows }) => (
                 <section key={group}>
-                  <h2 className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                    {DAY_GROUP_LABEL[group]}
-                    <span className="ml-1.5 font-normal normal-case tracking-normal">{rows.length}</span>
+                  <h2 className="mb-2.5 pt-2 text-xs font-bold uppercase tracking-[0.1em] text-slate-400">
+                    {group === 'dzisiaj' ? 'Dziś' : DAY_GROUP_LABEL[group]}
+                    {(group === 'dzisiaj' || group === 'jutro') && (
+                      <> · {format(addDays(new Date(), group === 'jutro' ? 1 : 0), 'EEEE', { locale: pl })}</>
+                    )}
                   </h2>
                   {cards(rows)}
                 </section>
@@ -705,35 +709,79 @@ export default function EventsListView({ widzianoWczesniej, zarzadzaAdresem = fa
 
   return (
     <div className="mx-auto w-full max-w-2xl lg:max-w-5xl">
-      {/* Zalogowany na telefonie: Header chowa swój pasek (patrz
-          Header.tsx#hideMobileBarForUser), więc ten wiersz łączy szukanie
-          z tożsamością — dokładnie to, co pasek by pokazywał. Plakietka
-          zaproszeń schodzi do osobnego, cienkiego wiersza pod spodem: na
-          360px szerokości pole + dzwonek + awatar + plakietka nie mieszczą
-          się bezpiecznie w jednej linii. */}
-      {user && (
-        <div className="md:hidden">
-          <div className="flex items-center gap-2 px-4 pt-5">
-            {/* Ikona mapy zjechała do wiersza z przełącznikiem `Gry | Obiekty`
-                — stała tu, a filtry były piętro niżej, więc dwie kontrolki
-                robiące „jak patrzę" siedziały w dwóch różnych wierszach. */}
-            {searchInput('Znajdź grę', 'mobile')}
-            <MobileIdentityRow />
-          </div>
-          {inviteBadge && <div className="px-4 pt-2">{inviteBadge}</div>}
+      {/* DIRECTION A, 1:1 with the mockup (2026-12-04): big title with the
+          map and filter buttons, the search field under it, then quick chips.
+          Same state as before (`viewMode`, `query`, `dateFilter`, `sports`),
+          the filter sheet still holds everything else. */}
+      <div className="px-4">
+        <TytulEkranu
+          tytul="Znajdź grę"
+          prawo={<>
+            {inviteBadge}
+            <button
+              type="button"
+              onClick={() => setViewMode((v) => (v === 'lista' ? 'mapa' : 'lista'))}
+              aria-label={viewMode === 'lista' ? 'Pokaż na mapie' : 'Pokaż listę'}
+              className="flex h-11 w-11 items-center justify-center rounded-xl border border-slate-700 bg-slate-800 text-white"
+            >
+              {viewMode === 'lista' ? <MapIcon className="h-5 w-5" /> : <List className="h-5 w-5" />}
+            </button>
+            <button
+              type="button"
+              onClick={openSheet}
+              aria-label={liczbaFiltrow > 0 ? `Filtry: ${liczbaFiltrow} aktywne` : 'Filtry'}
+              className="relative flex h-11 w-11 items-center justify-center rounded-xl border border-slate-700 bg-slate-800 text-white"
+            >
+              <SlidersHorizontal className="h-5 w-5" />
+              {liczbaFiltrow > 0 && (
+                <span className="absolute -right-1 -top-1 flex h-[17px] min-w-[17px] items-center justify-center rounded-full bg-accent-500 px-1 text-[10px] font-extrabold leading-none text-primary-950">
+                  {liczbaFiltrow}
+                </span>
+              )}
+            </button>
+            <span className="md:hidden"><MobileIdentityRow /></span>
+          </>}
+        />
+        <div className="pt-2">{searchInput('Boisko, dzielnica albo nazwa', 'classic')}</div>
+        <div className="scrollbar-hide -mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-1">
+          {([
+            ['Wszystkie', dateFilter === 'wszystkie' && sports.length === 0, () => { setDateFilter('wszystkie'); setSports([]); }],
+            ['Dziś', dateFilter === 'dzisiaj', () => setDateFilter(dateFilter === 'dzisiaj' ? 'wszystkie' : 'dzisiaj')],
+            ['3 dni', dateFilter === 'trzy-dni', () => setDateFilter(dateFilter === 'trzy-dni' ? 'wszystkie' : 'trzy-dni')],
+            ['Tydzień', dateFilter === 'tydzien', () => setDateFilter(dateFilter === 'tydzien' ? 'wszystkie' : 'tydzien')],
+            ...FOCUS_SPORTS.map((sp) => [
+              sportLabel(sp), sports.includes(sp),
+              () => setSports((cur) => (cur.includes(sp) ? cur.filter((x) => x !== sp) : [...cur, sp])),
+            ] as const),
+          ] as const).map(([etykieta, aktywny, klik]) => (
+            <button
+              key={etykieta}
+              type="button"
+              onClick={klik}
+              aria-pressed={aktywny}
+              className={clsx(
+                'shrink-0 rounded-full px-3.5 py-2 text-sm transition-colors',
+                aktywny ? 'bg-accent-500 font-bold text-[#1a1205]' : 'border border-slate-700 font-semibold text-slate-200 hover:text-white',
+              )}
+            >
+              {etykieta}
+            </button>
+          ))}
+          <button
+            type="button"
+            onClick={() => {
+              // Same hand-off as the old „Gry | Obiekty” toggle: sport filter
+              // travels with it, `gry=0` keeps /mapa on the venue catalogue.
+              const qs = new URLSearchParams();
+              qs.set('gry', '0');
+              for (const sport of sports) qs.append('sport', sport);
+              router.push(`/mapa?${qs.toString()}`);
+            }}
+            className="shrink-0 rounded-full border border-slate-700 px-3.5 py-2 text-sm font-semibold text-slate-200 hover:text-white"
+          >
+            Obiekty →
+          </button>
         </div>
-      )}
-
-      {/* Nagłówek klasyczny — zawsze na desktopie, na mobile tylko gdy
-          wylogowany (Header tam nie chowa swojego paska). Bez strzałki
-          „wstecz": to jest cel nawigacji (zakładka w dolnym pasku), nie
-          widok szczegółu, z którego się wraca. */}
-      <div className={clsx('flex items-center gap-3 px-4 pt-5', user && 'hidden md:flex')}>
-        <h1 className="flex-1 font-display text-2xl font-bold text-ink sm:text-3xl">Znajdź grę</h1>
-        {inviteBadge}
-      </div>
-      <div className={clsx('px-4 pt-3', user && 'hidden md:block')}>
-        {searchInput('Nazwa, boisko albo dzielnica…', 'classic')}
       </div>
 
       {/* Logowanie kieruje domyślnie tutaj, a nie na pulpit — baner musi więc
@@ -742,86 +790,6 @@ export default function EventsListView({ widzianoWczesniej, zarzadzaAdresem = fa
       <div className="px-4 pt-3 empty:hidden">
         <UzupelnijProfilBanner />
       </div>
-
-      {/* JEDEN WIERSZ, ZERO PRZEWIJANIA W BOK.
-          Było pięć pigułek (Sortuj / Sport / Filtry / Wolne miejsca / Za darmo)
-          w pasku przewijanym poziomo — na telefonie ostatnie dwie wychodziły
-          poza prawą krawędź i po prostu ich nie było widać. Kontrolka, której
-          nie widać, nie istnieje.
-
-          Zostają DWIE rzeczy, bo odpowiadają na dwa różne pytania:
-          • `Gry | Obiekty` — NA CO patrzę. Zmienia dane, więc dostaje pełny
-            przełącznik. Ten sam komponent i te same napisy co na `/mapa`,
-            żeby przejście między ekranami nie przestawiało palca.
-          • dwie ikony po prawej — JAK patrzę (lista/mapa) i CZEGO SZUKAM
-            (filtry). Prezentacja i zawężenie to nie są dane, więc nie
-            konkurują kształtem z przełącznikiem po lewej.
-
-          Reszta — sortowanie, sport, wolne miejsca, za darmo — zjeżdża do
-          arkusza filtrów. Ikona niesie LICZBĘ aktywnych, żeby schowanie ich
-          nie znaczyło „zapomnij, co ustawiłeś". */}
-      <div className="flex items-center gap-2 px-4 pb-1 pt-3">
-        <SegmentedToggle
-          value="gry"
-          onChange={(v) => {
-            if (v !== 'obiekty') return;
-            // FILTR JEDZIE RAZEM Z PRZEŁĄCZENIEM. Dotąd „Obiekty" prowadziło
-            // na goły `/mapa`, więc wybrany sport przepadał i trzeba go było
-            // wyklikać drugi raz, tą samą pigułką w innym miejscu. Katalog
-            // czyta powtarzalny `?sport=`, więc wystarczy go dopisać.
-            // `gry=0` MUSI tu być: od 2026-08-26 `/mapa` bez parametru pokazuje
-            // GRY, więc goły adres wysyłałby „Obiekty" z powrotem do gier.
-            const qs = new URLSearchParams();
-            qs.set('gry', '0');
-            for (const sport of sports) qs.append('sport', sport);
-            router.push(`/mapa?${qs.toString()}`);
-          }}
-          options={[{ value: 'gry', label: 'Gry' }, { value: 'obiekty', label: 'Obiekty' }] as const}
-          ariaLabel="Gry albo obiekty"
-        />
-
-        <div className="ml-auto flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setViewMode((v) => (v === 'lista' ? 'mapa' : 'lista'))}
-            aria-label={viewMode === 'lista' ? 'Pokaż na mapie' : 'Pokaż listę'}
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 shadow-sm hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
-          >
-            {viewMode === 'lista' ? <MapIcon className="h-4 w-4" /> : <List className="h-4 w-4" />}
-          </button>
-          {/* DZWONKA ALERTU TU JUŻ NIE MA — 2026-09-15, ten sam powód, dla
-              którego zniknął z paska na `/mapa`: sama ikona nie mówi, co zrobi
-              dotknięcie, a stała w jednym rzędzie z DRUGIM dzwonkiem
-              (powiadomienia w `MobileIdentityRow`), który znaczy co innego.
-
-              `/wydarzenia` NIE dostaje w zamian pigułki nad listą, którą ma
-              `/mapa`, i to jest świadome: tam lista siedzi w kontenerze
-              o ustalonej wysokości, więc nakładka ma od czego mierzyć dół;
-              tutaj strona przewija się w całości i pigułka musiałaby być
-              `fixed` nad paskiem nawigacji przez cały czas przewijania
-              kilkudziesięciu kart. Wejścia zostają dwa — pusty stan i arkusz
-              filtrów — a alertami zarządza się w profilu. */}
-          <button
-            type="button"
-            onClick={openSheet}
-            aria-label={liczbaFiltrow > 0 ? `Filtry: ${liczbaFiltrow} aktywne` : 'Filtry'}
-            className={clsx(
-              'relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full border shadow-sm transition-colors',
-              liczbaFiltrow > 0
-                ? 'border-primary-700 bg-primary-700 text-white'
-                : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300',
-            )}
-          >
-            <SlidersHorizontal className="h-4 w-4" />
-            {liczbaFiltrow > 0 && (
-              <span className="absolute -right-1 -top-1 flex h-[17px] min-w-[17px] items-center justify-center rounded-full bg-accent-500 px-1 text-[10px] font-extrabold leading-none text-primary-950 ring-2 ring-white dark:ring-slate-900">
-                {liczbaFiltrow}
-              </span>
-            )}
-          </button>
-        </div>
-      </div>
-
 
       {/* Kolejność powiedziana wprost — i zaproszenie, nie okno systemowe.
           Dwie osoby na tej samej liście widzą różną kolejność (jedna dała

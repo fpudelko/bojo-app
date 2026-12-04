@@ -87,28 +87,30 @@ export function MiejscaWSkladzie({
           wyższych niż sam stepper. Poniżej `sm` idzie pod spód, gdzie ma całą
           szerokość. */}
       <div>
-        <label className="block text-sm font-medium text-slate-700 mb-2">
-          Liczba miejsc
+        <label className="mb-2 block text-[15px] font-bold text-white">
+          Ile miejsc?
         </label>
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
-          <div className="shrink-0">
-            <div className="inline-flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-3 py-2">
+        <div className="flex flex-col gap-2">
+          <div>
+            {/* Direction A (2026-12-04): the scoreboard counter, big amber
+                number between two round buttons. */}
+            <div className="flex items-center justify-between rounded-[20px] border border-slate-700 bg-slate-800 px-4 py-4">
               <button
                 type="button"
                 onClick={() => onMaxPlayersChange(Math.max(2, maxPlayers - 1))}
-                className="w-10 h-10 flex items-center justify-center rounded-lg text-lg font-bold text-slate-600 hover:bg-slate-100 transition-colors disabled:opacity-40"
+                className="flex h-12 w-12 items-center justify-center rounded-[14px] border border-slate-700 text-2xl font-bold text-white transition-colors hover:bg-white/5 disabled:opacity-40"
                 disabled={maxPlayers <= 2}
                 aria-label="Zmniejsz liczbę miejsc"
               >
                 −
               </button>
-              <span className="w-8 text-center text-lg font-semibold text-slate-900 tabular-nums">
+              <span className="font-display text-[56px] font-extrabold leading-none tracking-[-0.04em] text-accent-500 tabular-nums">
                 {maxPlayers}
               </span>
               <button
                 type="button"
                 onClick={() => onMaxPlayersChange(Math.min(30, maxPlayers + 1))}
-                className="w-10 h-10 flex items-center justify-center rounded-lg text-lg font-bold text-slate-600 hover:bg-slate-100 transition-colors disabled:opacity-40"
+                className="flex h-12 w-12 items-center justify-center rounded-[14px] border border-slate-700 text-2xl font-bold text-white transition-colors hover:bg-white/5 disabled:opacity-40"
                 disabled={maxPlayers >= 30}
                 aria-label="Zwiększ liczbę miejsc"
               >
@@ -135,7 +137,7 @@ export function MiejscaWSkladzie({
               </p>
             )}
           </div>
-          <p className="min-w-0 text-xs text-slate-500 sm:flex-1 sm:text-right">
+          <p className="min-w-0 text-xs text-slate-500">
             Graczy dopiszesz po utworzeniu, na stronie meczu, też bez konta.
           </p>
         </div>

@@ -528,25 +528,31 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
 
-### 2026-12-04 (4) — Nowy wygląd Bojo: ciemny motyw, logo na stałe, liczniki jak tablica wyników
+### 2026-12-04 (4) — Nowy wygląd Bojo: ciemny motyw, duże tytuły ekranów, liczniki jak tablica wyników
 
 PROBLEM: Bojo wyglądało na aplikację złożoną z gotowych klocków: jasne karty, mały
-zielony licznik „1/10”, logo znikające na telefonie po zalogowaniu i dwa motywy
-(jasny i ciemny), z których żaden nie miał charakteru. To obniżało zaufanie przy
+zielony licznik „1/10”, dwa motywy (jasny i ciemny), z których żaden nie miał
+charakteru, i logowanie jako okienko nad listą meczów. To obniżało zaufanie przy
 pierwszym kontakcie z linku.
 
 ROZWIĄZANIE BOJO: Bojo ma jeden, ciemnozielony motyw (nie da się przełączyć na jasny).
-Logo „bojo” jest widoczne w górnym pasku na każdym ekranie, razem z dzwonkiem i awatarem.
-Liczba graczy w meczu wygląda jak tablica wyników: na liście meczów duża liczba „X/Y”
-po prawej stronie karty i duża godzina po lewej; na stronie meczu liczba zapisanych ma
-96 px, obok cena, pod spodem rząd kółek (jedno na miejsce, puste przerywane). Główne
-przyciski akcji („Dołącz”, „Dalej” w kreatorze, „Zorganizuj mecz”) są bursztynowe.
-Znaczenia kolorów się nie zmieniły: komplet i prośby niebieskie, wiadomości różowe,
-nowości pomarańczowe, zamknięte zapisy szare.
+Każdy ekran Bojo na telefonie zaczyna się dużym tytułem („Znajdź grę”, „Moje gry”,
+„Rozmowy”, „Turnieje”, „Profil”) z dzwonkiem i awatarem obok; logo „bojo” jest na stronie
+głównej, przy logowaniu i na komputerze. Liczba graczy wygląda jak tablica wyników: na
+liście meczów duże „X/Y” po prawej, na stronie meczu liczba zapisanych ma 96 px, pod nią
+rząd kółek (jedno na miejsce). Strona meczu ma zakładki Skład, Rozmowa i Info (termin,
+miejsce, organizator). „Moje gry” pokazują najbliższy mecz jako dużą kartę, a resztę jako
+kalendarz. Lista meczów ma szybkie filtry: Dziś, 3 dni, Tydzień, sporty. Logowanie to
+osobny ekran „Wejdź na boisko.”. Strona główna zaczyna się od „Skład zbiera się sam.”
+i porównania wątku z komunikatora z kartą meczu w Bojo. Główne przyciski akcji są
+bursztynowe. Znaczenia kolorów się nie zmieniły: komplet i prośby niebieskie, wiadomości
+różowe, nowości pomarańczowe, zamknięte zapisy szare.
 
 MECHANIKA: `app/layout.tsx` (`forcedTheme="dark"`), `tailwind.config.ts` (skala `slate`
-przebarwiona na zieleń), `app/globals.css`, `components/layout/Header.tsx`,
+przebarwiona na zieleń), `components/layout/TytulEkranu.tsx`, `components/layout/Header.tsx`,
 `components/EventBrowseCard.tsx`, `app/wydarzenia/[id]/EventDetailClient.tsx`,
+`components/mojeGry/KalendarzMeczow.tsx`, `app/logowanie/page.tsx`,
+`components/home/landing/` (`LandingHero`, `LandingWatek`, `LandingPokaz`),
 `lib/stanZapisow.ts` (szarość `zinc`). Wzorzec: makiety pod `/makiety`
 ([docs/makiety.md](./makiety.md)). Szczegóły w [docs/funkcje.md](./funkcje.md).
 
@@ -554,6 +560,7 @@ PYTANIA:
 - Czy Bojo ma jasny motyw?
 - Gdzie w Bojo widać, ile osób jest zapisanych na mecz?
 - Dlaczego przycisk „Dołącz” w Bojo jest pomarańczowy?
+- Gdzie na stronie meczu w Bojo jest adres boiska i organizator?
 
 ### 2026-12-04 (3) — Turniej: PDF plakatu, instrukcja dla drużyn, „Zakończ mecz” osobno od goli
 

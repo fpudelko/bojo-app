@@ -104,9 +104,12 @@ describe('maski zrzutów', () => {
     // selektor, który nie trafia w nic, nie jest w Playwrighcie błędem
     // (`getByRole` w pustym zakresie po prostu nic nie znajdzie i test padnie
     // na czymś zupełnie innym). Dlatego wchodzi do tego samego rejestru.
+    // Tak samo `data-licznik-meczu`: zaczep licznika na stronie meczu
+    // (tablica „2 / 10"), po którym scenariusze robią zrzut licznika.
     const wszystkie = new Set(pliki.flatMap((p) => maskowaneAtrybuty(readFileSync(p, 'utf8'))));
     expect(Array.from(wszystkie).sort())
       .toEqual([
+        'data-licznik-meczu',
         'data-pasek-dolny',
         'data-pole-daty',
         'data-termin-meczu',

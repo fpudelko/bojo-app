@@ -94,7 +94,7 @@ test('wstecz z Rozmowy wraca do zakładki Mecz na tej samej stronie', async ({ p
   await page.goto('/wydarzenia');
   await page.goto('/wydarzenia/e1');
 
-  const zakladkaMecz = page.getByRole('button', { name: 'Mecz', exact: true }).filter({ visible: true }).first();
+  const zakladkaMecz = page.getByRole('button', { name: 'Skład', exact: true }).filter({ visible: true }).first();
   await expect(zakladkaMecz).toBeVisible({ timeout: 15_000 });
   await expect(page.getByText('Testowy mecz').filter({ visible: true }).first()).toBeVisible();
 

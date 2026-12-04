@@ -66,7 +66,7 @@ import type {
   EventItem, EventParticipant, MatchResult, PlayerGoal,
   PaymentMethod, SportsCardProvider, Visibility,
 } from '@/types';
-import { sportEmoji } from '@/lib/sports';
+import { sportEmoji, sportLabel } from '@/lib/sports';
 import {
   przejmijWpisGoscia, udostepnijZaproszenieGoscia, pobierzTokenGoscia, linkPrzejeciaWpisu,
   podejrzyjWpisGoscia,
@@ -97,7 +97,7 @@ import { toMinutes, fromMinutes, etykietaZapisu } from '@/lib/time';
 import { useSwipeZakladek } from '@/lib/useSwipeZakladek';
 import { usePotwierdzenie } from '@/lib/usePotwierdzenie';
 
-type EventTab = 'sklad' | 'taktyka' | 'rozmowa' | 'wynik' | 'rozliczenia' | 'ustawienia';
+type EventTab = 'sklad' | 'taktyka' | 'rozmowa' | 'info' | 'wynik' | 'rozliczenia' | 'ustawienia';
 // Podział na drużyny należy do zakładki „Skład" i jest tam widoczny WPROST —
 // nie w zwijanej sekcji i nie w osobnej zakładce. Obie te wersje były po
 // drodze i obie okazały się gorsze: zwinięta chowała rzecz, po którą się tam
@@ -113,7 +113,10 @@ const EVENT_TAB_LABELS: [EventTab, string][] = [
   // mecz, a nie sam skład. Nazwa opisywała jedną z siedmiu rzeczy, które tam
   // są (zgłoszone wprost). Klucz `sklad` zostaje bez zmian: siedzi w adresach
   // (`?tab=`), w kotwicy `#sklad` i w testach.
-  ['sklad', 'Mecz'],
+  // Direction A (2026-12-04): back to „Skład”. Date, place, match features,
+  // description and organizer moved to the new „Info” tab, so this tab now
+  // really is the squad: scoreboard above, numbered list below.
+  ['sklad', 'Skład'],
   // „Taktyka" pojawia się DOPIERO po opublikowaniu składów — przed podziałem
   // na drużyny nie ma czego ustawiać, a zakładka pokazywałaby puste boisko.
   //
@@ -124,6 +127,7 @@ const EVENT_TAB_LABELS: [EventTab, string][] = [
   // reszta czyta — patrz `TaktykaDruzyny`.
   ['taktyka', 'Taktyka'],
   ['rozmowa', 'Rozmowa'],
+  ['info', 'Info'],
   ['wynik', 'Wynik'],
   ['rozliczenia', 'Rozliczenia'],
   ['ustawienia', 'Ustawienia'],
@@ -169,12 +173,16 @@ function SettingSwitch({ icon, title, desc, checked, disabled, onChange }: {
 function PlayerAvatar({ p }: { p: EventParticipant }) {
   return p.avatarUrl ? (
     /* eslint-disable-next-line @next/next/no-img-element */
-    <img src={p.avatarUrl} alt="" className="h-8 w-8 shrink-0 rounded-full object-cover" />
+    <img src={p.avatarUrl} alt="" className="h-[34px] w-[34px] shrink-0 rounded-full object-cover" />
   ) : (
-    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary-50 text-[11px] font-bold text-primary-700">
-      {p.name.charAt(0).toUpperCase()}
+    <span className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full bg-primary-700 text-xs font-bold text-white">
+      {inicjalyGracza(p.name)}
     </span>
   );
+}
+
+function inicjalyGracza(name: string) {
+  return (name || '?').split(/\s+/).filter(Boolean).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
 }
 
 /** Wraps a participant row in a link to their public profile — but only for
@@ -250,10 +258,11 @@ function ParticipantsList({
 }) {
   return (
     <div className="space-y-3 text-left">
-      <div className="divide-y divide-slate-50 dark:divide-slate-700">
-        {regulars.map((p) => (
-          <div key={p.id} className="py-2">
-            <PlayerLink p={p} className="flex items-center gap-3 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors">
+      <div className="divide-y divide-[#12392577]">
+        {regulars.map((p, i) => (
+          <div key={p.id} className="py-2.5">
+            <PlayerLink p={p} className="flex items-center gap-3 rounded-lg transition-colors hover:bg-white/5">
+              <span className="w-5 shrink-0 font-display text-sm font-extrabold text-[#4f7a62]">{i + 1}</span>
               <PlayerAvatar p={p} />
               {/* Nazwisko i czas zapisu w jednej kolumnie: kolejność zapisów
                   to jedyna informacja, która tłumaczy skład („kto był
@@ -261,7 +270,7 @@ function ParticipantsList({
                   „dlaczego jestem na rezerwie". `min-w-0` na kolumnie, bo bez
                   niego `truncate` na nazwisku przestaje działać. */}
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-medium text-ink">{p.name}</span>
+                <span className="block truncate text-[15px] text-white">{p.name}</span>
                 {momentZapisu(p) && (
                   <span className="block text-[11px] text-slate-400">{etykietaZapisu(momentZapisu(p))}</span>
                 )}
@@ -474,7 +483,7 @@ export default function EventDetailClient() {
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const t = new URLSearchParams(window.location.search).get('tab');
-    if (t === 'taktyka' || t === 'rozmowa' || t === 'wynik' || t === 'rozliczenia' || t === 'ustawienia') setTab(t);
+    if (t === 'taktyka' || t === 'rozmowa' || t === 'info' || t === 'wynik' || t === 'rozliczenia' || t === 'ustawienia') setTab(t);
   }, []);
   // Pomiar widocznego okna dla zakładki Rozmowa — hak siedzi tutaj, nad
   // wczesnymi returnami niżej (ładowanie, brak meczu), bo hak nie może wisieć
@@ -523,7 +532,7 @@ export default function EventDetailClient() {
       if (typeof window === 'undefined') return;
       const t = new URLSearchParams(window.location.search).get('tab');
       const nowy: EventTab =
-        t === 'taktyka' || t === 'rozmowa' || t === 'wynik' || t === 'rozliczenia' || t === 'ustawienia'
+        t === 'taktyka' || t === 'rozmowa' || t === 'info' || t === 'wynik' || t === 'rozliczenia' || t === 'ustawienia'
           ? t : 'sklad';
       if (nowy === 'sklad') zakladkaOdeszlaOdSkladu.current = false;
       setTab(nowy);
@@ -552,7 +561,7 @@ export default function EventDetailClient() {
       setNieprzeczytaneRozmowa(0);
     }
   }, [tab, event?.id]);
-  const [rosterOpen, setRosterOpen] = useState(false);
+  const [, setRosterOpen] = useState(false);
   // Podział na drużyny duplikuje się w zakładce Skład (patrz `druzynySection`
   // niżej) — tam jest treścią poboczną, domyślnie zwiniętą, żeby nie
   // przesłaniać listy uczestników. W zakładce Wynik ten sam JSX renderuje się
@@ -2395,7 +2404,9 @@ export default function EventDetailClient() {
   // Organizator widzi listę od razu: to jego narzędzie pracy, a przy pustym
   // składzie nie ma nawet awatarów, w które można by kliknąć, żeby ją rozwinąć
   // — i dopisanie gościa stawało się nieosiągalne.
-  const rosterRozwiniety = rosterOpen || (isOwner && !eventStarted);
+  // Direction A (2026-12-04): the squad is always listed, numbered, under the
+  // scoreboard, like on the mockup. The collapsed avatar stack is gone.
+  const rosterRozwiniety = true;
   // Drives both the sticky join bar below and hiding the bottom nav while
   // it's up — the nav would otherwise cover "Dołącz"/"Obserwuj". Stays true
   // while merely observing (myMaybe), matching the join bar's own comment.
@@ -2997,7 +3008,7 @@ export default function EventDetailClient() {
                 tylko tuż po publikacji (`?utworzono=1`), a organizator wraca
                 do składu i chce wysłać link ponownie, więc akcja musi
                 być pod ręką na każdej zakładce, nad zgięciem ekranu. */}
-            {(isOwner || canManageEvent) && !eventStarted && !isCancelled && (
+            {!isCancelled && (
               <button
                 type="button"
                 onClick={handleShare}
@@ -3013,14 +3024,151 @@ export default function EventDetailClient() {
           {!rozmowaPelnoekranowa && (
             <div className="flex flex-col gap-1.5 px-5 pb-4 pt-1" data-termin-meczu-naglowek>
               <p className="text-xs font-bold uppercase tracking-[0.1em] text-accent-500" data-termin-meczu>
-                {zWielkiejLitery(dataPelna)}{timeStr ? ` · ${timeStr}` : ''}
+                {dataPelna.replace(',', '')}{timeStr ? ` · ${timeStr.replace('–', ' do ')}` : ''}
               </p>
               <h1 className="font-display text-[32px] font-extrabold leading-[1.04] tracking-[-0.02em] text-white md:text-5xl">
                 {eventDisplayTitle(event)}
               </h1>
-              {venueBadgeLabel && (
-                <p className="text-sm text-slate-400">{eventLoc.primary}</p>
+              <p className="text-sm text-slate-400 md:text-base">
+                {sportLabel(event.sport)}
+                {venueBadgeLabel && <> · {eventLoc.primary}</>}
+                {eventLoc.secondary && <>, {eventLoc.secondary}</>}
+              </p>
+              {/* „Grasz” banner (direction A): a player in the squad sees their
+                  standing first, before the numbers. */}
+              {myConfirmed && !myConfirmed.isReserve && !myConfirmed.pendingApproval && !isCancelled && !eventStarted && (
+                <section className="mt-4 flex items-center gap-4 rounded-[20px] bg-primary-700 p-5">
+                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white/15">
+                    <Check className="h-6 w-6 text-white" strokeWidth={2.5} />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="font-display text-2xl font-extrabold leading-tight text-white">
+                      Grasz. Masz miejsce nr {regulars.findIndex((p) => p.id === myConfirmed.id) + 1}.
+                    </p>
+                    <p className="text-sm text-primary-100">
+                      {isFull ? 'Komplet. Do zobaczenia na boisku.' : `Do kompletu brakuje ${withCount(freeSpots, 'osoby', 'osób', 'osób')}.`}
+                    </p>
+                  </div>
+                </section>
               )}
+              <div className="mt-4">
+            <div data-licznik-meczu className="rounded-[20px] border border-slate-700 bg-slate-800 p-[18px] md:p-8">
+              {/* Scoreboard (direction A, 2026-12-04): the headcount is the one
+                  number a player opens this page for, so it gets the display
+                  face at full size, price on the right, then one slot per place.
+                  Same data as before, only the presentation. */}
+              <div className="flex items-baseline gap-2 font-display tabular-nums">
+                <span className={`text-[96px] font-extrabold leading-[0.85] tracking-[-0.05em] ${
+                  isFull ? 'text-blue-300' : 'text-accent-500'
+                }`}>{takenSpots}</span>
+                {/* A real space between the numbers: the counter must read as
+                    "2 / 10" as text too (screen readers, the scenario helper
+                    `otworzMecz`), not "2/ 10" glued by flex gap. */}
+                {' '}
+                <span className="text-4xl font-semibold leading-none text-[#4f7a62]">/ {event.maxPlayers}</span>
+                <span className="ml-auto self-center text-right font-sans">
+                  <span className="block font-bold text-white">{costPln ? `${costPln} / os.` : 'Za darmo'}</span>
+                  {costPln && event.sportsCardDiscountGrosze != null && (
+                    <span className="block text-xs text-slate-400">z kartą sportową taniej</span>
+                  )}
+                </span>
+              </div>
+              {event.maxPlayers > 0 && event.maxPlayers <= 30 && (
+                <div
+                  className="mt-4 grid gap-1.5"
+                  style={{ gridTemplateColumns: `repeat(${Math.min(event.maxPlayers, 10)}, minmax(0, 1fr))` }}
+                  aria-hidden="true"
+                >
+                  {Array.from({ length: event.maxPlayers }, (_, i) => {
+                    const p = regulars[i];
+                    if (!p) return <span key={i} className={`aspect-square rounded-full border-2 border-dashed ${isCancelled ? 'border-slate-600' : 'border-accent-500'}`} />;
+                    const ini = (p.name || '?').split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
+                    return (
+                      <span key={i} className="flex aspect-square items-center justify-center rounded-full bg-primary-700 text-[10px] font-bold text-white">
+                        {ini}
+                      </span>
+                    );
+                  })}
+                </div>
+              )}
+
+              {/* Kolor paska i komplet = NIEBIESKI, nie czerwony — tak jak
+                  wszędzie indziej w apce (`lib/komplet.ts`, decyzja właściciela
+                  z 2026-08-19: czerwień znaczy „coś poszło źle", a komplet jest
+                  stanem, o który się gra, nie awarią). Ta strona była JEDYNYM
+                  miejscem, które tego nie stosowało — `#ef4444` malowało pasek
+                  na czerwono dokładnie w chwili, gdy organizator osiągnął cel. */}
+              <div className={`mt-3 h-1.5 w-full overflow-hidden rounded-full bg-slate-700 ${event.maxPlayers > 0 && event.maxPlayers <= 30 ? 'hidden' : ''}`}>
+                <div
+                  className={`h-full rounded-full transition-all ${
+                    isFull ? PASEK_KOMPLET : takenSpots / event.maxPlayers >= 0.8 ? 'bg-amber-400' : 'bg-primary-600'
+                  }`}
+                  style={{ width: `${Math.min(100, Math.round((takenSpots / event.maxPlayers) * 100))}%` }}
+                />
+              </div>
+
+              {/* Bursztyn dopiero, gdy zostaje NAPRAWDĘ mało miejsc (≤2) — od
+                  2026-08-30. Wcześniej tekst był bursztynowy niezależnie od
+                  liczby: „Zostało 11 wolnych miejsc" wyglądało tak samo pilnie
+                  jak „Zostało 1 miejsce", choć bursztyn w tej apce znaczy
+                  pilność („Zapłać", „nie zapłacili"). Zgłoszone wprost z sesji
+                  QA. Komplet dostaje kolor „komplet" (niebieski), nie bursztyn —
+                  to inny stan, nie ostrzeżenie. */}
+              {/* X-11: „wolne miejsca"/„Komplet" nie ma znaczenia dla meczu,
+                  który się nie odbędzie — baner „Mecz odwołany" stoi tuż nad
+                  tym licznikiem i to on odpowiada na pytanie „co z tym meczem".
+                  Sama liczba (3/4) i pasek wyżej zostają — to fakt o składzie,
+                  nie zapowiedź wolnych miejsc. */}
+              {!isCancelled && (
+              <p className={`mt-3 text-sm font-bold ${
+                isFull ? 'text-blue-300' : freeSpots <= 2 ? 'text-accent-500' : 'text-slate-300'
+              }`}>
+                {isFull
+                  // Miejsce trzymane dla oferty NIE JEST kompletem w zwykłym
+                  // sensie — jest chwilowo obsadzone, do konkretnego terminu, nie
+                  // na zawsze. „Komplet" tu obiecywałby coś stałego, choć miejsce
+                  // za chwilę może wrócić do kolejki (X-4).
+                  ? (oferty.length > 0
+                      ? `${withCount(oferty.length, 'miejsce czeka', 'miejsca czekają', 'miejsc czeka')} na osobę z rezerwy${
+                          najblizszaOfertaTermin ? ` (do ${format(najblizszaOfertaTermin, 'HH:mm', { locale: pl })})` : ''
+                        }`
+                      // Only pitch the reserve list to someone who could actually act on
+                      // it — a player already signed up (squad, reserve, pending or
+                      // observing) is told the match is full, not invited to join again.
+                      // Po starcie meczu dołączenie do rezerwy jest już bez sensu
+                      // (`joinBarVisible` niżej z tego samego powodu chowa cały pasek
+                      // zapisu) — sam napis wtedy też nie zaprasza do rezerwy.
+                      : (amIInvolved || eventStarted ? 'Komplet' : 'Komplet: dołącz do rezerwy'))
+                  : `Zostało ${withCount(freeSpots, 'wolne miejsce', 'wolne miejsca', 'wolnych miejsc')}`}
+                {reserves.length > 0 && (
+                  <span className="font-normal text-slate-400"> · Rezerwa: {withCount(reserves.length, 'osoba', 'osoby', 'osób')} w kolejce</span>
+                )}
+              </p>
+              )}
+
+              {/* Rozbicie na role. Sam licznik zbiorczy kłamał przez przemilczenie:
+                  „zostały 2 wolne miejsca" przy komplecie w polu znaczyło
+                  „2 miejsca dla bramkarzy", a zawodnik z pola i tak lądował na
+                  rezerwie — dowiadując się o tym dopiero po zapisaniu się. */}
+              {!isCancelled && gkEnabled && !isFull && (
+                <p className="mt-1 text-xs text-slate-400">
+                  {wolne.rozdzielone
+                    ? <>
+                        {wolne.pole > 0 ? `${wolne.pole} w polu` : 'pole: komplet'}
+                        {' · '}
+                        {wolne.bramkarze > 0
+                          ? `${wolne.bramkarze} dla ${wolne.bramkarze === 1 ? 'bramkarza' : 'bramkarzy'}`
+                          : 'bramkarze: komplet'}
+                      </>
+                    // Wspólna pula — miejsca nie są podzielone, więc licznik nie
+                    // może ich rozdzielać. Jedyne ograniczenie to sufit bramkarzy.
+                    : wolne.bramkarze > 0
+                      ? `dla wszystkich ról, w tym do ${wolne.bramkarze} dla ${wolne.bramkarze === 1 ? 'bramkarza' : 'bramkarzy'}`
+                      : 'bramkarze: komplet, miejsca tylko w polu'}
+                </p>
+              )}
+            </div>
+              </div>
             </div>
           )}
         </div>
@@ -3224,7 +3372,7 @@ export default function EventDetailClient() {
             w blokach niżej: szczegóły meczu mieszkają w „Składzie", a nad
             licznikiem miejsc stoi tylko to, po co się na tę stronę wchodzi. */}
 
-        {tab === 'sklad' && (<>
+        {(tab === 'sklad' || tab === 'info') && (<>
 
         {/* ── PROŚBY O DOŁĄCZENIE — tylko organizator, gdy są oczekujące ── */}
         {/* NAD kartą „Kiedy i gdzie": to jedyne miejsce na tej stronie,
@@ -3237,7 +3385,7 @@ export default function EventDetailClient() {
         {/* Shown whenever the organizer requires approval — even with zero
             pending requests — so it's clear the feature is there and working,
             rather than the whole card vanishing (which read as "broken/missing"). */}
-        {(isOwner || canManageSquad) && event.requireApproval && (
+        {tab === 'sklad' && (isOwner || canManageSquad) && event.requireApproval && (
           <div className="px-4">
             <div className="rounded-2xl border border-blue-200 bg-blue-50/60 p-4 shadow-sm">
               <div className="flex items-center gap-2 mb-3">
@@ -3306,7 +3454,7 @@ export default function EventDetailClient() {
             identyfikacją meczu (widoczną na każdej zakładce), a to jest
             odpowiedź na pytanie, które gracz zadaje przed wyjściem z domu —
             i musi dać się z niej JEDNYM dotknięciem pojechać na miejsce. */}
-        <div className="px-4">
+        {tab === 'info' && (<div className="px-4">
           <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-800">
             {/* Bez nagłówka „KIEDY I GDZIE" — zgłoszone wprost: data z ikoną
                 kalendarza i adres z pinezką mówią same, co to za karta, więc
@@ -3437,7 +3585,7 @@ export default function EventDetailClient() {
               </div>
             )}
           </div>
-        </div>
+        </div>)}
 
         {/* ── CO BOJO ZROBI ZA CIEBIE (F-3) ── tylko dla organizatora/delegata
             z pełną edycją, tylko przed startem meczu i tylko na meczu, który
@@ -3445,7 +3593,7 @@ export default function EventDetailClient() {
             dla `status === 'cancelled'`, ale strona nie pokazuje wtedy nawet
             pustej karty). Pod kartą „Kiedy i gdzie" — to jest jej naturalna
             kontynuacja: „wiesz kiedy i gdzie, a oto co się stanie samo". */}
-        {(isOwner || canManageEvent) && !eventStarted && !isCancelled && (
+        {tab === 'sklad' && (isOwner || canManageEvent) && !eventStarted && !isCancelled && (
           <HarmonogramMeczu
             event={event}
             sklad={participants}
@@ -3478,7 +3626,7 @@ export default function EventDetailClient() {
               czy przejdzie jego Multisport. Reguła dostępu do numeru BLIK
               (`canSeeBlikPhone`) siedzi nietknięta tam, gdzie była. Cenę i tak
               niesie pigułka „7 zł / os." w rzędzie pigułek. */}
-        <div className="px-4">
+        {tab === 'info' && (<div className="px-4">
           <div className="mt-4 flex flex-wrap gap-2">
             {/* My relation to this match — the two axes (ownership × participation)
                 shown up front, so nobody has to expand the roster to learn
@@ -3618,13 +3766,13 @@ export default function EventDetailClient() {
               )
             )}
           </div>
-        </div>
+        </div>)}
 
         {/* ── CZY GRAMY? ── odpowiada na to, co ekipy dziś liczą ręcznie na
             czacie: próg minimum, otwarcie dla okolicy gdy brakuje ludzi.
             Renderuje się tylko organizatorowi/delegatowi i tylko wtedy, gdy
             faktycznie ma coś do powiedzenia. */}
-        {!eventStarted && (
+        {tab === 'sklad' && !eventStarted && (
           <div className="px-4">
             <CzyGramyPanel
               event={event}
@@ -3658,114 +3806,7 @@ export default function EventDetailClient() {
             Też wyłącznie w „Składzie" — patrz komentarz przy nagłówku wyżej. */}
         {tab === 'sklad' && (
         <div id="sklad" className="px-4">
-          <div className="rounded-[20px] border border-slate-700 bg-slate-800 p-[18px] md:p-8">
-            {/* Scoreboard (direction A, 2026-12-04): the headcount is the one
-                number a player opens this page for, so it gets the display
-                face at full size, price on the right, then one slot per place.
-                Same data as before, only the presentation. */}
-            <div className="flex items-baseline gap-2 font-display tabular-nums">
-              <span className={`text-[96px] font-extrabold leading-[0.85] tracking-[-0.05em] ${
-                isFull ? 'text-blue-300' : 'text-accent-500'
-              }`}>{takenSpots}</span>
-              <span className="text-4xl font-semibold leading-none text-[#4f7a62]">/ {event.maxPlayers}</span>
-              <span className="ml-auto self-center text-right font-sans">
-                <span className="block font-bold text-white">{costPln ? `${costPln} / os.` : 'Za darmo'}</span>
-                {costPln && event.sportsCardDiscountGrosze != null && (
-                  <span className="block text-xs text-slate-400">z kartą sportową taniej</span>
-                )}
-              </span>
-            </div>
-            {event.maxPlayers > 0 && event.maxPlayers <= 30 && (
-              <div
-                className="mt-4 grid gap-1.5"
-                style={{ gridTemplateColumns: `repeat(${Math.min(event.maxPlayers, 10)}, minmax(0, 1fr))` }}
-                aria-hidden="true"
-              >
-                {Array.from({ length: event.maxPlayers }, (_, i) => {
-                  const p = regulars[i];
-                  if (!p) return <span key={i} className={`aspect-square rounded-full border-2 border-dashed ${isCancelled ? 'border-slate-600' : 'border-accent-500'}`} />;
-                  const ini = (p.name || '?').split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
-                  return (
-                    <span key={i} className="flex aspect-square items-center justify-center rounded-full bg-primary-700 text-[10px] font-bold text-white">
-                      {ini}
-                    </span>
-                  );
-                })}
-              </div>
-            )}
-
-            {/* Kolor paska i komplet = NIEBIESKI, nie czerwony — tak jak
-                wszędzie indziej w apce (`lib/komplet.ts`, decyzja właściciela
-                z 2026-08-19: czerwień znaczy „coś poszło źle", a komplet jest
-                stanem, o który się gra, nie awarią). Ta strona była JEDYNYM
-                miejscem, które tego nie stosowało — `#ef4444` malowało pasek
-                na czerwono dokładnie w chwili, gdy organizator osiągnął cel. */}
-            <div className={`mt-3 h-1.5 w-full overflow-hidden rounded-full bg-slate-700 ${event.maxPlayers > 0 && event.maxPlayers <= 30 ? 'hidden' : ''}`}>
-              <div
-                className={`h-full rounded-full transition-all ${
-                  isFull ? PASEK_KOMPLET : takenSpots / event.maxPlayers >= 0.8 ? 'bg-amber-400' : 'bg-primary-600'
-                }`}
-                style={{ width: `${Math.min(100, Math.round((takenSpots / event.maxPlayers) * 100))}%` }}
-              />
-            </div>
-
-            {/* Bursztyn dopiero, gdy zostaje NAPRAWDĘ mało miejsc (≤2) — od
-                2026-08-30. Wcześniej tekst był bursztynowy niezależnie od
-                liczby: „Zostało 11 wolnych miejsc" wyglądało tak samo pilnie
-                jak „Zostało 1 miejsce", choć bursztyn w tej apce znaczy
-                pilność („Zapłać", „nie zapłacili"). Zgłoszone wprost z sesji
-                QA. Komplet dostaje kolor „komplet" (niebieski), nie bursztyn —
-                to inny stan, nie ostrzeżenie. */}
-            {/* X-11: „wolne miejsca"/„Komplet" nie ma znaczenia dla meczu,
-                który się nie odbędzie — baner „Mecz odwołany" stoi tuż nad
-                tym licznikiem i to on odpowiada na pytanie „co z tym meczem".
-                Sama liczba (3/4) i pasek wyżej zostają — to fakt o składzie,
-                nie zapowiedź wolnych miejsc. */}
-            {!isCancelled && (
-            <p className={`mt-3 text-sm font-bold ${
-              isFull ? 'text-blue-300' : freeSpots <= 2 ? 'text-accent-500' : 'text-slate-300'
-            }`}>
-              {isFull
-                // Miejsce trzymane dla oferty NIE JEST kompletem w zwykłym
-                // sensie — jest chwilowo obsadzone, do konkretnego terminu, nie
-                // na zawsze. „Komplet" tu obiecywałby coś stałego, choć miejsce
-                // za chwilę może wrócić do kolejki (X-4).
-                ? (oferty.length > 0
-                    ? `${withCount(oferty.length, 'miejsce czeka', 'miejsca czekają', 'miejsc czeka')} na osobę z rezerwy${
-                        najblizszaOfertaTermin ? ` (do ${format(najblizszaOfertaTermin, 'HH:mm', { locale: pl })})` : ''
-                      }`
-                    // Only pitch the reserve list to someone who could actually act on
-                    // it — a player already signed up (squad, reserve, pending or
-                    // observing) is told the match is full, not invited to join again.
-                    // Po starcie meczu dołączenie do rezerwy jest już bez sensu
-                    // (`joinBarVisible` niżej z tego samego powodu chowa cały pasek
-                    // zapisu) — sam napis wtedy też nie zaprasza do rezerwy.
-                    : (amIInvolved || eventStarted ? 'Komplet' : 'Komplet: dołącz do rezerwy'))
-                : `Zostało ${withCount(freeSpots, 'wolne miejsce', 'wolne miejsca', 'wolnych miejsc')}`}
-            </p>
-            )}
-
-            {/* Rozbicie na role. Sam licznik zbiorczy kłamał przez przemilczenie:
-                „zostały 2 wolne miejsca" przy komplecie w polu znaczyło
-                „2 miejsca dla bramkarzy", a zawodnik z pola i tak lądował na
-                rezerwie — dowiadując się o tym dopiero po zapisaniu się. */}
-            {!isCancelled && gkEnabled && !isFull && (
-              <p className="mt-1 text-xs text-slate-400">
-                {wolne.rozdzielone
-                  ? <>
-                      {wolne.pole > 0 ? `${wolne.pole} w polu` : 'pole: komplet'}
-                      {' · '}
-                      {wolne.bramkarze > 0
-                        ? `${wolne.bramkarze} dla ${wolne.bramkarze === 1 ? 'bramkarza' : 'bramkarzy'}`
-                        : 'bramkarze: komplet'}
-                    </>
-                  // Wspólna pula — miejsca nie są podzielone, więc licznik nie
-                  // może ich rozdzielać. Jedyne ograniczenie to sufit bramkarzy.
-                  : wolne.bramkarze > 0
-                    ? `dla wszystkich ról, w tym do ${wolne.bramkarze} dla ${wolne.bramkarze === 1 ? 'bramkarza' : 'bramkarzy'}`
-                    : 'bramkarze: komplet, miejsca tylko w polu'}
-              </p>
-            )}
+          <div className="mt-1">
 
             {/* „Zaproś z grupy" żył tu jako osobny, stały przycisk — usunięty
                 2026-09-13 (zgłoszone wprost: to samo zaproszenie powtarzało
@@ -3835,8 +3876,8 @@ export default function EventDetailClient() {
 
             {/* Roster — replaces avatar row when open */}
             {(regulars.length > 0 || reserves.length > 0 || isOwner || canManageSquad) && rosterRozwiniety && (
-              <div className="mt-4 border-t border-slate-100 pt-4">
-                <div className="flex items-center justify-between gap-2 mb-3">
+              <div className="mt-2">
+                <div className="flex items-center justify-between gap-2 mb-1">
                   <span className="min-w-0 shrink-0 text-xs font-semibold text-slate-500 uppercase tracking-wide">
                     {withCount(regulars.length, 'gracz', 'gracze', 'graczy')}
                     {reserves.length > 0 && ` · ${reserves.length} na rezerwie`}
@@ -3853,15 +3894,6 @@ export default function EventDetailClient() {
                         className="flex items-center gap-1 text-xs font-semibold text-primary-700 hover:text-primary-800"
                       >
                         <ListOrdered className="h-3.5 w-3.5" strokeWidth={2.25} /> Wyślij skład
-                      </button>
-                    )}
-                    {!(isOwner && !eventStarted) && (
-                      <button
-                        type="button"
-                        onClick={() => setRosterOpen(false)}
-                        className="flex items-center gap-1 text-xs text-slate-400 hover:text-slate-600 transition-colors"
-                      >
-                        <ChevronDown className="h-3.5 w-3.5 rotate-180" /> Zwiń
                       </button>
                     )}
                   </div>
@@ -3910,17 +3942,14 @@ export default function EventDetailClient() {
                     właściwie się jest. */}
                 {(isOwner || canManageSquad) && !eventStarted ? (
                   <>
-              <ul className="divide-y divide-slate-100">
-                {regulars.map((p) => (
+              <ul className="divide-y divide-[#12392577]">
+                {regulars.map((p, nr) => (
                   // `flex-wrap` + `sm:flex-nowrap`: na wąskim telefonie przyciski
                   // zarządzania schodzą do drugiego wiersza, zamiast rozpychać
                   // kartę i ucinać imię.
                   <li key={p.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-2.5">
-                    {/* Avatar */}
-                    {p.avatarUrl
-                      ? <img src={p.avatarUrl} alt="" className="w-7 h-7 rounded-full object-cover shrink-0" />
-                      : <span className="w-7 h-7 rounded-full bg-primary-100 text-primary-700 flex items-center justify-center text-xs font-semibold shrink-0">{p.name.charAt(0).toUpperCase()}</span>
-                    }
+                    <span className="w-5 shrink-0 font-display text-sm font-extrabold text-[#4f7a62]">{nr + 1}</span>
+                    <PlayerAvatar p={p} />
 
                     {/* Name + attribution.
                         Bez `max-w-[140px]` — to ograniczenie robi `truncate`
@@ -3939,7 +3968,7 @@ export default function EventDetailClient() {
                         odznaki niżej i zostawia imieniu jego naturalną
                         szerokość zamiast ją zerować. */}
                     <div className="min-w-0 flex-1">
-                      <span className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm text-ink">
+                      <span className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[15px] text-white">
                         {p.userId && !p.isGuest ? (
                           <Link href={`/gracz/${p.userId}`} className="max-w-full truncate hover:text-primary-700 hover:underline">
                             {p.name}
@@ -4237,10 +4266,10 @@ export default function EventDetailClient() {
         {/* Podział na drużyny — WPROST w zakładce Skład, bez zwijania i bez
             osobnej zakładki. To jest ta sama treść, którą wcześniej trzeba było
             odszukać w „Wyniku". */}
-        {druzynySection}
+        {tab === 'sklad' && druzynySection}
 
         {/* ── "WYPISZ SIĘ" — inline, nie w sticky ── */}
-        {user && myParticipation && !eventStarted && (
+        {tab === 'sklad' && user && myParticipation && !eventStarted && (
           <div className="px-4">
             {!isOrganizer && !canManageSquad && event.allowGuestAdds && (
               <div className="mb-3">
@@ -4299,7 +4328,7 @@ export default function EventDetailClient() {
         )}
 
         {/* ── OCZEKUJESZ NA AKCEPTACJĘ — gdy wysłałeś prośbę o dołączenie ── */}
-        {user && myPendingRequest && !eventStarted && (
+        {tab === 'sklad' && user && myPendingRequest && !eventStarted && (
           <div className="px-4">
             <div className="rounded-2xl border border-blue-200 bg-blue-50 px-4 py-3.5">
               <div className="flex items-center gap-2.5">
@@ -4330,7 +4359,7 @@ export default function EventDetailClient() {
             mam się spodziewać. Bez tego jedyne wyjście to pytać organizatora
             albo wchodzić i sprawdzać — czyli dokładnie to, co aplikacja miała
             zdjąć z głowy. */}
-        {amIReserve && !myClaimOffer && !eventStarted && (
+        {tab === 'sklad' && amIReserve && !myClaimOffer && !eventStarted && (
           <div className="px-4">
             <div className="rounded-2xl border border-slate-300 bg-slate-100 p-4">
               <div className="flex items-start gap-2.5">
@@ -4379,7 +4408,7 @@ export default function EventDetailClient() {
         )}
 
         {/* ── OFERTA MIEJSCA Z REZERWY — tylko dla osoby, której dotyczy ── */}
-        {myClaimOffer && !eventStarted && (
+        {tab === 'sklad' && myClaimOffer && !eventStarted && (
           <div className="px-4">
             <div className="rounded-2xl border-2 border-green-300 bg-green-50 p-4">
               <p className="text-sm font-bold text-green-900">Zwolniło się miejsce, jesteś następny!</p>
@@ -4415,7 +4444,7 @@ export default function EventDetailClient() {
             meczu, do którego nie da się wejść, i kończy się odmową z bazy.
             Odwołanie dołożone przy okazji: ta sama martwa ścieżka istniała tu
             już wcześniej, tylko z drugiego powodu. */}
-        {user && myMaybe && !eventStarted && !isCancelled && !event.zapisyZamkniete && (
+        {tab === 'sklad' && user && myMaybe && !eventStarted && !isCancelled && !event.zapisyZamkniete && (
           <div className="px-4">
             {/* Stacked, not side-by-side: on a phone the two buttons next to
                 a two-line paragraph wrapped into a mess. */}
@@ -4466,7 +4495,7 @@ export default function EventDetailClient() {
             pytanie zadawane PO tym, jak się już wie kiedy, gdzie i czy jest
             miejsce. Nagłówek jest nowy — bez niego akapit wyrwany z góry
             strony wyglądałby tu jak komentarz bez autora. */}
-        {event.description && (
+        {tab === 'info' && event.description && (
           <div className="px-4">
             <div className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-100">
               <h2 className="text-sm font-semibold text-ink">O meczu</h2>
@@ -4500,7 +4529,7 @@ export default function EventDetailClient() {
         {tab !== 'rozmowa' && mojTokenGoscia && !eventStarted && <HideBottomNav />}
         {tab !== 'rozmowa' && mojTokenGoscia && !eventStarted && (
           <div
-            className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-100 bg-canvas/90 px-4 pt-3 backdrop-blur-md dark:border-slate-700"
+            data-pasek-meczu className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-100 bg-canvas/90 px-4 pt-3 backdrop-blur-md dark:border-slate-700"
             style={{ paddingBottom: 'calc(1.5rem + env(safe-area-inset-bottom))' }}
           >
             <div className="mx-auto flex max-w-2xl items-center gap-3">
@@ -4538,7 +4567,7 @@ export default function EventDetailClient() {
         {tab !== 'rozmowa' && statusBarVisible && (
           <div
             data-pasek-dolny
-            className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-100 bg-canvas/90 px-4 py-3 backdrop-blur-md dark:border-slate-700"
+            data-pasek-meczu className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-100 bg-canvas/90 px-4 py-3 backdrop-blur-md dark:border-slate-700"
             style={{ marginBottom: 'var(--dol-bezpieczny)' }}
           >
             <div className="mx-auto flex max-w-2xl items-center gap-3">
@@ -4610,13 +4639,21 @@ export default function EventDetailClient() {
         {tab !== 'rozmowa' && joinBarVisible && (
           <div
             data-pasek-dolny
-            className="fixed bottom-0 inset-x-0 z-30 border-t border-slate-700 bg-slate-950 px-5 pb-6 pt-3.5"
+            data-pasek-meczu className="fixed bottom-0 inset-x-0 z-30 border-t border-slate-700 bg-slate-950 px-5 pb-6 pt-3.5"
             // Ten pasek chowa dolną nawigację (`HideBottomNav` wyżej), więc
             // `--bottom-nav-h` jest wtedy zerem — samo `pb-6` w apce kończyło
             // się przyciskiem tuż nad kreską gestów iOS.
             style={{ paddingBottom: 'calc(1.5rem + env(safe-area-inset-bottom))' }}
           >
-            <div className="mx-auto max-w-2xl">
+            <div className="mx-auto flex max-w-2xl items-center gap-3.5">
+              {/* Price next to the CTA, as on the mockup (direction A). */}
+              <div className="shrink-0">
+                <div className="text-xs text-slate-400">
+                  {isFull ? 'Komplet' : freeSpots === 1 ? 'Ostatnie miejsce' : withCount(freeSpots, 'wolne miejsce', 'wolne miejsca', 'wolnych miejsc')}
+                </div>
+                <div className="font-display text-xl font-extrabold text-white">{costPln ?? 'Za darmo'}</div>
+              </div>
+              <div className="min-w-0 flex-1">
               {/* KOMPLET BEZ REZERWY ROZSTRZYGA SIĘ PRZED PYTANIEM O KONTO.
                   Ta gałąź stała dotąd niżej i miała warunek `user &&`, więc
                   dotyczyła WYŁĄCZNIE zalogowanych. Niezalogowany widział
@@ -4749,6 +4786,7 @@ export default function EventDetailClient() {
                   <p className="mt-2 text-center text-[11px] text-slate-500 dark:text-slate-400">Na rezerwie dostaniesz znać, jeśli zwolni się miejsce</p>
                 </>
               ) : null}
+            </div>
             </div>
           </div>
         )}
@@ -5021,7 +5059,7 @@ export default function EventDetailClient() {
           />
         )}
 
-        {tab === 'sklad' && (<>
+        {tab === 'info' && (<>
 
         {/* ── Organizator (zawsze na dole, widoczne dla wszystkich) ── */}
         {(() => {

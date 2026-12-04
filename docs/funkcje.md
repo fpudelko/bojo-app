@@ -784,37 +784,67 @@ panel admina, profil, motyw, Wyloguj), już jest dostępne w dolnym panelu nawig
 Skutek uboczny: dzwonek powiadomień, wcześniej wyłącznie w bloku `hidden md:flex`, jest
 teraz dostępny na telefonie.
 
-### Logo widoczne na stałe, tylko ciemny motyw (od 2026-12-04)
+### Kierunek A 1:1 z makietami, tylko ciemny motyw (od 2026-12-04)
 
 **Stan dzisiejszy, ważniejszy niż opis historyczny poniżej.** Decyzja właściciela
 przy przejściu na kierunek wizualny A („tablica wyników”, makiety pod `/makiety`,
-[makiety.md](./makiety.md)):
+[makiety.md](./makiety.md)), doprecyzowana tego samego dnia: „ma być 1:1 jak na
+makietach”. Makiety (`components/makiety/`) są wzorcem; ekrany aplikacji odtwarzają
+ich układ, nie tylko kolory.
 
-- **Pasek Header z logo „bojo” jest na KAŻDYM ekranie**, także dla zalogowanego na
-  telefonie. `hideMobileBarForUser` nic już nie robi (zostaje dla zgodności wywołań),
-  `showMobileWordmark` usunięty, a `MobileIdentityRow` zwraca `null`: dzwonek i awatar
-  wróciły do paska. Duplikat dzwonka w nagłówku ekipy (`/grupy/[id]`) usunięty.
+- **Zalogowany na telefonie NIE ma paska z logo.** Każdy ekran główny ma duży tytuł
+  (`components/layout/TytulEkranu.tsx`: „Znajdź grę”, „Moje gry”, „Rozmowy”,
+  „Turnieje”, „Profil”) z dzwonkiem i awatarem po prawej (`MobileIdentityRow`).
+  `Header` ukrywa się na telefonie dla każdego zalogowanego (`suppressMobileBar`);
+  logo zostaje na stronie głównej, przy logowaniu i na komputerze. Pierwsza wersja
+  tego dnia (logo na każdym ekranie) została wycofana, bo odbiegała od makiet.
 - **Aplikacja jest wyłącznie ciemna.** `layout.tsx` wymusza `forcedTheme="dark"`,
   przełączniki motywu zniknęły z nagłówka i z `/profil` (sekcja „Wygląd”).
 - **Skala `slate` w `tailwind.config.ts` jest zielona** (tła `#061d12`/`#0b2a1a`,
   ramki `#1d4a32`), więc istniejące klasy `dark:bg-slate-800` dają zielone karty bez
   przepisywania komponentów. Neutralna szarość (stan „Zapisy zamknięte”) to od tej
-  pory `zinc-*` (`lib/stanZapisow.ts`), nie `slate-*`.
-- **Karta meczu na liście** (`EventBrowseCard`): godzina dużym krojem po lewej,
-  licznik `X/Y graczy` jak tablica wyników po prawej, pod nim plakietka stanu
-  (wolne, ostatnie miejsce bursztynem, komplet błękitem, zamknięte szarością).
-- **Strona meczu**: bursztynowy nadtytuł z datą, duży tytuł, zakładki jako pigułki,
-  licznik 96 px z ceną i rzędem slotów (jedno kółko na miejsce, do 30 miejsc),
-  ciemny pasek zapisu z bursztynowym przyciskiem.
-- **Kreator meczu**: „Dalej” i „Sprawdź i opublikuj” bursztynowe (`variant="accent"`).
-- **Zakładki** na `/moje-gry`, `/grupy/[id]` i stronie meczu: pigułki na ciemnym torze
-  (aktywna zielona), nie podkreślenie.
-- **Karta turnieju** (`KartaTurnieju`): nadtytuł „stan · termin”, duża nazwa, plakietka roli.
-- **Karta ekipy** (`/grupy`): kafelek z inicjałami, najbliższy mecz z licznikiem X/Y.
-- **Profil**: karta z awatarem na górze, potem skróty.
-- **Logowanie**: bursztynowy przycisk „Zaloguj się”.
-- **Strona główna**: ciemne tło hero, a animacja telefonu (`hero/hero.css`) pokazuje
-  aplikację w ciemnym motywie (zmienne `--bg`, `--card`, `--bd`, `--raised`).
+  pory `zinc-*` (`lib/stanZapisow.ts`), nie `slate-*`. `globals.css` podmienia
+  `bg-white` na kolor karty, więc element, który MUSI być biały (przycisk Google,
+  kod QR turnieju), używa `bg-[#ffffff]`.
+- **Znajdź grę** (`EventsListView`): tytuł, kwadratowe przyciski mapy i filtrów,
+  szukajka, rząd chipów (Wszystkie, Dziś, 3 dni, Tydzień, sporty, „Obiekty →”
+  prowadzące na `/mapa?gry=0`), nagłówki dni „Dziś · środa”. Karta meczu
+  (`EventBrowseCard`): godzina i sport po lewej, licznik `X/Y` jak tablica wyników
+  po prawej, plakietka stanu (bursztyn ostatnie miejsce, błękit komplet, szarość
+  zamknięte).
+- **Strona meczu**: nadtytuł z datą, tytuł 32 px, licznik 96 px z ceną i rzędem
+  slotów, zielony pasek „Grasz. Masz miejsce nr N.”, zakładki **Skład / Rozmowa /
+  Info** (termin, miejsce, cechy meczu i organizator przeszły do zakładki „Info”),
+  ponumerowany skład, ciemny pasek zapisu z ceną po lewej.
+- **Moje gry**: najbliższy mecz jako duża karta z licznikiem i prośbami, reszta jako
+  wiersze kalendarza („Dalej w kalendarzu”: dzień tygodnia, numer dnia, tytuł,
+  godzina, miejsce, rola, `X/Y`), turnieje pod meczami
+  (`components/mojeGry/KalendarzMeczow.tsx`).
+- **Rozmowy**: kafelek z inicjałami (mecz bursztynowe na ciemnym, ekipa zielony,
+  prywatna okrągły awatar), dopisek rodzaju „MECZ · / EKIPA · / PRYWATNA ·” przed
+  zajawką, różowa plakietka z liczbą.
+- **Profil**: awatar, nazwa i „Edytuj” w jednym wierszu, trzy kafelki (mecze, gole,
+  obecność), „Zobacz, jak widzą Cię inni →”, ustawienia jako rozwijane wiersze
+  (Powiadomienia, Alerty o nowych meczach, Numer telefonu, Zgłoś błąd, Wyloguj się).
+  Kotwica `/profil#powiadomienia` sama rozwija wiersz powiadomień.
+- **Profil gracza** (`/gracz/[id]`): nagłówek bez karty, plakietki „Organizator · N”
+  i „Niezawodny”, te same trzy kafelki, płaska lista „Ostatnie mecze”.
+- **Obiekt** (`/boisko/[id]`): duży tytuł, chipy obrysowane, „Nadchodzące mecze tutaj”
+  jako wiersze z licznikiem, para przycisków „Zorganizuj tutaj” (bursztyn) i „Dojazd”.
+- **Turnieje**: tytuł z kwadratowym „+” (Utwórz turniej), filtry jako chipy jak na
+  liście meczów. Strona turnieju: nazwa 26 px, zakładki-pigułki.
+- **Kreator meczu**: trzy paski postępu z „n z 3”, duży tytuł kroku („W co i kiedy
+  gracie?”, „Gdzie gracie?”, „Dla kogo jest mecz?”), sporty jako duże kafelki,
+  liczba miejsc jako licznik 56 px między przyciskami, „Dalej” bursztynowe.
+- **Logowanie** (`/logowanie`): osobny ekran na tle linii boiska, bez listy meczów
+  pod spodem („Wejdź na boisko.”, biały przycisk Google, „albo e-mailem”, hasło
+  i link bez hasła jak dotąd). `LoginBackdrop` usunięty.
+- **Strona główna**: pierwszy ekran „Skład zbiera się sam.” z przykładową tablicą
+  meczu (`TablicaHero`), pod nim „Koniec liczenia w wątku.” (wątek z komunikatora obok
+  karty Bojo, `LandingWatek`), a animacja telefonu przeszła do sekcji „Zorganizuj mecz
+  w dwie minuty” (`LandingPokaz`). „Trzy kroki do składu” z dużymi bursztynowymi
+  numerami. Copy w `landing/content.ts` (`LANDING_HERO`, `LANDING_TABLICA`,
+  `LANDING_WATEK`, `LANDING_POKAZ`).
 
 ### Pasek znika całkiem na `/`, `/wydarzenia`, `/mapa` (historyczne, do 2026-12-04)
 

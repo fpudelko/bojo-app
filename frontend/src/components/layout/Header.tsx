@@ -64,12 +64,13 @@ export default function Header({
   // right at the scroll threshold. Staying fixed keeps that offset constant.
   const overlay = transparentOverHero && !scrolled && !user;
 
-  // LOGO STAYS ON SCREEN (owner's call, 2026-12-04): the bar with the "bojo"
-  // wordmark is never hidden any more, so `hideMobileBarForUser` is now a
-  // no-op kept for call-site compatibility. MobileIdentityRow renders nothing
-  // for the same reason: the bell and avatar live here again on every screen.
+  // DIRECTION A, 1:1 WITH THE MOCKUPS (owner's call, 2026-12-04): a signed-in
+  // player on a phone sees no site bar at all; each screen opens with its own
+  // big title (`TytulEkranu`) or a back row. The logo stays on the landing,
+  // login and the desktop top nav. `hideMobileBarForUser` is now implied for
+  // every page and kept only for call-site compatibility.
   void hideMobileBarForUser;
-  const suppressMobileBar = false;
+  const suppressMobileBar = !loading && !!user;
 
   useEffect(() => {
     if (!user) { setHasVenue(false); return; }

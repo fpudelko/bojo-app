@@ -1,43 +1,13 @@
 'use client';
 
-import { Suspense, useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Loader2 } from 'lucide-react';
-import Header from '@/components/layout/Header';
 import AuthForm from '@/components/auth/AuthForm';
-import LoginBackdrop from '@/components/auth/LoginBackdrop';
+import { LogoPill } from '@/components/Logo';
 import { useAuth } from '@/lib/auth';
 import { bezpiecznyCel, odbierzPowrot, ostatniZamierzonyCel } from '@/lib/powrotPoLogowaniu';
-
-/**
- * Header, ale bierny — dokładnie ten sam wzorzec co `LoginBackdrop.tsx`.
- *
- * PO CO. `Header` ma `z-[1010]`, czyli wyżej niż mgiełka przyciemnienia
- * (bez z-index, więc pod nim) — mgiełka NIGDY nie mogła go przykryć, a jego
- * własne „Znajdź grę" i „Dołącz" (dla wylogowanego) zostawały w pełni
- * klikalne. Ekran logowania ma być pełnoekranowym formularzem, a wyszło
- * na to, że dało się z niego wyjść jednym dotknięciem w pasek, którego
- * nawet nie widać jako aktywnego elementu. Zgłoszone wprost z sesji QA:
- * „modal logowania prześwituje listą wydarzeń… przycisk «Dołącz» w headerze,
- * w który da się kliknąć".
- *
- * `inert` (nie samo `pointer-events-none`) wyjmuje całą zawartość paska
- * z kolejności Tab i z drzewa dostępności — inaczej czytnik ekranu i klawiatura
- * dalej widziałyby klikalne „Dołącz" nad formularzem, którego formularz
- * nie spodziewa się dzielić uwagą.
- */
-function HeaderBierny() {
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    ref.current?.setAttribute('inert', '');
-  }, []);
-  return (
-    <div ref={ref} aria-hidden="true" className="pointer-events-none">
-      <Header />
-    </div>
-  );
-}
 
 function LoginInner() {
   const router = useRouter();
@@ -75,20 +45,16 @@ function LoginInner() {
   }
 
   return (
-    // `relative z-10` — karta musi stanąć nad mgiełką i tłem z listą meczów.
-    <main className="relative z-10 flex flex-1 items-center justify-center px-4 py-10">
-      <div className="w-full max-w-md">
-        {/* Bez drugiego logo nad kartą — pasek pokazuje je teraz na każdej
-            szerokości, a dwa logotypy jeden nad drugim czytały się jak usterka. */}
-        {/* Karta ma własne, prawie pełne tło: stoi teraz nad widoczną treścią,
-            a półprzezroczysta byłaby nieczytelna. */}
-        <div className="rounded-3xl border border-slate-200/80 bg-white/95 p-7 shadow-card-hover backdrop-blur-sm dark:border-slate-700/80 dark:bg-slate-800/95 sm:p-8">
-          <AuthForm next={next} initialMode={initialMode} powod={powod} />
-        </div>
-        <p className="mt-6 text-center text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+    // Direction A (2026-12-04): a standalone screen on the pitch, no card
+    // and no list behind it. The logo leads back to the start page.
+    <main className="relative z-10 flex flex-1 flex-col justify-center px-5 py-10">
+      <div className="mx-auto w-full max-w-md">
+        <Link href="/" aria-label="Bojo, strona główna" className="mb-8 inline-block"><LogoPill /></Link>
+        <AuthForm next={next} initialMode={initialMode} powod={powod} duzyTytul />
+        <p className="mt-8 text-center text-xs leading-relaxed text-slate-400">
           Logując się akceptujesz{' '}
-          <Link href="/regulamin" className="underline hover:text-slate-700">Regulamin</Link> i{' '}
-          <Link href="/prywatnosc" className="underline hover:text-slate-700">Politykę prywatności</Link>.
+          <Link href="/regulamin" className="underline hover:text-white">Regulamin</Link> i{' '}
+          <Link href="/prywatnosc" className="underline hover:text-white">Politykę prywatności</Link>.
         </p>
       </div>
     </main>
@@ -97,17 +63,14 @@ function LoginInner() {
 
 export default function LoginPage() {
   return (
-    <div className="relative flex min-h-screen flex-col bg-canvas">
-      <HeaderBierny />
-      {/* Pod formularzem realna lista meczów — zamiast pustego tła pokazuje,
-          co użytkownik dostanie po zalogowaniu. Całkowicie bierna: patrz
-          LoginBackdrop. Mgiełka jest lekka (20% przyciemnienia), żeby listę
-          było widać, a nie tylko domyślać się jej pod spodem. */}
-      <LoginBackdrop />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-black/20 backdrop-blur-[2px]"
-      />
+    <div className="relative flex min-h-screen flex-col overflow-hidden bg-slate-950">
+      {/* Pitch markings behind the form, the same drawing as on the mockups. */}
+      <svg aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full" viewBox="0 0 400 800" preserveAspectRatio="none" fill="none" stroke="white" strokeOpacity="0.06" strokeWidth="2">
+        <rect x="16" y="16" width="368" height="768" vectorEffect="non-scaling-stroke" />
+        <line x1="16" y1="400" x2="384" y2="400" vectorEffect="non-scaling-stroke" />
+        <rect x="110" y="16" width="180" height="90" vectorEffect="non-scaling-stroke" />
+        <rect x="110" y="694" width="180" height="90" vectorEffect="non-scaling-stroke" />
+      </svg>
       <Suspense fallback={<div className="relative z-10 flex-1" />}>
         <LoginInner />
       </Suspense>

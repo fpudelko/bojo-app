@@ -1,4 +1,6 @@
 import LandingHero from './LandingHero';
+import LandingWatek from './LandingWatek';
+import LandingPokaz from './LandingPokaz';
 import LandingDirectAnswer from './LandingDirectAnswer';
 import LandingStats from './LandingStats';
 import LandingHowItWorks from './LandingHowItWorks';
@@ -23,7 +25,9 @@ export default function Landing() {
     <>
       <div>
         <LandingHero />
+        <LandingWatek />
         <LandingDirectAnswer />
+        <LandingPokaz />
         <LandingStats />
         <LandingHowItWorks />
         <LandingMisja />

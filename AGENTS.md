@@ -498,7 +498,9 @@ wpisów sitemapy wychodziło ~10,6 tys. różnych adresów, każdy przez przekie
 a kliknięcie na liście miasta otwierało boisko z innej miejscowości. Pilnuje tego
 `linkiObiektuKanoniczne.test.ts`.
 
-**Animacja na pierwszym ekranie (`components/home/landing/hero/`) — pięć rzeczy,
+**Animacja telefonu na stronie głównej (`components/home/landing/hero/`) — od 2026-12-04
+nie stoi już na pierwszym ekranie, tylko w sekcji `LandingPokaz` pod „Koniec liczenia
+w wątku.”; pierwszy ekran to „Skład zbiera się sam.” z tablicą meczu. Pięć rzeczy,
 które wyszły przy przenoszeniu makiety.** (1) Napisy poza telefonem (nazwy rozdziałów,
 podpisy) żyją w `LANDING_ANIMACJA` w `landing/content.ts`, żeby test zakazanych fraz je
 widział; nie wpisuj ich w silnik. Zasada: nagłówek i przyciski są STAŁE, zmienia się

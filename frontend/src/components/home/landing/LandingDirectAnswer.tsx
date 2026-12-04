@@ -3,7 +3,7 @@ import { LANDING_DIRECT_ANSWER } from './content';
 /** Bezpośrednia odpowiedź na "czym jest Bojo", zaraz pod hero. Osobna,
  *  minimalna sekcja zamiast dopisywania tekstu do LandingStats — hero jest
  *  celowo dostrojone do dokładnie jednego ekranu (patrz komentarz
- *  .hero-first-screen w LandingHero.tsx) i wepchnięcie tu akapitu zepsułoby
+ *  pierwszy ekran w LandingHero.tsx) i wepchnięcie tu akapitu zepsułoby
  *  tamten rytm; ta sekcja żyje poniżej, poza budżetem pierwszego ekranu. */
 export default function LandingDirectAnswer() {
   return (

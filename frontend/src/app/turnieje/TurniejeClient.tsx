@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Trophy, Plus } from 'lucide-react';
 import Header from '@/components/layout/Header';
+import TytulEkranu from '@/components/layout/TytulEkranu';
+import MobileIdentityRow from '@/components/layout/MobileIdentityRow';
 import Button from '@/components/ui/Button';
 import { useAuth } from '@/lib/auth';
 import { getTurniejePubliczne, getMojeTurniejeZRola, getWszystkieTurnieje, type RolaWTurnieju } from '@/lib/turnieje';
@@ -107,15 +109,25 @@ export default function TurniejeClient() {
     <div className="flex min-h-screen flex-col bg-canvas">
       <Header />
       <main className="mx-auto w-full max-w-2xl flex-1 space-y-5 px-4 py-8">
-        <div className="flex items-center justify-between gap-3">
-          <h1 className="font-display text-2xl font-bold text-ink">Turnieje</h1>
-          {/* Widoczny TAKŻE bez konta — kliknięcie prowadzi przez logowanie.
-              Przegląd złapał listę bez ani jednego przycisku, bo cały kreator
-              wisiał za `user`: funkcja nie miała wejścia dla nikogo z ulicy. */}
-          <Link prefetch={false} href={user ? '/turnieje/nowe' : '/logowanie?next=%2Fturnieje%2Fnowe'}>
-            <Button size="sm" className="inline-flex items-center gap-1.5"><Plus className="h-4 w-4" /> Utwórz turniej</Button>
-          </Link>
-        </div>
+        <TytulEkranu
+          tytul="Turnieje"
+          className="-mt-6"
+          prawo={
+            <>
+              {/* Visible ALSO without an account: the tap goes through login. */}
+              <Link
+                prefetch={false}
+                href={user ? '/turnieje/nowe' : '/logowanie?next=%2Fturnieje%2Fnowe'}
+                aria-label="Utwórz turniej"
+                title="Utwórz turniej"
+                className="flex h-12 w-12 items-center justify-center rounded-[14px] border border-slate-700 bg-slate-800 text-white transition-colors hover:border-[#2c6a49]"
+              >
+                <Plus className="h-5 w-5" />
+              </Link>
+              <span className="md:hidden"><MobileIdentityRow /></span>
+            </>
+          }
+        />
 
         {ladowanie ? (
           <div className="py-16 text-center text-sm text-slate-400">Ładuję…</div>
@@ -138,19 +150,19 @@ export default function TurniejeClient() {
           </div>
         ) : (
           <>
-            <div className="flex gap-1 overflow-x-auto pb-1 scrollbar-hide">
+            <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 scrollbar-hide">
               {karty.map((k) => (
                 <button
                   key={k}
                   onClick={() => setWybrana(k)}
                   className={[
-                    'shrink-0 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors',
-                    aktywna === k ? 'bg-primary-100 text-primary-700' : 'text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800',
+                    'shrink-0 rounded-full px-3.5 py-2 text-sm transition-colors',
+                    aktywna === k ? 'bg-accent-500 font-bold text-[#1a1205]' : 'border border-slate-700 font-semibold text-slate-200 hover:text-white',
                   ].join(' ')}
                 >
                   {ETYKIETY[k]}
                   {zawartosc[k].length > 0 && (
-                    <span className={aktywna === k ? 'ml-1.5 text-primary-600' : 'ml-1.5 text-slate-400'}>
+                    <span className={aktywna === k ? 'ml-1.5 opacity-70' : 'ml-1.5 text-slate-400'}>
                       {zawartosc[k].length}
                     </span>
                   )}

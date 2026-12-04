@@ -12,7 +12,7 @@ import { getCommentsForUnread, policzNieprzeczytanePerWydarzenie, kluczRozmowyWi
 import { splitMyEvents } from '@/lib/myEvents';
 import { EventBrowseCard } from '@/components/EventBrowseCard';
 import { InviteList } from '@/components/events/InviteList';
-import { DoRozliczeniaSection, GroupGamesSection, InvitesSection, MyMatchesSection } from '@/components/home/dashboard/DashboardSections';
+import { DoRozliczeniaSection, GroupGamesSection, InvitesSection } from '@/components/home/dashboard/DashboardSections';
 import { doRozliczenia } from '@/lib/myEvents';
 import PustyStanMeczow from '@/components/home/dashboard/PustyStanMeczow';
 import { useMyInvites } from '@/lib/useMyInvites';
@@ -20,6 +20,9 @@ import { SHOW_TURNIEJE } from '@/lib/features';
 import { useMamTurnieje } from '@/lib/useMamTurnieje';
 import ZaproszeniaTurniejowe from '@/components/turnieje/ZaproszeniaTurniejowe';
 import MojeTurniejeSekcja from '@/components/turnieje/MojeTurniejeSekcja';
+import TytulEkranu from '@/components/layout/TytulEkranu';
+import MobileIdentityRow from '@/components/layout/MobileIdentityRow';
+import { NajblizszyMecz, WierszKalendarza } from '@/components/mojeGry/KalendarzMeczow';
 import { useSwipeZakladek } from '@/lib/useSwipeZakladek';
 import type { EventItem } from '@/types';
 
@@ -153,6 +156,8 @@ function MojeGryContent() {
   // pod „Organizujesz" jest bez sensu. Pokazuje się tylko wtedy, gdy jest co
   // pokazać — u większości ludzi nie będzie jej nigdy.
   const pozostaleWidoczne = playing.filter((r) => r.relation.status !== 'playing' && !r.relation.isOrganizer);
+  const wszystkieNadchodzace = [...graszWidoczne, ...organizujeszWidoczne, ...pozostaleWidoczne]
+    .sort((a, b) => `${a.event.date} ${a.event.time ?? ''}`.localeCompare(`${b.event.date} ${b.event.time ?? ''}`));
 
   if (!authLoading && !user) {
     return (
@@ -182,9 +187,7 @@ function MojeGryContent() {
         {/* Bez nagłówka "Twoje mecze" i przycisku "+ Nowy mecz" — mecz
             tworzy się z FAB-a w dolnej nawigacji, dostępnego z każdego ekranu. */}
 
-        {/* Turnieje: karty „Twoje turnieje” (gram, organizuję, obserwuję) plus
-            wejście „🏆 Turnieje”, które dalej widzi tylko ten, kto ma moduł. */}
-        <MojeTurniejeSekcja userId={user?.id ?? null} pokazWejscie={SHOW_TURNIEJE || mamTurnieje} />
+        <TytulEkranu tytul="Moje gry" prawo={<span className="md:hidden"><MobileIdentityRow /></span>} className="-mt-6" />
 
         {/* CZTERY RÓWNE KOLUMNY, ZERO PRZEWIJANIA W BOK.
             Rząd przewijał się poziomo, więc na 360-pikselowym telefonie
@@ -283,34 +286,32 @@ function MojeGryContent() {
                 zamiast znikać przy pustej liście, jak reszta sekcji na tej
                 stronie, pokazuje pusty stan z CTA. To jedyne miejsce, gdzie
                 gracz w ogóle dowiaduje się, że nic nie ma zaplanowane. */}
-            <MyMatchesSection
-              items={graszWidoczne}
-              title="Grasz"
-              limit={null}
-              href={null}
-              unreadByEvent={unreadByEvent}
-              emptyState={<PustyStanMeczow />}
-            />
-            <MyMatchesSection
-              items={organizujeszWidoczne}
-              title="Organizujesz"
-              subtitle="Twoje mecze, w których sam nie grasz"
-              limit={null}
-              href={null}
-              unreadByEvent={unreadByEvent}
-            />
-            <MyMatchesSection
-              items={pozostaleWidoczne}
-              title="Rezerwa i oczekujące"
-              limit={null}
-              href={null}
-              unreadByEvent={unreadByEvent}
-            />
+            {/* DIRECTION A (2026-12-04): the next match as a scoreboard card,
+                the rest as calendar rows, one list from nearest. Role
+                (grasz / organizujesz / rezerwa) is written on each row. */}
+            {wszystkieNadchodzace.length === 0 ? (
+              <PustyStanMeczow />
+            ) : (
+              <div className="space-y-3">
+                <NajblizszyMecz wpis={wszystkieNadchodzace[0]} nieprzeczytane={unreadByEvent[wszystkieNadchodzace[0].event.id]} />
+                {wszystkieNadchodzace.length > 1 && (
+                  <>
+                    <p className="pt-3 text-xs font-bold uppercase tracking-[0.1em] text-slate-400">Dalej w kalendarzu</p>
+                    {wszystkieNadchodzace.slice(1).map((w) => (
+                      <WierszKalendarza key={w.event.id} wpis={w} nieprzeczytane={unreadByEvent[w.event.id]} />
+                    ))}
+                  </>
+                )}
+              </div>
+            )}
             {/* Mecze ekipy, w których jeszcze mnie nie ma — POD moimi meczami,
                 bo najpierw odpowiadamy „co mam zaklepane", a dopiero potem
                 „gdzie mógłbym dojść". Sekcja sama się chowa, gdy nie ma czego
                 pokazać (`GroupGamesSection` zwraca null przy pustej liście). */}
             <GroupGamesSection events={groupEvents} statusFor={statusMeczuEkipy} />
+            {/* Tournaments moved under the matches (direction A): the screen
+                opens with the next match, as on the mockup. */}
+            <MojeTurniejeSekcja userId={user?.id ?? null} pokazWejscie={SHOW_TURNIEJE || mamTurnieje} />
           </div>
         ) : tab === 'observing' ? (
           observing.length === 0 ? (

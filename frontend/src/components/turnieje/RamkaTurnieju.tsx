@@ -111,7 +111,7 @@ export default function RamkaTurnieju({
         {(() => {
           const Tytul = naglowek ? 'h1' : 'p';
           return (
-            <Tytul className="line-clamp-2 min-w-0 flex-1 font-display text-xl font-bold leading-tight text-ink sm:text-2xl">
+            <Tytul className="line-clamp-2 min-w-0 flex-1 font-display text-[26px] font-extrabold leading-[1.05] tracking-[-0.02em] text-white sm:text-3xl">
               <Link href={`/turnieje/${adres}?tab=info`}>{turniej.nazwa}</Link>
             </Tytul>
           );
@@ -124,7 +124,7 @@ export default function RamkaTurnieju({
                 type="button"
                 onClick={() => setQrOtwarty(true)}
                 aria-label="Pokaż kod QR do turnieju"
-                className="shrink-0 rounded-lg border border-slate-200 bg-white p-1 shadow-sm hover:border-slate-300 dark:border-slate-600"
+                className="shrink-0 rounded-[12px] bg-[#ffffff] p-1 hover:opacity-90"
               >
                 <KodQr tekst={linkQr} etykieta="Kod QR do turnieju" className="block h-11 w-11" />
               </button>
@@ -155,10 +155,10 @@ export default function RamkaTurnieju({
             href={z.href}
             aria-current={aktywna === z.klucz ? 'page' : undefined}
             className={[
-              'inline-flex min-h-[44px] shrink-0 items-center rounded-lg px-3 text-sm font-medium transition-colors',
+              'inline-flex min-h-[44px] shrink-0 items-center rounded-[12px] px-3.5 text-sm transition-colors',
               aktywna === z.klucz
-                ? 'bg-primary-100 text-primary-700 dark:bg-primary-900/50 dark:text-primary-200'
-                : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800',
+                ? 'bg-primary-700 font-bold text-white'
+                : 'font-semibold text-slate-200 hover:bg-slate-800',
             ].join(' ')}
           >
             {z.etykieta}

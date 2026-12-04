@@ -33,14 +33,60 @@ export const LANDING_CTA = {
 } as const;
 
 export const LANDING_HERO = {
-  // Plakietka nad nagłówkiem pokazuje nazwy rozdziałów animacji
-  // (LANDING_ANIMACJA.rozdzialy[].nazwa); stałego napisu już nie ma, bo
-  // `prefers-reduced-motion` jest świadomie pomijane (2026-12-03).
-  h1: ['Zorganizuj mecz', 'w dwie minuty'],
+  // Kierunek A (decyzja właściciela 2026-12-04, „ma być 1:1 jak na
+  // makietach”): nagłówek mówi o SKUTKU, nie o czasie. Dawne „Zorganizuj
+  // mecz w dwie minuty” zeszło niżej, do sekcji z animacją telefonu
+  // (LANDING_POKAZ), gdzie te dwie minuty widać na ekranie.
+  h1: ['Skład', 'zbiera się', 'sam.'],
   lead:
-    'Stwórz grę i wyślij ekipie jeden link. Brakuje ludzi do składu? ' +
-    'Otwórz mecz publicznie: trafi na listę otwartych gier w Bojo.',
-  trust: ['Za darmo', 'Google lub e-mail', 'Bez instalacji'],
+    'Wysyłasz ekipie jeden link. Bojo liczy miejsca, prowadzi rezerwę ' +
+    'i dzieli koszt boiska. Ty przychodzisz grać.',
+  trust: ['Za darmo', 'Gracze bez zakładania konta', 'Działa w przeglądarce'],
+} as const;
+
+// Przykładowa tablica meczu obok nagłówka. To ILUSTRACJA (jak dawny telefon),
+// nie dane z bazy: bez nazwisk, same inicjały.
+export const LANDING_TABLICA = {
+  etykieta: 'Przykładowy mecz',
+  kiedy: 'Czwartek · 20:00',
+  sport: 'Piłka 5 na 5',
+  miejsce: 'Orlik przy Szkolnej',
+  ile: 9,
+  z: 10,
+  plakietka: 'Zostało 1 miejsce',
+  sklad: ['KM', 'AW', 'PB', 'TZ', 'MD', 'JK', 'OL', 'RS', 'FP'],
+  rezerwa: 'Rezerwa: 2 osoby w kolejce',
+  cena: '15 zł / os.',
+} as const;
+
+// „Przed i po”: wątek na komunikatorze kontra karta meczu w Bojo.
+export const LANDING_WATEK = {
+  h2: 'Koniec liczenia w wątku.',
+  lead:
+    '„Kto w czwartek?”, „+1”, „a Kuba?”. Zamiast tego jeden link: każdy ' +
+    'zapisuje się sam, widzi skład i wie, ile płaci.',
+  przed: 'Przed',
+  wBojo: 'W Bojo',
+  watek: [
+    ['kto w czwartek?', true], ['ja', false], ['+1', false], ['ja chyba też', false],
+    ['ile nas jest??', true], ['Kuba pisał że może', false], ['to gramy czy nie', false],
+    ['kto płaci za orlik', true],
+  ] as ReadonlyArray<readonly [string, boolean]>,
+  karta: {
+    kiedy: 'Czw 20:00',
+    stan: 'Komplet',
+    gracze: ['Kamil M.', 'Ania W.', 'Piotrek B.', 'Tomek Z.'],
+    oplacone: 'Zapłacone',
+    rezerwa: 'Rezerwa: 1. Kuba',
+  },
+} as const;
+
+// Sekcja z animacją telefonu (dawniej pierwszy ekran).
+export const LANDING_POKAZ = {
+  h2: 'Zorganizuj mecz w dwie minuty',
+  lead:
+    'Tak wygląda zakładanie meczu w Bojo i to, co dzieje się potem: ' +
+    'zapisy, skład, rozliczenie.',
 } as const;
 
 // Animacja telefonu na pierwszym ekranie (components/home/landing/hero/).

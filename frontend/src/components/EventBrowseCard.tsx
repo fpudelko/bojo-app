@@ -7,7 +7,7 @@ import { pl } from 'date-fns/locale';
 import { Crown, MessageCircle } from 'lucide-react';
 import type { EventItem } from '@/types';
 import type { MyEventStatus, MyEventRelation } from '@/lib/events';
-import { sportEmoji, sportColor } from '@/lib/sports';
+import { sportColor, sportLabel } from '@/lib/sports';
 import { eventLocation } from '@/lib/utils';
 import { eventDisplayTitle } from '@/lib/eventTitle';
 import { timeUntil } from './EventListCard';
@@ -87,7 +87,6 @@ export function EventBrowseCard({ event, distance, relation, unreadMessages, isN
     ? (event.pendingApprovalCount ?? 0)
     : 0;
   const color = sportColor(event.sport);
-  const emoji = sportEmoji(event.sport);
   const router = useRouter();
   // Etykiety WZGLĘDNE („Dzisiaj”, „Jutro”, „za 2 h”) zależą od „teraz” i od
   // strefy czasowej. Karta renderuje się też na serwerze (sekcja „Możesz
@@ -141,7 +140,6 @@ export function EventBrowseCard({ event, distance, relation, unreadMessages, isN
   } catch { /* ignore */ }
   const timeLabel = event.time ? event.time.slice(0, 5) : '';
   const until = poMontazu ? timeUntil(event.date, event.time ?? undefined) : null;
-  const soon = until !== null;
   const cancelled = event.status === 'cancelled';
   const past = cancelled || !isUpcoming(event);
   const statusChip = relation ? (past ? PAST_STATUS_CHIP : STATUS_CHIP)[relation.status] : undefined;
@@ -149,10 +147,6 @@ export function EventBrowseCard({ event, distance, relation, unreadMessages, isN
   const location = eventLocation(event).primary;
   const title = eventDisplayTitle(event);
   const costGrosze = event.costGrosze ?? 0;
-  const free = costGrosze <= 0;
-  const priceLabel = free
-    ? 'Za darmo'
-    : `${(costGrosze / 100).toLocaleString('pl-PL', { maximumFractionDigits: 2 })} zł`;
 
   // Po meczu cena traci znaczenie — liczy się rozliczenie. Organizator widzi ile
   // osób jeszcze nie zapłaciło, gracz widzi swój własny status.
@@ -210,15 +204,12 @@ export function EventBrowseCard({ event, distance, relation, unreadMessages, isN
           : 'border-slate-700 bg-slate-800'
       } ${past ? 'opacity-60' : 'hover:border-[#2c6a49]'}`}
     >
-      {/* Time column */}
+      {/* Time column: hour in the display face, sport as one word (mockup). */}
       <div className="relative flex w-14 shrink-0 flex-col items-center justify-center text-center">
         <span className="font-display text-[22px] font-extrabold leading-none tracking-[-0.02em] text-white tabular-nums">
           {timeLabel || '--:--'}
         </span>
-        <span className={`mt-1 text-[11px] font-semibold ${soon && !cancelled ? 'text-accent-500' : 'text-slate-400'}`}>
-          {dayLabel}
-        </span>
-        <span className="mt-0.5 text-sm leading-none" aria-hidden="true">{emoji}</span>
+        <span className="mt-1 text-[11px] text-slate-400">{sportLabel(event.sport).split(' ')[0]}</span>
         {isNew && (
           <span className="absolute -left-1 -top-1 h-3 w-3 rounded-full bg-orange-500 ring-2 ring-slate-800" />
         )}
@@ -226,9 +217,12 @@ export function EventBrowseCard({ event, distance, relation, unreadMessages, isN
 
       {/* min-w-0: lets long titles clamp instead of pushing the counter out. */}
       <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <h3 className="text-[15px] font-semibold leading-snug text-white line-clamp-2">{title}</h3>
-        {(location || distance !== undefined) && (
+        <h3 className="truncate text-[15px] font-semibold leading-snug text-white">{title}</h3>
+        {(location || distance !== undefined || dayLabel) && (
           <div className="flex items-start gap-1.5 text-[13px] text-slate-400">
+            {dayLabel && dayLabel !== 'Dzisiaj' && dayLabel !== 'Jutro' && (
+              <span className="shrink-0 text-slate-300">{dayLabel} ·</span>
+            )}
             {location && <span className="min-w-0 line-clamp-1">{location}</span>}
             {distance !== undefined && (
               <span className="shrink-0">· {distance < 1 ? `${Math.round(distance * 1000)} m` : `${distance.toFixed(1)} km`}</span>
@@ -241,10 +235,7 @@ export function EventBrowseCard({ event, distance, relation, unreadMessages, isN
               <Crown className="h-3 w-3 shrink-0" /> Organizujesz
             </span>
           )}
-          {until && !cancelled && <span className="text-accent-500">{until}</span>}
-          {!past && (
-            <span className={free ? 'text-primary-400' : 'text-accent-400'}>{priceLabel}</span>
-          )}
+          {until && !cancelled && <span className="text-accent-500">{dayLabel === 'Dzisiaj' ? 'Dzisiaj · ' : ''}{until}</span>}
           {!past && (ilePrósb > 0 ? (
             <span className="rounded-full bg-blue-900 px-2 py-0.5 text-blue-100">
               {withCount(ilePrósb, 'prośba', 'prośby', 'próśb')}
