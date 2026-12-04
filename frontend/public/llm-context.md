@@ -335,8 +335,8 @@ organizator lub prowadzący przesuwa terminarz ręcznie przyciskiem z ikoną zeg
 przerwami, przesuwają się o tę samą liczbę minut, a ostatnie przesunięcie da się cofnąć. Tabela grupy, drabinka i klasyfikacja strzelców (i zawodników meczu, gdy organizator ich wskazał)
 liczą się same z zapisanych wyników. Strona turnieju ma cztery zakładki — Info, Mecze
 (przełącznik Najbliższe/Rozegrane, a dla grającego dodatkowo Nasze/Wszystkie), Tabela
-i drabinka, Drużyny. Która otwiera się domyślnie, zależy od stanu turnieju: w zapisach
-Info, w trakcie Mecze, po finale Tabela. W zapisach nad zakładkami stoi licznik wolnych
+i drabinka, Drużyny. Od 2026-12-04 strona turnieju zawsze otwiera się na Info, w każdym
+stanie turnieju (wcześniej w trakcie otwierała Mecze, a po finale Tabelę). W zapisach nad zakładkami stoi licznik wolnych
 miejsc z terminem granicznym i przyciskiem „Zgłoś drużynę". W drabince
 zwycięzca meczu jest pogrubiony, a pod wynikiem stoją rzuty karne, gdy to one
 rozstrzygnęły; w tabeli grupy miejsca awansujące mają pasek przy pozycji, a podpis,
