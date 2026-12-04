@@ -23,7 +23,7 @@ export function jestSciezkaWidgetu(pathname: string | null): boolean {
   // pasek czy okno wyboru roli wisiałyby przez cały dzień nad wynikiem.
   // Plakat do wydruku (`/turnieje/[id]/plakat`, 2026-12-02) z tego samego
   // powodu: baner cookies wydrukowałby się na kartce.
-  return pathname.startsWith('/widget/') || /^\/turnieje\/[^/]+\/(ekran|plakat)\/?$/.test(pathname);
+  return pathname.startsWith('/widget/') || /^\/turnieje\/[^/]+\/(ekran|plakat|instrukcja)\/?$/.test(pathname);
 }
 
 export function useJestWidget(): boolean {

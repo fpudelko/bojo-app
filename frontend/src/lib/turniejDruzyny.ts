@@ -1,6 +1,7 @@
 // Drużyny turniejowe: zgłoszenia, składy, kod dołączenia. Wzorem
 // `lib/turnieje.ts` — komponenty nie omijają tego pliku.
 
+import { linijkaInstrukcji } from '@/lib/instrukcjaTurnieju';
 import { supabase } from './supabase';
 import { validateName, validatePhone, normalizePhone, validateEmail } from './validation';
 import { track } from './analytics';
@@ -393,16 +394,27 @@ export async function przygotujLinkiKapitanow(turniejId: string): Promise<LinkKa
  * Wiadomość z linkiem kapitana JEDNEJ drużyny (2026-11-25): ta sama treść co
  * przy komplecie, bo sam goły adres w WhatsAppie nie mówił, co to za link.
  */
-export function tekstLinkuKapitana(nazwaTurnieju: string, link: Pick<LinkKapitana, 'nazwa' | 'kod'>, origin: string): string {
+export function tekstLinkuKapitana(
+  nazwaTurnieju: string, link: Pick<LinkKapitana, 'nazwa' | 'kod'>, origin: string, adresTurnieju?: string,
+): string {
   return [
     `*${nazwaTurnieju}: link dla kapitana drużyny ${link.nazwa}*`, '',
     'Otwórz link, zaloguj się i przejmij drużynę jako kapitan.',
     'Link działa tylko raz, nie przesyłaj go dalej.', '',
     `${kanonicznyOrigin(origin)}/k/${link.kod}`,
+    ...dopiskiInstrukcji(origin, adresTurnieju),
   ].join('\n');
 }
 
-export function tekstLinkowKapitanow(nazwaTurnieju: string, linki: readonly LinkKapitana[], origin: string): string {
+/** Instrukcja dla drużyn (2026-12-04) na końcu wiadomości: kapitan, który
+ *  nie wie, co kliknąć, ma ją pod ręką zamiast dzwonić do organizatora. */
+function dopiskiInstrukcji(origin: string, adresTurnieju?: string): string[] {
+  return adresTurnieju ? ['', linijkaInstrukcji(kanonicznyOrigin(origin), adresTurnieju)] : [];
+}
+
+export function tekstLinkowKapitanow(
+  nazwaTurnieju: string, linki: readonly LinkKapitana[], origin: string, adresTurnieju?: string,
+): string {
   const baza = kanonicznyOrigin(origin);
   const doWyslania = linki.filter((l) => l.kod);
   return [
@@ -412,6 +424,7 @@ export function tekstLinkowKapitanow(nazwaTurnieju: string, linki: readonly Link
     'Każdy link działa tylko raz, nie przesyłaj go dalej.',
     '',
     doWyslania.map((l, i) => `${i + 1}. *${l.nazwa}*\n${baza}/k/${l.kod}`).join('\n\n'),
+    ...dopiskiInstrukcji(origin, adresTurnieju),
   ].join('\n');
 }
 

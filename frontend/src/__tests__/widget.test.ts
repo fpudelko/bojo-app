@@ -23,6 +23,7 @@ describe('jestSciezkaWidgetu', () => {
     expect(jestSciezkaWidgetu('/turnieje/gramy-dla-marysi-28-11-2026/ekran')).toBe(true);
     expect(jestSciezkaWidgetu('/turnieje/gramy-dla-marysi-28-11-2026')).toBe(false);
     expect(jestSciezkaWidgetu('/turnieje/gks-cup-turniej-trzech-kroli-bezledy-06-01-2027/plakat')).toBe(true);
+    expect(jestSciezkaWidgetu('/turnieje/gks-cup-turniej-trzech-kroli-bezledy-06-01-2027/instrukcja')).toBe(true);
     expect(jestSciezkaWidgetu('/turnieje/x/mecz/5')).toBe(false);
   });
 

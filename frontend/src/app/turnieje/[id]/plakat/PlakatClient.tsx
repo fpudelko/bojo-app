@@ -15,14 +15,15 @@
 //   cookies czy dolny pasek wydrukowałyby się na plakacie.
 // - Kolory drukują się zawsze (`print-color-adjust: exact`), inaczej
 //   przeglądarka zdejmuje zielone tło i zostaje sama ramka.
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useParams } from 'next/navigation';
-import { Printer, Trophy, ListOrdered, Goal, Clock, MapPin, Users } from 'lucide-react';
+import { Printer, Download, Trophy, ListOrdered, Goal, Clock, MapPin, Users } from 'lucide-react';
 import { getTurniej } from '@/lib/turnieje';
 import { linkDoTurnieju } from '@/lib/turniejShare';
 import { useAdres } from '@/lib/useAdres';
 import { useWstecz } from '@/lib/historia';
 import KodQr from '@/components/ui/KodQr';
+import { pobierzJakoPdf, nazwaPlikuPdf } from '@/lib/pobierzPdf';
 import { LogoIcon } from '@/components/Logo';
 import {
   trescPlakatu, czyFormatPlakatu, terminNaPlakacie, miejsceNaPlakacie, linkDoPodpisu,
@@ -39,6 +40,8 @@ export default function PlakatClient() {
   const wstecz = useWstecz(`/turnieje/${adres}/panel`);
   const [turniej, setTurniej] = useState<Turniej | null | undefined>(undefined);
   const [formatPlakatu, setFormatPlakatu] = useState<FormatPlakatu>('A4');
+  const arkusz = useRef<HTMLElement>(null);
+  const [pdf, setPdf] = useState<'gotowe' | 'robie' | 'blad'>('gotowe');
 
   useEffect(() => {
     const f = new URLSearchParams(window.location.search).get('format');
@@ -64,6 +67,17 @@ export default function PlakatClient() {
   if (turniej === null) {
     return <div className="flex min-h-screen items-center justify-center bg-slate-100 px-4 text-center text-slate-600">Nie ma takiego turnieju albo link jest nieaktualny.</div>;
   }
+
+  const pobierzPdf = async () => {
+    if (!arkusz.current) return;
+    setPdf('robie');
+    try {
+      await pobierzJakoPdf(arkusz.current, formatPlakatu, nazwaPlikuPdf(turniej.nazwa, `plakat-${formatPlakatu}`));
+      setPdf('gotowe');
+    } catch {
+      setPdf('blad');
+    }
+  };
 
   const link = linkDoTurnieju(adres);
   const miejsce = miejsceNaPlakacie(turniej);
@@ -107,20 +121,32 @@ export default function PlakatClient() {
             </button>
           ))}
         </div>
-        <button
-          type="button"
-          onClick={() => window.print()}
-          className="ml-auto inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-primary-700 px-4 text-sm font-semibold text-white hover:bg-primary-800"
-        >
-          <Printer className="h-4 w-4" aria-hidden /> Drukuj
-        </button>
+        <div className="ml-auto flex gap-2">
+          <button
+            type="button"
+            onClick={pobierzPdf}
+            disabled={pdf === 'robie'}
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-primary-700 px-4 text-sm font-semibold text-white hover:bg-primary-800 disabled:opacity-60"
+          >
+            <Download className="h-4 w-4" aria-hidden /> {pdf === 'robie' ? 'Przygotowuję…' : 'Pobierz PDF'}
+          </button>
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-primary-700 bg-white px-4 text-sm font-semibold text-primary-800 hover:bg-primary-50"
+          >
+            <Printer className="h-4 w-4" aria-hidden /> Drukuj
+          </button>
+        </div>
         <p className="w-full text-xs text-slate-600">
-          W oknie drukowania wybierz format {formatPlakatu}, bez marginesów i z włączoną grafiką tła. Plakat zapiszesz też jako PDF.
+          {pdf === 'blad'
+            ? 'Nie udało się przygotować PDF. Spróbuj „Drukuj” i w oknie drukowania wybierz „Zapisz jako PDF”.'
+            : `PDF w formacie ${formatPlakatu} wyślesz do drukarni albo na WhatsAppa. Drukując z przeglądarki, wybierz bez marginesów i z grafiką tła.`}
         </p>
       </div>
 
       <div className="pl-ramka mx-auto max-w-[210mm] shadow-xl">
-        <article className="pl-arkusz flex flex-col bg-white p-[1.4em] text-slate-900">
+        <article ref={arkusz} className="pl-arkusz flex flex-col bg-white p-[1.4em] text-slate-900">
           {/* Ramka: gruba zielona, w środku cienka jasnozielona linia. */}
           <div className="flex flex-1 flex-col overflow-hidden rounded-[1.6em] border-[0.45em] border-primary-700 p-[0.35em]">
             <div className="flex flex-1 flex-col overflow-hidden rounded-[1.1em] border-[0.12em] border-primary-300">
