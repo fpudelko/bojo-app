@@ -8,6 +8,7 @@ import { zapamietajPowrot } from './powrotPoLogowaniu';
 import { setHintCookie, clearHintCookie } from './sessionHint';
 import { displayName, isPelneImie } from './profileName';
 import { dopnijSubskrypcjePush } from './push';
+import { stabilnyUzytkownik } from './stabilnyUzytkownik';
 
 interface AuthContextValue {
   user: User | null;
@@ -80,7 +81,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
-      setUser(data.session?.user ?? null);
+      setUser((poprzedni) => stabilnyUzytkownik(poprzedni, data.session?.user ?? null));
       setLoading(false);
       // Self-heals a stale hint too: if the cookie says "signed in" but there
       // is in fact no session, this clears it on the very next load.
@@ -99,7 +100,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     });
 
     const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
-      setUser(session?.user ?? null);
+      setUser((poprzedni) => stabilnyUzytkownik(poprzedni, session?.user ?? null));
       // Covers SIGNED_IN / TOKEN_REFRESHED / USER_UPDATED (session present)
       // and SIGNED_OUT (session null) alike — keyed off session presence
       // rather than a fixed event list, so it stays correct if Supabase adds

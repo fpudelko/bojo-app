@@ -1270,20 +1270,23 @@ export async function hasPendingApprovalRequests(userId: string): Promise<boolea
  *  relacje). Lekkie zapytania (bez `select('*')`), bo zasila plakietkę
  *  „nowe wiadomości" na dolnej nawigacji, odpalaną przy każdej zmianie trasy. */
 export async function getMyActiveEventIds(userId: string): Promise<string[]> {
-  const { data: partRows, error: pErr } = await supabase
-    .from('event_participants')
-    .select('event_id, rsvp, pending_approval')
-    .eq('user_id', userId);
+  // Oba naraz: odpala się przy każdej zmianie trasy, a kolejno to dwie
+  // podróże do serwera zamiast jednej.
+  const [{ data: partRows, error: pErr }, { data: ownRows, error: oErr }] = await Promise.all([
+    supabase
+      .from('event_participants')
+      .select('event_id, rsvp, pending_approval')
+      .eq('user_id', userId),
+    supabase
+      .from('events')
+      .select('id')
+      .eq('organizer_id', userId),
+  ]);
   if (pErr) throw new Error(pErr.message);
+  if (oErr) throw new Error(oErr.message);
   const grameLubRezerwa = (partRows ?? [])
     .filter((r) => !r.pending_approval && r.rsvp !== 'maybe')
     .map((r) => r.event_id as string);
-
-  const { data: ownRows, error: oErr } = await supabase
-    .from('events')
-    .select('id')
-    .eq('organizer_id', userId);
-  if (oErr) throw new Error(oErr.message);
 
   return Array.from(new Set([...grameLubRezerwa, ...(ownRows ?? []).map((r) => r.id as string)]));
 }
@@ -1543,35 +1546,44 @@ function statusFromRow(row: { rsvp?: string | null; is_reserve?: boolean | null;
 export async function getMyParticipatedEvents(
   userId: string,
 ): Promise<{ event: EventItem; relation: MyEventRelation }[]> {
-  const { data: partRows, error: pErr } = await supabase
-    .from('event_participants')
-    .select('event_id, rsvp, is_reserve, pending_approval, has_paid')
-    .eq('user_id', userId);
-  if (pErr) throw new Error(pErr.message);
-
-  const rows = partRows ?? [];
-  const myRow: Record<string, typeof rows[number]> = {};
-  for (const r of rows) myRow[r.event_id as string] = r;
-
-  // Matches I organize belong here too, even when I'm not playing in them.
-  const { data: ownRows, error: oErr } = await supabase
-    .from('events')
-    .select('id')
-    .eq('organizer_id', userId);
-  if (oErr) throw new Error(oErr.message);
-
+  // TRZY NIEZALEŻNE ZAPYTANIA NARAZ, nie jedno po drugim (2026-12-04,
+  // „mega długo się ładują moje mecze”). Szły kolejno, a dopiero po nich
+  // czwarte po same mecze, więc lista czekała na cztery podróże do serwera;
+  // na telefonie to sekunda samego czekania, zanim cokolwiek się narysuje.
+  //
   // Delegat z can_edit (migracja 089/090) "prowadzi" mecz z perspektywy
   // dashboardu tak samo jak prawdziwy organizator — inaczej mecz, którego
   // sam nie gra (typowy powód delegowania), nigdy by mu się tu nie pokazał.
   // Delegaci z samym can_manage_squad/can_manage_payments (bez can_edit)
   // świadomie zostają poza tą listą, jeśli nie grają — muszą dotrzeć przez
   // link (patrz plan wdrożenia, "Świadome ograniczenie zakresu").
-  const { data: delegateRows, error: dErr } = await supabase
-    .from('event_delegates')
-    .select('event_id')
-    .eq('user_id', userId)
-    .eq('can_edit', true);
+  const [
+    { data: partRows, error: pErr },
+    // Matches I organize belong here too, even when I'm not playing in them.
+    { data: ownRows, error: oErr },
+    { data: delegateRows, error: dErr },
+  ] = await Promise.all([
+    supabase
+      .from('event_participants')
+      .select('event_id, rsvp, is_reserve, pending_approval, has_paid')
+      .eq('user_id', userId),
+    supabase
+      .from('events')
+      .select('id')
+      .eq('organizer_id', userId),
+    supabase
+      .from('event_delegates')
+      .select('event_id')
+      .eq('user_id', userId)
+      .eq('can_edit', true),
+  ]);
+  if (pErr) throw new Error(pErr.message);
+  if (oErr) throw new Error(oErr.message);
   if (dErr) throw new Error(dErr.message);
+
+  const rows = partRows ?? [];
+  const myRow: Record<string, typeof rows[number]> = {};
+  for (const r of rows) myRow[r.event_id as string] = r;
   const delegatedEventIds = new Set((delegateRows ?? []).map((r) => r.event_id as string));
 
   const eventIds = Array.from(new Set([
