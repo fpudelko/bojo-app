@@ -5151,17 +5151,23 @@ wyliczona jako szary pas z ikoną; legenda awansu nad tabelami; nagłówek stron
     (`turnieje.mecz_w_polowach`, `ZasadyGry`) jest domyślnie wyłączone i zegar liczy cały mecz
     w jednym ciągu (Start, Pauza/Wznów, Koniec meczu; „po czasie” po całym czasie meczu).
     Mecz z 2. połową już w bazie dalej pokazuje połowy (`zPolowami()`). Na stronie meczu zegar
-    stoi NAD wynikiem i jest duży (`text-5xl`). W centrum dowodzenia zegar tyka co sekundę
-    (`ZegarNaZywo`, własne „teraz”); wcześniej skakał co 15 s razem z odświeżaniem panelu.
+    stoi NAD wynikiem i jest duży (`text-5xl`). W centrum dowodzenia jest ten sam zegar co na
+    stronie meczu (konsola osadzona, patrz niżej), tyka co sekundę.
   - **Gol od pierwszego dotknięcia (2026-11-30):** „+ GOL” na stronie meczu zapisuje gola od
     razu (`golOdRazu()` w `MeczClient.tsx`), a arkusz „Gol zapisany. Kto strzelił?” tylko
     dopisuje strzelca (`ustawStrzelca()`); „Samobój” zamienia zapisany gol (`zamienGolSamoboj()`),
     zamknięcie arkusza kasuje gola (`usunZdarzenie()` w `lib/turniejMecze.ts`). Kartki i punkty
     koszykówki dalej pytają najpierw o zawodnika.
-    **Od 2026-12-04 tak samo w konsoli „Prowadź” w panelu** (`golAkcja()` w `PanelClient.tsx`):
-    wcześniej panel zapisywał gola dopiero po wyborze strzelca i nie miał pola „Dopisz”
-    (zawodnik spoza składu, `dopiszZawodnikaWMeczu()`), więc drużyna dodana bez listy
-    („Zawodnik 1”, „Zawodnik 2”) nie dawała wpisać prawdziwego strzelca.
+  - **„Prowadź” = konsola strony meczu (2026-12-04, decyzja właściciela).** Karta meczu w toku
+    w `CentrumTurnieju` renderuje `MeczClient` z propem `osadzony` (prop `konsolaMeczu` podaje
+    `PanelClient.tsx`), więc w panelu jest wszystko, co na stronie meczu: gol od pierwszego
+    dotknięcia, strzelec z pola „Dopisz”, kartki, „Przebieg meczu” z poprawą strzelca, karne
+    i zawodnik meczu przy zakończeniu, punkty koszykówki, sety, walkower pod „⋯”, reset.
+    Osadzona konsola nie ma nagłówka, ramki, listy kolejnych meczów ani kafla „Następny na
+    tym boisku” i nie zmienia adresu w pasku; przy zmianie statusu meczu woła
+    `onZmianaStatusu`, a panel od razu wczytuje mecze. Wcześniej panel miał własną, uboższą
+    kartę (sam „+ GOL”, zegar `ZegarNaZywo`, usunięty), a gol zapisywał się dopiero po wyborze
+    strzelca, bez pola „Dopisz” (zgłoszenie z turnieju dzieci).
   - Przełącznik „Organizator / Uczestnik” (2026-11-22) **usunięty 2026-11-25** decyzją
     właściciela: ukrywał tylko „Panel”, galerię, ogłoszenia i przyciski prowadzenia meczu,
     czyli niewiele, a mylił. Widok kibica sprawdza się w oknie prywatnym.
