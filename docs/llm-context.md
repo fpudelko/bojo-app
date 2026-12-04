@@ -543,7 +543,7 @@ liście meczów duże „X/Y” po prawej, na stronie meczu liczba zapisanych ma
 rząd kółek (jedno na miejsce). Strona meczu ma zakładki Skład, Rozmowa i Info (termin,
 miejsce, organizator). „Moje mecze” pokazują najbliższy mecz jako dużą kartę, a resztę jako
 kalendarz. Lista meczów ma szybkie filtry: Dziś, 3 dni, Tydzień, sporty. Logowanie to
-osobny ekran „Wejdź na boisko.”. Strona główna zaczyna się od „Skład zbiera się sam.”
+osobny ekran „Dawaj na bojo?” ze znakiem „b”. Strona główna zaczyna się od „Skład zbiera się sam.”
 i porównania wątku z komunikatora z kartą meczu w Bojo. Główne przyciski akcji są
 bursztynowe. Znaczenia kolorów się nie zmieniły: komplet i prośby niebieskie, wiadomości
 różowe, nowości pomarańczowe, zamknięte zapisy szare. Na stronie meczu Bojo nie ma już

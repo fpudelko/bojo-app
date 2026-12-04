@@ -3,7 +3,7 @@ import { test, expect, type Page } from '@playwright/test';
 /**
  * EKRAN LOGOWANIA ZACHOWUJE SWÓJ WŁASNY ADRES.
  *
- * (Od 2026-12-04 pod formularzem NIE ma już listy: ekran „Wejdź na boisko.” stoi
+ * (Od 2026-12-04 pod formularzem NIE ma już listy: ekran „Dawaj na bojo?” stoi
  * sam. Test zostaje jako strażnik adresu.) Wcześniej pod formularzem stała PRAWDZIWA lista meczów
  * (`components/auth/LoginBackdrop.tsx` renderuje `EventsListView`) — to tło
  * pokazuje, co użytkownik dostanie po zalogowaniu. Gdy lista nauczyła się

@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Loader2 } from 'lucide-react';
 import AuthForm from '@/components/auth/AuthForm';
-import { LogoPill } from '@/components/Logo';
+import { LogoIcon } from '@/components/Logo';
 import LinieBoiska from '@/components/home/landing/LinieBoiska';
 import { useAuth } from '@/lib/auth';
 import { bezpiecznyCel, odbierzPowrot, ostatniZamierzonyCel } from '@/lib/powrotPoLogowaniu';
@@ -47,10 +47,11 @@ function LoginInner() {
 
   return (
     // Direction A (2026-12-04): a standalone screen on the pitch, no card
-    // and no list behind it. The logo leads back to the start page.
+    // and no list behind it. The "b" mark (same as next to signed-in screen
+    // titles, owner's decision 2026-12-04) leads back to the start page.
     <main className="relative z-10 flex flex-1 flex-col justify-center px-5 py-10">
       <div className="mx-auto w-full max-w-md">
-        <Link href="/" aria-label="Bojo, strona główna" className="mb-8 inline-block"><LogoPill /></Link>
+        <Link href="/" aria-label="Bojo, strona główna" className="mb-8 inline-block"><LogoIcon size={64} className="rounded-[16px]" /></Link>
         <AuthForm next={next} initialMode={initialMode} powod={powod} duzyTytul />
         <p className="mt-8 text-center text-xs leading-relaxed text-slate-400">
           Logując się akceptujesz{' '}

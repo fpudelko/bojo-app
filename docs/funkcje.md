@@ -797,7 +797,7 @@ ich układ, nie tylko kolory.
   „Turnieje”, „Profil”) z dzwonkiem i awatarem po prawej (`MobileIdentityRow`).
   `Header` ukrywa się na telefonie dla każdego zalogowanego (`suppressMobileBar`);
   logo zostaje na stronie głównej, przy logowaniu i na komputerze. Od 2026-12-04
-  (wieczór) zalogowany widzi na telefonie sam znak „b” (`LogoIcon`, 34 px, link do `/`)
+  (wieczór) zalogowany widzi na telefonie sam znak „b” (`LogoIcon`, 44 px, link do `/`)
   po lewej od tytułu ekranu, w `TytulEkranu`; niezalogowany go nie dostaje, bo ma
   pasek z pełnym logo. Pierwsza wersja
   tego dnia (logo na każdym ekranie) została wycofana, bo odbiegała od makiet.
@@ -809,8 +809,8 @@ ich układ, nie tylko kolory.
   pory `zinc-*` (`lib/stanZapisow.ts`), nie `slate-*`. `globals.css` podmienia
   `bg-white` na kolor karty, więc element, który MUSI być biały (przycisk Google,
   kod QR turnieju), używa `bg-[#ffffff]`.
-- **Znajdź mecz** (`EventsListView`): tytuł, kwadratowe przyciski mapy i filtrów,
-  szukajka, rząd chipów (Wszystkie, Dziś, 3 dni, Tydzień, sporty, „Obiekty →”
+- **Znajdź mecz** (`EventsListView`): tytuł ze znakiem „b”, pod nim pole szukania z kwadratowymi przyciskami mapy i filtrów obok (w wierszu tytułu tytuł zawijał się na 390 px),
+  rząd chipów (Wszystkie, Dziś, 3 dni, Tydzień, sporty, „Obiekty →”
   prowadzące na `/mapa?gry=0`), nagłówki dni „Dziś · środa”. Karta meczu
   (`EventBrowseCard`): godzina i sport po lewej, pod nimi odliczanie „za 43 min”
   (bursztyn, tylko w ciągu doby), licznik `X/Y` jak tablica wyników po prawej
@@ -861,7 +861,7 @@ ich układ, nie tylko kolory.
   gracie?”, „Gdzie gracie?”, „Dla kogo jest mecz?”), sporty jako duże kafelki,
   liczba miejsc jako licznik 56 px między przyciskami, „Dalej” bursztynowe.
 - **Logowanie** (`/logowanie`): osobny ekran na tle linii boiska, bez listy meczów
-  pod spodem („Wejdź na boisko.”, biały przycisk Google, „albo e-mailem”, hasło
+  pod spodem (znak „b” zamiast pełnego logo, „Dawaj na bojo?”, biały przycisk Google, „albo e-mailem”, hasło
   i link bez hasła jak dotąd). `LoginBackdrop` usunięty.
 - **Strona główna**: pierwszy ekran „Skład zbiera się sam.” z przykładową tablicą
   meczu (`TablicaHero`), pod nim „Koniec liczenia w wątku.” (wątek z komunikatora obok

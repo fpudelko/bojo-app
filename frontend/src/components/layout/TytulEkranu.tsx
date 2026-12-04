@@ -23,7 +23,7 @@ export default function TytulEkranu({ tytul, prawo, podtytul, className = '' }: 
     <div className={`flex min-h-[64px] items-center gap-3 pt-2 ${className}`}>
       {!loading && user && (
         <Link href="/" aria-label="Bojo, strona główna" className="shrink-0 md:hidden">
-          <LogoIcon size={34} className="rounded-[9px]" />
+          <LogoIcon size={44} className="rounded-[11px]" />
         </Link>
       )}
       <div className="min-w-0 flex-1">

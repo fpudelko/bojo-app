@@ -700,8 +700,8 @@ export default function EventsListView({ widzianoWczesniej, zarzadzaAdresem = fa
 
   return (
     <div className="mx-auto w-full max-w-2xl lg:max-w-5xl">
-      {/* DIRECTION A, 1:1 with the mockup (2026-12-04): big title with the
-          map and filter buttons, the search field under it, then quick chips.
+      {/* DIRECTION A, 1:1 with the mockup (2026-12-04): big title, the search
+          field with the map and filter buttons under it, then quick chips.
           Same state as before (`viewMode`, `query`, `dateFilter`, `sports`),
           the filter sheet still holds everything else. */}
       <div className="px-4">
@@ -709,11 +709,19 @@ export default function EventsListView({ widzianoWczesniej, zarzadzaAdresem = fa
           tytul="Znajdź mecz"
           prawo={<>
             {inviteBadge}
+            <span className="md:hidden"><MobileIdentityRow /></span>
+          </>}
+        />
+        {/* Map and filter buttons sit next to the search field, not in the
+            title row: with the "b" mark, bell and avatar there, "Znajdź mecz"
+            wrapped to two lines on a 390 px phone. */}
+        <div className="flex items-center gap-2 pt-2">
+          <div className="min-w-0 flex-1">{searchInput('Boisko albo dzielnica', 'classic')}</div>
             <button
               type="button"
               onClick={() => setViewMode((v) => (v === 'lista' ? 'mapa' : 'lista'))}
               aria-label={viewMode === 'lista' ? 'Pokaż na mapie' : 'Pokaż listę'}
-              className="flex h-11 w-11 items-center justify-center rounded-xl border border-slate-700 bg-slate-800 text-white"
+              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-slate-700 bg-slate-800 text-white"
             >
               {viewMode === 'lista' ? <MapIcon className="h-5 w-5" /> : <List className="h-5 w-5" />}
             </button>
@@ -721,7 +729,7 @@ export default function EventsListView({ widzianoWczesniej, zarzadzaAdresem = fa
               type="button"
               onClick={openSheet}
               aria-label={liczbaFiltrow > 0 ? `Filtry: ${liczbaFiltrow} aktywne` : 'Filtry'}
-              className="relative flex h-11 w-11 items-center justify-center rounded-xl border border-slate-700 bg-slate-800 text-white"
+              className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-slate-700 bg-slate-800 text-white"
             >
               <SlidersHorizontal className="h-5 w-5" />
               {liczbaFiltrow > 0 && (
@@ -730,10 +738,7 @@ export default function EventsListView({ widzianoWczesniej, zarzadzaAdresem = fa
                 </span>
               )}
             </button>
-            <span className="md:hidden"><MobileIdentityRow /></span>
-          </>}
-        />
-        <div className="pt-2">{searchInput('Boisko, dzielnica albo nazwa', 'classic')}</div>
+        </div>
         <div className="scrollbar-hide -mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-1">
           {([
             ['Wszystkie', dateFilter === 'wszystkie' && sports.length === 0, () => { setDateFilter('wszystkie'); setSports([]); }],
