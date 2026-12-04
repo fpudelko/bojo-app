@@ -32,10 +32,13 @@ export default function LandingHero() {
               {LANDING_CTA.secondary.label}
             </Link>
           </div>
+          {/* Dot before each item, not between: when the row wraps on a phone,
+              a separator would otherwise start the second line. */}
           <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-slate-400">
-            {LANDING_HERO.trust.map((t, i) => (
-              <li key={t} className="flex items-center gap-4">
-                {i > 0 && <span aria-hidden="true">·</span>}<span>{t}</span>
+            {LANDING_HERO.trust.map((t) => (
+              <li key={t} className="flex items-center gap-2">
+                <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-accent-500" />
+                <span>{t}</span>
               </li>
             ))}
           </ul>
