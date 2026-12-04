@@ -92,6 +92,11 @@ export const TRASY: Array<[nazwa: string, adres: string]> = [
   // „Wyłączam…", raz stan końcowy — czyli meldowałby zmianę wyglądu przy
   // każdym przebiegu, niezależnie od tego, czy ktokolwiek coś zmienił. To ten
   // sam rodzaj gnijącego wzorca co daty z seeda (patrz AGENTS.md).
+  //
+  // `/makiety` i `/makiety/*` TEŻ ŚWIADOMIE TU NIE MA. To statyczne makiety
+  // nowego wyglądu do oglądania na podglądzie Vercela (docs/makiety.md), nie
+  // widok aplikacji: wzorce zrzutów utrwalałyby szkic, który ma się zmieniać
+  // z każdą rundą uwag, a po wdrożeniu kierunku makiety znikają z repo.
   ['turnieje',             '/turnieje'],
   ['tablica-na-telewizor', '/tv'],
   ['turnieje-nowe',        '/turnieje/nowe'],

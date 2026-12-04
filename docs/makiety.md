@@ -1,0 +1,52 @@
+# Makiety nowego wyglądu — kierunek A („tablica wyników”)
+
+Stan na: 2026-12-04. Dokument roboczy, do usunięcia razem z makietami po wdrożeniu.
+
+## Po co
+
+Właściciel zgłosił, że Bojo „wygląda jak wygenerowane w AI i budzi małe zaufanie”.
+Diagnoza (rozmowa 2026-12-04): landing złożony z szablonu (nadtytuł wersalikami +
+wyśrodkowany nagłówek + siatka sześciu kart z ikonką), „Wczesny etap” cztery razy
+na pierwszym ekranie, zero prawdziwych ludzi i zdjęć, aplikacja wygląda jak panel
+ustawień. Z trzech kierunków hero (tablica wyników / zdjęcie ekipy / wątek przed i po)
+właściciel wybrał **A** i poprosił o wszystkie ekrany w tym stylu, do obejrzenia na dev.
+
+## Gdzie oglądać
+
+`/makiety` na podglądzie Vercela (każda gałąź dostaje własny adres, baza dev) albo
+lokalnie (`npm run dev`, `http://localhost:3000/makiety`). Na produkcji trasa zwraca 404
+(`process.env.VERCEL_ENV === 'production'` w `app/makiety/layout.tsx`), w `robots.ts`
+jest zablokowana, ma `noindex`.
+
+Ekrany linkują do siebie jak prototyp; pasek ‹ › przy prawej krawędzi przełącza po
+kolei. Szerokość okna wybiera wersję: telefon do 767 px, od `md:` komputer.
+
+## Co tam jest
+
+Spis i kolejność: `frontend/src/components/makiety/rejestr.tsx`. Klocki wspólne
+(licznik, kropki składu, nawigacje, ikony, paleta jako klasy) w `wspolne.tsx`,
+ekrany w `ekrany/*.tsx`. Wszystko statyczne: zero zapytań do bazy, dane zmyślone.
+
+## Zasady kierunku A
+
+- **Licznik zapisów jest znakiem marki.** Duże cyfry Bricolage („9 / 10”) wracają na
+  hero, stronie meczu, liście, pinezkach mapy i w podglądzie linku.
+- **Ciemna zieleń jako tło** (`#061d12`, karty `#0b2a1a`, ramki `#1d4a32`), delikatne
+  linie boiska w tle sekcji otwierających.
+- **Bursztyn (`accent-500`) = twój następny ruch:** główny przycisk, wolne miejsce,
+  „ostatnie miejsce”. Nic innego.
+- Znaczenia kolorów z AGENTS.md bez zmian: różowy tylko wiadomości (liczba), niebieski
+  akceptacja i komplet, pomarańczowy nowość (kropka), szary zamknięte zapisy, zielona
+  liczba meczów. Czerwony wyłącznie przy usuwaniu i odwoływaniu.
+
+## Otwarte decyzje
+
+- Ciemny motyw dla całej aplikacji czy tylko dla landingu i tablicy meczu.
+- Prawdziwe zdjęcia (orlik wieczorem) i cytat organizatora: miejsca oznaczone `[…]`.
+- Kolejność wdrożenia: proponowana strona meczu i lista gier (najczęściej oglądane).
+
+## Czego NIE robić
+
+Nie importować niczego z `components/makiety` do prawdziwych ekranów. Wdrożenie
+kierunku to przepisanie istniejących komponentów, a makiety znikają z repo w tym
+samym PR, w którym ostatni ekran przejdzie na nowy wygląd.

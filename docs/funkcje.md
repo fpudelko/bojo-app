@@ -57,6 +57,10 @@ przez `frontend/src/app/**` niż w tabeli, która by się zestarzała. Ludzki op
 z trasami: [PRZEWODNIK.md](../PRZEWODNIK.md). Admin = `profiles.is_admin = true`,
 panel pod `/admin/*` (CRM kontaktu z obiektami: `/admin/outreach`, logika `lib/outreach.ts`).
 
+`/makiety` to **nie funkcja**, tylko statyczne makiety nowego wyglądu (kierunek A,
+„tablica wyników”), oglądane na podglądzie Vercela. Na produkcji 404, poza indeksem.
+Szczegóły → [makiety.md](./makiety.md).
+
 ---
 
 ## Funkcje meczu (opcje zaawansowane)
