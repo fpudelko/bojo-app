@@ -48,10 +48,10 @@ function tabParam(t: Tab): string | null {
 }
 
 function tabCls(active: boolean) {
-  return `pb-2.5 text-sm transition-colors whitespace-nowrap ${
+  return `flex min-h-10 flex-1 items-center justify-center whitespace-nowrap rounded-[10px] px-3 text-sm transition-colors ${
     active
-      ? 'border-b-2 border-primary-700 font-semibold text-primary-700'
-      : 'text-slate-500 hover:text-ink dark:text-slate-400 dark:hover:text-slate-100'
+      ? 'bg-primary-700 font-bold text-white'
+      : 'font-semibold text-slate-200 hover:text-white'
   }`;
 }
 
@@ -531,8 +531,8 @@ export default function GroupDetailClient() {
               `scrollbar-hide` (globals.css): przewijanie w bok na wąskim
               telefonie nie ma pokazywać poziomego paska przewijania — samo
               przewijanie działa tak samo, znika tylko sam pasek. */}
-          <div className="border-b border-slate-100 bg-canvas px-4 dark:border-slate-700 md:bg-transparent md:px-0">
-            <div className="scrollbar-hide flex gap-5 overflow-x-auto">
+          <div className="bg-canvas px-4 pb-2 md:bg-transparent md:px-0">
+            <div className="scrollbar-hide flex gap-1 overflow-x-auto rounded-[14px] bg-slate-800 p-1">
               {TABS.map(({ value, label }) => (
                 <button key={value} onClick={() => goToTab(value)} className={tabCls(tab === value)}>
                   {label}

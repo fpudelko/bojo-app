@@ -303,7 +303,7 @@ export default function AuthForm({ next, onSuccess, initialMode, powod }: Props)
           </button>
         )}
         {info && <p className="rounded-lg bg-green-50 border border-green-200 px-3 py-2 text-sm text-green-700">{info}</p>}
-        <button type="submit" disabled={busy} className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary-700 py-3 text-sm font-semibold text-white transition-all hover:bg-primary-800 active:scale-[0.98] disabled:opacity-60">
+        <button type="submit" disabled={busy} className="flex w-full items-center justify-center gap-2 min-h-[52px] rounded-[14px] bg-accent-500 py-3 text-base font-bold text-[#1a1205] transition-all hover:bg-accent-400 active:scale-[0.98] disabled:opacity-60">
           {busy && <Loader2 className="h-4 w-4 animate-spin" />}
           {submitLabel}
         </button>

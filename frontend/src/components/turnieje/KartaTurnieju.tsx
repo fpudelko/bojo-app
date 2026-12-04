@@ -3,7 +3,6 @@
 // Karta turnieju na listach: `/turnieje` i sekcja „Twoje turnieje” na
 // `/moje-gry` (od 2026-11-22). `rola` dopisuje, skąd turniej jest „mój”.
 import Link from 'next/link';
-import { CalendarDays, MapPin } from 'lucide-react';
 import { czyTurniejProbny, type RolaWTurnieju } from '@/lib/turnieje';
 import { stanTurnieju, etykietaTerminu } from '@/lib/turniejEtykiety';
 import { sportEmoji } from '@/lib/sports';
@@ -24,40 +23,42 @@ export default function KartaTurnieju({ t, rola, druzyna }: { t: Turniej; rola?:
   // powiedzieć z samej kolumny; szczegół dokłada strona turnieju.
   const stan = stanTurnieju(t, []);
 
+  // DIRECTION A (2026-12-04): overline (status · date), big display name,
+  // quiet meta line, role chip top right. Same data as before.
+  const naZywo = stan.label === 'Trwa' || stan.label.toLowerCase().includes('żywo');
   return (
     <Link prefetch={false}
       href={`/turnieje/${t.id}`}
-      className="block rounded-2xl border border-slate-100 dark:border-slate-700 bg-white dark:bg-slate-800 p-4 shadow-sm hover:shadow-md transition-shadow"
+      className="block rounded-[20px] border border-slate-700 bg-slate-800 p-[18px] transition-colors hover:border-[#2c6a49]"
     >
       <div className="flex items-start gap-3">
-        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary-50 dark:bg-primary-950 text-xl">
-          {t.okladkaUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={t.okladkaUrl} alt="" className="h-11 w-11 rounded-xl object-cover" />
-          ) : sportEmoji(t.sport)}
-        </div>
         <div className="min-w-0 flex-1">
-          <div className="flex items-start gap-2">
-            {/* Dwie linijki, nie `truncate`: nazwy turniejów bywają długie
-                („Liga Koszykarska — 3 z 5 kolejek") i ucięte w połowie nie
-                mówią, o który turniej chodzi. */}
-            <h3 className="min-w-0 flex-1 font-display font-semibold text-ink line-clamp-2">{t.nazwa}</h3>
-            <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${stan.ton}`}>{stan.label}</span>
-          </div>
-          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
-            <span className="inline-flex items-center gap-1">
-              <CalendarDays className="h-3.5 w-3.5" />{etykietaTerminu(t.dataStartu, t.godzinaStartu)}
-            </span>
-            {t.miejsceNazwa && (
-              <span className="inline-flex min-w-0 items-center gap-1"><MapPin className="h-3.5 w-3.5 shrink-0" /><span className="truncate">{t.miejsceNazwa}</span></span>
-            )}
-            <span>{t.liczbaDruzyn ?? 0}/{t.maxDruzyn} drużyn</span>
-          </div>
-          {rola && (
-            <p className="mt-1.5 text-xs font-semibold text-primary-700 dark:text-primary-400">
-              {rola === 'grasz' && druzyna ? `Grasz w: ${druzyna}` : ETYKIETA_ROLI[rola]}
+          <div className="flex items-center gap-2">
+            <p className={`flex min-w-0 flex-1 items-center gap-1.5 truncate text-xs font-bold uppercase tracking-[0.1em] ${naZywo ? 'text-primary-400' : 'text-slate-400'}`}>
+              {naZywo && <span className="h-2 w-2 shrink-0 rounded-full bg-primary-400" />}
+              <span className="truncate">{stan.label} · {etykietaTerminu(t.dataStartu, t.godzinaStartu)}</span>
             </p>
+            {rola && (
+              <span className="shrink-0 rounded-full bg-primary-700 px-2.5 py-1 text-[11px] font-bold text-white">
+                {rola === 'grasz' ? 'Twoja drużyna gra' : ETYKIETA_ROLI[rola]}
+              </span>
+            )}
+          </div>
+          {/* Two lines, not `truncate`: long names cut in half don't say which tournament it is. */}
+          <h3 className="mt-2 font-display text-[22px] font-extrabold leading-tight tracking-[-0.02em] text-white line-clamp-2">{t.nazwa}</h3>
+          <p className="mt-1.5 text-sm text-slate-400">
+            {sportEmoji(t.sport)} {t.liczbaDruzyn ?? 0}/{t.maxDruzyn} drużyn
+            {t.miejsceNazwa && <> · {t.miejsceNazwa}</>}
+          </p>
+          {rola === 'grasz' && druzyna && (
+            <p className="mt-1 text-xs font-semibold text-primary-400">Grasz w: {druzyna}</p>
           )}
+        </div>
+        {t.okladkaUrl && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={t.okladkaUrl} alt="" className="h-14 w-14 shrink-0 rounded-xl object-cover" />
+        )}
+      </div>
           {/* PRÓBA WPROST NA LIŚCIE (uwaga właściciela 2026-11-22): w „Wszystkie”
               pojawiał się turniej „Próba: …” i nie było wiadomo, skąd się wziął. */}
           {czyTurniejProbny(t) && (
@@ -70,8 +71,6 @@ export default function KartaTurnieju({ t, rola, druzyna }: { t: Turniej; rola?:
               )}
             </p>
           )}
-        </div>
-      </div>
     </Link>
   );
 }

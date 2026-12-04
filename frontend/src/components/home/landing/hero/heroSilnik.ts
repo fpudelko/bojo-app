@@ -209,7 +209,7 @@ export function uruchomHero({ root, daty: d, ui }: Opcje): SilnikHero {
   el('o-stack').innerHTML =
     ['MS', 'JK', 'KW', 'MN', 'PW', 'SM', 'BL'].map((t, k) =>
       `<span style="background:${['#2E6B2F'].concat(COLORS)[k]}">${t}</span>`).join('') +
-    '<span style="background:#E5E7EB;color:#4B5563">+7</span>';
+    '<span style="background:#1d4a32;color:#cfe3d7">+7</span>';
 
   /* ---------- czat ---------- */
   function msg(who: string | null, html: string, color: string | null, out?: boolean) {

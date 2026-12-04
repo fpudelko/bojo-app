@@ -184,50 +184,16 @@ export default function ProfilePage() {
     <div className="min-h-screen flex flex-col bg-slate-50">
       <Header />
       <main className="flex-1 max-w-lg mx-auto w-full px-4 py-8 space-y-4">
-        <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">Profil</h1>
-
-        {/* Nawigacja — dawniej częściowo w hamburgerze (Header.tsx); mobile
-            straciło ten hamburger dla zalogowanych, więc "Moje statystyki"
-            i "Moje obiekty" mają tu swój jedyny dom. */}
-        <div className="bg-white rounded-2xl shadow-sm border border-slate-100 divide-y divide-slate-100 overflow-hidden">
-          <Link
-            href={`/gracz/${user.id}`}
-            className="flex items-center gap-3 px-4 py-3.5 hover:bg-slate-50 transition-colors"
-          >
-            <BarChart2 className="w-4 h-4 text-slate-400 shrink-0" />
-            <span className="flex-1 text-sm font-medium text-slate-700">Moje statystyki</span>
-            <ChevronRight className="w-4 h-4 text-slate-300 shrink-0" />
-          </Link>
-          {hasVenue && (
-            <Link
-              href="/obiekt"
-              className="flex items-center gap-3 px-4 py-3.5 hover:bg-slate-50 transition-colors"
-            >
-              <Building2 className="w-4 h-4 text-slate-400 shrink-0" />
-              <span className="flex-1 text-sm font-medium text-slate-700">Moje obiekty</span>
-              <ChevronRight className="w-4 h-4 text-slate-300 shrink-0" />
-            </Link>
-          )}
-          {(SHOW_TURNIEJE || mamTurnieje) && (
-            <Link
-              href="/turnieje"
-              className="flex items-center gap-3 px-4 py-3.5 hover:bg-slate-50 transition-colors"
-            >
-              <Trophy className="w-4 h-4 text-slate-400 shrink-0" />
-              <span className="flex-1 text-sm font-medium text-slate-700">Turnieje</span>
-              <ChevronRight className="w-4 h-4 text-slate-300 shrink-0" />
-            </Link>
-          )}
-        </div>
+        <h1 className="font-display text-[28px] font-extrabold tracking-[-0.02em] text-white">Profil</h1>
 
         {/* Identity card */}
         <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-6 space-y-5">
           {/* Avatar */}
           <div className="flex flex-col items-center gap-2">
             {currentAvatarUrl ? (
-              <img src={currentAvatarUrl} alt="Awatar" className="w-14 h-14 rounded-full object-cover" />
+              <img src={currentAvatarUrl} alt="Awatar" className="w-20 h-20 rounded-full object-cover ring-4 ring-primary-700" />
             ) : (
-              <div className="w-14 h-14 rounded-full bg-primary-100 text-primary-700 flex items-center justify-center text-2xl font-bold shrink-0">
+              <div className="w-20 h-20 rounded-full bg-primary-700 text-white font-display flex items-center justify-center text-3xl font-extrabold shrink-0">
                 {currentName.charAt(0).toUpperCase()}
               </div>
             )}
@@ -287,6 +253,40 @@ export default function ProfilePage() {
             <p className="text-sm text-slate-500">{user.email}</p>
           </div>
         </div>
+        {/* Nawigacja — dawniej częściowo w hamburgerze (Header.tsx); mobile
+            straciło ten hamburger dla zalogowanych, więc "Moje statystyki"
+            i "Moje obiekty" mają tu swój jedyny dom. */}
+        <div className="bg-white rounded-2xl shadow-sm border border-slate-100 divide-y divide-slate-100 overflow-hidden">
+          <Link
+            href={`/gracz/${user.id}`}
+            className="flex items-center gap-3 px-4 py-3.5 hover:bg-slate-50 transition-colors"
+          >
+            <BarChart2 className="w-4 h-4 text-slate-400 shrink-0" />
+            <span className="flex-1 text-sm font-medium text-slate-700">Moje statystyki</span>
+            <ChevronRight className="w-4 h-4 text-slate-300 shrink-0" />
+          </Link>
+          {hasVenue && (
+            <Link
+              href="/obiekt"
+              className="flex items-center gap-3 px-4 py-3.5 hover:bg-slate-50 transition-colors"
+            >
+              <Building2 className="w-4 h-4 text-slate-400 shrink-0" />
+              <span className="flex-1 text-sm font-medium text-slate-700">Moje obiekty</span>
+              <ChevronRight className="w-4 h-4 text-slate-300 shrink-0" />
+            </Link>
+          )}
+          {(SHOW_TURNIEJE || mamTurnieje) && (
+            <Link
+              href="/turnieje"
+              className="flex items-center gap-3 px-4 py-3.5 hover:bg-slate-50 transition-colors"
+            >
+              <Trophy className="w-4 h-4 text-slate-400 shrink-0" />
+              <span className="flex-1 text-sm font-medium text-slate-700">Turnieje</span>
+              <ChevronRight className="w-4 h-4 text-slate-300 shrink-0" />
+            </Link>
+          )}
+        </div>
+
 
         {/* Phone with consent */}
         <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-6 space-y-4">

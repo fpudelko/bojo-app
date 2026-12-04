@@ -41,10 +41,12 @@ function tabButtonCls(active: boolean) {
   // `border-b-2 border-transparent` także dla NIEAKTYWNEJ: bez tego aktywna
   // zakładka jest o 2 px wyższa i cały rząd podskakuje przy każdym przełączeniu.
   // `min-h-[44px]` — cel dotykowy, nie estetyka.
-  return `relative flex min-h-[44px] items-center justify-center border-b-2 pb-2 text-[13px] transition-colors ${
+  // Pill segment (direction A, 2026-12-04). `min-h-[40px]` inside a p-1 track
+  // keeps the 44 px touch target.
+  return `relative flex min-h-[40px] items-center justify-center rounded-[10px] text-[13px] transition-colors ${
     active
-      ? 'border-primary-700 text-primary-700 font-semibold'
-      : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-ink dark:hover:text-slate-100'
+      ? 'bg-primary-700 text-white font-bold'
+      : 'text-slate-200 font-semibold hover:text-white'
   }`;
 }
 
@@ -54,7 +56,7 @@ function tabButtonCls(active: boolean) {
 function PlakietkaZakladki({ ile }: { ile: number }) {
   if (ile <= 0) return null;
   return (
-    <span className="absolute -top-0.5 right-0 rounded-full bg-primary-700 px-1.5 text-[10px] font-bold leading-[15px] text-white tabular-nums">
+    <span className="absolute -top-1 right-0 rounded-full bg-accent-500 text-[#1a1205] px-1.5 text-[10px] font-bold leading-[15px] tabular-nums">
       {ile > 9 ? '9+' : ile}
     </span>
   );
@@ -196,8 +198,8 @@ function MojeGryContent() {
             cokolwiek w historii, zaproszeniach albo obserwowanych, albo gdy
             adres wprost wskazuje inną zakładkę. */}
         {(loading || invitesLoading || tab !== 'upcoming' || history.length > 0 || visibleInviteCount > 0 || observing.length > 0) && (
-        <div className="border-b border-slate-100 dark:border-slate-700">
-          <div className="grid grid-cols-4">
+        <div>
+          <div className="grid grid-cols-4 gap-1 rounded-[14px] bg-slate-800 p-1">
             <button onClick={() => goToTab('upcoming')} className={tabButtonCls(tab === 'upcoming')}>
               Najbliższe
             </button>

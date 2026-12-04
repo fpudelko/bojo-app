@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { format, parseISO } from 'date-fns';
 import { pl } from 'date-fns/locale';
-import { Users, LogIn, ChevronRight, Plus, CalendarPlus, CalendarDays, MapPin } from 'lucide-react';
+import { Users, LogIn, ChevronRight, Plus, CalendarPlus } from 'lucide-react';
 import Header from '@/components/layout/Header';
 import IkonaWiadomosci from '@/components/layout/IkonaWiadomosci';
 import Button from '@/components/ui/Button';
@@ -29,81 +29,68 @@ function KartaEkipy({ g, nieprzeczytane, noweMecze }: { g: GroupWithNext; nieprz
     catch { dzien = g.nextEvent.date; }
   }
 
+  // DIRECTION A (2026-12-04): initials tile, name, one meta line, next match
+  // with its headcount as a scoreboard number. Indicators unchanged: pink
+  // bubble = unread on the board, orange dot = new match since last visit.
+  const inicjaly = g.name.split(/\s+/).filter(Boolean).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
   return (
     <Link
       href={`/grupy/${g.id}`}
-      className="block rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm transition-all hover:border-primary-200 hover:shadow-md dark:border-slate-700/80 dark:bg-slate-800"
+      className="block rounded-[20px] border border-slate-700 bg-slate-800 p-4 transition-colors hover:border-[#2c6a49]"
     >
-      <div className="flex items-start gap-3">
-        {/* Wskaźniki na rogach ikony, wzorem dolnej nawigacji (BottomNav.tsx):
-            różowa CHMURKA z lewej = nieprzeczytana wiadomość na tablicy,
-            pomarańczowa kropka z prawej = nowy mecz w ekipie od ostatniej
-            wizyty. Kolor niesie stałe znaczenie w całej apce (patrz AGENTS.md,
-            Konwencje), a kształt chmurki mówi „ktoś napisał" bez uczenia się
-            znaczenia koloru. */}
-        <span className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-2xl">
-          {g.sport ? sportEmoji(g.sport) : '👥'}
+      <div className="flex items-center gap-3.5">
+        <span className="relative flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-primary-700 font-display text-lg font-extrabold text-white">
+          {inicjaly || (g.sport ? sportEmoji(g.sport) : '👥')}
           {nieprzeczytane > 0 && (
             <IkonaWiadomosci className="absolute -left-1.5 -top-1.5 h-4 w-4 text-pink-500" />
           )}
           {noweMecze && (
-            <span className="absolute -right-1 -top-1 h-3 w-3 rounded-full bg-orange-500 ring-2 ring-white dark:ring-slate-800" aria-hidden="true" />
+            <span className="absolute -right-1 -top-1 h-3 w-3 rounded-full bg-orange-500 ring-2 ring-slate-800" aria-hidden="true" />
           )}
         </span>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-bold text-ink">{g.name}</p>
-          <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+          <p className="truncate text-[17px] font-bold text-white">{g.name}</p>
+          <p className="mt-0.5 truncate text-[13px] text-slate-400">
             {withCount(g.memberCount ?? 0, 'członek', 'członkowie', 'członków')}
             {g.city && ` · ${g.city}`}
+            {g.sport && ` · ${sportEmoji(g.sport)}`}
           </p>
         </div>
-        <ChevronRight className="mt-1 h-4 w-4 shrink-0 text-slate-300 dark:text-slate-600" />
+        <ChevronRight className="h-4 w-4 shrink-0 text-slate-500" />
       </div>
 
       {g.nextEvent ? (
-        /* Najbliższy mecz ekipy — plakietkami, wzorem karty meczu.
-           Wcześniej wszystko szło jednym zdaniem „Śr. 19 Sie · 19:30 · <nazwa
-           obiektu>", w którym nazwa boiska ciągnęła się przez trzy wiersze
-           i przykrywała jedyne dwie rzeczy naprawdę istotne na tej liście:
-           KIEDY gramy i czy jest komplet. Termin ma teraz własną plakietkę,
-           obiekt jest drugorzędny, jednowierszowy i ucięty (`min-w-0` +
-           `truncate`, bez niego flex odmawia skurczyć element poniżej długości
-           tekstu i znów rozpycha kartę). */
-        <div className="mt-3 space-y-1.5">
-          <div className="flex items-center gap-1.5">
-            <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-primary-50 px-2 py-0.5 text-[11px] font-bold text-primary-700 dark:bg-primary-950/40">
-              <CalendarDays className="h-3 w-3" />
-              <span>{zWielkiejLitery(dzien)}</span> · {g.nextEvent.time.slice(0, 5)}
-            </span>
+        <div className="mt-3.5 flex items-center gap-3 border-t border-slate-700 pt-3">
+          <div className="min-w-0 flex-1">
+            <p className="text-xs font-bold uppercase tracking-[0.1em] text-accent-500">
+              Najbliższy · {zWielkiejLitery(dzien)} · {g.nextEvent.time.slice(0, 5)}
+            </p>
+            {g.nextEvent.fieldName && (
+              <p className="mt-0.5 min-w-0 truncate text-[13px] text-slate-400" title={g.nextEvent.fieldName}>
+                {g.nextEvent.fieldName}
+              </p>
+            )}
             {max > 0 && (
-              <span className={`inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[11px] font-bold ${
-                brakuje > 0
-                  ? 'bg-amber-100 text-amber-700'
-                  : 'bg-slate-100 text-slate-500 dark:bg-slate-700 dark:text-slate-300'
-              }`}>
-                {brakuje > 0 ? `brakuje ${brakuje}` : 'komplet'}
-              </span>
+              <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-700">
+                <div className={`h-full rounded-full ${brakuje > 0 ? 'bg-primary-500' : 'bg-blue-500'}`} style={{ width: `${pct}%` }} />
+              </div>
             )}
           </div>
-          {g.nextEvent.fieldName && (
-            <p className="min-w-0 truncate text-[11px] text-slate-400" title={g.nextEvent.fieldName}>
-              <MapPin className="mr-1 inline h-3 w-3 align-[-2px]" />
-              {g.nextEvent.fieldName}
-            </p>
-          )}
           {max > 0 && (
-            <div className="flex items-center gap-2">
-              <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-700">
-                <div className="h-full rounded-full bg-primary-600" style={{ width: `${pct}%` }} />
-              </div>
-              <span className="shrink-0 text-[11px] text-slate-400">{taken}/{max}</span>
+            <div className="shrink-0 text-right">
+              <span className={`font-display text-2xl font-extrabold leading-none tabular-nums ${brakuje > 0 ? 'text-white' : 'text-blue-300'}`}>
+                {taken}/{max}
+              </span>
+              <span className="block text-[11px] font-semibold text-slate-400">
+                {brakuje > 0 ? `brakuje ${brakuje}` : 'komplet'}
+              </span>
             </div>
           )}
         </div>
       ) : (
-        <div className="mt-3 flex items-center justify-between rounded-xl bg-slate-50 px-3 py-2 dark:bg-slate-700/50">
-          <span className="text-xs text-slate-500 dark:text-slate-400">Brak terminu</span>
-          <span className="inline-flex items-center gap-1 text-xs font-semibold text-primary-700">
+        <div className="mt-3.5 flex items-center justify-between border-t border-slate-700 pt-3">
+          <span className="text-[13px] text-slate-400">Brak terminu</span>
+          <span className="inline-flex items-center gap-1 text-[13px] font-bold text-accent-500">
             Ustaw termin <CalendarPlus className="h-3.5 w-3.5" />
           </span>
         </div>

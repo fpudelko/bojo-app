@@ -807,6 +807,14 @@ przy przejściu na kierunek wizualny A („tablica wyników”, makiety pod `/ma
   licznik 96 px z ceną i rzędem slotów (jedno kółko na miejsce, do 30 miejsc),
   ciemny pasek zapisu z bursztynowym przyciskiem.
 - **Kreator meczu**: „Dalej” i „Sprawdź i opublikuj” bursztynowe (`variant="accent"`).
+- **Zakładki** na `/moje-gry`, `/grupy/[id]` i stronie meczu: pigułki na ciemnym torze
+  (aktywna zielona), nie podkreślenie.
+- **Karta turnieju** (`KartaTurnieju`): nadtytuł „stan · termin”, duża nazwa, plakietka roli.
+- **Karta ekipy** (`/grupy`): kafelek z inicjałami, najbliższy mecz z licznikiem X/Y.
+- **Profil**: karta z awatarem na górze, potem skróty.
+- **Logowanie**: bursztynowy przycisk „Zaloguj się”.
+- **Strona główna**: ciemne tło hero, a animacja telefonu (`hero/hero.css`) pokazuje
+  aplikację w ciemnym motywie (zmienne `--bg`, `--card`, `--bd`, `--raised`).
 
 ### Pasek znika całkiem na `/`, `/wydarzenia`, `/mapa` (historyczne, do 2026-12-04)
 

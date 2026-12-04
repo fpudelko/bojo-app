@@ -103,9 +103,9 @@ export function ekranyHtml(d: DatyHero): string {
                     <svg viewBox="0 0 328 240" preserveAspectRatio="none">
                       <rect width="328" height="240" fill="#EEF0EA"/>
                       <path d="M0 165 C80 145 120 195 200 175 S300 115 328 125 L328 155 C290 145 240 205 200 205 S90 175 0 195Z" fill="#CFE3F2"/>
-                      <circle cx="70" cy="58" r="38" fill="#D7EAD3"/><circle cx="270" cy="205" r="30" fill="#D7EAD3"/>
-                      <g stroke="#fff" stroke-width="7" fill="none"><path d="M0 108 L328 78"/><path d="M180 0 L150 240"/><path d="M40 0 L110 240"/><path d="M250 0 L300 240"/></g>
-                      <path d="M0 38 L328 18" stroke="#F4D9A6" stroke-width="5" fill="none"/>
+                      <circle cx="70" cy="58" r="38" fill="#123a26"/><circle cx="270" cy="205" r="30" fill="#123a26"/>
+                      <g stroke="#1d4a32" stroke-width="7" fill="none"><path d="M0 108 L328 78"/><path d="M180 0 L150 240"/><path d="M40 0 L110 240"/><path d="M250 0 L300 240"/></g>
+                      <path d="M0 38 L328 18" stroke="#3a2a08" stroke-width="5" fill="none"/>
                       <text x="208" y="58" font-family="Inter" font-size="15" font-weight="700" fill="#6C7280">Grunwald</text>
                     </svg>
                     <span class="cl" style="left:30px;top:118px">12</span><span class="cl" style="left:252px;top:108px">8</span><span class="cl" style="left:110px;top:28px">5</span>
@@ -124,9 +124,9 @@ export function ekranyHtml(d: DatyHero): string {
                     <div class="on"><b><svg class="i s"><use href="#ha-ic-globe"/></svg>Publiczne</b>Widoczne dla wszystkich, dołączy każdy chętny</div>
                     <div><b><svg class="i s"><use href="#ha-ic-lock"/></svg>Prywatne</b>Nie pojawia się na liście, wejdzie tylko ktoś z linkiem</div>
                   </div>
-                  <div class="opt" style="background:#fff;border-color:var(--bd)"><div class="oh"><div><b>Wymagaj akceptacji</b><p>Każdą prośbę o dołączenie zatwierdzasz ręcznie.</p></div><span class="tog"></span></div></div>
+                  <div class="opt" style="background:var(--card);border-color:var(--bd)"><div class="oh"><div><b>Wymagaj akceptacji</b><p>Każdą prośbę o dołączenie zatwierdzasz ręcznie.</p></div><span class="tog"></span></div></div>
                   <span class="lbl">Dodaj do grupy <em>(opcjonalnie)</em></span>
-                  <div class="sel" style="background:#fff"><span class="v" style="color:#6b7280">Wybierz grupę</span><svg class="i"><use href="#ha-ic-chr"/></svg></div>
+                  <div class="sel" style="background:var(--card)"><span class="v" style="color:var(--mut)">Wybierz grupę</span><svg class="i"><use href="#ha-ic-chr"/></svg></div>
                   <span class="lbl">Tytuł <em>(opcjonalnie)</em></span>
                   <div class="inp" id="w3-title"><span class="v"></span></div>
                 </div></div>
