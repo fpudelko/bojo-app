@@ -15,13 +15,15 @@ import PanelGaleria from '@/components/turnieje/PanelGaleria';
 import PanelSponsorzy from '@/components/turnieje/PanelSponsorzy';
 import OknoKoduQr from '@/components/turnieje/OknoKoduQr';
 import PanelProsbaOWyglad from '@/components/turnieje/PanelProsbaOWyglad';
-import KartaMeczu from '@/components/turnieje/KartaMeczu';
+import KartaMeczu, { nazwaSlotu } from '@/components/turnieje/KartaMeczu';
+import PrzesunTerminarz from '@/components/turnieje/PrzesunTerminarz';
+import type { PrzesuniecieTerminarza } from '@/lib/przesuniecieTerminarza';
 import CentrumTurnieju from '@/components/turnieje/CentrumTurnieju';
 import WyborEkranu from '@/components/turnieje/WyborEkranu';
 import ArkuszSkladu from '@/components/turnieje/ArkuszSkladu';
 import { displayName } from '@/lib/profileName';
 import { kanonicznyOrigin } from '@/lib/powrotPoLogowaniu';
-import RamkaTurnieju, { SZEROKOSC_TURNIEJU } from '@/components/turnieje/RamkaTurnieju';
+import RamkaTurnieju, { SZEROKOSC_TURNIEJU, SZEROKOSC_PROWADZENIA } from '@/components/turnieje/RamkaTurnieju';
 import { useAuth } from '@/lib/auth';
 import { useToast } from '@/lib/toast';
 import { usePotwierdzenie } from '@/lib/usePotwierdzenie';
@@ -230,9 +232,17 @@ export default function PanelClient() {
       : tabParam === 'terminarz' ? 'terminarz'
       : 'prowadz';
 
+  // WSZYSTKO NARAZ (2026-12-04, „czasem 5–7 sekund czekania” z próby
+  // Lubonia). Przerwy i numer BLIK szły PO reszcie, czyli dwie dodatkowe
+  // rundy do bazy za każdym wejściem na panel i po każdej akcji. Numer BLIK
+  // pobiera się zawsze: o tym, czy go pokazać, decyduje wpisowe, a pusta
+  // odpowiedź kosztuje mniej niż czekanie na turniej, żeby o nią zapytać.
   const wczytaj = async () => {
-    const [t, d, o, g, a, m] = await Promise.all([
+    const [t, d, o, g, a, m, pr, tel] = await Promise.all([
       getTurniej(id), getDruzynyZeSkladem(id), getOsobyTurnieju(id), getGrupy(id), getAreny(id), getMecze(id),
+      // Bez migracji 176 tabela nie istnieje: terminarz działa dalej bez nazw przerw.
+      getPrzerwy(id).catch(() => [] as TurniejPrzerwa[]),
+      getBlikTurnieju(id).catch(() => null),
     ]);
     setTurniej(t);
     setDruzyny(d);
@@ -240,10 +250,8 @@ export default function PanelClient() {
     setGrupy(g);
     setAreny(a);
     setMecze(m);
-    // Bez migracji 176 tabela nie istnieje: terminarz działa dalej bez nazw przerw.
-    setPrzerwy(await getPrzerwy(id).catch(() => []));
+    setPrzerwy(pr);
     if (t && t.wpisoweGrosze > 0) {
-      const tel = await getBlikTurnieju(id).catch(() => null);
       setBlikTelefon(tel);
       setBlikWpis(tel ? formatBlikPhone(tel) : '');
     }
@@ -1035,6 +1043,34 @@ export default function PanelClient() {
   const meczePoId = new Map(mecze.map((m) => [m.id, m]));
   const arenyPoId = new Map(areny.map((a) => [a.id, a.nazwa]));
 
+  // PRZESUNIĘCIE TERMINARZA (2026-12-04): zapis po kilka meczów naraz, bo
+  // przy 60 meczach jeden po drugim to kilka sekund czekania przy stoliku.
+  // Przerwy przesuwa tylko ten, kto może je edytować (prowadzący mecze nie).
+  const przesunTerminarzAkcja = async (p: PrzesuniecieTerminarza) => {
+    const zadania: (() => Promise<void>)[] = [
+      ...p.mecze.map((m) => () => updateMecz(m.id, { zaplanowanyAt: m.zaplanowanyAt })),
+      ...p.przerwy.map((x) => () => zmienPrzerwe(x.id, { odAt: x.odAt, doAt: x.doAt, nazwa: x.nazwa, opis: x.opis })),
+    ];
+    try {
+      for (let i = 0; i < zadania.length; i += 8) {
+        await Promise.all(zadania.slice(i, i + 8).map((z) => z()));
+      }
+      toast(`Terminarz przesunięty o ${Math.abs(p.minuty)} min (${withCount(p.mecze.length, 'mecz', 'mecze', 'meczów')})`);
+    } finally {
+      await wczytaj();
+    }
+  };
+  const przesunTerminarz = (kompakt: boolean) => (
+    <PrzesunTerminarz
+      turniejId={id}
+      mecze={mecze}
+      przerwy={uprawnienia?.mozeEdytowac ? przerwy : []}
+      nazwaMeczu={(m) => `${nazwaSlotu(m, 'a', druzynyPoId, meczePoId, grupyPoId)} – ${nazwaSlotu(m, 'b', druzynyPoId, meczePoId, grupyPoId)}`}
+      onZastosuj={przesunTerminarzAkcja}
+      kompakt={kompakt}
+    />
+  );
+
   // ── Centrum dowodzenia (od `lg`, w trakcie turnieju) ─────────────────────
   const trwa = turniej.status === 'trwa';
   const centrum = centrumTurnieju(mecze, teraz ?? new Date(0), { liczbaAren: areny.length });
@@ -1107,6 +1143,7 @@ export default function PanelClient() {
         turniej={turniej}
         adres={adresTurnieju}
         aktywna={zakladka === 'prowadz' ? 'prowadz' : 'edytuj'}
+        szeroka={zakladka === 'prowadz'}
         liczbaDruzyn={wTurnieju.length}
         akcje={
           <div className="hidden items-center gap-2 lg:flex">
@@ -1166,7 +1203,7 @@ export default function PanelClient() {
           zostawiała ponad połowę ekranu pustą. Szeroko jest tylko to, co
           z szerokości korzysta (centrum dowodzenia w trakcie turnieju);
           formularze Drużyn i Ustawień zostają w czytelnej kolumnie. */}
-      <main className={`mx-auto w-full flex-1 px-4 py-5 ${SZEROKOSC_TURNIEJU}`}>
+      <main className={`mx-auto w-full flex-1 px-4 py-5 ${zakladka === 'prowadz' ? SZEROKOSC_PROWADZENIA : SZEROKOSC_TURNIEJU}`}>
         {zakladka === 'prowadz' && trwa && teraz && mecze.length > 0 && (
           <CentrumTurnieju
             turniej={turniej}
@@ -1189,6 +1226,7 @@ export default function PanelClient() {
             onRozpocznij={rozpocznijMeczAkcja}
             onGol={golAkcja}
             onZakoncz={zakonczMeczAkcja}
+            przesunTerminarz={przesunTerminarz(true)}
           />
         )}
         {/* Pod centrum dowodzenia pełny terminarz stoi pod jego lewą kolumną,
@@ -1806,7 +1844,8 @@ export default function PanelClient() {
                         </Button>
                       </div>
                     ) : zakladka === 'prowadz' ? null : (
-                      <div className="flex gap-2">
+                      <div className="flex flex-wrap gap-2">
+                        {przesunTerminarz(false)}
                         <Button size="sm" variant="outline" onClick={() => setPrzerwaEdycja({ nazwa: '', od: '', do: '', opis: '' })}>
                           Dodaj przerwę
                         </Button>

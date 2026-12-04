@@ -5337,6 +5337,42 @@ wyliczona jako szary pas z ikoną; legenda awansu nad tabelami; nagłówek stron
   `lib/ekranTurnieju.ts` (tylko http(s), ta sama funkcja co na tablicy na hali).
   **Ekran prowadzenia meczu:** Start / Pauza / Wznów stoją po prawej od zegara;
   pod wynikiem zostają wyłącznie „Koniec połowy” / „Koniec meczu” i „Start 2. połowy”.
+- **„Prowadź” na kilku boiskach (2026-12-04, uwagi z próby Lubonia, 3 boiska):**
+  - **Mecze w toku obok siebie.** Od dwóch meczów w toku każdy ma własną kartę
+    (`kilkaNaZywo` w `CentrumTurnieju.tsx`): 2 kolumny od `lg`, 3 od `xl` przy trzech
+    meczach. „Następne do rozegrania” schodzi pod nie na całą szerokość i układa się
+    w kolumnach (`lg:grid-cols-2 xl:grid-cols-3`, przerwy przez całą szerokość), więc
+    przy trzech boiskach rząd = kolejka. Przy jednym meczu w toku układ jak dotąd:
+    mecz po lewej, następne po prawej.
+  - **Dłuższa lista następnych:** `NAJBLIZSZE_LG` = 16 meczów od `lg`, przewijanych
+    w okienku karty (`lg:overflow-y-auto`, karta rozciąga się do wysokości meczu w toku);
+    na telefonie `NAJBLIZSZE_TELEFON` = 4 (reszta `hidden lg:flex`).
+  - **Boisko w wierszu meczu:** mała linijka z pinezką pod godziną w `WierszMeczu`
+    (także w „Teraz nic nie trwa · następny o…” i w fazie końcowej), tylko przy więcej
+    niż jednej arenie.
+  - **Start zegara wypełniony** (`bg-primary-600`), Pauza obrysem, oba po prawej od
+    zegara, `min-h-[44px]`. Zielony, nie czerwony (prośba Jacha): czerwień w Bojo znaczy
+    „coś poszło źle” (AGENTS.md, kolorystyka). „Start” z listy dalej tylko wprowadza mecz
+    na boisko; zegar rusza osobno.
+  - **Szerzej od `xl`:** `SZEROKOSC_PROWADZENIA` (`xl:max-w-[100rem]`) w `RamkaTurnieju`
+    (prop `szeroka`) i w `<main>` panelu, tylko na zakładce `prowadz`.
+  - **„Przesuń terminarz”** (`components/turnieje/PrzesunTerminarz.tsx`, ikona zegara,
+    podpis od `sm` w „Prowadź”; pełny przycisk w Ustawienia → Terminarz obok „Dodaj
+    przerwę”). Okno: Opóźnij/Przyśpiesz, „Od meczu” (zaplanowane z godziną, po godzinie),
+    5/10/15/20/30 albo własna liczba minut (do 240), podgląd „M12: 10:30 → 10:40, przesunie
+    się N meczów i M przerw”. Liczy `przesuniecieTerminarza()` w
+    `lib/przesuniecieTerminarza.ts`: wszystkie ZAPLANOWANE mecze z godziną nie wcześniejszą
+    niż wskazany (także inne mecze o tej samej godzinie) i przerwy zaczynające się nie
+    wcześniej; mecze w toku i rozegrane stoją. Zapis po 8 równolegle (`updateMecz()`,
+    `zmienPrzerwe()`). Przerwy przesuwa tylko `mozeEdytowac` (prowadzący mecze przesuwa
+    same mecze). **Cofnij:** ostatnie przesunięcie leży w `localStorage`
+    (`kluczPrzesuniecia()`, ważne 12 h), więc przeżywa odświeżenie; `cofniecieTerminarza()`
+    cofa TE SAME mecze i przerwy, pomijając mecze, które w międzyczasie się zaczęły.
+    To nie jest „opóźnienie względem planu” z decyzji z 2026-11-08: pulpit dalej go nie
+    liczy, terminarz przesuwa człowiek.
+  - **Szybsze wejście w panel:** `wczytaj()` pobiera przerwy i numer BLIK w tym samym
+    `Promise.all` co resztę (wcześniej dwie kolejne rundy do bazy po reszcie danych, przy
+    każdym wejściu i po każdej akcji).
 - **Stała ramka turnieju i panel „Prowadź” / „Edytuj” (2026-11-25):**
   `components/turnieje/RamkaTurnieju.tsx` to jeden nagłówek na stronie turnieju, w panelu,
   na meczu i na drużynie: nazwa turnieju (link do Info; `<h1>` tylko na stronie turnieju

@@ -30,9 +30,14 @@ export type ZakladkaRamki = ZakladkaTurnieju | 'wiecej' | 'prowadz' | 'edytuj';
 
 /** Szerokość ramki i treści na każdym ekranie turnieju: ta sama wszędzie. */
 export const SZEROKOSC_TURNIEJU = 'max-w-2xl lg:max-w-6xl lg:px-6';
+// „Prowadź” od `xl` szerzej (uwaga z próby Lubonia, 2026-12-04): przy trzech
+// boiskach trzy mecze w toku stoją obok siebie, a przy 1440 px kolumna
+// 1152 px zostawiała po bokach puste pasy. Reszta turnieju zostaje w węższej
+// kolumnie, bo tekst w niej czyta się wygodniej.
+export const SZEROKOSC_PROWADZENIA = 'max-w-2xl lg:max-w-6xl lg:px-6 xl:max-w-[100rem] xl:px-10';
 
 export default function RamkaTurnieju({
-  turniej, adres, aktywna, liczbaDruzyn, akcje, powrot, children, naglowek = false, przyklejona = true,
+  turniej, adres, aktywna, liczbaDruzyn, akcje, powrot, children, naglowek = false, przyklejona = true, szeroka = false,
 }: {
   turniej: Turniej;
   /** Adres turnieju z nazwą albo uuid (linki publiczne). */
@@ -50,7 +55,10 @@ export default function RamkaTurnieju({
   przyklejona?: boolean;
   /** Pasek pod zakładkami (np. podzakładki „Edytuj”). */
   children?: ReactNode;
+  /** Szerzej od `xl`, razem z treścią „Prowadź” (`SZEROKOSC_PROWADZENIA`). */
+  szeroka?: boolean;
 }) {
+  const szerokosc = szeroka ? SZEROKOSC_PROWADZENIA : SZEROKOSC_TURNIEJU;
   const { user } = useAuth();
   const jestAdmin = useAdmin();
   const [osoba, setOsoba] = useState<TurniejOsoba | null>(null);
@@ -97,7 +105,7 @@ export default function RamkaTurnieju({
 
   return (
     <div className={`${przyklejona ? 'sticky top-0' : 'relative'} z-20 border-b border-slate-100 bg-canvas/95 backdrop-blur dark:border-slate-700`}>
-      <div className={`mx-auto flex items-start gap-3 px-4 pb-1 pt-3 ${SZEROKOSC_TURNIEJU}`}>
+      <div className={`mx-auto flex items-start gap-3 px-4 pb-1 pt-3 ${szerokosc}`}>
         {/* Dwie linie zamiast ucięcia: na 360 px nazwa turnieju bywa jedyną
             nazwą wydarzenia na ekranie (audyt 7). */}
         {(() => {
@@ -138,7 +146,7 @@ export default function RamkaTurnieju({
       <div className="relative">
       {/* Cień przy prawej krawędzi: mówi, że za nią są jeszcze zakładki. */}
       <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-8 bg-gradient-to-l from-canvas to-transparent md:hidden" />
-      <nav ref={pasek} aria-label="Zakładki turnieju" className={`relative mx-auto flex gap-1 overflow-x-auto px-4 pb-2 scrollbar-hide ${SZEROKOSC_TURNIEJU}`}>
+      <nav ref={pasek} aria-label="Zakładki turnieju" className={`relative mx-auto flex gap-1 overflow-x-auto px-4 pb-2 scrollbar-hide ${szerokosc}`}>
         {zakladki.map((z, i) => (
           <span key={z.klucz} className="flex shrink-0">
           {/* Zakładki zarządzania oddziela kreska: to inna rola, nie kolejna strona turnieju. */}
@@ -161,7 +169,7 @@ export default function RamkaTurnieju({
       </div>
       {children}
       {powrot && (
-        <div className={`mx-auto px-4 pb-2 ${SZEROKOSC_TURNIEJU}`}>
+        <div className={`mx-auto px-4 pb-2 ${szerokosc}`}>
           <Link href={powrot.href} className="inline-flex min-h-[36px] items-center gap-0.5 text-sm font-medium text-slate-500 hover:text-ink">
             <ChevronLeft className="h-4 w-4" aria-hidden /> {powrot.etykieta}
           </Link>
