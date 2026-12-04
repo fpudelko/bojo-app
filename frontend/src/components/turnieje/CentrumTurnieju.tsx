@@ -18,17 +18,12 @@
 // z 2026-11-08, `postepTurnieju()`).
 import type { ReactNode } from 'react';
 import Link from 'next/link';
-import ZegarNaZywo from './ZegarNaZywo';
-import { Coffee, MapPin, Undo2, Flag } from 'lucide-react';
+import { Coffee, MapPin } from 'lucide-react';
 import Button from '@/components/ui/Button';
 import { nazwaSlotu } from '@/components/turnieje/KartaMeczu';
 import { centrumTurnieju } from '@/lib/turniejPulpit';
 import { terminarzZPrzerwami, meczPrzed, etykietaFazyMeczu } from '@/lib/turniejEtykiety';
-import { jestKoszykowka, jestSportemSetowym, wymaganeKarne } from '@/lib/turniejWynik';
-import {
-  fazaZegara, zPolowami, startZegara, pauzaZegara, koniecPolowy, type ZmianaZegara,
-  czasGryMeczu,
-} from '@/lib/zegarMeczu';
+import { czasGryMeczu } from '@/lib/zegarMeczu';
 import { chwilaWPolsce } from '@/lib/czasPolski';
 import { plural, withCount } from '@/lib/plural';
 import type { Turniej, TurniejGrupa, TurniejMecz, TurniejPrzerwa, WierszTabeli } from '@/types';
@@ -47,12 +42,9 @@ export interface CentrumTurniejuProps {
   teraz: Date;
   /** Akcje: wywołujący zapisuje i odświeża dane panelu. */
   onRozpocznij: (m: TurniejMecz) => void;
-  onGol: (m: TurniejMecz, druzynaId: string) => void;
   onZakoncz: (m: TurniejMecz) => void;
-  /** Start, pauza, koniec połowy zegara meczu (182). */
-  onZegar: (m: TurniejMecz, zmiana: ZmianaZegara) => void;
-  /** Kasuje ostatnie zdarzenie meczu (pomyłka przy „+ Gol”). */
-  onCofnij: (m: TurniejMecz) => void;
+  /** Pełna konsola meczu w toku, ta sama co na stronie meczu (2026-12-04). */
+  konsolaMeczu: (m: TurniejMecz) => ReactNode;
   /** Przycisk „Przesuń terminarz” w nagłówku następnych meczów (2026-12-04). */
   przesunTerminarz?: ReactNode;
 }
@@ -69,7 +61,7 @@ const godzina = (m: Pick<TurniejMecz, 'zaplanowanyAt'>) =>
 
 export default function CentrumTurnieju({
   turniej, mecze, przerwy, druzynyPoId, meczePoId, arenyPoId, grupyPoId,
-  liczbaZgloszen, liczbaAren, teraz, onRozpocznij, onGol, onZakoncz, onCofnij, onZegar, przesunTerminarz,
+  liczbaZgloszen, liczbaAren, teraz, onRozpocznij, onZakoncz, konsolaMeczu, przesunTerminarz,
 }: CentrumTurniejuProps) {
   // DŁUŻSZA LISTA NASTĘPNYCH (2026-12-04, próba Lubonia): przy czterech
   // meczach karta obok meczu w toku była w połowie pusta. Od `lg` lista ma
@@ -89,11 +81,6 @@ export default function CentrumTurnieju({
     : etykietaFazyMeczu(m, grupyPoId).replace(/^Grupa finałowa /, 'Gr. ').replace(/^Grupa /, 'Gr. ');
   const para = (m: TurniejMecz) => `${nazwa(m, 'a')} – ${nazwa(m, 'b')}`;
   const adresMeczu = (m: TurniejMecz) => `/turnieje/${turniej.id}/mecz/${m.id}`;
-  // Gole jednym kliknięciem tylko tam, gdzie wynik to gole. Sety i punkty
-  // koszykówki (1/2/3) prowadzi się na stronie meczu.
-  // Centrum widzi wyłącznie organizator: wyniki i gole zawsze, także gdy
-  // są ukryte przed kibicami (201, decyzja 2026-12-03).
-  const szybkieGole = !jestSportemSetowym(turniej.sport) && !jestKoszykowka(turniej.sport);
   // Rozpocząć można tylko mecz na wolnej arenie (`doRozpoczecia`).
   const nastepny = c.doRozpoczecia;
 
@@ -106,123 +93,13 @@ export default function CentrumTurnieju({
   const startFazyKoncowej = meczeFazyKoncowej[0];
 
   // ── Teraz ────────────────────────────────────────────────────────────────
-  const kartaTerazCls = `${karta} border-2 border-primary-600 bg-primary-50/70 dark:border-primary-500 dark:bg-primary-950/30`;
-  const meczWToku = (m: TurniejMecz) => {
-    const arena = m.arenaId ? arenyPoId.get(m.arenaId) : undefined;
-    // Zegar sterowany ręcznie (182). Tyka co sekundę sam (`ZegarNaZywo`)
-    // i jest duży: na stoliku prowadzący zerka na niego co chwilę (uwaga
-    // z turnieju 2026-11-28). Połowy tylko wtedy, gdy turniej je ma (197).
-    const faza = fazaZegara(m);
-    const polowy = zPolowami(m, turniej.meczWPolowach);
-    const karne = wymaganeKarne(m.faza, m.wynikA, m.wynikB);
-    // START WYPEŁNIONY, pauza obrysem (2026-12-04, próba Lubonia): biały
-    // „Start” nad zegarem ginął, a prowadzący brał „Start” z listy za
-    // uruchomienie czasu. Przycisk, który ruszy zegar, ma być pierwszą rzeczą,
-    // którą widać. Zielony, nie czerwony: czerwień w Bojo znaczy „coś poszło
-    // źle” (AGENTS.md, kolorystyka).
-    const ruszaZegar = faza !== 'gra';
-    const przyciskZegara = ruszaZegar
-      ? 'inline-flex min-h-[44px] items-center rounded-xl bg-primary-600 px-4 text-sm font-semibold text-white shadow-sm hover:bg-primary-700'
-      : 'inline-flex min-h-[44px] items-center rounded-xl border border-slate-300 bg-white px-4 text-sm font-medium text-ink hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-800 dark:hover:bg-slate-700';
-    const przyciskGola = 'inline-flex min-h-[48px] w-full items-center justify-center rounded-xl border-2 border-primary-600 bg-white px-2 text-base font-extrabold tracking-wide text-primary-700 hover:bg-primary-50 active:bg-primary-100 dark:bg-slate-800 dark:text-primary-300 dark:hover:bg-slate-700';
-    const przyciskPolowy = 'inline-flex min-h-[44px] items-center rounded-xl border border-slate-300 bg-white px-3 text-sm font-medium text-ink hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-800 dark:hover:bg-slate-700';
-    return (
-      <>
-        <p className={`${naglowek} mb-2 inline-flex items-center gap-1.5 text-primary-700 dark:text-primary-300`}>
-          <span className="h-2 w-2 animate-pulse rounded-full bg-primary-600" aria-hidden />
-          W trakcie · M{m.numer}{arena ? ` · ${arena}` : ''}
-        </p>
-        {!jestSportemSetowym(turniej.sport) && (
-          // Start i pauza PO PRAWEJ OD ZEGARA (2026-12-04, jak na stronie
-          // meczu): ręka idzie do przycisku tam, gdzie patrzy oko.
-          <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2">
-            <ZegarNaZywo mecz={m} czasMeczuMin={czasGryMeczu(m, turniej)} meczWPolowach={turniej.meczWPolowach} className="text-4xl" />
-            <span className="inline-flex flex-wrap justify-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => onZegar(m, faza === 'gra' ? pauzaZegara(m, new Date()) : startZegara(m, new Date()))}
-                className={przyciskZegara}
-              >
-                {faza === 'gra' ? 'Pauza' : faza === 'pauza' ? 'Wznów' : faza === 'przerwa' ? 'Start 2. poł.' : 'Start'}
-              </button>
-              {polowy && faza !== 'przerwa' && faza !== 'czeka' && (m.polowa ?? 1) === 1 && (
-                <button type="button" onClick={() => onZegar(m, koniecPolowy())} className={przyciskPolowy}>
-                  Koniec połowy
-                </button>
-              )}
-            </span>
-          </div>
-        )}
-        {/* GOLE POD DRUŻYNAMI, KONIEC MECZU OSOBNO (2026-12-04, uwaga
-            właściciela). „+ GOL” stoi w tej samej kolumnie co nazwa drużyny,
-            więc podpis „dla kogo” jest zbędny. „Zakończ mecz” wyjechał
-            z rzędu goli do stopki karty i ma inny kolor: wcześniej trzy
-            przyciski tej samej wielkości w jednym rzędzie i ten zielony,
-            kończący mecz, kusił kciuk szukający gola. Grafit, nie zieleń
-            (zielone jest „Start”) i nie czerwień (koniec meczu to nie błąd). */}
-        <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-x-3 gap-y-2 py-2">
-          <Link prefetch={false} href={adresMeczu(m)} className="min-w-0 break-words font-semibold text-ink">{nazwa(m, 'a')}</Link>
-          <Link prefetch={false} href={adresMeczu(m)} className="font-display text-4xl font-bold tabular-nums text-ink">
-            {`${m.wynikA} : ${m.wynikB}`}
-          </Link>
-          <Link prefetch={false} href={adresMeczu(m)} className="min-w-0 break-words text-right font-semibold text-ink">{nazwa(m, 'b')}</Link>
-          {szybkieGole && m.druzynaAId && m.druzynaBId && (
-            <>
-              <button type="button" className={przyciskGola} aria-label={`Gol: ${nazwa(m, 'a')}`} onClick={() => onGol(m, m.druzynaAId!)}>
-                + GOL
-              </button>
-              <span aria-hidden />
-              <button type="button" className={przyciskGola} aria-label={`Gol: ${nazwa(m, 'b')}`} onClick={() => onGol(m, m.druzynaBId!)}>
-                + GOL
-              </button>
-            </>
-          )}
-        </div>
-        <div className="mt-2 flex flex-wrap items-center gap-x-1 gap-y-1 border-t border-slate-100 pt-2 dark:border-slate-700">
-          {szybkieGole ? (
-            <>
-              <Link prefetch={false} href={adresMeczu(m)} className="inline-flex min-h-[36px] items-center text-xs font-medium text-slate-500 hover:text-ink dark:text-slate-400">
-                Strzelcy i kartki
-              </Link>
-              {m.wynikA + m.wynikB > 0 && (
-                <button
-                  type="button"
-                  onClick={() => onCofnij(m)}
-                  className="inline-flex min-h-[36px] items-center gap-1 rounded-lg px-2 text-sm font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700"
-                >
-                  <Undo2 className="h-4 w-4" aria-hidden /> Cofnij<span className="hidden sm:inline"> ostatnie</span>
-                </button>
-              )}
-            </>
-          ) : (
-            <Link prefetch={false}
-              href={adresMeczu(m)}
-              className="inline-flex min-h-[40px] items-center justify-center rounded-xl border border-slate-300 px-3 text-sm font-medium text-ink hover:bg-slate-50 dark:border-slate-600 dark:hover:bg-slate-700"
-            >
-              Prowadź mecz
-            </Link>
-          )}
-          {/* Remis w fazie pucharowej: karne wpisuje się na stronie meczu. */}
-          {karne ? (
-            <Link prefetch={false}
-              href={adresMeczu(m)}
-              className="ml-auto inline-flex min-h-[40px] items-center justify-center rounded-xl bg-primary-600 px-3.5 text-sm font-semibold text-white hover:bg-primary-700"
-            >
-              Karne
-            </Link>
-          ) : (
-            <button
-              type="button"
-              onClick={() => onZakoncz(m)}
-              className="ml-auto inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-slate-800 px-3.5 text-sm font-semibold text-white hover:bg-slate-900 dark:bg-slate-200 dark:text-slate-900 dark:hover:bg-white"
-            >
-              <Flag className="h-4 w-4" aria-hidden /> Zakończ mecz
-            </button>
-          )}
-        </div>
-      </>
-    );
-  };
+  // MECZ W TOKU = KONSOLA ZE STRONY MECZU (2026-12-04, decyzja właściciela:
+  // „niech Prowadź ma wszystko to, co na stronie meczu”). Wcześniej karta
+  // miała własną, uboższą wersję: sam „+ GOL” bez kartek, bez listy goli
+  // z poprawianiem strzelca, bez karnych i punktów koszykówki. Zielona ramka
+  // zostaje: to wyróżnienie „teraz”, a konsola ma w środku własne karty.
+  const kartaTerazCls = 'rounded-2xl border-2 border-primary-600 bg-primary-50/70 p-2 dark:border-primary-500 dark:bg-primary-950/30';
+  const meczWToku = (m: TurniejMecz) => konsolaMeczu(m);
 
   // KILKA MECZÓW NARAZ (2026-12-04, Luboń: 3 boiska grają równolegle).
   // Do tej pory mecze w toku stały jeden pod drugim w jednej karcie, więc

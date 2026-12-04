@@ -543,20 +543,22 @@ odświeżeniu sesji), równoległe zapytania w `getMyParticipatedEvents()`
 i `getMyActiveEventIds()` (`lib/events.ts`), jedno pobranie listy publicznych turniejów
 w `MojeTurniejeSekcja`, migracja `203`.
 
-### 2026-12-04 (4) — Turniej: „+ GOL” w panelu „Prowadź” zapisuje gola od razu i pozwala dopisać strzelca
+### 2026-12-04 (4) — Turniej: zakładka „Prowadź” ma pełną konsolę meczu, tę samą co strona meczu
 
-PROBLEM: w konsoli „Prowadź” panelu turnieju Bojo gol pojawiał się w wyniku dopiero po wybraniu
-strzelca, a okno „Kto strzelił?” nie miało pola na imię. Drużyna dodana bez składu (zawodnicy
-„Zawodnik 1”, „Zawodnik 2”) nie dawała wpisać prawdziwego strzelca.
+PROBLEM: w panelu turnieju Bojo zakładka „Prowadź” miała uboższą kartę meczu w toku niż strona
+meczu: gol pojawiał się w wyniku dopiero po wybraniu strzelca, okno „Kto strzelił?” nie miało
+pola na imię (drużyna bez składu, zawodnicy „Zawodnik 1”, „Zawodnik 2”), nie było kartek, listy
+goli ani karnych. Prowadzący musiał przechodzić na stronę meczu.
 
-ROZWIĄZANIE BOJO: „+ GOL” w panelu działa tak samo jak na stronie meczu: wynik rośnie od razu,
-okno „Gol zapisany. Kto strzelił?” tylko dopisuje strzelca, pole „Nie ma na liście? Wpisz imię”
-dopisuje zawodnika do składu i od razu robi go strzelcem, „Samobój” zamienia gola w samobója
-rywala, a zamknięcie okna cofa gola.
+ROZWIĄZANIE BOJO: każdy mecz w toku w „Prowadź” pokazuje tę samą konsolę co strona meczu: zegar
+ze Start/Pauza, „+ GOL” zapisujący gola od razu, okno „Gol zapisany. Kto strzelił?” z polem „Nie
+ma na liście? Wpisz imię”, samobój, żółte i czerwone kartki, „Cofnij ostatnie”, „Przebieg meczu”
+z poprawą strzelca, zakończenie z karnymi i zawodnikiem meczu, punkty koszykówki, sety
+siatkówki, walkower pod „⋯” i reset meczu. Po zakończeniu meczu lista „Następne do rozegrania”
+i „Rozegrane” odświeża się od razu.
 
-MECHANIKA: `golAkcja()` w `PanelClient.tsx`, `ArkuszSkladu` z `onDopisz`, funkcje
-`dodajZdarzenie()`, `ustawStrzelca()`, `zamienGolSamoboj()`, `dopiszZawodnikaWMeczu()`
-w `lib/turniejMecze.ts` (migracje `194`, `195`).
+MECHANIKA: `MeczClient` z propem `osadzony` renderowany przez `CentrumTurnieju` (prop
+`konsolaMeczu`) w `PanelClient.tsx`. Szczegóły w [docs/funkcje.md](./funkcje.md).
 
 ### 2026-12-04 (3) — Turniej: PDF plakatu, instrukcja dla drużyn, „Zakończ mecz” osobno od goli
 
