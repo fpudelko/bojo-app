@@ -528,6 +528,21 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
 
+### 2026-12-04 (4) — Turniej: „+ GOL” w panelu „Prowadź” zapisuje gola od razu i pozwala dopisać strzelca
+
+PROBLEM: w konsoli „Prowadź” panelu turnieju Bojo gol pojawiał się w wyniku dopiero po wybraniu
+strzelca, a okno „Kto strzelił?” nie miało pola na imię. Drużyna dodana bez składu (zawodnicy
+„Zawodnik 1”, „Zawodnik 2”) nie dawała wpisać prawdziwego strzelca.
+
+ROZWIĄZANIE BOJO: „+ GOL” w panelu działa tak samo jak na stronie meczu: wynik rośnie od razu,
+okno „Gol zapisany. Kto strzelił?” tylko dopisuje strzelca, pole „Nie ma na liście? Wpisz imię”
+dopisuje zawodnika do składu i od razu robi go strzelcem, „Samobój” zamienia gola w samobója
+rywala, a zamknięcie okna cofa gola.
+
+MECHANIKA: `golAkcja()` w `PanelClient.tsx`, `ArkuszSkladu` z `onDopisz`, funkcje
+`dodajZdarzenie()`, `ustawStrzelca()`, `zamienGolSamoboj()`, `dopiszZawodnikaWMeczu()`
+w `lib/turniejMecze.ts` (migracje `194`, `195`).
+
 ### 2026-12-04 (3) — Turniej: PDF plakatu, instrukcja dla drużyn, „Zakończ mecz” osobno od goli
 
 PROBLEM: plakat turnieju dało się tylko wydrukować z przeglądarki, a na telefonie okno
@@ -727,24 +742,3 @@ o Bojo, to samo co w stopce strony.
 MECHANIKA: migracja `197`, `lib/zegarMeczu.ts` (`zPolowami()`), `ZegarNaZywo`,
 `BanerTurniejuNaZywo`, `ustawWyroznieniaTurnieju()`, `dopiszZawodnikaDoDruzyny()`. Szczegóły
 w [docs/funkcje.md](./funkcje.md).
-
-### 2026-11-28 — Turniej: link kapitana z kodu QR wraca po każdym logowaniu
-
-PROBLEM: kapitan turnieju w Bojo zeskanował kod QR z linkiem kapitana, zalogował się przez
-Google i zamiast ekranu przejęcia drużyny zobaczył „Moje mecze”. Formularz pod linkiem
-otwierał się jako logowanie, więc ktoś bez konta wpisywał e-mail i nowe hasło i dostawał
-„Nieprawidłowy e-mail lub hasło”. Organizator i kapitan widzieli zielone „Ustaw kapitanem”
-przy każdym zawodniku z kontem, także gdy drużyna miała już kapitana, co wyglądało jak
-zadanie do wykonania.
-
-ROZWIĄZANIE BOJO: link kapitana (`/k/<kod>`) i link drużyny (`/t/<kod>`) są zapamiętane od
-chwili otwarcia, więc po logowaniu dowolną drogą (Google, e-mail, przycisk w nagłówku)
-Bojo wraca do linku. Przycisk logowania na tych stronach otwiera od razu zakładanie konta
-z dopiskiem „Pierwszy raz w Bojo? Załóż konto…”; kto ma już konto na ten adres, dostaje
-„Masz już konto? Zaloguj się na ten adres”. Gdy drużyna ma kapitana, „Ustaw kapitanem” jest
-schowane za „zmień” przy obecnym kapitanie, a przekazanie kapitana wymaga potwierdzenia.
-
-MECHANIKA: `pilnujPowrotu()` i `adresRejestracjiZLinku()` w `lib/powrotPoLogowaniu.ts`,
-`HomeSwitch` odbiera zapamiętany cel przed przekierowaniem na `/moje-gry`, `/logowanie`
-bierze zapamiętany cel, gdy w adresie nie ma `?next=`. Bez migracji.
-

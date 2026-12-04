@@ -5158,6 +5158,10 @@ wyliczona jako szary pas z ikoną; legenda awansu nad tabelami; nagłówek stron
     dopisuje strzelca (`ustawStrzelca()`); „Samobój” zamienia zapisany gol (`zamienGolSamoboj()`),
     zamknięcie arkusza kasuje gola (`usunZdarzenie()` w `lib/turniejMecze.ts`). Kartki i punkty
     koszykówki dalej pytają najpierw o zawodnika.
+    **Od 2026-12-04 tak samo w konsoli „Prowadź” w panelu** (`golAkcja()` w `PanelClient.tsx`):
+    wcześniej panel zapisywał gola dopiero po wyborze strzelca i nie miał pola „Dopisz”
+    (zawodnik spoza składu, `dopiszZawodnikaWMeczu()`), więc drużyna dodana bez listy
+    („Zawodnik 1”, „Zawodnik 2”) nie dawała wpisać prawdziwego strzelca.
   - Przełącznik „Organizator / Uczestnik” (2026-11-22) **usunięty 2026-11-25** decyzją
     właściciela: ukrywał tylko „Panel”, galerię, ogłoszenia i przyciski prowadzenia meczu,
     czyli niewiele, a mylił. Widok kibica sprawdza się w oknie prywatnym.
