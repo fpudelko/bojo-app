@@ -1,0 +1,3 @@
+# Zmiana tego pliku na gałęzi claude/** uruchamia kopię prod → dev
+# (.github/workflows/kopia-prod-na-dev.yml). Wpisz datę i powód.
+2026-12-04: pierwsza kopia, prośba właściciela
