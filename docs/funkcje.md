@@ -4790,11 +4790,12 @@ osoba czekająca na odpowiedź. **Organizator turnieju ich nie widzi i nie wysta
 decyzja właściciela z 2026-09-20, pilnowana funkcją `czy_sam_kapitan_druzyny()` (węższą
 niż `czy_kapitan_druzyny()` z `145`) i jawną asercją w `supabase/test/rls.sql`.
 
-**Domyślna zakładka zależna od stanu.** `domyslnaZakladka()` istniała w `lib/turnieje.ts`
-od migracji `145` i NIE BYŁA PODPIĘTA: strona twardo otwierała „Mecze", więc każdy link
-udostępniony w okresie zapisów lądował na napisie „Terminarz jeszcze nie jest gotowy".
-Dziś zapisy → Info, zamknięte zapisy i trakt → Mecze (albo Drużyny, gdy terminarza nie
-ma), zakończony → Tabela, odwołany → Info. Adres (`?tab=`) nadal bije domyślną.
+**Domyślna zakładka: zawsze Info (od 2026-12-04, decyzja właściciela).** Wejście na
+turniej bez `?tab=` otwiera Info w każdym stanie turnieju. Wcześniej (od 2026-09) zakładkę
+wybierała `domyslnaZakladka()` ze stanu: zapisy → Info, trakt → Mecze, zakończony →
+Tabela. Funkcję usunięto razem z testami: kto wchodzi, najpierw widzi, co to za turniej,
+a Mecze i Tabela są jedno dotknięcie dalej. Adres (`?tab=mecze` itd.) nadal bije
+domyślną, więc „wstecz” z meczu turniejowego wraca na Mecze.
 
 **Zakładka „Więcej” dla gościa i gracza (2026-12-03, decyzja właściciela).** Ostatnia
 zakładka w `RamkaTurnieju` (`?tab=wiecej`), widoczna tylko dla kogoś, kto NIE zarządza
