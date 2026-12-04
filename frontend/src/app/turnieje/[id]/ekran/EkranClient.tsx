@@ -19,7 +19,7 @@ import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useParams } from 'next/navigation';
 import { Coffee, Megaphone, Sun, Moon } from 'lucide-react';
 import {
-  UKLADY_EKRANU, CZAS_UKLADU_NA_ZMIANE_MS, czyUkladEkranu, ukladyNaZmiane, przerwaTeraz, adresDoPodpisu,
+  UKLADY_EKRANU, CZAS_UKLADU_NA_ZMIANE_MS, czyUkladEkranu, ukladyNaZmiane, przerwaTeraz, adresDoPodpisu, zbiorkaTurnieju,
   type UkladEkranu, type MotywEkranu,
 } from '@/lib/ekranTurnieju';
 import { getTurniej } from '@/lib/turnieje';
@@ -223,8 +223,9 @@ export default function EkranClient() {
     .sort((a, b) => (a.zaplanowanyAt ?? '').localeCompare(b.zaplanowanyAt ?? '') || a.numer - b.numer);
   // ── Ogłoszenie i zbiórka (180) ───────────────────────────────────────────
   const komunikat = turniej.ekranKomunikat?.trim() || '';
-  const linkZbiorki = turniej.ekranLink && /^https?:\/\//i.test(turniej.ekranLink) ? turniej.ekranLink : '';
-  const opisZbiorki = turniej.ekranLinkOpis?.trim() || 'Wesprzyj zbiórkę';
+  const zbiorka = zbiorkaTurnieju(turniej);
+  const linkZbiorki = zbiorka?.link ?? '';
+  const opisZbiorki = zbiorka?.opis ?? '';
   const maOgloszenie = !!komunikat || !!linkZbiorki;
   const doRozegrania = mecze
     .filter((m) => m.status === 'zaplanowany' || m.status === 'trwa')
@@ -629,7 +630,7 @@ export default function EkranClient() {
             </div>
           ) : (
             <p className="m-auto max-w-[40em] text-center text-[2em] text-[color:var(--e-tekst3)]">
-              Brak ogłoszenia. Organizator dodaje je w panelu turnieju: Ustawienia → Tablica wyników.
+              Brak ogłoszenia. Organizator dodaje je w panelu turnieju: Ustawienia → Ogólne → Wyniki na TV.
             </p>
           )}
           <div className="flex items-end gap-[1.6em]">

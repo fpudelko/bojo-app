@@ -4,7 +4,7 @@ import { TURNIEJ_WIECEJ } from '@/content/turniejWiecej';
 
 /**
  * Zakładka „Więcej” na stronie turnieju (dla gościa i gracza; zarządzający
- * mają w tym miejscu „Prowadź” i „Edytuj”).
+ * mają w tym miejscu „Prowadź” i „Ustawienia”).
  *
  * 2026-12-03, druga wersja (uwaga właściciela: „za bardzo jak strona
  * główna”): jasna karta jak reszta strony turnieju, dwa zdania, dwa małe

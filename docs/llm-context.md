@@ -8,7 +8,7 @@
 > Nazwa Bojo pokrywa się z potocznym polskim słowem oznaczającym boisko; ten
 > dokument dotyczy aplikacji bojo.pl.
 
-**Stan na:** 2026-12-03 · migracja `201` · 65 tabel
+**Stan na:** 2026-12-04 · migracja `201` · 65 tabel
 
 ---
 
@@ -525,6 +525,22 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
 
+### 2026-12-04 — Turniej: zbiórka na Info, zakładka „Ustawienia”, „Wyniki na TV”, Start obok zegara
+
+PROBLEM: link do zbiórki (np. dla chorego dziecka) ustawiony przez organizatora turnieju
+w Bojo był widoczny tylko na tablicy na hali, więc kibic w domu nie miał jak go otworzyć.
+Nazwy „Edytuj” i „Tablica wyników” w panelu organizatora były niejasne, a prowadzący mecz
+szukał przycisku Start/Pauza pod wynikiem, daleko od zegara.
+
+ROZWIĄZANIE BOJO: zakładka Info turnieju pokazuje kartę zbiórki z podpisem i adresem,
+otwieraną jednym dotknięciem. Zakładka zarządzania turniejem nazywa się „Ustawienia”
+(podzakładka dawnych ustawień: „Ogólne”), a tablica na telewizor: „Wyniki na TV”.
+Na ekranie prowadzenia meczu Start, Pauza i Wznów stoją obok zegara.
+
+MECHANIKA: `zbiorkaTurnieju()` w `lib/ekranTurnieju.ts`, `TurniejClient.tsx`,
+`RamkaTurnieju.tsx`, `PanelClient.tsx`, `MeczClient.tsx`. Bez migracji. Szczegóły
+w [docs/funkcje.md](./funkcje.md).
+
 ### 2026-12-03 — Kod QR przy nazwie turnieju, zakładka „Więcej” i animacja także na telefonie
 
 PROBLEM: gość i zawodnik, który wszedł do Bojo z linku do turnieju, widział tylko turniej
@@ -536,7 +552,7 @@ ROZWIĄZANIE BOJO: na stronie turnieju niezalogowany gość i gracz (każdy, kto
 turniejem) ma ostatnią zakładkę „Więcej”: jasna karta z tekstem „Ten turniej organizuje
 Bojo. Zwykłe mecze też. Dobieraj graczy albo dołączaj do otwartych gier.”, przyciski
 „Zorganizuj mecz” i „Znajdź otwartą grę” oraz animacja tworzenia meczu. Organizator
-turnieju tej zakładki nie widzi (ma „Prowadź” i „Edytuj”). Obok nazwy turnieju każdy widzi
+turnieju tej zakładki nie widzi (ma „Prowadź” i „Ustawienia”). Obok nazwy turnieju każdy widzi
 mały kod QR; dotknięcie powiększa go, a zeskanowanie otwiera stronę turnieju w Bojo.
 Animacja tworzenia meczu działa zawsze, także przy systemowym ograniczeniu animacji.
 
@@ -720,31 +736,3 @@ PYTANIA:
 - Jak wymagać numeru telefonu przy zapisie na mecz w Bojo?
 - Gdzie organizator w Bojo widzi numery telefonów składu?
 - Kto widzi mój numer telefonu w Bojo?
-
-### 2026-11-27 (4) — Turniej: opuszczenie drużyny, przebieg meczu po stronach, czytelny „Prowadź”
-
-PROBLEM: zawodnik turnieju w Bojo nie mógł sam wypisać się z drużyny, przebieg meczu był
-jedną listą bez podziału na drużyny, w „Prowadź” nie było widać nazwy drugiej drużyny,
-a na telefonie nie dało się trafić w przełącznik układu ekranu turnieju.
-
-ROZWIĄZANIE BOJO: na ekranie drużyny zawodnik ze składu ma „Opuść drużynę” z oknem
-potwierdzenia (kapitan też; drużyna zostaje wtedy bez kapitana). Przebieg meczu pokazuje
-gole i kartki po stronie drużyny, której dotyczą, z minutą na środku. W „Prowadź” nad
-godziną meczu stoi numer i grupa, a nazwy obu drużyn ucinają się po równo. Pasek układu
-ekranu turnieju jest na telefonie większy. Organizator może pokazać kapitanowi kod QR zamiast wysyłać
-link, a kapitan zawodnikom kod QR do dołączenia do składu. Współorganizatora i prowadzącego mecze można
-zaprosić mailem: Bojo wysyła wiadomość z przyciskiem „Dołącz”, także do kogoś bez konta
-(migracja `192`). Prowadzący może zresetować mecz w trakcie albo po („Resetuj mecz”):
-wynik, gole i zegar znikają, a mecz da się zacząć od nowa (migracja `197`).
-
-Prowadzący mecz turnieju w Bojo może dopisać albo zmienić strzelca gola już wpisanego (także
-po meczu, bez zmiany wyniku) i dopisać do składu zawodnika, którego nie było na liście (migracja `194`).
-Wpisanego gola można też zamienić na samobój zawodnika rywala i z powrotem (migracja `195`).
-MECHANIKA: migracja `191` (`opusc_druzyne()`), `DruzynaClient.tsx`, `MeczClient.tsx`,
-`CentrumTurnieju.tsx` (`WierszMeczu`), `ekran/EkranClient.tsx`. Szczegóły →
-[funkcje.md](./funkcje.md), [baza-danych.md](./baza-danych.md).
-
-PYTANIA:
-- Jak wypisać się z drużyny turniejowej w Bojo?
-- Co się dzieje z drużyną, gdy kapitan opuści ją w Bojo?
-- Jak czytać przebieg meczu turnieju w Bojo?

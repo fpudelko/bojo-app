@@ -845,9 +845,24 @@ export default function MeczClient() {
                 )}
               </p>
               {faza !== 'przerwa' && (
-                <p className={`inline-flex items-center gap-2 font-mono text-5xl font-bold leading-tight tabular-nums ${minalCzas ? 'text-amber-600' : faza === 'gra' ? 'text-ink' : 'text-slate-400'}`}>
-                  <Timer className="h-7 w-7" aria-hidden /> {czas}
-                </p>
+                // START/PAUZA OBOK ZEGARA, po prawej (prośba właściciela
+                // 2026-12-04): najczęstszy przycisk prowadzącego stoi tam,
+                // gdzie i tak patrzy. „Koniec połowy/meczu” zostaje niżej,
+                // z dala od palca, który klika pauzę.
+                <div className="flex items-center justify-center gap-3">
+                  <p className={`inline-flex items-center gap-2 font-mono text-5xl font-bold leading-tight tabular-nums ${minalCzas ? 'text-amber-600' : faza === 'gra' ? 'text-ink' : 'text-slate-400'}`}>
+                    <Timer className="h-7 w-7" aria-hidden /> {czas}
+                  </p>
+                  {prowadzi && faza === 'czeka' && (
+                    <Button onClick={() => zmienZegar(startZegara(mecz, new Date()))} className="min-h-[48px] shrink-0 px-5">Start</Button>
+                  )}
+                  {prowadzi && faza === 'gra' && (
+                    <Button variant="outline" onClick={() => zmienZegar(pauzaZegara(mecz, new Date()))} className="min-h-[48px] shrink-0 px-5">Pauza</Button>
+                  )}
+                  {prowadzi && faza === 'pauza' && (
+                    <Button onClick={() => zmienZegar(startZegara(mecz, new Date()))} className="min-h-[48px] shrink-0 px-5">Wznów</Button>
+                  )}
+                </div>
               )}
             </div>
           )}
@@ -875,27 +890,18 @@ export default function MeczClient() {
               <span className="min-w-0 flex-1 line-clamp-2 break-words text-right text-lg font-semibold leading-6 text-ink sm:text-2xl">{slotZGrupy('b')}</span>
             )}
           </div>
-          {/* PRZYCISKI ZEGARA pod wynikiem; sam zegar stoi nad wynikiem. Bez
-              połów (197): Start, Pauza/Wznów i Koniec meczu, bez „Koniec
-              połowy”. */}
-          {trwajacy && !setowy && prowadzi && (
-            <div className="grid grid-cols-2 gap-2">
-              {faza === 'czeka' && (
-                <Button onClick={() => zmienZegar(startZegara(mecz, new Date()))} className="col-span-2 min-h-[48px]">Start</Button>
-              )}
-              {faza === 'gra' && (
-                <Button variant="outline" onClick={() => zmienZegar(pauzaZegara(mecz, new Date()))} className="min-h-[48px]">Pauza</Button>
-              )}
-              {faza === 'pauza' && (
-                <Button onClick={() => zmienZegar(startZegara(mecz, new Date()))} className="min-h-[48px]">Wznów</Button>
-              )}
+          {/* PRZYCISKI ZEGARA pod wynikiem: koniec połowy/meczu i start
+              2. połowy. Start/Pauza/Wznów stoją obok zegara (2026-12-04).
+              Bez połów (197): sam „Koniec meczu”. */}
+          {trwajacy && !setowy && prowadzi && faza !== 'czeka' && (
+            <div className="grid grid-cols-1 gap-2">
               {(faza === 'gra' || faza === 'pauza') && (polowy && (mecz.polowa ?? 1) === 1 ? (
                 <Button variant="outline" onClick={() => zmienZegar(koniecPolowy())} className="min-h-[48px]">Koniec połowy</Button>
               ) : (
                 <Button variant="outline" onClick={() => { void zmienZegar(pauzaZegara(mecz, new Date())); doKoncaMeczu(); }} className="min-h-[48px]">Koniec meczu</Button>
               ))}
               {faza === 'przerwa' && (
-                <Button onClick={() => zmienZegar(startZegara(mecz, new Date()))} className="col-span-2 min-h-[48px]">Start 2. połowy</Button>
+                <Button onClick={() => zmienZegar(startZegara(mecz, new Date()))} className="min-h-[48px]">Start 2. połowy</Button>
               )}
             </div>
           )}
