@@ -18,7 +18,7 @@ import { usePotwierdzenie } from '@/lib/usePotwierdzenie';
 import {
   getTurniej, uprawnieniaTurnieju, getMojaOsobe, przyjmujeZgloszenia,
   getOgloszenia, dodajOgloszenie, usunOgloszenie, getBlikTurnieju,
-  domyslnaZakladka, czyTurniejProbny, czyObserwujeTurniej, obserwujTurniej, ustawWyroznieniaTurnieju } from '@/lib/turnieje';
+  czyTurniejProbny, czyObserwujeTurniej, obserwujTurniej, ustawWyroznieniaTurnieju } from '@/lib/turnieje';
 import { getDruzyny, getDruzynyZeSkladem, getMojaDruzyne, zamienDruzyneWEkipe } from '@/lib/turniejDruzyny';
 import { getMecze, getAreny, getGrupy, getZdarzeniaTurnieju, getPrzerwy, zapiszPrzesuniecieTerminarza } from '@/lib/turniejMecze';
 import PrzesunTerminarz from '@/components/turnieje/PrzesunTerminarz';
@@ -196,11 +196,7 @@ export default function TurniejClient() {
   // Stare adresy (`?tab=terminarz`, `?tab=wyniki`, `?tab=drabinka`) prowadzą
   // tam, gdzie ich treść dziś mieszka.
   //
-  // BRAK `?tab=` NIE ZNACZY JUŻ „Mecze". Domyślną liczy `domyslnaZakladka()`
-  // ze stanu turnieju i z tego, co jest do zobaczenia — funkcja istniała od
-  // migracji `145` i nie była podpięta, więc KAŻDY link udostępniony w okresie
-  // zapisów (czyli każdy link, jaki organizator wysyła na Facebooka) lądował
-  // na napisie „Terminarz jeszcze nie jest gotowy".
+  // BRAK `?tab=` znaczy Info, w każdym stanie turnieju (patrz niżej).
   const zakladkaZAdresu: Zakladka | null =
     tabParam === 'info' ? 'info'
       : tabParam === 'wiecej' ? 'wiecej'
@@ -407,8 +403,10 @@ export default function TurniejClient() {
     turniej.format === 'grupy_finalowa' ? 'grupa_finalowa' : 'puchar',
   );
 
-  const zakladka: Zakladka = zakladkaZAdresu
-    ?? domyslnaZakladka(turniej.status, { maMecze: mecze.length > 0, maTabele: tabelaMaTresc });
+  // Without `?tab=` the page ALWAYS opens on Info (owner's decision
+  // 2026-12-04, replacing the status-based `domyslnaZakladka()`): whoever
+  // enters first sees what the tournament is, then picks Mecze/Tabela.
+  const zakladka: Zakladka = zakladkaZAdresu ?? 'info';
   const aktywna: Zakladka = tabelaMaTresc || zakladka !== 'tabela' ? zakladka : 'mecze';
 
   // Domyślny widok meczów zależy od tego, co jest do zobaczenia: przed

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { uprawnieniaTurnieju, przyjmujeZgloszenia, domyslnaZakladka, normalizujLinkEkranu } from '@/lib/turnieje';
+import { uprawnieniaTurnieju, przyjmujeZgloszenia, normalizujLinkEkranu } from '@/lib/turnieje';
 
 describe('uprawnieniaTurnieju', () => {
   const turniej = { organizatorId: 'org-1' };
@@ -65,38 +65,6 @@ describe('przyjmujeZgloszenia', () => {
     (['szkic', 'zamkniete_zapisy', 'trwa', 'zakonczony', 'odwolany'] as const).forEach((status) => {
       expect(przyjmujeZgloszenia({ status, maxDruzyn: 8 }, 2)).toBe(false);
     });
-  });
-});
-
-describe('domyslnaZakladka', () => {
-  const puste = { maMecze: false, maTabele: false };
-  const pelne = { maMecze: true, maTabele: true };
-
-  it('zapisy prowadzą na Info — tam człowiek z ulicy dowie się, co to za turniej', () => {
-    expect(domyslnaZakladka('szkic', puste)).toBe('info');
-    expect(domyslnaZakladka('zapisy', puste)).toBe('info');
-    // Regresja S-11: strona twardo otwierała „Mecze", więc link udostępniony
-    // w okresie zapisów lądował na „Terminarz jeszcze nie jest gotowy".
-    expect(domyslnaZakladka('zapisy', pelne)).not.toBe('mecze');
-  });
-
-  it('po zamknięciu zapisów i w trakcie prowadzą na Mecze — gdy jest co pokazać', () => {
-    expect(domyslnaZakladka('zamkniete_zapisy', pelne)).toBe('mecze');
-    expect(domyslnaZakladka('trwa', pelne)).toBe('mecze');
-  });
-
-  it('bez terminarza żaden stan nie otwiera pustej zakładki Mecze', () => {
-    expect(domyslnaZakladka('zamkniete_zapisy', puste)).toBe('druzyny');
-    expect(domyslnaZakladka('trwa', puste)).toBe('druzyny');
-  });
-
-  it('zakończony prowadzi na Tabelę, a bez tabeli na Mecze', () => {
-    expect(domyslnaZakladka('zakonczony', pelne)).toBe('tabela');
-    expect(domyslnaZakladka('zakonczony', puste)).toBe('mecze');
-  });
-
-  it('odwołany prowadzi na Info — tam stoi powód i kontakt do organizatora', () => {
-    expect(domyslnaZakladka('odwolany', pelne)).toBe('info');
   });
 });
 

@@ -551,6 +551,9 @@ paska przyklejonego do dołu ekranu ze statusem zapisu: gracz w składzie widzi 
 „Grasz” na górze, a przycisk „Wypisz się z meczu” jest na samym dole zakładki Skład.
 Niezalogowany widzi w nagłówku Bojo przycisk „Zaloguj się”.
 
+Strona turnieju w Bojo otwiera się zawsze na zakładce Info (wcześniej trwający turniej
+otwierał Mecze, a zakończony Tabelę). Na telefonie zalogowany widzi znak „b” obok tytułu
+ekranu.
 Rzeczownik „gra” zniknął z interfejsu Bojo: wszędzie jest „mecz” („Znajdź mecz”,
 „Moje mecze”, „Mecze dziś”). Pusta lista meczów pokazuje „0 / 0”, „Na razie cisza na
 boiskach w okolicy.”, przycisk „Zorganizuj mecz” i pod nim „Powiadom mnie, gdy się
@@ -567,6 +570,7 @@ przebarwiona na zieleń), `components/layout/TytulEkranu.tsx`, `components/layou
 PYTANIA:
 - Gdzie w Bojo jest przycisk „Wypisz się” na stronie meczu?
 - Co Bojo pokazuje, gdy w okolicy nie ma żadnego otwartego meczu?
+- Którą zakładkę pokazuje strona turnieju w Bojo po wejściu?
 - Czy Bojo ma jasny motyw?
 - Gdzie w Bojo widać, ile osób jest zapisanych na mecz?
 - Dlaczego przycisk „Dołącz” w Bojo jest pomarańczowy?

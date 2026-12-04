@@ -796,7 +796,10 @@ ich układ, nie tylko kolory.
   (`components/layout/TytulEkranu.tsx`: „Znajdź mecz”, „Moje mecze”, „Rozmowy”,
   „Turnieje”, „Profil”) z dzwonkiem i awatarem po prawej (`MobileIdentityRow`).
   `Header` ukrywa się na telefonie dla każdego zalogowanego (`suppressMobileBar`);
-  logo zostaje na stronie głównej, przy logowaniu i na komputerze. Pierwsza wersja
+  logo zostaje na stronie głównej, przy logowaniu i na komputerze. Od 2026-12-04
+  (wieczór) zalogowany widzi na telefonie sam znak „b” (`LogoIcon`, 34 px, link do `/`)
+  po lewej od tytułu ekranu, w `TytulEkranu`; niezalogowany go nie dostaje, bo ma
+  pasek z pełnym logo. Pierwsza wersja
   tego dnia (logo na każdym ekranie) została wycofana, bo odbiegała od makiet.
 - **Aplikacja jest wyłącznie ciemna.** `layout.tsx` wymusza `forcedTheme="dark"`,
   przełączniki motywu zniknęły z nagłówka i z `/profil` (sekcja „Wygląd”).
@@ -4876,11 +4879,12 @@ osoba czekająca na odpowiedź. **Organizator turnieju ich nie widzi i nie wysta
 decyzja właściciela z 2026-09-20, pilnowana funkcją `czy_sam_kapitan_druzyny()` (węższą
 niż `czy_kapitan_druzyny()` z `145`) i jawną asercją w `supabase/test/rls.sql`.
 
-**Domyślna zakładka zależna od stanu.** `domyslnaZakladka()` istniała w `lib/turnieje.ts`
-od migracji `145` i NIE BYŁA PODPIĘTA: strona twardo otwierała „Mecze", więc każdy link
-udostępniony w okresie zapisów lądował na napisie „Terminarz jeszcze nie jest gotowy".
-Dziś zapisy → Info, zamknięte zapisy i trakt → Mecze (albo Drużyny, gdy terminarza nie
-ma), zakończony → Tabela, odwołany → Info. Adres (`?tab=`) nadal bije domyślną.
+**Domyślna zakładka: zawsze Info (od 2026-12-04, decyzja właściciela).** Wejście na
+turniej bez `?tab=` otwiera Info w każdym stanie turnieju. Wcześniej (od 2026-09) zakładkę
+wybierała `domyslnaZakladka()` ze stanu: zapisy → Info, trakt → Mecze, zakończony →
+Tabela. Funkcję usunięto razem z testami: kto wchodzi, najpierw widzi, co to za turniej,
+a Mecze i Tabela są jedno dotknięcie dalej. Adres (`?tab=mecze` itd.) nadal bije
+domyślną, więc „wstecz” z meczu turniejowego wraca na Mecze.
 
 **Zakładka „Więcej” dla gościa i gracza (2026-12-03, decyzja właściciela).** Ostatnia
 zakładka w `RamkaTurnieju` (`?tab=wiecej`), widoczna tylko dla kogoś, kto NIE zarządza

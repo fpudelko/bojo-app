@@ -1,6 +1,9 @@
 'use client';
 
 import type { ReactNode } from 'react';
+import Link from 'next/link';
+import { LogoIcon } from '@/components/Logo';
+import { useAuth } from '@/lib/auth';
 
 /**
  * Screen title row from the direction-A mockups (2026-12-04): big display
@@ -15,8 +18,14 @@ export default function TytulEkranu({ tytul, prawo, podtytul, className = '' }: 
   podtytul?: ReactNode;
   className?: string;
 }) {
+  const { user, loading } = useAuth();
   return (
     <div className={`flex min-h-[64px] items-center gap-3 pt-2 ${className}`}>
+      {!loading && user && (
+        <Link href="/" aria-label="Bojo, strona główna" className="shrink-0 md:hidden">
+          <LogoIcon size={34} className="rounded-[9px]" />
+        </Link>
+      )}
       <div className="min-w-0 flex-1">
         <h1 className="font-display text-[28px] font-extrabold leading-tight tracking-[-0.02em] text-white md:text-4xl">
           {tytul}
