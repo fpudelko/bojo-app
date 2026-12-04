@@ -1,9 +1,9 @@
 # Zrzuty — PR #531 · scenariusze-za-logowaniem
 
-Przebieg [`47442586699`](https://github.com/fpudelko/bojo-app/actions/runs/47442586699)
+Przebieg [`47443486663`](https://github.com/fpudelko/bojo-app/actions/runs/47443486663)
  · [wróć do PR-a](https://github.com/fpudelko/bojo-app/pull/531)
 
-Zmienione widoki: **19** · nowe widoki: **0**
+Zmienione widoki: **21** · nowe widoki: **0**
 
 Raport kasuje się sam po 7 dniach.
 
@@ -97,6 +97,28 @@ w czytelnej skali, potem całe strony obok siebie.
 <details><summary>nakładka z podświetlonymi pikselami</summary>
 
 <img src="roznica__grupy-pusto__diff.png" width="100%">
+
+</details>
+
+### grupy-zly-kod
+
+<table><tr>
+<td width="50%" align="center"><b>było</b><br>
+<img src="wycinek__grupy-zly-kod__expected.png" width="100%"></td>
+<td width="50%" align="center"><b>jest</b><br>
+<img src="wycinek__grupy-zly-kod__actual.png" width="100%"></td>
+</tr></table>
+
+<table><tr>
+<td width="50%" align="center"><b>cała strona — było</b><br>
+<img src="roznica__grupy-zly-kod__expected.png" width="100%"></td>
+<td width="50%" align="center"><b>cała strona — jest</b><br>
+<img src="roznica__grupy-zly-kod__actual.png" width="100%"></td>
+</tr></table>
+
+<details><summary>nakładka z podświetlonymi pikselami</summary>
+
+<img src="roznica__grupy-zly-kod__diff.png" width="100%">
 
 </details>
 
@@ -361,6 +383,28 @@ w czytelnej skali, potem całe strony obok siebie.
 <details><summary>nakładka z podświetlonymi pikselami</summary>
 
 <img src="roznica__okno-wypisania-telefon__diff.png" width="100%">
+
+</details>
+
+### panel-powiadomien
+
+<table><tr>
+<td width="50%" align="center"><b>było</b><br>
+<img src="wycinek__panel-powiadomien__expected.png" width="100%"></td>
+<td width="50%" align="center"><b>jest</b><br>
+<img src="wycinek__panel-powiadomien__actual.png" width="100%"></td>
+</tr></table>
+
+<table><tr>
+<td width="50%" align="center"><b>cała strona — było</b><br>
+<img src="roznica__panel-powiadomien__expected.png" width="100%"></td>
+<td width="50%" align="center"><b>cała strona — jest</b><br>
+<img src="roznica__panel-powiadomien__actual.png" width="100%"></td>
+</tr></table>
+
+<details><summary>nakładka z podświetlonymi pikselami</summary>
+
+<img src="roznica__panel-powiadomien__diff.png" width="100%">
 
 </details>
 
