@@ -674,7 +674,9 @@ Mecze i Obiekty. Karta meczu na listach Bojo ma po lewej godzinę, pod nią dzie
 a niżej pole „Nazwa, miasto, adres…”: mecz da się znaleźć po nazwie, mieście albo ulicy. W dniu turnieju i w trakcie „Moje mecze” pokazują na górze kartę
 turnieju: drużynę gracza i jej następny mecz albo wynik na żywo, z przyciskiem
 „Grasz? Znajdź swoją drużynę”.
-Strona turnieju w Bojo otwiera się zawsze na zakładce Info (wcześniej trwający turniej
+Zakładka Info turnieju w Bojo zaczyna się od karty z datą, godziną i miejscem; w zapisach
+pod nią jest pasek „7/10 drużyn” z przyciskiem „Zgłoś drużynę”, niżej „Jak gramy” i opis.
+Przycisk „Obserwuj turniej” jest chwilowo ukryty. Strona turnieju w Bojo otwiera się zawsze na zakładce Info (wcześniej trwający turniej
 otwierał Mecze, a zakończony Tabelę). Na telefonie zalogowany widzi znak „b” obok tytułu
 ekranu.
 Rzeczownik „gra” zniknął z interfejsu Bojo: wszędzie jest „mecz” („Znajdź mecz”,

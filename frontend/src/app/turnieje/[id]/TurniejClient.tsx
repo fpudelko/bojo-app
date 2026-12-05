@@ -7,7 +7,7 @@ import { useAdres, useAdresWPasku } from '@/lib/useAdres';
 import { useEffect, useState } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { CalendarDays, MapPin, Users, Navigation, Share2, ChevronDown, ChevronRight, Trophy, Wallet, UserRound, Bell, BellRing, HeartHandshake, ExternalLink } from 'lucide-react';
+import { MapPin, Users, Navigation, Share2, ChevronDown, ChevronRight, Trophy, Wallet, UserRound, Bell, BellRing, HeartHandshake, ExternalLink } from 'lucide-react';
 import { zbiorkaTurnieju, adresDoPodpisu } from '@/lib/ekranTurnieju';
 import Header from '@/components/layout/Header';
 import Button from '@/components/ui/Button';
@@ -32,7 +32,7 @@ import { getZdjecia, getSponsorzy } from '@/lib/turniejGaleria';
 import { podiumTurnieju, tekstPodium, medal, imieZDruzyna, type Wyroznienie } from '@/lib/turniejPodium';
 import { linkDojazdu } from '@/lib/utils';
 import { withCount } from '@/lib/plural';
-import { sportEmoji } from '@/lib/sports';
+import { sportEmoji, sportLabel } from '@/lib/sports';
 import TabelaGrupy from '@/components/turnieje/TabelaGrupy';
 import Drabinka from '@/components/turnieje/Drabinka';
 import Klasyfikacja from '@/components/turnieje/Klasyfikacja';
@@ -104,6 +104,12 @@ function MeczeGrupy({ mecze, wiersz }: {
     </div>
   );
 }
+
+/** "Obserwuj turniej" hidden for now (owner, 2026-12-05). The logic and
+ *  `obserwujTurniej()` stay; flip to bring the button back. */
+const POKAZ_OBSERWUJ = false;
+
+const wielkaLitera = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 
 export default function TurniejClient() {
   const { id } = useParams<{ id: string }>();
@@ -625,31 +631,49 @@ export default function TurniejClient() {
         {/* Od 2026-11-20 tylko na Info (uwaga właściciela): na „Mecze”,
             „Tabele” i „Drużyny” kafelek powtarzał „Zapisy zamknięte” nad
             każdą listą, a tam nikt już o zapisy nie pyta. */}
+        {/* DIRECTION A, "bilet" (owner's pick, 2026-12-05): status and sport
+            on top, the date once and big, the place with "Nawiguj" under it.
+            The team count moved next to the progress bar (zapisy card below);
+            date and place left the details card, so nothing says it twice. */}
         {aktywna === 'info' && (
-        <div className="flex items-center gap-2.5 rounded-2xl border border-slate-100 dark:border-slate-700 bg-white dark:bg-slate-800 px-4 py-3 shadow-sm">
-          <span className="shrink-0 text-xl">{sportEmoji(turniej.sport)}</span>
-          <div className="min-w-0 flex-1 text-sm text-slate-600 dark:text-slate-300">
-            {/* `liczbaWTurnieju`, nie `druzyny.length`. Surowa długość tablicy
-                liczyła także zgłoszenia czekające na decyzję, więc ten wiersz
-                mówił „1/8 drużyn" w tej samej chwili, gdy pulpit organizatora
-                mówił „0 z 8". Reguła zmieniła się w #411, ale to miejsce
-                zostało pominięte, bo renderuje liczbę wprost, zamiast wołać
-                `liczDruzynyWTurnieju()`. Kapitan i organizator patrzyli na
-                dwie różne liczby o tym samym. */}
-            <span className={`mr-1.5 rounded-full px-1.5 py-0.5 text-xs font-medium ${stan.ton}`}>{stan.label}</span>
-            {/* Licznik w DRUGIEJ linii, nie sklejony z datą. Przy 360 px cały
-                wiersz szedł przez `truncate`, więc data słowna („sob. 24
-                października") zjadała miejsce i „· 1 z 8 drużyn" znikało za
-                wielokropkiem — a to pierwsza liczba, jakiej szuka kapitan.
-                Data zostaje w jednej linii, licznik dostaje własną. */}
-            <span className="block truncate">{etykietaTerminu(turniej.dataStartu, turniej.godzinaStartu)}</span>
-            <span className="block text-xs text-slate-500 dark:text-slate-400">
-              {withCount(liczbaWTurnieju, 'drużyna', 'drużyny', 'drużyn')} z {turniej.maxDruzyn}
+        <div className="rounded-[20px] border border-slate-700 bg-slate-800 p-4">
+          <div className="flex items-center gap-2">
+            {/* `liczbaWTurnieju` (not `druzyny.length`) is used by the zapisy
+                card: pending entries do not count, see #411. */}
+            <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${stan.ton}`}>{stan.label}</span>
+            <span className="min-w-0 flex-1 truncate text-xs font-semibold text-slate-400">
+              {sportEmoji(turniej.sport)} {sportLabel(turniej.sport)}
             </span>
+            <button onClick={udostepnij} aria-label="Udostępnij" className="-mr-1.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-slate-700 text-primary-600">
+              <Share2 className="h-4 w-4" />
+            </button>
           </div>
-          <button onClick={udostepnij} aria-label="Udostępnij" className="-mr-2 flex h-11 w-11 shrink-0 items-center justify-center text-primary-600">
-            <Share2 className="h-5 w-5" />
-          </button>
+          <p className="mt-2 font-display text-[26px] font-extrabold leading-tight tracking-[-0.02em] text-white">
+            {wielkaLitera(etykietaTerminu(turniej.dataStartu))}
+          </p>
+          {turniej.godzinaStartu && (
+            <p className="font-display text-xl font-bold text-accent-500">{turniej.godzinaStartu.slice(0, 5)}</p>
+          )}
+          <div className="mt-3 flex items-start gap-2.5 border-t border-slate-700 pt-3 text-sm">
+            <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
+            {(turniej.miejsceNazwa || turniej.miejsceAdres) ? (
+              <div className="min-w-0 flex-1">
+                {turniej.miejsceNazwa && <div className="font-semibold text-white">{turniej.miejsceNazwa}</div>}
+                {turniej.miejsceAdres && <div className="text-xs text-slate-400">{turniej.miejsceAdres}</div>}
+                {dojazd && (
+                  <a href={dojazd} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[40px] items-center gap-1.5 text-sm font-semibold text-primary-600">
+                    <Navigation className="h-4 w-4" /> Nawiguj
+                  </a>
+                )}
+              </div>
+            ) : (
+              // No place yet is still said out loud: silence here reads like a
+              // test tournament, not "the organiser is still booking".
+              <div className="min-w-0 flex-1 text-slate-400">
+                Miejsce jeszcze nieustalone. Organizator dopisze je przed startem.
+              </div>
+            )}
+          </div>
         </div>
         )}
 
@@ -785,37 +809,38 @@ export default function TurniejClient() {
             miejsc i oknem zapisu. Pokazuje się wyłącznie w zapisach — po ich
             zamknięciu nie niesie już nic. */}
         {turniej.status === 'zapisy' && (
-          <div className="rounded-2xl border border-slate-100 dark:border-slate-700 bg-white dark:bg-slate-800 p-4 space-y-2.5 shadow-sm">
-            <div>
-              <div className="h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-700">
-                <div
-                  className="h-full rounded-full bg-primary-600 transition-all"
-                  style={{ width: `${zapisy.procent}%` }}
-                />
-              </div>
-              <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-sm">
-                <span className="font-medium text-ink">{zapisy.miejscaLabel}</span>
-                {zapisy.terminLabel && (
-                  <span className="text-slate-500 dark:text-slate-400">⏳ {zapisy.terminLabel}</span>
-                )}
-              </div>
-              {/* Licznik wyżej mówi o PRZYJĘTYCH. Bez tego wiersza kapitan nie
-                  odróżniłby turnieju, w którym zostały dwa miejsca, od takiego,
-                  w którym o te dwa miejsca bije się pięć czekających drużyn. */}
-              {czekajace > 0 && (
-                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                  {czekajace === 1
-                    ? 'Dodatkowo 1 zgłoszenie czeka na decyzję organizatora.'
-                    : `Dodatkowo ${czekajace} zgłoszenia czekają na decyzję organizatora.`}
-                </p>
-              )}
+          <div className="space-y-2.5 rounded-[20px] border border-slate-700 bg-slate-800 p-4">
+            {/* Count sits by the bar it describes (owner, 2026-12-05). */}
+            <div className="flex items-baseline justify-between gap-3">
+              <span className="font-semibold text-white">{zapisy.miejscaLabel}</span>
+              <span className="shrink-0 font-display text-lg font-extrabold tabular-nums text-white">
+                {liczbaWTurnieju}<span className="font-semibold text-slate-400">/{turniej.maxDruzyn} drużyn</span>
+              </span>
             </div>
-            <p className="text-sm text-slate-600 dark:text-slate-300">
+            <div className="h-2 overflow-hidden rounded-full bg-slate-700">
+              <div className="h-full rounded-full bg-primary-600 transition-all" style={{ width: `${zapisy.procent}%` }} />
+            </div>
+            <p className="text-sm text-slate-400">
               {turniej.wpisoweGrosze > 0
                 ? `${(turniej.wpisoweGrosze / 100).toFixed(0)} zł od drużyny · `
                 : 'Bez wpisowego · '}
               skład do {turniej.maxZawodnikow} osób
+              {zapisy.terminLabel && <> · ⏳ {zapisy.terminLabel}</>}
             </p>
+            {/* The counter is about ACCEPTED teams; without this line a captain
+                can't tell two free places from two places five teams fight for. */}
+            {czekajace > 0 && (
+              <p className="text-xs text-slate-400">
+                {czekajace === 1
+                  ? 'Dodatkowo 1 zgłoszenie czeka na decyzję organizatora.'
+                  : `Dodatkowo ${czekajace} zgłoszenia czekają na decyzję organizatora.`}
+              </p>
+            )}
+            {przyjmujeZgloszenia(turniej, liczbaWTurnieju) && !mojaDruzyna && (
+              <Link prefetch={false} href={`/turnieje/${id}/zglos`} className="block pt-1">
+                <span className="flex min-h-[48px] items-center justify-center rounded-2xl bg-accent-500 text-base font-bold text-[#1a1205]">Zgłoś drużynę</span>
+              </Link>
+            )}
           </div>
         )}
 
@@ -886,7 +911,7 @@ export default function TurniejClient() {
             niezalogowanego — przegląd złapał stronę bez żadnego przycisku,
             bo „Zgłoś drużynę" wisiało wyłącznie na zakładce Info, a „Utwórz
             turniej" tylko dla zalogowanych. */}
-        {przyjmujeZgloszenia(turniej, liczbaWTurnieju) && !mojaDruzyna && (
+        {przyjmujeZgloszenia(turniej, liczbaWTurnieju) && !mojaDruzyna && turniej.status !== 'zapisy' && (
           <Link prefetch={false} href={`/turnieje/${id}/zglos`}>
             <Button className="w-full">Zgłoś drużynę</Button>
           </Link>
@@ -895,7 +920,7 @@ export default function TurniejClient() {
         {/* Obserwuj: dla każdego, kto nie ma turnieju na koncie z innego
             powodu (nie gra, nie organizuje). Niezalogowany idzie przez
             logowanie i wraca tutaj. */}
-        {aktywna === 'info' && !mojaDruzyna && !uprawnienia.mozeEdytowac && !czyTurniejProbny(turniej) && (
+        {POKAZ_OBSERWUJ && aktywna === 'info' && !mojaDruzyna && !uprawnienia.mozeEdytowac && !czyTurniejProbny(turniej) && (
           user ? (
             <Button
               variant={obserwuje ? 'outline' : 'secondary'}
@@ -936,42 +961,8 @@ export default function TurniejClient() {
         )}
 
         {aktywna === 'info' && (
-          <div className="rounded-2xl border border-slate-100 dark:border-slate-700 bg-white dark:bg-slate-800 p-4 space-y-3 shadow-sm">
-            <div className="flex items-start gap-2 text-sm text-slate-600 dark:text-slate-300">
-              <CalendarDays className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
-              <span>{etykietaTerminu(turniej.dataStartu, turniej.godzinaStartu)}</span>
-            </div>
-
-            {(turniej.miejsceNazwa || turniej.miejsceAdres) && (
-              <div className="flex items-start gap-2 text-sm text-slate-600 dark:text-slate-300">
-                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
-                <div className="min-w-0 flex-1">
-                  {turniej.miejsceNazwa && <div className="font-medium text-ink">{turniej.miejsceNazwa}</div>}
-                  {turniej.miejsceAdres && <div className="text-xs text-slate-500 dark:text-slate-300">{turniej.miejsceAdres}</div>}
-                  {dojazd && (
-                    <a href={dojazd} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-medium text-primary-600">
-                      <Navigation className="h-4 w-4" /> Nawiguj
-                    </a>
-                  )}
-                </div>
-              </div>
-            )}
-
-            {/* Brak miejsca to nie jest powód, żeby o miejscu nie mówić.
-                Wiersz po prostu znikał, a kapitan, który ma zapłacić wpisowe,
-                szuka właśnie lokalizacji: cisza w tym miejscu czyta się jak
-                turniej wymyślony na próbę, nie jak „organizator jeszcze
-                rezerwuje". Szary, bo to dokładnie znaczenie zarezerwowane dla
-                „ta droga jest na razie zamknięta, nic się nie zepsuło". */}
-            {!turniej.miejsceNazwa && !turniej.miejsceAdres && (
-              <div className="flex items-start gap-2 text-sm">
-                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-slate-300" />
-                <div className="min-w-0 flex-1 text-slate-500 dark:text-slate-400">
-                  Miejsce jeszcze nieustalone. Organizator dopisze je przed startem.
-                </div>
-              </div>
-            )}
-
+          <div className="space-y-3 rounded-[20px] border border-slate-700 bg-slate-800 p-4">
+            <h2 className="font-display text-[17px] font-bold text-white">Jak gramy</h2>
             <div className="flex items-start gap-2 text-sm text-slate-600 dark:text-slate-300">
               <Trophy className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
               <div className="min-w-0">
@@ -987,7 +978,7 @@ export default function TurniejClient() {
             <div className="flex items-start gap-2 text-sm text-slate-600 dark:text-slate-300">
               <Users className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
               <div className="min-w-0">
-                <div>{withCount(liczbaWTurnieju, 'drużyna', 'drużyny', 'drużyn')} z {turniej.maxDruzyn} · skład do {turniej.maxZawodnikow} osób</div>
+                <div className="font-medium text-ink">Skład do {turniej.maxZawodnikow} osób{turniej.status !== 'zapisy' && <> · {withCount(liczbaWTurnieju, 'drużyna', 'drużyny', 'drużyn')}</>}</div>
                 <div className="text-xs text-slate-500 dark:text-slate-300">
                   {/* Siatkówka (200): zasady setów mówią więcej niż minuty. */}
                   {jestSportemSetowym(turniej.sport)
@@ -1005,6 +996,7 @@ export default function TurniejClient() {
             </div>
 
             {/* „50 zł" bez tej jednej informacji jest pytaniem, nie odpowiedzią. */}
+            {turniej.status !== 'zapisy' && (
             <div className="flex items-start gap-2 text-sm text-slate-600 dark:text-slate-300">
               <Wallet className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
               <span>
@@ -1013,10 +1005,16 @@ export default function TurniejClient() {
                   : 'Bez wpisowego'}
               </span>
             </div>
+            )}
 
             {/* 16/24 px i długość wiersza do ~65 znaków: opis organizatora jest
                 tu najważniejszą treścią, a 14 px czytało się jak przypis. */}
-            {turniej.opis && <p className="max-w-prose whitespace-pre-wrap text-base leading-6 text-slate-700 dark:text-slate-200">{turniej.opis}</p>}
+            {turniej.opis && (
+              <div className="border-t border-slate-700 pt-3">
+                <h2 className="mb-1.5 font-display text-[17px] font-bold text-white">O turnieju</h2>
+                <p className="max-w-prose whitespace-pre-wrap text-base leading-6 text-slate-700 dark:text-slate-200">{turniej.opis}</p>
+              </div>
+            )}
             {/* Przerwy z nazwą (176) także na Info: uczestnik z linku czyta
                 tu „konkurs 12:40–13:00, grupa C do 12:25”, zanim otworzy
                 terminarz (audyt 2026-11-18). */}

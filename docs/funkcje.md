@@ -612,6 +612,17 @@ ze zrzutem). `NavLink` dostaje prop `dymekAlign` (`'left' | 'center' | 'right'`)
 kolumny w `BottomNav.tsx` przypinają dymek do swojej wewnętrznej krawędzi zamiast centrować
 go nad ikoną, środkowe trzy kolumny zostają wyśrodkowane jak dotąd.
 
+**Zakładka Info turnieju w układzie „bilet” (2026-12-05, wybór właściciela z trzech makiet).**
+Na górze karta z plakietką stanu, sportem i „Udostępnij”, pod nią DUŻA data i godzina
+(bursztynowa), niżej miejsce z „Nawiguj” (albo „Miejsce jeszcze nieustalone…”). W zapisach
+druga karta: „Zostały N miejsca” obok licznika „7/10 drużyn” nad paskiem, wpisowe, skład,
+termin zapisów i bursztynowy „Zgłoś drużynę” w środku karty (na pozostałych zakładkach
+przycisk zostaje osobno). Dalej karta „Jak gramy” (format, skład, czas meczu, wpisowe
+poza zapisami), „O turnieju” (opis organizatora), przerwy, regulamin, organizator,
+galeria i sponsorzy. Data i liczba drużyn nie powtarzają się już w dwóch miejscach.
+„Obserwuj turniej” jest schowane (`POKAZ_OBSERWUJ = false` w `TurniejClient.tsx`);
+`obserwujTurniej()` i tabela zostają.
+
 **Karta meczu: dzień pod godziną, miejsce od miejscowości (2026-12-05).** Lewa kolumna
 `EventBrowseCard` to „kiedy”: godzina, pod nią dzień („Dzisiaj”, „czw. 7 sty”), sport
 i odliczanie. Środkowy wiersz zostaje dla miejsca w dwóch liniach i zaczyna się od
