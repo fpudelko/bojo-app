@@ -535,6 +535,22 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
 
+### 2026-12-05 (5) — Bojo szybciej: strona główna, zakładki turnieju, mapa, strony obiektów
+
+PROBLEM: zgłoszenie „Bojo działa wolno”. Pomiary pokazały, że strona główna czekała
+ok. 1,6 s na zapytania do bazy, zanim pokazała cokolwiek, a każde przełączenie zakładki
+turnieju trwało 0,5–1 s. Część stron obiektów sportowych (boisk) zwracała „Nie
+znaleziono strony” po kliknięciu z listy miasta.
+
+ROZWIĄZANIE BOJO: strona główna Bojo pokazuje nagłówek i animację od razu, a sekcje
+z meczami i boiskami dopływają chwilę później. Zakładki turnieju (Info, Mecze, Tabela,
+Drużyny, Więcej) przełączają się natychmiast. Strona obiektu otwiera się z listy miasta.
+Informacja o cookies pokazuje się po 1,5 s zamiast po 6 s.
+
+MECHANIKA: `Suspense` w `components/home/landing/Landing.tsx`, `history.pushState`
+w `RamkaTurnieju.tsx`, `zakresIdSluga()` w `lib/utils.ts`, pamięć zapytań o skupiska
+w `lib/api.ts`. Szczegóły: [docs/funkcje.md](./funkcje.md).
+
 ### 2026-12-05 (4) — Strona turnieju: pasek „Twój mecz też w Bojo?”
 
 PROBLEM: rodzice i zawodnicy spędzają na stronie turnieju w Bojo cały dzień turnieju,
@@ -704,20 +720,4 @@ MECHANIKA: `components/turnieje/CentrumTurnieju.tsx`, `PrzesunTerminarz.tsx`,
 Mecze dla organizatora i prowadzącego). Panel ładuje przerwy i numer BLIK razem z resztą
 danych. Migracja `202` ustawia turnieje prowadzone przez Bojo jako publiczne (do
 zmiany w Ustawienia → Ogólne). Szczegóły w [docs/funkcje.md](./funkcje.md).
-
-### 2026-12-04 — Turniej: zbiórka na Info, zakładka „Ustawienia”, „Wyniki na TV”, Start obok zegara
-
-PROBLEM: link do zbiórki (np. dla chorego dziecka) ustawiony przez organizatora turnieju
-w Bojo był widoczny tylko na tablicy na hali, więc kibic w domu nie miał jak go otworzyć.
-Nazwy „Edytuj” i „Tablica wyników” w panelu organizatora były niejasne, a prowadzący mecz
-szukał przycisku Start/Pauza pod wynikiem, daleko od zegara.
-
-ROZWIĄZANIE BOJO: zakładka Info turnieju pokazuje kartę zbiórki z podpisem i adresem,
-otwieraną jednym dotknięciem. Zakładka zarządzania turniejem nazywa się „Ustawienia”
-(podzakładka dawnych ustawień: „Ogólne”), a tablica na telewizor: „Wyniki na TV”.
-Na ekranie prowadzenia meczu Start, Pauza i Wznów stoją obok zegara.
-
-MECHANIKA: `zbiorkaTurnieju()` w `lib/ekranTurnieju.ts`, `TurniejClient.tsx`,
-`RamkaTurnieju.tsx`, `PanelClient.tsx`, `MeczClient.tsx`. Bez migracji. Szczegóły
-w [docs/funkcje.md](./funkcje.md).
 

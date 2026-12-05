@@ -79,6 +79,10 @@ export interface FieldFilters {
   limit?: number;
   offset?: number;
   mapVisibility?: MapVisibility;
+  /** `false`: bez `count: 'exact'`. Liczenie całego katalogu (dziesiątki
+   *  tysięcy wierszy) kosztuje, a sekcja, która bierze kilka obiektów, sumy
+   *  nie używa (`total` wraca wtedy jako liczba pobranych). */
+  policz?: boolean;
 }
 
 export interface VenueSchedule {

@@ -42,10 +42,12 @@ describe('baner cookies a dolny pasek akcji', () => {
     vi.useRealTimers();
   });
 
-  it('bez paska akcji pojawia się po 6 sekundach (bez zmian wobec dotąd)', () => {
+  it('bez paska akcji pojawia się po 1,5 sekundy, nie od razu', () => {
     render(<Strona zPaskiem={false} />);
     expect(baner()).toBeNull();
-    act(() => { vi.advanceTimersByTime(6000); });
+    act(() => { vi.advanceTimersByTime(1400); });
+    expect(baner()).toBeNull();
+    act(() => { vi.advanceTimersByTime(100); });
     expect(baner()).not.toBeNull();
   });
 

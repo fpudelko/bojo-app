@@ -18,7 +18,7 @@ import { sportEmoji } from '@/lib/sports';
  * sekcji na zimnej bazie.
  */
 export default async function LandingVenues() {
-  const fields = await getFields({ mapVisibility: 'public', limit: 8 })
+  const fields = await getFields({ mapVisibility: 'public', limit: 8, policz: false })
     .then(({ fields }) => {
       const picked = fields.filter((f) => f.district && f.sport.length > 0).slice(0, 4);
       return picked.length >= 4 ? picked : fields.slice(0, 4);

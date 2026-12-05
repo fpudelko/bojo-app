@@ -13,6 +13,7 @@
 // ekran meczu i drużyny nie musiały ich znać.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { createPortal } from 'react-dom';
 import { ChevronLeft } from 'lucide-react';
 import { useAuth } from '@/lib/auth';
@@ -90,6 +91,22 @@ export default function RamkaTurnieju({
     }
   }, [aktywna, zakladekRazem]);
 
+  // ZAKŁADKI BEZ ROUNDTRIPU DO SERWERA (audyt 2026-12-05: 0,5–1 s na każde
+  // kliknięcie). `Link` na ten sam adres z innym `?tab=` robił miękką
+  // nawigację, a ta na trasie dynamicznej czeka na serwer (render
+  // i `generateMetadata` z zapytaniem do bazy), choć wszystkie dane są już
+  // w przeglądarce. Na samej stronie turnieju zmieniamy więc tylko adres:
+  // Next od 14.1 słucha `history.pushState` i `useSearchParams` oddaje nową
+  // zakładkę od razu. Z ekranu meczu, drużyny i panelu zakładka dalej jest
+  // zwykłym linkiem, bo prowadzi na inną stronę.
+  const sciezka = usePathname();
+  const naStronieTurnieju = /^\/turnieje\/[^/]+\/?$/.test(sciezka ?? '');
+  const przelaczBezSerwera = (e: React.MouseEvent<HTMLAnchorElement>, klucz: ZakladkaRamki) => {
+    if (!naStronieTurnieju || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    window.history.pushState(null, '', `${window.location.pathname}?tab=${klucz}`);
+  };
+
   const panel = `/turnieje/${turniej.id}/panel`;
   const zakladki: { klucz: ZakladkaRamki; etykieta: string; href: string; zarzad?: boolean }[] = [
     // Turniej bez wyników (201) nie ma tabel, więc nie ma też ich zakładki.
@@ -153,6 +170,7 @@ export default function RamkaTurnieju({
           {z.zarzad && !zakladki[i - 1]?.zarzad && <span aria-hidden className="mx-1.5 my-2.5 w-px bg-slate-200 dark:bg-slate-700" />}
           <Link
             href={z.href}
+            onClick={z.zarzad ? undefined : (e) => przelaczBezSerwera(e, z.klucz)}
             aria-current={aktywna === z.klucz ? 'page' : undefined}
             className={[
               'inline-flex min-h-[44px] shrink-0 items-center rounded-lg px-3 text-sm font-medium transition-colors',
