@@ -50,6 +50,11 @@ const MECZE: [string, string, string, string][] = [
   ['10:00', 'Rataje Ballers', 'Wilda United', 'Boisko 1'], ['10:00', 'Górczyn Squad', 'Łazarz FC', 'Boisko 2'],
   ['10:12', 'Jeżyce Team', 'Naramowice 04', 'Boisko 1'], ['10:12', 'Winogrady Boys', 'Piątkowo Old Boys', 'Boisko 2'],
 ];
+/** Squads shown in the scorer sheet (organizer, chapter 3). */
+const SKLADY: Record<string, [string, string][]> = {
+  'Rataje Ballers': [['1', 'Tomek Zieliński'], ['4', 'Olek Wróbel'], ['7', 'Kuba Lis'], ['8', 'Szymon Mazur'], ['9', 'Filip Jankowski'], ['11', 'Igor Pietrzak']],
+  'Wilda United': [['1', 'Marcin Wolski'], ['3', 'Paweł Dąbrowski'], ['6', 'Robert Sowa'], ['10', 'Daniel Kos'], ['14', 'Jan Wilk'], ['17', 'Emil Gajda']],
+};
 const TERMINARZ_GRACZA: [string, string, string][] = [
   ['10:00', 'Wilda United', '2:1'], ['10:24', 'Górczyn Squad', 'Boisko 2'], ['10:48', 'Łazarz FC', 'Boisko 1'],
 ];
@@ -191,7 +196,7 @@ export function uruchomTurniej({ root, daty: d, ui }: Opcje): SilnikTurnieju {
     () => {
       scrollTop('to3-in'); el('to3-mecze').innerHTML = ''; el('to3-uloz').style.display = '';
       el('to3-live').style.display = 'none'; el('to3-ev').innerHTML = ''; el('to3-wynik').textContent = '0:0';
-      el('to3-tab').style.display = 'none';
+      el('to3-tab').style.display = 'none'; on('to3-dim', false); on('to3-sheet', false);
       show('t-o3');
     },
     // Kapitan
@@ -294,9 +299,21 @@ export function uruchomTurniej({ root, daty: d, ui }: Opcje): SilnikTurnieju {
       await wait(500);
       const gole: [string, string, string, string][] = [['to3-gA', '1:0', "6'", 'Kuba Lis'], ['to3-gB', '1:1', "9'", 'Paweł Dąbrowski'], ['to3-gA', '2:1', "13'", 'Filip Jankowski']];
       for (const [przycisk, wynik, minuta, kto] of gole) {
+        // Like the real console: the goal counts at once, then the sheet asks
+        // who scored (`ArkuszSkladu`, „Gol zapisany. Kto strzelił?”).
         await tap(el(przycisk)); lift(); bum('to3-wynik', wynik);
-        dopisz('to3-ev', 'tt-ev', `<span class="mn">${minuta}</span>⚽ ${kto}`);
+        const druzyna = przycisk === 'to3-gA' ? 'Rataje Ballers' : 'Wilda United';
+        el('to3-shd').textContent = druzyna;
+        el('to3-shl').innerHTML = SKLADY[druzyna].map(([nr, imie]) =>
+          `<div data-imie="${imie}"><small>${nr}</small><b>${imie}</b></div>`).join('');
+        on('to3-dim'); on('to3-sheet');
         await wait(550);
+        const wybor = el('to3-shl').querySelector<HTMLElement>(`[data-imie="${kto}"]`);
+        if (wybor) { await tap(wybor); wybor.classList.add('on'); lift(); }
+        await wait(200);
+        on('to3-sheet', false); on('to3-dim', false);
+        dopisz('to3-ev', 'tt-ev', `<span class="mn">${minuta}</span>⚽ ${kto}`);
+        await wait(450);
       }
       tabela('to3-rows', [['Rataje Ballers', '1', '2:1', '3'], ['Jeżyce Team', '0', '0:0', '0'], ['Naramowice 04', '0', '0:0', '0'], ['Wilda United', '1', '1:2', '0']]);
       scrollBy('to3-in', el('to3-tab'), 16);

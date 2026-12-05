@@ -535,7 +535,7 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
 
-### 2026-12-05 (5) — Animacja turnieju z trzech perspektyw: organizator, kapitan, zawodnik
+### 2026-12-05 (5) — Strona `/organizuj-turniej` i animacja turnieju z trzech perspektyw
 
 PROBLEM: Bojo pokazywało w telefonie tylko, jak wygląda zakładanie meczu. Ktoś, kto
 ogląda turniej w Bojo albo listę turniejów, nie widział, jak turniej wygląda od środka:
@@ -544,19 +544,26 @@ co robi organizator, co kapitan drużyny, a co zawodnik, który dostał link.
 ROZWIĄZANIE BOJO: animowany telefon z przełącznikiem „Organizator | Kapitan | Zawodnik”,
 po trzy rozdziały na perspektywę. Organizator zakłada turniej (nazwa, data, format,
 liczba drużyn), przyjmuje zgłoszenie drużyny, układa terminarz i wpisuje gole, a tabela
-grupy liczy się sama. Kapitan zgłasza drużynę ze strony turnieju, wysyła link do drużyny
+grupy liczy się sama; po każdym golu wybiera strzelca w oknie „Gol zapisany. Kto
+strzelił?”, tak jak w konsoli meczu. Kapitan zgłasza drużynę ze strony turnieju, wysyła link do drużyny
 na czat i patrzy, jak skład się wypełnia, a w dniu turnieju widzi najbliższy mecz, wynik
 i awans. Zawodnik wchodzi z linku od kapitana, wpisuje się do składu, dostaje swój
 terminarz i przypomnienie przed meczem oraz widzi swojego gola w relacji na żywo
-i w klasyfikacji strzelców. Animacja jest na dole listy `/turnieje` i w zakładce
+i w klasyfikacji strzelców. Bojo ma stronę dla organizatorów turniejów pod adresem
+`bojo.pl/organizuj-turniej`: nagłówek „Turniej w jednym linku.”, animacja, przycisk
+„Zorganizuj turniej” i cztery rzeczy, które Bojo robi za organizatora (zapisy drużyn,
+skład z linku, terminarz, wyniki i tabela na żywo). Animacja jest też na dole listy
+`/turnieje` (z odnośnikiem do tej strony) i w zakładce
 „Więcej” na stronie turnieju (dla gościa i gracza), gdzie zastąpiła animację tworzenia
 meczu. Zakładka „Więcej” ma teraz przyciski „Zorganizuj turniej” i „Zorganizuj mecz”.
 
 MECHANIKA: `components/turnieje/animacja/` (`TurniejTelefon.tsx`, `turniejSilnik.ts`,
 `turniejEkrany.ts`, `turniej-animacja.css`) na ramce i stylach animacji meczu
-(`hero.css`); napisy w `content/turniejAnimacja.ts`. Bez migracji.
+(`hero.css`); napisy w `content/turniejAnimacja.ts`; strona
+`app/organizuj-turniej/page.tsx` z treścią w `content/organizujTurniej.ts`. Bez migracji.
 
 PYTANIA:
+- Jaki link wysłać organizatorowi turnieju, żeby zobaczył, jak działa Bojo?
 - Jak wygląda turniej w Bojo z perspektywy kapitana drużyny?
 - Jak zawodnik dołącza do drużyny w turnieju w Bojo?
 - Gdzie w Bojo zobaczyć, jak działa organizacja turnieju?

@@ -12,6 +12,7 @@ import { getTurniejePubliczne, getMojeTurniejeZRola, getWszystkieTurnieje, type 
 import KartaTurnieju from '@/components/turnieje/KartaTurnieju';
 import TurniejTelefon from '@/components/turnieje/animacja/TurniejTelefon';
 import { TURNIEJ_ANIMACJA } from '@/content/turniejAnimacja';
+import { ORGANIZUJ_TURNIEJ } from '@/content/organizujTurniej';
 import { useAdmin } from '@/lib/admin';
 import type { Turniej } from '@/types';
 
@@ -196,7 +197,12 @@ export default function TurniejeClient() {
             <h2 id="jak-wyglada-turniej" className="font-display text-xl font-bold leading-tight text-ink">
               {TURNIEJ_ANIMACJA.naglowek}
             </h2>
-            <p className="mt-1 text-sm text-slate-200">{TURNIEJ_ANIMACJA.opis}</p>
+            <p className="mt-1 text-sm text-slate-200">
+              {TURNIEJ_ANIMACJA.opis}{' '}
+              <Link prefetch={false} href={ORGANIZUJ_TURNIEJ.sciezka} className="font-semibold text-accent-500 hover:underline">
+                {TURNIEJ_ANIMACJA.wiecej}
+              </Link>
+            </p>
             <div className="mt-5" style={{ ['--ha-h' as string]: '520px' }}>
               <TurniejTelefon className="mx-auto w-full" />
             </div>

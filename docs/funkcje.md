@@ -5014,7 +5014,19 @@ ukrytej karcie; `prefers-reduced-motion` świadomie pomijane jak w animacji mecz
 poza telefonem w `content/turniejAnimacja.ts` (`turniejAnimacja.test.ts`: podpisy do 40
 znaków, bez długiego myślnika i zakazanych fraz, każdy podpis użyty w silniku). Stoi
 w zakładce „Więcej” i na dole listy `/turnieje` (sekcja „Tak wygląda turniej w Bojo”,
-pod listą, żeby nie spychała turniejów).
+pod listą, żeby nie spychała turniejów, z odnośnikiem „Co Bojo robi za organizatora →”).
+W rozdziale „Terminarz i wyniki” organizatora po każdym golu wysuwa się okno „Gol
+zapisany. Kto strzelił?” ze składem drużyny w dwóch kolumnach i „Zapisz bez strzelca”,
+czyli ten sam krok co `ArkuszSkladu` w konsoli meczu.
+
+**Strona `/organizuj-turniej` (2026-12-05, prośba właściciela).** Adres do wysyłania
+organizatorom turniejów (`app/organizuj-turniej/page.tsx`, treść
+w `content/organizujTurniej.ts`). Nadtytuł „Dla organizatorów turniejów”, H1 „Turniej
+w jednym linku.”, przyciski „Zorganizuj turniej” (do `/turnieje/nowe`, kreator sam odsyła
+niezalogowanego do logowania) i „Zobacz turnieje”, animacja turnieju i cztery kafelki
+„Co Bojo robi za organizatora”. Na telefonie kolejność: tekst z przyciskami, animacja,
+kafelki; od 768 px animacja jest kolumną po prawej. W `sitemap.ts`, `llms.txt`
+i w `TRASY` (`e2e/wspolne.ts`).
 
 **Animacja tworzenia meczu ignoruje `prefers-reduced-motion` (2026-12-03, decyzja
 właściciela).** Wcześniej przy tym ustawieniu silnik (`heroSilnik.ts`) pokazywał stałą

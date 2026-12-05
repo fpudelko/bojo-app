@@ -66,3 +66,15 @@
 
 @keyframes tt-puls { 50% { opacity:.35; } }
 .ha #t-wa { background:var(--raised); }
+
+/* Arkusz „Kto strzelił?” jak `ArkuszSkladu` w konsoli meczu: dwie kolumny
+   kafelków z numerem i nazwiskiem, pod nimi zapis bez strzelca. */
+.ha .tt-arkusz h3 { margin:0; font-size:18px; font-weight:700; display:flex; justify-content:space-between; }
+.ha .tt-arkusz h3 span { color:#9aa1ab; font-weight:400; }
+.ha .tt-arkusz .sub { font-size:13px; color:var(--mut); margin-bottom:12px; }
+.ha .tt-shl { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.ha .tt-shl div { min-height:56px; border:1.5px solid var(--bd); border-radius:12px; background:var(--raised); padding:7px 11px; display:flex; flex-direction:column; justify-content:center; transition:background .2s, border-color .2s; }
+.ha .tt-shl small { font:600 11.5px/1.2 ui-monospace, monospace; color:var(--mut2); }
+.ha .tt-shl b { font-size:13.5px; font-weight:600; }
+.ha .tt-shl div.on { background:var(--g-50); border-color:var(--g); }
+.ha .tt-bez { text-align:center; margin-top:14px; font-weight:600; font-size:14px; color:var(--mut); }

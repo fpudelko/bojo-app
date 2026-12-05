@@ -90,6 +90,13 @@ export function turniejEkranyHtml(d: DatyHero): string {
       <div class="card" id="to3-tab"><div class="sk-h" style="margin-bottom:8px">Grupa A</div>${naglowekTabeli}<div id="to3-rows"></div></div>
     </div></div>
     ${nawigacja}
+    <div class="dim" id="to3-dim"></div>
+    <div class="sheet tt-arkusz" id="to3-sheet">
+      <h3>Gol zapisany. Kto strzelił? <span>✕</span></h3>
+      <div class="sub" id="to3-shd"></div>
+      <div class="tt-shl" id="to3-shl"></div>
+      <div class="tt-bez">Zapisz bez strzelca</div>
+    </div>
   </div>
 
   <div class="scr" id="t-k1">

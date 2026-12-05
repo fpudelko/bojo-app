@@ -99,6 +99,7 @@ export const TRASY: Array<[nazwa: string, adres: string]> = [
   // widok aplikacji: wzorce zrzutów utrwalałyby szkic, który ma się zmieniać
   // z każdą rundą uwag, a po wdrożeniu kierunku makiety znikają z repo.
   ['turnieje',             '/turnieje'],
+  ['organizuj-turniej',    '/organizuj-turniej'],
   ['tablica-na-telewizor', '/tv'],
   ['turnieje-nowe',        '/turnieje/nowe'],
   ['turniej-nieznany',     '/turnieje/00000000-0000-4000-8000-000000000000'],

@@ -22,6 +22,8 @@ export interface PerspektywaAnimacji {
 export const TURNIEJ_ANIMACJA = {
   naglowek: 'Tak wygląda turniej w Bojo',
   opis: 'Zobacz go oczami organizatora, kapitana albo zawodnika.',
+  // Link z sekcji na /turnieje do strony dla organizatorów.
+  wiecej: 'Co Bojo robi za organizatora →',
   przelacznikGrupa: 'Perspektywa',
   paskiGrupa: 'Rozdziały animacji turnieju',
   paskiPrzycisk: 'Przejdź do rozdziału:',
@@ -32,7 +34,7 @@ export const TURNIEJ_ANIMACJA = {
       rozdzialy: [
         { nazwa: 'Zakładasz turniej', czasMs: 9000 },
         { nazwa: 'Drużyny się zgłaszają', czasMs: 8000 },
-        { nazwa: 'Terminarz i wyniki', czasMs: 11000 },
+        { nazwa: 'Terminarz i wyniki', czasMs: 12000 },
       ],
     },
     {
