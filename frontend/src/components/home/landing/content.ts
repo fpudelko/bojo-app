@@ -57,6 +57,9 @@ export const LANDING_TABLICA = {
   sklad: ['KM', 'AW', 'PB', 'TZ', 'MD', 'JK', 'OL', 'RS', 'FP'],
   rezerwa: 'Rezerwa: 2 osoby w kolejce',
   cena: '15 zł / os.',
+  // Real open match on the board (2026-12-05): bottom row.
+  otwarty: 'Otwarty mecz',
+  dolacz: 'Dołącz',
 } as const;
 
 // „Przed i po”: wątek na komunikatorze kontra karta meczu w Bojo.

@@ -889,10 +889,15 @@ ich układ, nie tylko kolory.
 - **Logowanie** (`/logowanie`): osobny ekran na tle linii boiska, bez listy meczów
   pod spodem (znak „b” zamiast pełnego logo, „Dawaj na bojo?”, biały przycisk Google, „albo e-mailem”, hasło
   i link bez hasła jak dotąd). `LoginBackdrop` usunięty.
-- **Strona główna**: pierwszy ekran „Skład zbiera się sam.” z przykładową tablicą
-  meczu (`TablicaHero`), pod nim „Koniec liczenia w wątku.” (wątek z komunikatora obok
-  karty Bojo, `LandingWatek`), a animacja telefonu przeszła do sekcji „Zorganizuj mecz
-  w dwie minuty” (`LandingPokaz`). „Trzy kroki do składu” z dużymi bursztynowymi
+- **Strona główna**: pierwszy ekran „Skład zbiera się sam.” z tablicą meczu
+  (`TablicaHero`), pod nim sekcja „Zorganizuj mecz w dwie minuty” z animacją telefonu
+  (`LandingPokaz`), a dopiero potem „Koniec liczenia w wątku.” (wątek z komunikatora obok
+  karty Bojo, `LandingWatek`); kolejność od 2026-12-05, wcześniej wątek stał wyżej.
+  **Tablica jest klikalna od 2026-12-05**: gdy istnieje otwarty mecz publiczny, pokazuje
+  najpełniejszy z nich (`meczNaTablice()` w `landing/otwarteMecze.ts`, sloty bez inicjałów)
+  i prowadzi do niego; bez otwartych meczów zostaje przykład „Orlik przy Szkolnej”
+  z odnośnikiem do `/wydarzenia`. Tablica i „Możesz dołączyć już dziś” czytają jedną
+  listę (`pobierzOtwarteMecze()`, `cache` Reacta: jedno zapytanie na stronę). „Trzy kroki do składu” z dużymi bursztynowymi
   numerami. Copy w `landing/content.ts` (`LANDING_HERO`, `LANDING_TABLICA`,
   `LANDING_WATEK`, `LANDING_POKAZ`).
   **Jedna całość od 2026-12-05** (zgłoszone przez właściciela: „na kompie boisko się

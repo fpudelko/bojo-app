@@ -28,9 +28,9 @@ export default function Landing() {
           not by bands of different greens. */}
       <div className="bg-slate-950">
         <LandingHero />
+        <LandingPokaz />
         <LandingWatek />
         <LandingDirectAnswer />
-        <LandingPokaz />
         <LandingStats />
         <LandingHowItWorks />
         <LandingMisja />

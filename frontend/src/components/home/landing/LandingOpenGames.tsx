@@ -1,8 +1,7 @@
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
-import { getPublicEvents } from '@/lib/events';
-import { czyPrzedStartemWPolsce } from '@/lib/czasPolski';
 import { EventBrowseCard } from '@/components/EventBrowseCard';
+import { pobierzOtwarteMecze } from './otwarteMecze';
 import NaglowekSekcji, { KONTENER, LINK_SEKCJI, SEKCJA } from './NaglowekSekcji';
 
 /**
@@ -21,16 +20,7 @@ import NaglowekSekcji, { KONTENER, LINK_SEKCJI, SEKCJA } from './NaglowekSekcji'
  * bazie mówiłaby pierwszy raz odwiedzającemu, że produkt jest pusty.
  */
 export default async function LandingOpenGames() {
-  const events = await getPublicEvents().catch(() => []);
-
-  const openEvents = events.filter((e) => {
-    if (e.status === 'cancelled') return false;
-    const taken = e.participantsCount ?? 0;
-    // Czas POLSKI, nie strefa procesu: to jest komponent serwerowy, a serwer
-    // stoi na UTC — `isEventJoinable()` pokazywało tu latem mecz przez dwie
-    // godziny po jego starcie (W-3, docs/faza1-przejscie-e2e-plan.md).
-    return czyPrzedStartemWPolsce(e.date, e.time) && taken < e.maxPlayers;
-  });
+  const openEvents = await pobierzOtwarteMecze();
 
   if (openEvents.length === 0) return null;
 

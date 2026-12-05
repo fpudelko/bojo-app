@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import { LANDING_CTA, LANDING_HERO } from './content';
 import TablicaHero from './TablicaHero';
+import { meczNaTablice, pobierzOtwarteMecze } from './otwarteMecze';
 import LinieBoiska from './LinieBoiska';
 
 /**
@@ -9,7 +10,8 @@ import LinieBoiska from './LinieBoiska';
  * mockups"): headline about the result, one amber action, a sample match
  * scoreboard. The phone animation moved one section down (`LandingPokaz`).
  */
-export default function LandingHero() {
+export default async function LandingHero() {
+  const mecz = meczNaTablice(await pobierzOtwarteMecze());
   return (
     // pt-24 on the phone: the fixed header plus the live-tournament banner
     // (`BanerTurniejuNaZywo`) must not cover the headline.
@@ -43,7 +45,7 @@ export default function LandingHero() {
             ))}
           </ul>
         </div>
-        <TablicaHero />
+        <TablicaHero mecz={mecz} />
       </div>
       {/* Sentinel for StickyCta's IntersectionObserver — appears once this
           leaves the viewport. Plain element so it stays in the RSC tree. */}
