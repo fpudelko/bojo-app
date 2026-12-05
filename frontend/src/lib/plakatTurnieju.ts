@@ -9,6 +9,7 @@
 import { format, parseISO } from 'date-fns';
 import { pl } from 'date-fns/locale';
 import type { Turniej } from '@/types';
+import { rodzajWyniku } from '@/lib/turniejEtykiety';
 
 export type FormatPlakatu = 'A4' | 'A3';
 
@@ -50,8 +51,29 @@ export const PLAKAT_BEZ_WYNIKOW: typeof PLAKAT = {
   stopka: PLAKAT.stopka,
 };
 
-export function trescPlakatu(t: Pick<Turniej, 'bezWynikow'>): typeof PLAKAT {
-  return t.bezWynikow ? PLAKAT_BEZ_WYNIKOW : PLAKAT;
+/** Siatkówka i plażówka (2026-12-05, III Mikołajkowy Turniej Siatkówki MIX):
+ *  nie ma goli ani strzelców, wynik rośnie punkt po punkcie w setach. Trzeci
+ *  kafelek obiecuje terminarz, bo klasyfikacji zawodników siatkówka nie ma. */
+export const PLAKAT_SIATKOWKA: typeof PLAKAT = {
+  ...PLAKAT,
+  haslo: 'Każdy punkt od razu w Twoim telefonie',
+  co: ['Wyniki meczów i setów na żywo', 'Tabele grup i drabinka', 'Terminarz wszystkich meczów'],
+};
+
+/** Koszykówka: punkty, a klasyfikacja zbiera punkty, nie gole. */
+export const PLAKAT_KOSZYKOWKA: typeof PLAKAT = {
+  ...PLAKAT,
+  haslo: 'Każdy punkt od razu w Twoim telefonie',
+  co: ['Wyniki meczów na żywo', 'Tabele grup i drabinka', 'Klasyfikacja punktujących'],
+};
+
+export function trescPlakatu(t: Pick<Turniej, 'bezWynikow'> & { sport?: string | null }): typeof PLAKAT {
+  if (t.bezWynikow) return PLAKAT_BEZ_WYNIKOW;
+  switch (rodzajWyniku(t.sport)) {
+    case 'sety': return PLAKAT_SIATKOWKA;
+    case 'punkty': return PLAKAT_KOSZYKOWKA;
+    default: return PLAKAT;
+  }
 }
 
 /** „środa, 6 stycznia 2027, godz. 9:00”. Surowa data, gdy format zawiedzie. */

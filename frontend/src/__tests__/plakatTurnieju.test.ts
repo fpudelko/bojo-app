@@ -47,3 +47,21 @@ describe('plakat turnieju bez wyników', () => {
     expect(trescPlakatu({ bezWynikow: false })).toBe(PLAKAT);
   });
 });
+
+describe('plakat turnieju a sport', () => {
+  it('siatkówka: punkty zamiast goli, bez strzelców (III Mikołajkowy Turniej Siatkówki)', () => {
+    for (const sport of ['siatkówka', 'siatkówka plażowa']) {
+      const t = trescPlakatu({ bezWynikow: false, sport });
+      expect(t.haslo).toBe('Każdy punkt od razu w Twoim telefonie');
+      expect(JSON.stringify(t)).not.toMatch(/gol|strzel|bramk/i);
+      expect(JSON.stringify(t)).not.toContain('—');
+    }
+  });
+  it('koszykówka: punkty, bez goli', () => {
+    const t = trescPlakatu({ bezWynikow: false, sport: 'koszykówka' });
+    expect(JSON.stringify(t)).not.toMatch(/gol|strzel/i);
+  });
+  it('piłka zostaje przy golach', () => {
+    expect(trescPlakatu({ bezWynikow: false, sport: 'piłka nożna' })).toBe(PLAKAT);
+  });
+});

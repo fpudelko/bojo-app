@@ -56,6 +56,7 @@ import {
   odmienZawodnikow, odmienDruzyny, etykietaTerminu, FORMAT_LABEL, etykietaTerminuMeczu, porownajTermin, terminarzZPrzerwami,
   meczeNachodzaceNaPrzerwe, przesuniecieZaPrzerwe,
   nazwaGrupyPelna,
+  opisRoliProwadzacego,
 } from '@/lib/turniejEtykiety';
 import {
   pulpitPrzedTurniejem, postepTurnieju, mozeRozpoczacTurniej, centrumTurnieju,
@@ -1117,7 +1118,7 @@ export default function PanelClient() {
                 Wyniki na TV
               </summary>
               <div className="absolute right-0 z-30 mt-1 max-h-[75vh] w-80 overflow-y-auto rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg dark:border-slate-700 dark:bg-slate-800">
-                <WyborEkranu adresTurnieju={adresTurnieju} />
+                <WyborEkranu adresTurnieju={adresTurnieju} sport={turniej.sport} />
               </div>
             </details>
             <Link prefetch={false}
@@ -1945,7 +1946,7 @@ export default function PanelClient() {
                 </div>
                 {([
                   ['wspolorganizator', 'Współorganizatorzy', 'Mogą wszystko co Ty, poza usunięciem turnieju. „Przekaż organizację” robi z tej osoby organizatora widocznego na stronie turnieju.'],
-                  ['prowadzacy', 'Prowadzący mecze', 'Obsługują stolik: startują mecze, prowadzą zegar, wpisują gole, kartki i wynik. Nie zmieniają ustawień, drużyn ani terminarza.'],
+                  ['prowadzacy', 'Prowadzący mecze', opisRoliProwadzacego(turniej.sport)],
                 ] as const).map(([rola, tytul, opis]) => {
                   const lista = osoby.filter((o) => (rola === 'wspolorganizator' ? o.mozeEdytowac : !o.mozeEdytowac && o.mozeProwadzic));
                   return (
@@ -2159,7 +2160,7 @@ export default function PanelClient() {
               />
               <div className="border-t border-slate-100 pt-3 dark:border-slate-700">
                 <p className="mb-1.5 text-sm font-medium text-slate-700 dark:text-slate-300">Otwórz ekran</p>
-                <WyborEkranu adresTurnieju={adresTurnieju} />
+                <WyborEkranu adresTurnieju={adresTurnieju} sport={turniej.sport} />
               </div>
               {/* PLAKAT DO WYDRUKU (2026-12-02): kartka A4/A3 z kodem QR do
                   wyników na żywo, na drzwi hali i tablicę klubu. */}

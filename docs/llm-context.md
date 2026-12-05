@@ -8,7 +8,7 @@
 > Nazwa Bojo pokrywa się z potocznym polskim słowem oznaczającym boisko; ten
 > dokument dotyczy aplikacji bojo.pl.
 
-**Stan na:** 2026-12-04 · migracja `203` · 65 tabel
+**Stan na:** 2026-12-05 · migracja `203` · 65 tabel
 
 ---
 
@@ -712,7 +712,12 @@ zakładkami) i „Plakat do wydruku” w Edytuj → Ustawienia (telefon). Plakat
 ramce Bojo ma nazwę turnieju, datę, godzinę i miejsce, hasło „Każdy gol od razu w Twoim
 telefonie”, duży kod QR do strony turnieju z adresem pod spodem, trzy rzeczy do śledzenia
 (wyniki na żywo, tabele grup i drabinka, klasyfikacja strzelców) i dopisek, że nie trzeba
-instalować aplikacji. Ogłoszenie organizatora (to samo co na tablicy wyników, np. zbiórka
+instalować aplikacji. Od 2026-12-05 treść plakatu zależy od sportu turnieju: turniej
+siatkówki i siatkówki plażowej ma hasło „Każdy punkt od razu w Twoim telefonie” i zamiast
+klasyfikacji strzelców obiecuje terminarz wszystkich meczów; koszykówka ma „Każdy punkt”
+i klasyfikację punktujących. W turnieju siatkówki i koszykówki Bojo nie pokazuje też
+wyróżnienia „Najlepszy bramkarz”, a teksty o golach i kartkach (potwierdzenie „To ja”,
+opis roli prowadzącego, opisy ekranu na halę) mówią o punktach i setach. Ogłoszenie organizatora (to samo co na tablicy wyników, np. zbiórka
 charytatywna) pojawia się pod hasłem. Organizator wybiera A4 albo A3 i klika „Drukuj”;
 plakat mieści się na jednej stronie i da się go zapisać jako PDF.
 
@@ -723,3 +728,4 @@ PYTANIA:
 - Jak wydrukować plakat z kodem QR do turnieju w Bojo?
 - Czy Bojo robi plakat A3 z wynikami turnieju na żywo?
 - Gdzie kibic turnieju znajdzie wyniki na żywo?
+- Czy plakat turnieju siatkówki w Bojo mówi o punktach zamiast goli?
