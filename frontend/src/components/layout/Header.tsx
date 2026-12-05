@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { Plus, LogOut, User, UserCircle, Map, Settings, Sun, Moon } from 'lucide-react';
 import { clsx } from 'clsx';
 import { useTheme } from 'next-themes';
@@ -36,8 +36,9 @@ interface HeaderProps {
    *  pusto. Używane tam, gdzie hideMobileBarForUser NIE jest ustawione (pasek
    *  Header zostaje widoczny): /moje-gry, /grupy, widok wydarzenia. */
   showMobileWordmark?: boolean;
-  /** Pasek „Na żywo” z trwającym publicznym turniejem (2026-11-28): strona
-   *  główna i „Mecze”. Nad treścią nagłówka, więc stoi też nad hero. */
+  /** Baner „Turnieje dziś” (2026-11-28): strona główna i „Mecze”. Od
+   *  2026-12-05 stoi NAD nagłówkiem, w przepływie strony, i odjeżdża przy
+   *  przewijaniu; przyklejony był za wysoki (ćwierć ekranu telefonu). */
   banerTurnieju?: boolean;
 }
 
@@ -90,8 +91,23 @@ export default function Header({
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
+  // Baner turniejów stoi nad nagłówkiem w przepływie strony. Nagłówek
+  // `sticky` sam przykleja się pod nim; nagłówek `fixed` (nad hero landingu)
+  // trzeba odsunąć o tę część banera, która jest jeszcze na ekranie.
+  const [wysBanera, setWysBanera] = useState(0);
+  const zglosWysBanera = useCallback((px: number) => setWysBanera(px), []);
+  const [odsuniecie, setOdsuniecie] = useState(0);
+  useEffect(() => {
+    if (!transparentOverHero || !wysBanera) { setOdsuniecie(0); return; }
+    const licz = () => setOdsuniecie(Math.max(0, wysBanera - window.scrollY));
+    licz();
+    window.addEventListener('scroll', licz, { passive: true });
+    return () => window.removeEventListener('scroll', licz);
+  }, [transparentOverHero, wysBanera]);
+
   return (
     <>
+      {banerTurnieju && <BanerTurniejuNaZywo onWysokosc={zglosWysBanera} />}
       {/* ── Header bar — fixed+transparent over hero on the landing page, sticky+solid everywhere else ── */}
       <header className={clsx(
         'top-0 z-[1010] transition-[background-color,box-shadow,border-color] duration-200',
@@ -101,8 +117,7 @@ export default function Header({
           : 'bg-white/90 dark:bg-[#0D1117]/95 backdrop-blur-md supports-[backdrop-filter]:bg-white/80 dark:supports-[backdrop-filter]:bg-[#0D1117]/88 border-b border-slate-200/70 dark:border-white/[0.07]',
         scrolled && !overlay && 'shadow-[0_2px_16px_0_rgba(0,0,0,0.08)]',
         suppressMobileBar && 'hidden md:block',
-      )}>
-        {banerTurnieju && <BanerTurniejuNaZywo />}
+      )} style={odsuniecie ? { top: odsuniecie } : undefined}>
         <div className="max-w-6xl mx-auto px-4">
           {/* Zalogowany na mobile dostaje niższy pasek (h-12) bez logo — dolna
               nawigacja pokrywa te same skróty, a logo + hamburger tylko

@@ -374,13 +374,18 @@ pobranych, przefiltrowanych przez RLS wierszy — zero widoków SQL, żeby nie o
 polityk dostępu. Stary moduł turniejowy „BOJO Cup" (`SHOW_CUP`, tabele `tournament_*`)
 został w całości zastąpiony i skasowany (migracja `151`).
 
-**Pasek „trwa turniej” i „Znajdź swoją drużynę”.** W dniu turnieju strona główna Bojo
-(także dla niezalogowanych) i ekran „Moje mecze” pokazują na górze pasek z nazwą
-turnieju, miastem i wynikiem meczu na żywo. Pasek pokazuje publiczne turnieje w toku
-i te, które startują dziś; przy kilku naraz jeden z dopiskiem „+N inne”; zamyka się
-krzyżykiem na ten dzień. Zawodnik przypięty do drużyny widzi na pasku swoją drużynę
-i godzinę najbliższego meczu. Pozostali widzą przycisk „Grasz w turnieju? Znajdź swoją
-drużynę”: wybór drużyny, logowanie, wybór siebie ze składu. „To ja” przy zawodniku
+**Baner „Turnieje dziś” i „Znajdź swoją drużynę”.** W dniu turnieju strona główna Bojo
+(także dla niezalogowanych) i ekran „Moje mecze” pokazują na samej górze, nad nagłówkiem,
+ciemnozielony baner. Baner przewija się razem ze stroną (nie jest przyklejony). Górny rząd
+mówi „Dziś · na żywo”, wynik meczu w toku albo godzinę startu turnieju, a zawodnik
+przypięty do drużyny widzi tam godzinę i boisko swojego najbliższego meczu. Pod spodem stoi
+pełna nazwa turnieju (do dwóch linii) i dwa przyciski: „Wyniki i tabela” oraz „Twoja
+drużyna”. Zawodnik z drużyną ma „Twoja drużyna” jako przycisk główny. Link „Wszystkie
+turnieje” prowadzi do listy turniejów. Baner pokazuje publiczne turnieje w toku i te, które
+startują dziś; przy kilku naraz przesuwa się je palcem w bok, a kropki pokazują, który to
+turniej („Dziś · 1 z 3”). Krzyżyk chowa baner do końca dnia; turniej, którego jeszcze nie
+było na banerze, pokaże go znowu. Kto nie ma drużyny, po „Twoja drużyna” przechodzi przez
+wybór drużyny, logowanie i wybór siebie ze składu. „To ja” przy zawodniku
 dopisanym bez konta przypina wpis do konta od razu, bez zatwierdzenia; kapitan dostaje
 o tym informację i może konto odpiąć. Kapitanat i dopisanie się do składu, w którym
 kogoś nie ma, dalej wymagają zatwierdzenia przez kapitana albo organizatora.
@@ -529,6 +534,47 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 ## Ostatnie zmiany
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
+
+### 2026-12-05 (4) — Turniej siatkówki: plakat „Każdy punkt”, bez bramkarza i strzelców
+
+PROBLEM: plakat turnieju siatkówki w Bojo (III Mikołajkowy Turniej Siatkówki MIX) miał
+hasło „Każdy gol od razu w Twoim telefonie” i obiecywał klasyfikację strzelców, których
+w siatkówce nie ma. Po finale organizator mógł wskazać „Najlepszego bramkarza”, a gracz
+przy „To ja” czytał, że do profilu trafią gole i kartki.
+
+ROZWIĄZANIE BOJO: teksty turnieju zależą od sportu. Plakat turnieju siatkówki i siatkówki
+plażowej ma hasło „Każdy punkt od razu w Twoim telefonie”, a trzecim kafelkiem jest
+„Terminarz wszystkich meczów” zamiast klasyfikacji strzelców. Plakat turnieju koszykówki
+ma „Każdy punkt” i „Klasyfikację punktujących”. W siatkówce i koszykówce Bojo nie
+pokazuje wyróżnienia „Najlepszy bramkarz”. Potwierdzenie „To ja”, opis roli prowadzącego
+mecze i opisy układów „Wyniki na TV” w siatkówce mówią o punktach i setach. Turnieje
+piłkarskie bez zmian. Konsola siatkówki nie pyta o zawodnika przy punkcie.
+
+MECHANIKA: `rodzajWyniku()`, `maBramkarza()`, `coTrafiDoProfilu()`,
+`opisRoliProwadzacego()` w `lib/turniejEtykiety.ts`; `trescPlakatu()` w
+`lib/plakatTurnieju.ts`; `opisUkladu()` w `lib/ekranTurnieju.ts`. Bez migracji.
+
+PYTANIA:
+- Czy plakat turnieju siatkówki w Bojo mówi o punktach zamiast goli?
+- Czy w turnieju siatkówki w Bojo jest nagroda dla najlepszego bramkarza?
+- Czy w Bojo trzeba wybierać zawodnika przy każdym punkcie w siatkówce?
+
+### 2026-12-05 (3) — Baner turniejów: pełna nazwa, dwa przyciski, kilka turniejów przesuwanych w bok
+
+PROBLEM: baner turnieju nad nagłówkiem Bojo ucinał nazwę turnieju w połowie, nie
+prowadził do listy wszystkich turniejów, a przy kilku turniejach naraz pokazywał tylko
+pierwszy z dopiskiem „+N inne”, bez drogi do pozostałych.
+
+ROZWIĄZANIE BOJO: baner ma trzy rzędy: stan („Dziś · na żywo”, wynik na żywo, godzina
+meczu mojej drużyny albo startu turnieju) z linkiem „Wszystkie turnieje →” i krzyżykiem,
+pełną nazwę turnieju na dwie linie oraz przyciski „Wyniki i tabela” i „Twoja drużyna”
+(u zawodnika z drużyną zamienione miejscami). Kilka turniejów przesuwa się w bok,
+z kropkami i licznikiem „1 z 3”. Baner stoi nad nagłówkiem i odjeżdża przy przewijaniu.
+Krzyżyk chowa go do końca dnia albo do pojawienia się nowego turnieju.
+
+MECHANIKA: `components/turnieje/BanerTurniejuNaZywo.tsx`, `kartyPaska()` w
+`lib/pasekTurnieju.ts`, odsunięcie nagłówka `fixed` w `components/layout/Header.tsx`.
+Szczegóły: [docs/funkcje.md](./funkcje.md).
 
 ### 2026-12-05 (2) — Kreator meczu: lista rezerwowa domyślnie wyłączona, krzyżyk zamknięcia, pola bez szarego tła
 
@@ -681,51 +727,3 @@ MECHANIKA: kod QR w `components/turnieje/RamkaTurnieju.tsx` (okno `OknoKoduQr`),
 `components/turnieje/TurniejWiecej.tsx`, adres `/turnieje/[id]?tab=wiecej`, silnik
 animacji `components/home/landing/hero/heroSilnik.ts`. Bez migracji. Szczegóły
 w [docs/funkcje.md](./funkcje.md).
-
-### 2026-12-02 — Turniej bez wyników i mecze zmieniające się same według godzin
-
-PROBLEM: turniej dzieci (Luboń, 5.12.2026: 22 drużyny, trzy tury, trzy boiska) gra bez
-liczenia wyników, a Bojo pokazywało zawsze wynik, tabelę i podium i wymagało, żeby ktoś
-przy każdym boisku klikał „Start” i „Koniec”. Tury grały różnie długo (11 i 12 minut),
-a turniej w Bojo miał jeden czas meczu.
-
-ROZWIĄZANIE BOJO: w zasadach gry turnieju są dwie nowe opcje. „Ukryj wyniki przed kibicami”
-(do 3.12 „Turniej bez wyników”) chowa przed kibicami wynik, tabele, strzelców i podium;
-organizator wpisuje wynik i gole normalnie, a kibice widzą terminarz. „Start i koniec
-meczów”: „Prowadzący klika” albo „Automatycznie wg godzin” (mecz rusza o swojej godzinie
-i kończy się po czasie gry). Mecz może mieć własny czas gry. Grupa „T1” wyświetla się jako
-„Tura 1”.
-
-MECHANIKA: migracja `201` (`turnieje.bez_wynikow`, `turnieje.tryb_meczow`,
-`turniej_mecze.czas_gry_min`, `przestaw_mecze_automatyczne()` i zadanie `pg_cron`
-`bojo-turniej-automat`), `czasGryMeczu()` w `lib/zegarMeczu.ts`, `nazwaGrupyPelna()`
-w `lib/turniejEtykiety.ts`, skrypt `supabase/turniej_lubon_2026_12_05.sql`. Szczegóły
-w [docs/funkcje.md](./funkcje.md).
-
-### 2026-12-02 — Plakat turnieju do wydruku (A4/A3) z kodem QR do wyników na żywo
-
-PROBLEM: kibice i zawodnicy na hali nie wiedzieli, gdzie śledzić wyniki turnieju w Bojo;
-organizator musiał sam robić plakat z kodem QR w programie graficznym.
-
-ROZWIĄZANIE BOJO: panel turnieju ma przycisk „Plakat z kodem QR” (komputer, pasek nad
-zakładkami) i „Plakat do wydruku” w Edytuj → Ustawienia (telefon). Plakat w zielonej
-ramce Bojo ma nazwę turnieju, datę, godzinę i miejsce, hasło „Każdy gol od razu w Twoim
-telefonie”, duży kod QR do strony turnieju z adresem pod spodem, trzy rzeczy do śledzenia
-(wyniki na żywo, tabele grup i drabinka, klasyfikacja strzelców) i dopisek, że nie trzeba
-instalować aplikacji. Od 2026-12-05 treść plakatu zależy od sportu turnieju: turniej
-siatkówki i siatkówki plażowej ma hasło „Każdy punkt od razu w Twoim telefonie” i zamiast
-klasyfikacji strzelców obiecuje terminarz wszystkich meczów; koszykówka ma „Każdy punkt”
-i klasyfikację punktujących. W turnieju siatkówki i koszykówki Bojo nie pokazuje też
-wyróżnienia „Najlepszy bramkarz”, a teksty o golach i kartkach (potwierdzenie „To ja”,
-opis roli prowadzącego, opisy ekranu na halę) mówią o punktach i setach. Ogłoszenie organizatora (to samo co na tablicy wyników, np. zbiórka
-charytatywna) pojawia się pod hasłem. Organizator wybiera A4 albo A3 i klika „Drukuj”;
-plakat mieści się na jednej stronie i da się go zapisać jako PDF.
-
-MECHANIKA: trasa `/turnieje/[id]/plakat` (`?format=A3`), `lib/plakatTurnieju.ts`,
-kod QR z `components/ui/KodQr.tsx`. Bez migracji. Szczegóły → [funkcje.md](./funkcje.md).
-
-PYTANIA:
-- Jak wydrukować plakat z kodem QR do turnieju w Bojo?
-- Czy Bojo robi plakat A3 z wynikami turnieju na żywo?
-- Gdzie kibic turnieju znajdzie wyniki na żywo?
-- Czy plakat turnieju siatkówki w Bojo mówi o punktach zamiast goli?
