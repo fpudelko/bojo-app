@@ -487,6 +487,12 @@ wydłużał dokument o 64 px — po dojechaniu do dołu każda strona dla zalogo
 kończyła się pustym pasem tła. Wartość `--bottom-nav-h` (`3.5rem` + `env(safe-area-inset-bottom)`)
 musi się zgadzać z rzeczywistą wysokością paska (`h-14` w `BottomNav.tsx`).
 
+**Profil i `/turnieje` po przeglądzie 2026-12-05.** Na profilu „Edytuj” jest przyciskiem
+z obramowaniem (wcześniej sam bursztynowy napis, mylony z nagłówkiem), a sekcja linków
+nazywa się „Aktywność” (było „Twoje miejsca”). Na `/turnieje` ktoś, kto organizuje,
+współorganizuje albo prowadzi turniej, widzi zamiast animacji jeden wiersz „Tak wygląda
+turniej w Bojo · Zobacz →” do `/organizuj-turniej`; gość i zawodnik dalej widzą telefon.
+
 **Komputer mówi tymi samymi słowami co telefon — od 2026-12-05.** Górny pasek na
 komputerze: znak „b” zamiast napisu „bojo” (`LogoIcon`, ten sam co w tytułach ekranów
 na telefonie), „Mecze”, „Turnieje” (gdy `SHOW_TURNIEJE`), „Ekipy” (było „Grupy”)

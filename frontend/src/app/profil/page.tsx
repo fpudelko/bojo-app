@@ -262,7 +262,7 @@ export default function ProfilePage() {
               {avatarUploading && <span className="text-xs text-slate-400">Przesyłanie zdjęcia…</span>}
             </div>
             {!editing && (
-              <button onClick={handleStartEdit} className="shrink-0 text-sm font-bold text-accent-500 hover:text-accent-400">Edytuj</button>
+              <button onClick={handleStartEdit} className="shrink-0 rounded-xl border border-slate-600 px-3.5 py-1.5 text-sm font-bold text-slate-100 hover:border-accent-500 hover:text-accent-500">Edytuj</button>
             )}
           </div>
           {avatarError && <p className="text-xs text-red-400">{avatarError}</p>}
@@ -305,7 +305,7 @@ export default function ProfilePage() {
         </Link>
 
         <div>
-          <p className="mb-1 text-xs font-bold uppercase tracking-[0.1em] text-slate-400">Twoje miejsca</p>
+          <p className="mb-1 text-xs font-bold uppercase tracking-[0.1em] text-slate-400">Aktywność</p>
           <div className="divide-y divide-[#12392577]">
             {/* History moved here from a tab of "Moje mecze" (2026-12-05). */}
             <Link href="/profil/historia" className="flex min-h-[56px] items-center gap-3.5 hover:bg-white/5">

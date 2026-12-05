@@ -92,6 +92,7 @@ export default function TurniejeClient() {
   // „Zamknięte zapisy" idą do TRWAJĄCYCH, nie do zapisów: wejść się już nie da,
   // a turniej dzieje się lada chwila. Karta „Zapisy" ma zawierać wyłącznie to,
   // do czego da się dopisać drużynę — inaczej kliknięcie kończy się ślepą uliczką.
+  const jestOrganizatorem = Array.from(role.values()).some((r) => r === 'organizujesz' || r === 'wspolorganizujesz' || r === 'prowadzisz');
   const zawartosc: Record<Karta, Turniej[]> = {
     wszystkie,
     moje,
@@ -182,7 +183,19 @@ export default function TurniejeClient() {
 
         {/* How a tournament looks from three sides (2026-12-05). Below the
             list, so it never pushes the tournaments themselves down. */}
-        {!ladowanie && (
+        {/* Someone who already runs a tournament knows what it looks like: one
+            row to the organisers' page instead of the whole phone (2026-12-05). */}
+        {!ladowanie && jestOrganizatorem && (
+          <Link
+            prefetch={false}
+            href={ORGANIZUJ_TURNIEJ.sciezka}
+            className="flex items-center justify-between gap-3 rounded-[20px] border border-slate-700 bg-slate-800 px-5 py-4 text-sm font-semibold text-slate-200 hover:border-[#2c6a49]"
+          >
+            <span>{TURNIEJ_ANIMACJA.naglowek}</span>
+            <span className="shrink-0 text-accent-500">Zobacz →</span>
+          </Link>
+        )}
+        {!ladowanie && !jestOrganizatorem && (
           <section aria-labelledby="jak-wyglada-turniej" className="rounded-[20px] border border-slate-700 bg-slate-800 px-5 py-6 sm:px-8">
             <h2 id="jak-wyglada-turniej" className="font-display text-xl font-bold leading-tight text-ink">
               {TURNIEJ_ANIMACJA.naglowek}
