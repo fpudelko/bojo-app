@@ -1,0 +1,92 @@
+import { test, expect, type Page } from '@playwright/test';
+
+/**
+ * PŁYWAJĄCY PASEK „Twój mecz też w Bojo?” NA STRONIE TURNIEJU (2026-12-05).
+ *
+ * Gość widzi go na dole każdej zakładki poza „Więcej” (tam to samo
+ * zaproszenie stoi w treści). Przycisk „Zorganizuj” da się kliknąć (pasek
+ * jest `fixed`, a pod nim leży dolna nawigacja), a krzyżyk chowa pasek
+ * do końca dnia, także po odświeżeniu strony.
+ */
+
+const ID = '77777777-7777-4777-8777-777777777777';
+
+const TURNIEJ = {
+  id: ID,
+  organizator_id: '33333333-3333-4333-8333-333333333333',
+  nazwa: 'Turniej z paskiem',
+  sport: 'piłka nożna',
+  format: 'liga',
+  status: 'zapisy',
+  widocznosc: 'publiczny',
+  data_startu: '2030-06-01',
+  godzina_startu: '10:00',
+  max_druzyn: 8,
+  min_zawodnikow: 5,
+  max_zawodnikow: 10,
+  awansuje_z_grupy: 2,
+  mecz_o_3_miejsce: false,
+  czas_meczu_min: 15,
+  przerwa_min: 5,
+  punkty_za_wygrana: 3,
+  punkty_za_remis: 1,
+  karne_przy_remisie: true,
+  wpisowe_grosz: 0,
+  wymaga_akceptacji: false,
+  created_at: '2030-01-01T00:00:00Z',
+};
+
+async function atrapaTurnieju(page: Page) {
+  await page.route('**/rest/v1/**', (route) => {
+    const url = route.request().url();
+    const obiekt = (route.request().headers()['accept'] ?? '').includes('pgrst.object');
+    const lista = (wiersze: unknown[]) => route.fulfill({
+      status: 200, contentType: 'application/json', body: JSON.stringify(wiersze),
+    });
+    if (url.includes('/rest/v1/turnieje?')) {
+      return obiekt
+        ? route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(TURNIEJ) })
+        : lista([TURNIEJ]);
+    }
+    if (obiekt) {
+      return route.fulfill({
+        status: 406, contentType: 'application/json',
+        body: '{"code":"PGRST116","details":"The result contains 0 rows","message":"JSON object requested, multiple (or no) rows returned"}',
+      });
+    }
+    return lista([]);
+  });
+}
+
+test.describe('turniej: pasek „Zorganizuj mecz” dla gościa', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => {
+      try { localStorage.setItem('bojo_cookie_consent_v1', '1'); } catch { /* tryb prywatny */ }
+    });
+    await atrapaTurnieju(page);
+  });
+
+  test('pasek jest na zakładce Info, nie ma go na Więcej, krzyżyk chowa go na dziś', async ({ page }) => {
+    // Cztery wejścia na stronę, każde czeka na metadane z serwera bez bazy.
+    test.setTimeout(120_000);
+    await page.goto(`/turnieje/${ID}?tab=info`);
+    const pasek = page.locator('[data-pasek-zorganizuj]');
+    await expect(pasek).toBeVisible({ timeout: 20_000 });
+
+    const przycisk = pasek.getByRole('link', { name: 'Zorganizuj' });
+    await expect(przycisk).toHaveAttribute('href', '/wydarzenia/nowe');
+    await przycisk.click({ trial: true });
+
+    await page.goto(`/turnieje/${ID}?tab=wiecej`);
+    await expect(page.getByRole('heading', { name: /Ten turniej organizuje Bojo/ })).toBeVisible({ timeout: 20_000 });
+    await expect(pasek).toHaveCount(0);
+
+    await page.goto(`/turnieje/${ID}?tab=info`);
+    await expect(pasek).toBeVisible({ timeout: 20_000 });
+    await pasek.getByRole('button', { name: /Zamknij zaproszenie/ }).click();
+    await expect(pasek).toHaveCount(0);
+    await page.reload();
+    await expect(page.getByRole('navigation', { name: 'Zakładki turnieju' })).toBeVisible({ timeout: 20_000 });
+    await expect(pasek).toHaveCount(0);
+  });
+});

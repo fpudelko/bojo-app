@@ -104,10 +104,12 @@ describe('maski zrzutów', () => {
     // selektor, który nie trafia w nic, nie jest w Playwrighcie błędem
     // (`getByRole` w pustym zakresie po prostu nic nie znajdzie i test padnie
     // na czymś zupełnie innym). Dlatego wchodzi do tego samego rejestru.
+    // Tak samo `data-pasek-zorganizuj` (`turniej-pasek-zorganizuj.klikalnosc`).
     const wszystkie = new Set(pliki.flatMap((p) => maskowaneAtrybuty(readFileSync(p, 'utf8'))));
     expect(Array.from(wszystkie).sort())
       .toEqual([
         'data-pasek-dolny',
+        'data-pasek-zorganizuj',
         'data-pole-daty',
         'data-termin-meczu',
         'data-zapros-znajomych',
