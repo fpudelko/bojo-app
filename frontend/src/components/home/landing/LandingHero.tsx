@@ -20,7 +20,9 @@ export default async function LandingHero() {
       <div className="relative mx-auto grid max-w-6xl grid-cols-1 gap-10 px-5 pb-14 pt-6 md:grid-cols-[minmax(0,1fr)_480px] md:items-center md:gap-16 md:px-12 md:pb-24 md:pt-16">
         <div className="flex flex-col gap-5 md:gap-7">
           <h1 className="font-display text-[clamp(34px,11.2vw,44px)] font-extrabold leading-[0.98] tracking-[-0.03em] sm:text-[56px] md:text-[44px] lg:text-[52px] xl:text-[60px]">
-            {LANDING_HERO.h1.map((wers, i) => <span key={i} className="block">{wers}</span>)}
+            {/* The space between lines keeps the accessible name readable
+                („Zorganizuj mecz w dwie…”, not „meczw dwie”). */}
+            {LANDING_HERO.h1.map((wers, i) => <span key={i} className="block">{i > 0 && ' '}{wers}</span>)}
           </h1>
           <p className="max-w-md text-[17px] leading-relaxed text-slate-200 md:text-[19px]">{LANDING_HERO.lead}</p>
           <div className="flex flex-col gap-4 md:flex-row md:items-center md:gap-6">

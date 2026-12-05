@@ -38,10 +38,10 @@ const paski = (page: Page) => page.getByRole('group', { name: LANDING_ANIMACJA.p
 test.describe('hero: stałe elementy', () => {
   test('nagłówek, przyciski i rząd zaufania są na miejscu, bez Pauzy i „Od początku”', async ({ page }) => {
     await otworz(page);
-    // Od 2026-12-04 pierwszy ekran to nagłówek („Zorganizuj mecz w dwie minuty.”), a telefon
-    // z animacją stoi sekcję niżej pod nagłówkiem LANDING_POKAZ.h2.
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('Skład');
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('sam.');
+    // Od 2026-12-05 pierwszy ekran to „Zorganizuj mecz w dwie minuty.”, a telefon
+    // z animacją stoi sekcję niżej pod nagłówkiem LANDING_POKAZ.h2. Nazwa
+    // dostępna ze spacją między wersami: bez niej czytnik czytał „meczw dwie”.
+    await expect(page.getByRole('heading', { level: 1, name: 'Zorganizuj mecz w dwie minuty.' })).toBeVisible();
     await expect(page.getByRole('heading', { level: 2, name: LANDING_POKAZ.h2 })).toBeAttached();
     await expect(page.getByRole('link', { name: 'Zorganizuj mecz' }).first()).toHaveAttribute('href', '/wydarzenia/nowe');
     await expect(page.getByRole('link', { name: /albo przejrzyj otwarte mecze/ })).toHaveAttribute('href', '/wydarzenia');
@@ -49,10 +49,12 @@ test.describe('hero: stałe elementy', () => {
     await expect(page.getByRole('button', { name: /pauza|od początku|wznów/i })).toHaveCount(0);
   });
 
-  test('nagłówek ma dokładnie trzy linie', async ({ page }) => {
+  // Dwa wersy z `LANDING_HERO.h1`: rozmiar czcionki jest dobrany tak, żeby
+  // „Zorganizuj mecz” nie łamało się na telefonie ani na komputerze.
+  test('nagłówek ma dokładnie dwie linie', async ({ page }) => {
     await otworz(page);
     const linie = await page.locator('h1').evaluate((h) => Math.round(h.getBoundingClientRect().height / parseFloat(getComputedStyle(h).lineHeight)));
-    expect(linie).toBe(3);
+    expect(linie).toBe(2);
   });
 
   test('hydracja bez błędów (React #418/#423/#425)', async ({ page }) => {
