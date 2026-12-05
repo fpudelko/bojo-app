@@ -3,6 +3,7 @@ import { ArrowRight, ChevronRight } from 'lucide-react';
 import { getFields } from '@/lib/api';
 import { slugBoiska } from '@/lib/utils';
 import { sportEmoji } from '@/lib/sports';
+import NaglowekSekcji, { KARTA, KONTENER, LINK_SEKCJI, SEKCJA } from './NaglowekSekcji';
 
 /**
  * "Boiska w okolicy" proof section. Wired to real fields from DB
@@ -28,42 +29,35 @@ export default async function LandingVenues() {
   if (fields.length === 0) return null;
 
   return (
-    <section className="bg-canvas px-4 py-16 sm:py-20">
-      <div className="mx-auto max-w-5xl">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <span className="text-xs font-semibold uppercase tracking-wider text-primary-700">
-              Boiska w okolicy
-            </span>
-            <h2 className="mt-2 font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl">
-              Boiska, na których się gra
-            </h2>
-          </div>
-          <Link
-            href="/mapa?gry=0"
-            className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary-700 hover:text-primary-800"
-          >
-            Cała mapa boisk <ArrowRight className="h-4 w-4" aria-hidden="true" />
-          </Link>
-        </div>
+    <section className={SEKCJA}>
+      <div className={KONTENER}>
+        <NaglowekSekcji
+          nadtytul="Boiska w okolicy"
+          tytul="Boiska, na których się gra"
+          prawo={(
+            <Link href="/mapa?gry=0" className={LINK_SEKCJI}>
+              Cała mapa boisk <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+          )}
+        />
 
         <ul className="mt-8 grid grid-cols-1 gap-3 sm:grid-cols-2">
           {fields.map((f) => (
             <li key={f.id}>
               <Link
                 href={`/boisko/${slugBoiska(f.name, f.id)}`}
-                className="flex items-center gap-3.5 rounded-2xl border border-slate-200/80 bg-white p-3 shadow-card transition-colors duration-200 hover:border-primary-200 hover:shadow-card-hover"
+                className={`${KARTA} flex items-center gap-3.5 p-3 transition-colors duration-200 hover:border-primary-500`}
               >
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-xl">
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/5 text-xl">
                   {sportEmoji(f.sport[0] ?? 'inne')}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate font-semibold text-ink" title={f.name}>{f.name}</span>
+                  <span className="block truncate font-semibold text-white" title={f.name}>{f.name}</span>
                   {f.district && (
-                    <span className="block truncate text-xs text-slate-600">{f.district}</span>
+                    <span className="block truncate text-xs text-slate-400">{f.district}</span>
                   )}
                 </span>
-                <ChevronRight className="h-4 w-4 shrink-0 text-slate-300" aria-hidden="true" />
+                <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
               </Link>
             </li>
           ))}

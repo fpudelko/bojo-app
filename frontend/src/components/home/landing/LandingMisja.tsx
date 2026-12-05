@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import { LANDING_MISJA } from './content';
+import NaglowekSekcji, { KARTA, KONTENER, LINK_SEKCJI, SEKCJA } from './NaglowekSekcji';
 
 /**
  * Misja Bojo na landingu — po „Jak to działa", przed dowodem (otwarte gry).
@@ -8,46 +9,38 @@ import { LANDING_MISJA } from './content';
  * potem pyta KTO i PO CO, a dopiero potem chce zobaczyć DOWÓD.
  *
  * Serwerowa, zero JS — jak reszta sekcji landingu. Blok „Gdzie jesteśmy
- * dziś" ma świadomie inny wygląd (karta na tle `canvas`, nie biała sekcja)
+ * dziś" ma świadomie inny wygląd (karta na tle strony)
  * — to jest zastrzeżenie, nie kolejna zaleta, i ma się różnić wizualnie.
  */
 export default function LandingMisja() {
   return (
-    <section className="bg-white px-4 py-16 sm:py-20">
-      <div className="mx-auto max-w-2xl">
-        <div className="text-center mb-8 sm:mb-10">
-          <span className="text-xs font-semibold uppercase tracking-wider text-primary-700">
-            {LANDING_MISJA.nadtytul}
-          </span>
-          <h2 className="mt-2 font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl">
-            {LANDING_MISJA.tytul}
-          </h2>
+    <section className={SEKCJA}>
+      <div className={KONTENER}>
+        <NaglowekSekcji nadtytul={LANDING_MISJA.nadtytul} tytul={LANDING_MISJA.tytul} />
+
+        <div className="mt-8 grid gap-8 md:grid-cols-2 md:gap-12">
+          <div className="space-y-4 text-[17px] leading-relaxed text-slate-200">
+            {LANDING_MISJA.akapity.map((a, i) => <p key={i}>{a}</p>)}
+          </div>
+
+          <div className={`${KARTA} self-start p-5 md:p-6`}>
+            <p className="font-display text-base font-bold text-white">
+              {LANDING_MISJA.uczciwie.tytul}
+            </p>
+            <ul className="mt-3 space-y-2.5">
+              {LANDING_MISJA.uczciwie.punkty.map((p) => (
+                <li key={p} className="flex gap-2.5 text-[15px] leading-relaxed text-slate-200">
+                  <span className="mt-[9px] h-1.5 w-1.5 shrink-0 rounded-full bg-accent-500" aria-hidden="true" />
+                  <span>{p}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
 
-        <div className="space-y-3 text-sm leading-relaxed text-slate-600 sm:text-base">
-          {LANDING_MISJA.akapity.map((a, i) => <p key={i}>{a}</p>)}
-        </div>
-
-        <div className="mt-6 rounded-2xl border border-slate-200/80 bg-canvas p-5">
-          <p className="font-display text-sm font-bold text-ink">
-            {LANDING_MISJA.uczciwie.tytul}
-          </p>
-          <ul className="mt-3 space-y-2">
-            {LANDING_MISJA.uczciwie.punkty.map((p) => (
-              <li key={p} className="flex gap-2 text-sm leading-relaxed text-slate-600">
-                <span className="mt-1 text-slate-400" aria-hidden="true">•</span>
-                <span>{p}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        <p className="mt-6 text-center text-sm">
-          <Link
-            href={LANDING_MISJA.cta.href}
-            className="inline-flex items-center gap-1 font-semibold text-primary-700 hover:text-primary-800"
-          >
-            {LANDING_MISJA.cta.label} <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+        <p className="mt-8">
+          <Link href={LANDING_MISJA.cta.href} className={LINK_SEKCJI}>
+            {LANDING_MISJA.cta.label} <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>
         </p>
       </div>

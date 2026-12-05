@@ -23,7 +23,10 @@ import StickyCta from './StickyCta';
 export default function Landing() {
   return (
     <>
-      <div>
+      {/* ONE background for the whole page (2026-12-05): every section sits
+          on `bg-slate-950`; they are told apart by spacing, rules and cards,
+          not by bands of different greens. */}
+      <div className="bg-slate-950">
         <LandingHero />
         <LandingWatek />
         <LandingDirectAnswer />
@@ -35,11 +38,8 @@ export default function Landing() {
         <LandingValues />
         <LandingVenues />
         <LandingFaq />
-        {/* Bufor pod pływający `StickyCta` na mobile żyje TU, jako dodatkowy
-            dolny padding ostatniej sekcji, nie na tym `<div>` jak dawniej —
-            LandingZaproszenie ma kolorowe tło (`bg-primary-700`), więc bufor
-            poza sekcją (na przezroczystym/`canvas` tle strony) rysował
-            widoczny jasny pasek między zieloną sekcją a ciemną stopką. */}
+        {/* Bufor pod pływający `StickyCta` na mobile żyje w dolnym paddingu
+            ostatniej sekcji (LandingZaproszenie), nie na tym `<div>`. */}
         <LandingZaproszenie />
       </div>
       <StickyCta />

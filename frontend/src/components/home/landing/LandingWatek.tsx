@@ -4,7 +4,7 @@ import { LANDING_WATEK as W } from './content';
  *  as a Bojo card (direction A mockup, 2026-12-04). */
 export default function LandingWatek() {
   return (
-    <section className="bg-[#0a2418] py-16 text-white md:py-24">
+    <section className="bg-slate-950 py-16 text-white md:py-24">
       <div className="mx-auto grid max-w-6xl gap-10 px-5 md:grid-cols-2 md:items-center md:gap-16 md:px-12">
         <div className="flex flex-col gap-4">
           <h2 className="font-display text-[40px] font-extrabold leading-none tracking-[-0.02em] md:text-[56px]">{W.h2}</h2>

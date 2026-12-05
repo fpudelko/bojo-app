@@ -895,6 +895,19 @@ ich układ, nie tylko kolory.
   w dwie minuty” (`LandingPokaz`). „Trzy kroki do składu” z dużymi bursztynowymi
   numerami. Copy w `landing/content.ts` (`LANDING_HERO`, `LANDING_TABLICA`,
   `LANDING_WATEK`, `LANDING_POKAZ`).
+  **Jedna całość od 2026-12-05** (zgłoszone przez właściciela: „na kompie boisko się
+  rozciąga, kolory sekcji niespójne”). Cała strona stoi na jednym tle (`bg-slate-950`);
+  sekcje różnią się odstępem, cienkimi liniami i kartami, nie pasami innej zieleni
+  (zniknęły `bg-[#0a2418]`, pasy koszenia `.hero-surface-deep`, jasne sekcje
+  `bg-white`/`bg-canvas` i zielony pas `bg-primary-700` na końcu). Każda sekcja pod
+  pierwszym ekranem ma ten sam nagłówek (`NaglowekSekcji`: nadtytuł + tytuł 40/56 px,
+  do lewej) i tę samą kartę (`KARTA`, jak tablica w hero). Zaproszenie na końcu to
+  karta NA BOISKU: strona zaczyna się i kończy liniami boiska.
+  Linie boiska (`LinieBoiska`) mają **prawdziwe proporcje 105 × 68 m**: na telefonie
+  boisko stoi pionowo i wypełnia sekcję (`slice`), od `md` leży poziomo, całe
+  i wyśrodkowane (`meet`). Wcześniej jeden pionowy rysunek z
+  `preserveAspectRatio="none"` rozjeżdżał się na szerokim ekranie w płaski pas
+  z owalnym kołem środkowym.
 
 ### Pasek znika całkiem na `/`, `/wydarzenia`, `/mapa` (historyczne, do 2026-12-04)
 

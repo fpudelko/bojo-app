@@ -12,7 +12,7 @@ import HeroKolo from './hero/HeroKolo';
  */
 export default function LandingPokaz() {
   return (
-    <section className="hero-surface-deep relative overflow-hidden py-16 text-white md:py-24">
+    <section className="relative overflow-hidden bg-slate-950 py-16 text-white md:py-24">
       <div className="relative mx-auto w-full max-w-6xl px-5 md:flex md:items-stretch md:gap-8 md:px-12">
         {/* min-h: `.ha-kolumna` takes its height from this column (container
             query), so a short text column would clip the phone. */}
