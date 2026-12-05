@@ -29,7 +29,7 @@ export default function PrzyciskRozmow() {
     >
       <MessageCircle className="w-5 h-5" />
       {ile > 0 && (
-        <span className="absolute top-1 right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-pink-500 px-1 text-[10px] font-bold text-white leading-none">
+        <span className="absolute top-1 right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent-500 px-1 text-[10px] font-extrabold text-[#1a1205] leading-none">
           {ile > 9 ? '9+' : ile}
         </span>
       )}

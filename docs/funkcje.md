@@ -487,7 +487,18 @@ wydłużał dokument o 64 px — po dojechaniu do dołu każda strona dla zalogo
 kończyła się pustym pasem tła. Wartość `--bottom-nav-h` (`3.5rem` + `env(safe-area-inset-bottom)`)
 musi się zgadzać z rzeczywistą wysokością paska (`h-14` w `BottomNav.tsx`).
 
-**Kropki na „Mecze", „Ekipy" i „Szukaj".** Niebieska na „Mecze" (dolny róg, pod
+**Bez kropek i dymków — od 2026-12-05 (decyzja właściciela).** Dolna nawigacja nie ma
+już żadnych kropek ani dymków; zniknęły też pomarańczowa kropka „nowe” na karcie meczu
+(`EventBrowseCard`) i na karcie ekipy (`/grupy`) oraz dymek „Przytrzymaj Ekipy” (gest
+przytrzymania zostaje). Powody: dymki zasłaniały menu i wyglądały na błąd, a kropka mówiła
+tylko „coś tu jest” i wymagała zapamiętania koloru. Zostały liczby: zielona liczba
+nadchodzących meczów na „Mecze” oraz **bursztynowe** liczniki na dzwonku i chmurce
+rozmów w nagłówku (wcześniej czerwony i różowy). Bursztynowe są też liczby
+nieprzeczytanych na karcie meczu, karcie ekipy, zakładce Rozmowa/Tablica i liście
+`/rozmowy`. Prośby o dołączenie widać w dzwonku. Akapity niżej o kropkach i dymkach
+opisują stan sprzed tej zmiany i zostają jako historia decyzji.
+
+**Kropki na „Mecze", „Ekipy" i „Szukaj".** *(historia, usunięte 2026-12-05)* Niebieska na „Mecze" (dolny róg, pod
 zieloną plakietką) — oczekujące prośby o dołączenie (`hasPendingApprovalRequests()`,
 `lib/events.ts`). Pomarańczowa na „Ekipy" (prawy górny róg) — nowy mecz w którejkolwiek
 mojej ekipie od ostatniej wizyty na jej stronie (`hasNewGroupEvents()` w `lib/groups.ts`,
@@ -569,7 +580,7 @@ Niebieska kropka „prośba o dołączenie" schodzi przez to do dolnego rogu iko
 
 **Chmurka wiadomości to własny kształt, nie ikona z biblioteki.** `MessageCircle` z lucide
 w rozmiarze 12 px zlewał się w plamę (okrąg z detalami w środku; wypełniony traci wszystko
-poza obrysem). `components/layout/IkonaWiadomosci.tsx` rysuje prostokąt z zaokrąglonymi
+poza obrysem). dawny `IkonaWiadomosci.tsx` (usunięty 2026-12-05) rysował prostokąt z zaokrąglonymi
 rogami i ogonkiem, bez detali w środku, z białą obwódką wpisaną w kształt
 (`paint-order: stroke` — ring z Tailwinda rysowałby prostokąt wokół pola ikony).
 

@@ -8,19 +8,18 @@ import { Users, LogIn, ChevronRight, Plus, CalendarPlus } from 'lucide-react';
 import Header from '@/components/layout/Header';
 import TytulEkranu from '@/components/layout/TytulEkranu';
 import MobileIdentityRow from '@/components/layout/MobileIdentityRow';
-import IkonaWiadomosci from '@/components/layout/IkonaWiadomosci';
 import Button from '@/components/ui/Button';
 import PrzyciskNowego from '@/components/ui/PrzyciskNowego';
 import KodGrupySheet from '@/components/groups/KodGrupySheet';
 import { useAuth } from '@/lib/auth';
-import { getMyGroupsZTerminem, getGroupEventsForNew, policzNoweMeczePerGrupa, kluczGrupyWidziano } from '@/lib/groups';
+import { getMyGroupsZTerminem } from '@/lib/groups';
 import { getGroupPostsForUnread, policzNieprzeczytanePerGrupa, kluczTablicaWidziano } from '@/lib/groupPosts';
 import { sportEmoji } from '@/lib/sports';
 import { withCount } from '@/lib/plural';
 import type { GroupWithNext } from '@/types';
 import { zWielkiejLitery } from '@/lib/utils';
 
-function KartaEkipy({ g, nieprzeczytane, noweMecze }: { g: GroupWithNext; nieprzeczytane: number; noweMecze: boolean }) {
+function KartaEkipy({ g, nieprzeczytane }: { g: GroupWithNext; nieprzeczytane: number }) {
   const max = g.nextEvent?.maxPlayers ?? 0;
   const taken = g.nextEvent?.participantsCount ?? 0;
   const brakuje = Math.max(0, max - taken);
@@ -33,8 +32,8 @@ function KartaEkipy({ g, nieprzeczytane, noweMecze }: { g: GroupWithNext; nieprz
   }
 
   // DIRECTION A (2026-12-04): initials tile, name, one meta line, next match
-  // with its headcount as a scoreboard number. Indicators unchanged: pink
-  // bubble = unread on the board, orange dot = new match since last visit.
+  // with its headcount as a scoreboard number. Only indicator: the amber
+  // count of unread board posts (dots removed 2026-12-05).
   const inicjaly = g.name.split(/\s+/).filter(Boolean).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
   return (
     <Link
@@ -45,10 +44,12 @@ function KartaEkipy({ g, nieprzeczytane, noweMecze }: { g: GroupWithNext; nieprz
         <span className="relative flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-primary-700 font-display text-lg font-extrabold text-white">
           {inicjaly || (g.sport ? sportEmoji(g.sport) : '👥')}
           {nieprzeczytane > 0 && (
-            <IkonaWiadomosci className="absolute -left-1.5 -top-1.5 h-4 w-4 text-pink-500" />
-          )}
-          {noweMecze && (
-            <span className="absolute -right-1 -top-1 h-3 w-3 rounded-full bg-orange-500 ring-2 ring-slate-800" aria-hidden="true" />
+            <span
+              className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-accent-500 px-1 text-[11px] font-extrabold leading-none text-[#1a1205] ring-2 ring-slate-800"
+              aria-label={withCount(nieprzeczytane, 'nieprzeczytana wiadomość', 'nieprzeczytane wiadomości', 'nieprzeczytanych wiadomości')}
+            >
+              {nieprzeczytane > 99 ? '99+' : nieprzeczytane}
+            </span>
           )}
         </span>
         <div className="min-w-0 flex-1">
@@ -108,7 +109,6 @@ export default function GroupsPage() {
   const [loading, setLoading] = useState(true);
   const [kodOtwarty, setKodOtwarty] = useState(false);
   const [nieprzeczytane, setNieprzeczytane] = useState<Record<string, number>>({});
-  const [noweMecze, setNoweMecze] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     if (!user) { setLoading(false); return; }
@@ -124,17 +124,6 @@ export default function GroupsPage() {
     getGroupPostsForUnread(groups.map((g) => g.id))
       .then((posts) => setNieprzeczytane(
         policzNieprzeczytanePerGrupa(posts, user.id, (groupId) => window.localStorage.getItem(kluczTablicaWidziano(groupId))),
-      ))
-      .catch(() => {});
-  }, [user, groups]);
-
-  // Pomarańczowe kropki „nowy mecz w ekipie" — jedno zapytanie dla wszystkich
-  // kart naraz, wzorem powyższego dla wiadomości.
-  useEffect(() => {
-    if (!user || groups.length === 0) { setNoweMecze({}); return; }
-    getGroupEventsForNew(groups.map((g) => g.id))
-      .then((events) => setNoweMecze(
-        policzNoweMeczePerGrupa(events, (groupId) => window.localStorage.getItem(kluczGrupyWidziano(groupId))),
       ))
       .catch(() => {});
   }, [user, groups]);
@@ -194,7 +183,7 @@ export default function GroupsPage() {
         ) : (
           <div className="space-y-3">
             {groups.map((g) => (
-              <KartaEkipy key={g.id} g={g} nieprzeczytane={nieprzeczytane[g.id] ?? 0} noweMecze={noweMecze[g.id] ?? false} />
+              <KartaEkipy key={g.id} g={g} nieprzeczytane={nieprzeczytane[g.id] ?? 0} />
             ))}
           </div>
         )}

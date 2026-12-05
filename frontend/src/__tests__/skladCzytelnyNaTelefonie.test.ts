@@ -38,9 +38,9 @@ describe('X-10: toast na telefonie stoi u góry, nie zasłania dolnego arkusza (
 });
 
 describe('X-11: drobne zdania mówią dokładnie to, co się dzieje', () => {
-  it('dolna nawigacja: dymek wskazuje zakładkę „Ekipy", nie „Grupy" (etykieta z 2026-08)', () => {
-    expect(bottomNav).toContain('Przytrzymaj „Ekipy" → najbliższa ekipa');
-    expect(bottomNav).not.toContain('Przytrzymaj „Grupy"');
+  it('dolna nawigacja: bez dymków nad ikonami (zasłaniały menu, decyzja 2026-12-05), zakładka nazywa się „Ekipy"', () => {
+    expect(bottomNav).not.toContain('Przytrzymaj');
+    expect(bottomNav).toContain("label: 'Ekipy'");
   });
 
   it('goście bez konta: zdanie rozróżnia skład od rezerwy', () => {

@@ -51,7 +51,7 @@ const PAST_STATUS_CHIP: Partial<Record<MyEventStatus, { label: string; cls: stri
 };
 
 /** Compact list-view card with left sport-color border accent. Used on /wydarzenia. */
-export function EventBrowseCard({ event, distance, relation, unreadMessages, isNew, odznakiOrganizatora }: {
+export function EventBrowseCard({ event, distance, relation, unreadMessages, odznakiOrganizatora }: {
   event: EventItem; distance?: number; relation?: MyEventRelation;
   /** Nieprzeczytane wiadomości w rozmowie tego meczu — wyłącznie dla kogoś,
    *  kto gra, organizuje albo jest na rezerwie (nie dla „obserwuję" ani
@@ -113,7 +113,7 @@ export function EventBrowseCard({ event, distance, relation, unreadMessages, isN
       aria-label={`Otwórz rozmowę: ${withCount(unreadMessages!, 'nieprzeczytana wiadomość', 'nieprzeczytane wiadomości', 'nieprzeczytanych wiadomości')}`}
       onClick={idzDoRozmowy}
       onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') idzDoRozmowy(e); }}
-      className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-pink-100 px-2 py-0.5 text-[11px] font-bold text-pink-700 transition-colors hover:bg-pink-200 dark:bg-pink-950 dark:text-pink-300"
+      className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-accent-500 px-2 py-0.5 text-[11px] font-extrabold text-[#1a1205] transition-colors hover:bg-accent-400"
     >
       <MessageCircle className="h-3 w-3" /> {unreadMessages}
     </span>
@@ -225,9 +225,6 @@ export function EventBrowseCard({ event, distance, relation, unreadMessages, isN
             2026-12-04). */}
         {until && !cancelled && (
           <span className="mt-1 text-[11px] font-bold leading-tight text-accent-500">{until}</span>
-        )}
-        {isNew && (
-          <span className="absolute -left-1 -top-1 h-3 w-3 rounded-full bg-orange-500 ring-2 ring-slate-800" />
         )}
       </div>
 

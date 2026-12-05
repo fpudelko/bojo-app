@@ -102,7 +102,7 @@ export default function RozmowyClient() {
           tytul="Rozmowy"
           className="-mt-4 md:mt-0"
           podtytul={nieprzeczytane > 0 ? (
-            <span className="text-pink-400">
+            <span className="text-accent-500">
               {withCount(nieprzeczytane, 'nieprzeczytana wiadomość', 'nieprzeczytane wiadomości', 'nieprzeczytanych wiadomości')}
             </span>
           ) : undefined}
@@ -212,7 +212,7 @@ export default function RozmowyClient() {
                         {w.ostatnia ? `${w.moja ? 'Ty' : w.autor.split(' ')[0]}: ${w.ostatnia}` : 'Brak wiadomości'}
                       </span>
                       {w.ile > 0 && (
-                        <span className="inline-flex h-5 min-w-[20px] shrink-0 items-center justify-center rounded-full bg-pink-500 px-1.5 text-[11px] font-bold text-white">
+                        <span className="inline-flex h-5 min-w-[20px] shrink-0 items-center justify-center rounded-full bg-accent-500 px-1.5 text-[11px] font-extrabold text-[#1a1205]">
                           {w.ile}
                         </span>
                       )}

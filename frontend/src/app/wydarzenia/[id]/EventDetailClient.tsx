@@ -3227,7 +3227,7 @@ export default function EventDetailClient() {
                       Konwencje). Własne komentarze nigdy nie liczą się jako
                       nieprzeczytane. */}
                   {t === 'rozmowa' && nieprzeczytaneRozmowa > 0 && (
-                    <span className="ml-1.5 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-pink-500 px-1.5 text-[11px] font-bold text-white">{nieprzeczytaneRozmowa}</span>
+                    <span className="ml-1.5 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-accent-500 px-1.5 text-[11px] font-extrabold text-[#1a1205]">{nieprzeczytaneRozmowa}</span>
                   )}
                 </button>
               ))}
