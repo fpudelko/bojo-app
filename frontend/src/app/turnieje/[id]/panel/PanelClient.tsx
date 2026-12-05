@@ -1,5 +1,6 @@
 'use client';
 
+import PoleDaty from '@/components/ui/PoleDaty';
 import { tabeleGrupTurnieju, maRemisWTabeli } from '@/lib/turniejTabela';
 import { useAdmin } from '@/lib/admin';
 import { useAdres, useAdresWPasku } from '@/lib/useAdres';
@@ -2192,11 +2193,11 @@ export default function PanelClient() {
               <div className="grid grid-cols-2 items-end gap-3">
                 <div className="min-w-0">
                   <label className="block text-sm font-medium text-slate-700 dark:text-slate-300">Data startu</label>
-                  <input
-                    type="date"
+                  <PoleDaty
                     defaultValue={szkic.dataStartu ?? turniej.dataStartu}
                     onChange={(e) => ustawWSzkicu('dataStartu', e.target.value, turniej.dataStartu)}
-                    className={`${inputCls} min-w-0 appearance-none`}
+                    aria-label="Data startu"
+                    className={inputCls}
                   />
                 </div>
                 <div className="min-w-0">
@@ -2388,8 +2389,8 @@ export default function PanelClient() {
                   data pilnuje zapisów, gdy organizator o nich zapomni, a
                   przycisk zamyka je wcześniej, gdy komplet zbierze się szybciej. */}
               <label className="block text-sm font-medium text-slate-700 dark:text-slate-300">Zapisy do</label>
-              <input
-                type="date"
+              <PoleDaty
+                aria-label="Zapisy do"
                 defaultValue={(szkic.zapisyDo ?? turniej.zapisyDo ?? '').slice(0, 10)}
                 max={szkic.dataStartu ?? turniej.dataStartu}
                 onChange={(e) => {

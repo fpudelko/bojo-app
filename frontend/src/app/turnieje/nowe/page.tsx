@@ -1,5 +1,6 @@
 'use client';
 
+import PoleDaty from '@/components/ui/PoleDaty';
 import { useAdres } from '@/lib/useAdres';
 import { useState } from 'react';
 import Link from 'next/link';
@@ -268,7 +269,7 @@ export default function NowyTurniejPage() {
 
           <div>
             <label className={labelCls}>Data startu *</label>
-            <input type="date" value={dataStartu} onChange={(e) => setDataStartu(e.target.value)} className={`${inputCls} min-w-0 appearance-none`} />
+            <PoleDaty value={dataStartu} onChange={(e) => setDataStartu(e.target.value)} aria-label="Data startu" className={inputCls} />
           </div>
 
           {/* TERMIN GRANICZNY ZAPISÓW. Kolumna `zapisy_do` istniała w bazie od
@@ -279,11 +280,11 @@ export default function NowyTurniejPage() {
               dziś, a nie „kiedyś". */}
           <div>
             <label className={labelCls}>Zapisy do</label>
-            <input
-              type="date"
+            <PoleDaty
               value={zapisyDo}
               onChange={(e) => setZapisyDo(e.target.value)}
               max={dataStartu || undefined}
+              aria-label="Zapisy do"
               className={inputCls}
             />
             <p className="mt-1 text-xs text-slate-400">

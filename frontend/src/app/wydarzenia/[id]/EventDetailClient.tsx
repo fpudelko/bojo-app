@@ -1,5 +1,6 @@
 'use client';
 
+import PoleDaty from '@/components/ui/PoleDaty';
 import { useAdres, useAdresWPasku } from '@/lib/useAdres';
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useParams, useRouter } from 'next/navigation';
@@ -5078,12 +5079,12 @@ export default function EventDetailClient() {
             <h3 className="mb-4 pr-8 font-semibold text-ink">Zmień termin</h3>
 
             <label className="mb-1 block text-sm font-medium text-slate-700">Data</label>
-            <input
-              type="date"
+            <PoleDaty
               value={whenDate}
               min={dzisLokalnie()}
               onChange={(e) => { setWhenDate(e.target.value); setWhenConfirm(false); }}
-              className="mb-3 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-primary-500"
+              aria-label="Data"
+              className="mb-3 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-800 focus-within:ring-2 focus-within:ring-primary-500"
             />
 
             <div className="mb-4 grid grid-cols-2 gap-3">
@@ -6065,12 +6066,12 @@ export default function EventDetailClient() {
             <div className="space-y-3 mb-5">
               <div>
                 <label className="block text-xs font-medium text-slate-600 mb-1">Data</label>
-                <input
-                  type="date"
+                <PoleDaty
                   value={repeatDate}
                   onChange={(e) => setRepeatDate(e.target.value)}
                   min={dzisLokalnie()}
-                  className="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
+                  aria-label="Data"
+                  className="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm focus-within:ring-2 focus-within:ring-primary-500"
                 />
               </div>
               <div className="grid grid-cols-2 gap-3">

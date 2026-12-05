@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { isUpcoming, isEventJoinable, timeUntil, matchWhenLabel, minutesUntilStart, dzienTygodniaWBierniku, krotkiTermin, dzisLokalnie, jutroLokalnie } from '@/lib/eventDates';
+import { isUpcoming, isEventJoinable, timeUntil, matchWhenLabel, minutesUntilStart, dzienTygodniaWBierniku, krotkiTermin, dzisLokalnie, jutroLokalnie, formatujDatePolsko } from '@/lib/eventDates';
 import type { EventItem } from '@/types';
 
 function fakeEvent(overrides: Partial<EventItem> = {}): EventItem {
@@ -175,5 +175,16 @@ describe('dzisLokalnie / jutroLokalnie', () => {
 
   it('00:30 lokalnie: jutroLokalnie liczy od dzisiejszej daty, nie wczorajszej', () => {
     expect(jutroLokalnie(new Date(2026, 8, 25, 0, 30))).toBe('2026-09-26');
+  });
+});
+
+describe('formatujDatePolsko — data po polsku niezależnie od języka telefonu', () => {
+  it('pełny zapis z dniem tygodnia i miesiącem w dopełniaczu', () => {
+    expect(formatujDatePolsko('2026-12-06')).toBe('niedz., 6 grudnia 2026');
+    expect(formatujDatePolsko('2026-06-12')).toBe('pt., 12 czerwca 2026');
+  });
+  it('pusta albo zepsuta wartość daje pusty tekst', () => {
+    expect(formatujDatePolsko('')).toBe('');
+    expect(formatujDatePolsko('abc')).toBe('');
   });
 });

@@ -1,5 +1,6 @@
 'use client';
 
+import PoleDaty from '@/components/ui/PoleDaty';
 import TimeSelect from '@/components/ui/TimeSelect';
 import { opisDaty, dzisLokalnie } from '@/lib/eventDates';
 
@@ -56,11 +57,11 @@ export default function EventDateTimeField({
           z pełnego zrzutu kroku. */}
       <div data-pole-daty className="col-span-2 sm:col-span-1">
         <label className="block text-sm font-medium text-slate-700 mb-1">Data</label>
-        <input
-          type="date"
+        <PoleDaty
           value={date}
           min={dzisLokalnie()}
           onChange={(e) => setDate(e.target.value)}
+          aria-label="Data"
           // iOS Safari: natywne pole daty ma własną minimalną szerokość
           // i ignoruje `w-full`, więc wystawało poza ekran (zgłoszone ze
           // zrzutem 2026-12-04). `appearance-none` + `min-w-0` + `block`
@@ -68,7 +69,7 @@ export default function EventDateTimeField({
           // jak w pozostałych polach (Safari domyślnie ją centruje).
           className={[
             inputCls,
-            'block min-w-0 max-w-full appearance-none min-h-[2.5rem] text-left [&::-webkit-date-and-time-value]:text-left',
+            'min-h-[2.5rem]',
             dateError ? 'border-red-400 ring-1 ring-red-400' : '',
           ].join(' ')}
         />

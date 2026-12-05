@@ -881,7 +881,9 @@ function NewEventForm() {
               {/* Sport — one scrollable row of chips plus a compact dropdown,
                   so "Dalej" stays above the fold on a phone. */}
               <div className="flex items-center gap-2">
-                <div className="flex flex-1 gap-2 overflow-x-auto pb-1 -mb-1 [-webkit-overflow-scrolling:touch] [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                {/* Right edge fades out: a chip cut by a hard edge looked like the end of the
+                    list, so nobody scrolled to the rest of the sports. */}
+                <div className="flex min-w-0 flex-1 gap-2 overflow-x-auto pb-1 -mb-1 pr-6 [mask-image:linear-gradient(to_right,#000_calc(100%-32px),transparent)] [-webkit-overflow-scrolling:touch] [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                   {SPORTS.map((s) => (
                     <button
                       key={s}
