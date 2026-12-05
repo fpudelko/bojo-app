@@ -114,15 +114,13 @@ export default function TurniejeClient() {
           className="-mt-6"
           prawo={
             <>
-              {/* Visible ALSO without an account: the tap goes through login.
-                  Desktop only: on a phone "+ Nowy turniej" is the floating
-                  `PrzyciskNowy` above the bottom bar. */}
+              {/* Visible ALSO without an account: the tap goes through login. */}
               <Link
                 prefetch={false}
                 href={user ? '/turnieje/nowe' : '/logowanie?next=%2Fturnieje%2Fnowe'}
                 aria-label="Utwórz turniej"
                 title="Utwórz turniej"
-                className="hidden h-12 w-12 items-center justify-center rounded-[14px] border border-slate-700 bg-slate-800 text-white transition-colors hover:border-[#2c6a49] md:flex"
+                className="flex h-12 w-12 items-center justify-center rounded-[14px] border border-slate-700 bg-slate-800 text-white transition-colors hover:border-[#2c6a49]"
               >
                 <Plus className="h-5 w-5" />
               </Link>

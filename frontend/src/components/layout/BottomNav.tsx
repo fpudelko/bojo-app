@@ -3,9 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { MessageCircle, Plus, CalendarDays, Trophy, Users as UsersIcon } from 'lucide-react';
-import PrzyciskNowy from '@/components/layout/PrzyciskNowy';
-import { SHOW_TURNIEJE } from '@/lib/features';
+import { MessageCircle, Plus, CalendarDays, Users as UsersIcon } from 'lucide-react';
 import { clsx } from 'clsx';
 import { useAuth } from '@/lib/auth';
 import { hasPendingApprovalRequests, getNearbyEvents, maNoweWydarzeniaWPobolizu, policzNadchodzaceMoje, KLUCZ_WYDARZENIA_WIDZIANO } from '@/lib/events';
@@ -68,8 +66,7 @@ function BallIcon({ className }: { className?: string }) {
 // nie odkryje sam. Wskaźnik nieprzeczytanych wisiał nad ikonami, które
 // o wiadomościach nie mówiły nic; dziś siedzi na ikonie podpisanej „Rozmowy",
 // jako różowa plakietka z LICZBĄ.
-// KOLEJNOŚĆ: Mecze · Szukaj · Turnieje · Rozmowy · Ekipy (od 2026-12-04;
-// wcześniej na środku było „＋ Nowy”, dziś to pływający `PrzyciskNowy`).
+// KOLEJNOŚĆ: Mecze · Szukaj · ＋ · Rozmowy · Ekipy.
 //
 // „Moje mecze" na PIERWSZEJ pozycji, bo to jest dom zalogowanego. Człowiek
 // wraca do Bojo, żeby zobaczyć SWOJĄ grę — czy się odbędzie, kto doszedł, o
@@ -499,14 +496,13 @@ export default function BottomNav({ hidden = false }: { hidden?: boolean }) {
     );
   }
 
-  return (<>
-    {SHOW_TURNIEJE && <PrzyciskNowy pathname={pathname} hidden={hidden} />}
-    {/* Bez elementu-dystansu. Wcześniej stał tu <div className="h-16 md:hidden" />,
+  return (
+    // Bez elementu-dystansu. Wcześniej stał tu <div className="h-16 md:hidden" />,
     // ale BottomNavGate montuje się w app/layout.tsx PO {children}, czyli poza
     // kontenerem `min-h-screen` strony — dystans nie odsuwał treści, tylko
     // wydłużał dokument o 64 px na każdej stronie. Miejsce dla paska robi teraz
     // zmienna --bottom-nav-h w globals.css; jej wartość musi się zgadzać
-    // z `h-14` niżej. */}
+    // z `h-14` niżej.
     <nav
       // `data-pasek-dolny` ma dziś dwóch odbiorców. Pierwszy: regresja
       // wizualna — `scenariusze.spec.ts` chowa tym selektorem wszystko, co
@@ -557,25 +553,19 @@ export default function BottomNav({ hidden = false }: { hidden?: boolean }) {
         })}
 
 
-        {/* CENTRE: "Turnieje" (owner's decision 2026-12-04, "wariant 3").
-            The centre "+ Nowy" moved out of the bar into `PrzyciskNowy`, an
-            extended FAB above it, labelled with what it creates on the
-            current tab. With tournaments switched off the old centre "+"
-            comes back, so creating a match never loses its place. */}
-        {SHOW_TURNIEJE ? (
-          <NavLink href="/turnieje" label="Turnieje" Icon={Trophy} />
-        ) : (
-          <Link
-            href={nowyHref}
-            aria-label="Stwórz nowy mecz"
-            className="flex h-full flex-col items-center justify-center gap-0.5 pb-2 group"
-          >
-            <span className="flex h-12 w-12 -mt-4 items-center justify-center rounded-full bg-accent-500 text-[#1a1205] shadow-[0_8px_24px_rgba(245,166,35,0.35)] ring-4 ring-slate-950 group-active:scale-95 transition-transform">
-              <Plus className="w-6 h-6" />
-            </span>
-            <span className="text-[10px] font-semibold text-slate-400 tracking-wide">Nowy</span>
-          </Link>
-        )}
+        {/* Centre FAB — always accessible, can't be deselected. Na stronie
+            konkretnej ekipy prowadzi do kreatora z już wybraną grupą — to jest
+            "przycisk nowy tworzy mecz od razu przypisany do tej grupy". */}
+        <Link
+          href={nowyHref}
+          aria-label="Stwórz nowy mecz"
+          className="flex h-full flex-col items-center justify-center gap-0.5 pb-2 group"
+        >
+          <span className="flex h-12 w-12 -mt-4 items-center justify-center rounded-full bg-accent-500 text-[#1a1205] shadow-[0_8px_24px_rgba(245,166,35,0.35)] ring-4 ring-slate-950 group-active:scale-95 transition-transform">
+            <Plus className="w-6 h-6" />
+          </span>
+          <span className="text-[10px] font-semibold text-slate-400 tracking-wide">Nowy</span>
+        </Link>
 
         {RIGHT_ITEMS.map((item, i) => {
           const dots: { color: string; label: string; position: 'top-right' | 'top-left' | 'bottom-right' }[] = [];
@@ -615,5 +605,5 @@ export default function BottomNav({ hidden = false }: { hidden?: boolean }) {
         })}
       </div>
     </nav>
-  </>);
+  );
 }

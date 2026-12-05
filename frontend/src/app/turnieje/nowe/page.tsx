@@ -14,6 +14,7 @@ import UnifiedLocationPicker, { type LocationResult } from '@/components/map/Uni
 import { useAuth } from '@/lib/auth';
 import { useToast } from '@/lib/toast';
 import { useWstecz } from '@/lib/historia';
+import PrzelacznikTworzenia from '@/components/events/PrzelacznikTworzenia';
 import { createTurniej } from '@/lib/turnieje';
 import { dodajArene } from '@/lib/turniejMecze';
 import ZasadyGry, { DOMYSLNE_ZASADY, type WartosciZasad } from '@/components/turnieje/ZasadyGry';
@@ -227,6 +228,7 @@ export default function NowyTurniejPage() {
           <ArrowLeft className="w-4 h-4" /> Wróć
         </button>
 
+        <PrzelacznikTworzenia aktywny="turniej" />
         <h1 className="font-display text-2xl font-bold text-ink mb-1">Nowy turniej</h1>
         <p className="mb-6 text-sm text-slate-500 dark:text-slate-400">
           Wszystko zmienisz później w panelu turnieju.

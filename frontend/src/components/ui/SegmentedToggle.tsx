@@ -4,11 +4,11 @@ import type { ReactNode } from 'react';
 import { clsx } from 'clsx';
 
 /**
- * Dwustanowy przełącznik z przesuwającą się ramką — dla wyborów, w których
- * obie opcje mają być widoczne naraz („Gry | Obiekty" na mapie). Tam, gdzie
+ * Przełącznik z przesuwającą się ramką — dla wyborów, w których wszystkie
+ * opcje mają być widoczne naraz („Mecze | Turnieje | Obiekty" w Szukaj). Tam, gdzie
  * chodzi o włącz/wyłącz jednej cechy, właściwy jest `TogglePill`.
  *
- * `grid-cols-2` zamiast `flex`: wskaźnik ma stałą szerokość połowy kontenera,
+ * Siatka zamiast `flex`: wskaźnik ma stałą szerokość 1/n kontenera,
  * więc segmenty muszą być równe — przy `flex` szerszy tekst przesunąłby
  * podświetlenie obok przycisku, który podświetla.
  */
@@ -19,9 +19,12 @@ export default function SegmentedToggle<T extends string>({
   onChange: (v: T) => void;
   /** `icon` zamiast napisu — patrz komentarz przy `zIkonami` niżej. Podpis
    *  z `label` zostaje wtedy nazwą dostępną (`aria-label`) i podpowiedzią. */
+  /** Two or more options (three since 2026-12-05: Mecze | Turnieje |
+   *  Obiekty in "Szukaj"). Segments stay equal width, see `grid` below. */
   options: readonly [
     { value: T; label: string; icon?: ReactNode },
     { value: T; label: string; icon?: ReactNode },
+    ...{ value: T; label: string; icon?: ReactNode }[],
   ];
   ariaLabel: string;
   /** `sm` — dla przełącznika drugorzędnego obok głównego wyboru (np. „Lista |
@@ -30,7 +33,8 @@ export default function SegmentedToggle<T extends string>({
    *  o uwagę. */
   size?: 'md' | 'sm';
 }) {
-  const drugaAktywna = value === options[1].value;
+  const n = options.length;
+  const indeksAktywnej = Math.max(0, options.findIndex((o) => o.value === value));
   const maly = size === 'sm';
   // WARIANT IKONOWY — 2026-09-14, zgłoszone wprost („Lista i Mapa zmienić na
   // ikonki, taki przełącznik jak jest, ale zamiast napisów ikonki"). Powód
@@ -42,19 +46,18 @@ export default function SegmentedToggle<T extends string>({
   // Ikony muszą być w OBU opcjach albo w żadnej: jedna ikona i jeden napis
   // rozjechałyby szerokości segmentów, czyli dokładnie to, przed czym broni
   // `grid-cols-2` wyżej.
-  const zIkonami = options[0].icon != null && options[1].icon != null;
+  const zIkonami = options.every((o) => o.icon != null);
   return (
     <div
       role="radiogroup"
       aria-label={ariaLabel}
-      className="relative grid shrink-0 grid-cols-2 rounded-full border border-slate-200 bg-white p-0.5 shadow-md"
+      className="relative grid shrink-0 rounded-full border border-slate-200 bg-white p-0.5 shadow-md"
+      style={{ gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))` }}
     >
       <span
         aria-hidden="true"
-        className={clsx(
-          'pointer-events-none absolute inset-y-0.5 left-0.5 w-[calc(50%-2px)] rounded-full bg-primary-50 ring-2 ring-primary-700 transition-transform duration-200 ease-out',
-          drugaAktywna && 'translate-x-full',
-        )}
+        className="pointer-events-none absolute inset-y-0.5 left-0.5 rounded-full bg-primary-50 ring-2 ring-primary-700 transition-transform duration-200 ease-out"
+        style={{ width: `calc((100% - 4px) / ${n})`, transform: `translateX(${indeksAktywnej * 100}%)` }}
       />
       {options.map((o) => (
         <button

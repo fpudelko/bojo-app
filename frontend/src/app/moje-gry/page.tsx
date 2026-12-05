@@ -20,6 +20,7 @@ import { SHOW_TURNIEJE } from '@/lib/features';
 import { useMamTurnieje } from '@/lib/useMamTurnieje';
 import ZaproszeniaTurniejowe from '@/components/turnieje/ZaproszeniaTurniejowe';
 import MojeTurniejeSekcja from '@/components/turnieje/MojeTurniejeSekcja';
+import KartaTurniejuNaZywo from '@/components/turnieje/KartaTurniejuNaZywo';
 import TytulEkranu from '@/components/layout/TytulEkranu';
 import MobileIdentityRow from '@/components/layout/MobileIdentityRow';
 import { NajblizszyMecz, WierszKalendarza } from '@/components/mojeGry/KalendarzMeczow';
@@ -181,13 +182,16 @@ function MojeGryContent() {
 
   return (
     <div className="min-h-screen flex flex-col bg-canvas">
-      <Header banerTurnieju />
+      {/* No header banner here: the tournament stands as a card under the
+          title (`KartaTurniejuNaZywo`), on a phone too. */}
+      <Header />
       <main className="flex-1 max-w-2xl mx-auto w-full px-4 py-8 space-y-6" {...gestSwipe}>
 
         {/* Bez nagłówka "Twoje mecze" i przycisku "+ Nowy mecz" — mecz
             tworzy się z FAB-a w dolnej nawigacji, dostępnego z każdego ekranu. */}
 
         <TytulEkranu tytul="Moje mecze" prawo={<span className="md:hidden"><MobileIdentityRow /></span>} className="-mt-6" />
+        <KartaTurniejuNaZywo />
 
         {/* CZTERY RÓWNE KOLUMNY, ZERO PRZEWIJANIA W BOK.
             Rząd przewijał się poziomo, więc na 360-pikselowym telefonie

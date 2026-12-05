@@ -5,6 +5,8 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { MapPin, Lock, ChevronDown, X, Users } from 'lucide-react';
 import { clsx } from 'clsx';
 import Header from '@/components/layout/Header';
+import PrzelacznikTworzenia from '@/components/events/PrzelacznikTworzenia';
+import { SHOW_TURNIEJE } from '@/lib/features';
 import Button from '@/components/ui/Button';
 import UnifiedLocationPicker from '@/components/map/UnifiedLocationPicker';
 import type { LocationResult } from '@/components/map/UnifiedLocationPicker';
@@ -854,6 +856,9 @@ function NewEventForm() {
           </div>
         )}
 
+        {/* Mecz | Turniej only on the first step and without a squad picked
+            in advance: a squad's match is never a tournament. */}
+        {SHOW_TURNIEJE && step === 1 && !groupId && <PrzelacznikTworzenia aktywny="mecz" />}
         <h1 className="mb-6 font-display text-[36px] font-extrabold leading-none tracking-[-0.02em] text-white">
           {TYTULY_KROKOW[step - 1]}
         </h1>

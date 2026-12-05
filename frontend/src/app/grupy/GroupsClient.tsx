@@ -164,15 +164,20 @@ export default function GroupsPage() {
     <div className="flex min-h-screen flex-col bg-canvas">
       <Header />
       <main className="mx-auto w-full max-w-2xl flex-1 space-y-5 px-4 py-8">
-        {/* Same screen title as the other tabs ("b" mark, bell, avatar). The
-            "Nowa" button is desktop only: on a phone it is the floating
-            "+ Nowa ekipa" (`PrzyciskNowy`). */}
+        {/* Same screen title as the other tabs ("b" mark, bell, avatar). */}
         <TytulEkranu
           tytul="Twoje ekipy"
           className="-mt-6"
           prawo={<>
-            <Link href="/grupy/nowe" className="hidden md:block">
-              <Button size="sm" className="inline-flex items-center gap-1.5"><Plus className="h-4 w-4" /> Nowa</Button>
+            {/* Square "+" like the one on Turnieje: a text button next to the
+                bell and avatar pushed the title onto two lines. */}
+            <Link
+              href="/grupy/nowe"
+              aria-label="Nowa ekipa"
+              title="Nowa ekipa"
+              className="flex h-12 w-12 items-center justify-center rounded-[14px] border border-slate-700 bg-slate-800 text-white transition-colors hover:border-[#2c6a49]"
+            >
+              <Plus className="h-5 w-5" />
             </Link>
             <span className="md:hidden"><MobileIdentityRow /></span>
           </>}
