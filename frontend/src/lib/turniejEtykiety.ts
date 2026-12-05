@@ -4,7 +4,7 @@
 // starym modułem — to jest ich duchowy następca, inny kształt danych).
 
 import { plural, withCount } from './plural';
-import { chwilaWPolsce } from '@/lib/czasPolski';
+import { chwilaWPolsce, terazWPolsce } from '@/lib/czasPolski';
 import type { DruzynaStatus, MeczFaza, MeczStatus, TurniejFormat, TurniejStatus, Turniej, TurniejMecz, TurniejGrupa, TurniejPrzerwa, TurniejZdarzenie } from '@/types';
 
 export const STATUS_TURNIEJU: Record<TurniejStatus, { label: string; ton: string }> = {
@@ -299,6 +299,20 @@ export function etykietaTerminu(
   return godzina ? `${dataTekst}, ${bezSekund(godzina)}` : dataTekst;
 }
 
+/**
+ * Dzień startu minął, a kolumna dalej mówi `zapisy` (2026-12-05, przegląd
+ * właściciela: turniej z 27 września wisiał na liście jako „Trwają zapisy”).
+ * Kolumnę zmienia organizator ręcznie, więc turniej, którego nikt nie
+ * przesunął ani nie odwołał, zostawał otwarty na zawsze. Dzień liczony
+ * w Polsce, bo serwer renderuje w UTC.
+ */
+export function terminMinal(
+  t: Pick<Turniej, 'status'> & { dataStartu?: string },
+  teraz: Date = new Date(),
+): boolean {
+  return t.status === 'zapisy' && !!t.dataStartu && t.dataStartu < terazWPolsce(teraz).data;
+}
+
 export interface StanTurnieju {
   label: string;
   ton: string;
@@ -323,6 +337,16 @@ export function stanTurnieju(
 ): StanTurnieju {
   if (t.status === 'odwolany') return { label: 'Odwołany', ton: 'bg-red-50 text-red-600' };
   if (t.status === 'szkic') return { label: 'W przygotowaniu', ton: 'bg-slate-100 text-slate-600' };
+  // Before the `zapisyDo` rule: a past start says more than a past deadline.
+  // Only without any played or live match: then the event did take place and
+  // the rest of this function tells its real state.
+  if (terminMinal(t, dzisiaj) && !mecze.some((m) => m.status !== 'zaplanowany')) {
+    return {
+      label: 'Termin minął',
+      ton: 'bg-slate-100 text-slate-600',
+      szczegol: `Start był ${etykietaTerminu(t.dataStartu, undefined, dzisiaj).toLowerCase()}`,
+    };
+  }
   // PO TERMINIE ZAPISÓW zapisy są zamknięte, choć kolumna dalej mówi
   // `zapisy` (organizator nic nie kliknął, termin minął sam). Do 2026-11-11
   // strona pokazywała wtedy naraz „Trwają zapisy", „Zostało 1 miejsce"

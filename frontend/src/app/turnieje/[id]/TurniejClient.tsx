@@ -24,7 +24,7 @@ import { getMecze, getAreny, getGrupy, getZdarzeniaTurnieju, getPrzerwy, zapiszP
 import PrzesunTerminarz from '@/components/turnieje/PrzesunTerminarz';
 import WierszPrzerwy from '@/components/turnieje/WierszPrzerwy';
 import { chwilaWPolsce } from '@/lib/czasPolski';
-import { FAZA_LABEL, FORMAT_LABEL, opisFormatu, etykietaTerminu, stanTurnieju, stanZapisowTurnieju, liczDruzynyWTurnieju, liczCzekajaceZgloszenia, etykietaZdobyczy, maBramkarza, etykietaTerminuMeczu, porownajTermin, terminarzZPrzerwami, meczPrzed, zawezDoMeczow, nazwaGrupyPelna } from '@/lib/turniejEtykiety';
+import { FAZA_LABEL, FORMAT_LABEL, opisFormatu, etykietaTerminu, stanTurnieju, stanZapisowTurnieju, liczDruzynyWTurnieju, liczCzekajaceZgloszenia, etykietaZdobyczy, maBramkarza, etykietaTerminuMeczu, porownajTermin, terminarzZPrzerwami, meczPrzed, zawezDoMeczow, nazwaGrupyPelna, terminMinal } from '@/lib/turniejEtykiety';
 import { najpierwMoje, opisAwansu, tabeleTurnieju } from '@/lib/turniejTabela';
 import { obliczKlasyfikacje, posortujKlasyfikacje } from '@/lib/turniejStatystyki';
 import { linkDoTurnieju, udostepnijTurniej } from '@/lib/turniejShare';
@@ -808,7 +808,28 @@ export default function TurniejClient() {
             sama różnica, którą moduł meczowy rozstrzygnął dawno licznikiem
             miejsc i oknem zapisu. Pokazuje się wyłącznie w zapisach — po ich
             zamknięciu nie niesie już nic. */}
-        {turniej.status === 'zapisy' && (
+        {/* PAST START DATE with registration still open (owner review
+            2026-12-05): instead of the sign-up poster, say what happened and,
+            to the organizer, what to do about it. */}
+        {terminMinal(turniej) && (
+          <div className="space-y-2 rounded-[20px] border border-slate-700 bg-slate-800 p-4">
+            <p className="font-semibold text-white">Termin turnieju minął</p>
+            {uprawnienia.mozeEdytowac ? (
+              <>
+                <p className="text-sm text-slate-200">
+                  Zapisy są wciąż otwarte, ale dzień startu jest już za nami. Przesuń termin albo odwołaj turniej, żeby nie wisiał na liście.
+                </p>
+                <Link prefetch={false} href={`/turnieje/${id}/panel?tab=ustawienia`} className="inline-flex min-h-[44px] items-center rounded-xl bg-accent-500 px-4 text-sm font-bold text-[#1a1205]">
+                  Otwórz ustawienia
+                </Link>
+              </>
+            ) : (
+              <p className="text-sm text-slate-200">Ten turniej nie przyjmuje już zgłoszeń drużyn.</p>
+            )}
+          </div>
+        )}
+
+        {turniej.status === 'zapisy' && !terminMinal(turniej) && (
           <div className="space-y-2.5 rounded-[20px] border border-slate-700 bg-slate-800 p-4">
             {/* Count sits by the bar it describes (owner, 2026-12-05). */}
             <div className="flex items-baseline justify-between gap-3">

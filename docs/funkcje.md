@@ -5060,6 +5060,17 @@ i w panelu (Ustawienia), a w zapisach nad zakładkami stoi plakat: pasek zapełn
 „Zostały 2 miejsca", „Zapisy do czwartku 16 października" i warunki wpisowego
 (`stanZapisowTurnieju()` w `lib/turniejEtykiety.ts`).
 
+**Termin minął (2026-12-05, przegląd właściciela).** Turniej z dniem startu w przeszłości,
+którego status dalej brzmi `zapisy` (organizator go nie przesunął ani nie odwołał), wisiał
+na liście jako „Trwają zapisy” i przyjmował zgłoszenia. Dziś `terminMinal()`
+(`lib/turniejEtykiety.ts`, dzień liczony w Polsce) daje plakietkę „Termin minął” w szarym
+kolorze zamkniętej drogi, `przyjmujeZgloszenia()` odmawia, lista `/turnieje` przenosi
+taki turniej z filtra „Zapisy” do „Zakończone”, a strona turnieju zamiast plakatu zapisów
+pokazuje „Termin turnieju minął”: organizatorowi z podpowiedzią i przyciskiem „Otwórz
+ustawienia” (przesunięcie albo odwołanie), reszcie zdanie, że turniej nie przyjmuje już
+drużyn. Wyjątek: gdy w terminarzu jest choć jeden mecz rozegrany albo w toku, turniej się
+odbył i stan liczy się z terminarza.
+
 **„Nasze mecze".** Na zakładce Mecze gracz z drużyny dostaje filtr Nasze/Wszystkie,
 domyślnie „Nasze" — uczestnik szuka trzech swoich meczów, nie czterdziestu dwóch
 turniejowych. Filtr jest prostopadły do przełącznika Najbliższe/Rozegrane.

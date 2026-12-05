@@ -11,6 +11,7 @@ import Button from '@/components/ui/Button';
 import { useAuth } from '@/lib/auth';
 import { getTurniejePubliczne, getMojeTurniejeZRola, getWszystkieTurnieje, type RolaWTurnieju } from '@/lib/turnieje';
 import KartaTurnieju from '@/components/turnieje/KartaTurnieju';
+import { terminMinal } from '@/lib/turniejEtykiety';
 import TurniejTelefon from '@/components/turnieje/animacja/TurniejTelefon';
 import { TURNIEJ_ANIMACJA } from '@/content/turniejAnimacja';
 import { ORGANIZUJ_TURNIEJ } from '@/content/organizujTurniej';
@@ -94,9 +95,11 @@ export default function TurniejeClient() {
   const zawartosc: Record<Karta, Turniej[]> = {
     wszystkie,
     moje,
-    zapisy: publiczne.filter((t) => t.status === 'zapisy'),
+    // Past start date with registration still open is not "Zapisy" any more
+    // (owner review 2026-12-05): it goes with the finished ones.
+    zapisy: publiczne.filter((t) => t.status === 'zapisy' && !terminMinal(t)),
     trwaja: publiczne.filter((t) => t.status === 'trwa' || t.status === 'zamkniete_zapisy'),
-    zakonczone: publiczne.filter((t) => t.status === 'zakonczony'),
+    zakonczone: publiczne.filter((t) => t.status === 'zakonczony' || terminMinal(t)),
   };
 
   // Kolejność kart jest kolejnością pytań, z którymi się tu wchodzi: najpierw

@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
+  terminMinal,
   STATUS_TURNIEJU, STATUS_DRUZYNY, FORMAT_LABEL, FORMAT_OPIS, FAZA_LABEL,
   opisFormatu, odmienDruzyny, odmienZawodnikow, stanZapisowTurnieju, liczDruzynyWTurnieju, stanTurnieju,
   etykietaZdobyczy, liczCzekajaceZgloszenia,
@@ -249,5 +250,34 @@ describe('zapisy po terminie granicznym', () => {
     const przed = new Date('2026-11-09T12:00:00Z');
     expect(stanTurnieju(t, [], przed).label).toMatch(/^Zapisy do /);
     expect(stanZapisowTurnieju(t, 14, przed).miejscaLabel).toBe('Zostało 1 miejsce');
+  });
+});
+
+describe('termin minął (przegląd właściciela 2026-12-05)', () => {
+  const t = { status: 'zapisy' as const, dataStartu: '2026-09-27', zapisyDo: undefined, format: 'liga' as const, maxDruzyn: 8 };
+  const dzis = new Date('2026-12-05T12:00:00Z');
+
+  it('turniej w zapisach po dniu startu: „Termin minął”, nie „Trwają zapisy”', () => {
+    expect(terminMinal(t, dzis)).toBe(true);
+    expect(stanTurnieju(t, [], dzis).label).toBe('Termin minął');
+  });
+
+  it('nie przyjmuje zgłoszeń, choć kolumna mówi „zapisy”', () => {
+    expect(przyjmujeZgloszenia(t, 2, dzis)).toBe(false);
+  });
+
+  it('w dniu startu zapisy dalej trwają (dzień liczony w Polsce)', () => {
+    const tegoDnia = { ...t, dataStartu: '2026-12-05' };
+    expect(terminMinal(tegoDnia, new Date('2026-12-05T22:30:00Z'))).toBe(false);
+    expect(stanTurnieju(tegoDnia, [], dzis).label).not.toBe('Termin minął');
+  });
+
+  it('po północy w Polsce, a jeszcze przed północą UTC: już po terminie', () => {
+    expect(terminMinal({ ...t, dataStartu: '2026-12-05' }, new Date('2026-12-05T23:30:00Z'))).toBe(true);
+  });
+
+  it('rozegrany mecz znaczy, że turniej się odbył: stan z terminarza, nie „Termin minął”', () => {
+    const mecze = [{ status: 'zakonczony', faza: 'grupa' as const }];
+    expect(stanTurnieju(t, mecze, dzis).label).not.toBe('Termin minął');
   });
 });
