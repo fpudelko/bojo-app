@@ -487,6 +487,12 @@ wydłużał dokument o 64 px — po dojechaniu do dołu każda strona dla zalogo
 kończyła się pustym pasem tła. Wartość `--bottom-nav-h` (`3.5rem` + `env(safe-area-inset-bottom)`)
 musi się zgadzać z rzeczywistą wysokością paska (`h-14` w `BottomNav.tsx`).
 
+**Komputer mówi tymi samymi słowami co telefon — od 2026-12-05.** Górny pasek na
+komputerze: znak „b” zamiast napisu „bojo” (`LogoIcon`, ten sam co w tytułach ekranów
+na telefonie), „Mecze”, „Turnieje” (gdy `SHOW_TURNIEJE`), „Ekipy” (było „Grupy”)
+i bursztynowy „+ Nowy mecz” (było zielone „+ Wydarzenie”). Nowa osoba nie musi się
+uczyć dwóch nazw tej samej rzeczy.
+
 **Bez kropek i dymków — od 2026-12-05 (decyzja właściciela).** Dolna nawigacja nie ma
 już żadnych kropek ani dymków; zniknęły też pomarańczowa kropka „nowe” na karcie meczu
 (`EventBrowseCard`) i na karcie ekipy (`/grupy`) oraz dymek „Przytrzymaj Ekipy” (gest

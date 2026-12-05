@@ -9,7 +9,7 @@ import { useAuth, displayName, avatarUrl } from '@/lib/auth';
 import { useAdmin } from '@/lib/admin';
 import { hasManagedVenue } from '@/lib/api';
 import { ADMIN_LINKS } from '@/lib/adminLinks';
-import { LogoPill } from '@/components/Logo';
+import { LogoIcon } from '@/components/Logo';
 import NotificationBell from './NotificationBell';
 import PrzyciskRozmow from './PrzyciskRozmow';
 import { SHOW_TURNIEJE } from '@/lib/features';
@@ -115,9 +115,12 @@ export default function Header({
           <div className={clsx('flex items-center justify-between', !loading && user ? 'h-12 md:h-16' : 'h-16')}>
             <Link
               href="/"
+              aria-label="Strona główna Bojo"
               className={clsx('hover:opacity-90 transition-opacity', !loading && user && 'hidden md:block')}
             >
-              <LogoPill variant={overlay ? 'onDark' : 'solid'} />
+              {/* The "b" mark everywhere (phone screen titles, desktop, icon):
+                  one sign to recognise, decided 2026-12-05. */}
+              <LogoIcon size={40} className="rounded-[10px]" />
             </Link>
             {/* Kompaktowy wordmark dla stron, które zostawiają pasek Header na
                 mobile (nie ma tam MobileIdentityRow) — ten sam pusty slot, zero
@@ -125,10 +128,10 @@ export default function Header({
             {!loading && user && (
               <Link
                 href="/"
-                className="md:hidden font-display text-[22px] font-extrabold tracking-[-0.02em] text-white"
+                className="md:hidden"
                 aria-label="Strona główna Bojo"
               >
-                bojo
+                <LogoIcon size={32} className="rounded-[8px]" />
               </Link>
             )}
 
@@ -163,8 +166,21 @@ export default function Header({
                         : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-white/[0.06]',
                     )}
                   >
-                    Moje mecze
+                    Mecze
                   </Link>
+                  {SHOW_TURNIEJE && (
+                    <Link
+                      href="/turnieje"
+                      className={clsx(
+                        'px-3 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors',
+                        pathname === '/turnieje' || pathname.startsWith('/turnieje/')
+                          ? 'bg-primary-50 dark:bg-primary-950/50 text-primary-700 dark:text-primary-400'
+                          : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-white/[0.06]',
+                      )}
+                    >
+                      Turnieje
+                    </Link>
+                  )}
                   <Link
                     href="/grupy"
                     className={clsx(
@@ -174,7 +190,7 @@ export default function Header({
                         : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-white/[0.06]',
                     )}
                   >
-                    Grupy
+                    Ekipy
                   </Link>
                   {hasVenue && (
                     <Link
@@ -194,9 +210,9 @@ export default function Header({
                   {SHOW_TURNIEJE && <PrzyciskRozmow />}
                   <Link
                     href="/wydarzenia/nowe"
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-medium bg-primary-700 text-white shadow-sm hover:bg-primary-800 active:scale-[0.97] transition-all"
+                    className="inline-flex items-center gap-1.5 whitespace-nowrap px-3.5 py-2 rounded-xl text-sm font-bold bg-accent-500 text-[#1a1205] shadow-sm hover:bg-accent-400 active:scale-[0.97] transition-all"
                   >
-                    <Plus className="w-4 h-4" /> Wydarzenie
+                    <Plus className="w-4 h-4" /> Nowy mecz
                   </Link>
                   <Link
                     href="/profil"
