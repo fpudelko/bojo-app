@@ -49,7 +49,7 @@ export const O_BOJO_DZIALA: readonly string[] = [
   'zapisana bez konta dostaje je mailem. Dzień przed meczem Bojo przypomina o nim samo.',
 ];
 
-/** Odwrotność listy wyżej — ta sama reguła co WczesnyEtapBadge na landingu:
+/** Odwrotność listy wyżej — ta sama reguła co dawna plakietka „Wczesny etap” (usunięta 2026-12-05):
  *  nie zostawiać miejsca na domysły. Pokrycie sprawdzone wobec
  *  outreach-organizatorzy.md §6 „Czego NIE obiecujemy" i zakazaneFrazy.ts. */
 export const O_BOJO_NIE_MA: readonly string[] = [

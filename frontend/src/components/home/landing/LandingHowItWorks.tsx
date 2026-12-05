@@ -1,8 +1,6 @@
 import Link from 'next/link';
-import { clsx } from 'clsx';
 import { ArrowRight } from 'lucide-react';
 import { LANDING_STEPS } from './content';
-import WczesnyEtapBadge from './WczesnyEtapBadge';
 
 export default function LandingHowItWorks() {
   return (
@@ -21,19 +19,15 @@ export default function LandingHowItWorks() {
         <ol className="mt-10 grid gap-8 md:grid-cols-3 md:gap-10">
           {LANDING_STEPS.map((step, i) => {
             const href = 'href' in step ? step.href : undefined;
-            // Karta wczesnego etapu jest wyciszona, ale nadal czytelna i klikalna
-            // — chodzi o zdjęcie obietnicy, nie o wyłączenie funkcji.
-            const wczesny = 'wczesnyEtap' in step && step.wczesnyEtap;
             const inner = (
               <>
-                <span className={clsx('font-display text-[72px] font-extrabold leading-[0.8]', wczesny ? 'text-[#4f7a62]' : 'text-accent-500')} aria-hidden="true">
+                <span className="font-display text-[72px] font-extrabold leading-[0.8] text-accent-500" aria-hidden="true">
                   {i + 1}
                 </span>
                 <span className="flex items-center gap-1.5 text-xl font-bold">
                   {step.title}
                   {href && <ArrowRight className="h-5 w-5 shrink-0 text-accent-500" aria-hidden="true" />}
                 </span>
-                {wczesny && <span><WczesnyEtapBadge /></span>}
                 <span className="leading-relaxed text-slate-200">{step.body}</span>
               </>
             );

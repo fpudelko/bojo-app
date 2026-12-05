@@ -13,12 +13,11 @@ import { LogoPill } from '@/components/Logo';
 import NotificationBell from './NotificationBell';
 import PrzyciskRozmow from './PrzyciskRozmow';
 import { SHOW_TURNIEJE } from '@/lib/features';
-import WczesnyEtapBadge from '@/components/home/landing/WczesnyEtapBadge';
 import BanerTurniejuNaZywo from '@/components/turnieje/BanerTurniejuNaZywo';
 
 // Ordered by user-journey priority: discover → map
 const NAV_LINKS = [
-  { href: '/wydarzenia', label: 'Znajdź mecz', earlyStage: true },
+  { href: '/wydarzenia', label: 'Znajdź mecz' },
   { href: '/mapa?gry=0', label: 'Mapa boisk' },
 ];
 
@@ -148,7 +147,6 @@ export default function Header({
                   )}
                 >
                   {link.label}
-                  {link.earlyStage && <WczesnyEtapBadge />}
                 </Link>
               ))}
             </nav>

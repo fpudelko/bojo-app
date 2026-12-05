@@ -2,7 +2,6 @@ import Link from 'next/link';
 import { clsx } from 'clsx';
 import { Zap, ListChecks, UsersRound, Wallet, MapPin, CalendarCheck, ArrowRight, type LucideIcon } from 'lucide-react';
 import { LANDING_CTA, LANDING_VALUES } from './content';
-import WczesnyEtapBadge from './WczesnyEtapBadge';
 import NaglowekSekcji, { KARTA, KONTENER, SEKCJA } from './NaglowekSekcji';
 
 const ICONS: Record<string, LucideIcon> = { Zap, ListChecks, UsersRound, Wallet, MapPin, CalendarCheck };
@@ -16,19 +15,12 @@ export default function LandingValues() {
         <div className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {LANDING_VALUES.map((v) => {
             const Icon = ICONS[v.icon];
-            // Wyciszenie zamiast wyszarzenia do nieczytelności: kafelek ma dalej
-            // sprzedawać funkcję, tylko bez obietnicy pełnej gotowości.
-            const wczesny = 'wczesnyEtap' in v && v.wczesnyEtap;
             return (
-              <div key={v.title} className={clsx(KARTA, 'p-6', wczesny && 'opacity-80')}>
-                <div className={clsx(
-                  'flex h-11 w-11 items-center justify-center rounded-xl',
-                  wczesny ? 'bg-white/5 text-slate-400' : 'bg-primary-700 text-white',
-                )}>
+              <div key={v.title} className={clsx(KARTA, 'p-6')}>
+                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary-700 text-white">
                   <Icon className="h-5 w-5" aria-hidden="true" />
                 </div>
                 <h3 className="mt-4 font-display text-xl font-bold tracking-tight text-white">{v.title}</h3>
-                {wczesny && <WczesnyEtapBadge />}
                 <p className="mt-2 text-[15px] leading-relaxed text-slate-200">{v.body}</p>
               </div>
             );

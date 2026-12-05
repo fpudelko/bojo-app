@@ -1,7 +1,6 @@
 'use client';
 
 import Link from 'next/link';
-import WczesnyEtapBadge from '../landing/WczesnyEtapBadge';
 
 /**
  * „Nie masz zaplanowanych meczów" — jedyne, co zostało z dawnego `NextMatchCard`.
@@ -20,7 +19,7 @@ export default function PustyStanMeczow() {
       <p className="mb-2 text-2xl">⚽</p>
       <p className="mb-1 text-sm font-semibold text-slate-700 dark:text-slate-200">Nie masz zaplanowanych meczów</p>
       <p className="mb-4 text-sm text-slate-500 dark:text-slate-400">
-        Wrzuć własny mecz albo dołącz do otwartego meczu w okolicy.
+        Załóż swój mecz i wyślij link znajomym albo dołącz do otwartego w okolicy.
       </p>
       <div className="flex flex-col justify-center gap-2 sm:flex-row">
         <Link
@@ -33,16 +32,9 @@ export default function PustyStanMeczow() {
           href="/mapa?gry=1"
           className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-800"
         >
-          Znajdź mecz <WczesnyEtapBadge />
+          Znajdź mecz
         </Link>
       </div>
-      {/* Uprzedzenie zamiast rozczarowania: kto kliknie „Znajdź grę" i trafi
-          na pustą listę, drugi raz nie kliknie. Lepiej powiedzieć wprost, że
-          Bojo dopiero się rozkręca, i pokazać szybszą ścieżkę. */}
-      <p className="mt-3 text-xs text-slate-400">
-        Bojo dopiero się rozkręca, otwartych meczów bywa mało. Najszybciej zagrasz,
-        tworząc mecz i wysyłając link znajomym.
-      </p>
     </div>
   );
 }

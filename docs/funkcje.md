@@ -4742,6 +4742,12 @@ pyta się kogoś innego i w innym kontekście.
 
 ## Plakietka „Wczesny etap" na landingu
 
+**Usunięta 2026-12-05 (decyzja właściciela, przegląd „gość z linku”).** Plakietka,
+wyciszone karty i zdanie „Bojo dopiero się rozkręca” w pustym stanie meczów mówiły
+nowej osobie „nie ufaj nam”, zanim zobaczyła cokolwiek. Uczciwość zostaje w treści
+kart (np. „Szczegóły uzupełniamy obiekt po obiekcie”), bez osobnego znacznika.
+Komponent `WczesnyEtapBadge` usunięty. Opis niżej to historia decyzji.
+
 Pozycje w `components/home/landing/content.ts` mogą mieć opcjonalne pole
 `wczesnyEtap: true`. Karta renderuje się wtedy wyciszona (`opacity-80`, ikona
 `bg-slate-100 text-slate-400`) i dostaje plakietkę `WczesnyEtapBadge` pod tytułem.
