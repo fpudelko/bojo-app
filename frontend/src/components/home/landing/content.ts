@@ -33,11 +33,11 @@ export const LANDING_CTA = {
 } as const;
 
 export const LANDING_HERO = {
-  // Kierunek A (decyzja właściciela 2026-12-04, „ma być 1:1 jak na
-  // makietach”): nagłówek mówi o SKUTKU, nie o czasie. Dawne „Zorganizuj
-  // mecz w dwie minuty” zeszło niżej, do sekcji z animacją telefonu
-  // (LANDING_POKAZ), gdzie te dwie minuty widać na ekranie.
-  h1: ['Skład', 'zbiera się', 'sam.'],
+  // 2026-12-05 (decyzja właściciela): z powrotem „Zorganizuj mecz w dwie
+  // minuty”. Przez dzień stało tu „Skład zbiera się sam.” (kierunek A z
+  // makiet), ale to nieprawda: skład zbiera organizator, wysyłając link,
+  // Bojo tylko liczy. Nagłówek obiecuje to, co da się zmierzyć zegarkiem.
+  h1: ['Zorganizuj mecz', 'w dwie minuty.'],
   lead:
     'Wysyłasz ekipie jeden link. Bojo liczy miejsca, prowadzi rezerwę ' +
     'i dzieli koszt boiska. Ty przychodzisz grać.',
@@ -86,7 +86,8 @@ export const LANDING_WATEK = {
 
 // Sekcja z animacją telefonu (dawniej pierwszy ekran).
 export const LANDING_POKAZ = {
-  h2: 'Zorganizuj mecz w dwie minuty',
+  // Do 2026-12-05 „Zorganizuj mecz w dwie minuty”; ta fraza wróciła do H1.
+  h2: 'Tak wygląda mecz w Bojo',
   lead:
     'Tak wygląda zakładanie meczu w Bojo i to, co dzieje się potem: ' +
     'zapisy, skład, rozliczenie.',

@@ -937,8 +937,10 @@ ich układ, nie tylko kolory.
 - **Logowanie** (`/logowanie`): osobny ekran na tle linii boiska, bez listy meczów
   pod spodem (znak „b” zamiast pełnego logo, „Wbijaj na bojo!”, biały przycisk Google, „albo e-mailem”, hasło
   i link bez hasła jak dotąd). `LoginBackdrop` usunięty.
-- **Strona główna**: pierwszy ekran „Skład zbiera się sam.” z tablicą meczu
-  (`TablicaHero`), pod nim sekcja „Zorganizuj mecz w dwie minuty” z animacją telefonu
+- **Strona główna**: pierwszy ekran „Zorganizuj mecz w dwie minuty.” z tablicą meczu
+  (`TablicaHero`; od 2026-12-05, przez dzień stało tu „Skład zbiera się sam.”, wycofane
+  decyzją właściciela, bo skład zbiera organizator linkiem, a Bojo tylko liczy), pod nim
+  sekcja „Tak wygląda mecz w Bojo” z animacją telefonu
   (`LandingPokaz`), a dopiero potem „Koniec liczenia w wątku.” (wątek z komunikatora obok
   karty Bojo, `LandingWatek`); kolejność od 2026-12-05, wcześniej wątek stał wyżej.
   **Tablica jest klikalna od 2026-12-05**: gdy istnieje otwarty mecz publiczny, pokazuje

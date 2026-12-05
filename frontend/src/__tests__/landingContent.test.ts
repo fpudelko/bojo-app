@@ -112,14 +112,15 @@ describe('landing „Jak to działa" — pierwszy krok jest wejściem do kreator
 });
 
 describe('landing H1 — obiecuje tylko to, co dowieziemy', () => {
-  // Od 2026-12-04 (kierunek A) H1 mówi o skutku: „Skład zbiera się sam.”.
-  // „W dwie minuty” zostało, ale przy animacji, która te dwie minuty pokazuje.
-  it('mówi o składzie, nie o zbieraniu 14 osób w 2 minuty', () => {
-    expect(LANDING_HERO.h1.join(' ')).toBe('Skład zbiera się sam.');
+  // 2026-12-05: „Skład zbiera się sam.” (kierunek A) wycofane jako nieprawda;
+  // H1 obiecuje czas ZAŁOŻENIA meczu, nie zebranie 14 osób w 2 minuty.
+  it('obiecuje założenie meczu w dwie minuty, nie zebranie składu', () => {
+    expect(LANDING_HERO.h1.join(' ')).toBe('Zorganizuj mecz w dwie minuty.');
     expect(LANDING_HERO.h1.join(' ')).not.toMatch(/\d/);
+    expect(LANDING_HERO.h1.join(' ').toLowerCase()).not.toContain('sam');
   });
-  it('„w dwie minuty” obiecuje tylko sekcja z animacją kreatora', () => {
-    expect(LANDING_POKAZ.h2).toBe('Zorganizuj mecz w dwie minuty');
+  it('sekcja z animacją nie powtarza nagłówka', () => {
+    expect(LANDING_POKAZ.h2).not.toBe(LANDING_HERO.h1.join(' '));
   });
 });
 

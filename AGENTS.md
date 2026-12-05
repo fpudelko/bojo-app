@@ -500,7 +500,7 @@ a kliknięcie na liście miasta otwierało boisko z innej miejscowości. Pilnuje
 
 **Animacja telefonu na stronie głównej (`components/home/landing/hero/`) — od 2026-12-04
 nie stoi już na pierwszym ekranie, tylko w sekcji `LandingPokaz` pod „Koniec liczenia
-w wątku.”; pierwszy ekran to „Skład zbiera się sam.” z tablicą meczu. Pięć rzeczy,
+w wątku.”; pierwszy ekran to „Zorganizuj mecz w dwie minuty.” (od 2026-12-05; dzień wcześniej „Skład zbiera się sam.”, wycofane jako nieprawda) z tablicą meczu. Pięć rzeczy,
 które wyszły przy przenoszeniu makiety.** (1) Napisy poza telefonem (nazwy rozdziałów,
 podpisy) żyją w `LANDING_ANIMACJA` w `landing/content.ts`, żeby test zakazanych fraz je
 widział; nie wpisuj ich w silnik. Zasada: nagłówek i przyciski są STAŁE, zmienia się

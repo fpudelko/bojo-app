@@ -38,7 +38,7 @@ const paski = (page: Page) => page.getByRole('group', { name: LANDING_ANIMACJA.p
 test.describe('hero: stałe elementy', () => {
   test('nagłówek, przyciski i rząd zaufania są na miejscu, bez Pauzy i „Od początku”', async ({ page }) => {
     await otworz(page);
-    // Od 2026-12-04 pierwszy ekran to „Skład zbiera się sam.”, a telefon
+    // Od 2026-12-04 pierwszy ekran to nagłówek („Zorganizuj mecz w dwie minuty.”), a telefon
     // z animacją stoi sekcję niżej pod nagłówkiem LANDING_POKAZ.h2.
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Skład');
     await expect(page.getByRole('heading', { level: 1 })).toContainText('sam.');
