@@ -28,6 +28,7 @@ import { getDruzyny, getDruzynyZeSkladem, getMojaDruzyne } from '@/lib/turniejDr
 import { przejmijWpis, zlozProsbe } from '@/lib/turniejProsby';
 import { zapamietajPowrot } from '@/lib/powrotPoLogowaniu';
 import { sportEmoji } from '@/lib/sports';
+import { coTrafiDoProfilu } from '@/lib/turniejEtykiety';
 import type { Turniej, TurniejDruzyna } from '@/types';
 
 export default function JestemClient() {
@@ -95,7 +96,7 @@ export default function JestemClient() {
       tytul: `To Ty: ${imie}?`,
       konsekwencje: [
         `Wpis „${imie}” w drużynie ${druzyna.nazwa} zostanie przypięty do Twojego konta`,
-        'Gole i kartki z tego turnieju trafią do Twojego profilu',
+        coTrafiDoProfilu(turniej?.sport),
         'Kapitan dostanie o tym informację i może to cofnąć',
       ],
       potwierdzLabel: 'Tak, to ja',

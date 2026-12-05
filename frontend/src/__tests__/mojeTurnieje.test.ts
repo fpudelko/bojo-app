@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { turniejeNaMojeMecze, MARKER_PROBY, type MojTurniej, type RolaWTurnieju } from '@/lib/turnieje';
+import { turniejeNaMojeMecze, turniejNaMojeMecze, MARKER_PROBY, type MojTurniej, type RolaWTurnieju } from '@/lib/turnieje';
 import type { Turniej } from '@/types';
 
 // „Twoje turnieje” na /moje-gry (2026-11-22): co trafia na konto, a co nie.
@@ -51,5 +51,31 @@ describe('turniejeNaMojeMecze', () => {
       t('cudzy', { status: 'szkic' }, 'obserwujesz'),
     ], dzis);
     expect(wynik.map((m) => m.turniej.id)).toEqual(['moj', 'wspol']);
+  });
+});
+
+describe('turniejNaMojeMecze', () => {
+  const dzis = '2026-12-05';
+
+  it('bierze najbliższy od dziś, a dzisiejszy wygrywa z późniejszymi', () => {
+    const lista = [
+      t('wczoraj', { status: 'zakonczony', dataStartu: '2026-12-04' }),
+      t('dzis', { status: 'trwa', dataStartu: '2026-12-05' }, 'wspolorganizujesz'),
+      t('grudzien', { dataStartu: '2026-12-19' }),
+      t('styczen', { dataStartu: '2027-01-06' }, 'organizujesz'),
+    ];
+    expect(turniejNaMojeMecze(lista, dzis)?.turniej.id).toBe('dzis');
+  });
+
+  it('gdy wszystkie już były, pokazuje najświeższy zakończony', () => {
+    const lista = [
+      t('stary', { status: 'zakonczony', dataStartu: '2026-12-02' }),
+      t('swiezy', { status: 'zakonczony', dataStartu: '2026-12-04' }),
+    ];
+    expect(turniejNaMojeMecze(lista, dzis)?.turniej.id).toBe('swiezy');
+  });
+
+  it('pusta lista daje null', () => {
+    expect(turniejNaMojeMecze([], dzis)).toBeNull();
   });
 });

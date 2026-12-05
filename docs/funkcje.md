@@ -1031,13 +1031,15 @@ wysyła wartość i nadal się waliduje. Wyłączenie „Mecz płatny" CZYŚCI k
 Na dole kroku stoi „Biorę udział" (z wyborem bramkarz/z pola, gdy podział jest
 włączony) — pod przełącznikiem, który tę kontrolkę włącza, nie nad nim.
 
-**„Lista rezerwowa" startuje WŁĄCZONA — od 2026-08-27, decyzja właściciela.** Pozostałe
-dwa przełączniki dokładają zachowanie, którego domyślnie nie ma (mecz płatny, podział na
-bramkarzy); rezerwa jest odwrotnie — to zachowanie domyślne w całej reszcie systemu, więc
-przełącznik służy do jej WYŁĄCZENIA. Kreator był jedynym miejscem startującym z `false`,
-przy `DEFAULT true` w kolumnie (migracja `124`), `?? true` na stronie edycji i `?? true`
-w mapperze `lib/events.ts` — czyli każdy nowy mecz powstawał bez rezerwy wbrew czterem
-innym miejscom. Zgodność wszystkich czterech pilnuje `src/__tests__/listaRezerwowa.test.ts`.
+**„Lista rezerwowa" w kreatorze startuje WYŁĄCZONA — od 2026-12-04, decyzja właściciela**
+(od 2026-08-27 startowała włączona). Wszystkie trzy przełączniki kroku 1 dokładają
+zachowanie, które organizator włącza świadomie. Domyślne `false` dotyczy WYŁĄCZNIE
+kreatora: kolumna ma `DEFAULT true` (migracja `124`), strona edycji i mapper
+`lib/events.ts` czytają `?? true`, więc istniejący mecz nie traci rezerwy po cichu.
+Pilnuje tego `src/__tests__/listaRezerwowa.test.ts`.
+
+**Krzyżyk w pasku kroków kreatora** (od 2026-12-04) zamyka tworzenie meczu przez
+`useWstecz('/wydarzenia')`; szkic w localStorage zostaje.
 
 **Włączony przełącznik „Bramkarze osobno" nie pokazuje już „Bez podziału na role"**
 (ta sama data). `UstawieniaBramkarzy` ma trzy tryby, z których pierwszy (`gk: false`)
@@ -5286,13 +5288,23 @@ wyliczona jako szary pas z ikoną; legenda awansu nad tabelami; nagłówek stron
     (`turnieje.mecz_w_polowach`, `ZasadyGry`) jest domyślnie wyłączone i zegar liczy cały mecz
     w jednym ciągu (Start, Pauza/Wznów, Koniec meczu; „po czasie” po całym czasie meczu).
     Mecz z 2. połową już w bazie dalej pokazuje połowy (`zPolowami()`). Na stronie meczu zegar
-    stoi NAD wynikiem i jest duży (`text-5xl`). W centrum dowodzenia zegar tyka co sekundę
-    (`ZegarNaZywo`, własne „teraz”); wcześniej skakał co 15 s razem z odświeżaniem panelu.
+    stoi NAD wynikiem i jest duży (`text-5xl`). W centrum dowodzenia jest ten sam zegar co na
+    stronie meczu (konsola osadzona, patrz niżej), tyka co sekundę.
   - **Gol od pierwszego dotknięcia (2026-11-30):** „+ GOL” na stronie meczu zapisuje gola od
     razu (`golOdRazu()` w `MeczClient.tsx`), a arkusz „Gol zapisany. Kto strzelił?” tylko
     dopisuje strzelca (`ustawStrzelca()`); „Samobój” zamienia zapisany gol (`zamienGolSamoboj()`),
     zamknięcie arkusza kasuje gola (`usunZdarzenie()` w `lib/turniejMecze.ts`). Kartki i punkty
     koszykówki dalej pytają najpierw o zawodnika.
+  - **„Prowadź” = konsola strony meczu (2026-12-04, decyzja właściciela).** Karta meczu w toku
+    w `CentrumTurnieju` renderuje `MeczClient` z propem `osadzony` (prop `konsolaMeczu` podaje
+    `PanelClient.tsx`), więc w panelu jest wszystko, co na stronie meczu: gol od pierwszego
+    dotknięcia, strzelec z pola „Dopisz”, kartki, „Przebieg meczu” z poprawą strzelca, karne
+    i zawodnik meczu przy zakończeniu, punkty koszykówki, sety, walkower pod „⋯”, reset.
+    Osadzona konsola nie ma nagłówka, ramki, listy kolejnych meczów ani kafla „Następny na
+    tym boisku” i nie zmienia adresu w pasku; przy zmianie statusu meczu woła
+    `onZmianaStatusu`, a panel od razu wczytuje mecze. Wcześniej panel miał własną, uboższą
+    kartę (sam „+ GOL”, zegar `ZegarNaZywo`, usunięty), a gol zapisywał się dopiero po wyborze
+    strzelca, bez pola „Dopisz” (zgłoszenie z turnieju dzieci).
   - Przełącznik „Organizator / Uczestnik” (2026-11-22) **usunięty 2026-11-25** decyzją
     właściciela: ukrywał tylko „Panel”, galerię, ogłoszenia i przyciski prowadzenia meczu,
     czyli niewiele, a mylił. Widok kibica sprawdza się w oknie prywatnym.
@@ -5408,7 +5420,14 @@ wyliczona jako szary pas z ikoną; legenda awansu nad tabelami; nagłówek stron
     ramki aplikacji (`jestSciezkaWidgetu()`). Kartka w zielonej ramce: nazwa, termin
     (`terminNaPlakacie()`), miejsce bez powtórzonego miasta (`miejsceNaPlakacie()`), hasło,
     `ekran_komunikat` (180) pod hasłem, duży kod QR do strony turnieju (adres z nazwą, 177)
-    z podpisem, trzy kafelki „co śledzić”, logo Bojo. **A4 i A3 mają ten sam układ** (proporcje
+    z podpisem, trzy kafelki „co śledzić”, logo Bojo. **Treść zależy od sportu** (2026-12-05,
+    III Mikołajkowy Turniej Siatkówki MIX: plakat obiecywał „każdy gol”): `trescPlakatu()`
+    wybiera `PLAKAT_SIATKOWKA` („Każdy punkt…”, trzeci kafelek to terminarz, bo siatkówka nie
+    ma strzelców) albo `PLAKAT_KOSZYKOWKA` („Każdy punkt…”, klasyfikacja punktujących) po
+    `rodzajWyniku()` z `lib/turniejEtykiety.ts`. Ten sam helper steruje resztą słów zależnych
+    od sportu: `maBramkarza()` (wyróżnienie „Najlepszy bramkarz” tylko w piłce),
+    `coTrafiDoProfilu()` (potwierdzenie „To ja”), `opisRoliProwadzacego()` (panel, „Ludzie
+    przy turnieju”) i `opisUkladu()` w `lib/ekranTurnieju.ts` (opisy w „Wyniki na TV”). **A4 i A3 mają ten sam układ** (proporcje
     1 : √2): rozmiary w `em` od `font-size: 2.1cqw` arkusza, format zmienia wyłącznie
     `@page size` (`?format=A3` w adresie, `adresPlakatu()`). Na wydruku widać tylko arkusz
     (`visibility` w `@media print`), marginesy 0, `print-color-adjust: exact`, jedna strona.
@@ -5642,8 +5661,20 @@ wyliczona jako szary pas z ikoną; legenda awansu nad tabelami; nagłówek stron
   2 grupy, 36 meczów grupowych, mecz o 3. miejsce, finał i dwie przerwy; podstawia tożsamość
   organizatora, bo `trg_pilnuj_wlasnej_druzyny` po cichu cofa zmiany grup i statusów.
 - **Pasek „trwa turniej” i „Znajdź swoją drużynę” (2026-11-28, migracja `199`):**
-  wyświetla go `BanerTurniejuNaZywo.tsx` w nagłówku „/” i `/moje-gry` (przyklejony razem
-  z nagłówkiem; zalogowany trafia na `/moje-gry` z `/`). Dwa równolegle zbudowane paski
+  wyświetla go `BanerTurniejuNaZywo.tsx` na „/” i `/moje-gry` (zalogowany trafia na
+  `/moje-gry` z `/`). **Od 2026-12-05 stoi NAD nagłówkiem, w przepływie strony**, nie
+  w przyklejonym nagłówku: po przewinięciu odjeżdża, przykleja się sam nagłówek. Nagłówek
+  `fixed` nad hero landingu odsuwa się o widoczną część banera (`onWysokosc` → `top`
+  w `Header.tsx`). Układ w trzech rzędach: górny (12 px) z kropką i stanem („Dziś · na
+  żywo”, „Na żywo · Orły 2:1 Sokoły”, „Twój mecz 14:20 · Boisko 2”, „Dziś · start 10:00”,
+  przy kilku turniejach „Dziś · 1 z 3”), linkiem „Wszystkie turnieje →” (`/turnieje`,
+  przy kilku „Wszystkie →”) i krzyżykiem; pełna nazwa na dwie linie (`line-clamp-2`);
+  przyciski 50/50 „Wyniki i tabela” i „Twoja drużyna”, zamienione miejscami u zawodnika
+  z drużyną. Od 768 px nazwa i przyciski stoją w jednym wierszu (przyciski po prawej,
+  stała szerokość). Kilka turniejów: przewijanie poziome (`scroll-snap`) i klikalne kropki.
+  Treść kart: `kartyPaska()` w `lib/pasekTurnieju.ts`. Krzyżyk chowa cały baner na dziś
+  (wszystkie pokazane turnieje); nowy turniej pokaże go znowu. Opis sprzed 2026-12-05
+  (jeden turniej i „+N inne”) poniżej jest historyczny. Dwa równolegle zbudowane paski
   (ten i baner z #512) scalone w jeden 2026-11-30. Pokazywany WSZYSTKIM, niezależnie
   od flagi `SHOW_TURNIEJE` (decyzja właściciela). Dane z `pasek_turniejow()`:
   publiczne turnieje (bez prób `[TURNIEJ-TEST]`) `trwa` oraz `zapisy`/`zamkniete_zapisy` z `data_startu` = dziś
@@ -5734,7 +5765,11 @@ wyliczona jako szary pas z ikoną; legenda awansu nad tabelami; nagłówek stron
   prób, odwołanych i zakończonych ponad 3 dni temu (`turniejeNaMojeMecze()`), szkic tylko dla
   organizatora. Od 2026-11-28 same karty, bez nagłówka „Twoje turnieje” (rola stoi na karcie),
   a „🏆 Wszystkie turnieje” pod nimi tylko wtedy, gdy jest jakiś inny publiczny turniej
-  (`getTurniejePubliczne()`); bez moich turniejów zostaje wejście „🏆 Turnieje”. Zakładki
+  (`getTurniejePubliczne()`); bez moich turniejów zostaje wejście „🏆 Turnieje”. **Od
+  2026-12-05 sekcja stoi POD meczami (tylko na zakładce Najbliższe) i pokazuje JEDNĄ kartę**
+  (`turniejNaMojeMecze()`: najbliższy od dziś, a gdy wszystkie już były, najświeższy
+  zakończony), a pozostałe są pod „🏆 Więcej turniejów” (`/turnieje`). Powód: organizator
+  trzech turniejów miał trzy duże karty nad meczami i zakładki lądowały pod zgięciem. Zakładki
   Najbliższe / Historia / Zaproszenia / Obserwuję znikają, gdy historia, zaproszenia i obserwowane
   są puste (i adres nie wskazuje innej zakładki). Na zakładce Info turnieju „Obserwuj turniej”
   / „Obserwujesz turniej” (`obserwujTurniej()`) dla każdego, kto nie gra i nie prowadzi;

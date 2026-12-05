@@ -46,7 +46,7 @@ import {
 } from '@/lib/turniejDruzyny';
 import { getMecze, getAreny } from '@/lib/turniejMecze';
 import { getZaproszeniaDruzyny } from '@/lib/turniejZaproszenia';
-import { STATUS_DRUZYNY, etykietaTerminu } from '@/lib/turniejEtykiety';
+import { STATUS_DRUZYNY, etykietaTerminu, coTrafiDoProfilu } from '@/lib/turniejEtykiety';
 import { sportEmoji } from '@/lib/sports';
 import ZaprosZEkipyDialog from '@/components/turnieje/ZaprosZEkipyDialog';
 import SciankaLogowania from '@/components/turnieje/SciankaLogowania';
@@ -186,7 +186,7 @@ export default function DruzynaClient() {
       tytul: `To Ty: ${imie}?`,
       konsekwencje: [
         `Wpis „${imie}” w drużynie ${druzyna.nazwa} zostanie przypięty do Twojego konta`,
-        'Gole i kartki z tego turnieju trafią do Twojego profilu',
+        coTrafiDoProfilu(turniej?.sport),
         'Kapitan dostanie o tym informację i może to cofnąć',
       ],
       potwierdzLabel: 'Tak, to ja',

@@ -8,7 +8,7 @@
 > Nazwa Bojo pokrywa się z potocznym polskim słowem oznaczającym boisko; ten
 > dokument dotyczy aplikacji bojo.pl.
 
-**Stan na:** 2026-12-04 · migracja `202` · 65 tabel
+**Stan na:** 2026-12-05 · migracja `203` · 65 tabel
 
 ---
 
@@ -141,7 +141,9 @@ Zapisani odpadają w ostatniej chwili, chętni dopisują się ponad limit, a lis
 w komunikatorze nie odróżnia „będę" od „może wpadnę".
 
 **Rozwiązanie w Bojo.** Mecz ma twardy limit miejsc. Po jego wyczerpaniu kolejne zapisy
-trafiają na listę rezerwową. Status „Obserwuję" pozwala śledzić mecz bez zajmowania
+trafiają na listę rezerwową, o ile organizator ją włączył. W kreatorze nowego meczu
+przełącznik „Lista rezerwowa" startuje wyłączony (od 2026-12-04); bez rezerwy przy
+komplecie zapisy są zamknięte. Status „Obserwuję" pozwala śledzić mecz bez zajmowania
 miejsca w składzie. Organizator może wymagać akceptacji każdego zapisu.
 
 **Mechanika.** Do limitu liczą się wyłącznie wiersze `event_participants` spełniające
@@ -372,13 +374,18 @@ pobranych, przefiltrowanych przez RLS wierszy — zero widoków SQL, żeby nie o
 polityk dostępu. Stary moduł turniejowy „BOJO Cup" (`SHOW_CUP`, tabele `tournament_*`)
 został w całości zastąpiony i skasowany (migracja `151`).
 
-**Pasek „trwa turniej” i „Znajdź swoją drużynę”.** W dniu turnieju strona główna Bojo
-(także dla niezalogowanych) i ekran „Moje mecze” pokazują na górze pasek z nazwą
-turnieju, miastem i wynikiem meczu na żywo. Pasek pokazuje publiczne turnieje w toku
-i te, które startują dziś; przy kilku naraz jeden z dopiskiem „+N inne”; zamyka się
-krzyżykiem na ten dzień. Zawodnik przypięty do drużyny widzi na pasku swoją drużynę
-i godzinę najbliższego meczu. Pozostali widzą przycisk „Grasz w turnieju? Znajdź swoją
-drużynę”: wybór drużyny, logowanie, wybór siebie ze składu. „To ja” przy zawodniku
+**Baner „Turnieje dziś” i „Znajdź swoją drużynę”.** W dniu turnieju strona główna Bojo
+(także dla niezalogowanych) i ekran „Moje mecze” pokazują na samej górze, nad nagłówkiem,
+ciemnozielony baner. Baner przewija się razem ze stroną (nie jest przyklejony). Górny rząd
+mówi „Dziś · na żywo”, wynik meczu w toku albo godzinę startu turnieju, a zawodnik
+przypięty do drużyny widzi tam godzinę i boisko swojego najbliższego meczu. Pod spodem stoi
+pełna nazwa turnieju (do dwóch linii) i dwa przyciski: „Wyniki i tabela” oraz „Twoja
+drużyna”. Zawodnik z drużyną ma „Twoja drużyna” jako przycisk główny. Link „Wszystkie
+turnieje” prowadzi do listy turniejów. Baner pokazuje publiczne turnieje w toku i te, które
+startują dziś; przy kilku naraz przesuwa się je palcem w bok, a kropki pokazują, który to
+turniej („Dziś · 1 z 3”). Krzyżyk chowa baner do końca dnia; turniej, którego jeszcze nie
+było na banerze, pokaże go znowu. Kto nie ma drużyny, po „Twoja drużyna” przechodzi przez
+wybór drużyny, logowanie i wybór siebie ze składu. „To ja” przy zawodniku
 dopisanym bez konta przypina wpis do konta od razu, bez zatwierdzenia; kapitan dostaje
 o tym informację i może konto odpiąć. Kapitanat i dopisanie się do składu, w którym
 kogoś nie ma, dalej wymagają zatwierdzenia przez kapitana albo organizatora.
@@ -528,6 +535,109 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
 
+### 2026-12-05 (4) — Turniej siatkówki: plakat „Każdy punkt”, bez bramkarza i strzelców
+
+PROBLEM: plakat turnieju siatkówki w Bojo (III Mikołajkowy Turniej Siatkówki MIX) miał
+hasło „Każdy gol od razu w Twoim telefonie” i obiecywał klasyfikację strzelców, których
+w siatkówce nie ma. Po finale organizator mógł wskazać „Najlepszego bramkarza”, a gracz
+przy „To ja” czytał, że do profilu trafią gole i kartki.
+
+ROZWIĄZANIE BOJO: teksty turnieju zależą od sportu. Plakat turnieju siatkówki i siatkówki
+plażowej ma hasło „Każdy punkt od razu w Twoim telefonie”, a trzecim kafelkiem jest
+„Terminarz wszystkich meczów” zamiast klasyfikacji strzelców. Plakat turnieju koszykówki
+ma „Każdy punkt” i „Klasyfikację punktujących”. W siatkówce i koszykówce Bojo nie
+pokazuje wyróżnienia „Najlepszy bramkarz”. Potwierdzenie „To ja”, opis roli prowadzącego
+mecze i opisy układów „Wyniki na TV” w siatkówce mówią o punktach i setach. Turnieje
+piłkarskie bez zmian. Konsola siatkówki nie pyta o zawodnika przy punkcie.
+
+MECHANIKA: `rodzajWyniku()`, `maBramkarza()`, `coTrafiDoProfilu()`,
+`opisRoliProwadzacego()` w `lib/turniejEtykiety.ts`; `trescPlakatu()` w
+`lib/plakatTurnieju.ts`; `opisUkladu()` w `lib/ekranTurnieju.ts`. Bez migracji.
+
+PYTANIA:
+- Czy plakat turnieju siatkówki w Bojo mówi o punktach zamiast goli?
+- Czy w turnieju siatkówki w Bojo jest nagroda dla najlepszego bramkarza?
+- Czy w Bojo trzeba wybierać zawodnika przy każdym punkcie w siatkówce?
+
+### 2026-12-05 (3) — Baner turniejów: pełna nazwa, dwa przyciski, kilka turniejów przesuwanych w bok
+
+PROBLEM: baner turnieju nad nagłówkiem Bojo ucinał nazwę turnieju w połowie, nie
+prowadził do listy wszystkich turniejów, a przy kilku turniejach naraz pokazywał tylko
+pierwszy z dopiskiem „+N inne”, bez drogi do pozostałych.
+
+ROZWIĄZANIE BOJO: baner ma trzy rzędy: stan („Dziś · na żywo”, wynik na żywo, godzina
+meczu mojej drużyny albo startu turnieju) z linkiem „Wszystkie turnieje →” i krzyżykiem,
+pełną nazwę turnieju na dwie linie oraz przyciski „Wyniki i tabela” i „Twoja drużyna”
+(u zawodnika z drużyną zamienione miejscami). Kilka turniejów przesuwa się w bok,
+z kropkami i licznikiem „1 z 3”. Baner stoi nad nagłówkiem i odjeżdża przy przewijaniu.
+Krzyżyk chowa go do końca dnia albo do pojawienia się nowego turnieju.
+
+MECHANIKA: `components/turnieje/BanerTurniejuNaZywo.tsx`, `kartyPaska()` w
+`lib/pasekTurnieju.ts`, odsunięcie nagłówka `fixed` w `components/layout/Header.tsx`.
+Szczegóły: [docs/funkcje.md](./funkcje.md).
+
+### 2026-12-05 (2) — Kreator meczu: lista rezerwowa domyślnie wyłączona, krzyżyk zamknięcia, pola bez szarego tła
+
+PROBLEM: w kreatorze nowego meczu Bojo pole daty i lista „Czas gry" miały na iPhonie
+szare tło, przez co wyglądały na nieaktywne. Pole daty wystawało poza prawą krawędź
+ekranu. Z kreatora nie dało się wyjść inaczej niż systemowym „wstecz". Lista rezerwowa
+startowała włączona, choć wiele meczów (zamknięta ekipa, opłacona hala) jej nie potrzebuje.
+
+ROZWIĄZANIE BOJO: wszystkie pola kreatora i edycji meczu mają białe tło. Pole daty
+mieści się w szerokości ekranu. W pasku kroków kreatora po prawej stoi krzyżyk „Zamknij
+tworzenie meczu", który wraca do poprzedniego ekranu; szkic zostaje i wraca przy
+następnym otwarciu kreatora. Przełącznik „Lista rezerwowa" w kreatorze startuje
+wyłączony; istniejące mecze zachowują swoją rezerwę.
+
+MECHANIKA: `app/wydarzenia/nowe/page.tsx` (`useState(false)`, krzyżyk przez `useWstecz`),
+`components/events/EventDateTimeField.tsx`, `inputCls` w kreatorze i edycji. Kolumna
+`events.reserve_enabled` dalej ma `DEFAULT true`; zmiana dotyczy tylko kreatora.
+### 2026-12-05 — „Mecze”: jeden turniej pod listą meczów
+
+PROBLEM: organizator kilku turniejów widział na ekranie „Mecze” w Bojo (`/moje-gry`) kilka
+dużych kart turniejów NAD swoimi meczami, więc zakładki i mecze lądowały poniżej pierwszego
+ekranu telefonu.
+
+ROZWIĄZANIE BOJO: ekran „Mecze” pokazuje najpierw zakładki i mecze, a pod nimi jedną kartę
+turnieju: najbliższego od dziś (trwający wygrywa), a gdy wszystkie już się odbyły, ostatnio
+zakończonego. Pozostałe turnieje użytkownika są pod „🏆 Więcej turniejów” (`/turnieje`).
+Karta turnieju pokazuje się tylko na zakładce „Najbliższe”.
+
+MECHANIKA: `turniejNaMojeMecze()` w `lib/turnieje.ts`, `MojeTurniejeSekcja.tsx`,
+`app/moje-gry/page.tsx`. Szczegóły w [docs/funkcje.md](./funkcje.md).
+
+### 2026-12-04 (5) — Szybsze ładowanie „Meczów” i „Twoich turniejów”
+
+PROBLEM: ekran „Mecze” w Bojo (`/moje-gry`) długo pokazywał puste szare karty, zanim pojawiła
+się lista meczów i karty turniejów, szczególnie na telefonie.
+
+ROZWIĄZANIE BOJO: ekran wysyła o ok. 40% mniej zapytań do serwera (każde szło wcześniej
+dwa razy), lista meczów czeka na dwie podróże do serwera zamiast czterech, a baza ma indeksy
+pod listy „moje” i dzwonek powiadomień, więc ich czas nie rośnie razem z liczbą wpisów.
+Wygląd i zawartość ekranu bez zmian.
+
+MECHANIKA: `stabilnyUzytkownik()` w `lib/auth.tsx` (ten sam obiekt użytkownika przy
+odświeżeniu sesji), równoległe zapytania w `getMyParticipatedEvents()`
+i `getMyActiveEventIds()` (`lib/events.ts`), jedno pobranie listy publicznych turniejów
+w `MojeTurniejeSekcja`, migracja `203`.
+
+### 2026-12-04 (4) — Turniej: zakładka „Prowadź” ma pełną konsolę meczu, tę samą co strona meczu
+
+PROBLEM: w panelu turnieju Bojo zakładka „Prowadź” miała uboższą kartę meczu w toku niż strona
+meczu: gol pojawiał się w wyniku dopiero po wybraniu strzelca, okno „Kto strzelił?” nie miało
+pola na imię (drużyna bez składu, zawodnicy „Zawodnik 1”, „Zawodnik 2”), nie było kartek, listy
+goli ani karnych. Prowadzący musiał przechodzić na stronę meczu.
+
+ROZWIĄZANIE BOJO: każdy mecz w toku w „Prowadź” pokazuje tę samą konsolę co strona meczu: zegar
+ze Start/Pauza, „+ GOL” zapisujący gola od razu, okno „Gol zapisany. Kto strzelił?” z polem „Nie
+ma na liście? Wpisz imię”, samobój, żółte i czerwone kartki, „Cofnij ostatnie”, „Przebieg meczu”
+z poprawą strzelca, zakończenie z karnymi i zawodnikiem meczu, punkty koszykówki, sety
+siatkówki, walkower pod „⋯” i reset meczu. Po zakończeniu meczu lista „Następne do rozegrania”
+i „Rozegrane” odświeża się od razu.
+
+MECHANIKA: `MeczClient` z propem `osadzony` renderowany przez `CentrumTurnieju` (prop
+`konsolaMeczu`) w `PanelClient.tsx`. Szczegóły w [docs/funkcje.md](./funkcje.md).
+
 ### 2026-12-04 (4) — Nowy wygląd Bojo: ciemny motyw, duże tytuły ekranów, liczniki jak tablica wyników
 
 PROBLEM: Bojo wyglądało na aplikację złożoną z gotowych klocków: jasne karty, mały
@@ -657,135 +767,5 @@ Na ekranie prowadzenia meczu Start, Pauza i Wznów stoją obok zegara.
 
 MECHANIKA: `zbiorkaTurnieju()` w `lib/ekranTurnieju.ts`, `TurniejClient.tsx`,
 `RamkaTurnieju.tsx`, `PanelClient.tsx`, `MeczClient.tsx`. Bez migracji. Szczegóły
-w [docs/funkcje.md](./funkcje.md).
-
-### 2026-12-03 — Kod QR przy nazwie turnieju, zakładka „Więcej” i animacja także na telefonie
-
-PROBLEM: gość i zawodnik, który wszedł do Bojo z linku do turnieju, widział tylko turniej
-i nie dowiadywał się, że w Bojo zorganizuje też zwykły mecz albo dołączy do otwartej gry.
-Na wielu telefonach z Androidem (tryb oszczędzania baterii) animacja tworzenia meczu na
-stronie głównej Bojo stała w miejscu i pokazywała tylko kilka stałych klatek.
-
-ROZWIĄZANIE BOJO: na stronie turnieju niezalogowany gość i gracz (każdy, kto nie zarządza
-turniejem) ma ostatnią zakładkę „Więcej”: jasna karta z tekstem „Ten turniej organizuje
-Bojo. Zwykłe mecze też. Dobieraj graczy albo dołączaj do otwartych gier.”, przyciski
-„Zorganizuj mecz” i „Znajdź otwartą grę” oraz animacja tworzenia meczu. Organizator
-turnieju tej zakładki nie widzi (ma „Prowadź” i „Ustawienia”). Obok nazwy turnieju każdy widzi
-mały kod QR; dotknięcie powiększa go, a zeskanowanie otwiera stronę turnieju w Bojo.
-Animacja tworzenia meczu działa zawsze, także przy systemowym ograniczeniu animacji.
-
-MECHANIKA: kod QR w `components/turnieje/RamkaTurnieju.tsx` (okno `OknoKoduQr`),
-`components/turnieje/TurniejWiecej.tsx`, adres `/turnieje/[id]?tab=wiecej`, silnik
-animacji `components/home/landing/hero/heroSilnik.ts`. Bez migracji. Szczegóły
-w [docs/funkcje.md](./funkcje.md).
-
-### 2026-12-02 — Turniej bez wyników i mecze zmieniające się same według godzin
-
-PROBLEM: turniej dzieci (Luboń, 5.12.2026: 22 drużyny, trzy tury, trzy boiska) gra bez
-liczenia wyników, a Bojo pokazywało zawsze wynik, tabelę i podium i wymagało, żeby ktoś
-przy każdym boisku klikał „Start” i „Koniec”. Tury grały różnie długo (11 i 12 minut),
-a turniej w Bojo miał jeden czas meczu.
-
-ROZWIĄZANIE BOJO: w zasadach gry turnieju są dwie nowe opcje. „Ukryj wyniki przed kibicami”
-(do 3.12 „Turniej bez wyników”) chowa przed kibicami wynik, tabele, strzelców i podium;
-organizator wpisuje wynik i gole normalnie, a kibice widzą terminarz. „Start i koniec
-meczów”: „Prowadzący klika” albo „Automatycznie wg godzin” (mecz rusza o swojej godzinie
-i kończy się po czasie gry). Mecz może mieć własny czas gry. Grupa „T1” wyświetla się jako
-„Tura 1”.
-
-MECHANIKA: migracja `201` (`turnieje.bez_wynikow`, `turnieje.tryb_meczow`,
-`turniej_mecze.czas_gry_min`, `przestaw_mecze_automatyczne()` i zadanie `pg_cron`
-`bojo-turniej-automat`), `czasGryMeczu()` w `lib/zegarMeczu.ts`, `nazwaGrupyPelna()`
-w `lib/turniejEtykiety.ts`, skrypt `supabase/turniej_lubon_2026_12_05.sql`. Szczegóły
-w [docs/funkcje.md](./funkcje.md).
-
-### 2026-12-02 — Plakat turnieju do wydruku (A4/A3) z kodem QR do wyników na żywo
-
-PROBLEM: kibice i zawodnicy na hali nie wiedzieli, gdzie śledzić wyniki turnieju w Bojo;
-organizator musiał sam robić plakat z kodem QR w programie graficznym.
-
-ROZWIĄZANIE BOJO: panel turnieju ma przycisk „Plakat z kodem QR” (komputer, pasek nad
-zakładkami) i „Plakat do wydruku” w Edytuj → Ustawienia (telefon). Plakat w zielonej
-ramce Bojo ma nazwę turnieju, datę, godzinę i miejsce, hasło „Każdy gol od razu w Twoim
-telefonie”, duży kod QR do strony turnieju z adresem pod spodem, trzy rzeczy do śledzenia
-(wyniki na żywo, tabele grup i drabinka, klasyfikacja strzelców) i dopisek, że nie trzeba
-instalować aplikacji. Ogłoszenie organizatora (to samo co na tablicy wyników, np. zbiórka
-charytatywna) pojawia się pod hasłem. Organizator wybiera A4 albo A3 i klika „Drukuj”;
-plakat mieści się na jednej stronie i da się go zapisać jako PDF.
-
-MECHANIKA: trasa `/turnieje/[id]/plakat` (`?format=A3`), `lib/plakatTurnieju.ts`,
-kod QR z `components/ui/KodQr.tsx`. Bez migracji. Szczegóły → [funkcje.md](./funkcje.md).
-
-PYTANIA:
-- Jak wydrukować plakat z kodem QR do turnieju w Bojo?
-- Czy Bojo robi plakat A3 z wynikami turnieju na żywo?
-- Gdzie kibic turnieju znajdzie wyniki na żywo?
-
-### 2026-12-02 — Turniej siatkówki: sety do ustalonej liczby punktów i małe punkty w tabeli
-
-PROBLEM: turniej siatkówki w Bojo nie wiedział, ile setów gra się w meczu ani do ilu
-punktów, więc prowadzący sam pilnował końca seta i meczu. Szybki wpis wyniku przyjmował
-tylko liczbę setów (np. 1:1), a przy równych punktach i setach kolejność w tabeli
-ustalał alfabet zamiast małych punktów. Na jednym boisku drużyna potrafiła zagrać dwa
-mecze pod rząd na styku kolejek.
-
-ROZWIĄZANIE BOJO: organizator turnieju siatkówki ustawia liczbę setów, próg punktów seta
-i to, czy grane są zawsze wszystkie sety (np. „2 sety do 15”, wtedy remis 1:1 jest
-możliwy). Prowadzący widzi „Set N z M”, przycisk „Zakończ set” podświetla się po
-osiągnięciu progu z przewagą dwóch punktów, a po ostatnim secie Bojo samo otwiera
-zakończenie meczu. Wynik można liczyć punkt po punkcie, wpisać po każdym secie albo
-wpisać po całym meczu punktami każdego seta; przy grze do dwóch wygranych setów stan
-1:1 wymaga trzeciego seta. Tabela siatkówki ma
-kolumny sety i małe punkty; przy równych punktach i setach wyżej jest drużyna z lepszym
-bilansem małych punktów. Terminarz każdy z każdym nie stawia drużynie dwóch meczów
-z rzędu.
-
-MECHANIKA: migracja `200` (`turnieje.liczba_setow`, `wszystkie_sety`, `set_do_punktow`,
-`male_punkty()`, `kolejnosc_w_grupie()`), `lib/turniejWynik.ts`
-(`meczRozstrzygnietySetami()`, `wynikZSetow()`), `lib/turniejTabela.ts`,
-`ulozHarmonogram()`. Szczegóły w [docs/domena.md](./domena.md).
-
-PYTANIA:
-- Czy Bojo obsługuje turniej siatkówki z dwoma setami do 15 punktów?
-- Jak Bojo ustala kolejność w tabeli siatkówki przy równych punktach?
-- Czy mecz siatkówki w turnieju Bojo może skończyć się remisem?
-- Jak wpisać wynik meczu siatkówki po fakcie w Bojo?
-
-### 2026-11-30 (2) — Turnieje widoczne w Bojo, tablica na telewizor, prostszy link kapitana
-
-PROBLEM: turnieje w Bojo nie miały wejścia w nawigacji, tablicy turnieju nie dało się łatwo
-wyświetlić na telewizorze, ekran linku kapitana wymagał czytania akapitu przed znalezieniem
-przycisku, a zdjęcia gracza na profilu nie dało się powiększyć.
-
-ROZWIĄZANIE BOJO: wejście „🏆 Turnieje” wróciło do „Meczów” i profilu, a lista turniejów
-jest znowu dostępna dla wyszukiwarek. Tablica turnieju ma przycisk „Na telewizor”: w Chrome
-otwiera systemowe okno przesyłania na Chromecast lub Android TV (telewizor w tej samej sieci
-WiFi), a poza tym podaje krótki adres bojo.pl/tv do wpisania pilotem w przeglądarce telewizora
-oraz drogę przez kabel HDMI. Bojo nie wyszukuje telewizorów samo, bo przeglądarka na to nie
-pozwala. Link kapitana mówi jedno zdanie i ma duży przycisk; gdy organizator wpisał skład,
-kapitan najpierw wybiera siebie z listy. Zdjęcie na profilu gracza powiększa się dotknięciem.
-
-MECHANIKA: flaga `SHOW_TURNIEJE` włączona, `OknoNaTelewizor`, trasa `/tv`, `PodgladZdjecia`.
-Szczegóły w [docs/funkcje.md](./funkcje.md).
-
-### 2026-11-30 — Turniej: zegar bez połów, gol od pierwszego dotknięcia, wyróżnienia, baner na żywo
-
-PROBLEM: na turnieju w Bojo zegar w „Prowadź” nie tykał na żywo, mecz musiał mieć dwie połowy,
-gol zapisywał się dopiero po wybraniu strzelca, prowadzący mecze nie mógł dopisać zawodnika na
-ekranie drużyny, a strona główna nie mówiła, że turniej właśnie trwa. Podsumowanie turnieju nie
-miało najlepszego gracza ani bramkarza, a król strzelców był bez drużyny.
-
-ROZWIĄZANIE BOJO: zegar meczu turnieju tyka co sekundę, stoi nad wynikiem i domyślnie liczy cały
-mecz bez połów (połowy włącza ustawienie „Mecz w dwóch połowach”). „+ GOL” zapisuje gola od razu,
-a okno „Gol zapisany. Kto strzelił?” tylko dopisuje strzelca; zamknięcie okna cofa gola.
-Prowadzący mecze dopisuje zawodnika na ekranie drużyny (bez usuwania). Organizator wskazuje
-najlepszego gracza i najlepszego bramkarza turnieju; trafiają do podsumowania i tekstu „Udostępnij
-wyniki”, a król strzelców ma drużynę w nawiasie. Gdy publiczny turniej trwa, na górze strony
-głównej i „Meczów” stoi pasek „Na żywo” z przyciskiem do drużyn. Tablica na halę pokazuje w
-rotacji „Twoje mecze”: jak zalogować się, żeby widzieć mecze swojej drużyny, i jedno zdanie
-o Bojo, to samo co w stopce strony.
-
-MECHANIKA: migracja `197`, `lib/zegarMeczu.ts` (`zPolowami()`), `ZegarNaZywo`,
-`BanerTurniejuNaZywo`, `ustawWyroznieniaTurnieju()`, `dopiszZawodnikaDoDruzyny()`. Szczegóły
 w [docs/funkcje.md](./funkcje.md).
 

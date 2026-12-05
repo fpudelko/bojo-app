@@ -22,6 +22,7 @@ import { FOCUS_SPORTS, FOCUS_SPORT_BY_SLUG, sportLabel, sportEmoji, GK_SPORTS } 
 import { validateStep1, validateStep2, validateStep, validatePayments, isPast, KROK_KREATORA, czyMeczPlatny } from '@/lib/eventWizard';
 import { jutroLokalnie } from '@/lib/eventDates';
 import { HideBottomNav } from '@/lib/bottomNavVisibility';
+import { useWstecz } from '@/lib/historia';
 import { WARSTWA } from '@/lib/warstwy';
 import { defaultEventTitle } from '@/lib/eventTitle';
 import { nazwaZAdresu } from '@/lib/utils';
@@ -96,6 +97,10 @@ const EMPTY_LOCATION: LocationResult = { venue: null, lat: null, lng: null, addr
 
 function NewEventForm() {
   const router = useRouter();
+  // Krzyżyk w pasku kroków wraca tam, skąd organizator przyszedł (lista
+  // meczów, ekipa, obiekt); szkic zostaje w localStorage i wraca przy
+  // następnym wejściu do kreatora.
+  const zamknijKreator = useWstecz('/wydarzenia');
   const searchParams = useSearchParams();
   const { user, loading, updateDisplayName } = useAuth();
 
@@ -131,18 +136,13 @@ function NewEventForm() {
   // i nie ma czego wymuszać osobnym błędem.
   const [goalkeepersEnabled, setGoalkeepersEnabled] = useState<boolean | null>(false);
   const [reserveClaimMinutes, setReserveClaimMinutes] = useState(DOMYSLNE_MINUTY_REZERWY);
-  // DOMYŚLNIE WYŁĄCZONA — świadoma zmiana zachowania dla NOWYCH meczów.
-  // Dotąd każdy mecz prowadził rezerwę, bo nie było jak jej nie prowadzić.
-  // Mecz na zamkniętą ekipę albo halę opłaconą z góry rezerwy nie potrzebuje,
-  // a „zapisałem się na listę" wymagało od organizatora tłumaczenia. Istniejące
-  // mecze zachowują rezerwę (`reserve_enabled` DEFAULT true w migracji `123`).
-  // DOMYŚLNIE WŁĄCZONA — decyzja właściciela. Migracja `124` dała kolumnie
-  // `DEFAULT true`, strona edycji startuje z `true` i mapper w `lib/events.ts`
-  // czyta `?? true`; kreator był jedynym miejscem, które robiło inaczej, więc
-  // KAŻDY nowy mecz powstawał bez rezerwy wbrew reszcie systemu. Rezerwa jest
-  // zachowaniem, którego organizator się spodziewa: przy komplecie kolejni
-  // czekają w kolejce, zamiast odbić się od zamkniętego meczu.
-  const [reserveEnabled, setReserveEnabled] = useState(true);
+  // DOMYŚLNIE WYŁĄCZONA w kreatorze — decyzja właściciela z 2026-12-04
+  // (wcześniej, od rundy z migracją `124`, startowała włączona). Organizator
+  // włącza rezerwę świadomie, gdy jej potrzebuje; mecz na zamkniętą ekipę albo
+  // halę opłaconą z góry jej nie potrzebuje. Kolumna w bazie, strona edycji
+  // i mapper zostają z `true`: dotyczą meczów ISTNIEJĄCYCH, a tym nic nie
+  // wyłączamy po cichu.
+  const [reserveEnabled, setReserveEnabled] = useState(false);
   // Tryb miejsc dla bramkarzy (migracja `077`). Wartość ma znaczenie tylko
   // wtedy, gdy `goalkeepersEnabled` jest włączone.
   const [slotyZarezerwowane, setSlotyZarezerwowane] = useState(true);
@@ -343,7 +343,7 @@ function NewEventForm() {
         setGoalkeepersEnabled(v.goalkeepersEnabled ?? false);
         setSlotyZarezerwowane(v.slotyZarezerwowane ?? true);
         setReserveClaimMinutes(v.reserveClaimMinutes);
-        setReserveEnabled(v.reserveEnabled ?? true);
+        setReserveEnabled(v.reserveEnabled ?? false);
         setTitle(v.title);
         setDescription(v.description);
         setVisibility(v.visibility);
@@ -743,7 +743,7 @@ function NewEventForm() {
   };
 
   const inputCls =
-    'w-full border border-slate-300 rounded-lg px-3 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent';
+    'w-full bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent';
 
   /**
    * Handles both "Dalej" and clicking a step number directly. Going back is
@@ -813,6 +813,16 @@ function NewEventForm() {
             </button>
           ))}
           <span className="ml-2 shrink-0 text-sm font-semibold tabular-nums text-slate-400">{step} z 3</span>
+          {/* Close (from master #533): leaves the wizard the way back. */}
+          <button
+            type="button"
+            onClick={zamknijKreator}
+            aria-label="Zamknij tworzenie meczu"
+            data-zamknij-kreator
+            className="ml-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-white/10 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+          >
+            <X className="h-5 w-5" />
+          </button>
         </div>
       </div>
 
@@ -943,11 +953,9 @@ function NewEventForm() {
                   włączeniu tego, czego dotyczy, a podpis mówi, co się stanie,
                   zanim ktokolwiek włączy.
 
-                  WYJĄTEK: „Lista rezerwowa" startuje WŁĄCZONA. Pozostałe dwa
-                  przełączniki dokładają zachowanie, którego domyślnie nie ma
-                  (mecz płatny, podział na bramkarzy); rezerwa jest odwrotnie —
-                  to zachowanie domyślne w całej reszcie systemu (`DEFAULT true`
-                  w migracji `124`), a przełącznik służy do jej WYŁĄCZENIA. */}
+                  Wszystkie trzy startują WYŁĄCZONE (rezerwa od 2026-12-04,
+                  decyzja właściciela) — każdy dokłada zachowanie, które
+                  organizator włącza świadomie. */}
               <div className="space-y-3">
                 <OpcjaMeczu
                   tytul="Lista rezerwowa"

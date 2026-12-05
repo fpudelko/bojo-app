@@ -7,7 +7,8 @@ import { chwilaWPolsce, terazWPolsce } from './czasPolski';
  * Decyzje właściciela (2026-11-28): pokazywany WSZYSTKIM, także niezalogowanym
  * i mimo wyłączonej flagi `SHOW_TURNIEJE`; wszystkie publiczne trwające
  * turnieje (jest ich mało, filtr po okolicy przyjdzie później); przy kilku
- * naraz jeden na pasku i dopisek „+N inne”.
+ * naraz jeden na pasku i dopisek „+N inne”. Od 2026-12-05 przy kilku naraz
+ * baner przesuwa się poziomo między turniejami (kropki pod przyciskami).
  *
  * Które turnieje i w jakiej kolejności, liczy baza (`pasek_turniejow()`):
  * mój pierwszy, potem trwające, potem te, które startują dziś.
@@ -57,57 +58,54 @@ export async function pobierzTurniejeNaPasek(): Promise<TurniejNaPasku[]> {
   return ((data ?? []) as unknown[]).map(zWiersza);
 }
 
-export interface TrescPaska {
-  /** Pierwsza linia: „Trwa turniej Gramy dla Marysi · Luboń”. */
-  naglowek: string;
-  /** Druga linia: wynik na żywo albo najbliższy mecz mojej drużyny. */
-  szczegol: string | null;
-  /** Dokąd prowadzi dotknięcie paska. */
-  link: string;
-  /** Drugi przycisk „Grasz? Znajdź swoją drużynę” — tylko dla kogoś, kto
-   *  w tym turnieju jeszcze nie ma drużyny. */
-  linkZnajdz: string | null;
-  /** „+2 inne” */
-  ileInnych: number;
+/** Jedna karta banera (jeden turniej). Przy kilku turniejach baner przesuwa
+ *  się poziomo między kartami (`BanerTurniejuNaZywo`). */
+export interface KartaPaska {
+  id: string;
+  /** Pełna nazwa; baner łamie ją na dwie linie, dopiero potem „…”. */
+  nazwa: string;
+  /** Turniej w toku: zielona kropka „na żywo”. Inaczej startuje dziś. */
+  trwa: boolean;
+  /** Górny rząd: „Dziś · na żywo”, „Twój mecz 14:20 · Boisko 2”,
+   *  „Na żywo · Orły 2:1 Sokoły”, „Dziś · start 10:00”, a przy kilku
+   *  turniejach „Dziś · 1 z 3”. */
+  meta: string;
+  linkWyniki: string;
+  /** Własna drużyna albo wybór drużyny i siebie ze składu (`/jestem`). */
+  linkDruzyna: string;
+  /** Zawodnik z drużyną: „Twoja drużyna” staje się przyciskiem głównym. */
+  mojaDruzyna: boolean;
 }
 
 function godzinaMeczu(iso: string): string {
   return chwilaWPolsce(iso).godzina;
 }
 
-/** Treść paska z listy z bazy. `null` = nie ma czego pokazać. */
-export function trescPaska(lista: readonly TurniejNaPasku[], ukryte: ReadonlySet<string> = new Set()): TrescPaska | null {
-  const widoczne = lista.filter((t) => !ukryte.has(t.id));
-  const t = widoczne[0];
-  if (!t) return null;
-
-  const gdzie = t.miasto ? ` · ${t.miasto}` : '';
-  const trwa = t.status === 'trwa';
-  const naglowek = t.mojaDruzynaId
-    ? `Twoja drużyna: ${t.mojaDruzynaNazwa ?? ''} · ${t.nazwa}`
-    : trwa
-      ? `Trwa turniej ${t.nazwa}${gdzie}`
-      : `Dziś turniej ${t.nazwa}${gdzie}${t.godzinaStartu ? `, start ${t.godzinaStartu}` : ''}`;
-
-  let szczegol: string | null = null;
+function metaJednego(t: TurniejNaPasku): string {
   if (t.mojaDruzynaId && t.nastepnyAt) {
-    const rywal = t.nastepnyRywal ? ` z ${t.nastepnyRywal}` : '';
-    const boisko = t.nastepnyBoisko ? `, ${t.nastepnyBoisko}` : '';
-    szczegol = `Następny mecz${rywal}: ${godzinaMeczu(t.nastepnyAt)}${boisko}`;
-  } else if (t.naZywo) {
-    szczegol = `Na żywo: ${t.naZywo}`;
+    return `Twój mecz ${godzinaMeczu(t.nastepnyAt)}${t.nastepnyBoisko ? ` · ${t.nastepnyBoisko}` : ''}`;
   }
-
-  return {
-    naglowek,
-    szczegol,
-    link: t.mojaDruzynaId ? `/turnieje/${t.id}/druzyna/${t.mojaDruzynaId}` : `/turnieje/${t.id}`,
-    linkZnajdz: t.mojaDruzynaId ? null : `/turnieje/${t.id}/jestem`,
-    ileInnych: widoczne.length - 1,
-  };
+  if (t.status === 'trwa') return t.naZywo ? `Na żywo · ${t.naZywo}` : 'Dziś · na żywo';
+  return t.godzinaStartu ? `Dziś · start ${t.godzinaStartu}` : 'Dziś';
 }
 
-// Zamknięcie krzyżykiem — na ten dzień, per turniej. Wygoda jednego widza,
+/** Karty banera z listy z bazy, bez ukrytych krzyżykiem. Pusta = nie ma banera. */
+export function kartyPaska(lista: readonly TurniejNaPasku[], ukryte: ReadonlySet<string> = new Set()): KartaPaska[] {
+  const widoczne = lista.filter((t) => !ukryte.has(t.id));
+  return widoczne.map((t, i) => ({
+    id: t.id,
+    nazwa: t.nazwa,
+    trwa: t.status === 'trwa',
+    meta: widoczne.length > 1 ? `Dziś · ${i + 1} z ${widoczne.length}` : metaJednego(t),
+    linkWyniki: `/turnieje/${t.id}`,
+    linkDruzyna: t.mojaDruzynaId ? `/turnieje/${t.id}/druzyna/${t.mojaDruzynaId}` : `/turnieje/${t.id}/jestem`,
+    mojaDruzyna: !!t.mojaDruzynaId,
+  }));
+}
+
+// Zamknięcie krzyżykiem — na ten dzień, per turniej. Krzyżyk chowa CAŁY baner,
+// czyli wszystkie pokazane turnieje naraz; turniej, którego jeszcze nie było
+// na banerze (inne ID), pokaże go znowu. Wygoda jednego widza,
 // więc `localStorage` (każdy dostęp w try/catch: tryb prywatny, zablokowane dane).
 const PREFIKS = 'bojo:pasek-turnieju-ukryty:';
 
@@ -123,6 +121,8 @@ export function ukryteDzis(lista: readonly TurniejNaPasku[]): Set<string> {
   return wynik;
 }
 
-export function ukryjDzis(turniejId: string): void {
-  try { localStorage.setItem(kluczUkrycia(turniejId), '1'); } catch { /* jak wyżej */ }
+export function ukryjDzis(turniejeId: readonly string[]): void {
+  try {
+    for (const id of turniejeId) localStorage.setItem(kluczUkrycia(id), '1');
+  } catch { /* jak wyżej */ }
 }

@@ -24,7 +24,7 @@ import { getMecze, getAreny, getGrupy, getZdarzeniaTurnieju, getPrzerwy, zapiszP
 import PrzesunTerminarz from '@/components/turnieje/PrzesunTerminarz';
 import WierszPrzerwy from '@/components/turnieje/WierszPrzerwy';
 import { chwilaWPolsce } from '@/lib/czasPolski';
-import { FAZA_LABEL, FORMAT_LABEL, opisFormatu, etykietaTerminu, stanTurnieju, stanZapisowTurnieju, liczDruzynyWTurnieju, liczCzekajaceZgloszenia, etykietaZdobyczy, etykietaTerminuMeczu, porownajTermin, terminarzZPrzerwami, meczPrzed, zawezDoMeczow, nazwaGrupyPelna } from '@/lib/turniejEtykiety';
+import { FAZA_LABEL, FORMAT_LABEL, opisFormatu, etykietaTerminu, stanTurnieju, stanZapisowTurnieju, liczDruzynyWTurnieju, liczCzekajaceZgloszenia, etykietaZdobyczy, maBramkarza, etykietaTerminuMeczu, porownajTermin, terminarzZPrzerwami, meczPrzed, zawezDoMeczow, nazwaGrupyPelna } from '@/lib/turniejEtykiety';
 import { najpierwMoje, opisAwansu, tabeleTurnieju } from '@/lib/turniejTabela';
 import { obliczKlasyfikacje, posortujKlasyfikacje } from '@/lib/turniejStatystyki';
 import { linkDoTurnieju, udostepnijTurniej } from '@/lib/turniejShare';
@@ -476,7 +476,9 @@ export default function TurniejClient() {
     return z ? { imie: z.imie, druzyna: druzynyPoId.get(z.druzynaId) } : undefined;
   };
   const najlepszyGracz = wyroznienie(turniej.mvpZawodnikId);
-  const najlepszyBramkarz = wyroznienie(turniej.bramkarzZawodnikId);
+  // Siatkówka i koszykówka nie mają bramkarza: wyróżnienia nie ma w wyborze ani na podium.
+  const bramkarzWSporcie = maBramkarza(turniej.sport);
+  const najlepszyBramkarz = bramkarzWSporcie ? wyroznienie(turniej.bramkarzZawodnikId) : undefined;
   const zapiszWyroznienie = async (pole: 'mvpZawodnikId' | 'bramkarzZawodnikId', zawodnikId: string) => {
     const wartosc = zawodnikId || null;
     try {
@@ -686,13 +688,13 @@ export default function TurniejClient() {
             {uprawnienia.mozeEdytowac && zawodnicyDoStatystyk.length > 0 && (
               <details className="mt-3 rounded-xl border border-slate-100 dark:border-slate-700 p-3 text-left text-sm">
                 <summary className="cursor-pointer font-medium text-primary-700 dark:text-primary-300">
-                  {najlepszyGracz || najlepszyBramkarz ? 'Zmień wyróżnienia' : 'Wskaż najlepszego gracza i bramkarza'}
+                  {najlepszyGracz || najlepszyBramkarz ? 'Zmień wyróżnienia' : bramkarzWSporcie ? 'Wskaż najlepszego gracza i bramkarza' : 'Wskaż najlepszego gracza'}
                 </summary>
                 <div className="mt-3 space-y-3">
                   {([
                     ['mvpZawodnikId', '⭐ Najlepszy gracz turnieju', turniej.mvpZawodnikId],
                     ['bramkarzZawodnikId', '🧤 Najlepszy bramkarz turnieju', turniej.bramkarzZawodnikId],
-                  ] as const).map(([pole, etykieta, wartosc]) => (
+                  ] as const).filter(([pole]) => bramkarzWSporcie || pole !== 'bramkarzZawodnikId').map(([pole, etykieta, wartosc]) => (
                     <label key={pole} className="block">
                       <span className="mb-1 block text-xs font-medium text-slate-500 dark:text-slate-400">{etykieta}</span>
                       <select

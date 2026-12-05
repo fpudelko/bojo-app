@@ -61,7 +61,16 @@ export default function EventDateTimeField({
           value={date}
           min={dzisLokalnie()}
           onChange={(e) => setDate(e.target.value)}
-          className={[inputCls, dateError ? 'border-red-400 ring-1 ring-red-400' : ''].join(' ')}
+          // iOS Safari: natywne pole daty ma własną minimalną szerokość
+          // i ignoruje `w-full`, więc wystawało poza ekran (zgłoszone ze
+          // zrzutem 2026-12-04). `appearance-none` + `min-w-0` + `block`
+          // przywracają mu szerokość rodzica, a wartość wyrównujemy do lewej
+          // jak w pozostałych polach (Safari domyślnie ją centruje).
+          className={[
+            inputCls,
+            'block min-w-0 max-w-full appearance-none min-h-[2.5rem] text-left [&::-webkit-date-and-time-value]:text-left',
+            dateError ? 'border-red-400 ring-1 ring-red-400' : '',
+          ].join(' ')}
         />
         {/* DZIEŃ TYGODNIA POD DATĄ. Natywne pole pokazuje samą datę i nigdy
             nie mówi, jaki to dzień — a organizator rezerwuje boisko „na

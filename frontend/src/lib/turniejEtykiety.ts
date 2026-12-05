@@ -54,6 +54,50 @@ export function etykietaZdobyczy(sport: string): {
 }
 
 /**
+ * Czym sport turnieju liczy wynik i czy ma bramkarza. Jedno miejsce dla
+ * tekstów, które bez tego mówiłyby o golach na turnieju siatkówki
+ * (2026-12-05: plakat Mikołajkowego Turnieju Siatkówki obiecywał „każdy gol
+ * od razu w Twoim telefonie”).
+ *
+ * - `gole`: piłka nożna, futsal i reszta sportów zdarzeniowych,
+ * - `punkty`: koszykówka (punkty 1/2/3 ze strzelcem),
+ * - `sety`: siatkówka i plażówka, wynik z setów, bez zdarzeń i bez strzelców.
+ */
+export type RodzajWyniku = 'gole' | 'punkty' | 'sety';
+
+export function rodzajWyniku(sport: string | null | undefined): RodzajWyniku {
+  const s = sport ?? '';
+  if (s.startsWith('siatkówka')) return 'sety';
+  if (s === 'koszykówka') return 'punkty';
+  return 'gole';
+}
+
+/** „Najlepszy bramkarz” ma sens tylko tam, gdzie jest bramka. */
+export function maBramkarza(sport: string | null | undefined): boolean {
+  return rodzajWyniku(sport) === 'gole';
+}
+
+/** Co z turnieju trafi do profilu gracza po „To ja”. W siatkówce nie ma
+ *  goli, kartek ani punktów zawodnika, zostaje sam udział w turnieju. */
+export function coTrafiDoProfilu(sport: string | null | undefined): string {
+  switch (rodzajWyniku(sport)) {
+    case 'sety': return 'Ten turniej pojawi się w Twoim profilu';
+    case 'punkty': return 'Punkty z tego turnieju trafią do Twojego profilu';
+    default: return 'Gole i kartki z tego turnieju trafią do Twojego profilu';
+  }
+}
+
+/** Opis roli prowadzącego mecze w panelu organizatora. */
+export function opisRoliProwadzacego(sport: string | null | undefined): string {
+  const co = {
+    gole: 'prowadzą zegar, wpisują gole, kartki i wynik',
+    punkty: 'prowadzą zegar, wpisują punkty i wynik',
+    sety: 'wpisują punkty i wyniki setów',
+  }[rodzajWyniku(sport)];
+  return `Obsługują stolik: startują mecze, ${co}. Nie zmieniają ustawień, drużyn ani terminarza.`;
+}
+
+/**
  * Czy drużyna zajmuje miejsce w turnieju. WYŁĄCZNIE przyjęta.
  *
  * Do 2026-09-22 liczyły się także zgłoszenia czekające na decyzję, żeby

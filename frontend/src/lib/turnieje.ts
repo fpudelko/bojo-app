@@ -380,6 +380,18 @@ export function turniejeNaMojeMecze(lista: readonly MojTurniej[], dzisiaj: strin
     && (t.status !== 'zakonczony' || t.dataStartu >= odKiedy));
 }
 
+/**
+ * Jeden turniej na „Mecze” (2026-12-05, uwaga właściciela: trzy karty
+ * organizatora zajmowały cały ekran, a mecze lądowały pod zgięciem). Najbliższy
+ * od dziś w przód (dzisiejszy, czyli trwający, wygrywa); gdy wszystkie już
+ * były, najświeższy z zakończonych. Reszta jest pod „Więcej turniejów”.
+ * Lista przychodzi posortowana rosnąco po `dataStartu`.
+ */
+export function turniejNaMojeMecze(lista: readonly MojTurniej[], dzisiaj: string): MojTurniej | null {
+  if (lista.length === 0) return null;
+  return lista.find((m) => m.turniej.dataStartu >= dzisiaj) ?? lista[lista.length - 1];
+}
+
 /** Czy zalogowany obserwuje turniej (184). Bez migracji: false. */
 export async function czyObserwujeTurniej(turniejId: string, userId: string): Promise<boolean> {
   const { data, error } = await supabase.from('turniej_obserwujacy')
