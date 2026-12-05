@@ -22,16 +22,18 @@ export default function TurniejWiecej() {
       </h2>
       <p className="mt-2 text-base text-slate-600 dark:text-slate-300">{TURNIEJ_WIECEJ.opis}</p>
 
-      <div className="mt-4 flex flex-wrap gap-2">
+      {/* Dwa przyciski zawsze w jednym wierszu: przy `flex-wrap` drugi spadał
+          pod pierwszy na telefonie, zostawiając pustą dziurę obok. */}
+      <div className="mt-4 grid grid-cols-2 gap-2 sm:flex">
         <Link
           href={TURNIEJ_WIECEJ.zorganizuj.href}
-          className="inline-flex min-h-[44px] items-center rounded-xl bg-primary-600 px-4 text-sm font-semibold text-white hover:bg-primary-700"
+          className="inline-flex min-h-[44px] items-center justify-center rounded-xl bg-primary-600 px-3 text-center leading-tight sm:px-4 text-sm font-semibold text-white hover:bg-primary-700"
         >
           {TURNIEJ_WIECEJ.zorganizuj.label}
         </Link>
         <Link
           href={TURNIEJ_WIECEJ.dolacz.href}
-          className="inline-flex min-h-[44px] items-center rounded-xl border border-slate-300 px-4 text-sm font-semibold text-ink hover:bg-slate-50 dark:border-slate-600 dark:hover:bg-slate-700"
+          className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-slate-300 px-3 text-center leading-tight sm:px-4 text-sm font-semibold text-ink hover:bg-slate-50 dark:border-slate-600 dark:hover:bg-slate-700"
         >
           {TURNIEJ_WIECEJ.dolacz.label}
         </Link>
