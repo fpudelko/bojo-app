@@ -5525,6 +5525,14 @@ wyliczona jako szary pas z ikoną; legenda awansu nad tabelami; nagłówek stron
   (SQL Editor: część A podgląd, B zapis, C kontrola) ustawia turniej „Gramy dla Marysi!” na
   2 grupy, 36 meczów grupowych, mecz o 3. miejsce, finał i dwie przerwy; podstawia tożsamość
   organizatora, bo `trg_pilnuj_wlasnej_druzyny` po cichu cofa zmiany grup i statusów.
+- **Pływający pasek „Twój mecz też w Bojo?” na stronie turnieju (2026-12-05):**
+  `PasekZorganizujMecz.tsx`, treść w `TURNIEJ_PASEK` (`content/turniejWiecej.ts`). Gość
+  i gracz widzą na dole każdej zakładki turnieju poza „Więcej” ciemny pasek z przyciskiem
+  „Zorganizuj” (`/wydarzenia/nowe`); zarządzający (`uprawnienia.mozeEdytowac`) go nie widzą.
+  Stoi nad dolną nawigacją (`--dol-bezpieczny`), nie pokazuje się, dopóki na dole jest
+  baner cookies, i dokłada pod treścią odstęp swojej wysokości. Krzyżyk chowa go do końca
+  dnia, wspólnie dla wszystkich turniejów (`localStorage`). Test:
+  `turniej-pasek-zorganizuj.klikalnosc.spec.ts`.
 - **Pasek „trwa turniej” i „Znajdź swoją drużynę” (2026-11-28, migracja `199`):**
   wyświetla go `BanerTurniejuNaZywo.tsx` na „/” i `/moje-gry` (zalogowany trafia na
   `/moje-gry` z `/`). **Od 2026-12-05 stoi NAD nagłówkiem, w przepływie strony**, nie

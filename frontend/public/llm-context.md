@@ -535,6 +535,19 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
 
+### 2026-12-05 (4) — Strona turnieju: pasek „Twój mecz też w Bojo?”
+
+PROBLEM: rodzice i zawodnicy spędzają na stronie turnieju w Bojo cały dzień turnieju,
+ale nie dowiadują się, że w Bojo można też zorganizować zwykły mecz ze swoją ekipą.
+
+ROZWIĄZANIE BOJO: na dole strony turnieju (wszystkie zakładki poza „Więcej”) gość i gracz
+widzą ciemnozielony pasek „Twój mecz też w Bojo? Zbierz ekipę w 2 minuty” z przyciskiem
+„Zorganizuj”, który otwiera kreator meczu. Organizator turnieju paska nie widzi. Krzyżyk
+chowa pasek do końca dnia.
+
+MECHANIKA: `components/turnieje/PasekZorganizujMecz.tsx`, treść `TURNIEJ_PASEK`
+w `content/turniejWiecej.ts`. Szczegóły: [docs/funkcje.md](./funkcje.md).
+
 ### 2026-12-05 (4) — Turniej siatkówki: plakat „Każdy punkt”, bez bramkarza i strzelców
 
 PROBLEM: plakat turnieju siatkówki w Bojo (III Mikołajkowy Turniej Siatkówki MIX) miał
@@ -708,22 +721,3 @@ MECHANIKA: `zbiorkaTurnieju()` w `lib/ekranTurnieju.ts`, `TurniejClient.tsx`,
 `RamkaTurnieju.tsx`, `PanelClient.tsx`, `MeczClient.tsx`. Bez migracji. Szczegóły
 w [docs/funkcje.md](./funkcje.md).
 
-### 2026-12-03 — Kod QR przy nazwie turnieju, zakładka „Więcej” i animacja także na telefonie
-
-PROBLEM: gość i zawodnik, który wszedł do Bojo z linku do turnieju, widział tylko turniej
-i nie dowiadywał się, że w Bojo zorganizuje też zwykły mecz albo dołączy do otwartej gry.
-Na wielu telefonach z Androidem (tryb oszczędzania baterii) animacja tworzenia meczu na
-stronie głównej Bojo stała w miejscu i pokazywała tylko kilka stałych klatek.
-
-ROZWIĄZANIE BOJO: na stronie turnieju niezalogowany gość i gracz (każdy, kto nie zarządza
-turniejem) ma ostatnią zakładkę „Więcej”: jasna karta z tekstem „Ten turniej organizuje
-Bojo. Zwykłe mecze też. Dobieraj graczy albo dołączaj do otwartych gier.”, przyciski
-„Zorganizuj mecz” i „Znajdź otwartą grę” oraz animacja tworzenia meczu. Organizator
-turnieju tej zakładki nie widzi (ma „Prowadź” i „Ustawienia”). Obok nazwy turnieju każdy widzi
-mały kod QR; dotknięcie powiększa go, a zeskanowanie otwiera stronę turnieju w Bojo.
-Animacja tworzenia meczu działa zawsze, także przy systemowym ograniczeniu animacji.
-
-MECHANIKA: kod QR w `components/turnieje/RamkaTurnieju.tsx` (okno `OknoKoduQr`),
-`components/turnieje/TurniejWiecej.tsx`, adres `/turnieje/[id]?tab=wiecej`, silnik
-animacji `components/home/landing/hero/heroSilnik.ts`. Bez migracji. Szczegóły
-w [docs/funkcje.md](./funkcje.md).

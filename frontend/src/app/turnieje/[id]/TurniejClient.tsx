@@ -42,6 +42,7 @@ import Sponsorzy from '@/components/turnieje/Sponsorzy';
 import ProsbyDoRozpatrzenia from '@/components/turnieje/ProsbyDoRozpatrzenia';
 import RamkaTurnieju, { SZEROKOSC_TURNIEJU } from '@/components/turnieje/RamkaTurnieju';
 import TurniejWiecej from '@/components/turnieje/TurniejWiecej';
+import PasekZorganizujMecz from '@/components/turnieje/PasekZorganizujMecz';
 import KartaDruzyny from '@/components/turnieje/KartaDruzyny';
 import { nazwaSlotu } from '@/components/turnieje/KartaMeczu';
 import SciankaLogowania from '@/components/turnieje/SciankaLogowania';
@@ -1347,6 +1348,9 @@ export default function TurniejClient() {
           </div>
         )}
         {aktywna === 'wiecej' && <TurniejWiecej />}
+        {/* Zaproszenie do zwykłych meczów: gość i gracz, nie zarządzający;
+            na „Więcej” stoi już w treści. */}
+        {aktywna !== 'wiecej' && !uprawnienia.mozeEdytowac && <PasekZorganizujMecz />}
         </div>
       </main>
       {oknoPotwierdzenia}
