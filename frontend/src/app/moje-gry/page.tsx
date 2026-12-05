@@ -1,12 +1,13 @@
 'use client';
 
-import { useState, useEffect, useCallback, Suspense } from 'react';
+import { useState, useEffect, useCallback, useMemo, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { LogIn, Users } from 'lucide-react';
 import Header from '@/components/layout/Header';
 import Button from '@/components/ui/Button';
 import { useAuth } from '@/lib/auth';
-import { getMyParticipatedEvents, getMyActiveEventIds, getMyGroupEvents, type MyEventRelation } from '@/lib/events';
+import { getMyParticipatedEvents, getMyGroupEvents, OKNO_ROZLICZEN_DNI, type MyEventRelation } from '@/lib/events';
+import { terazWPolsce } from '@/lib/czasPolski';
 import { isUpcoming } from '@/lib/eventDates';
 import { getCommentsForUnread, policzNieprzeczytanePerWydarzenie, kluczRozmowyWidziano } from '@/lib/comments';
 import { splitMyEvents } from '@/lib/myEvents';
@@ -47,7 +48,7 @@ function MojeGryContent() {
   useEffect(() => {
     if (!user) { setLoading(false); return; }
     setLoadError(false);
-    getMyParticipatedEvents(user.id)
+    getMyParticipatedEvents(user.id, oknoMoichMeczow())
       .then(setItems)
       .catch(() => setLoadError(true))
       .finally(() => setLoading(false));
@@ -85,15 +86,25 @@ function MojeGryContent() {
   // Plakietki „nieprzeczytane" na kartach meczów — jedno zapytanie dla
   // wszystkich naraz (gram/organizuję/rezerwa, patrz `getMyActiveEventIds`).
   const [unreadByEvent, setUnreadByEvent] = useState<Record<string, number>>({});
+  // Ids come from `items` (2026-12-05): the same set `getMyActiveEventIds()`
+  // gives (playing, reserve, organizing), but only within the loaded window.
+  // Before, it re-read every participation ever and every comment of every
+  // past match, to badge a handful of cards.
+  const idsAktywnych = useMemo(() => items
+    .filter(({ relation }) => relation.isOrganizer || relation.status === 'playing' || relation.status === 'reserve')
+    .map(({ event }) => event.id)
+    .sort()
+    .join(','), [items]);
   useEffect(() => {
-    if (!user) { setUnreadByEvent({}); return; }
-    getMyActiveEventIds(user.id)
-      .then((eventIds) => getCommentsForUnread(eventIds))
-      .then((comments) => setUnreadByEvent(
+    if (!user || !idsAktywnych) { setUnreadByEvent({}); return; }
+    let aktualne = true;
+    getCommentsForUnread(idsAktywnych.split(','))
+      .then((comments) => { if (aktualne) setUnreadByEvent(
         policzNieprzeczytanePerWydarzenie(comments, user.id, (eventId) => window.localStorage.getItem(kluczRozmowyWidziano(eventId))),
-      ))
+      ); })
       .catch(() => {});
-  }, [user]);
+    return () => { aktualne = false; };
+  }, [user, idsAktywnych]);
 
   // Cancelled games never count as "upcoming" — they drop into History so the
   // calendar only shows games that are actually happening. Observing is split
@@ -162,7 +173,7 @@ function MojeGryContent() {
           <div className="flex flex-col items-center justify-center py-16 text-center gap-3">
             <span className="text-4xl">⚠️</span>
             <p className="text-base font-semibold text-ink">Nie udało się załadować meczy</p>
-            <button onClick={() => { setLoading(true); setLoadError(false); getMyParticipatedEvents(user!.id).then(setItems).catch(() => setLoadError(true)).finally(() => setLoading(false)); }} className="text-sm font-semibold text-primary-700 hover:text-primary-800">Spróbuj ponownie</button>
+            <button onClick={() => { setLoading(true); setLoadError(false); getMyParticipatedEvents(user!.id, oknoMoichMeczow()).then(setItems).catch(() => setLoadError(true)).finally(() => setLoading(false)); }} className="text-sm font-semibold text-primary-700 hover:text-primary-800">Spróbuj ponownie</button>
           </div>
         ) : (
           // ONE SCREEN, NO TABS (2026-12-05). Reguła sprzed zmiany zostaje:
@@ -233,4 +244,12 @@ export default function MojeGryPage() {
       <MojeGryContent />
     </Suspense>
   );
+}
+
+/** Upcoming matches plus the last `OKNO_ROZLICZEN_DNI` days (for "Do
+ *  rozliczenia"); the full history lives at `/profil/historia`. */
+function oknoMoichMeczow(): { od: string } {
+  const d = new Date(`${terazWPolsce().data}T12:00:00`);
+  d.setDate(d.getDate() - OKNO_ROZLICZEN_DNI);
+  return { od: d.toISOString().slice(0, 10) };
 }

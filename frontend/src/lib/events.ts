@@ -1548,8 +1548,17 @@ function statusFromRow(row: { rsvp?: string | null; is_reserve?: boolean | null;
   return row.is_reserve ? 'reserve' : 'playing';
 }
 
+/** How far back "Moje mecze" looks for matches still to settle ("Do
+ *  rozliczenia"). Older unpaid matches are in the profile history. */
+export const OKNO_ROZLICZEN_DNI = 60;
+
 export async function getMyParticipatedEvents(
   userId: string,
+  /** Date window on `event_date` (YYYY-MM-DD), both ends inclusive.
+   *  "Moje mecze" asks only from `OKNO_ROZLICZEN_DNI` ago onwards, the history
+   *  screen only up to today (2026-12-05: the list used to pull every match
+   *  the person was ever in, full rows with squads, to show a few upcoming). */
+  okno: { od?: string; doDnia?: string } = {},
 ): Promise<{ event: EventItem; relation: MyEventRelation }[]> {
   // TRZY NIEZALEŻNE ZAPYTANIA NARAZ, nie jedno po drugim (2026-12-04,
   // „mega długo się ładują moje mecze”). Szły kolejno, a dopiero po nich
@@ -1598,13 +1607,15 @@ export async function getMyParticipatedEvents(
   ]));
   if (eventIds.length === 0) return [];
 
-  const { data, error } = await supabase
+  let zapytanie = supabase
     .from('events')
     // `user_id` tutaj: `toEvent()` liczy `unpaidCount` bez organizatora
     // (`winienWplate()`), a to jest jedyne miejsce, które czyta to pole.
     .select('*, event_participants(id, user_id, is_reserve, pending_approval, has_paid)')
-    .in('id', eventIds)
-    .order('event_date', { ascending: false });
+    .in('id', eventIds);
+  if (okno.od) zapytanie = zapytanie.gte('event_date', okno.od);
+  if (okno.doDnia) zapytanie = zapytanie.lte('event_date', okno.doDnia);
+  const { data, error } = await zapytanie.order('event_date', { ascending: false });
   if (error) throw new Error(error.message);
 
   return (data ?? []).map((row) => {

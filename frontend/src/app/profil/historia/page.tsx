@@ -8,6 +8,7 @@ import TytulEkranu from '@/components/layout/TytulEkranu';
 import { EventBrowseCard } from '@/components/EventBrowseCard';
 import { useAuth } from '@/lib/auth';
 import { getMyParticipatedEvents, type MyEventRelation } from '@/lib/events';
+import { terazWPolsce } from '@/lib/czasPolski';
 import { splitMyEvents } from '@/lib/myEvents';
 import { useWstecz } from '@/lib/historia';
 import type { EventItem } from '@/types';
@@ -30,7 +31,8 @@ export default function HistoriaMeczowPage() {
   useEffect(() => {
     if (!user) return;
     let aktualne = true;
-    getMyParticipatedEvents(user.id)
+    // Only up to today: upcoming matches are on "Moje mecze".
+    getMyParticipatedEvents(user.id, { doDnia: terazWPolsce().data })
       .then((v) => { if (aktualne) setItems(v); })
       .catch(() => { if (aktualne) setBlad(true); });
     return () => { aktualne = false; };

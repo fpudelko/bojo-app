@@ -531,6 +531,7 @@ function SearchToolbar({
       <div className="ml-auto flex items-center gap-2">
         <SegmentedToggle
           ariaLabel="Jak pokazać"
+          podpisy
           value={widok}
           onChange={setWidok}
           options={[
@@ -2305,6 +2306,7 @@ export default function VenueExplorer({
             <SearchToolbar
               showGames={showGames} onToggleShowGames={toggleShowGames}
               widok={widok} setWidok={setWidok}
+              wrap
             />
             <div className="flex items-center gap-2">
               <div className="min-w-0 flex-1">{searchBox}</div>

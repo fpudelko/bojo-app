@@ -13,7 +13,7 @@ import { clsx } from 'clsx';
  * podświetlenie obok przycisku, który podświetla.
  */
 export default function SegmentedToggle<T extends string>({
-  value, onChange, options, ariaLabel, size = 'md',
+  value, onChange, options, ariaLabel, size = 'md', podpisy = false,
 }: {
   value: T;
   onChange: (v: T) => void;
@@ -32,6 +32,9 @@ export default function SegmentedToggle<T extends string>({
    *  odróżnia „JAK patrzę" od „NA CO patrzę", więc oba naraz nie konkurują
    *  o uwagę. */
   size?: 'md' | 'sm';
+  /** Icon AND label side by side (2026-12-05, owner: "Lista | Mapa" with
+   *  words next to the icons; there is room since filters moved down). */
+  podpisy?: boolean;
 }) {
   const n = options.length;
   const indeksAktywnej = Math.max(0, options.findIndex((o) => o.value === value));
@@ -46,7 +49,7 @@ export default function SegmentedToggle<T extends string>({
   // Ikony muszą być w OBU opcjach albo w żadnej: jedna ikona i jeden napis
   // rozjechałyby szerokości segmentów, czyli dokładnie to, przed czym broni
   // `grid-cols-2` wyżej.
-  const zIkonami = options.every((o) => o.icon != null);
+  const zIkonami = !podpisy && options.every((o) => o.icon != null);
   return (
     <div
       role="radiogroup"
@@ -75,11 +78,11 @@ export default function SegmentedToggle<T extends string>({
             'relative z-10 flex items-center justify-center whitespace-nowrap rounded-full font-medium transition-colors',
             zIkonami
               ? 'h-9 w-9'
-              : maly ? 'px-2.5 py-1 text-[12px]' : 'px-3 py-1.5 text-[13px]',
+              : maly ? 'px-2.5 py-1 text-[12px]' : podpisy ? 'h-9 gap-1.5 px-3 text-[13px]' : 'px-3 py-1.5 text-[13px]',
             value === o.value ? 'text-primary-700' : 'text-slate-500 hover:text-slate-700',
           )}
         >
-          {zIkonami ? o.icon : o.label}
+          {zIkonami ? o.icon : <>{podpisy && o.icon}{o.label}</>}
         </button>
       ))}
     </div>

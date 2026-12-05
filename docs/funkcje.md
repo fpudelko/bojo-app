@@ -636,6 +636,15 @@ ma spaść od razu po przeczytaniu) i powrotu na kartę. Dzwonek trzyma listę w
 pamięci modułu przez 60 s (`powiadomieniaZPamieci()`), a zmiany na żywo dalej przychodzą
 kanałem realtime. Zmierzone lokalnie: przejście na Turnieje 28 → 12 zapytań.
 
+**„Moje mecze” nie pobierają całej historii (2026-12-05).** `getMyParticipatedEvents()`
+ściągało KAŻDY mecz, w którym człowiek kiedykolwiek był (pełne wiersze ze składami), żeby
+pokazać kilka nadchodzących; plakietki nieprzeczytanych czytały do tego komentarze
+wszystkich minionych meczów. Dziś funkcja przyjmuje okno dat (`{ od, doDnia }`):
+`/moje-gry` bierze od `OKNO_ROZLICZEN_DNI` (60) dni wstecz, bo tyle obejmuje „Do
+rozliczenia”, a `/profil/historia` tylko do dziś. Plakietki liczą się z już
+pobranych meczów, bez `getMyActiveEventIds()`. Starsze nierozliczone mecze są w historii.
+Przełącznik Lista | Mapa w Szukaj ma podpisy obok ikon (`SegmentedToggle` z `podpisy`).
+
 **Plakietka „💬 N" na karcie meczu prowadzi prosto do Rozmowy, nie do zakładki Mecz.**
 Cała karta (`EventBrowseCard.tsx`) to jeden `<Link>` na `/wydarzenia/[id]`; plakietka
 z liczbą nieprzeczytanych wewnątrz niej przejmuje kliknięcie (`stopPropagation` +
@@ -911,7 +920,7 @@ ich układ, nie tylko kolory.
   gracie?”, „Gdzie gracie?”, „Dla kogo jest mecz?”), sporty jako duże kafelki,
   liczba miejsc jako licznik 56 px między przyciskami, „Dalej” bursztynowe.
 - **Logowanie** (`/logowanie`): osobny ekran na tle linii boiska, bez listy meczów
-  pod spodem (znak „b” zamiast pełnego logo, „Dawaj na bojo?”, biały przycisk Google, „albo e-mailem”, hasło
+  pod spodem (znak „b” zamiast pełnego logo, „Wbijaj na bojo!”, biały przycisk Google, „albo e-mailem”, hasło
   i link bez hasła jak dotąd). `LoginBackdrop` usunięty.
 - **Strona główna**: pierwszy ekran „Skład zbiera się sam.” z tablicą meczu
   (`TablicaHero`), pod nim sekcja „Zorganizuj mecz w dwie minuty” z animacją telefonu

@@ -87,7 +87,7 @@ const TITLES: Record<Mode, string> = {
 interface Props {
   next?: string;
   /** Full-screen login (`/logowanie`, direction A): big display title
-   *  "Dawaj na bojo?" instead of the card heading. */
+   *  "Wbijaj na bojo!" instead of the card heading. */
   duzyTytul?: boolean;
   onSuccess?: () => void;
   /** Ekran otwierany na starcie. Przycisk „Dołącz" w nagłówku obiecuje
@@ -231,7 +231,7 @@ export default function AuthForm({ next, onSuccess, initialMode, powod, duzyTytu
   return (
     <div>
       {duzyTytul ? (
-        <h1 className="font-display text-[44px] font-extrabold leading-[0.98] tracking-[-0.03em] text-white">{mode === 'signin' ? 'Dawaj na bojo?' : TITLES[mode]}</h1>
+        <h1 className="font-display text-[44px] font-extrabold leading-[0.98] tracking-[-0.03em] text-white">{mode === 'signin' ? 'Wbijaj na bojo!' : TITLES[mode]}</h1>
       ) : (
         <h2 className="font-display text-2xl font-bold tracking-tight text-ink">{TITLES[mode]}</h2>
       )}
