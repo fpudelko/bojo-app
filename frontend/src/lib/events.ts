@@ -127,9 +127,11 @@ export function toEvent(row: any): EventItem {
     notatkaOdwolania: row.notatka_odwolania ?? undefined,
     customLocationName: row.custom_location_name ?? undefined,
     customAddress: row.custom_address ?? undefined,
-    fieldAddress: row.field_address ?? undefined,
-    district: row.field_district ?? undefined,
-    fieldCity: row.field_city ?? undefined,
+    // Flattened `field_*` first, then a joined `fields(...)` as is: every list
+    // that embeds the field gets town and address without its own mapping.
+    fieldAddress: row.field_address ?? row.fields?.address ?? undefined,
+    district: row.field_district ?? row.fields?.district ?? undefined,
+    fieldCity: row.field_city ?? row.fields?.city ?? undefined,
     groupId: row.group_id ?? undefined,
     coverImageUrl: row.cover_image_url ?? undefined,
   };
@@ -508,7 +510,7 @@ export async function getMyEvents(userId: string): Promise<EventItem[]> {
 export async function getEventsByGroup(groupId: string): Promise<EventItem[]> {
   const { data, error } = await supabase
     .from('events')
-    .select('*, event_participants(id, is_reserve, pending_approval)')
+    .select('*, fields(district, city, address), event_participants(id, is_reserve, pending_approval)')
     .eq('group_id', groupId)
     .order('event_date', { ascending: false });
   if (error) throw new Error(error.message);
@@ -1611,7 +1613,7 @@ export async function getMyParticipatedEvents(
     .from('events')
     // `user_id` tutaj: `toEvent()` liczy `unpaidCount` bez organizatora
     // (`winienWplate()`), a to jest jedyne miejsce, które czyta to pole.
-    .select('*, event_participants(id, user_id, is_reserve, pending_approval, has_paid)')
+    .select('*, fields(district, city, address), event_participants(id, user_id, is_reserve, pending_approval, has_paid)')
     .in('id', eventIds);
   if (okno.od) zapytanie = zapytanie.gte('event_date', okno.od);
   if (okno.doDnia) zapytanie = zapytanie.lte('event_date', okno.doDnia);

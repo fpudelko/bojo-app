@@ -47,7 +47,7 @@ function toPlayerInvite(row: any): PlayerInvite {
 export async function getMyInvites(userId: string): Promise<InviteWithEvent[]> {
   const { data, error } = await supabase
     .from('event_player_invites')
-    .select('*, events(*, event_participants(id, is_reserve, pending_approval))')
+    .select('*, events(*, fields(district, city, address), event_participants(id, is_reserve, pending_approval))')
     .eq('user_id', userId)
     .is('dismissed_at', null)
     .order('created_at', { ascending: false });

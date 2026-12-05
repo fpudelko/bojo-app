@@ -627,8 +627,11 @@ galeria i sponsorzy. Data i liczba drużyn nie powtarzają się już w dwóch mi
 `EventBrowseCard` to „kiedy”: godzina, pod nią dzień („Dzisiaj”, „czw. 7 sty”), sport
 i odliczanie. Środkowy wiersz zostaje dla miejsca w dwóch liniach i zaczyna się od
 miejscowości: `miejsceZMiastem()` (`lib/utils.ts`) skleja „Poznań · Ośrodek…”, miasto
-bierze z `fields.city` (dociągane w `getPublicEvents()` i `getMyGroupEvents()`), a bez
-niego z ostatniego członu adresu (`miastoMeczu()`). Miasta zawartego w nazwie nie powtarza.
+bierze z `fields.city` (dociągane w `getPublicEvents()`, `getMyGroupEvents()`,
+`getMyParticipatedEvents()`, `getEventsByGroup()` i `getMyInvites()`; `toEvent()` czyta
+zagnieżdżone `fields(...)` sam), a bez niego z ostatniego członu adresu (`miastoMeczu()`).
+Uwaga: `fields.city` wypełnia `scraper/backfill_lokalizacja.py` najbliższym miejscem z OSM,
+więc w dużym mieście bywa tam osiedle („Łęgi Dębińskie” zamiast „Poznań”). Miasta zawartego w nazwie nie powtarza.
 Na `/turnieje` nadtytuł karty ma krótki termin („27 wrz, 10:00”, `etykietaTerminuKrotka()`),
 a pigułki filtrów mieszczą się w jednym wierszu na 390 px. Górny wiersz Szukaj ma ten sam
 układ co na innych zakładkach: tytuł „Szukaj” (`TytulEkranu`) z dzwonkiem, chmurką
