@@ -29,10 +29,13 @@ import {
   trescPlakatu, czyFormatPlakatu, terminNaPlakacie, miejsceNaPlakacie, linkDoPodpisu,
   type FormatPlakatu,
 } from '@/lib/plakatTurnieju';
+import { rodzajWyniku } from '@/lib/turniejEtykiety';
 import type { Turniej } from '@/types';
 
 const IKONY = [Trophy, ListOrdered, Goal] as const;
 const IKONY_TERMINARZA = [Clock, MapPin, Users] as const;
+// Siatkówka: trzeci kafelek to terminarz, nie klasyfikacja strzelców.
+const IKONY_SIATKOWKI = [Trophy, ListOrdered, Clock] as const;
 
 export default function PlakatClient() {
   const { id } = useParams<{ id: string }>();
@@ -82,7 +85,7 @@ export default function PlakatClient() {
   const link = linkDoTurnieju(adres);
   const miejsce = miejsceNaPlakacie(turniej);
   const tresc = trescPlakatu(turniej);
-  const ikony = turniej.bezWynikow ? IKONY_TERMINARZA : IKONY;
+  const ikony = turniej.bezWynikow ? IKONY_TERMINARZA : rodzajWyniku(turniej.sport) === 'sety' ? IKONY_SIATKOWKI : IKONY;
   const komunikat = turniej.ekranKomunikat?.trim();
 
   return (

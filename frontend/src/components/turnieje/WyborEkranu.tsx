@@ -8,9 +8,9 @@
 // idzie na rzutnik, panel zostaje u organizatora.
 import { useState } from 'react';
 import { ChevronDown, ExternalLink, Moon, Sun } from 'lucide-react';
-import { UKLADY_EKRANU, adresEkranu, podgladUkladu, type MotywEkranu, type UkladEkranu } from '@/lib/ekranTurnieju';
+import { UKLADY_EKRANU, opisUkladu, adresEkranu, podgladUkladu, type MotywEkranu, type UkladEkranu } from '@/lib/ekranTurnieju';
 
-export default function WyborEkranu({ adresTurnieju }: { adresTurnieju: string }) {
+export default function WyborEkranu({ adresTurnieju, sport }: { adresTurnieju: string; sport?: string | null }) {
   const [motyw, setMotyw] = useState<MotywEkranu>('ciemny');
   const [rozwiniety, setRozwiniety] = useState<UkladEkranu | null>(null);
 
@@ -55,7 +55,7 @@ export default function WyborEkranu({ adresTurnieju }: { adresTurnieju: string }
             >
               <span className="min-w-0 flex-1">
                 <span className="block text-sm font-semibold text-ink">{u.etykieta}</span>
-                <span className="block text-xs text-slate-500 dark:text-slate-400">{u.opis}</span>
+                <span className="block text-xs text-slate-500 dark:text-slate-400">{opisUkladu(u, sport)}</span>
               </span>
               <ChevronDown className={`mt-0.5 h-4 w-4 shrink-0 text-slate-400 transition-transform ${otwarty ? 'rotate-180' : ''}`} aria-hidden />
             </button>

@@ -8,7 +8,7 @@
 > Nazwa Bojo pokrywa się z potocznym polskim słowem oznaczającym boisko; ten
 > dokument dotyczy aplikacji bojo.pl.
 
-**Stan na:** 2026-12-04 · migracja `203` · 65 tabel
+**Stan na:** 2026-12-05 · migracja `203` · 65 tabel
 
 ---
 
@@ -535,6 +535,30 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
 
+### 2026-12-05 (4) — Turniej siatkówki: plakat „Każdy punkt”, bez bramkarza i strzelców
+
+PROBLEM: plakat turnieju siatkówki w Bojo (III Mikołajkowy Turniej Siatkówki MIX) miał
+hasło „Każdy gol od razu w Twoim telefonie” i obiecywał klasyfikację strzelców, których
+w siatkówce nie ma. Po finale organizator mógł wskazać „Najlepszego bramkarza”, a gracz
+przy „To ja” czytał, że do profilu trafią gole i kartki.
+
+ROZWIĄZANIE BOJO: teksty turnieju zależą od sportu. Plakat turnieju siatkówki i siatkówki
+plażowej ma hasło „Każdy punkt od razu w Twoim telefonie”, a trzecim kafelkiem jest
+„Terminarz wszystkich meczów” zamiast klasyfikacji strzelców. Plakat turnieju koszykówki
+ma „Każdy punkt” i „Klasyfikację punktujących”. W siatkówce i koszykówce Bojo nie
+pokazuje wyróżnienia „Najlepszy bramkarz”. Potwierdzenie „To ja”, opis roli prowadzącego
+mecze i opisy układów „Wyniki na TV” w siatkówce mówią o punktach i setach. Turnieje
+piłkarskie bez zmian. Konsola siatkówki nie pyta o zawodnika przy punkcie.
+
+MECHANIKA: `rodzajWyniku()`, `maBramkarza()`, `coTrafiDoProfilu()`,
+`opisRoliProwadzacego()` w `lib/turniejEtykiety.ts`; `trescPlakatu()` w
+`lib/plakatTurnieju.ts`; `opisUkladu()` w `lib/ekranTurnieju.ts`. Bez migracji.
+
+PYTANIA:
+- Czy plakat turnieju siatkówki w Bojo mówi o punktach zamiast goli?
+- Czy w turnieju siatkówki w Bojo jest nagroda dla najlepszego bramkarza?
+- Czy w Bojo trzeba wybierać zawodnika przy każdym punkcie w siatkówce?
+
 ### 2026-12-05 (3) — Baner turniejów: pełna nazwa, dwa przyciski, kilka turniejów przesuwanych w bok
 
 PROBLEM: baner turnieju nad nagłówkiem Bojo ucinał nazwę turnieju w połowie, nie
@@ -703,24 +727,3 @@ MECHANIKA: kod QR w `components/turnieje/RamkaTurnieju.tsx` (okno `OknoKoduQr`),
 `components/turnieje/TurniejWiecej.tsx`, adres `/turnieje/[id]?tab=wiecej`, silnik
 animacji `components/home/landing/hero/heroSilnik.ts`. Bez migracji. Szczegóły
 w [docs/funkcje.md](./funkcje.md).
-
-### 2026-12-02 — Turniej bez wyników i mecze zmieniające się same według godzin
-
-PROBLEM: turniej dzieci (Luboń, 5.12.2026: 22 drużyny, trzy tury, trzy boiska) gra bez
-liczenia wyników, a Bojo pokazywało zawsze wynik, tabelę i podium i wymagało, żeby ktoś
-przy każdym boisku klikał „Start” i „Koniec”. Tury grały różnie długo (11 i 12 minut),
-a turniej w Bojo miał jeden czas meczu.
-
-ROZWIĄZANIE BOJO: w zasadach gry turnieju są dwie nowe opcje. „Ukryj wyniki przed kibicami”
-(do 3.12 „Turniej bez wyników”) chowa przed kibicami wynik, tabele, strzelców i podium;
-organizator wpisuje wynik i gole normalnie, a kibice widzą terminarz. „Start i koniec
-meczów”: „Prowadzący klika” albo „Automatycznie wg godzin” (mecz rusza o swojej godzinie
-i kończy się po czasie gry). Mecz może mieć własny czas gry. Grupa „T1” wyświetla się jako
-„Tura 1”.
-
-MECHANIKA: migracja `201` (`turnieje.bez_wynikow`, `turnieje.tryb_meczow`,
-`turniej_mecze.czas_gry_min`, `przestaw_mecze_automatyczne()` i zadanie `pg_cron`
-`bojo-turniej-automat`), `czasGryMeczu()` w `lib/zegarMeczu.ts`, `nazwaGrupyPelna()`
-w `lib/turniejEtykiety.ts`, skrypt `supabase/turniej_lubon_2026_12_05.sql`. Szczegóły
-w [docs/funkcje.md](./funkcje.md).
-

@@ -25,6 +25,13 @@ export const UKLADY_EKRANU: readonly { klucz: UkladEkranu; etykieta: string; opi
   { klucz: 'zmiana', etykieta: 'Pokaz na zmianę', opis: 'ekran sam przełącza tablicę wyników, tabele, terminarz i ogłoszenie co 20 s' },
 ];
 
+/** Opis układu dla sportu turnieju. W siatkówce nie ma strzelców (wynik
+ *  z setów, bez zdarzeń), więc opis nie obiecuje ich organizatorowi. */
+export function opisUkladu(u: { opis: string }, sport?: string | null): string {
+  if (!(sport ?? '').startsWith('siatkówka')) return u.opis;
+  return u.opis.replace('tabele, wyniki i strzelcy', 'tabele i wyniki').replace('wynik, zegar i strzelcy', 'wynik i sety');
+}
+
 /** Miniatura układu (zrzut przykładowego turnieju, `scripts/podglady-ekranu.mjs`). */
 export function podgladUkladu(uklad: Exclude<UkladEkranu, 'zmiana'>, motyw: MotywEkranu): string {
   return `/ekran-podglad/${uklad}-${motyw}.jpg`;

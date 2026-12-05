@@ -5285,7 +5285,14 @@ wyliczona jako szary pas z ikoną; legenda awansu nad tabelami; nagłówek stron
     ramki aplikacji (`jestSciezkaWidgetu()`). Kartka w zielonej ramce: nazwa, termin
     (`terminNaPlakacie()`), miejsce bez powtórzonego miasta (`miejsceNaPlakacie()`), hasło,
     `ekran_komunikat` (180) pod hasłem, duży kod QR do strony turnieju (adres z nazwą, 177)
-    z podpisem, trzy kafelki „co śledzić”, logo Bojo. **A4 i A3 mają ten sam układ** (proporcje
+    z podpisem, trzy kafelki „co śledzić”, logo Bojo. **Treść zależy od sportu** (2026-12-05,
+    III Mikołajkowy Turniej Siatkówki MIX: plakat obiecywał „każdy gol”): `trescPlakatu()`
+    wybiera `PLAKAT_SIATKOWKA` („Każdy punkt…”, trzeci kafelek to terminarz, bo siatkówka nie
+    ma strzelców) albo `PLAKAT_KOSZYKOWKA` („Każdy punkt…”, klasyfikacja punktujących) po
+    `rodzajWyniku()` z `lib/turniejEtykiety.ts`. Ten sam helper steruje resztą słów zależnych
+    od sportu: `maBramkarza()` (wyróżnienie „Najlepszy bramkarz” tylko w piłce),
+    `coTrafiDoProfilu()` (potwierdzenie „To ja”), `opisRoliProwadzacego()` (panel, „Ludzie
+    przy turnieju”) i `opisUkladu()` w `lib/ekranTurnieju.ts` (opisy w „Wyniki na TV”). **A4 i A3 mają ten sam układ** (proporcje
     1 : √2): rozmiary w `em` od `font-size: 2.1cqw` arkusza, format zmienia wyłącznie
     `@page size` (`?format=A3` w adresie, `adresPlakatu()`). Na wydruku widać tylko arkusz
     (`visibility` w `@media print`), marginesy 0, `print-color-adjust: exact`, jedna strona.
