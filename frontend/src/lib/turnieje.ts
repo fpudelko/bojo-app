@@ -145,41 +145,6 @@ export function przyjmujeZgloszenia(
   return true;
 }
 
-export type ZakladkaTurnieju = 'info' | 'mecze' | 'tabela' | 'druzyny';
-
-/**
- * Która zakładka ma być domyślna — ktoś, kto wchodzi, ma od razu odpowiedź na
- * pytanie, z którym wszedł.
- *
- * Ta funkcja istniała od migracji `145` i NIE BYŁA UŻYWANA: strona turnieju
- * twardo otwierała „Mecze", więc każdy link udostępniony w okresie zapisów —
- * czyli każdy link, jaki organizator wysyła na Facebooka — lądował na napisie
- * „Terminarz jeszcze nie jest gotowy". Przy okazji podpięcia dostaje nazwy
- * zakładek, które naprawdę istnieją (po przebudowie z 2026-09-17 jest ich
- * cztery, nie sześć).
- *
- * Bierze też pod uwagę, CO JEST DO ZOBACZENIA, nie tylko kolumnę `status`:
- * pusta zakładka jest gorsza niż jej brak, a turniej ze „zamkniętymi zapisami"
- * bez wygenerowanego terminarza to stan normalny, nie wyjątek.
- */
-export function domyslnaZakladka(
-  status: TurniejStatus,
-  zawartosc: { maMecze: boolean; maTabele: boolean } = { maMecze: false, maTabele: false },
-): ZakladkaTurnieju {
-  switch (status) {
-    // Zapisy: człowiek z ulicy pyta „co to za turniej i czy się załapię".
-    // Odpowiada Info (format, zasady, wpisowe, organizator) — sam termin,
-    // miejsce i licznik miejsc stoją i tak nad zakładkami.
-    case 'szkic':
-    case 'zapisy': return 'info';
-    case 'zamkniete_zapisy': return zawartosc.maMecze ? 'mecze' : 'druzyny';
-    case 'trwa': return zawartosc.maMecze ? 'mecze' : 'druzyny';
-    case 'zakonczony': return zawartosc.maTabele ? 'tabela' : 'mecze';
-    case 'odwolany': return 'info';
-    default: return 'mecze';
-  }
-}
-
 // ---------------------------------------------------------------------------
 // CRUD
 // ---------------------------------------------------------------------------
@@ -413,6 +378,18 @@ export function turniejeNaMojeMecze(lista: readonly MojTurniej[], dzisiaj: strin
     // Szkic widzi tylko ten, kto go przygotowuje.
     && (t.status !== 'szkic' || rola === 'organizujesz' || rola === 'wspolorganizujesz')
     && (t.status !== 'zakonczony' || t.dataStartu >= odKiedy));
+}
+
+/**
+ * Jeden turniej na „Mecze” (2026-12-05, uwaga właściciela: trzy karty
+ * organizatora zajmowały cały ekran, a mecze lądowały pod zgięciem). Najbliższy
+ * od dziś w przód (dzisiejszy, czyli trwający, wygrywa); gdy wszystkie już
+ * były, najświeższy z zakończonych. Reszta jest pod „Więcej turniejów”.
+ * Lista przychodzi posortowana rosnąco po `dataStartu`.
+ */
+export function turniejNaMojeMecze(lista: readonly MojTurniej[], dzisiaj: string): MojTurniej | null {
+  if (lista.length === 0) return null;
+  return lista.find((m) => m.turniej.dataStartu >= dzisiaj) ?? lista[lista.length - 1];
 }
 
 /** Czy zalogowany obserwuje turniej (184). Bez migracji: false. */

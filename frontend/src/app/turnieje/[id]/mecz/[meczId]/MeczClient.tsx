@@ -48,8 +48,25 @@ const ETYKIETA_ZDARZENIA: Record<ZdarzenieTyp, string> = {
   gol: '⚽ Gol', samobojczy: '⚽ Samobójczy', zolta: '🟨 Żółta kartka', czerwona: '🟥 Czerwona kartka', punkty: '🏀 Punkty',
 };
 
-export default function MeczClient() {
-  const { id, meczId } = useParams<{ id: string; meczId: string }>();
+/**
+ * Strona meczu i ZARAZEM konsola meczu w zakładce „Prowadź” panelu.
+ *
+ * OSADZONA W „PROWADŹ” (2026-12-04, decyzja właściciela: „niech Prowadź ma
+ * wszystko to, co na stronie meczu”). Panel miał własną, uboższą konsolę
+ * (sam „+ GOL”, bez kartek, bez listy goli, karne tylko przez przejście na
+ * stronę meczu) i każda poprawka trafiała do jednej z dwóch kopii. Teraz
+ * panel renderuje TEN komponent z `osadzony` dla każdego meczu w toku, więc
+ * obie drogi są z definicji takie same. Osadzony nie ma nagłówka, ramki
+ * turnieju, listy kolejnych meczów ani kafla „Następny na tym boisku” (panel
+ * ma terminarz pod spodem) i nie zmienia adresu w pasku.
+ */
+export default function MeczClient({ osadzony }: {
+  /** Konsola w „Prowadź”: `meczId` i `onZmianaStatusu` od panelu. */
+  osadzony?: { meczId: string; onZmianaStatusu?: () => void };
+} = {}) {
+  const parametry = useParams<{ id: string; meczId: string }>();
+  const id = parametry.id;
+  const meczId = osadzony?.meczId ?? parametry.meczId;
   const { toast } = useToast();
   const { potwierdz, oknoPotwierdzenia } = usePotwierdzenie();
   // Powrót ZAWSZE na turniej (decyzja właściciela z 2026-11-21): „‹ Mecze”
@@ -59,8 +76,9 @@ export default function MeczClient() {
   const [turniej, setTurniej] = useState<Turniej | null>(null);
   const [mecz, setMecz] = useState<TurniejMecz | null>(null);
   // Adres z nazwą (177): /turnieje/<nazwa-i-data>/mecz/<numer> w pasku przeglądarki.
-  useAdresWPasku({
-    [id]: useAdres('turniej', id),
+  const adresZNazwa = useAdres('turniej', id);
+  useAdresWPasku(osadzony ? {} : {
+    [id]: adresZNazwa,
     [meczId]: mecz?.numer !== undefined ? String(mecz.numer) : undefined,
   });
   const [druzyny, setDruzyny] = useState<TurniejDruzyna[]>([]);
@@ -173,7 +191,7 @@ export default function MeczClient() {
   // po ostatnim gwizdku. Dotąd wracał na listę meczów i szukał wzrokiem.
   const rozstrzygniety = mecz?.status === 'zakonczony' || mecz?.status === 'walkower';
   useEffect(() => {
-    if (!rozstrzygniety || !mecz?.arenaId || !prowadzi) { setNastepnyNaArenie(null); return; }
+    if (osadzony || !rozstrzygniety || !mecz?.arenaId || !prowadzi) { setNastepnyNaArenie(null); return; }
     let aktualne = true;
     getMecze(id)
       .then((lista) => {
@@ -190,13 +208,14 @@ export default function MeczClient() {
       })
       .catch(() => undefined);
     return () => { aktualne = false; };
-  }, [rozstrzygniety, mecz?.arenaId, mecz?.id, prowadzi, id]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rozstrzygniety, mecz?.arenaId, mecz?.id, prowadzi, id, !!osadzony]);
 
   // KOLEJNE MECZE OBOK (2026-11-28, prośba właściciela): na laptopie przy
   // stoliku widać, co wychodzi po tym meczu, bez wychodzenia ze strony.
   // Tylko od `lg`: na telefonie lista zepchnęłaby konsolę meczu w dół.
   useEffect(() => {
-    if (!mecz || (mecz.status !== 'trwa' && mecz.status !== 'zaplanowany')) { setKolejne([]); return; }
+    if (osadzony || !mecz || (mecz.status !== 'trwa' && mecz.status !== 'zaplanowany')) { setKolejne([]); return; }
     let aktualne = true;
     const wczytajKolejne = () => getMecze(id)
       .then((lista) => {
@@ -211,8 +230,24 @@ export default function MeczClient() {
     void wczytajKolejne();
     const t = window.setInterval(wczytajKolejne, 20_000);
     return () => { aktualne = false; window.clearInterval(t); };
-  }, [id, mecz?.id, mecz?.status]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id, mecz?.id, mecz?.status, !!osadzony]);
 
+  // Osadzony w „Prowadź”: zmiana statusu (zakończony, walkower, reset do
+  // zaplanowanego) przestawia listy panelu, więc panel wczytuje mecze od razu,
+  // nie po 15 s. Pierwsze wczytanie się nie liczy.
+  const statusMeczu = mecz?.status;
+  const poprzedniStatus = useRef<string | undefined>(undefined);
+  const onZmianaStatusu = osadzony?.onZmianaStatusu;
+  useEffect(() => {
+    if (!statusMeczu) return;
+    if (poprzedniStatus.current && poprzedniStatus.current !== statusMeczu) onZmianaStatusu?.();
+    poprzedniStatus.current = statusMeczu;
+  }, [statusMeczu, onZmianaStatusu]);
+
+  if (ladowanie && osadzony) {
+    return <div className="py-10 text-center text-sm text-slate-400">Ładuję mecz…</div>;
+  }
   if (ladowanie) {
     return (
       <div className="flex min-h-screen flex-col bg-canvas">
@@ -222,6 +257,9 @@ export default function MeczClient() {
     );
   }
 
+  if ((notFound || !mecz) && osadzony) {
+    return <div className="py-10 text-center text-sm text-slate-400">Nie udało się wczytać meczu.</div>;
+  }
   if (notFound || !mecz) {
     return (
       <div className="flex min-h-screen flex-col bg-canvas">
@@ -748,26 +786,8 @@ export default function MeczClient() {
     }
   };
 
-  return (
-    <div className="flex min-h-screen flex-col bg-canvas">
-      <Header showMobileWordmark />
-      {/* STAŁA RAMKA (2026-11-25): ten sam nagłówek i zakładki co na stronie
-          turnieju; zaznaczone „Mecze”, a „‹ Mecze” wraca do listy. */}
-      {turniej && (
-        <RamkaTurnieju
-          turniej={turniej}
-          adres={adresTurnieju}
-          // Prowadzący przychodzi z „Prowadź” i tam ma wrócić (2026-11-27,
-          // test: „klikam mecz, żeby go prowadzić, a przenosi mnie do Mecze”).
-          aktywna={prowadzi ? 'prowadz' : 'mecze'}
-          // Prowadzący nie dostaje „‹ Prowadź” (2026-11-27): zakładka
-          // „Prowadź” jest zaznaczona w ramce tuż nad, a linia zabierała
-          // miejsce na ekranie prowadzenia.
-          powrot={prowadzi ? undefined : { etykieta: 'Mecze', href: `/turnieje/${adresTurnieju}?tab=mecze` }}
-          // Na meczu nagłówek nie jedzie za ekranem: na telefonie zabierał
-          // miejsce, w którym prowadzący ma mieć gole, kartki i zegar.
-          przyklejona={false}
-          akcje={<>
+  const menuWalkowera = (
+    <>
           {/* WALKOWER. Status istniał od migracji `146` i wpisywał go wyłącznie
               generator terminarza przy wolnych losach — prowadzący, któremu
               drużyna nie dojechała, nie miał jak go zapisać. Pod „⋯", bo to
@@ -798,14 +818,10 @@ export default function MeczClient() {
               )}
             </div>
           )}
-          </>}
-        />
-      )}
+    </>
+  );
 
-      {/* ZBITY EKRAN PROWADZENIA (2026-11-27, uwaga właściciela: „żeby było
-          na jednym ekranie”): numer i faza meczu w karcie wyniku zamiast
-          osobnego nagłówka, zegar w dwóch liniach, mniejsze odstępy. */}
-      <main className={`mx-auto w-full ${SZEROKOSC_TURNIEJU} flex-1 px-4 py-3 lg:flex lg:justify-center lg:gap-6`}>
+  const konsola = (
         <div className="space-y-3 lg:w-full lg:max-w-2xl">
         <div className="rounded-2xl border border-slate-100 dark:border-slate-700 bg-white dark:bg-slate-800 p-3 space-y-2 shadow-sm">
           <div className="flex items-center justify-between gap-2">
@@ -825,6 +841,8 @@ export default function MeczClient() {
                 {arena && <span className="inline-flex items-center gap-1"><MapPin className="h-3 w-3" /> {arena.nazwa}</span>}
               </div>
             )}
+            {/* Osadzony w „Prowadź” nie ma ramki turnieju, w której stoi „⋯”. */}
+            {osadzony && menuWalkowera}
           </div>
           {/* ZEGAR MECZU NAD WYNIKIEM, DUŻY (uwaga z turnieju 2026-11-28:
               „bardziej wyraźny zegar, nad wynikiem”). Rusza po „Start”
@@ -1386,37 +1404,10 @@ export default function MeczClient() {
           </Link>
         )}
         </div>
-        {kolejne.length > 0 && (
-          <aside aria-label="Kolejne mecze" className="hidden w-64 shrink-0 self-start lg:sticky lg:top-24 lg:block">
-            <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Kolejne mecze</p>
-            <ul className="space-y-1">
-              {kolejne.map((m) => (
-                <li key={m.id}>
-                  <Link prefetch={false}
-                    href={`/turnieje/${id}/mecz/${m.id}`}
-                    className="block rounded-lg px-2.5 py-1.5 hover:bg-white dark:hover:bg-slate-800"
-                  >
-                    <span className="flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
-                      {m.status === 'trwa' ? (
-                        <span className="inline-flex items-center gap-1 font-semibold text-primary-700 dark:text-primary-300">
-                          <span className="h-1.5 w-1.5 rounded-full bg-primary-600" /> na żywo
-                        </span>
-                      ) : m.zaplanowanyAt ? (
-                        <span className="font-semibold tabular-nums text-ink">{chwilaWPolsce(m.zaplanowanyAt).godzina.slice(0, 5)}</span>
-                      ) : null}
-                      <span>M{m.numer} · {etykietaFazyMeczu(m, grupyPoId)}</span>
-                    </span>
-                    <span className="block truncate text-sm text-ink">
-                      {nazwaDruzynyZListy(m.druzynaAId)} – {nazwaDruzynyZListy(m.druzynaBId)}
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </aside>
-        )}
-      </main>
+  );
 
+  const okna = (
+    <>
       {arkusz && (
         <ArkuszSkladu
           // Świeży gol już jest w wyniku: tytuł mówi to wprost, żeby nikt nie
@@ -1477,6 +1468,81 @@ export default function MeczClient() {
           }}
         />
       )}
+    </>
+  );
+
+  if (osadzony) {
+    return (
+      <>
+        {konsola}
+        {okna}
+        {oknoPotwierdzenia}
+      </>
+    );
+  }
+
+  return (
+    <div className="flex min-h-screen flex-col bg-canvas">
+      <Header showMobileWordmark />
+      {/* STAŁA RAMKA (2026-11-25): ten sam nagłówek i zakładki co na stronie
+          turnieju; zaznaczone „Mecze”, a „‹ Mecze” wraca do listy. */}
+      {turniej && (
+        <RamkaTurnieju
+          turniej={turniej}
+          adres={adresTurnieju}
+          // Prowadzący przychodzi z „Prowadź” i tam ma wrócić (2026-11-27,
+          // test: „klikam mecz, żeby go prowadzić, a przenosi mnie do Mecze”).
+          aktywna={prowadzi ? 'prowadz' : 'mecze'}
+          // Prowadzący nie dostaje „‹ Prowadź” (2026-11-27): zakładka
+          // „Prowadź” jest zaznaczona w ramce tuż nad, a linia zabierała
+          // miejsce na ekranie prowadzenia.
+          powrot={prowadzi ? undefined : { etykieta: 'Mecze', href: `/turnieje/${adresTurnieju}?tab=mecze` }}
+          // Na meczu nagłówek nie jedzie za ekranem: na telefonie zabierał
+          // miejsce, w którym prowadzący ma mieć gole, kartki i zegar.
+          przyklejona={false}
+          akcje={<>
+          {menuWalkowera}
+          </>}
+        />
+      )}
+
+      {/* ZBITY EKRAN PROWADZENIA (2026-11-27, uwaga właściciela: „żeby było
+          na jednym ekranie”): numer i faza meczu w karcie wyniku zamiast
+          osobnego nagłówka, zegar w dwóch liniach, mniejsze odstępy. */}
+      <main className={`mx-auto w-full ${SZEROKOSC_TURNIEJU} flex-1 px-4 py-3 lg:flex lg:justify-center lg:gap-6`}>
+        {konsola}
+        {kolejne.length > 0 && (
+          <aside aria-label="Kolejne mecze" className="hidden w-64 shrink-0 self-start lg:sticky lg:top-24 lg:block">
+            <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Kolejne mecze</p>
+            <ul className="space-y-1">
+              {kolejne.map((m) => (
+                <li key={m.id}>
+                  <Link prefetch={false}
+                    href={`/turnieje/${id}/mecz/${m.id}`}
+                    className="block rounded-lg px-2.5 py-1.5 hover:bg-white dark:hover:bg-slate-800"
+                  >
+                    <span className="flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
+                      {m.status === 'trwa' ? (
+                        <span className="inline-flex items-center gap-1 font-semibold text-primary-700 dark:text-primary-300">
+                          <span className="h-1.5 w-1.5 rounded-full bg-primary-600" /> na żywo
+                        </span>
+                      ) : m.zaplanowanyAt ? (
+                        <span className="font-semibold tabular-nums text-ink">{chwilaWPolsce(m.zaplanowanyAt).godzina.slice(0, 5)}</span>
+                      ) : null}
+                      <span>M{m.numer} · {etykietaFazyMeczu(m, grupyPoId)}</span>
+                    </span>
+                    <span className="block truncate text-sm text-ink">
+                      {nazwaDruzynyZListy(m.druzynaAId)} – {nazwaDruzynyZListy(m.druzynaBId)}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </aside>
+        )}
+      </main>
+
+      {okna}
       {oknoPotwierdzenia}
     </div>
   );

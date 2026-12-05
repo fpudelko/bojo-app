@@ -4792,11 +4792,12 @@ osoba czekająca na odpowiedź. **Organizator turnieju ich nie widzi i nie wysta
 decyzja właściciela z 2026-09-20, pilnowana funkcją `czy_sam_kapitan_druzyny()` (węższą
 niż `czy_kapitan_druzyny()` z `145`) i jawną asercją w `supabase/test/rls.sql`.
 
-**Domyślna zakładka zależna od stanu.** `domyslnaZakladka()` istniała w `lib/turnieje.ts`
-od migracji `145` i NIE BYŁA PODPIĘTA: strona twardo otwierała „Mecze", więc każdy link
-udostępniony w okresie zapisów lądował na napisie „Terminarz jeszcze nie jest gotowy".
-Dziś zapisy → Info, zamknięte zapisy i trakt → Mecze (albo Drużyny, gdy terminarza nie
-ma), zakończony → Tabela, odwołany → Info. Adres (`?tab=`) nadal bije domyślną.
+**Domyślna zakładka: zawsze Info (od 2026-12-04, decyzja właściciela).** Wejście na
+turniej bez `?tab=` otwiera Info w każdym stanie turnieju. Wcześniej (od 2026-09) zakładkę
+wybierała `domyslnaZakladka()` ze stanu: zapisy → Info, trakt → Mecze, zakończony →
+Tabela. Funkcję usunięto razem z testami: kto wchodzi, najpierw widzi, co to za turniej,
+a Mecze i Tabela są jedno dotknięcie dalej. Adres (`?tab=mecze` itd.) nadal bije
+domyślną, więc „wstecz” z meczu turniejowego wraca na Mecze.
 
 **Zakładka „Więcej” dla gościa i gracza (2026-12-03, decyzja właściciela).** Ostatnia
 zakładka w `RamkaTurnieju` (`?tab=wiecej`), widoczna tylko dla kogoś, kto NIE zarządza
@@ -5152,13 +5153,23 @@ wyliczona jako szary pas z ikoną; legenda awansu nad tabelami; nagłówek stron
     (`turnieje.mecz_w_polowach`, `ZasadyGry`) jest domyślnie wyłączone i zegar liczy cały mecz
     w jednym ciągu (Start, Pauza/Wznów, Koniec meczu; „po czasie” po całym czasie meczu).
     Mecz z 2. połową już w bazie dalej pokazuje połowy (`zPolowami()`). Na stronie meczu zegar
-    stoi NAD wynikiem i jest duży (`text-5xl`). W centrum dowodzenia zegar tyka co sekundę
-    (`ZegarNaZywo`, własne „teraz”); wcześniej skakał co 15 s razem z odświeżaniem panelu.
+    stoi NAD wynikiem i jest duży (`text-5xl`). W centrum dowodzenia jest ten sam zegar co na
+    stronie meczu (konsola osadzona, patrz niżej), tyka co sekundę.
   - **Gol od pierwszego dotknięcia (2026-11-30):** „+ GOL” na stronie meczu zapisuje gola od
     razu (`golOdRazu()` w `MeczClient.tsx`), a arkusz „Gol zapisany. Kto strzelił?” tylko
     dopisuje strzelca (`ustawStrzelca()`); „Samobój” zamienia zapisany gol (`zamienGolSamoboj()`),
     zamknięcie arkusza kasuje gola (`usunZdarzenie()` w `lib/turniejMecze.ts`). Kartki i punkty
     koszykówki dalej pytają najpierw o zawodnika.
+  - **„Prowadź” = konsola strony meczu (2026-12-04, decyzja właściciela).** Karta meczu w toku
+    w `CentrumTurnieju` renderuje `MeczClient` z propem `osadzony` (prop `konsolaMeczu` podaje
+    `PanelClient.tsx`), więc w panelu jest wszystko, co na stronie meczu: gol od pierwszego
+    dotknięcia, strzelec z pola „Dopisz”, kartki, „Przebieg meczu” z poprawą strzelca, karne
+    i zawodnik meczu przy zakończeniu, punkty koszykówki, sety, walkower pod „⋯”, reset.
+    Osadzona konsola nie ma nagłówka, ramki, listy kolejnych meczów ani kafla „Następny na
+    tym boisku” i nie zmienia adresu w pasku; przy zmianie statusu meczu woła
+    `onZmianaStatusu`, a panel od razu wczytuje mecze. Wcześniej panel miał własną, uboższą
+    kartę (sam „+ GOL”, zegar `ZegarNaZywo`, usunięty), a gol zapisywał się dopiero po wyborze
+    strzelca, bez pola „Dopisz” (zgłoszenie z turnieju dzieci).
   - Przełącznik „Organizator / Uczestnik” (2026-11-22) **usunięty 2026-11-25** decyzją
     właściciela: ukrywał tylko „Panel”, galerię, ogłoszenia i przyciski prowadzenia meczu,
     czyli niewiele, a mylił. Widok kibica sprawdza się w oknie prywatnym.
@@ -5600,7 +5611,11 @@ wyliczona jako szary pas z ikoną; legenda awansu nad tabelami; nagłówek stron
   prób, odwołanych i zakończonych ponad 3 dni temu (`turniejeNaMojeMecze()`), szkic tylko dla
   organizatora. Od 2026-11-28 same karty, bez nagłówka „Twoje turnieje” (rola stoi na karcie),
   a „🏆 Wszystkie turnieje” pod nimi tylko wtedy, gdy jest jakiś inny publiczny turniej
-  (`getTurniejePubliczne()`); bez moich turniejów zostaje wejście „🏆 Turnieje”. Zakładki
+  (`getTurniejePubliczne()`); bez moich turniejów zostaje wejście „🏆 Turnieje”. **Od
+  2026-12-05 sekcja stoi POD meczami (tylko na zakładce Najbliższe) i pokazuje JEDNĄ kartę**
+  (`turniejNaMojeMecze()`: najbliższy od dziś, a gdy wszystkie już były, najświeższy
+  zakończony), a pozostałe są pod „🏆 Więcej turniejów” (`/turnieje`). Powód: organizator
+  trzech turniejów miał trzy duże karty nad meczami i zakładki lądowały pod zgięciem. Zakładki
   Najbliższe / Historia / Zaproszenia / Obserwuję znikają, gdy historia, zaproszenia i obserwowane
   są puste (i adres nie wskazuje innej zakładki). Na zakładce Info turnieju „Obserwuj turniej”
   / „Obserwujesz turniej” (`obserwujTurniej()`) dla każdego, kto nie gra i nie prowadzi;

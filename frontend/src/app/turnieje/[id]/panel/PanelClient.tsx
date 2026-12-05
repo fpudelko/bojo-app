@@ -21,7 +21,7 @@ import PrzesunTerminarz from '@/components/turnieje/PrzesunTerminarz';
 import type { PrzesuniecieTerminarza } from '@/lib/przesuniecieTerminarza';
 import CentrumTurnieju from '@/components/turnieje/CentrumTurnieju';
 import WyborEkranu from '@/components/turnieje/WyborEkranu';
-import ArkuszSkladu from '@/components/turnieje/ArkuszSkladu';
+import MeczClient from '../mecz/[meczId]/MeczClient';
 import { displayName } from '@/lib/profileName';
 import { kanonicznyOrigin } from '@/lib/powrotPoLogowaniu';
 import RamkaTurnieju, { SZEROKOSC_TURNIEJU, SZEROKOSC_PROWADZENIA } from '@/components/turnieje/RamkaTurnieju';
@@ -43,7 +43,7 @@ import {
 import {
   getGrupy, dodajGrupe, usunGrupe, getAreny, dodajArene, zmienNazweAreny, usunArene,
   ustawKolejnoscGrupy, ustawKomentarzGrupy,
-  getMecze, zapiszTerminarz, updateMecz, rozpocznijMecz, dodajZdarzenie, zakonczMecz, cofnijOstatnieZdarzenie,
+  getMecze, zapiszTerminarz, updateMecz, rozpocznijMecz, zakonczMecz,
   getPrzerwy, dodajPrzerwe, zmienPrzerwe, usunPrzerwe, zapiszPrzesuniecieTerminarza,
 } from '@/lib/turniejMecze';
 import WierszPrzerwy from '@/components/turnieje/WierszPrzerwy';
@@ -61,7 +61,6 @@ import {
   pulpitPrzedTurniejem, postepTurnieju, mozeRozpoczacTurniej, centrumTurnieju,
 } from '@/lib/turniejPulpit';
 import { tabeleTurnieju } from '@/lib/turniejTabela';
-import { czasGryMeczu, minutaMeczu } from '@/lib/zegarMeczu';
 import { plural, withCount } from '@/lib/plural';
 import type { Turniej, TurniejDruzyna, TurniejOsoba, TurniejGrupa, TurniejArena, TurniejMecz, TurniejPrzerwa } from '@/types';
 import type { KontaktDruzyny } from '@/lib/turniejDruzyny';
@@ -143,9 +142,6 @@ export default function PanelClient() {
   const [komentarzEdycja, setKomentarzEdycja] = useState<Record<string, string>>({});
   const [liczbaGrupWybor, setLiczbaGrupWybor] = useState<number | null>(null);
   const [podglad, setPodglad] = useState<NowyMecz[] | null>(null);
-  // „+ GOL” z karty „Prowadź” od razu pyta o strzelca (2026-11-27): wpisanie
-  // go później na stronie meczu było trudne, więc nikt tego nie robił.
-  const [arkuszGola, setArkuszGola] = useState<{ mecz: TurniejMecz; druzynaId: string; typ: 'gol' | 'samobojczy' } | null>(null);
   // W „Prowadź” w trakcie turnieju cały terminarz jest zwinięty: na górze
   // stoi to, co prowadzący klika za chwilę.
   const [pokazCalyTerminarz, setPokazCalyTerminarz] = useState(false);
@@ -1071,43 +1067,16 @@ export default function PanelClient() {
   const meczNaZywo = centrum.naZywo[0];
   const nastepnyGotowy = centrum.doRozpoczecia;
 
-  const cofnijAkcja = async (m: TurniejMecz) => {
-    try {
-      const cofniete = await cofnijOstatnieZdarzenie(m.id);
-      await wczytaj();
-      if (!cofniete) { toast('Nie ma czego cofnąć'); return; }
-      const kto = druzynyPoId.get(cofniete.druzynaId) ?? '';
-      const co = cofniete.typ === 'gol' ? 'gol' : cofniete.typ === 'samobojczy' ? 'gol samobójczy'
-        : cofniete.typ === 'punkty' ? 'punkty' : 'kartkę';
-      toast(`Cofnięto ${co}${kto ? `: ${kto}` : ''}`);
-    } catch (e) {
-      toast(e instanceof Error ? e.message : 'Nie udało się cofnąć', 'error');
-    }
-  };
-
   const rozpocznijMeczAkcja = async (m: TurniejMecz) => {
     try { await rozpocznijMecz(m.id); await wczytaj(); toast(`M${m.numer} rozpoczęty`); }
     catch (e) { toast(e instanceof Error ? e.message : 'Nie udało się rozpocząć meczu', 'error'); }
   };
 
-  // Gol bez strzelca, jednym kliknięciem. Wynik liczy wyzwalacz (147) ze
-  // zdarzeń, więc to ten sam zapis co „GOL” na stronie meczu; strzelca można
-  // dopisać tam. Wynik na ekranie rośnie od razu, baza go potwierdza.
-  const golAkcja = (m: TurniejMecz, druzynaId: string) => setArkuszGola({ mecz: m, druzynaId, typ: 'gol' });
-  const zapiszGol = async (zawodnikId: string | undefined) => {
-    if (!arkuszGola) return;
-    const { mecz: m, druzynaId, typ } = arkuszGola;
-    setArkuszGola(null);
-    // Samobój: zdarzenie ma drużynę strzelającego, punkt idzie rywalowi (147).
-    const dlaDruzyny = typ === 'samobojczy' ? (druzynaId === m.druzynaAId ? m.druzynaBId : m.druzynaAId) : druzynaId;
-    const strona = dlaDruzyny === m.druzynaAId ? 'wynikA' : 'wynikB';
-    setMecze((lista) => lista.map((x) => (x.id === m.id ? { ...x, [strona]: x[strona] + 1 } : x)));
-    try {
-      await dodajZdarzenie(m.id, { druzynaId, typ, zawodnikId, minuta: minutaMeczu(m, new Date(), czasGryMeczu(m, turniej)) });
-    } catch (e) {
-      toast(e instanceof Error ? e.message : 'Nie udało się zapisać gola', 'error');
-    }
-    await wczytaj();
+  // Zwykła funkcja, nie useCallback (stoi za wczesnymi `return`). Konsola
+  // woła ją tylko przy ZMIANIE statusu meczu, więc nowa referencja co render
+  // niczego nie uruchamia.
+  const odswiezMecze = () => {
+    void getMecze(id).then(setMecze).catch(() => { /* panel i tak odświeża co 15 s */ });
   };
 
   const zakonczMeczAkcja = async (m: TurniejMecz) => {
@@ -1211,14 +1180,11 @@ export default function PanelClient() {
             liczbaZgloszen={tylkoProwadzi ? 0 : czekajace.length}
             liczbaAren={areny.length}
             teraz={teraz}
-            onCofnij={cofnijAkcja}
-            onZegar={async (m, z) => {
-              setMecze((lista) => lista.map((x) => (x.id === m.id ? { ...x, zegarOd: z.zegarOd ?? undefined, zegarSekundy: z.zegarSekundy, polowa: z.polowa } : x)));
-              try { await updateMecz(m.id, z); }
-              catch (e) { toast(e instanceof Error ? e.message : 'Nie udało się zapisać zegara', 'error'); await wczytaj(); }
-            }}
             onRozpocznij={rozpocznijMeczAkcja}
-            onGol={golAkcja}
+            // Ta sama konsola co na stronie meczu (2026-12-04): gole ze
+            // strzelcami, kartki, lista goli, karne, punkty, walkower.
+            // Zmiana statusu (koniec meczu) od razu przestawia listy panelu.
+            konsolaMeczu={(m) => <MeczClient osadzony={{ meczId: m.id, onZmianaStatusu: odswiezMecze }} />}
             onZakoncz={zakonczMeczAkcja}
             przesunTerminarz={przesunTerminarz(true)}
           />
@@ -2473,25 +2439,6 @@ export default function PanelClient() {
       )}
       {oknoPotwierdzenia}
       {kodQr && <OknoKoduQr {...kodQr} onZamknij={() => setKodQr(null)} />}
-      {arkuszGola && (() => {
-        const { mecz: m, druzynaId, typ } = arkuszGola;
-        const druzyna = druzyny.find((d) => d.id === druzynaId);
-        const rywal = druzynaId === m.druzynaAId ? m.druzynaBId : m.druzynaAId;
-        return (
-          <ArkuszSkladu
-            tytul={typ === 'gol' ? 'Kto strzelił?' : 'Kto strzelił samobója?'}
-            podtytul={druzyna?.nazwa}
-            zawodnicy={druzyna?.zawodnicy ?? []}
-            etykietaPominiecia="Zapisz bez strzelca"
-            akcjaDodatkowa={typ === 'gol' && rywal ? {
-              etykieta: 'Samobój',
-              onClick: () => setArkuszGola({ mecz: m, druzynaId: rywal, typ: 'samobojczy' }),
-            } : undefined}
-            onWybor={(zawodnikId) => { void zapiszGol(zawodnikId); }}
-            onZamknij={() => setArkuszGola(null)}
-          />
-        );
-      })()}
     </div>
   );
 }
