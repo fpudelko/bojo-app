@@ -535,6 +535,40 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
 
+### 2026-12-05 (6) — Bez kropek, data po polsku, turniej po terminie, te same nazwy na komputerze
+
+PROBLEM: nowa osoba (np. z linku do turnieju) dostawała sygnały „nie ufaj nam”: napis
+„Wczesny etap” i „Bojo dopiero się rozkręca”, data w formacie telefonu („12/06/2026”),
+turniej sprzed tygodnia z napisem „Trwają zapisy”, link do boiska kończący się błędem
+404, dymek „Przytrzymaj Ekipy” zasłaniający menu i inne nazwy na komputerze niż na
+telefonie („Grupy”, „+ Wydarzenie”). Kolorowe kropki na ikonach wymagały zapamiętania
+znaczenia koloru.
+
+ROZWIĄZANIE BOJO: Bojo nie ma już kropek ani dymków w dolnym menu. Liczba nieprzeczytanych
+wiadomości i liczba powiadomień są bursztynowe, na chmurce rozmów i dzwonku w nagłówku,
+na kartach meczu i ekipy oraz na zakładkach rozmowy. Pola daty w Bojo zawsze piszą datę
+po polsku („niedz., 6 grudnia 2026”) i otwierają systemowy kalendarz. Turniej, którego
+data startu minęła, a który ma jeszcze otwarte zapisy i nie rozegrał meczu, ma plakietkę
+„Termin minął”, nie przyjmuje drużyn i trafia do zakończonych; organizator widzi
+odnośnik do ustawień, żeby zmienić datę. Na komputerze górny pasek ma znak „b”,
+„Mecze”, „Turnieje”, „Ekipy” i „+ Nowy mecz”, tak jak telefon. „Moje mecze” pokazuje
+ostatnią listę od razu, bez pustych kart. Strona boiska otwiera się po adresie
+kanonicznym bez 404. Na profilu „Edytuj” jest przyciskiem, a sekcja nazywa się
+„Aktywność”. Na `/turnieje` organizator turnieju widzi jeden wiersz do
+`/organizuj-turniej` zamiast animacji.
+
+MECHANIKA: `BottomNav.tsx`, `NotificationBell.tsx`, `PrzyciskRozmow.tsx`,
+`components/ui/PoleDaty.tsx` (`formatujDatePolsko()` w `lib/eventDates.ts`),
+`terminMinal()` w `lib/turniejEtykiety.ts`, `Header.tsx`, `app/boisko/[id]/page.tsx`
+(`idZKoncowki()`), `app/moje-gry/page.tsx` (pamięć w `sessionStorage`). Bez migracji.
+Szczegóły w [docs/funkcje.md](./funkcje.md).
+
+PYTANIA:
+- Dlaczego turniej w Bojo ma napis „Termin minął”?
+- Gdzie w Bojo widać liczbę nieprzeczytanych wiadomości?
+- Czy Bojo pokazuje daty po polsku na telefonie z angielskim językiem?
+- Dlaczego w Bojo nie ma już kropek na ikonach menu?
+
 ### 2026-12-05 (5) — Strona `/organizuj-turniej` i animacja turnieju z trzech perspektyw
 
 PROBLEM: Bojo pokazywało w telefonie tylko, jak wygląda zakładanie meczu. Ktoś, kto
@@ -770,27 +804,3 @@ PYTANIA:
 - Skąd kapitan drużyny wie, co kliknąć, żeby przejąć drużynę w turnieju Bojo?
 - Gdzie organizator turnieju w Bojo znajdzie instrukcję dla kapitanów do wysłania?
 - Jak zakończyć mecz w zakładce „Prowadź” turnieju Bojo?
-
-### 2026-12-04 (2) — Turniej na kilku boiskach: mecze w toku obok siebie i przesuwanie terminarza
-
-PROBLEM: na próbie turnieju z trzema boiskami organizator przy laptopie nie widział
-naraz trzech meczów w toku (trzeci był pod krawędzią ekranu), lista następnych meczów
-nie mówiła, na którym boisku gra mecz, a spóźniony harmonogram trzeba było poprawiać
-godzina po godzinie. Biały przycisk Start nad zegarem łatwo było przeoczyć.
-
-ROZWIĄZANIE BOJO: w zakładce „Prowadź” panelu turnieju dwa i więcej meczów w toku stoją
-obok siebie w osobnych kartach, a „Następne do rozegrania” schodzi pod nie i układa się
-w kolumnach (przy trzech boiskach jeden rząd to jedna kolejka). Każdy wiersz meczu ma
-pod godziną nazwę boiska (gdy turniej ma więcej niż jedno). Lista pokazuje do 16 meczów
-i przewija się w swoim okienku, a ekran „Prowadź” na dużym monitorze jest szerszy.
-Przycisk zegara Start/Wznów jest zielony i wypełniony. Przycisk z ikoną zegara
-„Przesuń terminarz” opóźnia albo przyśpiesza wszystkie zaplanowane mecze od wybranego
-o 5–240 minut, razem z późniejszymi przerwami; obok pojawia się „Cofnij”.
-
-MECHANIKA: `components/turnieje/CentrumTurnieju.tsx`, `PrzesunTerminarz.tsx`,
-`lib/przesuniecieTerminarza.ts`, `SZEROKOSC_PROWADZENIA` w `RamkaTurnieju.tsx`,
-`PanelClient.tsx`, `TurniejClient.tsx` (przesunięcie zapisuje
-`zapiszPrzesuniecieTerminarza()` w `lib/turniejMecze.ts`; przycisk jest też w zakładce
-Mecze dla organizatora i prowadzącego). Panel ładuje przerwy i numer BLIK razem z resztą
-danych. Migracja `202` ustawia turnieje prowadzone przez Bojo jako publiczne (do
-zmiany w Ustawienia → Ogólne). Szczegóły w [docs/funkcje.md](./funkcje.md).
