@@ -6,6 +6,8 @@ import { format, parseISO } from 'date-fns';
 import { pl } from 'date-fns/locale';
 import { Users, LogIn, ChevronRight, Plus, CalendarPlus } from 'lucide-react';
 import Header from '@/components/layout/Header';
+import TytulEkranu from '@/components/layout/TytulEkranu';
+import MobileIdentityRow from '@/components/layout/MobileIdentityRow';
 import IkonaWiadomosci from '@/components/layout/IkonaWiadomosci';
 import Button from '@/components/ui/Button';
 import KodGrupySheet from '@/components/groups/KodGrupySheet';
@@ -162,12 +164,19 @@ export default function GroupsPage() {
     <div className="flex min-h-screen flex-col bg-canvas">
       <Header />
       <main className="mx-auto w-full max-w-2xl flex-1 space-y-5 px-4 py-8">
-        <div className="flex items-center justify-between">
-          <h1 className="font-display text-2xl font-bold text-ink sm:text-3xl">Twoje ekipy</h1>
-          <Link href="/grupy/nowe">
-            <Button size="sm" className="inline-flex items-center gap-1.5"><Plus className="h-4 w-4" /> Nowa</Button>
-          </Link>
-        </div>
+        {/* Same screen title as the other tabs ("b" mark, bell, avatar). The
+            "Nowa" button is desktop only: on a phone it is the floating
+            "+ Nowa ekipa" (`PrzyciskNowy`). */}
+        <TytulEkranu
+          tytul="Twoje ekipy"
+          className="-mt-6"
+          prawo={<>
+            <Link href="/grupy/nowe" className="hidden md:block">
+              <Button size="sm" className="inline-flex items-center gap-1.5"><Plus className="h-4 w-4" /> Nowa</Button>
+            </Link>
+            <span className="md:hidden"><MobileIdentityRow /></span>
+          </>}
+        />
 
         {loading ? (
           <div className="space-y-3">

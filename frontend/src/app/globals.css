@@ -343,3 +343,19 @@ a {
 html[data-cookie-baner='1'] [data-pasek-meczu] {
   bottom: calc(var(--dol-bezpieczny) + var(--cookie-h, 0px));
 }
+
+/* "Create" button (`PrzyciskNowy`, 2026-12-04): 16 px above the bottom bar,
+   lifted with the cookie banner like the match bars; lists get room for it
+   so the last card is not hidden under the button. Phone only: from `md:`
+   the button is gone, so the extra room goes with it. */
+[data-przycisk-nowy] { bottom: calc(var(--dol-bezpieczny) + 16px); }
+html[data-cookie-baner='1'] [data-przycisk-nowy] {
+  bottom: calc(var(--dol-bezpieczny) + var(--cookie-h, 0px) + 16px);
+}
+html[data-bottom-nav='1'][data-przycisk-nowy='1'] body { padding-bottom: calc(var(--bottom-nav-h) + 88px); }
+html[data-cookie-baner='1'][data-przycisk-nowy='1'] body {
+  padding-bottom: calc(var(--dol-bezpieczny) + var(--cookie-h, 0px) + 88px);
+}
+@media (min-width: 768px) {
+  html[data-bottom-nav='1'][data-przycisk-nowy='1'] body { padding-bottom: var(--bottom-nav-h); }
+}

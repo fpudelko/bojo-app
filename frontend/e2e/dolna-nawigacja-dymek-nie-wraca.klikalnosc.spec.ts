@@ -90,7 +90,7 @@ test('dymek „Przytrzymaj «Grupy»" nie odlicza od nowa po każdym wyjściu z 
   await zalogowany(page);
   await page.goto('/wydarzenia');
 
-  const nowyMecz = page.getByRole('link', { name: 'Stwórz nowy mecz' }).filter({ visible: true }).first();
+  const nowyMecz = page.getByRole('link', { name: 'Nowy mecz' }).filter({ visible: true }).first();
   await expect(nowyMecz).toBeVisible({ timeout: 15_000 });
 
   // Pierwsza aktywacja dymka dzieje się od razu po wejściu — daj Reactowi

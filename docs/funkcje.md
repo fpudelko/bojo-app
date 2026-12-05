@@ -822,6 +822,20 @@ ich układ, nie tylko kolory.
   pływająca pastylka „Powiadom o nowych meczach” i dymek „Brak meczów dla tych
   filtrów” pokazują się tylko nad niepustą listą. Zdanie z makiety „daj znać, że
   czekasz” NIE weszło, bo takiej funkcji nie ma (pomysł w BACKLOG.md, §8).
+- **Dolna nawigacja: Mecze · Szukaj · Turnieje · Rozmowy · Ekipy** (decyzja
+  właściciela 2026-12-04, „wariant 3” z porównania propozycji). Środkowy „+ Nowy”
+  wyszedł z paska, żeby zrobić miejsce Turniejom (wcześniej schowanym w Profilu),
+  i wrócił jako pływający przycisk z napisem w prawym dolnym rogu, nad paskiem
+  (`components/layout/PrzyciskNowy.tsx`, wzorzec „extended FAB”: strefa kciuka,
+  jedna główna czynność na ekran). Napis zależy od zakładki: „Nowy mecz” na
+  `/moje-gry`, `/wydarzenia` i `/grupy/<id>` (z przypiętą ekipą), „Nowy turniej”
+  na `/turnieje`, „Nowa ekipa” na `/grupy`. Przy przewijaniu w dół zwija się do
+  samego „+”. Brak na `/mapa` (tam pływa już „Powiadom o nowych meczach”), na
+  Rozmowach i na ekranach szczegółów. Lista dostaje 88 px zapasu na dole
+  (`data-przycisk-nowy` w `globals.css`), żeby ostatnia karta nie chowała się pod
+  przyciskiem. Dotychczasowe przyciski tworzenia w nagłówkach Turniejów i Ekip są
+  dziś tylko na komputerze. Przy `SHOW_TURNIEJE = false` wraca środkowy „+”.
+  Ekran Ekip ma ten sam nagłówek co reszta (`TytulEkranu`, znak „b”).
 - **„Mecz”, nie „gra”** (decyzja właściciela 2026-12-04, „mamy pomieszane pojęcia”):
   rzeczownik w treści widocznej dla gracza to zawsze mecz („Znajdź mecz”, „Moje
   mecze”, „Mecze dziś”, przełącznik „Mecze / Obiekty”, „Nowy mecz w promieniu 5 km”).
@@ -1619,7 +1633,8 @@ Pusty stan „Nadchodzące" to `PustyStanMeczow` („Nie masz zaplanowanych mecz
 pytanie niż lista — „nie mam nic, co teraz?" — i daje dwie drogi wyjścia zamiast pustki.
 
 Nagłówek „Twoje mecze" i przycisk „+ Nowy mecz" zniknęły ze strony — mecz tworzy się
-z FAB-a (`+`) w dolnej nawigacji, dostępnego z każdego ekranu na mobile.
+z pływającego przycisku „+ Nowy mecz” nad dolną nawigacją (`PrzyciskNowy`, od
+2026-12-04; wcześniej był to środkowy `+` w samym pasku).
 
 **Zakładka „Historia" ma na górze sekcję „Do rozliczenia"** (`DoRozliczeniaSection`,
 `components/home/dashboard/DashboardSections.tsx`) — rozegrane, płatne mecze organizatora,
@@ -2985,9 +3000,9 @@ statusem uczestnictwa) — **bez karty „Zaproś" pod spodem, zdjęta 2026-09-1
 ma historię, przycisk „Powtórz na {dzień} {data}" tworzy nowy termin jednym kliknięciem
 (`repeatEvent()` + `domyslnyTerminPowtorki()`, ta sama data i godzina co poprzednio —
 całą ekipę powiadamia trigger `powiadom_o_nowym_meczu_w_grupie`, migracja `072`/`093`);
-gdy grupa nie miała jeszcze żadnego meczu, link prosto do kreatora. Środkowy FAB dolnej
-nawigacji na trasie `/grupy/<id>` sam prowadzi do `/wydarzenia/nowe?group=<id>`
-(`BottomNav.tsx`) — to samo działanie na desktopie robi tekstowy „+ Nowy termin"
+gdy grupa nie miała jeszcze żadnego meczu, link prosto do kreatora. Pływający „+ Nowy mecz”
+na trasie `/grupy/<id>` sam prowadzi do `/wydarzenia/nowe?group=<id>`
+(`PrzyciskNowy.tsx`, do 2026-12-04 środkowy `+` w `BottomNav.tsx`) — to samo działanie na desktopie robi tekstowy „+ Nowy termin"
 w zakładce Mecze.
 
 **Karta „Zaproś" pod najbliższym meczem — usunięta 2026-09-13, zgłoszone wprost.**
