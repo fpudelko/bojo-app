@@ -13,6 +13,9 @@
 //     linia ucinała nazwę w połowie),
 //  3. dwa przyciski 50/50: „Wyniki i tabela” i „Twoja drużyna”; zawodnik
 //     z drużyną ma je zamienione miejscami.
+// Od 768 px nazwa i przyciski stoją w jednym wierszu (przyciski po prawej,
+// stała szerokość): na komputerze dwa przyciski 50/50 na całą szerokość
+// ekranu wyglądały jak pasy, a baner był niepotrzebnie wysoki.
 // Kilka turniejów naraz: poziome przewijanie z przyciąganiem (CSS
 // `scroll-snap`, bez biblioteki) i kropki pod przyciskami, klikalne, bo
 // myszką nie przesunie się palcem.
@@ -143,9 +146,9 @@ export default function BanerTurniejuNaZywo({ onWysokosc }: { onWysokosc?: (px: 
               </Link>
             );
             return (
-              <div key={k.id} className="w-full shrink-0 snap-start" aria-roledescription={wiele ? 'slajd' : undefined}>
-                <p className="line-clamp-2 text-base font-medium leading-snug">{k.nazwa}</p>
-                <div className="mt-2.5 grid grid-cols-2 gap-2 md:max-w-md">
+              <div key={k.id} className="w-full shrink-0 snap-start md:flex md:items-center md:gap-6" aria-roledescription={wiele ? 'slajd' : undefined}>
+                <p className="line-clamp-2 text-base font-medium leading-snug md:min-w-0 md:flex-1">{k.nazwa}</p>
+                <div className="mt-2.5 grid grid-cols-2 gap-2 md:mt-0 md:w-[22rem] md:shrink-0">
                   {k.mojaDruzyna ? [druzyna, wyniki] : [wyniki, druzyna]}
                 </div>
               </div>

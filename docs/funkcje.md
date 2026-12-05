@@ -5535,7 +5535,8 @@ wyliczona jako szary pas z ikoną; legenda awansu nad tabelami; nagłówek stron
   przy kilku turniejach „Dziś · 1 z 3”), linkiem „Wszystkie turnieje →” (`/turnieje`,
   przy kilku „Wszystkie →”) i krzyżykiem; pełna nazwa na dwie linie (`line-clamp-2`);
   przyciski 50/50 „Wyniki i tabela” i „Twoja drużyna”, zamienione miejscami u zawodnika
-  z drużyną. Kilka turniejów: przewijanie poziome (`scroll-snap`) i klikalne kropki.
+  z drużyną. Od 768 px nazwa i przyciski stoją w jednym wierszu (przyciski po prawej,
+  stała szerokość). Kilka turniejów: przewijanie poziome (`scroll-snap`) i klikalne kropki.
   Treść kart: `kartyPaska()` w `lib/pasekTurnieju.ts`. Krzyżyk chowa cały baner na dziś
   (wszystkie pokazane turnieje); nowy turniej pokaże go znowu. Opis sprzed 2026-12-05
   (jeden turniej i „+N inne”) poniżej jest historyczny. Dwa równolegle zbudowane paski
