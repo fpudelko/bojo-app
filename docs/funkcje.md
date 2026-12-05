@@ -894,7 +894,7 @@ ich układ, nie tylko kolory.
     (`components/events/PrzelacznikTworzenia.tsx`): w kroku 1 `/wydarzenia/nowe`
     (domyślnie Mecz; nie przy kreatorze z przypiętą ekipą) i nad `/turnieje/nowe`.
   - **Ekipy**: tytuł „Ekipy” (było „Twoje ekipy”, nie mieściło się obok czterech
-    ikon), nowa ekipa to kwadratowy „+” obok tytułu (`GroupsClient.tsx`).
+    ikon). Nowa ekipa to pływający przycisk „+ Nowa ekipa” (niżej).
 - **„Mecz”, nie „gra”** (decyzja właściciela 2026-12-04, „mamy pomieszane pojęcia”):
   rzeczownik w treści widocznej dla gracza to zawsze mecz („Znajdź mecz”, „Moje
   mecze”, „Mecze dziś”, przełącznik „Mecze / Obiekty”, „Nowy mecz w promieniu 5 km”).
@@ -929,8 +929,16 @@ ich układ, nie tylko kolory.
   i „Niezawodny”, te same trzy kafelki, płaska lista „Ostatnie mecze”.
 - **Obiekt** (`/boisko/[id]`): duży tytuł, chipy obrysowane, „Nadchodzące mecze tutaj”
   jako wiersze z licznikiem, para przycisków „Zorganizuj tutaj” (bursztyn) i „Dojazd”.
-- **Turnieje**: tytuł z kwadratowym „+” (Utwórz turniej), filtry jako chipy jak na
-  liście meczów. Strona turnieju: nazwa 26 px, zakładki-pigułki.
+- **Turnieje**: tytuł bez przycisków (poza dzwonkiem i awatarem), nowy turniej przez
+  pływający przycisk „+ Nowy turniej” (niżej), filtry jako chipy jak na liście meczów.
+- **Pływający przycisk z napisem na Turniejach i Ekipach** (opcja 3 z propozycji,
+  decyzja właściciela 2026-12-05): bursztynowa pigułka „+ Nowy turniej” / „+ Nowa ekipa”
+  w prawym dolnym rogu, nad dolną nawigacją (`components/ui/PrzyciskNowego.tsx`,
+  odstęp z `--dol-bezpieczny`, warstwa `WARSTWA.przyciskPlywajacy`). Przy przewijaniu
+  w dół zwija się do kółka z plusem, przy przewijaniu w górę wraca napis. Zastąpił
+  kwadratowy „+” w nagłówku ekranu (daleko od kciuka, nie mówił, co tworzy). Mecze
+  zostają przy środkowym „+” w dolnej nawigacji. Niezalogowanego na Turniejach
+  przycisk prowadzi przez logowanie. Strona turnieju: nazwa 26 px, zakładki-pigułki.
 - **Kreator meczu**: trzy paski postępu z „n z 3”, duży tytuł kroku („W co i kiedy
   gracie?”, „Gdzie gracie?”, „Dla kogo jest mecz?”), sporty jako duże kafelki,
   liczba miejsc jako licznik 56 px między przyciskami, „Dalej” bursztynowe.

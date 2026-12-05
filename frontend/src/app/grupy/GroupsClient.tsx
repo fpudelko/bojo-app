@@ -10,6 +10,7 @@ import TytulEkranu from '@/components/layout/TytulEkranu';
 import MobileIdentityRow from '@/components/layout/MobileIdentityRow';
 import IkonaWiadomosci from '@/components/layout/IkonaWiadomosci';
 import Button from '@/components/ui/Button';
+import PrzyciskNowego from '@/components/ui/PrzyciskNowego';
 import KodGrupySheet from '@/components/groups/KodGrupySheet';
 import { useAuth } from '@/lib/auth';
 import { getMyGroupsZTerminem, getGroupEventsForNew, policzNoweMeczePerGrupa, kluczGrupyWidziano } from '@/lib/groups';
@@ -163,24 +164,12 @@ export default function GroupsPage() {
   return (
     <div className="flex min-h-screen flex-col bg-canvas">
       <Header />
-      <main className="mx-auto w-full max-w-2xl flex-1 space-y-5 px-4 py-8">
+      <main className="mx-auto w-full max-w-2xl flex-1 space-y-5 px-4 pb-28 pt-8">
         {/* Same screen title as the other tabs ("b" mark, bell, avatar). */}
         <TytulEkranu
           tytul="Ekipy"
           className="-mt-6"
-          prawo={<>
-            {/* Square "+" like the one on Turnieje: a text button next to the
-                bell and avatar pushed the title onto two lines. */}
-            <Link
-              href="/grupy/nowe"
-              aria-label="Nowa ekipa"
-              title="Nowa ekipa"
-              className="flex h-12 w-12 items-center justify-center rounded-[14px] border border-slate-700 bg-slate-800 text-white transition-colors hover:border-[#2c6a49]"
-            >
-              <Plus className="h-5 w-5" />
-            </Link>
-            <span className="md:hidden"><MobileIdentityRow /></span>
-          </>}
+          prawo={<span className="md:hidden"><MobileIdentityRow /></span>}
         />
 
         {loading ? (
@@ -219,6 +208,8 @@ export default function GroupsPage() {
           </button>
         )}
       </main>
+
+      <PrzyciskNowego href="/grupy/nowe" etykieta="Nowa ekipa" />
 
       {kodOtwarty && <KodGrupySheet onClose={() => setKodOtwarty(false)} />}
     </div>

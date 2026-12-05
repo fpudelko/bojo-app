@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Trophy, Plus } from 'lucide-react';
+import { Trophy } from 'lucide-react';
+import PrzyciskNowego from '@/components/ui/PrzyciskNowego';
 import Header from '@/components/layout/Header';
 import TytulEkranu from '@/components/layout/TytulEkranu';
 import MobileIdentityRow from '@/components/layout/MobileIdentityRow';
@@ -111,25 +112,11 @@ export default function TurniejeClient() {
   return (
     <div className="flex min-h-screen flex-col bg-canvas">
       <Header />
-      <main className="mx-auto w-full max-w-2xl flex-1 space-y-5 px-4 py-8">
+      <main className="mx-auto w-full max-w-2xl flex-1 space-y-5 px-4 pb-28 pt-8">
         <TytulEkranu
           tytul="Turnieje"
           className="-mt-6"
-          prawo={
-            <>
-              {/* Visible ALSO without an account: the tap goes through login. */}
-              <Link
-                prefetch={false}
-                href={user ? '/turnieje/nowe' : '/logowanie?next=%2Fturnieje%2Fnowe'}
-                aria-label="Utwórz turniej"
-                title="Utwórz turniej"
-                className="flex h-12 w-12 items-center justify-center rounded-[14px] border border-slate-700 bg-slate-800 text-white transition-colors hover:border-[#2c6a49]"
-              >
-                <Plus className="h-5 w-5" />
-              </Link>
-              <span className="md:hidden"><MobileIdentityRow /></span>
-            </>
-          }
+          prawo={<span className="md:hidden"><MobileIdentityRow /></span>}
         />
 
         {ladowanie ? (
@@ -209,6 +196,11 @@ export default function TurniejeClient() {
           </section>
         )}
       </main>
+      {/* Visible ALSO without an account: the tap goes through login. */}
+      <PrzyciskNowego
+        href={user ? '/turnieje/nowe' : '/logowanie?next=%2Fturnieje%2Fnowe'}
+        etykieta="Nowy turniej"
+      />
     </div>
   );
 }
