@@ -659,51 +659,43 @@ test.describe('udostępnianie meczu', () => {
   });
 });
 
-/* ── Moje gry: cztery zakładki ──────────────────────────────────────────── */
+/* ── Moje gry: jedna lista, historia w profilu ─────────────────────────── */
 
 test.describe('moje gry', () => {
-  // Każda zakładka ma własny stan pusty i własny układ. Do dziś nie pilnowało
-  // ich nic — a to jest ekran, na który gracz wraca najczęściej.
-  test('najbliższe — mecze organizatora', async ({ page }) => {
+  // Od 2026-12-05 „Moje mecze” nie mają zakładek (decyzja właściciela):
+  // zaproszenia, mecze, obserwowane i mecze ekipy to sekcje jednej listy,
+  // a historia przeszła do profilu (`/profil/historia`).
+  test('jedna lista, bez paska zakładek', async ({ page }) => {
     await zaloguj(page, KONTA.organizator);
     await page.goto('/moje-gry');
-    await expect(page.getByRole('button', { name: 'Najbliższe' })).toBeVisible();
-    await uspokoj(page);
-    // Same zakładki, bez listy: karty meczów niosą daty, które zmieniają się
-    // z dnia na dzień.
-    const zakladki = page.getByRole('button', { name: 'Najbliższe' })
-      .locator('xpath=ancestor::div[1]');
-    await zaslonPaskamiDolnymi(page, () => expect(zakladki).toHaveScreenshot('moje-gry-zakladki.png'));
+    await expect(tresc(page).getByRole('heading', { name: 'Moje mecze' })).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByRole('button', { name: 'Najbliższe' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Historia' })).toHaveCount(0);
   });
 
-  test('historia — stan pusty ma własny komunikat', async ({ page }) => {
+  test('historia w profilu — stan pusty ma własny komunikat', async ({ page }) => {
     // `drugiGracz`, nie `gracz`. Konto `gracz` siedzi w składzie W11 — meczu
-    // płatnego, KTÓRY JUŻ SIĘ ODBYŁ (doszedł razem ze scenariuszami o numerze
-    // BLIK) — więc jego historia przestała być pusta i test o STANIE PUSTYM
-    // padał, choć stan pusty działa. `drugiGracz` jest w tym pliku kontem
-    // „kogoś z zewnątrz" i seed nie wpisuje go do żadnego meczu.
+    // płatnego, KTÓRY JUŻ SIĘ ODBYŁ — więc jego historia nie jest pusta.
+    // `drugiGracz` jest w tym pliku kontem „kogoś z zewnątrz" i seed nie
+    // wpisuje go do żadnego meczu.
     await zaloguj(page, KONTA.drugiGracz);
-    await page.goto('/moje-gry?tab=historia');
+    await page.goto('/profil');
+    await tresc(page).getByRole('link', { name: 'Historia meczów' }).click();
+    await expect(page).toHaveURL(/\/profil\/historia$/, { timeout: 20_000 });
     await expect(page.getByText('Brak historii meczów')).toBeVisible({ timeout: 20_000 });
     await uspokoj(page);
     await zaslonPaskamiDolnymi(page, () => expect(page.getByText('Brak historii meczów')
-      .locator('xpath=ancestor::div[1]')).toHaveScreenshot('moje-gry-historia-pusto.png'));
+      .locator('xpath=ancestor::div[1]')).toHaveScreenshot('profil-historia-pusto.png'));
   });
 
-  test('zaproszenia — stan pusty tłumaczy, kiedy się zapełni', async ({ page }) => {
+  test('stare adresy zakładek prowadzą tam, gdzie dziś jest treść', async ({ page }) => {
     await zaloguj(page, KONTA.gracz);
+    await page.goto('/moje-gry?tab=historia');
+    await expect(page).toHaveURL(/\/profil\/historia$/, { timeout: 20_000 });
     await page.goto('/moje-gry?tab=zaproszenia');
-    await expect(page.getByText('Brak zaproszeń')).toBeVisible({ timeout: 20_000 });
-    await expect(page.getByText(/gdy ktoś zaprosi cię na mecz/i)).toBeVisible();
-    await uspokoj(page);
-    await zaslonPaskamiDolnymi(page, () => expect(page.getByText('Brak zaproszeń')
-      .locator('xpath=ancestor::div[1]')).toHaveScreenshot('moje-gry-zaproszenia-pusto.png'));
-  });
-
-  test('obserwowane — zakładka się otwiera', async ({ page }) => {
-    await zaloguj(page, KONTA.gracz);
+    await expect(page).toHaveURL(/\/moje-gry$/, { timeout: 20_000 });
     await page.goto('/moje-gry?tab=obserwowane');
-    await expect(page.getByRole('button', { name: /Obserwuję/ })).toBeVisible({ timeout: 20_000 });
+    await expect(page).toHaveURL(/\/moje-gry$/, { timeout: 20_000 });
   });
 });
 

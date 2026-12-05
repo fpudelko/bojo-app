@@ -612,6 +612,16 @@ ze zrzutem). `NavLink` dostaje prop `dymekAlign` (`'left' | 'center' | 'right'`)
 kolumny w `BottomNav.tsx` przypinają dymek do swojej wewnętrznej krawędzi zamiast centrować
 go nad ikoną, środkowe trzy kolumny zostają wyśrodkowane jak dotąd.
 
+**Karta meczu: dzień pod godziną, miejsce od miejscowości (2026-12-05).** Lewa kolumna
+`EventBrowseCard` to „kiedy”: godzina, pod nią dzień („Dzisiaj”, „czw. 7 sty”), sport
+i odliczanie. Środkowy wiersz zostaje dla miejsca w dwóch liniach i zaczyna się od
+miejscowości: `miejsceZMiastem()` (`lib/utils.ts`) skleja „Poznań · Ośrodek…”, miasto
+bierze z `fields.city` (dociągane w `getPublicEvents()` i `getMyGroupEvents()`), a bez
+niego z ostatniego członu adresu (`miastoMeczu()`). Miasta zawartego w nazwie nie powtarza.
+Na `/turnieje` nadtytuł karty ma krótki termin („27 wrz, 10:00”, `etykietaTerminuKrotka()`),
+a pigułki filtrów mieszczą się w jednym wierszu na 390 px. Górny wiersz Szukaj ma ten sam
+układ co `TytulEkranu` (64 px, 12 px od góry), więc awatar nie skacze między zakładkami.
+
 **Plakietka „💬 N" na karcie meczu prowadzi prosto do Rozmowy, nie do zakładki Mecz.**
 Cała karta (`EventBrowseCard.tsx`) to jeden `<Link>` na `/wydarzenia/[id]`; plakietka
 z liczbą nieprzeczytanych wewnątrz niej przejmuje kliknięcie (`stopPropagation` +
@@ -1448,12 +1458,18 @@ typu nie wstawi.
 
 ## Układ `/moje-gry`
 
-Cztery zakładki w URL (`?tab=`): **Nadchodzące** (`nadchodzace`) / **Historia**
-(`historia`) / **Zaproszenia** (`zaproszenia`) / **Obserwowane** (`obserwowane`).
-`SLUG_TO_TAB`/`TAB_TO_SLUG` w `app/moje-gry/page.tsx` — nieznany `?tab=` cicho wraca do
-„Nadchodzące", nie rzuca błędem. Pasek zakładek scrolluje się w bok (`overflow-x-auto`
-z ukrytym scrollbarem, `shrink-0` na każdym przycisku) — cztery zakładki + dwie plakietki
-liczników nie mieściły się zawsze na 360px.
+**Bez zakładek od 2026-12-05** (decyzja właściciela: „będzie czyściej”). Jedna lista,
+każda sekcja tylko wtedy, gdy ma treść, w tej kolejności: karta trwającego turnieju
+(`KartaTurniejuNaZywo`), wszystkie zaproszenia na mecz (`InvitesSection`, `limit={0}` = bez
+limitu) i do drużyny turniejowej, „Do rozliczenia” (zaległe wpłaty organizatora: to zadanie,
+nie historia), najbliższy mecz i „Dalej w kalendarzu”, **„Obserwujesz”** (mecze obserwowane,
+osobno, bo obok zapisów czytałyby się jak „gram”), mecze ekipy bez mnie, moje turnieje
+(same karty, bez odnośnika „🏆 Turnieje”: w dolnym pasku jest zakładka Turnieje).
+**Historia meczów jest w profilu**: wiersz „Historia meczów” w „Twoje miejsca” na `/profil`
+prowadzi do `/profil/historia` (rozegrane i odwołane, od najnowszego, `splitMyEvents()`).
+Stare adresy działają: `/moje-gry?tab=historia` przekierowuje do `/profil/historia`,
+pozostałe `?tab=` na samo `/moje-gry`. Wcześniej cztery zakładki
+(Najbliższe / Historia / Zaproszenia / Obserwuję) z przesuwaniem palcem.
 
 ### Zamknięcie zapisów — trzecia możliwość obok zmniejszania miejsc i odwołania
 
@@ -5766,12 +5782,11 @@ wyliczona jako szary pas z ikoną; legenda awansu nad tabelami; nagłówek stron
   organizatora. Od 2026-11-28 same karty, bez nagłówka „Twoje turnieje” (rola stoi na karcie),
   a „🏆 Wszystkie turnieje” pod nimi tylko wtedy, gdy jest jakiś inny publiczny turniej
   (`getTurniejePubliczne()`); bez moich turniejów zostaje wejście „🏆 Turnieje”. **Od
-  2026-12-05 sekcja stoi POD meczami (tylko na zakładce Najbliższe) i pokazuje JEDNĄ kartę**
-  (`turniejNaMojeMecze()`: najbliższy od dziś, a gdy wszystkie już były, najświeższy
-  zakończony), a pozostałe są pod „🏆 Więcej turniejów” (`/turnieje`). Powód: organizator
-  trzech turniejów miał trzy duże karty nad meczami i zakładki lądowały pod zgięciem. Zakładki
-  Najbliższe / Historia / Zaproszenia / Obserwuję znikają, gdy historia, zaproszenia i obserwowane
-  są puste (i adres nie wskazuje innej zakładki). Na zakładce Info turnieju „Obserwuj turniej”
+  2026-12-05 sekcja stoi POD meczami i pokazuje JEDNĄ kartę** (`turniejNaMojeMecze()`:
+  najbliższy od dziś, a gdy wszystkie już były, najświeższy zakończony). Powód: organizator
+  trzech turniejów miał trzy duże karty nad meczami. Tego samego dnia zniknęły odnośnik
+  „🏆 Więcej turniejów” i zakładki (pozostałe turnieje są pod „Turnieje” w dolnej nawigacji,
+  patrz „Układ `/moje-gry`”). Na zakładce Info turnieju „Obserwuj turniej”
   / „Obserwujesz turniej” (`obserwujTurniej()`) dla każdego, kto nie gra i nie prowadzi;
   niezalogowany idzie przez `/logowanie?next=`. Karta `/turnieje` „Biorę udział” nazywa się
   teraz „Moje” i obejmuje obserwowane. Wspólna karta: `components/turnieje/KartaTurnieju.tsx`.

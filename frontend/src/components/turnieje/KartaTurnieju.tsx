@@ -4,7 +4,7 @@
 // `/moje-gry` (od 2026-11-22). `rola` dopisuje, skąd turniej jest „mój”.
 import Link from 'next/link';
 import { czyTurniejProbny, type RolaWTurnieju } from '@/lib/turnieje';
-import { stanTurnieju, etykietaTerminu } from '@/lib/turniejEtykiety';
+import { stanTurnieju, etykietaTerminuKrotka } from '@/lib/turniejEtykiety';
 import { sportEmoji } from '@/lib/sports';
 import type { Turniej } from '@/types';
 
@@ -34,9 +34,9 @@ export default function KartaTurnieju({ t, rola, druzyna }: { t: Turniej; rola?:
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
-            <p className={`flex min-w-0 flex-1 items-center gap-1.5 truncate text-xs font-bold uppercase tracking-[0.1em] ${naZywo ? 'text-primary-400' : 'text-slate-400'}`}>
+            <p className={`flex min-w-0 flex-1 items-center gap-1.5 truncate text-xs font-bold uppercase tracking-[0.06em] ${naZywo ? 'text-primary-400' : 'text-slate-400'}`}>
               {naZywo && <span className="h-2 w-2 shrink-0 rounded-full bg-primary-400" />}
-              <span className="truncate">{stan.label} · {etykietaTerminu(t.dataStartu, t.godzinaStartu)}</span>
+              <span className="truncate">{stan.label} · {etykietaTerminuKrotka(t.dataStartu, t.godzinaStartu)}</span>
             </p>
             {rola && (
               <span className="shrink-0 rounded-full bg-primary-700 px-2.5 py-1 text-[11px] font-bold text-white">

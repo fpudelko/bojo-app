@@ -159,3 +159,27 @@ export function eventLocation(e: LocationFields): { primary: string; secondary: 
 
   return { primary, secondary };
 }
+
+/**
+ * Town of a match for one-line lists: `fields.city` first, otherwise the last
+ * comma-separated part of the address (OSM import writes "ul. Szkolna 4,
+ * Włodawa"), with a postcode stripped. A lone street part is not a town.
+ */
+export function miastoMeczu(e: { fieldCity?: string | null; fieldAddress?: string | null; customAddress?: string | null }): string | null {
+  const zBazy = e.fieldCity?.trim();
+  if (zBazy) return zBazy;
+  const czesci = (e.fieldAddress || e.customAddress || '').split(',').map((c) => c.trim()).filter(Boolean);
+  if (czesci.length === 0) return null;
+  const ostatni = czesci[czesci.length - 1].replace(/\b\d{2}-\d{3}\b/, '').trim();
+  if (!ostatni || /\d/.test(ostatni) || /^(ul\.|al\.|pl\.|os\.)/i.test(ostatni)) return null;
+  if (/^polska$/i.test(ostatni) && czesci.length > 1) return miastoMeczu({ fieldAddress: czesci.slice(0, -1).join(', ') });
+  return ostatni;
+}
+
+/** "Poznań · Ośrodek Golęcin": town first, then the place, without repeating it. */
+export function miejsceZMiastem(e: LocationFields & { fieldCity?: string | null }): string {
+  const { primary } = eventLocation(e);
+  const miasto = miastoMeczu(e);
+  if (!miasto || primary.toLowerCase().includes(miasto.toLowerCase())) return primary;
+  return `${miasto} · ${primary}`;
+}

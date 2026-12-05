@@ -11,79 +11,38 @@ import { isUpcoming } from '@/lib/eventDates';
 import { getCommentsForUnread, policzNieprzeczytanePerWydarzenie, kluczRozmowyWidziano } from '@/lib/comments';
 import { splitMyEvents } from '@/lib/myEvents';
 import { EventBrowseCard } from '@/components/EventBrowseCard';
-import { InviteList } from '@/components/events/InviteList';
 import { DoRozliczeniaSection, GroupGamesSection, InvitesSection } from '@/components/home/dashboard/DashboardSections';
 import { doRozliczenia } from '@/lib/myEvents';
 import PustyStanMeczow from '@/components/home/dashboard/PustyStanMeczow';
 import { useMyInvites } from '@/lib/useMyInvites';
-import { SHOW_TURNIEJE } from '@/lib/features';
-import { useMamTurnieje } from '@/lib/useMamTurnieje';
 import ZaproszeniaTurniejowe from '@/components/turnieje/ZaproszeniaTurniejowe';
 import MojeTurniejeSekcja from '@/components/turnieje/MojeTurniejeSekcja';
 import KartaTurniejuNaZywo from '@/components/turnieje/KartaTurniejuNaZywo';
 import TytulEkranu from '@/components/layout/TytulEkranu';
 import MobileIdentityRow from '@/components/layout/MobileIdentityRow';
 import { NajblizszyMecz, WierszKalendarza } from '@/components/mojeGry/KalendarzMeczow';
-import { useSwipeZakladek } from '@/lib/useSwipeZakladek';
 import type { EventItem } from '@/types';
 
-type Tab = 'upcoming' | 'history' | 'invites' | 'observing';
-
-// URL slugs are Polish (matches the app's URL conventions elsewhere), the
-// internal Tab type stays as it always was. An unrecognised ?tab= falls back
-// to 'upcoming' rather than erroring.
-const SLUG_TO_TAB: Record<string, Tab> = {
-  nadchodzace: 'upcoming', historia: 'history', zaproszenia: 'invites', obserwowane: 'observing',
-};
-const TAB_TO_SLUG: Record<Tab, string> = {
-  upcoming: 'nadchodzace', history: 'historia', invites: 'zaproszenia', observing: 'obserwowane',
-};
-// Kolejność zakładek do swipe'a — ta sama, w jakiej są wypisane w pasku niżej.
-const TABS: Tab[] = ['upcoming', 'history', 'invites', 'observing'];
-
-function tabButtonCls(active: boolean) {
-  // `border-b-2 border-transparent` także dla NIEAKTYWNEJ: bez tego aktywna
-  // zakładka jest o 2 px wyższa i cały rząd podskakuje przy każdym przełączeniu.
-  // `min-h-[44px]` — cel dotykowy, nie estetyka.
-  // Pill segment (direction A, 2026-12-04). `min-h-[40px]` inside a p-1 track
-  // keeps the 44 px touch target.
-  return `relative flex min-h-[40px] items-center justify-center rounded-[10px] text-[13px] transition-colors ${
-    active
-      ? 'bg-primary-700 text-white font-bold'
-      : 'text-slate-200 font-semibold hover:text-white'
-  }`;
-}
-
-/** Plakietka liczby przy zakładce — ABSOLUTNA, nie w rzędzie z napisem.
- *  W rzędzie poszerzała zakładkę o swoją szerokość, więc dwie zakładki
- *  z liczbami rozpychały czwartą poza ekran. */
-function PlakietkaZakladki({ ile }: { ile: number }) {
-  if (ile <= 0) return null;
-  return (
-    <span className="absolute -top-1 right-0 rounded-full bg-accent-500 text-[#1a1205] px-1.5 text-[10px] font-bold leading-[15px] tabular-nums">
-      {ile > 9 ? '9+' : ile}
-    </span>
-  );
-}
-
+// NO TABS since 2026-12-05 (owner: "będzie czyściej"). The screen is one
+// list: invitations, my matches, watched matches, my crew's matches and my
+// tournaments, each section only when it has something. History moved to
+// the profile (`/profil/historia`). Old links with `?tab=` still work:
+// `historia` goes there, the rest land here (everything is on one screen).
 function MojeGryContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { user, loading: authLoading } = useAuth();
-  const mamTurnieje = useMamTurnieje();
   const [items, setItems] = useState<{ event: EventItem; relation: MyEventRelation }[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
 
-  // The URL is the only source of truth for the active tab — no useState
-  // alongside it — so the tab survives a refresh and a link from elsewhere
-  // (the invites badge on /wydarzenia) can point straight at it.
-  const tab: Tab = SLUG_TO_TAB[searchParams.get('tab') ?? ''] ?? 'upcoming';
-  const goToTab = (t: Tab) => router.replace(`/moje-gry?tab=${TAB_TO_SLUG[t]}`, { scroll: false });
-  const gestSwipe = useSwipeZakladek(TABS, tab, goToTab);
+  const staraZakladka = searchParams.get('tab');
+  useEffect(() => {
+    if (staraZakladka === 'historia') router.replace('/profil/historia');
+    else if (staraZakladka) router.replace('/moje-gry', { scroll: false });
+  }, [staraZakladka, router]);
 
   const { open: openInvites, statusFor: inviteStatusFor, loading: invitesLoading } = useMyInvites();
-  const visibleInviteCount = openInvites.length;
 
   useEffect(() => {
     if (!user) { setLoading(false); return; }
@@ -185,7 +144,7 @@ function MojeGryContent() {
       {/* No header banner here: the tournament stands as a card under the
           title (`KartaTurniejuNaZywo`), on a phone too. */}
       <Header />
-      <main className="flex-1 max-w-2xl mx-auto w-full px-4 py-8 space-y-6" {...gestSwipe}>
+      <main className="flex-1 max-w-2xl mx-auto w-full px-4 py-8 space-y-6">
 
         {/* Bez nagłówka "Twoje mecze" i przycisku "+ Nowy mecz" — mecz
             tworzy się z FAB-a w dolnej nawigacji, dostępnego z każdego ekranu. */}
@@ -193,64 +152,7 @@ function MojeGryContent() {
         <TytulEkranu tytul="Moje mecze" prawo={<span className="md:hidden"><MobileIdentityRow /></span>} className="-mt-6" />
         <KartaTurniejuNaZywo />
 
-        {/* CZTERY RÓWNE KOLUMNY, ZERO PRZEWIJANIA W BOK.
-            Rząd przewijał się poziomo, więc na 360-pikselowym telefonie
-            „Obserwowane" po prostu nie było widać — a zakładki, w odróżnieniu
-            od filtrów, są całą nawigacją tego ekranu. Siatka mieści wszystkie
-            cztery, bo napisy są krótsze o jedno słowo, a liczby zeszły
-            z rzędu do rogu (`PlakietkaZakladki`). */}
-        {/* Bez zakładek, gdy poza „Najbliższe” wszystko jest puste (2026-11-28,
-            uwaga właściciela): nowy użytkownik widział cztery zakładki, z których
-            trzy prowadziły do pustych list. Pokazujemy je, gdy pojawi się
-            cokolwiek w historii, zaproszeniach albo obserwowanych, albo gdy
-            adres wprost wskazuje inną zakładkę. */}
-        {(loading || invitesLoading || tab !== 'upcoming' || history.length > 0 || visibleInviteCount > 0 || observing.length > 0) && (
-        <div>
-          <div className="grid grid-cols-4 gap-1 rounded-[14px] bg-slate-800 p-1">
-            <button onClick={() => goToTab('upcoming')} className={tabButtonCls(tab === 'upcoming')}>
-              Najbliższe
-            </button>
-            <button onClick={() => goToTab('history')} className={tabButtonCls(tab === 'history')}>
-              Historia
-            </button>
-            <button onClick={() => goToTab('invites')} className={tabButtonCls(tab === 'invites')}>
-              Zaproszenia
-              <PlakietkaZakladki ile={visibleInviteCount} />
-            </button>
-            <button onClick={() => goToTab('observing')} className={tabButtonCls(tab === 'observing')}>
-              Obserwuję
-              <PlakietkaZakladki ile={observing.length} />
-            </button>
-          </div>
-        </div>
-        )}
-
-        {/* Tab content */}
-        {tab === 'invites' ? (
-          invitesLoading ? (
-            <div className="space-y-3">
-              {[1, 2, 3].map((i) => (
-                <div key={i} className="h-[76px] bg-white dark:bg-slate-800 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 animate-pulse" />
-              ))}
-            </div>
-          ) : (
-            <section className="space-y-3">
-              <InviteList
-                invites={openInvites}
-                statusFor={inviteStatusFor}
-                emptyMessage={
-                  <div className="py-12 text-center">
-                    <p className="text-4xl">✉️</p>
-                    <p className="mt-3 text-sm text-slate-500 dark:text-slate-400">Brak zaproszeń</p>
-                    <p className="mt-1 text-xs text-slate-400 dark:text-slate-500">
-                      Gdy ktoś zaprosi Cię na mecz, znajdziesz to tutaj.
-                    </p>
-                  </div>
-                }
-              />
-            </section>
-          )
-        ) : loading ? (
+        {loading || invitesLoading ? (
           <div className="space-y-3">
             {[1, 2, 3].map((i) => (
               <div key={i} className="h-[76px] bg-white dark:bg-slate-800 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 animate-pulse" />
@@ -262,34 +164,25 @@ function MojeGryContent() {
             <p className="text-base font-semibold text-ink">Nie udało się załadować meczy</p>
             <button onClick={() => { setLoading(true); setLoadError(false); getMyParticipatedEvents(user!.id).then(setItems).catch(() => setLoadError(true)).finally(() => setLoading(false)); }} className="text-sm font-semibold text-primary-700 hover:text-primary-800">Spróbuj ponownie</button>
           </div>
-        ) : tab === 'upcoming' ? (
-          // JEDNA LISTA MOICH MECZÓW, OD NAJBLIŻSZEGO — i to jest cała ta
-          // zakładka. Wcześniej stały tu SIEDEM sekcji, z czego trzy kroiły tę
-          // samą listę `upcoming`: „Czekają na Twoją decyzję", „Brakuje
-          // graczy" i właściwa lista. Mecz organizowany, bez kompletu
-          // i z prośbą o dołączenie pokazywał się przez to na jednym ekranie
-          // TRZY RAZY, a zanim dojechało się do własnych meczów, trzeba było
-          // minąć trzy nagłówki.
-          //
-          // Reguła, która to porządkuje: FAKT O MECZU (prośby, brakujący
-          // skład, nieprzeczytane) należy do KARTY meczu, a osobną sekcję
-          // dostaje wyłącznie to, czego na tej liście NIE MA — zaproszenie
-          // (jeszcze nie mój mecz) i mecz ekipy, do którego nie dołączyłem.
+        ) : (
+          // ONE SCREEN, NO TABS (2026-12-05). Reguła sprzed zmiany zostaje:
+          // FAKT O MECZU (prośby, brakujący skład, nieprzeczytane) należy do
+          // KARTY meczu, a osobną sekcję dostaje wyłącznie to, czego na liście
+          // moich meczów NIE MA: zaproszenie (jeszcze nie mój mecz), mecz
+          // obserwowany (nie zajmuję miejsca), mecz ekipy, do którego nie
+          // dołączyłem. Każda z nich znika, gdy jest pusta.
           <div className="space-y-8">
-            <InvitesSection
-              invites={openInvites}
-              statusFor={inviteStatusFor}
-              href="/moje-gry?tab=zaproszenia"
-            />
+            {/* All invitations, not a teaser: there is no tab to link to
+                (`limit={0}` = no limit in `InviteList`). */}
+            <InvitesSection invites={openInvites} statusFor={inviteStatusFor} limit={0} />
             {/* Zaproszenie do drużyny turniejowej (migracja 154) stoi obok
                 zaproszeń na mecz, bo dla czytającego to ta sama rzecz: ktoś
                 czeka na moją odpowiedź. Świadomie POZA flagą SHOW_TURNIEJE —
                 patrz komentarz w samym komponencie. */}
             {user && <ZaproszeniaTurniejowe userId={user.id} />}
-            {/* „Grasz" ma nagłówek NA STAŁE (zgłoszone wprost 2026-08-28) —
-                zamiast znikać przy pustej liście, jak reszta sekcji na tej
-                stronie, pokazuje pusty stan z CTA. To jedyne miejsce, gdzie
-                gracz w ogóle dowiaduje się, że nic nie ma zaplanowane. */}
+            {/* Organizer's unpaid shares stay here, not in the profile's
+                history: it is something to do, not something to look back at. */}
+            <DoRozliczeniaSection items={doRozliczenia(history)} />
             {/* DIRECTION A (2026-12-04): the next match as a scoreboard card,
                 the rest as calendar rows, one list from nearest. Role
                 (grasz / organizujesz / rezerwa) is written on each row. */}
@@ -308,60 +201,25 @@ function MojeGryContent() {
                 )}
               </div>
             )}
+            {/* Watched matches: their own section, because next to real
+                sign-ups they would read as "I'm in". */}
+            {observing.length > 0 && (
+              <section className="space-y-3" aria-label="Obserwujesz">
+                <p className="text-xs font-bold uppercase tracking-[0.1em] text-slate-400">Obserwujesz</p>
+                {observing.map(({ event, relation }) => (
+                  <EventBrowseCard key={event.id} event={event} relation={relation} unreadMessages={unreadByEvent[event.id]} />
+                ))}
+              </section>
+            )}
             {/* Mecze ekipy, w których jeszcze mnie nie ma — POD moimi meczami,
                 bo najpierw odpowiadamy „co mam zaklepane", a dopiero potem
                 „gdzie mógłbym dojść". Sekcja sama się chowa, gdy nie ma czego
                 pokazać (`GroupGamesSection` zwraca null przy pustej liście). */}
             <GroupGamesSection events={groupEvents} statusFor={statusMeczuEkipy} />
-            {/* Tournaments moved under the matches (direction A): the screen
-                opens with the next match, as on the mockup. */}
-            <MojeTurniejeSekcja userId={user?.id ?? null} pokazWejscie={SHOW_TURNIEJE || mamTurnieje} />
+            {/* My tournaments as cards; no "Turnieje" link: the bottom bar has
+                the Turnieje tab since 2026-12-05. */}
+            <MojeTurniejeSekcja userId={user?.id ?? null} />
           </div>
-        ) : tab === 'observing' ? (
-          observing.length === 0 ? (
-            // Ten sam wzorzec co pusty stan „Zaproszeń" wyżej — ikona, tytuł,
-            // jedno zdanie wyjaśnienia. Wcześniej była tu goła linijka tekstu
-            // bez ikony, jedyna taka na tym ekranie. Zgłoszone wprost z sesji
-            // QA jako niespójność między zakładkami.
-            <div className="py-12 text-center">
-              <p className="text-4xl">👀</p>
-              <p className="mt-3 text-sm text-slate-500 dark:text-slate-400">Nie obserwujesz żadnych meczów</p>
-              <p className="mt-1 text-xs text-slate-400 dark:text-slate-500">
-                Obserwuj mecz, żeby widzieć go tutaj bez zajmowania miejsca w składzie.
-              </p>
-            </div>
-          ) : (
-            <div className="space-y-3">
-              {observing.map(({ event, relation }) => (
-                <EventBrowseCard key={event.id} event={event} relation={relation} />
-              ))}
-            </div>
-          )
-        ) : (
-          history.length === 0 ? (
-            <div className="py-12 text-center">
-              <p className="text-4xl">🗓️</p>
-              <p className="mt-3 text-sm text-slate-500 dark:text-slate-400">Brak historii meczów</p>
-              <p className="mt-1 text-xs text-slate-400 dark:text-slate-500">
-                Rozegrane mecze pojawią się tutaj.
-              </p>
-            </div>
-          ) : (
-            <div className="space-y-8">
-              <DoRozliczeniaSection items={doRozliczenia(history)} />
-              {/* „Powtórz ten mecz" tu się nie powtarza — na liście historii
-                  robiło się to na KAŻDEJ karcie. Kto chce powtórzyć mecz,
-                  otwiera go i używa akcji „Powtórz mecz" w zakładce
-                  Ustawienia (`EventDetailClient.tsx`) albo przycisku
-                  „Powtórz" w karcie „Po meczu" (`PoMeczuCard.tsx`). Usunięte
-                  po zgłoszeniu z sesji UX 2026-09-13 (cofa `O-40`). */}
-              <div className="space-y-3">
-                {history.map(({ event, relation }) => (
-                  <EventBrowseCard key={event.id} event={event} relation={relation} unreadMessages={unreadByEvent[event.id]} />
-                ))}
-              </div>
-            </div>
-          )
         )}
 
       </main>

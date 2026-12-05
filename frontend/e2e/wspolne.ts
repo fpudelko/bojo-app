@@ -76,6 +76,7 @@ export const TRASY: Array<[nazwa: string, adres: string]> = [
   ['grupy-nowe',           '/grupy/nowe'],
   ['grupa-nieznana',       '/grupy/00000000-0000-4000-8000-000000000000'],
   ['profil',               '/profil'],
+  ['profil-historia',      '/profil/historia'],
   ['cykliczne',            '/cykliczne'],
   ['cykliczne-nowe',       '/cykliczne/nowe'],
   ['rezerwacje',           '/rezerwacje'],

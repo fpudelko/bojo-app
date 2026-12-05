@@ -686,7 +686,7 @@ export default function EventsListView({ widzianoWczesniej, zarzadzaAdresem = fa
 
   const inviteBadge = inviteCount > 0 && (
     <Link
-      href="/moje-gry?tab=zaproszenia"
+      href="/moje-gry"
       aria-label={`Zaproszenia: ${inviteCount}`}
       className="flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-accent-100 px-3 text-xs font-bold text-primary-900 ring-1 ring-accent-200 transition-colors hover:bg-accent-200"
     >

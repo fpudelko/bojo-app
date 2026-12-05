@@ -259,6 +259,23 @@ export function terminMeczuNaKarcie(iso: string, dzisiaj: Date = new Date()): { 
   return { dzien: dzienTekst, godzina: bezSekund(godzina) };
 }
 
+/** Short term for a card overline: "Dziś, 10:00", "27 wrz, 10:00". The full
+ *  "niedz. 27 września, 10:00" did not fit one line next to the status on a
+ *  phone (owner, 2026-12-05); the weekday is on the tournament page. */
+export function etykietaTerminuKrotka(data: string, godzina?: string, dzisiaj: Date = new Date()): string {
+  const dzien = new Date(`${data}T00:00:00`);
+  if (Number.isNaN(dzien.getTime())) return etykietaTerminu(data, godzina, dzisiaj);
+  const doPolnocy = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const roznicaDni = Math.round((doPolnocy(dzien) - doPolnocy(dzisiaj)) / 86_400_000);
+  const miesiace = ['sty', 'lut', 'mar', 'kwi', 'maj', 'cze', 'lip', 'sie', 'wrz', 'paź', 'lis', 'gru'];
+  const dataTekst =
+    roznicaDni === 0 ? 'Dziś'
+      : roznicaDni === 1 ? 'Jutro'
+      : roznicaDni === -1 ? 'Wczoraj'
+      : `${dzien.getDate()} ${miesiace[dzien.getMonth()]}`;
+  return godzina ? `${dataTekst}, ${bezSekund(godzina)}` : dataTekst;
+}
+
 export function etykietaTerminu(
   data: string,
   godzina?: string,

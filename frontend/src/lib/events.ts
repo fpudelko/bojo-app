@@ -129,6 +129,7 @@ export function toEvent(row: any): EventItem {
     customAddress: row.custom_address ?? undefined,
     fieldAddress: row.field_address ?? undefined,
     district: row.field_district ?? undefined,
+    fieldCity: row.field_city ?? undefined,
     groupId: row.group_id ?? undefined,
     coverImageUrl: row.cover_image_url ?? undefined,
   };
@@ -517,7 +518,7 @@ export async function getEventsByGroup(groupId: string): Promise<EventItem[]> {
 export async function getPublicEvents(): Promise<EventItem[]> {
   const { data, error } = await supabase
     .from('events')
-    .select('*, fields(district, lat, lng), event_participants(id, is_reserve, pending_approval)')
+    .select('*, fields(district, city, address, lat, lng), event_participants(id, is_reserve, pending_approval)')
     .eq('visibility', 'public')
     .gte('event_date', new Date().toISOString().slice(0, 10))
     .order('event_date', { ascending: true });
@@ -527,6 +528,8 @@ export async function getPublicEvents(): Promise<EventItem[]> {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const r = row as any;
     r.field_district = r.fields?.district ?? null;
+    r.field_city = r.fields?.city ?? null;
+    r.field_address = r.field_address ?? r.fields?.address ?? null;
     return toEvent(r);
   });
 }
@@ -554,7 +557,7 @@ export async function getMyGroupEvents(userId: string): Promise<EventItem[]> {
 
   const { data, error } = await supabase
     .from('events')
-    .select('*, fields(district, lat, lng), event_participants(id, is_reserve, pending_approval)')
+    .select('*, fields(district, city, address, lat, lng), event_participants(id, is_reserve, pending_approval)')
     .in('group_id', groupIds)
     .eq('status', 'active')
     .gte('event_date', new Date().toISOString().slice(0, 10))
@@ -565,6 +568,8 @@ export async function getMyGroupEvents(userId: string): Promise<EventItem[]> {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const r = row as any;
     r.field_district = r.fields?.district ?? null;
+    r.field_city = r.fields?.city ?? null;
+    r.field_address = r.field_address ?? r.fields?.address ?? null;
     return toEvent(r);
   });
 }

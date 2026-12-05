@@ -3,7 +3,7 @@
 import { useRef, useState, useEffect, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { User, Bell, Camera, MapPin, ChevronDown, Check, LogOut, Trash2, Phone, AlertTriangle, Building2, ChevronRight, MessageSquareWarning, Trophy } from 'lucide-react';
+import { User, Bell, Camera, MapPin, ChevronDown, Check, LogOut, Trash2, Phone, AlertTriangle, Building2, ChevronRight, MessageSquareWarning, Trophy, History } from 'lucide-react';
 import Header from '@/components/layout/Header';
 import Button from '@/components/ui/Button';
 import { useAuth, displayName, avatarUrl } from '@/lib/auth';
@@ -304,10 +304,15 @@ export default function ProfilePage() {
           Zobacz, jak widzą Cię inni →
         </Link>
 
-        {(hasVenue || SHOW_TURNIEJE || mamTurnieje) && (
-          <div>
-            <p className="mb-1 text-xs font-bold uppercase tracking-[0.1em] text-slate-400">Twoje miejsca</p>
-            <div className="divide-y divide-[#12392577]">
+        <div>
+          <p className="mb-1 text-xs font-bold uppercase tracking-[0.1em] text-slate-400">Twoje miejsca</p>
+          <div className="divide-y divide-[#12392577]">
+            {/* History moved here from a tab of "Moje mecze" (2026-12-05). */}
+            <Link href="/profil/historia" className="flex min-h-[56px] items-center gap-3.5 hover:bg-white/5">
+              <History className="h-5 w-5 shrink-0 text-slate-400" />
+              <span className="flex-1 text-[15px] text-white">Historia meczów</span>
+              <ChevronRight className="h-4 w-4 shrink-0 text-slate-500" />
+            </Link>
               {hasVenue && (
                 <Link href="/obiekt" className="flex min-h-[56px] items-center gap-3.5 hover:bg-white/5">
                   <Building2 className="h-5 w-5 shrink-0 text-slate-400" />
@@ -322,9 +327,8 @@ export default function ProfilePage() {
                   <ChevronRight className="h-4 w-4 shrink-0 text-slate-500" />
                 </Link>
               )}
-            </div>
           </div>
-        )}
+        </div>
 
         <p className="pt-2 text-xs font-bold uppercase tracking-[0.1em] text-slate-400">Ustawienia</p>
 

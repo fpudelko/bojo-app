@@ -4,7 +4,6 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ChevronRight } from 'lucide-react';
 import { useAuth } from '@/lib/auth';
-import { withCount } from '@/lib/plural';
 import { kartyPaska, pobierzTurniejeNaPasek, type TurniejNaPasku } from '@/lib/pasekTurnieju';
 
 /**

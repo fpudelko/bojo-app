@@ -1988,8 +1988,11 @@ export default function VenueExplorer({
             jedynym miejscem, gdzie widok „Lista" pokazuje tożsamość — mapa ma
             swoją WŁASNĄ kopię niżej (nakładka nad canvasem), bo canvas nie
             może być rodzicem elementów DOM w tym samym miejscu co lista. */}
-        <div className="px-3 pt-3 pb-3 border-b border-slate-100 space-y-3">
-          <div className="flex items-center gap-2">
+        {/* Top row = the same 64 px row at 12 px from the top as `TytulEkranu`
+            on the other tabs (2026-12-05: the avatar sat 11 px higher here and
+            jumped when switching tabs). */}
+        <div className="px-4 pt-3 pb-3 border-b border-slate-100 space-y-1">
+          <div className="flex min-h-[64px] items-center gap-2">
             <div className="min-w-0 flex-1">{searchBox}</div>
             <div className="md:hidden"><MobileIdentityRow /></div>
           </div>
@@ -2052,17 +2055,19 @@ export default function VenueExplorer({
               // headline, amber "Zorganizuj mecz" and the alert as a full-width
               // secondary button IN the screen (the floating pill is hidden
               // while the list is empty, see below).
-              <div className="mx-auto flex max-w-sm flex-col items-center gap-5 px-5 pb-8 pt-10 text-center">
+              // Sized to fit a phone screen without scrolling (owner, 2026-12-05:
+              // "po co scroll, skoro można zmieścić całość").
+              <div className="mx-auto flex max-w-sm flex-col items-center gap-4 px-5 pb-4 pt-6 text-center">
                 <div aria-hidden="true" className="flex items-baseline gap-2 font-display">
-                  <span className="text-[96px] font-extrabold leading-[0.8] text-[#4f7a62]">0</span>
-                  <span className="text-4xl font-semibold text-[#1d4a32]">/ 0</span>
+                  <span className="text-[72px] font-extrabold leading-[0.8] text-[#4f7a62]">0</span>
+                  <span className="text-3xl font-semibold text-[#1d4a32]">/ 0</span>
                 </div>
-                <h2 className="font-display text-[28px] font-extrabold leading-tight text-white">
+                <h2 className="font-display text-[24px] font-extrabold leading-tight text-white">
                   {ukryteKomplety > 0
                     ? `${ukryteKomplety === 1 ? 'Jedyny mecz w okolicy ma' : 'Wszystkie mecze w okolicy mają'} komplet.`
                     : liczbaFiltrow > 0 ? 'Nic nie pasuje do filtrów.' : 'Na razie cisza na boiskach w okolicy.'}
                 </h2>
-                <p className="text-slate-200">
+                <p className="text-[15px] leading-snug text-slate-200">
                   {ukryteKomplety > 0
                     ? 'Możesz je obejrzeć i zapisać się na listę rezerwową.'
                     : liczbaFiltrow > 0
@@ -2073,7 +2078,7 @@ export default function VenueExplorer({
                 </p>
                 <Link
                   href="/wydarzenia/nowe"
-                  className="flex min-h-[56px] w-full items-center justify-center rounded-[14px] bg-accent-500 px-6 text-[17px] font-bold text-[#1a1205]"
+                  className="flex min-h-[52px] w-full items-center justify-center rounded-[14px] bg-accent-500 px-6 text-[17px] font-bold text-[#1a1205]"
                 >
                   Zorganizuj mecz
                 </Link>
@@ -2287,8 +2292,8 @@ export default function VenueExplorer({
             (`EventsListView`). Wcześniej było `px-3 pt-3`, czyli pole skakało
             o 8 px w pionie i 4 px w bok przy każdym przejściu między
             zakładkami. */}
-        <div className="md:hidden pointer-events-none absolute inset-x-0 top-0 z-[600] px-4 pt-5 space-y-2">
-          <div className="pointer-events-auto flex items-center gap-2">
+        <div className="md:hidden pointer-events-none absolute inset-x-0 top-0 z-[600] px-4 pt-3 space-y-1">
+          <div className="pointer-events-auto flex min-h-[64px] items-center gap-2">
             <div className="min-w-0 flex-1">{searchBox}</div>
             <MobileIdentityRow />
           </div>

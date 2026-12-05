@@ -8,7 +8,7 @@ import { Crown, MessageCircle } from 'lucide-react';
 import type { EventItem } from '@/types';
 import type { MyEventStatus, MyEventRelation } from '@/lib/events';
 import { sportColor, sportLabel } from '@/lib/sports';
-import { eventLocation } from '@/lib/utils';
+import { miejsceZMiastem } from '@/lib/utils';
 import { eventDisplayTitle } from '@/lib/eventTitle';
 import { timeUntil } from './EventListCard';
 import { isUpcoming } from './EventCard';
@@ -136,7 +136,7 @@ export function EventBrowseCard({ event, distance, relation, unreadMessages, isN
     const diff = Math.round((evDay.getTime() - now.getTime()) / 86400000);
     if (poMontazu && diff === 0) dayLabel = 'Dzisiaj';
     else if (poMontazu && diff === 1) dayLabel = 'Jutro';
-    else dayLabel = format(d, 'EEE d MMM', { locale: pl });
+    else dayLabel = format(d, 'EEE d MMM', { locale: pl }).replace(/^(\S+?)\.? /, '$1. ');
   } catch { /* ignore */ }
   const timeLabel = event.time ? event.time.slice(0, 5) : '';
   const until = poMontazu ? timeUntil(event.date, event.time ?? undefined) : null;
@@ -144,7 +144,8 @@ export function EventBrowseCard({ event, distance, relation, unreadMessages, isN
   const past = cancelled || !isUpcoming(event);
   const statusChip = relation ? (past ? PAST_STATUS_CHIP : STATUS_CHIP)[relation.status] : undefined;
 
-  const location = eventLocation(event).primary;
+  // Town first, then the place (owner, 2026-12-05): "Poznań · Ośrodek…".
+  const location = miejsceZMiastem(event);
   const title = eventDisplayTitle(event);
   const costGrosze = event.costGrosze ?? 0;
 
@@ -209,9 +210,14 @@ export function EventBrowseCard({ event, distance, relation, unreadMessages, isN
         <span className="font-display text-[22px] font-extrabold leading-none tracking-[-0.02em] text-white tabular-nums">
           {timeLabel || '--:--'}
         </span>
-        <span className="mt-1 text-[11px] text-slate-400">{sportLabel(event.sport).split(' ')[0]}</span>
+        {/* Date under the hour (owner, 2026-12-05): the left column reads as
+            "when", and the middle row has room for the whole place. */}
+        {dayLabel && (
+          <span className="mt-1 whitespace-nowrap text-[11px] font-semibold text-slate-200">{dayLabel}</span>
+        )}
+        <span className="mt-0.5 text-[11px] text-slate-400">{sportLabel(event.sport).split(' ')[0]}</span>
         {/* Countdown sits under the hour it counts down to (owner's call,
-            2026-12-04); the day itself is already in the section header. */}
+            2026-12-04). */}
         {until && !cancelled && (
           <span className="mt-1 text-[11px] font-bold leading-tight text-accent-500">{until}</span>
         )}
@@ -223,12 +229,9 @@ export function EventBrowseCard({ event, distance, relation, unreadMessages, isN
       {/* min-w-0: lets long titles clamp instead of pushing the counter out. */}
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <h3 className="truncate text-[15px] font-semibold leading-snug text-white">{title}</h3>
-        {(location || distance !== undefined || dayLabel) && (
+        {(location || distance !== undefined) && (
           <div className="flex items-start gap-1.5 text-[13px] text-slate-400">
-            {dayLabel && dayLabel !== 'Dzisiaj' && dayLabel !== 'Jutro' && (
-              <span className="shrink-0 text-slate-300">{dayLabel} ·</span>
-            )}
-            {location && <span className="min-w-0 line-clamp-1">{location}</span>}
+            {location && <span className="min-w-0 line-clamp-2">{location}</span>}
             {distance !== undefined && (
               <span className="shrink-0">· {distance < 1 ? `${Math.round(distance * 1000)} m` : `${distance.toFixed(1)} km`}</span>
             )}

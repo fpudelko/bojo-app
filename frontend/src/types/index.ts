@@ -186,6 +186,8 @@ export interface EventItem {
   customAddress?: string;
   fieldAddress?: string; // address fetched from fields table (when field_id is set)
   district?: string;     // dzielnica from the linked field (when field_id is set)
+  /** `fields.city` (migration `112`), only in list queries. */
+  fieldCity?: string;
   groupId?: string;      // optional group this event belongs to
   // advanced features (always present, default false/0/'brak')
   requireSmsConfirmation: boolean;

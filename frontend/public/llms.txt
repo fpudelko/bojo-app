@@ -37,6 +37,7 @@
 - [Turnieje](/turnieje): turnieje amatorskie: zapisy drużyn, terminarz, wyniki
   na żywo, tabela i statystyki graczy
 - [Profil](/profil): imię, awatar, telefon, usunięcie konta
+- [Historia meczów](/profil/historia): rozegrane i odwołane mecze zalogowanego gracza
 
 ## Boiska
 

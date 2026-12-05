@@ -150,19 +150,19 @@ export default function TurniejeClient() {
           </div>
         ) : (
           <>
-            <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 scrollbar-hide">
+            <div className="-mx-4 flex gap-1 overflow-x-auto px-4 pb-1 scrollbar-hide">
               {karty.map((k) => (
                 <button
                   key={k}
                   onClick={() => setWybrana(k)}
                   className={[
-                    'shrink-0 rounded-full px-3.5 py-2 text-sm transition-colors',
+                    'shrink-0 whitespace-nowrap rounded-full px-2.5 py-2 text-[13px] transition-colors sm:px-3.5 sm:text-sm',
                     aktywna === k ? 'bg-accent-500 font-bold text-[#1a1205]' : 'border border-slate-700 font-semibold text-slate-200 hover:text-white',
                   ].join(' ')}
                 >
                   {ETYKIETY[k]}
                   {zawartosc[k].length > 0 && (
-                    <span className={aktywna === k ? 'ml-1.5 opacity-70' : 'ml-1.5 text-slate-400'}>
+                    <span className={aktywna === k ? 'ml-1 opacity-70' : 'ml-1 text-slate-400'}>
                       {zawartosc[k].length}
                     </span>
                   )}
