@@ -30,12 +30,12 @@ export default function TablicaHero({ mecz }: { mecz?: EventItem | null }) {
     <Link
       href={mecz ? `/wydarzenia/${mecz.id}` : '/wydarzenia'}
       aria-label={mecz ? `Otwarty mecz: ${d!.miejsce}, ${d!.kiedy}` : `${T.etykieta}. Zobacz otwarte mecze`}
-      className="group flex flex-col gap-4 rounded-[20px] border border-slate-700 bg-slate-800 p-5 shadow-[0_30px_80px_rgba(0,0,0,0.45)] transition-colors hover:border-primary-500 md:p-8"
+      className="group flex min-w-0 flex-col gap-4 rounded-[20px] border border-slate-700 bg-slate-800 p-5 shadow-[0_30px_80px_rgba(0,0,0,0.45)] transition-colors hover:border-primary-500 md:p-8"
     >
       <div className="flex justify-between gap-3 text-xs font-bold uppercase tracking-[0.1em] text-slate-400">
         <span>{d?.kiedy ?? T.kiedy}</span><span className="truncate">{d?.sport ?? T.sport}</span>
       </div>
-      <div className="truncate text-lg font-semibold text-white md:text-xl">{d?.miejsce ?? T.miejsce}</div>
+      <div className="line-clamp-2 break-words text-lg font-semibold leading-snug text-white md:text-xl">{d?.miejsce ?? T.miejsce}</div>
       {/* Score never breaks; with a two-digit squad the badge drops below it
           on a narrow phone instead of squeezing "/ 18" onto its own line. */}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-3">

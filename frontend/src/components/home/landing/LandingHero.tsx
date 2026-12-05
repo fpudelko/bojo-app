@@ -17,7 +17,7 @@ export default async function LandingHero() {
     // (`BanerTurniejuNaZywo`) must not cover the headline.
     <section className="relative overflow-hidden bg-slate-950 pt-24 text-white md:pt-16">
       <LinieBoiska />
-      <div className="relative mx-auto grid max-w-6xl gap-10 px-5 pb-14 pt-6 md:grid-cols-[1fr_480px] md:items-center md:gap-16 md:px-12 md:pb-24 md:pt-16">
+      <div className="relative mx-auto grid max-w-6xl grid-cols-1 gap-10 px-5 pb-14 pt-6 md:grid-cols-[minmax(0,1fr)_480px] md:items-center md:gap-16 md:px-12 md:pb-24 md:pt-16">
         <div className="flex flex-col gap-5 md:gap-7">
           <h1 className="font-display text-[56px] font-extrabold leading-[0.95] tracking-[-0.03em] md:text-[88px]">
             {LANDING_HERO.h1[0]}<br />{LANDING_HERO.h1[1]}<br />{LANDING_HERO.h1[2]}
