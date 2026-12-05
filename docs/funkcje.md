@@ -899,10 +899,11 @@ ich układ, nie tylko kolory.
   „Jesteś w składzie / Wypisz się” już nie ma**: status mówi karta „Grasz” na
   górze, a „Wypisz się z meczu/rezerwy” to obrysowany czerwony przycisk na samym
   dole zakładki Skład. „Zaproś”, „Udostępnij” i „Kopiuj” stoją w jednym wierszu.
-- **Moje mecze**: najbliższy mecz jako duża karta z licznikiem i prośbami, reszta jako
-  wiersze kalendarza („Dalej w kalendarzu”: dzień tygodnia, numer dnia, tytuł,
-  godzina, miejsce, rola, `X/Y`), turnieje pod meczami
-  (`components/mojeGry/KalendarzMeczow.tsx`).
+- **Moje mecze**: od 2026-12-05 ta sama karta co w Szukaj (`EventBrowseCard`) dla
+  każdego meczu, z rolą na karcie (Grasz ✓, Organizujesz, Rezerwa, Obserwujesz,
+  Zaproszenie); duża karta „najbliższego meczu” i wiersze „Dalej w kalendarzu” zniknęły.
+  Zaproszenie ma bursztynową ramkę i nadtytuł „Zaproszenie”, żeby nie czytało się jak
+  „biorę udział”. Turnieje pod meczami.
 - **Rozmowy**: kafelek z inicjałami (mecz bursztynowe na ciemnym, ekipa zielony,
   prywatna okrągły awatar), dopisek rodzaju „MECZ · / EKIPA · / PRYWATNA ·” przed
   zajawką, różowa plakietka z liczbą.

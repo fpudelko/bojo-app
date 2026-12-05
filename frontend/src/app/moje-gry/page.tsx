@@ -21,7 +21,6 @@ import MojeTurniejeSekcja from '@/components/turnieje/MojeTurniejeSekcja';
 import KartaTurniejuNaZywo from '@/components/turnieje/KartaTurniejuNaZywo';
 import TytulEkranu from '@/components/layout/TytulEkranu';
 import MobileIdentityRow from '@/components/layout/MobileIdentityRow';
-import { NajblizszyMecz, WierszKalendarza } from '@/components/mojeGry/KalendarzMeczow';
 import type { EventItem } from '@/types';
 
 // NO TABS since 2026-12-05 (owner: "będzie czyściej"). The screen is one
@@ -194,23 +193,17 @@ function MojeGryContent() {
             {/* Organizer's unpaid shares stay here, not in the profile's
                 history: it is something to do, not something to look back at. */}
             <DoRozliczeniaSection items={doRozliczenia(history)} />
-            {/* DIRECTION A (2026-12-04): the next match as a scoreboard card,
-                the rest as calendar rows, one list from nearest. Role
-                (grasz / organizujesz / rezerwa) is written on each row. */}
+            {/* Same card as in Szukaj (owner, 2026-12-05: "niech wygląda tak
+                jak w szukanych"), with the role on it: Grasz / Organizujesz /
+                Rezerwa. Replaced the big scoreboard card + calendar rows. */}
             {wszystkieNadchodzace.length === 0 ? (
               <PustyStanMeczow />
             ) : (
-              <div className="space-y-3">
-                <NajblizszyMecz wpis={wszystkieNadchodzace[0]} nieprzeczytane={unreadByEvent[wszystkieNadchodzace[0].event.id]} />
-                {wszystkieNadchodzace.length > 1 && (
-                  <>
-                    <p className="pt-3 text-xs font-bold uppercase tracking-[0.1em] text-slate-400">Dalej w kalendarzu</p>
-                    {wszystkieNadchodzace.slice(1).map((w) => (
-                      <WierszKalendarza key={w.event.id} wpis={w} nieprzeczytane={unreadByEvent[w.event.id]} />
-                    ))}
-                  </>
-                )}
-              </div>
+              <section className="space-y-3" aria-label="Nadchodzące mecze">
+                {wszystkieNadchodzace.map(({ event, relation }) => (
+                  <EventBrowseCard key={event.id} event={event} relation={relation} unreadMessages={unreadByEvent[event.id]} odznakiOrganizatora />
+                ))}
+              </section>
             )}
             {/* Watched matches: their own section, because next to real
                 sign-ups they would read as "I'm in". */}

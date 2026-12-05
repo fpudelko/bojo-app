@@ -687,7 +687,7 @@ przebarwiona na zieleń), `components/layout/TytulEkranu.tsx`, `components/layou
 `components/layout/PrzyciskRozmow.tsx`, `components/turnieje/KartaTurniejuNaZywo.tsx`,
 `components/events/PrzelacznikTworzenia.tsx`,
 `components/EventBrowseCard.tsx`, `app/wydarzenia/[id]/EventDetailClient.tsx`,
-`components/mojeGry/KalendarzMeczow.tsx`, `app/logowanie/page.tsx`,
+`app/logowanie/page.tsx`,
 `components/home/landing/` (`LandingHero`, `LandingWatek`, `LandingPokaz`),
 `lib/stanZapisow.ts` (szarość `zinc`). Wzorzec: makiety pod `/makiety`
 ([docs/makiety.md](./makiety.md)). Szczegóły w [docs/funkcje.md](./funkcje.md).

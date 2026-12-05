@@ -38,7 +38,7 @@ const STATUS_CHIP: Partial<Record<MyEventStatus, { label: string; cls: string }>
   reserve:   { label: 'Rezerwa',              cls: 'bg-slate-100 text-slate-600 border-slate-200' },
   observing: { label: 'Obserwujesz',          cls: 'bg-amber-50 text-amber-700 border-amber-200' },
   pending:   { label: 'Czeka na akceptację',  cls: 'bg-blue-50 text-blue-700 border-blue-200' },
-  invited:   { label: 'Zaproszenie →',        cls: 'bg-accent-100 text-primary-900 border-accent-200' },
+  invited:   { label: 'Odpowiedz →',        cls: 'bg-accent-100 text-primary-900 border-accent-200' },
 };
 
 // Past-tense labels for the history tab — "Grasz ✓" on an already-played match
@@ -178,6 +178,9 @@ export function EventBrowseCard({ event, distance, relation, unreadMessages, isN
   // Lewa krawędź zostaje w kolorze SPORTU — to inna informacja i nie ma powodu,
   // żeby jedna wypierała drugą.
   const gram = !past && relation?.status === 'playing';
+  // An invitation is not a sign-up (owner, 2026-12-05: "wyraźniej że to
+  // zaproszenie a nie biorę udział"): amber frame + overline, amber chip.
+  const zaproszenie = !past && relation?.status === 'invited';
 
   // DIRECTION A (2026-12-04): scoreboard row. Time in the display face on the
   // left, headcount as a big number on the right, everything else in between.
@@ -202,7 +205,9 @@ export function EventBrowseCard({ event, distance, relation, unreadMessages, isN
       className={`flex items-stretch gap-3.5 rounded-[18px] border p-3.5 transition-colors active:scale-[0.995] ${
         gram
           ? 'border-primary-600 bg-primary-950/60'
-          : 'border-slate-700 bg-slate-800'
+          : zaproszenie
+            ? 'border-accent-500/70 bg-slate-800'
+            : 'border-slate-700 bg-slate-800'
       } ${past ? 'opacity-60' : 'hover:border-[#2c6a49]'}`}
     >
       {/* Time column: hour in the display face, sport as one word (mockup). */}
@@ -228,6 +233,9 @@ export function EventBrowseCard({ event, distance, relation, unreadMessages, isN
 
       {/* min-w-0: lets long titles clamp instead of pushing the counter out. */}
       <div className="flex min-w-0 flex-1 flex-col gap-1">
+        {zaproszenie && (
+          <span className="text-[11px] font-bold uppercase tracking-[0.1em] text-accent-500">Zaproszenie</span>
+        )}
         <h3 className="truncate text-[15px] font-semibold leading-snug text-white">{title}</h3>
         {(location || distance !== undefined) && (
           <div className="flex items-start gap-1.5 text-[13px] text-slate-400">
@@ -300,7 +308,7 @@ export function EventBrowseCard({ event, distance, relation, unreadMessages, isN
 const STATUS_CHIP_A: Partial<Record<MyEventStatus, string>> = {
   playing: 'bg-primary-600 text-white',
   reserve: 'bg-slate-700 text-slate-200',
-  observing: 'border border-accent-500/50 text-accent-400',
+  observing: 'border border-slate-600 text-slate-200',
   pending: 'bg-blue-900 text-blue-100',
   invited: 'bg-accent-500 text-[#1a1205]',
 };
