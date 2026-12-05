@@ -141,7 +141,9 @@ Zapisani odpadają w ostatniej chwili, chętni dopisują się ponad limit, a lis
 w komunikatorze nie odróżnia „będę" od „może wpadnę".
 
 **Rozwiązanie w Bojo.** Mecz ma twardy limit miejsc. Po jego wyczerpaniu kolejne zapisy
-trafiają na listę rezerwową. Status „Obserwuję" pozwala śledzić mecz bez zajmowania
+trafiają na listę rezerwową, o ile organizator ją włączył. W kreatorze nowego meczu
+przełącznik „Lista rezerwowa" startuje wyłączony (od 2026-12-04); bez rezerwy przy
+komplecie zapisy są zamknięte. Status „Obserwuję" pozwala śledzić mecz bez zajmowania
 miejsca w składzie. Organizator może wymagać akceptacji każdego zapisu.
 
 **Mechanika.** Do limitu liczą się wyłącznie wiersze `event_participants` spełniające
@@ -528,6 +530,22 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
 
+### 2026-12-05 (2) — Kreator meczu: lista rezerwowa domyślnie wyłączona, krzyżyk zamknięcia, pola bez szarego tła
+
+PROBLEM: w kreatorze nowego meczu Bojo pole daty i lista „Czas gry" miały na iPhonie
+szare tło, przez co wyglądały na nieaktywne. Pole daty wystawało poza prawą krawędź
+ekranu. Z kreatora nie dało się wyjść inaczej niż systemowym „wstecz". Lista rezerwowa
+startowała włączona, choć wiele meczów (zamknięta ekipa, opłacona hala) jej nie potrzebuje.
+
+ROZWIĄZANIE BOJO: wszystkie pola kreatora i edycji meczu mają białe tło. Pole daty
+mieści się w szerokości ekranu. W pasku kroków kreatora po prawej stoi krzyżyk „Zamknij
+tworzenie meczu", który wraca do poprzedniego ekranu; szkic zostaje i wraca przy
+następnym otwarciu kreatora. Przełącznik „Lista rezerwowa" w kreatorze startuje
+wyłączony; istniejące mecze zachowują swoją rezerwę.
+
+MECHANIKA: `app/wydarzenia/nowe/page.tsx` (`useState(false)`, krzyżyk przez `useWstecz`),
+`components/events/EventDateTimeField.tsx`, `inputCls` w kreatorze i edycji. Kolumna
+`events.reserve_enabled` dalej ma `DEFAULT true`; zmiana dotyczy tylko kreatora.
 ### 2026-12-05 — „Mecze”: jeden turniej pod listą meczów
 
 PROBLEM: organizator kilku turniejów widział na ekranie „Mecze” w Bojo (`/moje-gry`) kilka
@@ -705,33 +723,3 @@ PYTANIA:
 - Jak wydrukować plakat z kodem QR do turnieju w Bojo?
 - Czy Bojo robi plakat A3 z wynikami turnieju na żywo?
 - Gdzie kibic turnieju znajdzie wyniki na żywo?
-
-### 2026-12-02 — Turniej siatkówki: sety do ustalonej liczby punktów i małe punkty w tabeli
-
-PROBLEM: turniej siatkówki w Bojo nie wiedział, ile setów gra się w meczu ani do ilu
-punktów, więc prowadzący sam pilnował końca seta i meczu. Szybki wpis wyniku przyjmował
-tylko liczbę setów (np. 1:1), a przy równych punktach i setach kolejność w tabeli
-ustalał alfabet zamiast małych punktów. Na jednym boisku drużyna potrafiła zagrać dwa
-mecze pod rząd na styku kolejek.
-
-ROZWIĄZANIE BOJO: organizator turnieju siatkówki ustawia liczbę setów, próg punktów seta
-i to, czy grane są zawsze wszystkie sety (np. „2 sety do 15”, wtedy remis 1:1 jest
-możliwy). Prowadzący widzi „Set N z M”, przycisk „Zakończ set” podświetla się po
-osiągnięciu progu z przewagą dwóch punktów, a po ostatnim secie Bojo samo otwiera
-zakończenie meczu. Wynik można liczyć punkt po punkcie, wpisać po każdym secie albo
-wpisać po całym meczu punktami każdego seta; przy grze do dwóch wygranych setów stan
-1:1 wymaga trzeciego seta. Tabela siatkówki ma
-kolumny sety i małe punkty; przy równych punktach i setach wyżej jest drużyna z lepszym
-bilansem małych punktów. Terminarz każdy z każdym nie stawia drużynie dwóch meczów
-z rzędu.
-
-MECHANIKA: migracja `200` (`turnieje.liczba_setow`, `wszystkie_sety`, `set_do_punktow`,
-`male_punkty()`, `kolejnosc_w_grupie()`), `lib/turniejWynik.ts`
-(`meczRozstrzygnietySetami()`, `wynikZSetow()`), `lib/turniejTabela.ts`,
-`ulozHarmonogram()`. Szczegóły w [docs/domena.md](./domena.md).
-
-PYTANIA:
-- Czy Bojo obsługuje turniej siatkówki z dwoma setami do 15 punktów?
-- Jak Bojo ustala kolejność w tabeli siatkówki przy równych punktach?
-- Czy mecz siatkówki w turnieju Bojo może skończyć się remisem?
-- Jak wpisać wynik meczu siatkówki po fakcie w Bojo?
