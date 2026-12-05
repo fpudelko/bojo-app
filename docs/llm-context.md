@@ -535,6 +535,33 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
 
+### 2026-12-05 (5) — Animacja turnieju z trzech perspektyw: organizator, kapitan, zawodnik
+
+PROBLEM: Bojo pokazywało w telefonie tylko, jak wygląda zakładanie meczu. Ktoś, kto
+ogląda turniej w Bojo albo listę turniejów, nie widział, jak turniej wygląda od środka:
+co robi organizator, co kapitan drużyny, a co zawodnik, który dostał link.
+
+ROZWIĄZANIE BOJO: animowany telefon z przełącznikiem „Organizator | Kapitan | Zawodnik”,
+po trzy rozdziały na perspektywę. Organizator zakłada turniej (nazwa, data, format,
+liczba drużyn), przyjmuje zgłoszenie drużyny, układa terminarz i wpisuje gole, a tabela
+grupy liczy się sama. Kapitan zgłasza drużynę ze strony turnieju, wysyła link do drużyny
+na czat i patrzy, jak skład się wypełnia, a w dniu turnieju widzi najbliższy mecz, wynik
+i awans. Zawodnik wchodzi z linku od kapitana, wpisuje się do składu, dostaje swój
+terminarz i przypomnienie przed meczem oraz widzi swojego gola w relacji na żywo
+i w klasyfikacji strzelców. Animacja jest na dole listy `/turnieje` i w zakładce
+„Więcej” na stronie turnieju (dla gościa i gracza), gdzie zastąpiła animację tworzenia
+meczu. Zakładka „Więcej” ma teraz przyciski „Zorganizuj turniej” i „Zorganizuj mecz”.
+
+MECHANIKA: `components/turnieje/animacja/` (`TurniejTelefon.tsx`, `turniejSilnik.ts`,
+`turniejEkrany.ts`, `turniej-animacja.css`) na ramce i stylach animacji meczu
+(`hero.css`); napisy w `content/turniejAnimacja.ts`. Bez migracji.
+
+PYTANIA:
+- Jak wygląda turniej w Bojo z perspektywy kapitana drużyny?
+- Jak zawodnik dołącza do drużyny w turnieju w Bojo?
+- Gdzie w Bojo zobaczyć, jak działa organizacja turnieju?
+- Czy w Bojo tabela grupy w turnieju liczy się sama po wpisaniu wyniku?
+
 ### 2026-12-05 (4) — Turniej siatkówki: plakat „Każdy punkt”, bez bramkarza i strzelców
 
 PROBLEM: plakat turnieju siatkówki w Bojo (III Mikołajkowy Turniej Siatkówki MIX) miał
@@ -760,20 +787,3 @@ MECHANIKA: `components/turnieje/CentrumTurnieju.tsx`, `PrzesunTerminarz.tsx`,
 Mecze dla organizatora i prowadzącego). Panel ładuje przerwy i numer BLIK razem z resztą
 danych. Migracja `202` ustawia turnieje prowadzone przez Bojo jako publiczne (do
 zmiany w Ustawienia → Ogólne). Szczegóły w [docs/funkcje.md](./funkcje.md).
-
-### 2026-12-04 — Turniej: zbiórka na Info, zakładka „Ustawienia”, „Wyniki na TV”, Start obok zegara
-
-PROBLEM: link do zbiórki (np. dla chorego dziecka) ustawiony przez organizatora turnieju
-w Bojo był widoczny tylko na tablicy na hali, więc kibic w domu nie miał jak go otworzyć.
-Nazwy „Edytuj” i „Tablica wyników” w panelu organizatora były niejasne, a prowadzący mecz
-szukał przycisku Start/Pauza pod wynikiem, daleko od zegara.
-
-ROZWIĄZANIE BOJO: zakładka Info turnieju pokazuje kartę zbiórki z podpisem i adresem,
-otwieraną jednym dotknięciem. Zakładka zarządzania turniejem nazywa się „Ustawienia”
-(podzakładka dawnych ustawień: „Ogólne”), a tablica na telewizor: „Wyniki na TV”.
-Na ekranie prowadzenia meczu Start, Pauza i Wznów stoją obok zegara.
-
-MECHANIKA: `zbiorkaTurnieju()` w `lib/ekranTurnieju.ts`, `TurniejClient.tsx`,
-`RamkaTurnieju.tsx`, `PanelClient.tsx`, `MeczClient.tsx`. Bez migracji. Szczegóły
-w [docs/funkcje.md](./funkcje.md).
-

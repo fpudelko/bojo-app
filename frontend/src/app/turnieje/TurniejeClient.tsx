@@ -10,6 +10,8 @@ import Button from '@/components/ui/Button';
 import { useAuth } from '@/lib/auth';
 import { getTurniejePubliczne, getMojeTurniejeZRola, getWszystkieTurnieje, type RolaWTurnieju } from '@/lib/turnieje';
 import KartaTurnieju from '@/components/turnieje/KartaTurnieju';
+import TurniejTelefon from '@/components/turnieje/animacja/TurniejTelefon';
+import { TURNIEJ_ANIMACJA } from '@/content/turniejAnimacja';
 import { useAdmin } from '@/lib/admin';
 import type { Turniej } from '@/types';
 
@@ -185,6 +187,20 @@ export default function TurniejeClient() {
               </div>
             )}
           </>
+        )}
+
+        {/* How a tournament looks from three sides (2026-12-05). Below the
+            list, so it never pushes the tournaments themselves down. */}
+        {!ladowanie && (
+          <section aria-labelledby="jak-wyglada-turniej" className="rounded-[20px] border border-slate-700 bg-slate-800 px-5 py-6 sm:px-8">
+            <h2 id="jak-wyglada-turniej" className="font-display text-xl font-bold leading-tight text-ink">
+              {TURNIEJ_ANIMACJA.naglowek}
+            </h2>
+            <p className="mt-1 text-sm text-slate-200">{TURNIEJ_ANIMACJA.opis}</p>
+            <div className="mt-5" style={{ ['--ha-h' as string]: '520px' }}>
+              <TurniejTelefon className="mx-auto w-full" />
+            </div>
+          </section>
         )}
       </main>
     </div>

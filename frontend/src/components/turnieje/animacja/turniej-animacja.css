@@ -1,0 +1,68 @@
+/*
+ * Dodatki do `hero.css` dla animacji turnieju: tabela grupy, terminarz,
+ * wynik na żywo, zgłoszenie drużyny. Ten sam prefiks `.ha` co animacja meczu,
+ * więc nic nie wycieka do reszty aplikacji. Mobile-first, bez zapytań
+ * o maksymalną szerokość (AGENTS.md). Kolory to obrazek aplikacji, nie jej
+ * interfejs (patrz nagłówek `hero.css`).
+ */
+.ha .tt-new { animation: ha-slide .4s ease both; }
+
+/* Wiersz listy (drużyna, zawodnik, mecz w terminarzu). */
+.ha .tt-r { display:flex; align-items:center; gap:10px; padding:10px 0; border-bottom:1px solid var(--bd); font-size:14.5px; }
+.ha .tt-r:last-child { border-bottom:0; }
+.ha .tt-r .ai { width:32px; height:32px; font-size:12px; }
+.ha .tt-c { flex:1; min-width:0; display:flex; flex-direction:column; }
+.ha .tt-c b { font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.ha .tt-c small { font-size:12px; color:var(--mut); }
+.ha .tt-r .tm2 { flex:none; width:44px; font-weight:700; color:var(--mut); font-size:13.5px; }
+.ha .tt-r .tg { flex:none; }
+.ha .tt-r.me { background:var(--g-50); margin:0 -16px; padding:10px 16px; border-bottom-color:var(--g-100); }
+.ha .tt-r.me .tm2 { color:var(--g2); }
+
+/* Zgłoszenie czekające na akceptację: ten sam błękit co prośba o dołączenie. */
+.ha .tt-prosba { border-color:var(--bl-bd); background:var(--bl-50); transition:opacity .35s, max-height .45s, padding .45s, margin .45s; max-height:220px; overflow:hidden; }
+.ha .tt-prosba.zniknij { opacity:0; max-height:0; padding-top:0; padding-bottom:0; margin-bottom:0; border-width:0; }
+.ha .tt-ph { display:flex; align-items:center; gap:7px; font-size:12.5px; font-weight:700; letter-spacing:.03em; color:#93b4ff; margin-bottom:4px; }
+.ha .tt-btns { display:flex; gap:8px; margin-top:10px; }
+.ha .tt-btns .btn { flex:1; }
+
+/* Karta „na żywo” i najbliższy mecz. */
+.ha .tt-lh { display:flex; align-items:center; gap:6px; font-size:11.5px; font-weight:800; letter-spacing:.05em; color:var(--mut); }
+.ha .tt-live .tt-lh { color:#f87171; }
+.ha .tt-dot { width:8px; height:8px; border-radius:50%; background:#ef4444; animation:tt-puls 1.2s ease infinite; }
+.ha .tt-sc { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:8px; margin-top:12px; }
+.ha .tt-sc > div { display:flex; flex-direction:column; align-items:center; gap:5px; font-size:12.5px; font-weight:600; text-align:center; }
+.ha .tt-sc i { width:38px; height:38px; border-radius:12px; display:grid; place-items:center; color:#fff; font:800 13px/1 var(--text); font-style:normal; }
+.ha .tt-sc b { font:800 34px/1 var(--text); letter-spacing:-.02em; transition:transform .25s; }
+.ha .tt-sc b.bum { transform:scale(1.18); color:var(--g2); }
+.ha .tt-gole { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:12px; }
+.ha .tt-gole span { height:40px; border:1.5px solid var(--bd); border-radius:11px; display:grid; place-items:center; font-weight:700; font-size:13.5px; }
+.ha .tt-ev { display:flex; align-items:center; gap:8px; font-size:13.5px; padding:8px 0 0; margin-top:8px; border-top:1px solid var(--bd); }
+.ha .tt-ev + .tt-ev { border-top:0; margin-top:0; padding-top:4px; }
+.ha .tt-ev .mn { color:var(--mut); font-weight:700; width:28px; }
+.ha .tt-ev.ja { color:var(--g2); font-weight:700; }
+.ha .tt-next { border-color:var(--g-100); background:var(--raised); }
+.ha .tt-next .tt-lh { color:var(--g2); }
+
+/* Tabela grupy: miejsce, drużyna, mecze, bilans, punkty. */
+.ha .tt-tw { display:grid; grid-template-columns:18px 1fr 26px 40px 30px; gap:6px; align-items:center; padding:7px 0; font-size:13.5px; border-bottom:1px solid var(--bd); transition:background .4s; }
+.ha .tt-tw:last-child { border-bottom:0; }
+.ha .tt-tw > span:first-child { color:var(--mut); font-weight:700; }
+.ha .tt-tw .nz { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.ha .tt-tw > span:not(.nz), .ha .tt-tw b { text-align:right; }
+.ha .tt-tw.hd { font-size:11px; font-weight:800; letter-spacing:.05em; color:var(--mut2); padding-top:0; }
+.ha .tt-tw.hd b { font-weight:800; }
+.ha .tt-tw.up > span:first-child { color:var(--g2); }
+.ha .tt-tw.me { background:var(--g-50); margin:0 -16px; padding:7px 16px; }
+
+/* Zapisy na stronie turnieju (wariant „bilet”) i bursztynowe wezwanie. */
+.ha .tt-zap { display:flex; justify-content:space-between; align-items:baseline; font-size:15px; }
+.ha .tt-zap span { font-weight:700; color:var(--mut); font-size:13.5px; }
+.ha .btn.tt-am { background:var(--amber); color:#1a1205; }
+
+/* Powiadomienie push nad ekranem. */
+.ha .toast.tt-powiad { background:var(--raised); color:var(--tx); border:1px solid var(--bd); top:8px; }
+.ha .toast.tt-powiad .i { color:var(--amber); }
+
+@keyframes tt-puls { 50% { opacity:.35; } }
+.ha #t-wa { background:var(--raised); }

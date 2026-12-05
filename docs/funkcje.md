@@ -4988,16 +4988,33 @@ Tabela. Funkcję usunięto razem z testami: kto wchodzi, najpierw widzi, co to z
 a Mecze i Tabela są jedno dotknięcie dalej. Adres (`?tab=mecze` itd.) nadal bije
 domyślną, więc „wstecz” z meczu turniejowego wraca na Mecze.
 
-**Zakładka „Więcej” dla gościa i gracza (2026-12-03, decyzja właściciela).** Ostatnia
-zakładka w `RamkaTurnieju` (`?tab=wiecej`), widoczna tylko dla kogoś, kto NIE zarządza
-turniejem (zarządzający mają w tym miejscu „Prowadź”/„Ustawienia”). Treść to
-`components/turnieje/TurniejWiecej.tsx`: jasna karta (pierwsza wersja z ciemnym tłem
-strony głównej wyglądała „za bardzo jak strona główna”), nagłówek „Ten turniej organizuje
-Bojo. Zwykłe mecze też.”, zdanie o dobieraniu graczy i otwartych grach, dwa małe przyciski
-i pod nimi animacja tworzenia meczu (`HeroTelefon jasny`: podpis i paski w szarości).
-Tekst żyje w `content/turniejWiecej.ts`. Telefon stoi poza `.ha-kolumna` strony głównej,
-więc `--ha-h` ustawia komponent sam; bez tego `.ha-slot` od 768 px nie ma szerokości.
-Pilnuje `e2e/turniej-wiecej.klikalnosc.spec.ts`.
+**Zakładka „Więcej” dla gościa i gracza (2026-12-03, decyzja właściciela; animacja
+turnieju od 2026-12-05).** Ostatnia zakładka w `RamkaTurnieju` (`?tab=wiecej`), widoczna
+tylko dla kogoś, kto NIE zarządza turniejem (zarządzający mają w tym miejscu
+„Prowadź”/„Ustawienia”). Treść to `components/turnieje/TurniejWiecej.tsx`: karta
+z nagłówkiem „Ten turniej organizuje Bojo. Twój też może.”, zdaniem o zapisach,
+terminarzu i wynikach, przyciskami „Zorganizuj turniej” (bursztynowy) i „Zorganizuj mecz”
+oraz animacją turnieju (`TurniejTelefon`, niżej). Do 2026-12-05 stała tu animacja
+tworzenia meczu ze strony głównej (`HeroTelefon jasny`). Tekst żyje
+w `content/turniejWiecej.ts`. Telefon stoi poza `.ha-kolumna` strony głównej, więc
+`--ha-h` ustawia komponent sam; bez tego `.ha-slot` od 768 px nie ma szerokości.
+Pilnuje `e2e/turniej-wiecej.klikalnosc.spec.ts` (także przełącznik perspektywy).
+
+**Animacja turnieju z trzech perspektyw (2026-12-05).** `components/turnieje/animacja/`:
+ten sam telefon i te same style co animacja meczu (`hero.css`), plus
+`turniej-animacja.css` (tabela grupy, terminarz, wynik na żywo). Przełącznik
+„Organizator | Kapitan | Zawodnik” nad telefonem, pod nim nazwa rozdziału, podpis i trzy
+paski rozdziałów bieżącej perspektywy. Pętla idzie przez wszystkie 9 rozdziałów po kolei
+(organizator: zakładasz turniej, drużyny się zgłaszają, terminarz i wyniki; kapitan:
+zgłaszasz drużynę, zbierasz skład, dzień turnieju; zawodnik: dołączasz z linku, twój
+terminarz, wyniki na żywo); klik w perspektywę albo pasek przeskakuje na początek. Silnik
+(`turniejSilnik.ts`) powtarza wzorzec `heroSilnik.ts` ze świadomie skopiowanymi
+pomocnikami (animacji meczu nie ruszamy), startuje przy 50% widoczności i pauzuje na
+ukrytej karcie; `prefers-reduced-motion` świadomie pomijane jak w animacji meczu. Napisy
+poza telefonem w `content/turniejAnimacja.ts` (`turniejAnimacja.test.ts`: podpisy do 40
+znaków, bez długiego myślnika i zakazanych fraz, każdy podpis użyty w silniku). Stoi
+w zakładce „Więcej” i na dole listy `/turnieje` (sekcja „Tak wygląda turniej w Bojo”,
+pod listą, żeby nie spychała turniejów).
 
 **Animacja tworzenia meczu ignoruje `prefers-reduced-motion` (2026-12-03, decyzja
 właściciela).** Wcześniej przy tym ustawieniu silnik (`heroSilnik.ts`) pokazywał stałą
