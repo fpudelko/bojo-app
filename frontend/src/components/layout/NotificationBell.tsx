@@ -35,6 +35,20 @@ const ODPOWIEM_STAD = new Set(['pytanie_o_udzial', 'zaproszenie_na_mecz']);
  */
 const ILE_POWIADOMIEN = 50;
 
+// Shared between bell instances and page changes (2026-12-05): every page
+// mounts its own bell (often two, mobile row and header), and each fetched
+// the same 50 notifications on every navigation. Live changes still arrive
+// through each instance's realtime channel and are written back here.
+const SWIEZOSC_MS = 60_000;
+let pamiec: { userId: string; czas: number; dane: Promise<AppNotification[]> } | null = null;
+function powiadomieniaZPamieci(userId: string, wymus = false): Promise<AppNotification[]> {
+  if (!wymus && pamiec && pamiec.userId === userId && Date.now() - pamiec.czas < SWIEZOSC_MS) return pamiec.dane;
+  const dane = getMyNotifications(ILE_POWIADOMIEN);
+  pamiec = { userId, czas: Date.now(), dane };
+  dane.catch(() => { if (pamiec?.dane === dane) pamiec = null; });
+  return dane;
+}
+
 // Ikona i podpis rodzaju — `lib/ikonyPowiadomien.ts` (IKONY/IKONA_DOMYSLNA
 // zaimportowane wyżej). Wydzielone z tego pliku, żeby dało się je sprawdzić
 // testem bez renderowania komponentu klienckiego.
@@ -273,6 +287,13 @@ export default function NotificationBell() {
   // zamiast dwóch niezależnych `open`.
   const [otwartyPanel, setOtwartyPanel] = useState<'dzwonek' | 'wiadomosci' | null>(null);
   const [notifs, setNotifs] = useState<AppNotification[]>([]);
+  // Keep the shared copy in step with what this bell shows (realtime
+  // inserts, read marks), without touching its freshness clock.
+  useEffect(() => {
+    if (!user || !pamiec || pamiec.userId !== user.id) return;
+    const wPamieci = pamiec;
+    wPamieci.dane.then((stare) => { if (pamiec === wPamieci && stare !== notifs && notifs.length > 0) pamiec = { ...wPamieci, dane: Promise.resolve(notifs) }; }).catch(() => {});
+  }, [notifs, user]);
   // `null` = jeszcze nie wiemy (albo zapytanie padło). Wtedy zostaje
   // dotychczasowy wygląd — lepiej pokazać „Sprawdź" o jeden raz za dużo niż
   // wygasić prośbę, która naprawdę czeka.
@@ -318,7 +339,7 @@ export default function NotificationBell() {
   // Load + subscribe
   useEffect(() => {
     if (!user) { setNotifs([]); return; }
-    getMyNotifications(ILE_POWIADOMIEN).then(setNotifs).catch(() => {});
+    powiadomieniaZPamieci(user.id).then(setNotifs).catch(() => {});
 
     const ch = supabase
       .channel(`notifs-${user.id}-${instancja}`)
@@ -361,7 +382,7 @@ export default function NotificationBell() {
   // jawnie każe tu odświeżyć listę, gdy insert się powiedzie.
   useEffect(() => {
     if (!user) return;
-    const odswiez = () => { getMyNotifications(ILE_POWIADOMIEN).then(setNotifs).catch(() => {}); };
+    const odswiez = () => { powiadomieniaZPamieci(user.id, true).then(setNotifs).catch(() => {}); };
     window.addEventListener('bojo:powiadomienia-odswiez', odswiez);
     return () => window.removeEventListener('bojo:powiadomienia-odswiez', odswiez);
   }, [user]);

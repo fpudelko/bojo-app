@@ -192,8 +192,8 @@ export default function Header({
                     </Link>
                   )}
                   {isAdmin && <AdminMenu pathname={pathname} />}
-                  {SHOW_TURNIEJE && <PrzyciskRozmow />}
                   <NotificationBell />
+                  {SHOW_TURNIEJE && <PrzyciskRozmow />}
                   <Link
                     href="/wydarzenia/nowe"
                     className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-medium bg-primary-700 text-white shadow-sm hover:bg-primary-800 active:scale-[0.97] transition-all"
@@ -271,8 +271,8 @@ export default function Header({
               )}
               {!loading && user && !suppressMobileBar && (
                 <>
-                  {SHOW_TURNIEJE && <PrzyciskRozmow />}
                   <NotificationBell />
+                  {SHOW_TURNIEJE && <PrzyciskRozmow />}
                   <Link href="/profil" aria-label="Twój profil" className="shrink-0">
                     {userAvatar ? (
                       <img src={userAvatar} alt="" className="h-8 w-8 rounded-full object-cover" />

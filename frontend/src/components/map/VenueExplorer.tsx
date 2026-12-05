@@ -20,6 +20,7 @@ import FilterSheet from '@/components/ui/FilterSheet';
 import Stepper from '@/components/ui/Stepper';
 import WyborKiedy from '@/components/ui/WyborKiedy';
 import MobileIdentityRow from '@/components/layout/MobileIdentityRow';
+import TytulEkranu from '@/components/layout/TytulEkranu';
 import { EventBrowseCard } from '@/components/EventBrowseCard';
 import { useMyInvites } from '@/lib/useMyInvites';
 import type { Field, EventItem } from '@/types';
@@ -507,15 +508,12 @@ function VenueCard({ field, games, hasGameToday, selected, backTo }: {
 function SearchToolbar({
   showGames, onToggleShowGames,
   widok, setWidok,
-  liczbaFiltrow, onOpenFilters,
   wrap,
 }: {
   showGames: boolean;
   onToggleShowGames: () => void;
   widok: 'lista' | 'mapa';
   setWidok: (v: 'lista' | 'mapa') => void;
-  liczbaFiltrow: number;
-  onOpenFilters: () => void;
   wrap?: boolean;
 }) {
   return (
@@ -548,27 +546,34 @@ function SearchToolbar({
             innego. Wejście do alertu jest teraz PODPISANYM przyciskiem nad listą
             meczów — patrz `przyciskAlertu` niżej. */}
 
-        <button
-          type="button"
-          onClick={onOpenFilters}
-          aria-haspopup="dialog"
-          aria-label={liczbaFiltrow > 0 ? `Filtry: ${liczbaFiltrow} aktywne` : 'Filtry'}
-          className={clsx(
-            // 44×44, nie 36×36: minimalny rozmiar celu dotyku (WCAG 2.5.5).
-            // Ten sam rozmiar co `LocateMeButton` obok na mapie.
-            'relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full border bg-white shadow-md transition-colors',
-            liczbaFiltrow > 0 ? 'border-primary-700 bg-primary-50 text-primary-700' : 'border-slate-200 text-ink',
-          )}
-        >
-          <SlidersHorizontal className="h-4 w-4" />
-          {liczbaFiltrow > 0 && (
-            <span className="absolute -right-1 -top-1 flex h-[17px] min-w-[17px] items-center justify-center rounded-full bg-accent-500 px-1 text-[10px] font-extrabold leading-none text-primary-950 ring-2 ring-white">
-              {liczbaFiltrow}
-            </span>
-          )}
-        </button>
       </div>
     </div>
+  );
+}
+
+/** Filters button. Since 2026-12-05 it sits next to the search field, under
+ *  the toggles (owner: title like on the other tabs, search below). */
+function PrzyciskFiltrow({ liczbaFiltrow, onOpenFilters }: { liczbaFiltrow: number; onOpenFilters: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onOpenFilters}
+      aria-haspopup="dialog"
+      aria-label={liczbaFiltrow > 0 ? `Filtry: ${liczbaFiltrow} aktywne` : 'Filtry'}
+      className={clsx(
+        // 44×44, nie 36×36: minimalny rozmiar celu dotyku (WCAG 2.5.5).
+        // Ten sam rozmiar co `LocateMeButton` obok na mapie.
+        'relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full border bg-white shadow-md transition-colors',
+        liczbaFiltrow > 0 ? 'border-primary-700 bg-primary-50 text-primary-700' : 'border-slate-200 text-ink',
+      )}
+    >
+      <SlidersHorizontal className="h-4 w-4" />
+      {liczbaFiltrow > 0 && (
+        <span className="absolute -right-1 -top-1 flex h-[17px] min-w-[17px] items-center justify-center rounded-full bg-accent-500 px-1 text-[10px] font-extrabold leading-none text-primary-950 ring-2 ring-white">
+          {liczbaFiltrow}
+        </span>
+      )}
+    </button>
   );
 }
 
@@ -1942,8 +1947,8 @@ export default function VenueExplorer({
         value={search}
         onChange={(e) => setSearch(e.target.value)}
         aria-label={showGames ? 'Szukaj meczu' : 'Szukaj boiska'}
-        placeholder={showGames ? 'Nazwa albo boisko' : 'Nazwa boiska albo adres'}
-        className="w-full rounded-2xl border border-slate-200 bg-white py-2.5 pl-10 pr-9 text-sm text-slate-800 shadow-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary-600"
+        placeholder="Nazwa, miasto, adres…"
+        className="h-11 w-full rounded-2xl border border-slate-200 bg-white pl-10 pr-9 text-sm text-slate-800 shadow-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary-600"
       />
       {search && (
         <button
@@ -1991,17 +1996,17 @@ export default function VenueExplorer({
         {/* Top row = the same 64 px row at 12 px from the top as `TytulEkranu`
             on the other tabs (2026-12-05: the avatar sat 11 px higher here and
             jumped when switching tabs). */}
-        <div className="px-4 pt-3 pb-3 border-b border-slate-100 space-y-1">
-          <div className="flex min-h-[64px] items-center gap-2">
-            <div className="min-w-0 flex-1">{searchBox}</div>
-            <div className="md:hidden"><MobileIdentityRow /></div>
-          </div>
+        <div className="px-4 pt-2 pb-3 md:pt-3 border-b border-slate-100 space-y-3">
+          <TytulEkranu tytul="Szukaj" prawo={<MobileIdentityRow />} className="md:hidden" />
           <SearchToolbar
             showGames={showGames} onToggleShowGames={toggleShowGames}
             widok={widok} setWidok={setWidok}
-            liczbaFiltrow={liczbaFiltrow} onOpenFilters={openSheet}
             wrap
           />
+          <div className="flex items-center gap-2">
+            <div className="min-w-0 flex-1">{searchBox}</div>
+            <PrzyciskFiltrow liczbaFiltrow={liczbaFiltrow} onOpenFilters={openSheet} />
+          </div>
           {showGames && gamesGeoError && (
             <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">{gamesGeoError}</p>
           )}
@@ -2292,20 +2297,22 @@ export default function VenueExplorer({
             (`EventsListView`). Wcześniej było `px-3 pt-3`, czyli pole skakało
             o 8 px w pionie i 4 px w bok przy każdym przejściu między
             zakładkami. */}
-        <div className="md:hidden pointer-events-none absolute inset-x-0 top-0 z-[600] px-4 pt-3 space-y-1">
-          <div className="pointer-events-auto flex min-h-[64px] items-center gap-2">
-            <div className="min-w-0 flex-1">{searchBox}</div>
-            <MobileIdentityRow />
-          </div>
-          <div className="pointer-events-auto">
+        {/* Same header as the list (title, toggles, search + filters) on a
+            solid background, so switching list ↔ map moves nothing. */}
+        <div className="md:hidden pointer-events-none absolute inset-x-0 top-0 z-[600] space-y-3">
+          <div className="pointer-events-auto space-y-3 border-b border-slate-700 bg-canvas px-4 pt-2 pb-3">
+            <TytulEkranu tytul="Szukaj" prawo={<MobileIdentityRow />} />
             <SearchToolbar
               showGames={showGames} onToggleShowGames={toggleShowGames}
               widok={widok} setWidok={setWidok}
-              liczbaFiltrow={liczbaFiltrow} onOpenFilters={openSheet}
             />
+            <div className="flex items-center gap-2">
+              <div className="min-w-0 flex-1">{searchBox}</div>
+              <PrzyciskFiltrow liczbaFiltrow={liczbaFiltrow} onOpenFilters={openSheet} />
+            </div>
           </div>
           {showGames && gamesGeoError && (
-            <p className="pointer-events-auto rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 shadow-md">
+            <p className="pointer-events-auto mx-4 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 shadow-md">
               {gamesGeoError}
             </p>
           )}

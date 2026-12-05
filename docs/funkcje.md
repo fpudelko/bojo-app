@@ -620,7 +620,21 @@ bierze z `fields.city` (dociągane w `getPublicEvents()` i `getMyGroupEvents()`)
 niego z ostatniego członu adresu (`miastoMeczu()`). Miasta zawartego w nazwie nie powtarza.
 Na `/turnieje` nadtytuł karty ma krótki termin („27 wrz, 10:00”, `etykietaTerminuKrotka()`),
 a pigułki filtrów mieszczą się w jednym wierszu na 390 px. Górny wiersz Szukaj ma ten sam
-układ co `TytulEkranu` (64 px, 12 px od góry), więc awatar nie skacze między zakładkami.
+układ co na innych zakładkach: tytuł „Szukaj” (`TytulEkranu`) z dzwonkiem, chmurką
+i awatarem, pod nim przełączniki Mecze | Obiekty i Lista | Mapa, a niżej pole
+„Nazwa, miasto, adres…” z przyciskiem filtrów obok (`PrzyciskFiltrow`). Na mapie ten
+sam nagłówek stoi na pełnym tle, więc przełączenie lista ↔ mapa niczego nie przesuwa.
+Szukanie meczów (`filtrujGryMapy()`) bierze tytuł, obiekt, dzielnicę, miasto i adres,
+bez ogonków. W wierszu tożsamości kolejność to dzwonek, chmurka rozmów, awatar.
+
+**Pasek i dzwonek nie pobierają wszystkiego przy każdej zmianie trasy (2026-12-05).**
+Każde przejście między zakładkami wysyłało 26–52 zapytań, z czego ~16 to liczniki
+`BottomNav` i dwa razy 50 powiadomień (dzwonek montuje się z każdą stroną, często
+w dwóch kopiach). Dziś `useKluczOdswiezania()` w `BottomNav.tsx` przelicza liczniki
+najwyżej co 30 s, z wyjątkiem wyjścia z rozmowy, meczu, ekipy albo powiadomień (licznik
+ma spaść od razu po przeczytaniu) i powrotu na kartę. Dzwonek trzyma listę we wspólnej
+pamięci modułu przez 60 s (`powiadomieniaZPamieci()`), a zmiany na żywo dalej przychodzą
+kanałem realtime. Zmierzone lokalnie: przejście na Turnieje 28 → 12 zapytań.
 
 **Plakietka „💬 N" na karcie meczu prowadzi prosto do Rozmowy, nie do zakładki Mecz.**
 Cała karta (`EventBrowseCard.tsx`) to jeden `<Link>` na `/wydarzenia/[id]`; plakietka

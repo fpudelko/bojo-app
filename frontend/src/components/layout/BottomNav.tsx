@@ -119,6 +119,11 @@ function groupIdFromPathname(pathname: string): string | null {
 
 export default function BottomNav({ hidden = false }: { hidden?: boolean }) {
   const pathname = usePathname();
+  // Badge queries follow route changes, but at most once per 30 s
+  // (2026-12-05, "na dev wszystko potwornie długo się ładuje"): every tab
+  // switch re-sent ~10 queries here, several of them chained. Returning to
+  // the tab (`visibilitychange`) still refreshes at once, see `odswiezenie`.
+  const kluczTrasy = useKluczOdswiezania(pathname, 30_000);
   const router = useRouter();
   const { user } = useAuth();
   const groupId = groupIdFromPathname(pathname);
@@ -146,7 +151,7 @@ export default function BottomNav({ hidden = false }: { hidden?: boolean }) {
       .then((v) => { if (aktualne) setPendingApproval(v); })
       .catch(() => { if (aktualne) setPendingApproval(false); });
     return () => { aktualne = false; };
-  }, [user, pathname]);
+  }, [user, kluczTrasy]);
 
   // Liczba nadchodzących meczów na „Moje". Kropka mówi tylko „coś tu jest";
   // liczba mówi, ile masz zaklepanych gier — i to jest informacja, po którą
@@ -159,7 +164,7 @@ export default function BottomNav({ hidden = false }: { hidden?: boolean }) {
       .then((v) => { if (aktualne) setIleMoich(v); })
       .catch(() => { if (aktualne) setIleMoich(0); });
     return () => { aktualne = false; };
-  }, [user, pathname]);
+  }, [user, kluczTrasy]);
 
   // WSZYSTKIE rozmowy zalogowanego — mecze, ekipy I rozmowy prywatne — jednym
   // zapytaniem, tą samą funkcją, która karmi ekran `/rozmowy` (`lib/rozmowy.ts`).
@@ -197,7 +202,7 @@ export default function BottomNav({ hidden = false }: { hidden?: boolean }) {
         .catch(() => { if (aktualne) setNewGroup(null); });
     }).catch(() => { if (aktualne) { setRozmowy([]); setNewGroupEvents(false); setNewGroup(null); setMaGrupy(false); } });
     return () => { aktualne = false; };
-  }, [user, pathname, odswiezenie]);
+  }, [user, kluczTrasy, odswiezenie]);
 
   // POWRÓT NA KARTĘ PRZELICZA PASEK — dokładnie ten sam mechanizm, co na
   // ekranie `/rozmowy` (`RozmowyClient`, „Powrót na tę kartę odświeża listę").
@@ -622,4 +627,24 @@ export default function BottomNav({ hidden = false }: { hidden?: boolean }) {
       </div>
     </nav>
   );
+}
+
+/** A counter that moves with the route, but not more often than every `ms`.
+ *  Leaving a place where things get read or decided (a chat, a match, a
+ *  team) always counts: the badge must drop right after reading. */
+const CZYTANIE = /^\/(rozmowy|wydarzenia\/|grupy\/|powiadomienia)/;
+function useKluczOdswiezania(sciezka: string, ms: number): number {
+  const [klucz, setKlucz] = useState(0);
+  const ostatnio = useRef<number | null>(null);
+  const poprzednia = useRef(sciezka);
+  useEffect(() => {
+    const teraz = Date.now();
+    const zMiejscaCzytania = CZYTANIE.test(poprzednia.current);
+    poprzednia.current = sciezka;
+    if (ostatnio.current === null) { ostatnio.current = teraz; return; }
+    if (!zMiejscaCzytania && teraz - ostatnio.current < ms) return;
+    ostatnio.current = teraz;
+    setKlucz((k) => k + 1);
+  }, [sciezka, ms]);
+  return klucz;
 }

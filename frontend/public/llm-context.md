@@ -662,15 +662,16 @@ paska przyklejonego do dołu ekranu ze statusem zapisu: gracz w składzie widzi 
 Niezalogowany widzi w nagłówku Bojo przycisk „Zaloguj się”.
 
 Dolne menu Bojo na telefonie to Mecze, Szukaj, „+”, Turnieje, Ekipy. Rozmowy (czaty
-meczów, ekip i wiadomości prywatne) otwiera ikona chmurki obok dzwonka w prawym górnym
-rogu; różowa liczba na chmurce to nieprzeczytane wiadomości. Bursztynowy „+” na środku
+meczów, ekip i wiadomości prywatne) otwiera ikona chmurki między dzwonkiem a awatarem w prawym
+górnym rogu; różowa liczba na chmurce to nieprzeczytane wiadomości. Bursztynowy „+” na środku
 otwiera kreator, który zaczyna się przełącznikiem „Mecz | Turniej” (domyślnie mecz).
 Nową ekipę zakłada się przyciskiem „+” obok tytułu „Ekipy”. Ekran „Moje mecze” nie ma zakładek: zaproszenia, nadchodzące mecze, obserwowane
 mecze i mecze ekipy są jedną listą; historia rozegranych meczów jest w profilu
 („Historia meczów”). Szukaj w Bojo ma dwa tryby:
 Mecze i Obiekty. Karta meczu na listach Bojo ma po lewej godzinę, pod nią dzień
 („Dzisiaj”, „czw. 7 sty”) i sport, a w środku miejsce zaczynające się od miejscowości
-(„Poznań · Ośrodek Golęcin”). W dniu turnieju i w trakcie „Moje mecze” pokazują na górze kartę
+(„Poznań · Ośrodek Golęcin”). Ekran Szukaj w Bojo ma tytuł „Szukaj”, pod nim przełączniki,
+a niżej pole „Nazwa, miasto, adres…”: mecz da się znaleźć po nazwie, mieście albo ulicy. W dniu turnieju i w trakcie „Moje mecze” pokazują na górze kartę
 turnieju: drużynę gracza i jej następny mecz albo wynik na żywo, z przyciskiem
 „Grasz? Znajdź swoją drużynę”.
 Strona turnieju w Bojo otwiera się zawsze na zakładce Info (wcześniej trwający turniej

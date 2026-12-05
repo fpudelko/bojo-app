@@ -21,8 +21,8 @@ export default function MobileIdentityRow() {
   const userAvatar = avatarUrl(user);
   return (
     <div className="flex shrink-0 items-center gap-1">
-      {SHOW_TURNIEJE && <PrzyciskRozmow />}
       <NotificationBell />
+      {SHOW_TURNIEJE && <PrzyciskRozmow />}
       <Link href="/profil" aria-label="Twój profil" className="shrink-0">
         {userAvatar ? (
           <img src={userAvatar} alt="" className="h-9 w-9 rounded-full object-cover" />
