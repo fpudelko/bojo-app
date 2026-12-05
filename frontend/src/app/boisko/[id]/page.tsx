@@ -3,7 +3,8 @@ import type { Metadata } from 'next';
 
 
 import { supabase } from '@/lib/supabase';
-import { slugBoiska, slugify, isUuid } from '@/lib/utils';
+import { cache } from 'react';
+import { slugBoiska, slugify, isUuid, zakresIdSluga } from '@/lib/utils';
 import { sportLabel } from '@/lib/sports';
 import { breadcrumbsJsonLd, venueAmenityFeatures } from '@/lib/structuredData';
 import { pobierzPotwierdzenia } from '@/lib/potwierdzeniaObiektu';
@@ -137,12 +138,44 @@ function miejscowoscZAdresu(address?: string): string | undefined {
   return /^(ul\.|al\.|pl\.|os\.)/i.test(czesci[0]) ? undefined : czesci[0];
 }
 
-async function resolveField(idOrSlug: string): Promise<Field | null> {
+// Slug kanoniczny kończy się pierwszymi 12 znakami identyfikatora, więc
+// obiekt da się znaleźć JEDNYM zapytaniem po kluczu głównym (zakres `id`).
+// Audyt z 2026-12-05: indeks całego katalogu to kilkadziesiąt zapytań po 1000
+// wierszy jedno po drugim przy każdym zimnym starcie funkcji, a strony
+// obiektów z listy miasta oddawały 404 (zapamiętywane potem przez ISR na
+// tydzień). Indeks zostaje WYŁĄCZNIE dla adresów historycznych (sama nazwa).
+//
+// Gdy końcówka pasuje, a nazwa już nie (obiekt przemianowany), zwracamy
+// obiekt mimo to: strona i tak przekierowuje na adres kanoniczny.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+async function poKoncowce(slug: string): Promise<any | null> {
+  const zakres = zakresIdSluga(slug);
+  if (!zakres) return null;
+  const { data, error } = await supabase
+    .from('fields').select('*')
+    .gte('id', zakres.od).lte('id', zakres.do)
+    // Losowe UUID praktycznie nigdy nie dzielą 48 bitów, ale identyfikatory
+    // z seedów (`c0000000-0000-…`) dzielą. Bez trafienia wśród pobranych
+    // spadamy do indeksu, więc limit chroni tylko przed dużą odpowiedzią.
+    .limit(50);
+  if (error) throw new Error(error.message);
+  const wiersze = data ?? [];
+  return wiersze.find((r) => slugBoiska(r.name ?? '', r.id) === slug)
+    ?? (wiersze.length === 1 ? wiersze[0] : null);
+}
+
+// `cache()`: `generateMetadata` i sam komponent pytają o ten sam obiekt
+// w jednym renderze; bez tego szły dwa komplety zapytań.
+const resolveField = cache(async (idOrSlug: string): Promise<Field | null> => {
+  if (!isUuid(idOrSlug)) {
+    const wiersz = await poKoncowce(idOrSlug);
+    if (wiersz) return toField(wiersz);
+  }
   const id = isUuid(idOrSlug) ? idOrSlug : await idForSlug(idOrSlug);
   if (!id) return null;
   const { data } = await supabase.from('fields').select('*').eq('id', id).maybeSingle();
   return data ? toField(data) : null;
-}
+});
 
 // ---------------------------------------------------------------------------
 // Renderowanie na żądanie zamiast prerenderu całego katalogu

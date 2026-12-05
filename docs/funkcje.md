@@ -1979,6 +1979,17 @@ KANONICZNY obiektu (`slugBoiska(name, id)`: nazwa + końcówka identyfikatora), 
 historycznym dla starych linków i przekierowuje (patrz `linkiObiektuKanoniczne.test.ts`). `robots.ts` wskazuje
 na ten indeks, nie na goły `sitemap.xml`.
 
+**Strona obiektu rozwiązuje adres kanoniczny jednym zapytaniem po kluczu głównym**
+(od 2026-12-05). Końcówka sluga to pierwsze 12 znaków identyfikatora, więc
+`zakresIdSluga()` (`lib/utils.ts`) daje zakres `id`, w którym obiekt musi leżeć.
+Wcześniej każdy zimny start funkcji ściągał indeks slug→id CAŁEGO katalogu
+(kilkadziesiąt zapytań po 1000 wierszy, jedno po drugim), a audyt z 2026-12-05
+znalazł 404 na obiektach klikniętych z listy miasta; ISR zapamiętuje taki 404 na
+tydzień (`revalidate`). Indeks całego katalogu zostaje wyłącznie dla adresów
+historycznych (sama nazwa). Obiekt przemianowany (końcówka pasuje, nazwa nie)
+przekierowuje na nowy adres kanoniczny zamiast dawać 404. `resolveField` jest
+opakowane w `cache()` Reacta: `generateMetadata` i komponent nie pytają dwa razy.
+
 ### Faza 1 — fact-dense opis obiektu
 
 `content/opisObiektu.ts#opisObiektu()` buduje jeden akapit z danych katalogu (sport,
