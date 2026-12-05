@@ -5609,7 +5609,11 @@ wyliczona jako szary pas z ikoną; legenda awansu nad tabelami; nagłówek stron
   prób, odwołanych i zakończonych ponad 3 dni temu (`turniejeNaMojeMecze()`), szkic tylko dla
   organizatora. Od 2026-11-28 same karty, bez nagłówka „Twoje turnieje” (rola stoi na karcie),
   a „🏆 Wszystkie turnieje” pod nimi tylko wtedy, gdy jest jakiś inny publiczny turniej
-  (`getTurniejePubliczne()`); bez moich turniejów zostaje wejście „🏆 Turnieje”. Zakładki
+  (`getTurniejePubliczne()`); bez moich turniejów zostaje wejście „🏆 Turnieje”. **Od
+  2026-12-05 sekcja stoi POD meczami (tylko na zakładce Najbliższe) i pokazuje JEDNĄ kartę**
+  (`turniejNaMojeMecze()`: najbliższy od dziś, a gdy wszystkie już były, najświeższy
+  zakończony), a pozostałe są pod „🏆 Więcej turniejów” (`/turnieje`). Powód: organizator
+  trzech turniejów miał trzy duże karty nad meczami i zakładki lądowały pod zgięciem. Zakładki
   Najbliższe / Historia / Zaproszenia / Obserwuję znikają, gdy historia, zaproszenia i obserwowane
   są puste (i adres nie wskazuje innej zakładki). Na zakładce Info turnieju „Obserwuj turniej”
   / „Obserwujesz turniej” (`obserwujTurniej()`) dla każdego, kto nie gra i nie prowadzi;

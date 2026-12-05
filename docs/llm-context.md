@@ -528,6 +528,20 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
 
+### 2026-12-05 — „Mecze”: jeden turniej pod listą meczów
+
+PROBLEM: organizator kilku turniejów widział na ekranie „Mecze” w Bojo (`/moje-gry`) kilka
+dużych kart turniejów NAD swoimi meczami, więc zakładki i mecze lądowały poniżej pierwszego
+ekranu telefonu.
+
+ROZWIĄZANIE BOJO: ekran „Mecze” pokazuje najpierw zakładki i mecze, a pod nimi jedną kartę
+turnieju: najbliższego od dziś (trwający wygrywa), a gdy wszystkie już się odbyły, ostatnio
+zakończonego. Pozostałe turnieje użytkownika są pod „🏆 Więcej turniejów” (`/turnieje`).
+Karta turnieju pokazuje się tylko na zakładce „Najbliższe”.
+
+MECHANIKA: `turniejNaMojeMecze()` w `lib/turnieje.ts`, `MojeTurniejeSekcja.tsx`,
+`app/moje-gry/page.tsx`. Szczegóły w [docs/funkcje.md](./funkcje.md).
+
 ### 2026-12-04 (5) — Szybsze ładowanie „Meczów” i „Twoich turniejów”
 
 PROBLEM: ekran „Mecze” w Bojo (`/moje-gry`) długo pokazywał puste szare karty, zanim pojawiła
@@ -721,20 +735,3 @@ PYTANIA:
 - Jak Bojo ustala kolejność w tabeli siatkówki przy równych punktach?
 - Czy mecz siatkówki w turnieju Bojo może skończyć się remisem?
 - Jak wpisać wynik meczu siatkówki po fakcie w Bojo?
-
-### 2026-11-30 (2) — Turnieje widoczne w Bojo, tablica na telewizor, prostszy link kapitana
-
-PROBLEM: turnieje w Bojo nie miały wejścia w nawigacji, tablicy turnieju nie dało się łatwo
-wyświetlić na telewizorze, ekran linku kapitana wymagał czytania akapitu przed znalezieniem
-przycisku, a zdjęcia gracza na profilu nie dało się powiększyć.
-
-ROZWIĄZANIE BOJO: wejście „🏆 Turnieje” wróciło do „Meczów” i profilu, a lista turniejów
-jest znowu dostępna dla wyszukiwarek. Tablica turnieju ma przycisk „Na telewizor”: w Chrome
-otwiera systemowe okno przesyłania na Chromecast lub Android TV (telewizor w tej samej sieci
-WiFi), a poza tym podaje krótki adres bojo.pl/tv do wpisania pilotem w przeglądarce telewizora
-oraz drogę przez kabel HDMI. Bojo nie wyszukuje telewizorów samo, bo przeglądarka na to nie
-pozwala. Link kapitana mówi jedno zdanie i ma duży przycisk; gdy organizator wpisał skład,
-kapitan najpierw wybiera siebie z listy. Zdjęcie na profilu gracza powiększa się dotknięciem.
-
-MECHANIKA: flaga `SHOW_TURNIEJE` włączona, `OknoNaTelewizor`, trasa `/tv`, `PodgladZdjecia`.
-Szczegóły w [docs/funkcje.md](./funkcje.md).

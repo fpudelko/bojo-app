@@ -180,10 +180,6 @@ function MojeGryContent() {
         {/* Bez nagłówka "Twoje mecze" i przycisku "+ Nowy mecz" — mecz
             tworzy się z FAB-a w dolnej nawigacji, dostępnego z każdego ekranu. */}
 
-        {/* Turnieje: karty „Twoje turnieje” (gram, organizuję, obserwuję) plus
-            wejście „🏆 Turnieje”, które dalej widzi tylko ten, kto ma moduł. */}
-        <MojeTurniejeSekcja userId={user?.id ?? null} pokazWejscie={SHOW_TURNIEJE || mamTurnieje} />
-
         {/* CZTERY RÓWNE KOLUMNY, ZERO PRZEWIJANIA W BOK.
             Rząd przewijał się poziomo, więc na 360-pikselowym telefonie
             „Obserwowane" po prostu nie było widać — a zakładki, w odróżnieniu
@@ -355,6 +351,15 @@ function MojeGryContent() {
               </div>
             </div>
           )
+        )}
+
+        {/* Turnieje POD meczami (2026-12-05, uwaga właściciela): zakładki
+            i mecze mają być na pierwszym ekranie, a turniej pod nimi. Jedna
+            karta najbliższego „mojego” turnieju plus „Więcej turniejów”;
+            wejście widzi tylko ten, kto ma moduł. Tylko na „Najbliższe”,
+            bo pod historią czy zaproszeniami turniej nie ma czego szukać. */}
+        {tab === 'upcoming' && (
+          <MojeTurniejeSekcja userId={user?.id ?? null} pokazWejscie={SHOW_TURNIEJE || mamTurnieje} />
         )}
 
       </main>
