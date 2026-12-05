@@ -44,12 +44,25 @@ function MojeGryContent() {
 
   const { open: openInvites, statusFor: inviteStatusFor, loading: invitesLoading } = useMyInvites();
 
+  // LAST LIST FIRST, FRESH LIST RIGHT AFTER (2026-12-05, "4 seconds of empty
+  // cards"). The previous answer is kept in sessionStorage and drawn at once;
+  // the query still runs and replaces it. Only the very first visit in a tab
+  // shows the skeleton.
   useEffect(() => {
     if (!user) { setLoading(false); return; }
     setLoadError(false);
+    const klucz = `bojo:moje-mecze:${user.id}`;
+    let zPamieci = false;
+    try {
+      const zapisane = window.sessionStorage.getItem(klucz);
+      if (zapisane) { setItems(JSON.parse(zapisane)); setLoading(false); zPamieci = true; }
+    } catch { /* private mode or broken JSON: just wait for the query */ }
     getMyParticipatedEvents(user.id, oknoMoichMeczow())
-      .then(setItems)
-      .catch(() => setLoadError(true))
+      .then((v) => {
+        setItems(v);
+        try { window.sessionStorage.setItem(klucz, JSON.stringify(v)); } catch { /* full storage */ }
+      })
+      .catch(() => { if (!zPamieci) setLoadError(true); })
       .finally(() => setLoading(false));
   }, [user]);
 
@@ -162,7 +175,7 @@ function MojeGryContent() {
         <TytulEkranu tytul="Moje mecze" prawo={<span className="md:hidden"><MobileIdentityRow /></span>} className="-mt-6" />
         <KartaTurniejuNaZywo />
 
-        {loading || invitesLoading ? (
+        {loading || (invitesLoading && items.length === 0) ? (
           <div className="space-y-3">
             {[1, 2, 3].map((i) => (
               <div key={i} className="h-[76px] bg-white dark:bg-slate-800 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 animate-pulse" />

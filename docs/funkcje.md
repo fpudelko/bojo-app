@@ -2203,6 +2203,19 @@ KANONICZNY obiektu (`slugBoiska(name, id)`: nazwa + końcówka identyfikatora), 
 historycznym dla starych linków i przekierowuje (patrz `linkiObiektuKanoniczne.test.ts`). `robots.ts` wskazuje
 na ten indeks, nie na goły `sitemap.xml`.
 
+**Adres kanoniczny rozwiązuje się po końcówce identyfikatora — od 2026-12-05.**
+`/boisko/[id]` najpierw czyta 12 znaków identyfikatora z końca adresu i szuka obiektu
+jednym zapytaniem zakresowym po `id` (`idZKoncowki()`), sprawdzając, że nazwa daje ten
+sam slug. Indeks całego katalogu (dziesiątki tysięcy wierszy stronicowanych przy zimnym
+starcie funkcji) zostaje tylko dla starych adresów z samej nazwy. Wcześniej każdy link
+przechodził przez ten indeks i jego pudło (przekroczony czas, obcięta strona) kończyło
+się „Nie znaleziono strony” na poprawnym linku.
+
+**„Moje mecze” rysuje ostatnią listę od razu — od 2026-12-05.** Poprzednia odpowiedź
+leży w `sessionStorage` (`bojo:moje-mecze:<id użytkownika>`) i pokazuje się natychmiast;
+zapytanie i tak idzie i podmienia listę. Szkielet kart widać tylko przy pierwszym wejściu
+w danej karcie przeglądarki.
+
 ### Faza 1 — fact-dense opis obiektu
 
 `content/opisObiektu.ts#opisObiektu()` buduje jeden akapit z danych katalogu (sport,
