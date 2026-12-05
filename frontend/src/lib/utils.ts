@@ -36,6 +36,23 @@ export function slugBoiska(name: string, id: string): string {
   return nazwa ? `${nazwa}-${koncowka}` : koncowka;
 }
 
+/**
+ * Zakres identyfikatorów, w którym musi leżeć obiekt o danym slugu
+ * kanonicznym: końcówka sluga to pierwsze 12 znaków UUID, czyli pierwsze dwa
+ * jego człony. Pozwala rozwiązać slug JEDNYM zapytaniem po kluczu głównym
+ * (`id >= od AND id <= do`) zamiast ściągania indeksu całego katalogu.
+ *
+ * Zwraca `null`, gdy slug nie kończy się 12 znakami szesnastkowymi (adres
+ * historyczny z samej nazwy).
+ */
+export function zakresIdSluga(slug: string): { od: string; do: string } | null {
+  const m = /(?:^|-)([0-9a-f]{12})$/.exec(slug.toLowerCase());
+  if (!m) return null;
+  const h = m[1];
+  const glowa = `${h.slice(0, 8)}-${h.slice(8, 12)}`;
+  return { od: `${glowa}-0000-0000-000000000000`, do: `${glowa}-ffff-ffff-ffffffffffff` };
+}
+
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export function isUuid(s: string): boolean {

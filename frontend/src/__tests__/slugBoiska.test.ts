@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { slugBoiska, slugify } from '@/lib/utils';
+import { slugBoiska, slugify, zakresIdSluga } from '@/lib/utils';
 
 // Katalog boisk pochodzi z OpenStreetMap, a obiekt bez nazwy własnej dostaje
 // przy imporcie nazwę RODZAJOWĄ (`SPORT_NOUN` w scraper/import_osm_pbf.py).
@@ -36,5 +36,29 @@ describe('adres strony boiska', () => {
     // `slugify('///')` daje pusty łańcuch — adres nie może zaczynać się myślnikiem.
     expect(slugify('///')).toBe('');
     expect(slugBoiska('///', a)).toBe('111111112222');
+  });
+});
+
+// Strona obiektu rozwiązuje slug JEDNYM zapytaniem po kluczu głównym zamiast
+// indeksu całego katalogu (audyt 2026-12-05: indeks to kilkadziesiąt zapytań
+// po 1000 wierszy jedno po drugim, a strony obiektów oddawały 404).
+describe('zakres identyfikatorów ze sluga', () => {
+  const id = '7e59f448-29a6-4c1d-9e2f-0123456789ab';
+
+  it('obejmuje identyfikator, z którego slug powstał', () => {
+    const z = zakresIdSluga(slugBoiska('Boisko piłkarskie (Sołacz)', id))!;
+    expect(z).not.toBeNull();
+    expect(id >= z.od && id <= z.do).toBe(true);
+  });
+
+  it('działa dla sluga bez nazwy (sama końcówka)', () => {
+    const z = zakresIdSluga(slugBoiska('', id))!;
+    expect(z.od).toBe('7e59f448-29a6-0000-0000-000000000000');
+    expect(z.do).toBe('7e59f448-29a6-ffff-ffff-ffffffffffff');
+  });
+
+  it('adres historyczny z samej nazwy nie ma zakresu', () => {
+    expect(zakresIdSluga('boisko-pilkarskie')).toBeNull();
+    expect(zakresIdSluga('orlik-2012')).toBeNull();
   });
 });
