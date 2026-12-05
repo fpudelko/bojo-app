@@ -8,6 +8,8 @@
 --   - Tura 3: te same pary, 14:14–16:02 (przesunięcie o 5 min),
 --   - przerwy/dekoracje: 10:48–11:18, 13:44–14:14, 16:02–16:27.
 --
+-- NIE zmienia ustawień turnieju (organizator, nazwa, opis, tryb, widoczność).
+--
 -- Skrypt `supabase/turniej_lubon_2026_12_05.sql` stawia turniej OD NOWA i odmawia,
 -- gdy turniej już się toczy. Ten poprawia go W MIEJSCU:
 --   - drużyny zostają (te same id, zawodnicy i konta zostają przypięci),
@@ -221,7 +223,7 @@ BEGIN
     RAISE NOTICE 'Tryb ręczny: statusów meczów nie ruszam.';
   END IF;
 
-  -- ── Przerwy i opis ────────────────────────────────────────────────────────
+  -- ── Przerwy (dekoracje) ────────────────────────────────────────────────────────
   DELETE FROM turniej_przerwy WHERE turniej_id = v_turniej;
   INSERT INTO turniej_przerwy (turniej_id, od_at, do_at, nazwa, opis) VALUES
     (v_turniej, '2026-12-05 08:40'::timestamp AT TIME ZONE 'Europe/Warsaw', '2026-12-05 09:00'::timestamp AT TIME ZONE 'Europe/Warsaw',
@@ -233,15 +235,6 @@ BEGIN
     (v_turniej, '2026-12-05 16:02'::timestamp AT TIME ZONE 'Europe/Warsaw', '2026-12-05 16:27'::timestamp AT TIME ZONE 'Europe/Warsaw',
      'Dekoracja tury 3', 'Dekoracja i zakończenie wydarzenia.');
 
-  UPDATE turnieje SET opis =
-    E'Mikołajkowy turniej dzieci, gramy dla Amelii. Bez wyników: liczy się zabawa.\n\n'
-    'Trzy tury, każda z własnymi drużynami:\n'
-    '• Tura 1, rozwojowa: 9:00–10:48, przyjazd od 8:40. Mecze po 12 min.\n'
-    '• Tura 2, średniozaawansowana: 11:18–13:44, przyjazd od 10:58. Mecze po 11 min.\n'
-    '• Tura 3, zaawansowana: 14:14–16:02, przyjazd od 13:54. Mecze po 12 min.\n\n'
-    'Gramy 3+1 na trzech boiskach, 4 minuty przerwy między meczami. Po każdej turze dekoracja.\n\n'
-    'Organizator: Klub Sportowy MatchUp / Poma-Gramy, pomagramy@gmail.com, 502 037 796.'
-   WHERE id = v_turniej;
 
   -- ── Kontrola (błąd = nic się nie zmienia) ─────────────────────────────────
   SELECT count(*) INTO v_ile FROM turniej_mecze WHERE turniej_id = v_turniej;
