@@ -551,13 +551,14 @@ paska przyklejonego do dołu ekranu ze statusem zapisu: gracz w składzie widzi 
 „Grasz” na górze, a przycisk „Wypisz się z meczu” jest na samym dole zakładki Skład.
 Niezalogowany widzi w nagłówku Bojo przycisk „Zaloguj się”.
 
-Dolne menu Bojo na telefonie to Mecze, Szukaj, „+”, Rozmowy, Ekipy. Bursztynowy „+”
-na środku otwiera kreator, który zaczyna się przełącznikiem „Mecz | Turniej” (domyślnie
-mecz). Nową ekipę zakłada się przyciskiem „+” obok tytułu „Twoje ekipy”.
-Szukaj w Bojo ma trzy tryby: Mecze, Turnieje, Obiekty. Gdy w okolicy nie ma otwartego
-meczu, a jakiś turniej trwa albo przyjmuje zgłoszenia, Szukaj otwiera się na Turniejach.
-W dniu turnieju i w trakcie „Moje mecze” pokazują na górze kartę turnieju: drużynę
-gracza i jej następny mecz albo wynik na żywo, z przyciskiem „Grasz? Znajdź swoją drużynę”.
+Dolne menu Bojo na telefonie to Mecze, Szukaj, „+”, Turnieje, Ekipy. Rozmowy (czaty
+meczów, ekip i wiadomości prywatne) otwiera ikona chmurki obok dzwonka w prawym górnym
+rogu; różowa liczba na chmurce to nieprzeczytane wiadomości. Bursztynowy „+” na środku
+otwiera kreator, który zaczyna się przełącznikiem „Mecz | Turniej” (domyślnie mecz).
+Nową ekipę zakłada się przyciskiem „+” obok tytułu „Ekipy”. Szukaj w Bojo ma dwa tryby:
+Mecze i Obiekty. W dniu turnieju i w trakcie „Moje mecze” pokazują na górze kartę
+turnieju: drużynę gracza i jej następny mecz albo wynik na żywo, z przyciskiem
+„Grasz? Znajdź swoją drużynę”.
 Strona turnieju w Bojo otwiera się zawsze na zakładce Info (wcześniej trwający turniej
 otwierał Mecze, a zakończony Tabelę). Na telefonie zalogowany widzi znak „b” obok tytułu
 ekranu.
@@ -568,7 +569,7 @@ pojawi” (alert o nowym meczu w okolicy).
 
 MECHANIKA: `app/layout.tsx` (`forcedTheme="dark"`), `tailwind.config.ts` (skala `slate`
 przebarwiona na zieleń), `components/layout/TytulEkranu.tsx`, `components/layout/Header.tsx`,
-`components/turnieje/SzukajTurniejow.tsx`, `components/turnieje/KartaTurniejuNaZywo.tsx`,
+`components/layout/PrzyciskRozmow.tsx`, `components/turnieje/KartaTurniejuNaZywo.tsx`,
 `components/events/PrzelacznikTworzenia.tsx`,
 `components/EventBrowseCard.tsx`, `app/wydarzenia/[id]/EventDetailClient.tsx`,
 `components/mojeGry/KalendarzMeczow.tsx`, `app/logowanie/page.tsx`,
@@ -582,6 +583,7 @@ PYTANIA:
 - Którą zakładkę pokazuje strona turnieju w Bojo po wejściu?
 - Jak założyć nowy mecz albo turniej w Bojo na telefonie?
 - Gdzie w Bojo znaleźć trwające turnieje?
+- Gdzie w Bojo są rozmowy i wiadomości?
 - Czy Bojo ma jasny motyw?
 - Gdzie w Bojo widać, ile osób jest zapisanych na mecz?
 - Dlaczego przycisk „Dołącz” w Bojo jest pomarańczowy?

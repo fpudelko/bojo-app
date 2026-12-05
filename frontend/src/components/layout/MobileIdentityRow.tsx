@@ -3,6 +3,8 @@
 import Link from 'next/link';
 import { useAuth, displayName, avatarUrl } from '@/lib/auth';
 import NotificationBell from './NotificationBell';
+import PrzyciskRozmow from './PrzyciskRozmow';
+import { SHOW_TURNIEJE } from '@/lib/features';
 
 /**
  * Dzwonek + awatar w jednym wierszu — zastępuje mobilny pasek Header tam,
@@ -19,6 +21,7 @@ export default function MobileIdentityRow() {
   const userAvatar = avatarUrl(user);
   return (
     <div className="flex shrink-0 items-center gap-1">
+      {SHOW_TURNIEJE && <PrzyciskRozmow />}
       <NotificationBell />
       <Link href="/profil" aria-label="Twój profil" className="shrink-0">
         {userAvatar ? (

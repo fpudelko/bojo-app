@@ -822,30 +822,32 @@ ich układ, nie tylko kolory.
   pływająca pastylka „Powiadom o nowych meczach” i dymek „Brak meczów dla tych
   filtrów” pokazują się tylko nad niepustą listą. Zdanie z makiety „daj znać, że
   czekasz” NIE weszło, bo takiej funkcji nie ma (pomysł w BACKLOG.md, §8).
-- **Dolna nawigacja: Mecze · Szukaj · ＋ · Rozmowy · Ekipy** (decyzja właściciela
-  2026-12-05, po rozmowie z Jachem). Pływający „+ Nowy mecz” i zakładka Turnieje
-  z „wariantu 3” (2026-12-04, jeden dzień na produkcji) wróciły do środkowego „+”:
-  turnieje robią dziś najwięcej ruchu, ale szuka się ich tam, gdzie meczów, a nie pod
-  osobną zakładką. Cztery zmiany razem:
-  - **Szukaj ma trzy tryby: Mecze · Turnieje · Obiekty** (`SegmentedToggle` dla N opcji,
-    `VenueExplorer.tsx`). Tryb turniejów to `/mapa?gry=turnieje` i lista
-    `components/turnieje/SzukajTurniejow.tsx` (sekcje „Trwają teraz”, „Zapisy otwarte”,
-    „Ostatnio zakończone”, te same karty co `/turnieje`). Gdy w okolicy nie ma żadnego
-    otwartego meczu, a jakiś turniej trwa albo przyjmuje zgłoszenia
-    (`czyTurniejDoPokazania()`), Szukaj przełącza się na Turnieje sam, ale tylko przy
-    wejściu bez parametru `?gry` (wybór gracza wygrywa).
+- **Dolna nawigacja: Mecze · Szukaj · ＋ · Turnieje · Ekipy** (decyzja właściciela
+  2026-12-05, po rozmowie z Jachem). Turnieje robią dziś najwięcej ruchu, a rozmów
+  używa jedna ekipa, więc zakładka Rozmowy oddała miejsce Turniejom. Pływający
+  „+ Nowy mecz” i zakładka Turnieje z „wariantu 3” (2026-12-04) przeżyły jeden dzień;
+  środkowy „+” wrócił.
+  - **Rozmowy to chmurka obok dzwonka** (`components/layout/PrzyciskRozmow.tsx`),
+    w wierszu tytułu ekranu (`MobileIdentityRow`) i w nagłówku (`Header`, także na
+    komputerze). Rozmiar, odstęp i geometria plakietki jak w dzwonku, plakietka
+    RÓŻOWA z liczbą nieprzeczytanych. Liczbę liczy dalej `BottomNav` (te same
+    `pobierzRozmowy()`/`policzNieprzeczytane()`) i podaje przez `lib/licznikRozmow.ts`,
+    więc nie ma drugiego zapytania na każdym ekranie. Przy `SHOW_TURNIEJE = false`
+    chmurki nie ma, a Rozmowy wracają do paska.
+  - **Szukaj ma dwa tryby: Mecze · Obiekty.** Tryb „Turnieje” w Szukaj
+    (`?gry=turnieje`, 2026-12-05 rano) wycofany razem z samoczynnym przełączaniem,
+    kiedy Turnieje dostały własną zakładkę. `SegmentedToggle` przyjmuje dalej N opcji.
   - **Karta turnieju na górze „Moich meczów”** (`components/turnieje/KartaTurniejuNaZywo.tsx`):
     w dniu turnieju albo w trakcie stoi nad najbliższym meczem. Te same dane i słowa co
     baner w nagłówku (`pasek_turniejow()`, migracja `199`): drużyna gracza i jej następny
     mecz albo wynik na żywo, „Grasz? Znajdź swoją drużynę”, „+N inne turnieje” (prowadzi
-    do Szukaj → Turnieje). Na tym ekranie zastępuje baner: na telefonie zalogowany nie
-    widzi nagłówka, więc baner się tam nigdy nie pokazywał.
+    do `/turnieje`). Na tym ekranie zastępuje baner: na telefonie zalogowany nie widzi
+    nagłówka, więc baner się tam nigdy nie pokazywał.
   - **Przełącznik „Mecz | Turniej” na początku kreatora**
     (`components/events/PrzelacznikTworzenia.tsx`): w kroku 1 `/wydarzenia/nowe`
     (domyślnie Mecz; nie przy kreatorze z przypiętą ekipą) i nad `/turnieje/nowe`.
-    Środkowy „+” prowadzi więc do obu, bez osobnego menu wyboru.
-  - **Ekipy**: nowa ekipa to kwadratowy „+” obok tytułu „Twoje ekipy” (`GroupsClient.tsx`).
-  Ekran Ekip ma ten sam nagłówek co reszta (`TytulEkranu`, znak „b”).
+  - **Ekipy**: tytuł „Ekipy” (było „Twoje ekipy”, nie mieściło się obok czterech
+    ikon), nowa ekipa to kwadratowy „+” obok tytułu (`GroupsClient.tsx`).
 - **„Mecz”, nie „gra”** (decyzja właściciela 2026-12-04, „mamy pomieszane pojęcia”):
   rzeczownik w treści widocznej dla gracza to zawsze mecz („Znajdź mecz”, „Moje
   mecze”, „Mecze dziś”, przełącznik „Mecze / Obiekty”, „Nowy mecz w promieniu 5 km”).

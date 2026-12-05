@@ -30,8 +30,6 @@ import {
 } from '@/lib/api';
 import PustaListaObiektow from './PustaListaObiektow';
 import { getPublicEvents } from '@/lib/events';
-import { getTurniejePubliczne } from '@/lib/turnieje';
-import SzukajTurniejow, { czyTurniejDoPokazania } from '@/components/turnieje/SzukajTurniejow';
 import { zapiszPowrot } from '@/lib/powrot';
 import { isEventJoinable } from '@/lib/eventDates';
 import { fieldPhotoUrl, surfaceLabel } from '@/lib/labels';
@@ -507,15 +505,13 @@ function VenueCard({ field, games, hasGameToday, selected, backTo }: {
 // dziś WYŁĄCZNIE w arkuszu filtrów (patrz `filtersModal` niżej) — nie w tym
 // pasku. Przełączenie Gry↔Obiekty nie przestawia już kontrolek miejscami.
 function SearchToolbar({
-  showGames, trybTurnieje = false, onWybierzTryb,
+  showGames, onToggleShowGames,
   widok, setWidok,
   liczbaFiltrow, onOpenFilters,
   wrap,
 }: {
   showGames: boolean;
-  /** `?gry=turnieje` (2026-12-05): the third mode, public tournaments. */
-  trybTurnieje?: boolean;
-  onWybierzTryb: (tryb: 'gry' | 'turnieje' | 'obiekty') => void;
+  onToggleShowGames: () => void;
   widok: 'lista' | 'mapa';
   setWidok: (v: 'lista' | 'mapa') => void;
   liczbaFiltrow: number;
@@ -529,18 +525,12 @@ function SearchToolbar({
           (`?gry=1`) bez zmian: „Gry" to dotychczasowe `showGames === true`. */}
       <SegmentedToggle
         ariaLabel="Co pokazać"
-        value={trybTurnieje ? 'turnieje' : showGames ? 'gry' : 'obiekty'}
-        onChange={onWybierzTryb}
-        options={[
-          { value: 'gry', label: 'Mecze' },
-          { value: 'turnieje', label: 'Turnieje' },
-          { value: 'obiekty', label: 'Obiekty' },
-        ] as const}
+        value={showGames ? 'gry' : 'obiekty'}
+        onChange={(v) => { if ((v === 'gry') !== showGames) onToggleShowGames(); }}
+        options={[{ value: 'gry', label: 'Mecze' }, { value: 'obiekty', label: 'Obiekty' }] as const}
       />
 
-      {/* List/map and filters belong to matches and venues; the tournament
-          list has neither. */}
-      {!trybTurnieje && <div className="ml-auto flex items-center gap-2">
+      <div className="ml-auto flex items-center gap-2">
         <SegmentedToggle
           ariaLabel="Jak pokazać"
           value={widok}
@@ -577,7 +567,7 @@ function SearchToolbar({
             </span>
           )}
         </button>
-      </div>}
+      </div>
     </div>
   );
 }
@@ -650,10 +640,6 @@ export default function VenueExplorer({
   // Wejścia, które naprawdę chcą katalogu („Mapa boisk" w nagłówku i stopce,
   // landing, /dlaczego-bojo, panel obiektu), mówią to teraz wprost adresem.
   const showGames = searchParams.get('gry') !== '0';
-  // Third mode (2026-12-05): `?gry=turnieje`, public tournaments. Internally
-  // it counts as the games mode (`showGames` stays true), so nothing loads
-  // the venue catalogue in the background; the render swaps in the list.
-  const trybTurnieje = searchParams.get('gry') === 'turnieje';
   // Wejście z konkretnym obiektem: `/mapa?boisko=<id>`. Używa go przycisk
   // „Zobacz na mapie" na stronie boiska — mapa ma wtedy otworzyć się na tym
   // obiekcie z jego kartą, zamiast na widoku całego kraju.
@@ -674,7 +660,7 @@ export default function VenueExplorer({
   }, [searchParams]);
 
   function updateParams(patch: {
-    sport?: string[]; surface?: string[]; today?: boolean; gry?: boolean; turnieje?: boolean;
+    sport?: string[]; surface?: string[]; today?: boolean; gry?: boolean;
     miejscowosc?: Miejscowosc | null; promienKm?: number;
   }) {
     const p = new URLSearchParams(searchParams.toString());
@@ -696,7 +682,6 @@ export default function VenueExplorer({
       // Gry są domyślne, więc w adresie zostaje ślad tylko po WYJŚCIU z nich.
       if (patch.gry) p.delete('gry'); else p.set('gry', '0');
     }
-    if (patch.turnieje) p.set('gry', 'turnieje');
     if (patch.miejscowosc !== undefined) {
       if (patch.miejscowosc) {
         p.set('m', patch.miejscowosc.nazwa);
@@ -730,16 +715,6 @@ export default function VenueExplorer({
       return;
     }
     updateParams({ gry: next });
-  }
-
-  function wybierzTryb(tryb: 'gry' | 'turnieje' | 'obiekty') {
-    if (tryb === 'turnieje') { if (!trybTurnieje) updateParams({ turnieje: true }); return; }
-    if (tryb === 'gry') {
-      if (trybTurnieje) updateParams({ gry: true });
-      else if (!showGames) toggleShowGames();
-      return;
-    }
-    if (showGames) updateParams({ gry: false });
   }
 
   // JAK patrzę — lista czy mapa. Wyłącznie lokalny stan (bez zmiany trybu
@@ -977,19 +952,7 @@ export default function VenueExplorer({
     if (initialFields || initialEvents) return;
     let cancelled = false;
     getPublicEvents()
-      .then(async (evs) => {
-        if (cancelled) return;
-        const otwarte = evs.filter((e) => e.status !== 'cancelled');
-        setEvents(otwarte);
-        // NO OPEN MATCHES → open on tournaments (owner's idea 2026-12-05):
-        // a newcomer sees real tournaments instead of an empty list. Only on
-        // a plain entry (no `?gry=` chosen) and only when some tournament is
-        // still to play or to sign up for; otherwise the empty match list
-        // with "Zorganizuj mecz" is the better answer.
-        if (otwarte.length > 0 || searchParams.get('gry') !== null) return;
-        const turnieje = await getTurniejePubliczne().catch(() => []);
-        if (!cancelled && turnieje.some(czyTurniejDoPokazania)) updateParams({ turnieje: true });
-      })
+      .then((evs) => { if (!cancelled) setEvents(evs.filter((e) => e.status !== 'cancelled')); })
       .catch(() => {});
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -2004,28 +1967,6 @@ export default function VenueExplorer({
     <TileLayer attribution='&copy; OpenStreetMap' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
   );
 
-  // Tournaments mode: the same top bar (mode switch, bell and avatar), then
-  // the tournament list instead of the match list and map.
-  if (trybTurnieje) {
-    return (
-      <div className="flex flex-1 min-h-0 flex-col overflow-y-auto bg-canvas">
-        <div className="mx-auto w-full max-w-2xl">
-          <div className="flex items-center gap-2 border-b border-slate-100 px-3 pb-3 pt-3">
-            <div className="min-w-0 flex-1">
-              <SearchToolbar
-                showGames={showGames} trybTurnieje onWybierzTryb={wybierzTryb}
-                widok={widok} setWidok={setWidok}
-                liczbaFiltrow={liczbaFiltrow} onOpenFilters={openSheet}
-              />
-            </div>
-            <div className="md:hidden"><MobileIdentityRow /></div>
-          </div>
-          <SzukajTurniejow />
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div className="flex flex-1 min-h-0 overflow-hidden">
 
@@ -2053,7 +1994,7 @@ export default function VenueExplorer({
             <div className="md:hidden"><MobileIdentityRow /></div>
           </div>
           <SearchToolbar
-            showGames={showGames} onWybierzTryb={wybierzTryb}
+            showGames={showGames} onToggleShowGames={toggleShowGames}
             widok={widok} setWidok={setWidok}
             liczbaFiltrow={liczbaFiltrow} onOpenFilters={openSheet}
             wrap
@@ -2353,7 +2294,7 @@ export default function VenueExplorer({
           </div>
           <div className="pointer-events-auto">
             <SearchToolbar
-              showGames={showGames} onWybierzTryb={wybierzTryb}
+              showGames={showGames} onToggleShowGames={toggleShowGames}
               widok={widok} setWidok={setWidok}
               liczbaFiltrow={liczbaFiltrow} onOpenFilters={openSheet}
             />

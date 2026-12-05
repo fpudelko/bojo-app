@@ -166,7 +166,7 @@ export default function GroupsPage() {
       <main className="mx-auto w-full max-w-2xl flex-1 space-y-5 px-4 py-8">
         {/* Same screen title as the other tabs ("b" mark, bell, avatar). */}
         <TytulEkranu
-          tytul="Twoje ekipy"
+          tytul="Ekipy"
           className="-mt-6"
           prawo={<>
             {/* Square "+" like the one on Turnieje: a text button next to the

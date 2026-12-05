@@ -11,6 +11,8 @@ import { hasManagedVenue } from '@/lib/api';
 import { ADMIN_LINKS } from '@/lib/adminLinks';
 import { LogoPill } from '@/components/Logo';
 import NotificationBell from './NotificationBell';
+import PrzyciskRozmow from './PrzyciskRozmow';
+import { SHOW_TURNIEJE } from '@/lib/features';
 import WczesnyEtapBadge from '@/components/home/landing/WczesnyEtapBadge';
 import BanerTurniejuNaZywo from '@/components/turnieje/BanerTurniejuNaZywo';
 
@@ -175,6 +177,7 @@ export default function Header({
                     </Link>
                   )}
                   {isAdmin && <AdminMenu pathname={pathname} />}
+                  {SHOW_TURNIEJE && <PrzyciskRozmow />}
                   <NotificationBell />
                   <Link
                     href="/wydarzenia/nowe"
@@ -253,6 +256,7 @@ export default function Header({
               )}
               {!loading && user && !suppressMobileBar && (
                 <>
+                  {SHOW_TURNIEJE && <PrzyciskRozmow />}
                   <NotificationBell />
                   <Link href="/profil" aria-label="Twój profil" className="shrink-0">
                     {userAvatar ? (

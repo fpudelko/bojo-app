@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { MessageCircle, Plus, CalendarDays, Users as UsersIcon } from 'lucide-react';
+import { MessageCircle, Trophy, Plus, CalendarDays, Users as UsersIcon } from 'lucide-react';
 import { clsx } from 'clsx';
 import { useAuth } from '@/lib/auth';
 import { hasPendingApprovalRequests, getNearbyEvents, maNoweWydarzeniaWPobolizu, policzNadchodzaceMoje, KLUCZ_WYDARZENIA_WIDZIANO } from '@/lib/events';
@@ -12,6 +12,8 @@ import { rozmowyGrupZNieprzeczytanymi } from '@/lib/groupPosts';
 import { pobierzRozmowy, policzNieprzeczytane, najswiezszaNieprzeczytana, type WpisRozmowy } from '@/lib/rozmowy';
 import { hasGeolocationPermission, getCurrentLocation } from '@/lib/geo';
 import { withCount } from '@/lib/plural';
+import { SHOW_TURNIEJE } from '@/lib/features';
+import { ustawLicznikRozmow } from '@/lib/licznikRozmow';
 import { WARSTWA } from '@/lib/warstwy';
 import { useDlugieWcisniecie } from '@/lib/useDlugieWcisniecie';
 
@@ -68,6 +70,12 @@ function BallIcon({ className }: { className?: string }) {
 // jako różowa plakietka z LICZBĄ.
 // KOLEJNOŚĆ: Mecze · Szukaj · ＋ · Rozmowy · Ekipy.
 //
+// OD 2026-12-05 (decyzja właściciela): Mecze · Szukaj · ＋ · TURNIEJE · Ekipy.
+// Turnieje robią dziś najwięcej ruchu, a rozmowy prowadzi jedna ekipa.
+// Rozmowy wychodzą z paska do chmurki obok dzwonka (`PrzyciskRozmow`),
+// z tą samą różową LICZBĄ (`lib/licznikRozmow.ts`, liczona tutaj).
+// Przy `SHOW_TURNIEJE = false` Rozmowy wracają na to miejsce.
+//
 // „Moje mecze" na PIERWSZEJ pozycji, bo to jest dom zalogowanego. Człowiek
 // wraca do Bojo, żeby zobaczyć SWOJĄ grę — czy się odbędzie, kto doszedł, o
 // której się zbieramy — a nie żeby szukać nowej. Szukanie to czynność
@@ -94,10 +102,12 @@ const LEFT_ITEMS = [
   { href: '/mapa', hrefPelny: '/mapa?gry=1', label: 'Szukaj', Icon: BallIcon },
 ] as const;
 
-const RIGHT_ITEMS = [
-  { href: '/rozmowy', label: 'Rozmowy', Icon: MessageCircle },
+const RIGHT_ITEMS: readonly { href: '/rozmowy' | '/turnieje' | '/grupy'; label: string; Icon: typeof UsersIcon }[] = [
+  SHOW_TURNIEJE
+    ? { href: '/turnieje', label: 'Turnieje', Icon: Trophy }
+    : { href: '/rozmowy', label: 'Rozmowy', Icon: MessageCircle },
   { href: '/grupy',   label: 'Ekipy',   Icon: UsersIcon },
-] as const;
+];
 
 /** `/grupy/<uuid>` (nie `/grupy/nowe`, nie `/grupy/<uuid>/edytuj`) — wyłącznie
  *  strona konkretnej ekipy niesie kontekst grupy do kreatora meczu. */
@@ -205,6 +215,8 @@ export default function BottomNav({ hidden = false }: { hidden?: boolean }) {
 
   // Wyliczane z jednej listy, żeby plakietka i dymki nie mogły się rozjechać.
   const nieprzeczytaneWiadomosci = policzNieprzeczytane(rozmowy);
+  // Feeds the "Rozmowy" bubble next to the bell (`PrzyciskRozmow`).
+  useEffect(() => { ustawLicznikRozmow(nieprzeczytaneWiadomosci); }, [nieprzeczytaneWiadomosci]);
   const unreadEventTitle = najswiezszaNieprzeczytana(rozmowy, 'mecz')?.tytul ?? null;
   const unreadGroupName = najswiezszaNieprzeczytana(rozmowy, 'grupa')?.tytul ?? null;
   const unreadEvents = unreadEventTitle !== null;
@@ -346,6 +358,10 @@ export default function BottomNav({ hidden = false }: { hidden?: boolean }) {
       const byloAktywne = poprzednieAktywne.current[typ] ?? false;
       poprzednieAktywne.current[typ] = aktywny;
       if (!aktywny || byloAktywne || !tekst || typeof window === 'undefined') continue;
+      // No "Rozmowy" tab in the bar (since 2026-12-05 it is the bubble next to
+      // the bell): a hint over a missing icon would only burn its show limit
+      // and hold the queue. The pink count on the bubble says it instead.
+      if (href === '/rozmowy' && !RIGHT_ITEMS.some((i) => i.href === '/rozmowy')) continue;
       const klucz = kluczDymka(typ);
       const ile = Number(window.localStorage.getItem(klucz) ?? '0');
       if (ile >= LIMIT_DYMKA) continue;

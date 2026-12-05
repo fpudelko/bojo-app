@@ -60,7 +60,7 @@ export default function KartaTurniejuNaZywo() {
             </Link>
           )}
           {tresc.ileInnych > 0 && (
-            <Link prefetch={false} href="/mapa?gry=turnieje" className="text-sm font-semibold text-primary-300 underline underline-offset-4">
+            <Link prefetch={false} href="/turnieje" className="text-sm font-semibold text-primary-300 underline underline-offset-4">
               +{withCount(tresc.ileInnych, 'inny turniej', 'inne turnieje', 'innych turniejów')}
             </Link>
           )}
