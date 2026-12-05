@@ -4,7 +4,7 @@ import WierszMeczu from '@/components/turnieje/WierszMeczu';
 import { SHOW_TURNIEJ_OGLOSZENIA } from '@/lib/features';
 import { useAdmin } from '@/lib/admin';
 import { useAdres, useAdresWPasku } from '@/lib/useAdres';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { CalendarDays, MapPin, Users, Navigation, Share2, ChevronDown, ChevronRight, Trophy, Wallet, UserRound, Bell, BellRing, HeartHandshake, ExternalLink } from 'lucide-react';
@@ -193,6 +193,13 @@ export default function TurniejClient() {
     return () => { clearInterval(czasomierz); document.removeEventListener('visibilitychange', odswiez); };
   }, [turniejTrwa, id]);
 
+  // Inna zakładka TEJ SAMEJ strony: sam adres, bez rundy do serwera
+  // (`RamkaTurnieju`, audyt 2026-12-05). `useSearchParams` słucha pushState.
+  const naZakladke = (zakladka: string) => {
+    window.history.pushState(null, '', `${window.location.pathname}?tab=${zakladka}`);
+    window.scrollTo({ top: 0 });
+  };
+
   const tabParam = searchParams.get('tab');
   // Stare adresy (`?tab=terminarz`, `?tab=wyniki`, `?tab=drabinka`) prowadzą
   // tam, gdzie ich treść dziś mieszka.
@@ -208,9 +215,15 @@ export default function TurniejClient() {
   const widokZAdresu: WidokMeczow | null =
     tabParam === 'wyniki' ? 'rozegrane' : tabParam === 'terminarz' ? 'najblizsze' : null;
 
+  // Turniej, który już stoi na ekranie. Sesja odtwarza się PO pierwszym
+  // renderze (`user` z null na konto), więc efekt niżej leci drugi raz:
+  // dociąga to, co dotyczy mnie, ale nie może przy tym zasłonić gotowej
+  // strony ekranem „Ładuję…” (audyt 2026-12-05: zalogowany widział stronę
+  // turnieju dwa razy).
+  const wczytanyId = useRef<string | null>(null);
   useEffect(() => {
     let aktualne = true;
-    setLadowanie(true);
+    if (wczytanyId.current !== id) setLadowanie(true);
     // DWA ETAPY (2026-11-28, „czasami długo ładuje”). Strona czekała na
     // jedenaście zapytań naraz, w tym składy wszystkich drużyn, gole, galerię
     // i sponsorów, zanim pokazała cokolwiek. Teraz:
@@ -238,6 +251,7 @@ export default function TurniejClient() {
       .then(([t, [d, m, g, o, mj]]) => {
         if (!aktualne) return;
         if (!t) { setNotFound(true); return; }
+        wczytanyId.current = id;
         setTurniej(t);
         setDruzyny(wynik(d, []));
         setMecze(wynik(m, []));
@@ -874,7 +888,7 @@ export default function TurniejClient() {
           />
         ) : ogloszenia.length > 0 ? (
           <button
-            onClick={() => router.push(`/turnieje/${id}?tab=info`)}
+            onClick={() => naZakladke('info')}
             className="flex min-h-[44px] w-full items-center gap-2 rounded-xl border border-pink-100 dark:border-pink-900 bg-pink-50/60 dark:bg-pink-950/30 px-3.5 py-2 text-left text-sm"
           >
             <span className="font-medium text-pink-700 dark:text-pink-300">Ogłoszenia ({ogloszenia.length})</span>
@@ -1261,7 +1275,7 @@ export default function TurniejClient() {
                 </div>
               ))}
               <button
-                onClick={() => router.push(`/turnieje/${id}?tab=tabela`)}
+                onClick={() => naZakladke('tabela')}
                 className="text-sm font-medium text-primary-600"
               >
                 {meczeDrabinki.length > 0 ? 'Drabinka i mecze grup' : 'Mecze grup'}

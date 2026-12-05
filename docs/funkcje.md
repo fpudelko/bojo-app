@@ -195,7 +195,7 @@ przypadków nie powstaje drugi wiersz w składzie i nie leci czerwony błąd.
 
 **Baner cookies nie staje na drodze do zapisu — od 2026-09-25 (W-1,
 [faza1-przejscie-e2e-plan.md](./faza1-przejscie-e2e-plan.md)).** `CookieBanner`
-(`fixed bottom-0 z-50`) pojawia się po 6 s albo po przewinięciu o 300 px. Nad paskiem
+(`fixed bottom-0 z-50`) pojawia się po 1,5 s (do 2026-12-05: 6 s, co robiło z banera element LCP na większości stron) albo po przewinięciu o 300 px. Nad paskiem
 „Dołącz bez konta →” (`z-30`) przykrywał go w całości — gracz z linku widział wtedy
 wyłącznie „OK, rozumiem”. Dziś `useCookieBannerVisible()` (`lib/cookieConsent.ts`)
 nie pokazuje banera na ekranach, które montują `<HideBottomNav/>`, czyli mają własny
@@ -5946,3 +5946,35 @@ albo odpowiadasz na pytanie o aplikację, nie zakładaj, że to działa:
 | tabela `games` | zastąpiona przez `events` w `002` |
 
 **Aktywna mapa to `VenueExplorer.tsx`** (strona `/mapa`) oraz pickery lokalizacji.
+
+## Wydajność: poprawki po audycie z 2026-12-05
+
+Audyt z zewnętrznego narzędzia (pomiary gościa, telefon i komputer) i co z niego
+poszło do kodu:
+
+- **Strona główna nie czeka na bazę.** `LandingOpenGames` i `LandingVenues` stoją
+  w `<Suspense fallback={null}>` (`components/home/landing/Landing.tsx`). Wcześniej
+  serwer wysyłał nagłówki po 0,13 s, a HTML (razem z hero) dopiero po zapytaniach
+  o mecze i boiska, ok. 1,6 s. Obie sekcje są pod pierwszym ekranem i dopływają
+  w tej samej odpowiedzi, więc robot dalej dostaje je w HTML-u. Sekcja boisk woła
+  `getFields({ …, policz: false })`: bez `count: 'exact'` po całym katalogu.
+- **Zakładki turnieju bez rundy do serwera.** Na samej stronie turnieju kliknięcie
+  zakładki zmienia tylko adres (`history.pushState`, który Next od 14.1 przekłada na
+  `useSearchParams`), zamiast miękkiej nawigacji czekającej na render i
+  `generateMetadata` (0,5–1 s na kliknięcie). Ekran meczu, drużyny i panel dalej
+  prowadzą zwykłym linkiem (`RamkaTurnieju.tsx`, `naZakladke()` w `TurniejClient`).
+- **Zalogowany nie widzi strony turnieju dwa razy.** Odtworzenie sesji po pierwszym
+  renderze ponawia wczytanie, ale nie zasłania już gotowej strony ekranem „Ładuję…”.
+- **Mapa bez powtórzonych zapytań.** `getExplorerClusters` trzyma tę samą obietnicę
+  dla tych samych parametrów przez 30 s, a szczegóły kart (`getFieldsByIds`) nie są
+  wysyłane drugi raz, gdy pytanie o te same obiekty już leci. Audyt złapał po trzy
+  identyczne zapytania na `/boiska`.
+- **Baner cookies po 1,5 s, nie po 6 s** (patrz wyżej, „Zapis na mecz bez logowania”).
+- **Strona obiektu po kluczu głównym** (patrz „Tierowanie indeksacji katalogu boisk”).
+
+Świadomie bez zmian: licznik „Drużyny (N)” liczy drużyny w turnieju, bez zgłoszeń
+czekających na decyzję (`liczDruzynyWTurnieju()`, ta sama liczba co pulpit
+organizatora); lista pod mapą przy widoku kraju to okolica 15 km i tak jest podpisana
+(`zakresListy` w `VenueExplorer.tsx`); pasek zakładek turnieju na telefonie przewija
+się w bok i ma cień przy prawej krawędzi.
+

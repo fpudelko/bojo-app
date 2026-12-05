@@ -1403,21 +1403,27 @@ export default function VenueExplorer({
     return lista;
   }, [fields, visibleCount, selectedId]);
 
+  // Identyfikatory, o które pytanie już leci. Bez tego każda nowa tożsamość
+  // `fields` (a mapa zmienia ją kilka razy przy starcie) anulowała odpowiedź
+  // i wysyłała TO SAMO zapytanie jeszcze raz: audyt 2026-12-05 złapał po trzy
+  // identyczne `fields?id=in.(…)` na `/boiska`. Szczegóły obiektu nie zależą
+  // od kadru, więc odpowiedź spóźniona po zmianie listy też jest poprawna
+  // i nie trzeba jej odrzucać.
+  const wTrakcie = useRef<Set<string>>(new Set());
   useEffect(() => {
-    const brakujace = idsWidoczne.filter((id) => !szczegoly[id]);
+    const brakujace = idsWidoczne.filter((id) => !szczegoly[id] && !wTrakcie.current.has(id));
     if (brakujace.length === 0) return;
-    let anulowane = false;
+    for (const id of brakujace) wTrakcie.current.add(id);
     getFieldsByIds(brakujace)
       .then((pelne) => {
-        if (anulowane) return;
         setSzczegoly((prev) => {
           const next = { ...prev };
           for (const f of pelne) next[f.id] = f;
           return next;
         });
       })
-      .catch(() => {});
-    return () => { anulowane = true; };
+      .catch(() => {})
+      .finally(() => { for (const id of brakujace) wTrakcie.current.delete(id); });
     // `szczegoly` celowo poza zależnościami: efekt sam je uzupełnia i
     // dopisanie ich tutaj zapętliłoby go na każdej odpowiedzi.
     // eslint-disable-next-line react-hooks/exhaustive-deps

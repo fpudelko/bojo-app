@@ -186,7 +186,39 @@ export interface Skupisko {
  * dwa razy — raz w sieci, raz w Leaflecie. Baza grupuje po komórce i oddaje
  * gotowe liczby.
  */
-export async function getExplorerClusters(
+// PAMIĘĆ ZAPYTAŃ O SKUPISKA (audyt 2026-12-05). Mapa zgłasza ten sam kadr
+// kilka razy, zanim się ustabilizuje (start, dopasowanie rozmiaru, powrót do
+// zapamiętanego widoku), a każdy efekt w `VenueExplorer` anulował poprzednią
+// odpowiedź i pytał od nowa: na `/boiska` szły po trzy identyczne RPC.
+// Ta sama obietnica dla tych samych parametrów przez 30 s; błąd nie zostaje
+// w pamięci, żeby następna próba poszła do bazy.
+const SKUPISKA_TTL_MS = 30_000;
+const skupiskaPamiec = new Map<string, { at: number; wynik: Promise<Skupisko[]> }>();
+
+export function getExplorerClusters(
+  kadr: Kadr,
+  krok: number,
+  filtry?: FiltryObiektow,
+): Promise<Skupisko[]> {
+  const klucz = JSON.stringify([
+    kadr.latMin, kadr.latMax, kadr.lngMin, kadr.lngMax, krok,
+    filtry?.sporty ?? null, filtry?.nawierzchnie ?? null,
+  ]);
+  const teraz = Date.now();
+  const wpis = skupiskaPamiec.get(klucz);
+  if (wpis && teraz - wpis.at < SKUPISKA_TTL_MS) return wpis.wynik;
+  const wynik = pobierzSkupiska(kadr, krok, filtry);
+  skupiskaPamiec.set(klucz, { at: teraz, wynik });
+  wynik.catch(() => { if (skupiskaPamiec.get(klucz)?.wynik === wynik) skupiskaPamiec.delete(klucz); });
+  // Mapa przesuwana palcem daje dziesiątki kadrów: pamięć nie rośnie bez końca.
+  if (skupiskaPamiec.size > 60) {
+    const najstarszy = skupiskaPamiec.keys().next().value;
+    if (najstarszy !== undefined) skupiskaPamiec.delete(najstarszy);
+  }
+  return wynik;
+}
+
+async function pobierzSkupiska(
   kadr: Kadr,
   krok: number,
   filtry?: FiltryObiektow,
@@ -321,7 +353,8 @@ function brakFunkcji(error: { code?: string; message?: string }): boolean {
 }
 
 export async function getFields(filters?: FieldFilters): Promise<FieldsResponse> {
-  let query = supabase.from('fields').select('*', { count: 'exact' });
+  const policz = filters?.policz !== false;
+  let query = supabase.from('fields').select('*', policz ? { count: 'exact' } : undefined);
 
   if (filters?.sport) {
     query = query.contains('sport', [filters.sport]);
@@ -356,7 +389,7 @@ export async function getFields(filters?: FieldFilters): Promise<FieldsResponse>
   const { data, error, count } = await query;
   if (error) throw new Error(error.message);
 
-  return { fields: (data ?? []).map(toField), total: count ?? 0 };
+  return { fields: (data ?? []).map(toField), total: policz ? count ?? 0 : (data ?? []).length };
 }
 
 export async function createManagedField(

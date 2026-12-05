@@ -57,7 +57,7 @@ async function uspokoj(page: Page) {
   await page.evaluate(() => document.fonts?.ready);
 }
 
-/** Baner cookies wyskakuje po 6 sekundach ALBO po przewinięciu 300 px
+/** Baner cookies wyskakuje po 1,5 sekundy ALBO po przewinięciu 300 px
  *  (`lib/cookieConsent.ts`). Zrzut zrobiony na granicy tego czasu łapałby go
  *  raz tak, raz nie — więc domyślnie go zamykamy, a pokazujemy tylko w tym
  *  jednym teście, który jest o nim. */
