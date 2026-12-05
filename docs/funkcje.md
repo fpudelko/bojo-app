@@ -5519,8 +5519,19 @@ wyliczona jako szary pas z ikoną; legenda awansu nad tabelami; nagłówek stron
   2 grupy, 36 meczów grupowych, mecz o 3. miejsce, finał i dwie przerwy; podstawia tożsamość
   organizatora, bo `trg_pilnuj_wlasnej_druzyny` po cichu cofa zmiany grup i statusów.
 - **Pasek „trwa turniej” i „Znajdź swoją drużynę” (2026-11-28, migracja `199`):**
-  wyświetla go `BanerTurniejuNaZywo.tsx` w nagłówku „/” i `/moje-gry` (przyklejony razem
-  z nagłówkiem; zalogowany trafia na `/moje-gry` z `/`). Dwa równolegle zbudowane paski
+  wyświetla go `BanerTurniejuNaZywo.tsx` na „/” i `/moje-gry` (zalogowany trafia na
+  `/moje-gry` z `/`). **Od 2026-12-05 stoi NAD nagłówkiem, w przepływie strony**, nie
+  w przyklejonym nagłówku: po przewinięciu odjeżdża, przykleja się sam nagłówek. Nagłówek
+  `fixed` nad hero landingu odsuwa się o widoczną część banera (`onWysokosc` → `top`
+  w `Header.tsx`). Układ w trzech rzędach: górny (12 px) z kropką i stanem („Dziś · na
+  żywo”, „Na żywo · Orły 2:1 Sokoły”, „Twój mecz 14:20 · Boisko 2”, „Dziś · start 10:00”,
+  przy kilku turniejach „Dziś · 1 z 3”), linkiem „Wszystkie turnieje →” (`/turnieje`,
+  przy kilku „Wszystkie →”) i krzyżykiem; pełna nazwa na dwie linie (`line-clamp-2`);
+  przyciski 50/50 „Wyniki i tabela” i „Twoja drużyna”, zamienione miejscami u zawodnika
+  z drużyną. Kilka turniejów: przewijanie poziome (`scroll-snap`) i klikalne kropki.
+  Treść kart: `kartyPaska()` w `lib/pasekTurnieju.ts`. Krzyżyk chowa cały baner na dziś
+  (wszystkie pokazane turnieje); nowy turniej pokaże go znowu. Opis sprzed 2026-12-05
+  (jeden turniej i „+N inne”) poniżej jest historyczny. Dwa równolegle zbudowane paski
   (ten i baner z #512) scalone w jeden 2026-11-30. Pokazywany WSZYSTKIM, niezależnie
   od flagi `SHOW_TURNIEJE` (decyzja właściciela). Dane z `pasek_turniejow()`:
   publiczne turnieje (bez prób `[TURNIEJ-TEST]`) `trwa` oraz `zapisy`/`zamkniete_zapisy` z `data_startu` = dziś
