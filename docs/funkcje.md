@@ -1483,6 +1483,14 @@ tygodnia i odległość w czasie** („sobota, 30 sierpnia · za 3 dni", `opisDa
 w `lib/eventDates.ts`). Natywne `<input type="date">` nie mówi, jaki to dzień, a
 organizator rezerwuje boisko „na czwartek", nie „na 13.08".
 
+**Pole daty zawsze po polsku — od 2026-12-05.** Natywne `<input type="date">` pisze datę
+w formacie języka telefonu, więc przy angielskim systemie organizator widział „12/06/2026”.
+`components/ui/PoleDaty.tsx` zostawia natywne pole (systemowy kalendarz), ale
+przezroczyste, nad ramką, która pisze „niedz., 6 grudnia 2026” (`formatujDatePolsko()`
+w `lib/eventDates.ts`). Używane w kreatorze i edycji meczu, „Zmień termin”, „Powtórz mecz”,
+kreatorze turnieju i panelu turnieju. W kreatorze lista sportów wygasa przy prawej krawędzi,
+żeby było widać, że przewija się dalej.
+
 **`min={...}` tych pól liczy „dziś" i „jutro" LOKALNIE, nie w UTC (F-8).**
 `new Date().toISOString().slice(0, 10)` liczy datę w UTC — między północą a 1–2 w nocy
 czasu polskiego cofa się o dzień, więc pole potrafiło odmówić wybrania dzisiejszej daty
