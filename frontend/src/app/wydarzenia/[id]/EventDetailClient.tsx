@@ -37,7 +37,8 @@ import ZachetaPush, { zaproponujPowiadomienia } from '@/components/events/Zachet
 import { useToast } from '@/lib/toast';
 import { eventLocation, zWielkiejLitery, linkDojazdu } from '@/lib/utils';
 import { PASEK_KOMPLET } from '@/lib/komplet';
-import { eventUrl, shareEvent, udostepnijOdwolanie, udostepnijPrzywrocenie, udostepnijSklad } from '@/lib/eventShare';
+import { LogoIcon } from '@/components/Logo';
+import { eventUrl, eventShareText, shareEvent, udostepnijOdwolanie, udostepnijPrzywrocenie, udostepnijSklad } from '@/lib/eventShare';
 import { KORZYSCI_KONTA } from '@/content/kontoGoscia';
 import TwojaPlatnosc from '@/components/events/TwojaPlatnosc';
 import { zl } from '@/lib/kwota';
@@ -658,6 +659,9 @@ export default function EventDetailClient() {
   const [groupPickerOpen, setGroupPickerOpen] = useState(false);
   // Panel „Mecz gotowy" — tylko tuż po publikacji z kreatora.
   const [swiezoUtworzony, setSwiezoUtworzony] = useState(false);
+  /** 5A (2026-12-06): the organiser's edit of the invitation in the "Mecz
+   *  gotowy" panel; `null` = untouched, the generated text is used. */
+  const [tekstZaproszenia, setTekstZaproszenia] = useState<string | null>(null);
   /** Token MOJEGO wpisu gościa na tym meczu, zapamiętany na tym urządzeniu.
    *  Czytany po montażu, nie przy renderze — `localStorage` nie istnieje na
    *  serwerze, a ta strona renderuje się serwerowo (metadane Open Graph). */
@@ -2040,6 +2044,31 @@ export default function EventDetailClient() {
     }
   };
 
+  const stanUdostepnienia = { wolneMiejsca: wolne.razem, reserveEnabled: event.reserveEnabled, zapisyZamkniete: event.zapisyZamkniete };
+  const tekstZaproszeniaDomyslny = eventShareText(event, stanUdostepnienia);
+
+  /** "Wyślij na grupę" from the 5A preview: the same share as `handleShare`,
+   *  with the wording the organiser just read (and maybe corrected). */
+  const wyslijZaproszenieZPodgladu = async () => {
+    track('event_shared', { eventId: event.id, skad: 'po-publikacji' });
+    const wynik = await shareEvent(
+      event, eventUrl(adresMeczu, window.location.origin), stanUdostepnienia,
+      tekstZaproszenia ?? undefined,
+    );
+    if (wynik === 'copied') toast('Skopiowano, wklej na czacie ze znajomymi');
+    if (wynik === 'shared' || wynik === 'copied') zaproponujPowiadomienia();
+  };
+
+  const kopiujZaproszenieZPodgladu = async () => {
+    const tekst = (tekstZaproszenia ?? tekstZaproszeniaDomyslny).trim() || tekstZaproszeniaDomyslny;
+    try {
+      await navigator.clipboard.writeText(`${tekst}\n${eventUrl(adresMeczu, window.location.origin)}`);
+      toast('Skopiowano, wklej na czacie ze znajomymi');
+    } catch {
+      toast('Nie udało się skopiować', 'error');
+    }
+  };
+
   /** „Wyślij skład na czat" (F-4, docs/faza1-organizator-plan.md) — ponumerowana
    *  lista, którą organizator dziś przepisuje ręcznie na WhatsApp. `rezerwa`
    *  bierze WSZYSTKIE wpisy z rezerwy, nie tylko `reserves` (ten filtr
@@ -3336,9 +3365,36 @@ export default function EventDetailClient() {
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <Button size="lg" className="mt-2 w-full" onClick={handleShare}>
-              <Share2 className="h-4 w-4" strokeWidth={2.25} /> Wyślij link znajomym
-            </Button>
+            {/* 5A (2026-12-06): a new organiser sees the message the way
+                friends will get it, can fix the wording, and sends it in one
+                tap. The card under the text stands for the link preview the
+                chat app builds from the page. */}
+            <label htmlFor="tekst-zaproszenia" className="mt-2 block text-xs font-semibold text-slate-600 dark:text-slate-400">
+              Tak zobaczą to znajomi
+            </label>
+            <textarea
+              id="tekst-zaproszenia"
+              rows={5}
+              value={tekstZaproszenia ?? tekstZaproszeniaDomyslny}
+              onChange={(e) => setTekstZaproszenia(e.target.value)}
+              className="mt-1.5 w-full resize-y rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-[15px] leading-snug text-ink focus:outline-none focus:ring-2 focus:ring-primary-500 dark:border-slate-600 dark:bg-slate-800"
+              data-podglad-zaproszenia
+            />
+            <div className="mt-1.5 flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-2.5 dark:border-slate-700 dark:bg-slate-800" aria-hidden="true">
+              <LogoIcon size={36} className="shrink-0 rounded-[8px]" />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-semibold text-ink">{eventDisplayTitle(event)}</span>
+                <span className="block truncate text-xs text-slate-500 dark:text-slate-400">bojo.pl</span>
+              </span>
+            </div>
+            <div className="mt-3 grid grid-cols-[1fr_auto] gap-2">
+              <Button size="lg" className="w-full" onClick={wyslijZaproszenieZPodgladu}>
+                <Share2 className="h-4 w-4" strokeWidth={2.25} /> Wyślij na grupę
+              </Button>
+              <Button size="lg" variant="secondary" onClick={kopiujZaproszenieZPodgladu}>
+                Kopiuj
+              </Button>
+            </div>
 
             {/* Jedno zdanie zamiast dawnych dwóch (widoczność + przypomnienie)
                 — zgłoszone wprost: ta karta, "Zaproś z grupy" przy liczniku

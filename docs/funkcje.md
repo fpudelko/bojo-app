@@ -5121,6 +5121,35 @@ ustawienia” (przesunięcie albo odwołanie), reszcie zdanie, że turniej nie p
 drużyn. Wyjątek: gdy w terminarzu jest choć jeden mecz rozegrany albo w toku, turniej się
 odbył i stan liczy się z terminarza.
 
+**Gość z linku do turnieju (2026-12-06, ocena wariantów 1B, 2A, 3A, 4B, 5A).** Pięć
+zmian z raportu „gość z linku do turnieju”, wybranych z makiet po ocenie:
+
+- **Podpis przy logo (1B).** Niezalogowany gość ma w nagłówku (`Header.tsx`) znak „b”,
+  nazwę „bojo” i podpis „turnieje i mecze ze znajomymi”, poza stroną główną
+  (`transparentOverHero`), która mówi to w całości. Na telefonie poniżej `sm` znika
+  wtedy ikona mapy, bo podpis zajmuje jej miejsce.
+- **Organizator z twarzą (2A).** Zakładka „Info” zaczyna się od wiersza „Organizuje …”
+  z awatarem albo inicjałami; od drugiego turnieju dochodzi „N turniejów w Bojo”
+  (liczone bez szkiców). Wiersz prowadzi do `/gracz/[id]`. Dawna linia „Organizuje”
+  na dole karty szczegółów zniknęła, żeby nie mówić tego dwa razy.
+- **Uczciwy ekran po zgłoszeniu (3A).** `zglos/page.tsx` po wysłaniu formularza
+  pobiera drużyny jeszcze raz i czyta prawdziwy `status`: niebieska ikona zegara
+  i „czeka na akceptację organizatora” (`zgloszona`), „jest na liście rezerwowej”
+  (`rezerwa`) albo zielony ptaszek i „Jesteście w turnieju” (`przyjeta`). Główny
+  przycisk to „Wyślij link drużynie” (systemowe udostępnianie, na komputerze schowek),
+  „Uzupełnij skład ręcznie” i „Kopiuj link drużyny” są drugie. Wcześniej lista drużyn
+  nie miała świeżo zgłoszonej, więc „Kopiuj link drużyny” po cichu nic nie robił.
+  „Dodaj do kalendarza” świadomie pominięte: turniej nie ma godziny końca, a wpis
+  z wymyśloną długością byłby nieprawdą.
+- **Po turnieju (4B).** Pod podium i „Udostępnij wyniki” osoba, która turnieju nie
+  prowadzi, widzi spokojną kartę „Podobało się? Zagraj znowu.” z dwoma równymi
+  przyciskami „Zwykły mecz” (`/wydarzenia/nowe`) i „Własny turniej” (`/turnieje/nowe`).
+  Zastąpiła link „Organizujesz podobny? Zrób go w Bojo”. Grafika z podium (4A) czeka.
+- **Podgląd zaproszenia (5A).** Panel „Mecz gotowy” (`?utworzono=1`) pokazuje treść
+  z `eventShareText()` w polu do poprawienia, kartę linku i przyciski „Wyślij na
+  grupę” oraz „Kopiuj”. Poprawiony tekst idzie przez `shareEvent(…, tekstWlasny)`;
+  pusty wraca do wygenerowanego.
+
 **„Nasze mecze".** Na zakładce Mecze gracz z drużyny dostaje filtr Nasze/Wszystkie,
 domyślnie „Nasze" — uczestnik szuka trzech swoich meczów, nie czterdziestu dwóch
 turniejowych. Filtr jest prostopadły do przełącznika Najbliższe/Rozegrane.

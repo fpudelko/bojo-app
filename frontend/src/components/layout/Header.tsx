@@ -120,7 +120,21 @@ export default function Header({
             >
               {/* The "b" mark everywhere (phone screen titles, desktop, icon):
                   one sign to recognise, decided 2026-12-05. */}
-              <LogoIcon size={40} className="rounded-[10px]" />
+              {/* 1B (2026-12-06): a guest from a tournament link does not know
+                  what Bojo is. A short caption names the category next to the
+                  mark, without pulling them away from the sign-up button. Not on
+                  the landing hero, which says it in full. */}
+              {!loading && !user && !transparentOverHero ? (
+                <span className="flex items-center gap-2.5">
+                  <LogoIcon size={40} className="rounded-[10px]" />
+                  <span className="flex flex-col leading-tight">
+                    <span className="font-display text-lg font-extrabold tracking-tight text-ink">bojo</span>
+                    <span className="max-w-[9.5rem] text-[13px] text-slate-500 dark:text-slate-400 sm:max-w-none">turnieje i mecze ze znajomymi</span>
+                  </span>
+                </span>
+              ) : (
+                <LogoIcon size={40} className="rounded-[10px]" />
+              )}
             </Link>
             {/* Kompaktowy wordmark dla stron, które zostawiają pasek Header na
                 mobile (nie ma tam MobileIdentityRow) — ten sam pusty slot, zero
@@ -265,11 +279,14 @@ export default function Header({
             <div className="ml-auto flex items-center gap-1 md:hidden">
               {!loading && !user && (
                 <>
+                  {/* With the guest caption (1B) next to the mark there is no
+                      room for the map icon on a small phone; it comes back from sm. */}
                   <Link
                     href="/mapa?gry=0"
                     aria-label="Mapa boisk"
                     className={clsx(
                       'p-2 rounded-lg transition-colors',
+                      !transparentOverHero && 'hidden sm:block',
                       overlay ? 'text-white hover:bg-white/10' : 'text-slate-600 hover:bg-slate-100',
                     )}
                   >

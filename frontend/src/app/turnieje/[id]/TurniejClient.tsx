@@ -7,7 +7,7 @@ import { useAdres, useAdresWPasku } from '@/lib/useAdres';
 import { useEffect, useState } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { MapPin, Users, Navigation, Share2, ChevronDown, ChevronRight, Trophy, Wallet, UserRound, Bell, BellRing, HeartHandshake, ExternalLink } from 'lucide-react';
+import { MapPin, Users, Navigation, Share2, ChevronDown, ChevronRight, Trophy, Wallet, Bell, BellRing, HeartHandshake, ExternalLink } from 'lucide-react';
 import { zbiorkaTurnieju, adresDoPodpisu } from '@/lib/ekranTurnieju';
 import Header from '@/components/layout/Header';
 import Button from '@/components/ui/Button';
@@ -149,6 +149,11 @@ export default function TurniejClient() {
   // dla kogoś, kto w turnieju gra.
   const [tylkoNaszeReczne, setTylkoNaszeReczne] = useState<boolean | null>(null);
   const [organizator, setOrganizator] = useState<string | null>(null);
+  // 2A (2026-12-06): the organiser with a face, right under the name. A guest
+  // from a link trusts a person more than an app; the count of their
+  // tournaments shows only from the second one (a "1" says nothing).
+  const [organizatorAvatar, setOrganizatorAvatar] = useState<string | null>(null);
+  const [turniejeOrganizatora, setTurniejeOrganizatora] = useState(0);
   // OBSERWOWANIE (184, 2026-11-22): kibic albo zawodnik bez drużyny ma
   // turniej na koncie („Moje mecze”, „/turnieje” → Moje) bez szukania linku.
   const [obserwuje, setObserwuje] = useState(false);
@@ -279,8 +284,16 @@ export default function TurniejClient() {
         // Nazwa organizatora osobnym zapytaniem: `turnieje.organizator_id`
         // wskazuje na `auth.users`, nie na `profiles` — PostgREST nie zbuduje
         // joinu (patrz docs/baza-danych.md).
-        supabase.from('profiles').select('display_name').eq('id', t.organizatorId).maybeSingle()
-          .then(({ data: p }) => { if (aktualne) setOrganizator((p?.display_name as string | undefined) ?? null); });
+        supabase.from('profiles').select('display_name, avatar_url').eq('id', t.organizatorId).maybeSingle()
+          .then(({ data: p }) => {
+            if (!aktualne) return;
+            setOrganizator((p?.display_name as string | undefined) ?? null);
+            setOrganizatorAvatar((p?.avatar_url as string | undefined) ?? null);
+          });
+        // Drafts do not count: they are not tournaments anyone played.
+        supabase.from('turnieje').select('id', { count: 'exact', head: true })
+          .eq('organizator_id', t.organizatorId).neq('status', 'szkic')
+          .then(({ count }) => { if (aktualne) setTurniejeOrganizatora(count ?? 0); });
         // BLIK: tylko zarządzający i kapitanowie mają RLS-owe prawo do wiersza,
         // reszta nie dostanie nic, więc wołanie jest bezpieczne bez roli.
         if (t.wpisoweGrosze > 0 && user) {
@@ -635,6 +648,32 @@ export default function TurniejClient() {
             on top, the date once and big, the place with "Nawiguj" under it.
             The team count moved next to the progress bar (zapisy card below);
             date and place left the details card, so nothing says it twice. */}
+        {aktywna === 'info' && organizator && (
+          <Link
+            prefetch={false}
+            href={`/gracz/${turniej.organizatorId}`}
+            className="flex items-center gap-3 rounded-[16px] border border-slate-700 bg-slate-800 px-3.5 py-2.5"
+            data-organizator-turnieju
+          >
+            {organizatorAvatar ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={organizatorAvatar} alt="" onError={() => setOrganizatorAvatar(null)} className="h-10 w-10 shrink-0 rounded-full object-cover" />
+            ) : (
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary-700 text-sm font-bold text-white" aria-hidden>
+                {organizator.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase()}
+              </span>
+            )}
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-[15px] font-semibold text-white">Organizuje {organizator}</span>
+              {turniejeOrganizatora >= 2 && (
+                <span className="block text-[13px] text-slate-400">
+                  {withCount(turniejeOrganizatora, 'turniej', 'turnieje', 'turniejów')} w Bojo
+                </span>
+              )}
+            </span>
+            <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" aria-hidden />
+          </Link>
+        )}
         {aktywna === 'info' && (
         <div className="rounded-[20px] border border-slate-700 bg-slate-800 p-4">
           <div className="flex items-center gap-2">
@@ -758,12 +797,30 @@ export default function TurniejClient() {
                 </span>
               </Link>
             )}
-            <Link prefetch={false}
-              href={user ? '/turnieje/nowe' : '/logowanie?next=%2Fturnieje%2Fnowe'}
-              className="mt-2 inline-block text-sm font-medium text-primary-600"
-            >
-              Organizujesz podobny? Zrób go w Bojo →
-            </Link>
+            {/* 4B (2026-12-06): a calm way to your own game under the results,
+                for everyone who is not running this tournament. Two equal
+                choices, because most people leaving a tournament want a
+                weekly match, not a tournament of their own. */}
+            {!uprawnienia.mozeEdytowac && (
+              <div className="mt-4 rounded-[16px] border border-slate-700 p-4 text-left" data-zrob-wlasny>
+                <p className="font-display text-lg font-bold text-white">Podobało się? Zagraj znowu.</p>
+                <p className="mt-1 text-sm text-slate-400">Zapisy, skład i przypomnienia zrobią się same, Ty wysyłasz jeden link.</p>
+                <div className="mt-3 grid grid-cols-2 gap-2">
+                  <Link prefetch={false}
+                    href={user ? '/wydarzenia/nowe' : '/logowanie?next=%2Fwydarzenia%2Fnowe'}
+                    className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-slate-600 px-3 text-sm font-semibold text-white hover:bg-slate-700"
+                  >
+                    Zwykły mecz
+                  </Link>
+                  <Link prefetch={false}
+                    href={user ? '/turnieje/nowe' : '/logowanie?next=%2Fturnieje%2Fnowe'}
+                    className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-slate-600 px-3 text-sm font-semibold text-white hover:bg-slate-700"
+                  >
+                    Własny turniej
+                  </Link>
+                </div>
+              </div>
+            )}
           </div>
         )}
 
@@ -1059,15 +1116,7 @@ export default function TurniejClient() {
                 <p className="mt-2 whitespace-pre-wrap text-slate-600 dark:text-slate-300">{turniej.regulamin}</p>
               </details>
             )}
-            {/* Organizator na samym dole karty (2026-11-20): czytający szuka
-                najpierw terminu, miejsca i zasad, a „kto organizuje” jest
-                podpisem pod treścią, nie jej nagłówkiem. */}
-            {organizator && (
-              <div className="flex items-start gap-2 border-t border-slate-100 pt-3 text-sm text-slate-600 dark:border-slate-700 dark:text-slate-300">
-                <UserRound className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
-                <span>Organizuje <Link prefetch={false} href={`/gracz/${turniej.organizatorId}`} className="font-medium text-primary-600">{organizator}</Link></span>
-              </div>
-            )}
+            {/* The organiser line moved to the top of the Info tab (2A, 2026-12-06). */}
 
           </div>
         )}

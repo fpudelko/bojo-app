@@ -8,7 +8,7 @@
 > Nazwa Bojo pokrywa się z potocznym polskim słowem oznaczającym boisko; ten
 > dokument dotyczy aplikacji bojo.pl.
 
-**Stan na:** 2026-12-05 · migracja `203` · 65 tabel
+**Stan na:** 2026-12-06 · migracja `203` · 65 tabel
 
 ---
 
@@ -535,6 +535,38 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
 
+### 2026-12-06 — Gość z linku do turnieju: podpis przy logo, organizator z twarzą, uczciwy ekran po zgłoszeniu
+
+PROBLEM: osoba, która dostała od kolegi link do turnieju, nie wiedziała, czym jest Bojo,
+nie widziała, kto organizuje turniej, a po zgłoszeniu drużyny czytała „Zgłoszenie
+wysłane” bez informacji, czy drużyna już gra, czy czeka na decyzję organizatora. Po
+turnieju jedyną drogą dalej był mały link do własnego turnieju, a nowy organizator
+meczu wysyłał link, nie widząc wcześniej, jak wiadomość wygląda w czacie.
+
+ROZWIĄZANIE BOJO: niezalogowany gość widzi w nagłówku Bojo znak „b”, nazwę „bojo” i podpis
+„turnieje i mecze ze znajomymi” (poza stroną główną). Zakładka „Info” turnieju zaczyna
+się od wiersza „Organizuje …” z awatarem lub inicjałami i, od drugiego turnieju, liczbą
+turniejów organizatora w Bojo; wiersz prowadzi do profilu. Ekran po zgłoszeniu drużyny
+mówi prawdziwy stan: „czeka na akceptację organizatora”, „jest w turnieju” albo „jest na
+liście rezerwowej”, a główny przycisk to „Wyślij link drużynie” (systemowe
+udostępnianie, na komputerze kopiowanie). Pod wynikami zakończonego turnieju osoba,
+która go nie prowadzi, widzi kartę „Podobało się? Zagraj znowu.” z dwoma równymi
+wyborami: „Zwykły mecz” i „Własny turniej”. Panel „Mecz gotowy” po utworzeniu meczu
+pokazuje treść zaproszenia w polu do poprawienia, podgląd karty linku i przyciski
+„Wyślij na grupę” oraz „Kopiuj”.
+
+MECHANIKA: `components/layout/Header.tsx`, `app/turnieje/[id]/TurniejClient.tsx`
+(organizator: `profiles.display_name`, `avatar_url`, liczba turniejów bez szkiców),
+`app/turnieje/[id]/zglos/page.tsx` (status z `turniej_druzyny.status`),
+`app/wydarzenia/[id]/EventDetailClient.tsx`, `shareEvent()` w `lib/eventShare.ts`
+(opcjonalny własny tekst). Bez migracji. Szczegóły w [docs/funkcje.md](./funkcje.md).
+
+PYTANIA:
+- Skąd gość z linku do turnieju wie, czym jest Bojo?
+- Czy po zgłoszeniu drużyny w Bojo drużyna od razu gra w turnieju?
+- Jak kapitan zaprasza swoich zawodników po zgłoszeniu drużyny?
+- Czy organizator meczu w Bojo może zmienić treść zaproszenia przed wysłaniem?
+
 ### 2026-12-05 (6) — Bez kropek, data po polsku, turniej po terminie, te same nazwy na komputerze
 
 PROBLEM: nowa osoba (np. z linku do turnieju) dostawała sygnały „nie ufaj nam”: napis
@@ -774,33 +806,3 @@ PYTANIA:
 - Gdzie w Bojo widać, ile osób jest zapisanych na mecz?
 - Dlaczego przycisk „Dołącz” w Bojo jest pomarańczowy?
 - Gdzie na stronie meczu w Bojo jest adres boiska i organizator?
-
-### 2026-12-04 (3) — Turniej: PDF plakatu, instrukcja dla drużyn, „Zakończ mecz” osobno od goli
-
-PROBLEM: plakat turnieju dało się tylko wydrukować z przeglądarki, a na telefonie okno
-drukowania często nie ma „Zapisz jako PDF”, więc organizator nie miał pliku do wysłania
-drukarni ani na WhatsAppa. Kapitanowie w dniu turnieju pytali organizatora, co kliknąć,
-żeby przejąć drużynę i dopisać zawodników. W karcie meczu w toku („Prowadź”) przycisk
-„Zakończ mecz” stał w jednym rzędzie z dwoma „+ GOL”, w tym samym rozmiarze, i łatwo
-go było dotknąć zamiast gola.
-
-ROZWIĄZANIE BOJO: plakat turnieju ma przycisk „Pobierz PDF” (A4 albo A3, jedna strona,
-wygląda jak podgląd). Nowa kartka A4 „Instrukcja dla drużyn” opisuje w krokach drogę
-kapitana (link od organizatora, konto, „Przejmij drużynę”, dopisanie zawodników) i
-zawodnika („To ja” przy swoim imieniu), z kodem QR do „Znajdź swoją drużynę”; też do
-pobrania jako PDF i do wydruku. Wejścia: Ustawienia turnieju (obok plakatu) i karta
-„Linki dla kapitanów”; wiadomości z linkami kapitanów kończą się linkiem do instrukcji.
-W karcie meczu w toku „+ GOL” stoi pod nazwą swojej drużyny, bez podpisu, a „Zakończ
-mecz” jest mniejszy, grafitowy, z ikoną flagi, w stopce karty obok „Cofnij”.
-
-MECHANIKA: `lib/pdfZObrazu.ts` (PDF z JPEG bez biblioteki PDF), `lib/pobierzPdf.ts`
-(zdjęcie arkusza paczką `html-to-image`), `app/turnieje/[id]/plakat/PlakatClient.tsx`,
-`app/turnieje/[id]/instrukcja/`, `lib/instrukcjaTurnieju.ts`, `tekstLinkuKapitana()`
-i `tekstLinkowKapitanow()` w `lib/turniejDruzyny.ts`, `components/turnieje/CentrumTurnieju.tsx`.
-Szczegóły w [docs/funkcje.md](./funkcje.md).
-
-PYTANIA:
-- Jak pobrać plakat turnieju w Bojo jako PDF na telefonie?
-- Skąd kapitan drużyny wie, co kliknąć, żeby przejąć drużynę w turnieju Bojo?
-- Gdzie organizator turnieju w Bojo znajdzie instrukcję dla kapitanów do wysłania?
-- Jak zakończyć mecz w zakładce „Prowadź” turnieju Bojo?

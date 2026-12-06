@@ -4,14 +4,14 @@ import { useAdres, useAdresWPasku } from '@/lib/useAdres';
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
-import { ArrowLeft, Loader2, Copy } from 'lucide-react';
+import { ArrowLeft, Loader2, Copy, Check, Clock, Share2 } from 'lucide-react';
 import Header from '@/components/layout/Header';
 import Button from '@/components/ui/Button';
 import { useAuth } from '@/lib/auth';
 import { useToast } from '@/lib/toast';
 import { useWstecz } from '@/lib/historia';
 import { getTurniej, przyjmujeZgloszenia } from '@/lib/turnieje';
-import { STATUS_DRUZYNY, liczDruzynyWTurnieju } from '@/lib/turniejEtykiety';
+import { STATUS_DRUZYNY, liczDruzynyWTurnieju, etykietaTerminu } from '@/lib/turniejEtykiety';
 import { getDruzyny, getMojaDruzyne, zglosDruzyne } from '@/lib/turniejDruzyny';
 import type { Turniej, TurniejDruzyna } from '@/types';
 
@@ -73,6 +73,12 @@ export default function ZglosDruzynePage() {
         kontaktTelefon: telefon || undefined,
         kontaktEmail: email || undefined,
       }, user.id);
+      // The REAL status of the entry (3A, 2026-12-06): with manual approval it
+      // waits, over the limit it lands on the reserve list. The screen after
+      // submitting must not say "you play" when the organiser has not decided.
+      // The list fetched before submitting does not have the new team yet.
+      const swieze = await getDruzyny(id).catch(() => null);
+      if (swieze) setDruzyny(swieze);
       setZgloszona(druzynaId);
     } catch (e) {
       setBlad(e instanceof Error ? e.message : 'Nie udało się zgłosić drużyny');
@@ -108,30 +114,62 @@ export default function ZglosDruzynePage() {
   }
 
   if (zgloszona) {
-    const druzyna = druzyny.find((d) => d.id === zgloszona);
+    const druzyna = druzyny.find((d) => d.id === zgloszona) ?? null;
+    const statusDruzyny = druzyna?.status ?? (turniej.wymagaAkceptacji ? 'zgloszona' : 'przyjeta');
+    const nazwaDruzyny = druzyna?.nazwa ?? nazwa.trim();
+    const linkDruzyny = druzyna ? `${window.location.origin}/t/${druzyna.kodDolaczenia}` : null;
+    const wyslijDruzynie = async () => {
+      if (!linkDruzyny) return;
+      const tekst = `Dołącz do drużyny ${nazwaDruzyny} w turnieju ${turniej.nazwa}, ${etykietaTerminu(turniej.dataStartu, turniej.godzinaStartu)}`;
+      if (typeof navigator.share === 'function') {
+        try { await navigator.share({ title: nazwaDruzyny, text: tekst, url: linkDruzyny }); } catch { /* sheet cancelled */ }
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(`${tekst}\n${linkDruzyny}`);
+        toast('Skopiowano, wklej na czacie drużyny');
+      } catch {
+        toast('Nie udało się skopiować linku', 'error');
+      }
+    };
+    const naglowek = statusDruzyny === 'przyjeta' ? 'Jesteście w turnieju' : 'Zgłoszenie wysłane';
+    const zdanie = statusDruzyny === 'przyjeta'
+      ? `„${nazwaDruzyny}” jest w turnieju.`
+      : statusDruzyny === 'rezerwa'
+        ? `„${nazwaDruzyny}” jest na liście rezerwowej. Wejdziecie, jeśli zwolni się miejsce.`
+        : `„${nazwaDruzyny}” czeka na akceptację organizatora. Dostaniesz powiadomienie, gdy zdecyduje.`;
     return (
       <div className="flex min-h-screen flex-col bg-canvas">
         <Header />
-        <main className="mx-auto w-full max-w-lg flex-1 px-4 py-10 text-center">
-          <h1 className="font-display text-2xl font-bold text-ink mb-2">Zgłoszenie wysłane</h1>
-          <p className="mb-6 text-sm text-slate-500 dark:text-slate-400">
-            Teraz zaproś swoich do drużyny, każdy, kto wejdzie w ten link, dopisze się do składu sam.
+        {/* 3A (2026-12-06): the honest status first, then the one thing the
+            captain has to do now: send the team link. Filling the squad by
+            hand stays as the second path. */}
+        <main className="mx-auto w-full max-w-lg flex-1 px-4 py-10 text-center" data-po-zgloszeniu>
+          <span className={`mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full ${statusDruzyny === 'przyjeta' ? 'bg-primary-700' : 'bg-blue-600'}`}>
+            {statusDruzyny === 'przyjeta'
+              ? <Check className="h-7 w-7 text-white" strokeWidth={2.6} />
+              : <Clock className="h-7 w-7 text-white" strokeWidth={2.4} />}
+          </span>
+          <h1 className="font-display text-2xl font-bold text-ink mb-2">{naglowek}</h1>
+          <p className="text-[15px] font-medium text-ink">{zdanie}</p>
+          <p className="mb-6 mt-1 text-[15px] text-slate-400">
+            Teraz wyślij link swoim: każdy, kto w niego wejdzie, dopisze się do składu sam.
           </p>
-          {/* GŁÓWNA droga to ekran drużyny, nie kopiowanie linku.
-              Do 2026-09-20 ten ekran był JEDYNYM miejscem z linkiem do
-              drużyny: kto zamknął kartę, nie odzyskiwał go nigdzie — a to
-              jest w tym module cała pętla wzrostu. Kopiowanie zostaje jako
-              druga droga, dla kogoś, kto chce wkleić link od razu. */}
-          <Link prefetch={false} href={`/turnieje/${id}/druzyna/${zgloszona}`}>
-            <Button className="w-full">Uzupełnij skład</Button>
+          <Button className="w-full" onClick={wyslijDruzynie} disabled={!linkDruzyny}>
+            <Share2 className="h-4 w-4" /> Wyślij link drużynie
+          </Button>
+          <Link prefetch={false} href={`/turnieje/${id}/druzyna/${zgloszona}`} className="mt-3 block">
+            <span className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl border border-slate-700 px-4 text-sm font-semibold text-ink hover:bg-slate-800">
+              Uzupełnij skład ręcznie
+            </span>
           </Link>
           <button
             onClick={() => druzyna && kopiujLinkDruzyny(druzyna.kodDolaczenia)}
-            className="mx-auto mt-3 inline-flex items-center gap-2 rounded-xl border border-slate-200 dark:border-slate-700 px-4 py-2.5 text-sm font-medium text-ink hover:bg-slate-50 dark:hover:bg-slate-800"
+            className="mx-auto mt-2 inline-flex min-h-[44px] items-center gap-2 px-4 text-sm font-medium text-slate-400 hover:text-ink"
           >
             <Copy className="h-4 w-4" /> Kopiuj link drużyny
           </button>
-          <div className="mt-6">
+          <div className="mt-4">
             <Link prefetch={false} href={`/turnieje/${id}`} className="text-sm text-primary-600">Wróć do turnieju</Link>
           </div>
         </main>
