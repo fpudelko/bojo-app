@@ -1097,7 +1097,9 @@ o zalogowanie — myląca cisza zamiast jasnego komunikatu.
 
 Powód: III Mikołajkowy Turniej MIX (Lipnica Wielka, 19.12.2026): 10 drużyn, każdy
 z każdym, „2 sety do 15 z przewagą”, grane ZAWSZE oba sety. Skrypt zakładający ten
-turniej: `supabase/turniej_mikolajkowy_lipnica.sql`.
+turniej: `supabase/turniej_mikolajkowy_lipnica.sql`. Punktacja (2026-12-06): 2:0 = 3 pkt,
+1:1 = remis 1 pkt (`punkty_za_remis`), 0:2 = 0 pkt. Remis wychodzi sam: przy
+`wszystkie_sety` mecz 1:1 kończy się bez zwycięzcy, a tabela liczy go jak remis.
 
 **Zasady setów to podpowiedź, nie zamek.** `turnieje.liczba_setow`, `wszystkie_sety`,
 `set_do_punktow` (domyślnie 3 / `false` / 25, czyli zwykła siatkówka do dwóch wygranych).
