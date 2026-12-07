@@ -16,6 +16,7 @@ import TurniejTelefon from '@/components/turnieje/animacja/TurniejTelefon';
 import { TURNIEJ_ANIMACJA } from '@/content/turniejAnimacja';
 import { ORGANIZUJ_TURNIEJ } from '@/content/organizujTurniej';
 import { useAdmin } from '@/lib/admin';
+import { czytajPamiec, zapiszPamiec, uidZSesji, usePrzedMalowaniem } from '@/lib/pamiecEkranu';
 import type { Turniej } from '@/types';
 
 // „Wszystkie” tylko dla admina (2026-11-22, prośba właściciela): także
@@ -50,8 +51,11 @@ const AKCJA_PUSTEGO: Partial<Record<Karta, { tekst: string; href: string }>> = {
   trwaja: { tekst: 'Utwórz własny turniej', href: '/turnieje/nowe' },
 };
 
+// Cached shape: a Map is not JSON, so roles travel as pairs.
+type ZapisTurniejow = { publiczne: Turniej[]; moje: Turniej[]; role: [string, RolaWTurnieju][] };
+
 export default function TurniejeClient() {
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const jestAdmin = useAdmin();
   const [publiczne, setPubliczne] = useState<Turniej[]>([]);
   const [wszystkie, setWszystkie] = useState<Turniej[]>([]);
@@ -63,22 +67,42 @@ export default function TurniejeClient() {
   // kto w niczym nie gra — czyli większości wchodzących.
   const [wybrana, setWybrana] = useState<Karta | null>(null);
 
+  // Last list first, fresh one in the background (`lib/pamiecEkranu.ts`).
+  // While auth is settling the id comes from storage, so a reload neither
+  // waits for `getSession()` nor fetches twice (guest first, then signed in).
+  const uid = user?.id ?? (authLoading ? uidZSesji() : null);
+  const klucz = `turnieje:${uid ?? 'gosc'}`;
+  usePrzedMalowaniem(() => {
+    const zapis = czytajPamiec<ZapisTurniejow>(klucz);
+    if (!zapis) return;
+    setPubliczne(zapis.publiczne);
+    setMoje(zapis.moje);
+    setRole(new Map(zapis.role));
+    setLadowanie(false);
+  }, [klucz]);
+
   useEffect(() => {
     let aktualne = true;
     Promise.all([
       getTurniejePubliczne(),
-      user ? getMojeTurniejeZRola(user.id) : Promise.resolve([]),
+      uid ? getMojeTurniejeZRola(uid) : Promise.resolve([]),
     ])
       .then(([pub, mine]) => {
         if (!aktualne) return;
-        setPubliczne(pub);
-        setMoje(mine.map((m) => m.turniej));
-        setRole(new Map(mine.map((m) => [m.turniej.id, m.rola])));
+        const zapis: ZapisTurniejow = {
+          publiczne: pub,
+          moje: mine.map((m) => m.turniej),
+          role: mine.map((m) => [m.turniej.id, m.rola]),
+        };
+        setPubliczne(zapis.publiczne);
+        setMoje(zapis.moje);
+        setRole(new Map(zapis.role));
+        zapiszPamiec(klucz, zapis);
       })
       .catch(() => { if (aktualne) { setPubliczne([]); setMoje([]); } })
       .finally(() => { if (aktualne) setLadowanie(false); });
     return () => { aktualne = false; };
-  }, [user]);
+  }, [uid, klucz]);
 
   useEffect(() => {
     if (!jestAdmin) { setWszystkie([]); return; }

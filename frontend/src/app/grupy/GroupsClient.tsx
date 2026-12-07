@@ -1,5 +1,6 @@
 'use client';
 
+import { czytajPamiec, zapiszPamiec, uidZSesji, usePrzedMalowaniem } from '@/lib/pamiecEkranu';
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { format, parseISO } from 'date-fns';
@@ -110,23 +111,38 @@ export default function GroupsPage() {
   const [kodOtwarty, setKodOtwarty] = useState(false);
   const [nieprzeczytane, setNieprzeczytane] = useState<Record<string, number>>({});
 
+  // Last list first, fresh one in the background (`lib/pamiecEkranu.ts`).
+  // The id comes from storage while auth is still settling, so a reload does
+  // not wait for `getSession()` before showing anything.
+  const uid = user?.id ?? (authLoading ? uidZSesji() : null);
+  usePrzedMalowaniem(() => {
+    if (!uid) return;
+    const zapis = czytajPamiec<GroupWithNext[]>(`grupy:${uid}`);
+    if (zapis) { setGroups(zapis); setLoading(false); }
+  }, [uid]);
+
   useEffect(() => {
-    if (!user) { setLoading(false); return; }
-    getMyGroupsZTerminem(user.id)
-      .then(setGroups)
+    if (!uid) { if (!authLoading) setLoading(false); return; }
+    let aktualne = true;
+    getMyGroupsZTerminem(uid)
+      .then((g) => { if (!aktualne) return; setGroups(g); zapiszPamiec(`grupy:${uid}`, g); })
       .catch(() => {})
-      .finally(() => setLoading(false));
-  }, [user]);
+      .finally(() => { if (aktualne) setLoading(false); });
+    return () => { aktualne = false; };
+  }, [uid, authLoading]);
 
   // Plakietki „nieprzeczytane" — jedno zapytanie dla wszystkich kart naraz.
+  const idsGrup = groups.map((g) => g.id).join(',');
   useEffect(() => {
-    if (!user || groups.length === 0) { setNieprzeczytane({}); return; }
-    getGroupPostsForUnread(groups.map((g) => g.id))
-      .then((posts) => setNieprzeczytane(
-        policzNieprzeczytanePerGrupa(posts, user.id, (groupId) => window.localStorage.getItem(kluczTablicaWidziano(groupId))),
-      ))
+    if (!uid || !idsGrup) { setNieprzeczytane({}); return; }
+    let aktualne = true;
+    getGroupPostsForUnread(idsGrup.split(','))
+      .then((posts) => { if (aktualne) setNieprzeczytane(
+        policzNieprzeczytanePerGrupa(posts, uid, (groupId) => window.localStorage.getItem(kluczTablicaWidziano(groupId))),
+      ); })
       .catch(() => {});
-  }, [user, groups]);
+    return () => { aktualne = false; };
+  }, [uid, idsGrup]);
 
   if (!authLoading && !user) {
     return (

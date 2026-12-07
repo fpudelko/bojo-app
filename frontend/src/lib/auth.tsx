@@ -1,5 +1,6 @@
 'use client';
 
+import { wyczyscPamiec } from './pamiecEkranu';
 import { createContext, useContext, useEffect, useState } from 'react';
 import type { User } from '@supabase/supabase-js';
 import { supabase } from './supabase';
@@ -251,6 +252,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signOut = async () => {
     await supabase.auth.signOut();
+    wyczyscPamiec();
   };
 
   const updateDisplayName = async (name: string) => {

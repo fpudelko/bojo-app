@@ -2235,10 +2235,25 @@ historycznych (sama nazwa). Obiekt przemianowany (końcówka pasuje, nazwa nie)
 przekierowuje na nowy adres kanoniczny zamiast dawać 404. `resolveField` jest
 opakowane w `cache()` Reacta: `generateMetadata` i komponent nie pytają dwa razy.
 
-**„Moje mecze” rysuje ostatnią listę od razu — od 2026-12-05.** Poprzednia odpowiedź
-leży w `sessionStorage` (`bojo:moje-mecze:<id użytkownika>`) i pokazuje się natychmiast;
-zapytanie i tak idzie i podmienia listę. Szkielet kart widać tylko przy pierwszym wejściu
-w danej karcie przeglądarki.
+**Mecze, Turnieje i Ekipy rysują ostatnią listę od razu — „Moje mecze” od 2026-12-05,
+pozostałe dwie od 2026-12-07.** Wspólny pomocnik `lib/pamiecEkranu.ts` trzyma ostatnią
+odpowiedź w pamięci i w `sessionStorage` (`bojo:ekran:<ekran>:<id użytkownika>`), a ekran
+wczytuje ją PRZED pierwszym malowaniem (efekt układu, nie `useState`: czytanie w
+`useState` rozjechałoby HTML z serwera i wywołało błąd hydracji). Zapytanie i tak idzie
+i podmienia listę w tle. Szkielet kart widać tylko przy pierwszym wejściu w danej karcie
+przeglądarki. Trzy szczegóły, które robią różnicę:
+
+- **Nie czekamy na `getSession()`.** Póki logowanie się ustala, id użytkownika bierze
+  `uidZSesji()` z zapisu supabase-js w `localStorage`. Bez tego przeładowanie strony
+  czekało na sesję, zanim w ogóle ruszyło zapytanie, a `/turnieje` pytało DWA razy
+  (najpierw jako gość, potem jako zalogowany).
+- **Efekty zależą od id (napisu), nie od obiektu `user`.** Odświeżenie tokenu podmienia
+  obiekt i wcześniej ponawiało wszystkie zapytania ekranu.
+- **Rzeczy poboczne czekają na główną listę.** Mecze ekip na „Moje mecze” ruszają
+  dopiero, gdy lista meczów jest na ekranie; liczniki nieprzeczytanych idą po liście.
+
+Wylogowanie (`signOut` w `lib/auth.tsx`) czyści te zapisy, żeby na wspólnym telefonie
+nie została cudza lista.
 
 ### Faza 1 — fact-dense opis obiektu
 

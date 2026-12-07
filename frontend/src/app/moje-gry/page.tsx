@@ -6,6 +6,7 @@ import { LogIn, Users } from 'lucide-react';
 import Header from '@/components/layout/Header';
 import Button from '@/components/ui/Button';
 import { useAuth } from '@/lib/auth';
+import { czytajPamiec, zapiszPamiec, uidZSesji, usePrzedMalowaniem } from '@/lib/pamiecEkranu';
 import { getMyParticipatedEvents, getMyGroupEvents, OKNO_ROZLICZEN_DNI, type MyEventRelation } from '@/lib/events';
 import { terazWPolsce } from '@/lib/czasPolski';
 import { isUpcoming } from '@/lib/eventDates';
@@ -45,26 +46,30 @@ function MojeGryContent() {
   const { open: openInvites, statusFor: inviteStatusFor, loading: invitesLoading } = useMyInvites();
 
   // LAST LIST FIRST, FRESH LIST RIGHT AFTER (2026-12-05, "4 seconds of empty
-  // cards"). The previous answer is kept in sessionStorage and drawn at once;
-  // the query still runs and replaces it. Only the very first visit in a tab
-  // shows the skeleton.
+  // cards"; 2026-12-07 moved to `lib/pamiecEkranu.ts`). The previous answer
+  // is drawn before the first paint (memory, then sessionStorage) and the
+  // query replaces it. The id comes from storage while auth is settling, so
+  // a reload does not wait for `getSession()`, and the effects key on the id
+  // string, not the `user` object, so a token refresh does not refetch.
+  const uid = user?.id ?? (authLoading ? uidZSesji() : null);
+  type Zapis = { event: EventItem; relation: MyEventRelation }[];
+  usePrzedMalowaniem(() => {
+    if (!uid) return;
+    const zapis = czytajPamiec<Zapis>(`moje-mecze:${uid}`);
+    if (zapis) { setItems(zapis); setLoading(false); }
+  }, [uid]);
+
   useEffect(() => {
-    if (!user) { setLoading(false); return; }
+    if (!uid) { if (!authLoading) setLoading(false); return; }
     setLoadError(false);
-    const klucz = `bojo:moje-mecze:${user.id}`;
-    let zPamieci = false;
-    try {
-      const zapisane = window.sessionStorage.getItem(klucz);
-      if (zapisane) { setItems(JSON.parse(zapisane)); setLoading(false); zPamieci = true; }
-    } catch { /* private mode or broken JSON: just wait for the query */ }
-    getMyParticipatedEvents(user.id, oknoMoichMeczow())
-      .then((v) => {
-        setItems(v);
-        try { window.sessionStorage.setItem(klucz, JSON.stringify(v)); } catch { /* full storage */ }
-      })
-      .catch(() => { if (!zPamieci) setLoadError(true); })
-      .finally(() => setLoading(false));
-  }, [user]);
+    const zPamieci = czytajPamiec<Zapis>(`moje-mecze:${uid}`) !== undefined;
+    let aktualne = true;
+    getMyParticipatedEvents(uid, oknoMoichMeczow())
+      .then((v) => { if (!aktualne) return; setItems(v); zapiszPamiec(`moje-mecze:${uid}`, v); })
+      .catch(() => { if (aktualne && !zPamieci) setLoadError(true); })
+      .finally(() => { if (aktualne) setLoading(false); });
+    return () => { aktualne = false; };
+  }, [uid, authLoading]);
 
   // MECZE MOICH EKIP, DO KTÓRYCH JESZCZE NIE DOŁĄCZYŁEM. Przyszło tu razem
   // z likwidacją drugiego pulpitu na „/" — i jako JEDYNA sekcja stamtąd, bo
@@ -77,23 +82,31 @@ function MojeGryContent() {
   // „moja ekipa gra, a mnie jeszcze nie ma" — pozostałe listy tutaj pokazują
   // mecze, w których już jest. To jest pętla, po którą wraca się do aplikacji.
   const [groupEvents, setGroupEvents] = useState<EventItem[]>([]);
+  // Secondary: starts only once the main list is on screen (cached or fresh),
+  // so it never competes with it; its own last answer is shown meanwhile.
+  usePrzedMalowaniem(() => {
+    if (!uid) return;
+    const zapis = czytajPamiec<EventItem[]>(`mecze-ekip:${uid}`);
+    if (zapis) setGroupEvents(zapis.filter(isUpcoming));
+  }, [uid]);
   useEffect(() => {
-    if (!user) { setGroupEvents([]); return; }
+    if (!uid) { if (!authLoading) setGroupEvents([]); return; }
+    if (loading) return;
     let aktualne = true;
-    getMyGroupEvents(user.id)
-      .then((evs) => { if (aktualne) setGroupEvents(evs.filter(isUpcoming)); })
-      .catch(() => { if (aktualne) setGroupEvents([]); });
+    getMyGroupEvents(uid)
+      .then((evs) => { if (!aktualne) return; setGroupEvents(evs.filter(isUpcoming)); zapiszPamiec(`mecze-ekip:${uid}`, evs); })
+      .catch(() => {});
     return () => { aktualne = false; };
-  }, [user]);
+  }, [uid, authLoading, loading]);
 
   // Relacja do meczu ekipy liczona z `items`, bez osobnego zapytania:
   // `getMyParticipatedEvents` bierze WSZYSTKIE moje wiersze z
   // `event_participants` plus mecze, które organizuję, więc brak meczu na tej
   // liście naprawdę znaczy „nie mam z nim nic wspólnego".
   const statusMeczuEkipy = useCallback((event: EventItem): MyEventRelation => ({
-    isOrganizer: event.organizerId === user?.id,
+    isOrganizer: event.organizerId === uid,
     status: items.find((i) => i.event.id === event.id)?.relation.status ?? 'none',
-  }), [items, user?.id]);
+  }), [items, uid]);
 
   // Plakietki „nieprzeczytane" na kartach meczów — jedno zapytanie dla
   // wszystkich naraz (gram/organizuję/rezerwa, patrz `getMyActiveEventIds`).
@@ -108,15 +121,15 @@ function MojeGryContent() {
     .sort()
     .join(','), [items]);
   useEffect(() => {
-    if (!user || !idsAktywnych) { setUnreadByEvent({}); return; }
+    if (!uid || !idsAktywnych) { setUnreadByEvent({}); return; }
     let aktualne = true;
     getCommentsForUnread(idsAktywnych.split(','))
       .then((comments) => { if (aktualne) setUnreadByEvent(
-        policzNieprzeczytanePerWydarzenie(comments, user.id, (eventId) => window.localStorage.getItem(kluczRozmowyWidziano(eventId))),
+        policzNieprzeczytanePerWydarzenie(comments, uid, (eventId) => window.localStorage.getItem(kluczRozmowyWidziano(eventId))),
       ); })
       .catch(() => {});
     return () => { aktualne = false; };
-  }, [user, idsAktywnych]);
+  }, [uid, idsAktywnych]);
 
   // Cancelled games never count as "upcoming" — they drop into History so the
   // calendar only shows games that are actually happening. Observing is split
