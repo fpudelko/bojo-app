@@ -5,6 +5,7 @@ import { logActivity } from './activityLog';
 import { track } from './analytics';
 import { zaktualizujJedenWiersz } from './zapytania';
 import type { EventCreate, EventItem, EventParticipant, Visibility, EventStatus, PaymentMethod, SportsCardProvider } from '@/types';
+import { wspolneNaChwile } from './wspolneZapytanie';
 
 /**
  * Ile czasu ma rezerwowy na odebranie zwolnionego miejsca — wartość, z jaką
@@ -1269,7 +1270,12 @@ export async function hasPendingApprovalRequests(userId: string): Promise<boolea
  *  świadomie BEZ „czeka na akceptację" i „obserwuję" (osobne, słabsze
  *  relacje). Lekkie zapytania (bez `select('*')`), bo zasila plakietkę
  *  „nowe wiadomości" na dolnej nawigacji, odpalaną przy każdej zmianie trasy. */
-export async function getMyActiveEventIds(userId: string): Promise<string[]> {
+export function getMyActiveEventIds(userId: string): Promise<string[]> {
+  // Wołają ją naraz licznik „Mecze” i rozmowy meczów na dolnym pasku.
+  return wspolneNaChwile(`moje-aktywne:${userId}`, () => pobierzMojeAktywneId(userId));
+}
+
+async function pobierzMojeAktywneId(userId: string): Promise<string[]> {
   // Oba naraz: odpala się przy każdej zmianie trasy, a kolejno to dwie
   // podróże do serwera zamiast jednej.
   const [{ data: partRows, error: pErr }, { data: ownRows, error: oErr }] = await Promise.all([

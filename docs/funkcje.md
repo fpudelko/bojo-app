@@ -6075,7 +6075,30 @@ Supabase) pokazał dwie przyczyny niezwiązane z ilością danych:
    startu klienta: `components/turnieje/LadowanieTurnieju.tsx`. Przełączanie
    „Prowadź”/„Ustawienia” i podzakładek panelu to samo `history.pushState`.
 
-Pierwsze wejście na stronę turnieju po przeładowaniu dalej pobiera komplet
-(~40 zapytań, z czego ~25 to liczniki dolnego paska i dzwonek dla zalogowanego).
-Kolejny krok, jeśli będzie potrzebny: jedno RPC zwracające liczniki paska zamiast
-kilkunastu osobnych zapytań.
+**Druga runda tego samego dnia (przegląd liczników i indeksów):**
+
+- Pierwsze wejście na stronę turnieju po przeładowaniu: 63 → 33 zapytania.
+  `TurniejClient` czeka na odtworzenie sesji (u gościa odczyt z pamięci
+  przeglądarki, bez sieci) i pobiera turniej raz; wcześniej przebieg „jako gość”
+  szedł do kosza, gdy w jego trakcie doszła sesja, i wszystko leciało drugi raz.
+  Gdy sesja dojdzie po narysowaniu strony (logowanie na niej), drugi przebieg pyta
+  już tylko o rzeczy zależne od konta.
+- `lib/wspolneZapytanie.ts`: `getMyActiveEventIds()` (licznik „Mecze” i rozmowy
+  meczów) i `getGroupEventsForNew()` (kropka i dymek „nowa gra w ekipie”) pytały
+  bazę o to samo dwa razy w jednym przeliczeniu paska. Wynik żyje przez czas
+  zapytania i 1 s po nim; to nie pamięć podręczna.
+- `wszystkieRozmowyDm()` filtruje po zalogowanym (`.or(low_user_id…, high_user_id…)`,
+  dwa warunki, stała długość adresu). Bez filtra wynik był ten sam (RLS), ale baza
+  przeglądała wiadomości wszystkich użytkowników.
+- Migracja `205`: indeksy `turniej_zdarzenia (turniej_id, created_at)` i
+  `fields (manager_id)` ([baza-danych.md](./baza-danych.md)).
+
+Świadomie na później, z uzasadnieniem: licznik nieprzeczytanych rozmów
+(`pobierzRozmowy()` w `lib/rozmowy.ts`) pobiera treść WSZYSTKICH wiadomości
+tablic ekip, rozmów prywatnych i rozmów nadchodzących meczów, żeby policzyć
+plakietkę. Koszt rośnie z historią rozmów, nie z liczbą użytkowników ekranu.
+Znaczniki „przeczytane” siedzą w `localStorage`, więc zamiana na jedno RPC liczące
+w bazie wymaga przekazania znaczników w wywołaniu: osobna zmiana z testem RLS.
+Polityki z gołym `auth.uid()` (`dm_messages`, `notifications`, część `group_posts`)
+liczą je dla każdego wiersza; przy dzisiejszych filtrach po indeksie to drobny
+koszt, a przepisanie polityk to strefa podwyższonego ryzyka.
