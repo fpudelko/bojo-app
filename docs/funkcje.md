@@ -888,6 +888,16 @@ w `app/wydarzenia/nowe/page.tsx` (brama logowania i właściwy kreator) dostają
 `showMobileWordmark` — ten sam prop co `/moje-gry`, `/grupy`, `/wydarzenia/[id]`.
 Wysokość paska bez zmian (`h-12`, sticky stepper na `top-12`).
 
+**Brama dla wylogowanego ma formularz logowania na miejscu — od 2026-12-07.**
+Wcześniej karta „Zaloguj się, żeby opublikować mecz” niosła tylko przycisk
+„Zaloguj się i kontynuuj”, który przenosił na `/logowanie?next=…&powod=kreator`
+(zgłoszone po audycie: „po co klikać”). Dziś `LogowanieWKreatorze` w
+`app/wydarzenia/nowe/page.tsx` osadza `AuthForm` z `powod="kreator"` zaraz pod
+nagłówkiem, a trzy korzyści i rozmytą makietę przesuwa pod formularz. `next` to
+bieżący adres z zapytaniem (`?fieldId=`, `?group=`), liczony po montażu, więc
+Google i link z e-maila wracają do kreatora z boiskiem i grupą; logowanie hasłem
+zostaje na stronie i brama sama ustępuje formularzowi.
+
 **Krok 1 „Kiedy" — termin, liczba miejsc, trzy przełączniki.** Ekran niesie datę,
 godzinę, czas trwania i liczbę miejsc, a pod nimi trzy przełączniki
 (`components/events/OpcjaMeczu.tsx`): „Lista rezerwowa", „Mecz płatny",
@@ -2785,8 +2795,8 @@ React 18 nie zna propa `inert` (doszedł w 19), więc atrybut ustawiany jest prz
 
 **Zdanie pod nagłówkiem zależy od tego, skąd ktoś przyszedł** (`?powod=`, słownik
 `POWODY` w `AuthForm.tsx`): `alert` (zakładanie alertu), od 2026-09-25 także `kreator`
-(brama `/wydarzenia/nowe`: „Pierwszy raz? Najszybciej przez Google. E-mailem: «Załóż je»
-pod formularzem…”) i `dolacz` (pasek „Zaloguj się” na stronie meczu: „Po zalogowaniu
+(formularz w bramie `/wydarzenia/nowe`: „Pierwszy raz? Najszybciej przez Google. E-mailem: «Załóż je»
+pod formularzem. Po zalogowaniu od razu zakładasz mecz.”) i `dolacz` (pasek „Zaloguj się” na stronie meczu: „Po zalogowaniu
 wrócisz do meczu z otwartym oknem zapisu.”). Nieznany `powod` daje zdanie domyślne.
 
 **Złe dane przy logowaniu podpowiadają rejestrację — od 2026-09-25 (W-7,
