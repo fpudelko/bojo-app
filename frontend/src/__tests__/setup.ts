@@ -9,3 +9,9 @@
 // `jest-dom` dokłada matchery czytające się jak zdanie o interfejsie
 // (`toBeDisabled`, `toBeInTheDocument`) zamiast grzebania w atrybutach.
 import '@testing-library/jest-dom/vitest';
+
+// Zapytania współdzielone przez chwilę (`lib/wspolneZapytanie.ts`) nie mogą
+// przechodzić między testami: kolejny test podstawia inną atrapę bazy.
+import { beforeEach } from 'vitest';
+import { wyczyscWspolne } from '@/lib/wspolneZapytanie';
+beforeEach(() => wyczyscWspolne());

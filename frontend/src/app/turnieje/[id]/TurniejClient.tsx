@@ -116,7 +116,7 @@ export default function TurniejClient() {
   useAdresWPasku({ [id]: adresTurnieju });
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { user } = useAuth();
+  const { user, loading: sesjaSieOdtwarza } = useAuth();
   const { toast } = useToast();
   const { potwierdz, oknoPotwierdzenia } = usePotwierdzenie();
   // Do listy turniejów tylko z linku (pusta historia). Na ten ekran prowadzi
@@ -230,7 +230,16 @@ export default function TurniejClient() {
   // strony ekranem „Ładuję…” (audyt 2026-12-05: zalogowany widział stronę
   // turnieju dwa razy).
   const wczytanyId = useRef<string | null>(zPamieci<Turniej | null>(K.turniej(id)) ? id : null);
+  /** Dla kogo poszedł poprzedni przebieg efektu niżej (turniej i konto). */
+  const przebiegDla = useRef<{ id: string; userId: string | null } | null>(null);
+  const biezacyId = useRef(id);
+  biezacyId.current = id;
   useEffect(() => {
+    // Najpierw sesja, potem turniej (2026-12-07). Bez tego pierwszy przebieg
+    // szedł jako gość, a sesja odtworzona w jego trakcie wyrzucała go do kosza
+    // i pobierała wszystko drugi raz. Gość czeka tu tylko na odczyt
+    // z pamięci przeglądarki, bez sieci.
+    if (sesjaSieOdtwarza) return;
     let aktualne = true;
     if (wczytanyId.current !== id) setLadowanie(true);
     // DWA ETAPY (2026-11-28, „czasami długo ładuje”). Strona czekała na
@@ -247,6 +256,30 @@ export default function TurniejClient() {
     // brak jednej sekcji w „Nie znaleziono turnieju”. Każda sekcja ma własny
     // stan pusty; „nie znaleziono” znaczy wyłącznie brak samego turnieju.
     const wynik = <T,>(r: PromiseSettledResult<T>, zapas: T): T => (r.status === 'fulfilled' ? r.value : zapas);
+
+    // SESJA DOSZŁA PO STRONIE (2026-12-07). Przebieg bez konta przed chwilą
+    // pobrał komplet tego turnieju; teraz brakuje wyłącznie tego, co zależy
+    // od konta: moja rola, moja drużyna, składy (RLS) i BLIK. Wcześniej leciał
+    // jeszcze raz cały komplet, czyli przy każdym przeładowaniu ~10 zapytań
+    // na darmo.
+    const poprzedni = przebiegDla.current;
+    przebiegDla.current = { id, userId: user?.id ?? null };
+    if (user && poprzedni?.id === id && poprzedni.userId === null && wczytanyId.current === id) {
+      void Promise.allSettled([
+        getMojaOsobe(id, user.id),
+        getMojaDruzyne(id, user.id),
+        getDruzynyZeSkladem(id),
+      ]).then(([o, mj, sklady]) => {
+        if (!aktualne) return;
+        setOsoba(wynik(o, null));
+        setMojaDruzyna(wynik(mj, null));
+        const zeSkladem = wynik(sklady, null);
+        if (zeSkladem) setDruzyny(zeSkladem);
+      });
+      const t = zPamieci<Turniej | null>(K.turniej(id));
+      if (t && maWpisowe(t)) getBlikTurnieju(id).then((tel) => { if (aktualne) setBlikTelefon(tel); }).catch(() => {});
+      return () => { aktualne = false; };
+    }
     Promise.all([
       getTurniej(id),
       Promise.allSettled([
@@ -290,7 +323,10 @@ export default function TurniejClient() {
           getSponsorzy(id),
           getPrzerwy(id),
         ]).then(([sklady, a, z, og, zd, sp, pr]) => {
-          if (!aktualne) return;
+          // Ten sam turniej, choć efekt poleciał drugi raz (doszła sesja):
+          // przebieg z kontem nie pyta już o galerię, boiska i gole, więc
+          // wynik tego przebiegu ma trafić na ekran.
+          if (!aktualne && biezacyId.current !== id) return;
           // Składy podmieniają lekką listę drużyn tylko, gdy przyszły: bez nich
           // (gość, błąd) zostaje lista z etapu 1.
           const zeSkladem = wynik(sklady, null);
@@ -311,7 +347,7 @@ export default function TurniejClient() {
         supabase.from('profiles').select('display_name').eq('id', t.organizatorId).maybeSingle()
           .then(({ data: p }) => {
             const nazwa = zapamietaj(K.organizator(id), (p?.display_name as string | undefined) ?? null);
-            if (aktualne) setOrganizator(nazwa);
+            if (aktualne || biezacyId.current === id) setOrganizator(nazwa);
           });
         // BLIK: tylko zarządzający i kapitanowie mają RLS-owe prawo do wiersza,
         // reszta nie dostanie nic, więc wołanie jest bezpieczne bez roli.
@@ -324,7 +360,7 @@ export default function TurniejClient() {
       .catch(() => { if (aktualne) setBladWczytania(true); })
       .finally(() => { if (aktualne) setLadowanie(false); });
     return () => { aktualne = false; };
-  }, [id, user]);
+  }, [id, user, sesjaSieOdtwarza]);
 
   if (ladowanie) {
     return (
