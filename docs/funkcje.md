@@ -511,6 +511,15 @@ interfejsu: `nieprzeczytaneWMeczach()` liczyło MECZE z nieprzeczytanymi (nie wi
 `hasUnreadGroupMessages()` zwracało samo `true/false`, a ekran rozmów sumował wiadomości.
 `pobierzRozmowy()` zastąpiło w `BottomNav.tsx` trzy zapytania jednym.
 
+**Od 2026-12-07 plakietkę liczy baza** (`pobierzNieprzeczytaneRozmowy()` →
+`nieprzeczytane_rozmowy()`, migracja `206`). Pasek nie pobiera już treści wiadomości:
+dostaje same rozmowy z nieprzeczytanymi (typ, id, tytuł, ile, chwila ostatniej
+wiadomości). Znaczniki „widziano" zostają w `localStorage`; klient wysyła je pod tymi
+samymi kluczami (`znacznikiWidziano()`), a funkcja liczy tak samo jak lista na
+`/rozmowy` (własne nie liczą się, porównanie z dokładnością do milisekund jak w JS).
+Baza bez `206` nie gasi plakietki: wraca stara droga przez `pobierzRozmowy()`. Ekran
+`/rozmowy` dalej używa pełnej listy, bo pokazuje ostatnią wiadomość.
+
 **Limit plakietki podniesiony z 9 do 99 — od 2026-08-30.** Reguła wyżej („plakietka nie
 może pokazać czegoś innego, niż człowiek zobaczy po jej dotknięciu") była łamana przez
 własny limit: przy 32 nieprzeczytanych pasek mówił „9+", a ekran `/rozmowy` zaraz po
@@ -6093,12 +6102,18 @@ Supabase) pokazał dwie przyczyny niezwiązane z ilością danych:
 - Migracja `205`: indeksy `turniej_zdarzenia (turniej_id, created_at)` i
   `fields (manager_id)` ([baza-danych.md](./baza-danych.md)).
 
-Świadomie na później, z uzasadnieniem: licznik nieprzeczytanych rozmów
-(`pobierzRozmowy()` w `lib/rozmowy.ts`) pobiera treść WSZYSTKICH wiadomości
-tablic ekip, rozmów prywatnych i rozmów nadchodzących meczów, żeby policzyć
-plakietkę. Koszt rośnie z historią rozmów, nie z liczbą użytkowników ekranu.
-Znaczniki „przeczytane” siedzą w `localStorage`, więc zamiana na jedno RPC liczące
-w bazie wymaga przekazania znaczników w wywołaniu: osobna zmiana z testem RLS.
-Polityki z gołym `auth.uid()` (`dm_messages`, `notifications`, część `group_posts`)
+**Trzecia runda (zrobione z listy „na później”):**
+
+- Plakietka „Rozmowy” liczona w bazie: `nieprzeczytane_rozmowy()`, migracja `206`
+  (opis wyżej, w sekcji o plakietce). Pasek przestał pobierać treść wszystkich
+  wiadomości tablic ekip, rozmów prywatnych i rozmów nadchodzących meczów.
+- Raport z produkcji zamiast zgadywania z kodu: workflow
+  `.github/workflows/raport-wydajnosci.yml` (Actions → „Raport wydajności bazy” →
+  Run workflow), zapytania w `scripts/raport-wydajnosci.sql`. Pokazuje najdroższe
+  zapytania z `pg_stat_statements` (łącznie i pojedynczo), tabele czytane w całości,
+  nieużyte indeksy, największe tabele i trafienia w pamięć podręczną. Tylko odczyt;
+  opcjonalnie zeruje same liczniki, żeby zmierzyć „po zmianie” od czysta.
+
+Świadomie na później: z gołym `auth.uid()` (`dm_messages`, `notifications`, część `group_posts`)
 liczą je dla każdego wiersza; przy dzisiejszych filtrach po indeksie to drobny
 koszt, a przepisanie polityk to strefa podwyższonego ryzyka.
