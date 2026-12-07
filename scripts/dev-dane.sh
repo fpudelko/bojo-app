@@ -37,17 +37,25 @@ else
 fi
 
 # Kolejność: seedy testowe (własne konta), potem prawdziwe turnieje.
+# Luboń 5.12 celowo POMINIĘTY: turniej się odbył, na dev nie ma czego klikać.
+# Plik, którego jeszcze nie ma w repo (skrypt z innej gałęzi przed merge'em),
+# jest pomijany z adnotacją, a nie wywraca przebiegu.
 SKRYPTY=(
   seed_turnieje.sql
   seed_testy_po_turnieju.sql
-  turniej_lubon_2026_12_05.sql
   turniej_mikolajkowy_lipnica.sql
+  turniej_mikolajkowy_tarnowo_2026_12_13.sql
+  zadania/turniej-gks-cup-6-01.sql
 )
 
 echo ""
 echo "→ Turnieje"
 BLEDY=0
 for plik in "${SKRYPTY[@]}"; do
+  if [ ! -f "$KATALOG/supabase/$plik" ]; then
+    echo "  – $plik: nie ma go jeszcze w repo, pominięty"
+    continue
+  fi
   if blad="$(psql "$DB_URL" -q -v ON_ERROR_STOP=1 -f "$KATALOG/supabase/$plik" 2>&1 >/dev/null)"; then
     echo "  ✓ $plik"
   else
