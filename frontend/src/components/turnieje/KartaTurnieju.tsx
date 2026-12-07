@@ -4,7 +4,7 @@
 // `/moje-gry` (od 2026-11-22). `rola` dopisuje, skąd turniej jest „mój”.
 import Link from 'next/link';
 import { czyTurniejProbny, type RolaWTurnieju } from '@/lib/turnieje';
-import { stanTurnieju, etykietaTerminuKrotka } from '@/lib/turniejEtykiety';
+import { stanTurnieju, etykietaTerminuKrotka, miejsceTurnieju } from '@/lib/turniejEtykiety';
 import { sportEmoji } from '@/lib/sports';
 import type { Turniej } from '@/types';
 
@@ -48,7 +48,7 @@ export default function KartaTurnieju({ t, rola, druzyna }: { t: Turniej; rola?:
           <h3 className="mt-2 font-display text-[22px] font-extrabold leading-tight tracking-[-0.02em] text-white line-clamp-2">{t.nazwa}</h3>
           <p className="mt-1.5 text-sm text-slate-400">
             {sportEmoji(t.sport)} {t.liczbaDruzyn ?? 0}/{t.maxDruzyn} drużyn
-            {t.miejsceNazwa && <> · {t.miejsceNazwa}</>}
+            {miejsceTurnieju(t) && <> · {miejsceTurnieju(t)}</>}
           </p>
           {rola === 'grasz' && druzyna && (
             <p className="mt-1 text-xs font-semibold text-primary-400">Grasz w: {druzyna}</p>

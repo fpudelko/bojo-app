@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import {
   drabinkaZGrup, grupaFinalowaZGrup, meczeKazdyZKazdym, nazwaMiejscaWGrupie,
 } from '@/lib/turniejFormat';
-import { etykietaFazyMeczu, porownajTermin, przerwaPrzedMeczem, terminarzZPrzerwami, meczPrzed, zawezDoMeczow } from '@/lib/turniejEtykiety';
+import { etykietaFazyMeczu, czyMeczFazyKoncowej, naglowekFazyKoncowej, rodzajGrupyFinalowej, porownajTermin, przerwaPrzedMeczem, terminarzZPrzerwami, meczPrzed, zawezDoMeczow } from '@/lib/turniejEtykiety';
 import { opisAwansu } from '@/lib/turniejTabela';
 
 const licznik = () => { let n = 0; return () => `m${++n}`; };
@@ -112,6 +112,31 @@ describe('kolejność i przerwy w ręcznym harmonogramie', () => {
     expect(przerwaPrzedMeczem(undefined, m(1, '08:30'), opcje)).toBeNull();
     // Pięciominutowy odpoczynek przed ostatnim meczem Lubonia (F1 z audytu).
     expect(przerwaPrzedMeczem(m(32, '16:10'), m(33, '16:27'), opcje)).toEqual({ od: '16:22', do: '16:27' });
+  });
+});
+
+// Tarnowo Podgórne 13.12.2026: grupy A-C, potem DWIE grupy półfinałowe D i E
+// (`finalowa = true`), a po nich mecz o 3. miejsce i finał.
+describe('dwie grupy półfinałowe i finał (Tarnowo Podgórne, 2026-12-13)', () => {
+  const grupy = new Map([
+    ['gA', { nazwa: 'A', finalowa: false }],
+    ['gD', { nazwa: 'D', finalowa: true }],
+    ['gE', { nazwa: 'E', finalowa: true }],
+  ]);
+  it('grupy finałowe w liczbie mnogiej to grupy półfinałowe', () => {
+    expect(rodzajGrupyFinalowej(grupy.values())).toBe('półfinałowa');
+    expect(etykietaFazyMeczu({ faza: 'grupa', grupaId: 'gE' }, grupy)).toBe('Grupa półfinałowa E');
+    expect(naglowekFazyKoncowej(grupy.values())).toBe('Faza finałowa');
+  });
+  it('faza końcowa obejmuje OBIE grupy półfinałowe i finał, bez zwykłych grup', () => {
+    expect(czyMeczFazyKoncowej({ faza: 'grupa', grupaId: 'gD' }, grupy)).toBe(true);
+    expect(czyMeczFazyKoncowej({ faza: 'grupa', grupaId: 'gE' }, grupy)).toBe(true);
+    expect(czyMeczFazyKoncowej({ faza: 'final' }, grupy)).toBe(true);
+    expect(czyMeczFazyKoncowej({ faza: 'grupa', grupaId: 'gA' }, grupy)).toBe(false);
+  });
+  it('jedna grupa finałowa i sama drabinka mają dawne nagłówki', () => {
+    expect(naglowekFazyKoncowej([{ finalowa: false }, { finalowa: true }])).toBe('Grupa finałowa');
+    expect(naglowekFazyKoncowej([{ finalowa: false }])).toBe('Faza pucharowa');
   });
 });
 

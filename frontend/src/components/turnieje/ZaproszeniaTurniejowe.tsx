@@ -20,7 +20,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Trophy, CalendarDays, MapPin } from 'lucide-react';
 import { getMojeZaproszenia, odrzucZaproszenie } from '@/lib/turniejZaproszenia';
-import { etykietaTerminu } from '@/lib/turniejEtykiety';
+import { etykietaTerminu, miejsceTurnieju } from '@/lib/turniejEtykiety';
 import { sportEmoji } from '@/lib/sports';
 import type { ZaproszenieZKontekstem } from '@/types';
 
@@ -78,10 +78,10 @@ export default function ZaproszeniaTurniejowe({ userId }: { userId: string }) {
                     <CalendarDays className="h-3.5 w-3.5" />
                     {etykietaTerminu(turniej.dataStartu, turniej.godzinaStartu)}
                   </span>
-                  {turniej.miejsceNazwa && (
+                  {miejsceTurnieju(turniej) && (
                     <span className="inline-flex min-w-0 items-center gap-1">
                       <MapPin className="h-3.5 w-3.5 shrink-0" />
-                      <span className="truncate">{turniej.miejsceNazwa}</span>
+                      <span className="truncate">{miejsceTurnieju(turniej)}</span>
                     </span>
                   )}
                 </div>

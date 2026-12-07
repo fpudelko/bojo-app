@@ -24,7 +24,8 @@ import { TURNIEJ_WIECEJ } from '@/content/turniejWiecej';
 import { linkDoTurnieju } from '@/lib/turniejShare';
 import { usePoMontazu } from '@/lib/usePoMontazu';
 import KodQr from '@/components/ui/KodQr';
-import OknoKoduQr from '@/components/turnieje/OknoKoduQr';
+import OknoKodowTurnieju from '@/components/turnieje/OknoKodowTurnieju';
+import { kluczTurnieju, zPamieci } from '@/lib/turniejPamiec';
 import type { Turniej, TurniejOsoba } from '@/types';
 
 export type ZakladkaRamki = ZakladkaTurnieju | 'wiecej' | 'prowadz' | 'edytuj';
@@ -62,7 +63,11 @@ export default function RamkaTurnieju({
   const szerokosc = szeroka ? SZEROKOSC_PROWADZENIA : SZEROKOSC_TURNIEJU;
   const { user } = useAuth();
   const jestAdmin = useAdmin();
-  const [osoba, setOsoba] = useState<TurniejOsoba | null>(null);
+  // Z pamięci (`lib/turniejPamiec.ts`): bez tego „Prowadź” i „Ustawienia”
+  // doskakiwały do paska dopiero po zapytaniu, na każdym ekranie turnieju.
+  const [osoba, setOsoba] = useState<TurniejOsoba | null>(
+    () => (user ? zPamieci<TurniejOsoba | null>(kluczTurnieju.mojaOsoba(turniej.id, user.id)) ?? null : null),
+  );
   useEffect(() => {
     if (!user) { setOsoba(null); return; }
     let aktualne = true;
@@ -99,12 +104,21 @@ export default function RamkaTurnieju({
   // Next od 14.1 słucha `history.pushState` i `useSearchParams` oddaje nową
   // zakładkę od razu. Z ekranu meczu, drużyny i panelu zakładka dalej jest
   // zwykłym linkiem, bo prowadzi na inną stronę.
+  //
+  // To samo w panelu (2026-12-07): „Prowadź” i „Ustawienia” to jedna strona
+  // (`/panel`) z innym `?tab=`, więc przełączenie między nimi też nie potrzebuje
+  // serwera. Między stroną turnieju a panelem zostaje zwykły link; ekran
+  // wchodzi wtedy od razu z pamięci danych turnieju (`lib/turniejPamiec.ts`).
   const sciezka = usePathname();
   const naStronieTurnieju = /^\/turnieje\/[^/]+\/?$/.test(sciezka ?? '');
-  const przelaczBezSerwera = (e: React.MouseEvent<HTMLAnchorElement>, klucz: ZakladkaRamki) => {
-    if (!naStronieTurnieju || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  const wPanelu = /^\/turnieje\/[^/]+\/panel\/?$/.test(sciezka ?? '');
+  const przelaczBezSerwera = (e: React.MouseEvent<HTMLAnchorElement>, klucz: ZakladkaRamki, zarzad: boolean) => {
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    if (zarzad ? !wPanelu : !naStronieTurnieju) return;
     e.preventDefault();
-    window.history.pushState(null, '', `${window.location.pathname}?tab=${klucz}`);
+    const tab = klucz === 'edytuj' ? 'ustawienia' : klucz;
+    window.history.pushState(null, '', `${window.location.pathname}?tab=${tab}`);
+    if (zarzad) window.scrollTo({ top: 0 });
   };
 
   const panel = `/turnieje/${turniej.id}/panel`;
@@ -140,7 +154,7 @@ export default function RamkaTurnieju({
               <button
                 type="button"
                 onClick={() => setQrOtwarty(true)}
-                aria-label="Pokaż kod QR do turnieju"
+                aria-label="Pokaż kody QR turnieju"
                 className="shrink-0 rounded-[12px] bg-[#ffffff] p-1 hover:opacity-90"
               >
                 <KodQr tekst={linkQr} etykieta="Kod QR do turnieju" className="block h-11 w-11" />
@@ -152,10 +166,11 @@ export default function RamkaTurnieju({
       {/* Portal: `backdrop-blur` ramki tworzy blok zawierający dla `fixed`,
           więc okno w środku ramki przykleiłoby się do niej, nie do ekranu. */}
       {qrOtwarty && linkQr && createPortal(
-        <OknoKoduQr
-          tytul={turniej.nazwa}
-          opis="Zeskanuj aparatem w telefonie, żeby otworzyć stronę turnieju."
-          link={linkQr}
+        <OknoKodowTurnieju
+          turniej={turniej}
+          adres={adres}
+          userId={user?.id}
+          zarzadzaDruzynami={u.mozeZarzadzacDruzynami}
           onZamknij={() => setQrOtwarty(false)}
         />,
         document.body,
@@ -170,7 +185,7 @@ export default function RamkaTurnieju({
           {z.zarzad && !zakladki[i - 1]?.zarzad && <span aria-hidden className="mx-1.5 my-2.5 w-px bg-slate-200 dark:bg-slate-700" />}
           <Link
             href={z.href}
-            onClick={z.zarzad ? undefined : (e) => przelaczBezSerwera(e, z.klucz)}
+            onClick={(e) => przelaczBezSerwera(e, z.klucz, !!z.zarzad)}
             aria-current={aktywna === z.klucz ? 'page' : undefined}
             className={[
               'inline-flex min-h-[44px] shrink-0 items-center rounded-[12px] px-3.5 text-sm transition-colors',

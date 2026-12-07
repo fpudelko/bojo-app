@@ -33,7 +33,7 @@ import { BOJO_W_JEDNYM_ZDANIU } from '@/content/oBojo';
 import OknoNaTelewizor from '@/components/turnieje/OknoNaTelewizor';
 import { centrumTurnieju, meczeTejSamejGodziny, postepTurnieju } from '@/lib/turniejPulpit';
 import { tabeleTurnieju, miejscaWTabeli } from '@/lib/turniejTabela';
-import { terminarzZPrzerwami, meczPrzed, stanTurnieju, etykietaTerminu, etykietaZdobyczy, etykietaFazyMeczu } from '@/lib/turniejEtykiety';
+import { terminarzZPrzerwami, meczPrzed, stanTurnieju, etykietaTerminu, etykietaZdobyczy, etykietaFazyMeczu, czyMeczFazyKoncowej, naglowekFazyKoncowej, rodzajGrupyFinalowej } from '@/lib/turniejEtykiety';
 import { podiumTurnieju, medal } from '@/lib/turniejPodium';
 import { jestSportemSetowym } from '@/lib/turniejWynik';
 import { czasGryMeczu, opisZegara, poCzasiePolowy } from '@/lib/zegarMeczu';
@@ -217,9 +217,12 @@ export default function EkranClient() {
     ? posortujKlasyfikacje(obliczKlasyfikacje(zdarzenia, [], zawodnicy, druzynyPoId), 'gole').filter((w) => w.gole > 0)
     : [];
   const zdobycz = etykietaZdobyczy(turniej.sport);
-  const finalowa = grupy.find((g) => g.finalowa);
+  // Jedna grupa finałowa: wiersze bez etykiety fazy (wszystkie są „tą grupą”).
+  // Grupy półfinałowe i finał: etykieta mówi, który mecz jest czym.
+  const tylkoGrupaFinalowa = naglowekFazyKoncowej(grupy) === 'Grupa finałowa';
+  const rodzajFinalowej = rodzajGrupyFinalowej(grupy);
   const meczeFinalu = mecze
-    .filter((m) => (finalowa ? m.grupaId === finalowa.id : m.faza !== 'grupa' && m.faza !== 'liga') && !(m.status === 'walkower' && (!m.druzynaAId || !m.druzynaBId)))
+    .filter((m) => czyMeczFazyKoncowej(m, grupyPoId) && !(m.status === 'walkower' && (!m.druzynaAId || !m.druzynaBId)))
     .sort((a, b) => (a.zaplanowanyAt ?? '').localeCompare(b.zaplanowanyAt ?? '') || a.numer - b.numer);
   // ── Ogłoszenie i zbiórka (180) ───────────────────────────────────────────
   const komunikat = turniej.ekranKomunikat?.trim() || '';
@@ -257,7 +260,7 @@ export default function EkranClient() {
     tabele: tabeleGrup.some((t) => t.grupa) ? 'Grupy' : 'Tabela',
     wyniki: 'Wyniki',
     strzelcy: zdobycz.naglowek,
-    final: finalowa ? 'Grupa finałowa' : 'Faza pucharowa',
+    final: naglowekFazyKoncowej(grupy),
     bojo: 'Twoje mecze',
   };
   // Kroki „Twoich meczów” podświetlają się po kolei co 2,5 s. Bez osobnego
@@ -533,7 +536,7 @@ export default function EkranClient() {
                         <div key={grupa?.id ?? 'liga'} className="rounded-[0.6em] bg-[color:var(--e-karta)] px-[0.8em] py-[0.5em]">
                           {grupa && (
                             <p className="mb-[0.2em] text-[1.1em] font-semibold text-[color:var(--e-tekst2)]">
-                              Grupa {grupa.nazwa}{grupa.finalowa ? ' (finałowa)' : ''}
+                              Grupa {grupa.nazwa}{grupa.finalowa ? ` (${rodzajFinalowej})` : ''}
                             </p>
                           )}
                           <table className="w-full text-[1.35em]">
@@ -866,7 +869,7 @@ export default function EkranClient() {
                           <div key={m.id} className="flex items-center gap-[0.8em] py-[0.45em] text-[1.4em]">
                             <span className="w-[3.2em] shrink-0 font-bold tabular-nums">{godzina(m)}</span>
                             <span className="min-w-0 flex-1">
-                              {!finalowa && <span className="block text-[0.65em] uppercase tracking-wide text-[color:var(--e-tekst4)]">{etykietaFazyMeczu(m, grupyPoId)}</span>}
+                              {!tylkoGrupaFinalowa && <span className="block text-[0.65em] uppercase tracking-wide text-[color:var(--e-tekst4)]">{etykietaFazyMeczu(m, grupyPoId)}</span>}
                               <span className="block truncate">{nazwa(m, 'a')} <span className="text-[color:var(--e-tekst4)]">–</span> {nazwa(m, 'b')}</span>
                             </span>
                             {wynik && (

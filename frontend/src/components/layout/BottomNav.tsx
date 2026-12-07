@@ -9,7 +9,7 @@ import { useAuth } from '@/lib/auth';
 import { policzNadchodzaceMoje } from '@/lib/events';
 import { getMyGroups, getMyGroupsZTerminem } from '@/lib/groups';
 import { rozmowyGrupZNieprzeczytanymi } from '@/lib/groupPosts';
-import { pobierzRozmowy, policzNieprzeczytane, type WpisRozmowy } from '@/lib/rozmowy';
+import { pobierzNieprzeczytaneRozmowy, policzNieprzeczytane, type NieprzeczytanaRozmowa } from '@/lib/rozmowy';
 import { withCount } from '@/lib/plural';
 import { SHOW_TURNIEJE } from '@/lib/features';
 import { ustawLicznikRozmow } from '@/lib/licznikRozmow';
@@ -136,25 +136,23 @@ export default function BottomNav({ hidden = false }: { hidden?: boolean }) {
     return () => { aktualne = false; };
   }, [user, kluczTrasy]);
 
-  // WSZYSTKIE rozmowy zalogowanego — mecze, ekipy I rozmowy prywatne — jednym
-  // zapytaniem, tą samą funkcją, która karmi ekran `/rozmowy` (`lib/rozmowy.ts`).
-  // Zastąpiło trzy osobne zapytania liczące trzy różne rzeczy: liczbę MECZÓW
-  // z nieprzeczytanymi, `true/false` dla ekip i nazwę ekipy do dymka — przy
-  // czym rozmowy prywatne nie były sprawdzane w ogóle, więc DM nie zapalał
-  // wskaźnika. Plakietka z LICZBĄ nie może pokazywać czegoś innego, niż
-  // człowiek zobaczy po jej dotknięciu.
-  const [rozmowy, setRozmowy] = useState<WpisRozmowy[]>([]);
+  // Rozmowy z nieprzeczytanymi — mecze, ekipy I rozmowy prywatne — z jednej
+  // funkcji w bazie (`pobierzNieprzeczytaneRozmowy`, migracja `206`), liczonej
+  // tak samo jak lista na `/rozmowy`. Wcześniej pasek ściągał w tym miejscu
+  // CAŁĄ historię rozmów z treścią, żeby wyliczyć jedną liczbę. Plakietka
+  // z LICZBĄ nie może pokazywać czegoś innego, niż człowiek zobaczy po jej
+  // dotknięciu.
+  const [rozmowy, setRozmowy] = useState<NieprzeczytanaRozmowa[]>([]);
   // Licznik odświeżeń — pozwala przeliczyć pasek bez zmiany trasy (patrz
   // `visibilitychange` niżej).
   const [odswiezenie, setOdswiezenie] = useState(0);
   useEffect(() => {
     if (!user) { setRozmowy([]); return; }
     let aktualne = true;
-    getMyGroups(user.id).then((groups) => {
-      pobierzRozmowy(user.id, groups)
-        .then((v) => { if (aktualne) setRozmowy(v); })
-        .catch(() => { if (aktualne) setRozmowy([]); });
-    }).catch(() => { if (aktualne) setRozmowy([]); });
+    // Ekipy bierze tylko droga zapasowa (baza bez `206`), więc dopiero wtedy.
+    pobierzNieprzeczytaneRozmowy(user.id, () => getMyGroups(user.id))
+      .then((v) => { if (aktualne) setRozmowy(v); })
+      .catch(() => { if (aktualne) setRozmowy([]); });
     return () => { aktualne = false; };
   }, [user, kluczTrasy, odswiezenie]);
 
@@ -337,6 +335,21 @@ export default function BottomNav({ hidden = false }: { hidden?: boolean }) {
  *  Leaving a place where things get read or decided (a chat, a match, a
  *  team) always counts: the badge must drop right after reading. */
 const CZYTANIE = /^\/(rozmowy|wydarzenia\/|grupy\/|powiadomienia)/;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Czy druga ścieżka to ta sama strona z uuid podmienionym na adres z nazwą
+ *  albo numer meczu (`useAdresWPasku`, migracja 177). Wejście na mecz turnieju
+ *  to trzy takie „zmiany trasy” w pół sekundy (2026-12-07): bez tego każda
+ *  przeliczała liczniki od nowa. */
+export function tenSamEkran(a: string, b: string): boolean {
+  if (a === b) return true;
+  const x = a.split('/');
+  const y = b.split('/');
+  // Różnica wolno tylko tam, gdzie po JEDNEJ stronie stoi uuid: dwa różne
+  // uuid to dwa różne mecze, nie podmiana.
+  return x.length === y.length && x.every((seg, i) => seg === y[i] || UUID.test(seg) !== UUID.test(y[i]));
+}
+
 function useKluczOdswiezania(sciezka: string, ms: number): number {
   const [klucz, setKlucz] = useState(0);
   const ostatnio = useRef<number | null>(null);
@@ -344,7 +357,9 @@ function useKluczOdswiezania(sciezka: string, ms: number): number {
   useEffect(() => {
     const teraz = Date.now();
     const zMiejscaCzytania = CZYTANIE.test(poprzednia.current);
+    const tenSam = tenSamEkran(poprzednia.current, sciezka);
     poprzednia.current = sciezka;
+    if (tenSam && ostatnio.current !== null) return;
     if (ostatnio.current === null) { ostatnio.current = teraz; return; }
     if (!zMiejscaCzytania && teraz - ostatnio.current < ms) return;
     ostatnio.current = teraz;

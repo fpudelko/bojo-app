@@ -5,6 +5,7 @@
 // `url` liczy się tu przy odczycie.
 import { supabase } from './supabase';
 import { zaktualizujJedenWiersz } from './zapytania';
+import { kluczTurnieju as K, zapamietaj } from './turniejPamiec';
 import { uploadObrazek, usunObrazek } from './storageUpload';
 import type { TurniejZdjecie, TurniejSponsor } from '@/types';
 
@@ -93,7 +94,7 @@ export function posortujPoKolejnosci<T extends { kolejnosc: number; createdAt: s
 export async function getZdjecia(turniejId: string): Promise<TurniejZdjecie[]> {
   const { data, error } = await supabase.from('turniej_zdjecia').select('*').eq('turniej_id', turniejId);
   if (error) throw new Error(error.message);
-  return posortujPoKolejnosci((data ?? []).map(toZdjecie));
+  return zapamietaj(K.zdjecia(turniejId), posortujPoKolejnosci((data ?? []).map(toZdjecie)));
 }
 
 export async function dodajZdjecie(turniejId: string, plik: File, userId: string): Promise<TurniejZdjecie> {
@@ -172,7 +173,7 @@ export async function przesunZdjecie(id: string, kierunek: 'gora' | 'dol'): Prom
 export async function getSponsorzy(turniejId: string): Promise<TurniejSponsor[]> {
   const { data, error } = await supabase.from('turniej_sponsorzy').select('*').eq('turniej_id', turniejId);
   if (error) throw new Error(error.message);
-  return posortujPoKolejnosci((data ?? []).map(toSponsor));
+  return zapamietaj(K.sponsorzy(turniejId), posortujPoKolejnosci((data ?? []).map(toSponsor)));
 }
 
 export async function dodajSponsora(turniejId: string, dane: { nazwa: string; link?: string }): Promise<string> {

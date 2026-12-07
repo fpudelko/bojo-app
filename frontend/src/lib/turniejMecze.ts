@@ -3,6 +3,7 @@
 // jest czystymi funkcjami w `lib/turniejFormat.ts`; tu tylko baza.
 import { supabase } from './supabase';
 import { zaktualizujJedenWiersz } from './zapytania';
+import { kluczTurnieju as K, zapamietaj } from './turniejPamiec';
 import { track } from './analytics';
 import type { NowyMecz } from './turniejFormat';
 import type { TurniejArena, TurniejGrupa, TurniejMecz, TurniejPrzerwa, TurniejZdarzenie, ZdarzenieTyp } from '@/types';
@@ -79,7 +80,7 @@ export async function getGrupy(turniejId: string): Promise<TurniejGrupa[]> {
     .eq('turniej_id', turniejId)
     .order('nazwa');
   if (error) throw new Error(error.message);
-  return (data ?? []).map(toGrupa);
+  return zapamietaj(K.grupy(turniejId), (data ?? []).map(toGrupa));
 }
 
 /** Komentarz pod tabelą grupy (179). Pusty tekst czyści komentarz. */
@@ -125,7 +126,7 @@ export async function getAreny(turniejId: string): Promise<TurniejArena[]> {
     .eq('turniej_id', turniejId)
     .order('kolejnosc');
   if (error) throw new Error(error.message);
-  return (data ?? []).map(toArena);
+  return zapamietaj(K.areny(turniejId), (data ?? []).map(toArena));
 }
 
 export async function dodajArene(turniejId: string, nazwa: string, kolejnosc: number): Promise<TurniejArena> {
@@ -154,13 +155,13 @@ export async function getMecze(turniejId: string): Promise<TurniejMecz[]> {
     .eq('turniej_id', turniejId)
     .order('numer');
   if (error) throw new Error(error.message);
-  return (data ?? []).map(toMecz);
+  return zapamietaj(K.mecze(turniejId), (data ?? []).map(toMecz));
 }
 
 export async function getMecz(id: string): Promise<TurniejMecz | null> {
   const { data, error } = await supabase.from('turniej_mecze').select('*').eq('id', id).maybeSingle();
   if (error) throw new Error(error.message);
-  return data ? toMecz(data) : null;
+  return zapamietaj(K.mecz(id), data ? toMecz(data) : null);
 }
 
 /** Jedno źródło prawdy o tym, kto prowadzi mecz (organizator/współorganizator,
@@ -170,7 +171,7 @@ export async function getMecz(id: string): Promise<TurniejMecz | null> {
 export async function czyProwadziMecz(meczId: string): Promise<boolean> {
   const { data, error } = await supabase.rpc('czy_prowadzi_mecz', { p_mecz: meczId });
   if (error) throw new Error(error.message);
-  return !!data;
+  return zapamietaj(K.prowadziMecz(meczId), !!data);
 }
 
 /** Klucze camelCase → payload dla RPC `zapisz_terminarz` (migracja 146). */
@@ -294,7 +295,7 @@ export async function getZdarzenia(meczId: string): Promise<TurniejZdarzenie[]> 
     .eq('mecz_id', meczId)
     .order('created_at');
   if (error) throw new Error(error.message);
-  return (data ?? []).map(toZdarzenie);
+  return zapamietaj(K.zdarzeniaMeczu(meczId), (data ?? []).map(toZdarzenie));
 }
 
 /** Wszystkie zdarzenia turnieju naraz — do klasyfikacji strzelców/asyst/MVP
@@ -307,7 +308,7 @@ export async function getZdarzeniaTurnieju(turniejId: string): Promise<TurniejZd
     .eq('turniej_id', turniejId)
     .order('created_at');
   if (error) throw new Error(error.message);
-  return (data ?? []).map(toZdarzenie);
+  return zapamietaj(K.zdarzenia(turniejId), (data ?? []).map(toZdarzenie));
 }
 
 export interface NoweZdarzenie {
@@ -569,7 +570,7 @@ export async function getPrzerwy(turniejId: string): Promise<TurniejPrzerwa[]> {
     .eq('turniej_id', turniejId)
     .order('od_at');
   if (error) throw new Error(error.message);
-  return (data ?? []).map(toPrzerwa);
+  return zapamietaj(K.przerwy(turniejId), (data ?? []).map(toPrzerwa));
 }
 
 export interface PrzerwaDoZapisu {

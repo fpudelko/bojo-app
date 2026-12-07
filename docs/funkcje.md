@@ -538,6 +538,15 @@ interfejsu: `nieprzeczytaneWMeczach()` liczyło MECZE z nieprzeczytanymi (nie wi
 `hasUnreadGroupMessages()` zwracało samo `true/false`, a ekran rozmów sumował wiadomości.
 `pobierzRozmowy()` zastąpiło w `BottomNav.tsx` trzy zapytania jednym.
 
+**Od 2026-12-07 plakietkę liczy baza** (`pobierzNieprzeczytaneRozmowy()` →
+`nieprzeczytane_rozmowy()`, migracja `206`). Pasek nie pobiera już treści wiadomości:
+dostaje same rozmowy z nieprzeczytanymi (typ, id, tytuł, ile, chwila ostatniej
+wiadomości). Znaczniki „widziano" zostają w `localStorage`; klient wysyła je pod tymi
+samymi kluczami (`znacznikiWidziano()`), a funkcja liczy tak samo jak lista na
+`/rozmowy` (własne nie liczą się, porównanie z dokładnością do milisekund jak w JS).
+Baza bez `206` nie gasi plakietki: wraca stara droga przez `pobierzRozmowy()`. Ekran
+`/rozmowy` dalej używa pełnej listy, bo pokazuje ostatnią wiadomość.
+
 **Limit plakietki podniesiony z 9 do 99 — od 2026-08-30.** Reguła wyżej („plakietka nie
 może pokazać czegoś innego, niż człowiek zobaczy po jej dotknięciu") była łamana przez
 własny limit: przy 32 nieprzeczytanych pasek mówił „9+", a ekran `/rozmowy` zaraz po
@@ -5017,6 +5026,24 @@ da się już dopisać drużyny, a karta „Zapisy" ma zawierać wyłącznie to, 
 przyjmuje zgłoszenia. Wybór karty siedzi w stanie komponentu, NIE w adresie —
 `useSearchParams()` na tej trasie wywróciłby build produkcyjny (patrz AGENTS.md).
 
+**Miejsce turnieju: zawsze najpierw miasto, potem obiekt (2026-12-07, decyzja
+właściciela).** „Tarnowo Podgórne, Hala sportowa ZST” na karcie listy, na stronie
+turnieju (Info), w zaproszeniach, w widoku z linku `/t/[kod]`, na `/tv`, na plakacie,
+w instrukcji i w tekście do udostępnienia. Liczy to jedna funkcja,
+`miejsceTurnieju()` w `lib/turniejEtykiety.ts`; `miejsceNaPlakacie()` tylko ją woła.
+Wcześniej plakat chował miasto, gdy nazwa obiektu już je zawierała („Hala sportowa
+w Bezledach”), a reszta widoków pokazywała samą nazwę obiektu, bez miasta.
+
+**Od 2026-12-07 „Zapisy” i „Trwające” są jedną kartą „Nadchodzące”** (decyzja
+właściciela: dziś karty to **Moje** → **Nadchodzące** → **Zakończone**). Powód: turniej
+z zamkniętymi zapisami, który zacznie się za tydzień, stał w „Trwających”, a dwie karty
+rozdzielały to, co dla wchodzącego jest jednym pytaniem: „co przede mną”. Kolejność
+liczy `turniejeNadchodzace()` (`lib/turnieje.ts`): otwarte zapisy na górze (tylko tam
+da się jeszcze zgłosić drużynę), potem reszta; w obu częściach od najbliższego
+terminu (data i godzina startu). Opis „karta Zapisy zawiera wyłącznie to, co przyjmuje
+zgłoszenia” wyżej jest historyczny: rozróżnienie niesie dziś kolejność i plakietka
+„Zapisy otwarte / zamknięte” na karcie.
+
 **Etap 4 (migracja `150`, kasowanie `151`) — zbudowane, moduł domknięty:** ogłoszenia
 organizatora — publiczne (jak terminarz), widoczne na zakładce **Info**
 (`components/turnieje/Ogloszenia.tsx`), z powiadomieniem do każdego zawodnika z kontem
@@ -5166,6 +5193,26 @@ turnieju, panel, mecz, drużyna). Dotknięcie otwiera `OknoKoduQr` z dużym kode
 przez `createPortal` do `body`: `backdrop-blur` ramki tworzy blok zawierający dla `fixed`,
 więc bez portalu okno przykleiłoby się do nagłówka. Miniatura powstaje po montażu
 (`usePoMontazu`), bo link liczy origin przeglądarki.
+
+**Kody QR w jednym oknie, zależnie od roli (2026-12-07, prośba właściciela).** Dotknięcie
+miniatury otwiera dziś `OknoKodowTurnieju` (`components/turnieje/`) z kartami przesuwanymi
+w bok (`scroll-snap`, przyciski u góry tylko przewijają). Karty liczy `kartyKodow()`:
+„Turniej” każdy; „Kapitan” (link `/k/<kod>` po wybraniu drużyny, kody nadaje
+`przygotujLinkiKapitanow()` przy pierwszym wejściu na kartę) i „Gracze” (link
+`/t/<kodDolaczenia>` po wybraniu drużyny) dla `mozeZarzadzacDruzynami`; „Gracze” także dla
+zawodnika drużyny, od razu z jego drużyną; „Zbiórka”, gdy turniej ma link na ekranie
+(`zbiorkaTurnieju()`, 180). `OknoKoduQr` zostaje dla pojedynczych kodów w panelu.
+
+**Logo Bojo w środku kodu QR, tylko przy linkach Bojo (2026-12-07).** `KodQr` rysuje
+logo, gdy `czyLinkBojo(tekst)` (bojo.pl, podgląd Vercela, lokalny serwer); kod do zbiórki
+czy fundacji zostaje bez logo (decyzja właściciela: „tylko nasze linki”). `kodQrZLogo()` w `lib/kodQr.ts` podnosi korekcję do H (30%)
+i czyści środkowy kwadrat o boku ~22% kodu (~5% powierzchni), nieparzysty, żeby stał na
+środku. Odczyt sprawdzony dekoderem jsQR przy rozmyciu i obrocie; jedyne porażki to adres
+140+ znaków w kodzie 200 px, i te same bez logo (gęstość, nie logo).
+
+**„Zorganizuj kolejny turniej” po ostatnim meczu (2026-12-07).** W „Prowadź” karta „Teraz
+nic nie trwa” przy `liczbaDoRozegrania === 0 && liczbaRozegranych > 0` dokłada przycisk
+do `/turnieje/nowe` (`CentrumTurnieju.tsx`).
 
 **Termin graniczny zapisów.** Kolumna `turnieje.zapisy_do` istniała od `145` i była
 ignorowana przez `przyjmujeZgloszenia()`, która patrzyła wyłącznie na status i limit
@@ -6357,3 +6404,85 @@ organizatora); lista pod mapą przy widoku kraju to okolica 15 km i tak jest pod
 (`zakresListy` w `VenueExplorer.tsx`); pasek zakładek turnieju na telefonie przewija
 się w bok i ma cień przy prawej krawędzi.
 
+
+## Wydajność: ekrany turnieju i stałe elementy aplikacji (2026-12-07)
+
+Zgłoszenie po poprzedniej rundzie: „ciągle wolno, przy przechodzeniu po zakładkach za
+każdym razem zaciąga od nowa”. Pomiar na lokalnym stosie (`stos-bez-dockera.sh`,
+turniej `TU2`, 12 meczów, +150 ms na każde zapytanie do bazy, jak do prawdziwego
+Supabase) pokazał dwie przyczyny niezwiązane z ilością danych:
+
+| Przejście | Przed: zapytania / czas / „Ładuję…” | Po |
+|---|---|---|
+| lista meczów → mecz | 65 / 726 ms / tak | 9 / 81 ms / nie |
+| mecz → wstecz na turniej | 41 / 215 ms / tak | 18 / 57 ms / nie |
+| turniej → drużyna | 54 / 895 ms / tak | 26 / 84 ms / nie |
+| turniej → „Prowadź” (panel) | 50 / 713 ms / tak | 10 / 79 ms / nie |
+| „Prowadź” → „Ustawienia” → podzakładka | po 34 / – / nie | 0 / – / nie |
+| panel → „Mecze” | 41 / 239 ms / tak | 18 / 72 ms / nie |
+
+1. **Każdy ekran turnieju zaczynał od zera.** Strona turnieju, panel, mecz i drużyna
+   to osobne trasy; każda przy wejściu wyrzucała dane i pobierała od nowa te same
+   rzeczy, które poprzedni ekran miał w pamięci. Dziś odczyty w `lib/turnieje.ts`,
+   `lib/turniejDruzyny.ts`, `lib/turniejMecze.ts` i `lib/turniejGaleria.ts` odkładają
+   wynik do `lib/turniejPamiec.ts`, a ekrany startują z tego, co karta już widziała,
+   i odświeżają się w tle (zasłona „Ładuję…” tylko, gdy w pamięci czegoś brakuje).
+   Pamięć jest wyłącznie w przeglądarce (na serwerze pusta, więc bez błędów hydracji)
+   i czyści się przy wylogowaniu. Mecz i drużyna pobierają wszystko w jednej rundzie
+   (były dwie i trzy po kolei). Konsola meczu w „Prowadź” ma `key={m.id}`, żeby
+   przy kolejnym meczu na tym samym boisku nie pokazać na chwilę poprzedniego.
+2. **Stałe elementy aplikacji liczyły wszystko przy każdej zmianie adresu.** Dolny
+   pasek (`BottomNav.tsx`) przeliczał liczniki (mecze, prośby, rozmowy, ekipy,
+   okolica) przy każdym `usePathname()`, a ten zmienia się też, gdy ekran sam
+   podmienia uuid na adres z nazwą (`useAdresWPasku`): wejście na mecz turnieju to
+   trzy takie zmiany w pół sekundy. Dziś pasek pomija podmianę (`tenSamEkran()`),
+   przelicza zawsze po wejściu na rozmowy, mecze, ekipy, „Moje”, mapę i profil
+   albo po wyjściu z nich, a poza tym najwyżej raz na 20 s (plus powrót na kartę,
+   jak dotąd). Dzwonek (`NotificationBell.tsx`, montowany dwa razy w nagłówku) bierze
+   listę ze wspólnej pamięci młodszej niż 30 s; `useAdmin()` i „czy zarządzam
+   obiektem” pytają raz na konto. Okno wyboru roli (`PostSignupRoleModal.tsx`)
+   sprawdza najpierw regułę świeżego konta, a dopiero potem bazę: odwrotnie dawało
+   trzy zapytania przy każdej zmianie adresu u prawie każdego konta, w tym jedno
+   zawsze błędne (`events.user_id` nie istnieje; dziś `organizer_id`).
+3. **Trasy turnieju były dynamiczne (`ƒ`).** Każde wejście na stronę turnieju, panel,
+   mecz i drużynę czekało na wywołanie funkcji na Vercelu, choć serwer liczy tam
+   najwyżej tytuł do podglądu linku. Dziś `generateStaticParams()` zwraca `[]`
+   (wzorzec `/boisko/[id]`): strona powstaje przy pierwszym wejściu i dalej idzie
+   z pamięci podręcznej; strona turnieju z `revalidate = 300`, więc nowa nazwa
+   turnieju trafia do podglądu linku najpóźniej po 5 minutach. Zasłona do czasu
+   startu klienta: `components/turnieje/LadowanieTurnieju.tsx`. Przełączanie
+   „Prowadź”/„Ustawienia” i podzakładek panelu to samo `history.pushState`.
+
+**Druga runda tego samego dnia (przegląd liczników i indeksów):**
+
+- Pierwsze wejście na stronę turnieju po przeładowaniu: 63 → 33 zapytania.
+  `TurniejClient` czeka na odtworzenie sesji (u gościa odczyt z pamięci
+  przeglądarki, bez sieci) i pobiera turniej raz; wcześniej przebieg „jako gość”
+  szedł do kosza, gdy w jego trakcie doszła sesja, i wszystko leciało drugi raz.
+  Gdy sesja dojdzie po narysowaniu strony (logowanie na niej), drugi przebieg pyta
+  już tylko o rzeczy zależne od konta.
+- `lib/wspolneZapytanie.ts`: `getMyActiveEventIds()` (licznik „Mecze” i rozmowy
+  meczów) i `getGroupEventsForNew()` (kropka i dymek „nowa gra w ekipie”) pytały
+  bazę o to samo dwa razy w jednym przeliczeniu paska. Wynik żyje przez czas
+  zapytania i 1 s po nim; to nie pamięć podręczna.
+- `wszystkieRozmowyDm()` filtruje po zalogowanym (`.or(low_user_id…, high_user_id…)`,
+  dwa warunki, stała długość adresu). Bez filtra wynik był ten sam (RLS), ale baza
+  przeglądała wiadomości wszystkich użytkowników.
+- Migracja `205`: indeksy `turniej_zdarzenia (turniej_id, created_at)` i
+  `fields (manager_id)` ([baza-danych.md](./baza-danych.md)).
+
+**Trzecia runda (zrobione z listy „na później”):**
+
+- Plakietka „Rozmowy” liczona w bazie: `nieprzeczytane_rozmowy()`, migracja `206`
+  (opis wyżej, w sekcji o plakietce). Pasek przestał pobierać treść wszystkich
+  wiadomości tablic ekip, rozmów prywatnych i rozmów nadchodzących meczów.
+- Raport z produkcji zamiast zgadywania z kodu: workflow
+  `.github/workflows/raport-wydajnosci.yml` (Actions → „Raport wydajności bazy” →
+  Run workflow), zapytania w `scripts/raport-wydajnosci.sql`. Pokazuje najdroższe
+  zapytania z `pg_stat_statements` (łącznie i pojedynczo), tabele czytane w całości,
+  nieużyte indeksy, największe tabele i trafienia w pamięć podręczną. Tylko odczyt;
+  opcjonalnie zeruje same liczniki, żeby zmierzyć „po zmianie” od czysta.
+
+Świadomie na później: z gołym `auth.uid()` (`dm_messages`, `notifications`, część `group_posts`)
+liczą je dla każdego wiersza; przy dzisiejszych filtrach po indeksie to drobny
+koszt, a przepisanie polityk to strefa podwyższonego ryzyka.

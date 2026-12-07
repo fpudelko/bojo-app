@@ -8,6 +8,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { getTurniejePubliczne } from '@/lib/turnieje';
 import { terazWPolsce } from '@/lib/czasPolski';
+import { miejsceTurnieju } from '@/lib/turniejEtykiety';
 import type { Turniej } from '@/types';
 
 export default function TvClient() {
@@ -46,7 +47,7 @@ export default function TvClient() {
           >
             <span className="block text-[2.6vw] font-semibold">{t.nazwa}</span>
             <span className="block text-[1.6vw] text-slate-400">
-              {t.status === 'trwa' ? 'Trwa teraz' : 'Dziś'}{t.miejsceNazwa ? ` · ${t.miejsceNazwa}` : ''}
+              {t.status === 'trwa' ? 'Trwa teraz' : 'Dziś'}{miejsceTurnieju(t) ? ` · ${miejsceTurnieju(t)}` : ''}
             </span>
           </Link>
         ))}

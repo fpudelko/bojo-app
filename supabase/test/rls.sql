@@ -187,6 +187,42 @@ SELECT _oczekuj('członek ekipy meczu widzi rozmowę, choć nie gra',
                 (SELECT count(*) FROM event_comments WHERE event_id = :MECZ::uuid), 1);
 RESET ROLE;
 
+-- Plakietka „Rozmowy" liczona w bazie (migracja `206`). Funkcja jest
+-- SECURITY INVOKER, więc nie może pokazać więcej niż zwykły SELECT, ale
+-- liczy CUDZE i zna „moje" mecze, ekipy i pary — to sprawdzamy tutaj.
+SELECT _sekcja('Plakietka rozmów: nieprzeczytane_rozmowy() (migracja 206)');
+
+SET ROLE anon;
+SELECT _oczekuj_odmowe('anon nie woła nieprzeczytane_rozmowy()',
+  'SELECT * FROM nieprzeczytane_rozmowy(''{}''::jsonb)');
+RESET ROLE;
+
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub', :UCZESTNIK, false);
+SELECT _oczekuj('uczestnik: nieprzeczytany mecz i rozmowa prywatna (po 1)',
+                (SELECT count(*) FROM nieprzeczytane_rozmowy('{}'::jsonb)
+                  WHERE (typ = 'mecz' AND id = :MECZ::uuid AND ile = 1)
+                     OR (typ = 'dm' AND id = :ORGANIZATOR::uuid AND ile = 1 AND tytul = 'Ola Organizatorka')), 2);
+SELECT _oczekuj('uczestnik: znacznik „widziano" po wiadomości gasi mecz',
+                (SELECT count(*) FROM nieprzeczytane_rozmowy(jsonb_build_object(
+                   'bojo:rozmowa-widziano:' || :MECZ, '2999-01-01T00:00:00.000Z'))), 1);
+
+SELECT set_config('request.jwt.claim.sub', :CZLONEK, false);
+SELECT _oczekuj('członek: tablica ekipy tak, mecz ekipy, w którym nie gra, nie',
+                (SELECT count(*) FROM nieprzeczytane_rozmowy('{}'::jsonb)
+                  WHERE typ = 'grupa' AND id = :EKIPA::uuid AND ile = 1), 1);
+SELECT _oczekuj('członek: nic poza tablicą',
+                (SELECT count(*) FROM nieprzeczytane_rozmowy('{}'::jsonb)), 1);
+
+SELECT set_config('request.jwt.claim.sub', :ORGANIZATOR, false);
+SELECT _oczekuj('organizator: własne wiadomości nie są nieprzeczytane',
+                (SELECT count(*) FROM nieprzeczytane_rozmowy('{}'::jsonb)), 0);
+
+SELECT set_config('request.jwt.claim.sub', :OBCY, false);
+SELECT _oczekuj('obcy: zero rozmów',
+                (SELECT count(*) FROM nieprzeczytane_rozmowy('{}'::jsonb)), 0);
+RESET ROLE;
+
 SELECT _sekcja('RLS: numer BLIK (event_blik)');
 
 SET ROLE anon;

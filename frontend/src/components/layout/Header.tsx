@@ -37,6 +37,9 @@ interface HeaderProps {
   banerTurnieju?: boolean;
 }
 
+/** Czy konto zarządza obiektem — wspólne dla kolejnych montaży nagłówka. */
+let obiektKonta: { userId: string; ma: boolean } | null = null;
+
 export default function Header({
   transparentOverHero = false, hideMobileBarForUser = false, banerTurnieju = false,
 }: HeaderProps = {}) {
@@ -45,7 +48,7 @@ export default function Header({
   const { user, loading, signOut } = useAuth();
   const isAdmin = useAdmin();
   const userAvatar = avatarUrl(user);
-  const [hasVenue, setHasVenue] = useState(false);
+  const [hasVenue, setHasVenue] = useState(() => !!user && obiektKonta?.userId === user.id && obiektKonta.ma);
 
   // Send users back to where they were after logging in.
   const loginHref = pathname && pathname !== '/'
@@ -72,7 +75,11 @@ export default function Header({
 
   useEffect(() => {
     if (!user) { setHasVenue(false); return; }
-    hasManagedVenue(user.id).then(setHasVenue).catch(() => {});
+    // Raz na konto, nie przy każdym ekranie: nagłówek montuje się na nowo
+    // przy każdym przejściu, a zarządzanie obiektem nie zmienia się w trakcie
+    // wizyty (2026-12-07).
+    if (obiektKonta?.userId === user.id) { setHasVenue(obiektKonta.ma); return; }
+    hasManagedVenue(user.id).then((ma) => { obiektKonta = { userId: user.id, ma }; setHasVenue(ma); }).catch(() => {});
   }, [user]);
 
   useEffect(() => {
