@@ -549,6 +549,7 @@ rozegraniu wszystkich meczów „Prowadź” pokazuje przycisk „Zorganizuj kol
 
 MECHANIKA: `components/turnieje/OknoKodowTurnieju.tsx`, `kodQrZLogo()` w `lib/kodQr.ts`,
 `components/ui/KodQr.tsx`, `CentrumTurnieju.tsx`. Szczegóły: [docs/funkcje.md](./funkcje.md).
+
 ### 2026-12-07 — Kreator meczu: logowanie od razu na ekranie „Zorganizuj mecz”
 
 PROBLEM: niezalogowany organizator, który wszedł w „Zorganizuj mecz” w Bojo, widział
