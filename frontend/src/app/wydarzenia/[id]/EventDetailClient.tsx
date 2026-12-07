@@ -3574,8 +3574,11 @@ export default function EventDetailClient() {
                       ODSTĘP od dnia uruchomienia, więc bez maski ten sam,
                       niezmieniony widok meldował „zmianę wyglądu" każdego dnia. */}
                   <span className="min-w-0 flex-1" data-termin-meczu>
-                    <span className="font-semibold">{zWielkiejLitery(dataPelna)}</span>
-                    {timeStr && <> · {timeStr}</>}
+                    {/* Date on one line, the whole time range on the next: inline,
+                        „18:00–” stayed on line one and „19:30” fell to line two
+                        (owner, 2026-12-07). */}
+                    <span className="block font-semibold">{zWielkiejLitery(dataPelna)}</span>
+                    {timeStr && <span className="whitespace-nowrap">{timeStr}</span>}
                     {czasTrwaniaMin && <span className="whitespace-nowrap text-slate-400"> · {czasTrwaniaMin} min</span>}
                     {zaCzas && (
                       <span className="ml-1.5 rounded-full bg-primary-50 px-2 py-0.5 text-xs font-bold text-primary-700 dark:bg-primary-950 dark:text-primary-300">
@@ -3589,8 +3592,11 @@ export default function EventDetailClient() {
                 <p className="flex min-w-0 flex-1 items-start gap-2 py-2 text-sm text-ink">
                   <Calendar className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" strokeWidth={2.25} />
                   <span data-termin-meczu>
-                    <span className="font-semibold">{zWielkiejLitery(dataPelna)}</span>
-                    {timeStr && <> · {timeStr}</>}
+                    {/* Date on one line, the whole time range on the next: inline,
+                        „18:00–” stayed on line one and „19:30” fell to line two
+                        (owner, 2026-12-07). */}
+                    <span className="block font-semibold">{zWielkiejLitery(dataPelna)}</span>
+                    {timeStr && <span className="whitespace-nowrap">{timeStr}</span>}
                     {czasTrwaniaMin && <span className="whitespace-nowrap text-slate-400"> · {czasTrwaniaMin} min</span>}
                     {zaCzas && (
                       <span className="ml-1.5 rounded-full bg-primary-50 px-2 py-0.5 text-xs font-bold text-primary-700 dark:bg-primary-950 dark:text-primary-300">
