@@ -551,6 +551,20 @@ MECHANIKA: kolumna `turnieje.wpisowe_bez_kwoty` (migracja `204`), reguły wyświ
 w `lib/turniejWpisowe.ts` (`maWpisowe()`, `kwotaWpisowego()`, `etykietaWpisowego()`).
 Szczegóły w [docs/domena.md](./domena.md).
 
+### 2026-12-07 — Kreator meczu: logowanie od razu na ekranie „Zorganizuj mecz”
+
+PROBLEM: niezalogowany organizator, który wszedł w „Zorganizuj mecz” w Bojo, widział
+kartę z przyciskiem „Zaloguj się i kontynuuj” i dopiero po jego dotknięciu dostawał
+formularz logowania na osobnej stronie. Jedno dotknięcie i jedno ładowanie więcej.
+
+ROZWIĄZANIE BOJO: ekran „Zorganizuj mecz” w Bojo pokazuje formularz logowania
+(Google, e-mail z hasłem, link bez hasła, zakładanie konta) od razu pod nagłówkiem.
+Po zalogowaniu organizator zostaje w kreatorze meczu, z wybranym wcześniej boiskiem
+i ekipą, jeśli przyszedł ze strony boiska albo ekipy.
+
+MECHANIKA: `LogowanieWKreatorze` w `app/wydarzenia/nowe/page.tsx` osadza
+`components/auth/AuthForm.tsx` z `powod="kreator"`. Szczegóły: [docs/funkcje.md](./funkcje.md).
+
 ### 2026-12-05 (5) — Bojo szybciej: strona główna, zakładki turnieju, mapa, strony obiektów
 
 PROBLEM: zgłoszenie „Bojo działa wolno”. Pomiary pokazały, że strona główna czekała
@@ -682,33 +696,3 @@ i „Rozegrane” odświeża się od razu.
 
 MECHANIKA: `MeczClient` z propem `osadzony` renderowany przez `CentrumTurnieju` (prop
 `konsolaMeczu`) w `PanelClient.tsx`. Szczegóły w [docs/funkcje.md](./funkcje.md).
-
-### 2026-12-04 (3) — Turniej: PDF plakatu, instrukcja dla drużyn, „Zakończ mecz” osobno od goli
-
-PROBLEM: plakat turnieju dało się tylko wydrukować z przeglądarki, a na telefonie okno
-drukowania często nie ma „Zapisz jako PDF”, więc organizator nie miał pliku do wysłania
-drukarni ani na WhatsAppa. Kapitanowie w dniu turnieju pytali organizatora, co kliknąć,
-żeby przejąć drużynę i dopisać zawodników. W karcie meczu w toku („Prowadź”) przycisk
-„Zakończ mecz” stał w jednym rzędzie z dwoma „+ GOL”, w tym samym rozmiarze, i łatwo
-go było dotknąć zamiast gola.
-
-ROZWIĄZANIE BOJO: plakat turnieju ma przycisk „Pobierz PDF” (A4 albo A3, jedna strona,
-wygląda jak podgląd). Nowa kartka A4 „Instrukcja dla drużyn” opisuje w krokach drogę
-kapitana (link od organizatora, konto, „Przejmij drużynę”, dopisanie zawodników) i
-zawodnika („To ja” przy swoim imieniu), z kodem QR do „Znajdź swoją drużynę”; też do
-pobrania jako PDF i do wydruku. Wejścia: Ustawienia turnieju (obok plakatu) i karta
-„Linki dla kapitanów”; wiadomości z linkami kapitanów kończą się linkiem do instrukcji.
-W karcie meczu w toku „+ GOL” stoi pod nazwą swojej drużyny, bez podpisu, a „Zakończ
-mecz” jest mniejszy, grafitowy, z ikoną flagi, w stopce karty obok „Cofnij”.
-
-MECHANIKA: `lib/pdfZObrazu.ts` (PDF z JPEG bez biblioteki PDF), `lib/pobierzPdf.ts`
-(zdjęcie arkusza paczką `html-to-image`), `app/turnieje/[id]/plakat/PlakatClient.tsx`,
-`app/turnieje/[id]/instrukcja/`, `lib/instrukcjaTurnieju.ts`, `tekstLinkuKapitana()`
-i `tekstLinkowKapitanow()` w `lib/turniejDruzyny.ts`, `components/turnieje/CentrumTurnieju.tsx`.
-Szczegóły w [docs/funkcje.md](./funkcje.md).
-
-PYTANIA:
-- Jak pobrać plakat turnieju w Bojo jako PDF na telefonie?
-- Skąd kapitan drużyny wie, co kliknąć, żeby przejąć drużynę w turnieju Bojo?
-- Gdzie organizator turnieju w Bojo znajdzie instrukcję dla kapitanów do wysłania?
-- Jak zakończyć mecz w zakładce „Prowadź” turnieju Bojo?
