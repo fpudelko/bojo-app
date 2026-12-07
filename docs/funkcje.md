@@ -4725,6 +4725,24 @@ da się już dopisać drużyny, a karta „Zapisy" ma zawierać wyłącznie to, 
 przyjmuje zgłoszenia. Wybór karty siedzi w stanie komponentu, NIE w adresie —
 `useSearchParams()` na tej trasie wywróciłby build produkcyjny (patrz AGENTS.md).
 
+**Miejsce turnieju: zawsze najpierw miasto, potem obiekt (2026-12-07, decyzja
+właściciela).** „Tarnowo Podgórne, Hala sportowa ZST” na karcie listy, na stronie
+turnieju (Info), w zaproszeniach, w widoku z linku `/t/[kod]`, na `/tv`, na plakacie,
+w instrukcji i w tekście do udostępnienia. Liczy to jedna funkcja,
+`miejsceTurnieju()` w `lib/turniejEtykiety.ts`; `miejsceNaPlakacie()` tylko ją woła.
+Wcześniej plakat chował miasto, gdy nazwa obiektu już je zawierała („Hala sportowa
+w Bezledach”), a reszta widoków pokazywała samą nazwę obiektu, bez miasta.
+
+**Od 2026-12-07 „Zapisy” i „Trwające” są jedną kartą „Nadchodzące”** (decyzja
+właściciela: dziś karty to **Moje** → **Nadchodzące** → **Zakończone**). Powód: turniej
+z zamkniętymi zapisami, który zacznie się za tydzień, stał w „Trwających”, a dwie karty
+rozdzielały to, co dla wchodzącego jest jednym pytaniem: „co przede mną”. Kolejność
+liczy `turniejeNadchodzace()` (`lib/turnieje.ts`): otwarte zapisy na górze (tylko tam
+da się jeszcze zgłosić drużynę), potem reszta; w obu częściach od najbliższego
+terminu (data i godzina startu). Opis „karta Zapisy zawiera wyłącznie to, co przyjmuje
+zgłoszenia” wyżej jest historyczny: rozróżnienie niesie dziś kolejność i plakietka
+„Zapisy otwarte / zamknięte” na karcie.
+
 **Etap 4 (migracja `150`, kasowanie `151`) — zbudowane, moduł domknięty:** ogłoszenia
 organizatora — publiczne (jak terminarz), widoczne na zakładce **Info**
 (`components/turnieje/Ogloszenia.tsx`), z powiadomieniem do każdego zawodnika z kontem

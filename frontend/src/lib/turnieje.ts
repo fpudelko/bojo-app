@@ -293,6 +293,25 @@ export async function getTurniejePubliczne(limit = 50): Promise<Turniej[]> {
  * (145), więc to nie jest nowe uprawnienie, tylko lista, której reszta
  * aplikacji nie pokazuje. Najnowsze terminy na górze.
  */
+/**
+ * Karta „Nadchodzące” na `/turnieje` (2026-12-07, decyzja właściciela):
+ * dawne „Zapisy” i „Trwające” w jednej liście. Turnieje z OTWARTYMI zapisami
+ * idą na górę (tylko tam da się jeszcze coś zrobić: zgłosić drużynę), potem
+ * reszta. W obu częściach od najbliższego terminu, czyli turniej, który
+ * właśnie trwa albo zaczyna się jutro, stoi przed tym za dwa tygodnie.
+ * Wcześniej lista szła w kolejności z bazy, a turniej z zamkniętymi zapisami
+ * lądował w „Trwających”, choć jeszcze się nie zaczął.
+ */
+export function turniejeNadchodzace(lista: readonly Turniej[]): Turniej[] {
+  const termin = (t: Turniej) => `${t.dataStartu} ${t.godzinaStartu ?? ''}`;
+  return lista
+    .filter((t) => t.status === 'zapisy' || t.status === 'zamkniete_zapisy' || t.status === 'trwa')
+    .sort((a, b) =>
+      Number(b.status === 'zapisy') - Number(a.status === 'zapisy')
+      || termin(a).localeCompare(termin(b))
+      || a.nazwa.localeCompare(b.nazwa, 'pl'));
+}
+
 export async function getWszystkieTurnieje(limit = 200): Promise<Turniej[]> {
   const { data, error } = await supabase
     .from('turnieje')

@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { uprawnieniaTurnieju, przyjmujeZgloszenia, normalizujLinkEkranu } from '@/lib/turnieje';
+import { uprawnieniaTurnieju, przyjmujeZgloszenia, normalizujLinkEkranu, turniejeNadchodzace } from '@/lib/turnieje';
+import type { Turniej } from '@/types';
 
 describe('uprawnieniaTurnieju', () => {
   const turniej = { organizatorId: 'org-1' };
@@ -98,5 +99,33 @@ describe('normalizujLinkEkranu (180)', () => {
   it('odrzuca schemat inny niż http(s) i tekst, który nie jest adresem', () => {
     expect(() => normalizujLinkEkranu('javascript:alert(1)')).toThrow();
     expect(() => normalizujLinkEkranu('zbiórka dla Marysi')).toThrow();
+  });
+});
+
+// Karta „Nadchodzące” na /turnieje (2026-12-07): dawne „Zapisy” i „Trwające”.
+describe('turniejeNadchodzace', () => {
+  const t = (nazwa: string, status: Turniej['status'], dataStartu: string, godzinaStartu = '10:00') =>
+    ({ id: nazwa, nazwa, status, dataStartu, godzinaStartu } as Turniej);
+
+  it('otwarte zapisy na górze, potem od najbliższego terminu', () => {
+    const lista = [
+      t('Lipnica', 'zamkniete_zapisy', '2026-12-19', '08:45'),
+      t('Zapisy później', 'zapisy', '2027-01-10'),
+      t('Tarnowo', 'zamkniete_zapisy', '2026-12-13', '09:00'),
+      t('Zapisy wcześniej', 'zapisy', '2026-12-20'),
+      t('Trwa', 'trwa', '2026-12-07'),
+    ];
+    expect(turniejeNadchodzace(lista).map((x) => x.nazwa)).toEqual(
+      ['Zapisy wcześniej', 'Zapisy później', 'Trwa', 'Tarnowo', 'Lipnica']);
+  });
+
+  it('ten sam dzień: wcześniejsza godzina pierwsza', () => {
+    const lista = [t('B', 'zamkniete_zapisy', '2026-12-13', '12:00'), t('A', 'zamkniete_zapisy', '2026-12-13', '09:00')];
+    expect(turniejeNadchodzace(lista).map((x) => x.nazwa)).toEqual(['A', 'B']);
+  });
+
+  it('bez zakończonych, szkiców i odwołanych', () => {
+    const lista = [t('K', 'zakonczony', '2026-12-01'), t('S', 'szkic' as Turniej['status'], '2026-12-30'), t('Z', 'zapisy', '2026-12-30')];
+    expect(turniejeNadchodzace(lista).map((x) => x.nazwa)).toEqual(['Z']);
   });
 });

@@ -535,6 +535,40 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
 
+### 2026-12-07 (5) — Lista turniejów: karta „Nadchodzące”, miejsce zawsze od miasta
+
+PROBLEM: lista turniejów w Bojo (`/turnieje`) miała osobne karty „Zapisy” i „Trwające”.
+Turniej z zamkniętymi zapisami, który zaczyna się za tydzień, stał w „Trwających”,
+a turnieje na kartach szły w przypadkowej kolejności zamiast od najbliższego.
+
+ROZWIĄZANIE BOJO: lista turniejów w Bojo ma karty „Moje”, „Nadchodzące” i „Zakończone”.
+„Nadchodzące” zbiera turnieje z otwartymi zapisami, z zamkniętymi zapisami i trwające.
+Turnieje, do których można jeszcze zgłosić drużynę, stoją na górze; dalej kolejność
+od najbliższego terminu startu. Miejsce turnieju Bojo podaje wszędzie w kolejności
+„miasto, nazwa obiektu” (np. „Tarnowo Podgórne, Hala sportowa ZST”).
+
+MECHANIKA: `turniejeNadchodzace()` w `lib/turnieje.ts`, `app/turnieje/TurniejeClient.tsx`,
+`miejsceTurnieju()` w `lib/turniejEtykiety.ts`.
+Szczegóły: [docs/funkcje.md](./funkcje.md).
+
+### 2026-12-07 (4) — Turniej z grupami półfinałowymi: Bojo nazywa je półfinałowymi i pokazuje razem z finałem
+
+PROBLEM: turnieje halowe często mają po fazie grupowej dwie grupy półfinałowe (np. D:
+1. A, 2. B, 1. C oraz E: 2. A, 1. B, 2. C), a potem mecz o 3. miejsce i finał. Bojo
+nazywało każdą taką grupę „Grupa finałowa”, a w panelu „Prowadź” i na ekranie na halę
+pokazywało mecze tylko pierwszej z nich, bez drugiej grupy i bez finału.
+
+ROZWIĄZANIE BOJO: gdy turniej w Bojo ma dwie lub więcej grup, do których drużyny
+trafiają z miejsc w innych grupach, Bojo nazywa je „Grupa półfinałowa D/E”, a sekcja
+„Faza finałowa” w „Prowadź” i na ekranie na halę zbiera mecze obu grup półfinałowych,
+mecz o 3. miejsce i finał. Drużyny wpisują się w kolejne mecze same, gdy grupa się
+rozstrzygnie. Jedna grupa finałowa (ustalająca podium) dalej nazywa się „finałową”.
+
+MECHANIKA: `rodzajGrupyFinalowej()`, `czyMeczFazyKoncowej()`, `naglowekFazyKoncowej()`
+w `lib/turniejEtykiety.ts`; `CentrumTurnieju.tsx`, `EkranClient.tsx`. Przykład:
+`supabase/turniej_mikolajkowy_tarnowo_2026_12_13.sql`. Szczegóły:
+[docs/domena.md](./domena.md).
+
 ### 2026-12-07 (3) — Turniej: kody QR dla kapitana, graczy i zbiórki w jednym oknie, logo w kodzie
 
 PROBLEM: organizator turnieju w Bojo pokazywał przy stoliku tylko kod do strony turnieju.
@@ -667,31 +701,4 @@ wyłączony; istniejące mecze zachowują swoją rezerwę.
 MECHANIKA: `app/wydarzenia/nowe/page.tsx` (`useState(false)`, krzyżyk przez `useWstecz`),
 `components/events/EventDateTimeField.tsx`, `inputCls` w kreatorze i edycji. Kolumna
 `events.reserve_enabled` dalej ma `DEFAULT true`; zmiana dotyczy tylko kreatora.
-### 2026-12-05 — „Mecze”: jeden turniej pod listą meczów
 
-PROBLEM: organizator kilku turniejów widział na ekranie „Mecze” w Bojo (`/moje-gry`) kilka
-dużych kart turniejów NAD swoimi meczami, więc zakładki i mecze lądowały poniżej pierwszego
-ekranu telefonu.
-
-ROZWIĄZANIE BOJO: ekran „Mecze” pokazuje najpierw zakładki i mecze, a pod nimi jedną kartę
-turnieju: najbliższego od dziś (trwający wygrywa), a gdy wszystkie już się odbyły, ostatnio
-zakończonego. Pozostałe turnieje użytkownika są pod „🏆 Więcej turniejów” (`/turnieje`).
-Karta turnieju pokazuje się tylko na zakładce „Najbliższe”.
-
-MECHANIKA: `turniejNaMojeMecze()` w `lib/turnieje.ts`, `MojeTurniejeSekcja.tsx`,
-`app/moje-gry/page.tsx`. Szczegóły w [docs/funkcje.md](./funkcje.md).
-
-### 2026-12-04 (5) — Szybsze ładowanie „Meczów” i „Twoich turniejów”
-
-PROBLEM: ekran „Mecze” w Bojo (`/moje-gry`) długo pokazywał puste szare karty, zanim pojawiła
-się lista meczów i karty turniejów, szczególnie na telefonie.
-
-ROZWIĄZANIE BOJO: ekran wysyła o ok. 40% mniej zapytań do serwera (każde szło wcześniej
-dwa razy), lista meczów czeka na dwie podróże do serwera zamiast czterech, a baza ma indeksy
-pod listy „moje” i dzwonek powiadomień, więc ich czas nie rośnie razem z liczbą wpisów.
-Wygląd i zawartość ekranu bez zmian.
-
-MECHANIKA: `stabilnyUzytkownik()` w `lib/auth.tsx` (ten sam obiekt użytkownika przy
-odświeżeniu sesji), równoległe zapytania w `getMyParticipatedEvents()`
-i `getMyActiveEventIds()` (`lib/events.ts`), jedno pobranie listy publicznych turniejów
-w `MojeTurniejeSekcja`, migracja `203`.

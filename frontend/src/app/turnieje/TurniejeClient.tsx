@@ -6,7 +6,7 @@ import { Trophy, Plus } from 'lucide-react';
 import Header from '@/components/layout/Header';
 import Button from '@/components/ui/Button';
 import { useAuth } from '@/lib/auth';
-import { getTurniejePubliczne, getMojeTurniejeZRola, getWszystkieTurnieje, type RolaWTurnieju } from '@/lib/turnieje';
+import { getTurniejePubliczne, getMojeTurniejeZRola, getWszystkieTurnieje, turniejeNadchodzace, type RolaWTurnieju } from '@/lib/turnieje';
 import KartaTurnieju from '@/components/turnieje/KartaTurnieju';
 import { useAdmin } from '@/lib/admin';
 import type { Turniej } from '@/types';
@@ -14,24 +14,22 @@ import type { Turniej } from '@/types';
 // „Wszystkie” tylko dla admina (2026-11-22, prośba właściciela): także
 // szkice, prywatne, odwołane i próby, czyli turnieje, których nie ma na
 // żadnej publicznej liście, a admin prowadzi je za organizatorów.
-type Karta = 'wszystkie' | 'moje' | 'zapisy' | 'trwaja' | 'zakonczone';
+type Karta = 'wszystkie' | 'moje' | 'nadchodzace' | 'zakonczone';
 
 const ETYKIETY: Record<Karta, string> = {
   wszystkie: 'Wszystkie',
   // „Moje”, nie „Biorę udział”: od 184 są tu też obserwowane (2026-11-22).
   moje: 'Moje',
-  zapisy: 'Zapisy',
-  // Nie czasownik, tylko przymiotnik: obok stoi plakietka o trwających
-  // zapisach i dwa czasowniki obok siebie czytały się jak jedno zdanie.
-  trwaja: 'Trwające',
+  // Dawne „Zapisy” i „Trwające” w jednej karcie (2026-12-07): turniej
+  // z zamkniętymi zapisami stał w „Trwających”, choć jeszcze się nie zaczął.
+  nadchodzace: 'Nadchodzące',
   zakonczone: 'Zakończone',
 };
 
 const PUSTE: Record<Karta, string> = {
   wszystkie: 'W bazie nie ma jeszcze żadnego turnieju.',
   moje: 'Nie masz jeszcze turniejów. Dołącz do drużyny z linku od kapitana albo kliknij „Obserwuj turniej” na stronie turnieju.',
-  zapisy: 'Żaden turniej nie przyjmuje teraz zgłoszeń.',
-  trwaja: 'Nic się teraz nie rozgrywa.',
+  nadchodzace: 'Nie ma teraz żadnego nadchodzącego turnieju.',
   zakonczone: 'Żaden turniej jeszcze się nie zakończył.',
 };
 
@@ -39,8 +37,7 @@ const PUSTE: Record<Karta, string> = {
 // przychodzi tu raz, z pytaniem „gdzie mogę zgłosić ósemkę", i do tej pory
 // wychodził bez odpowiedzi i bez śladu po sobie. Zgłoszone z audytu UX.
 const AKCJA_PUSTEGO: Partial<Record<Karta, { tekst: string; href: string }>> = {
-  zapisy: { tekst: 'Utwórz własny turniej', href: '/turnieje/nowe' },
-  trwaja: { tekst: 'Utwórz własny turniej', href: '/turnieje/nowe' },
+  nadchodzace: { tekst: 'Utwórz własny turniej', href: '/turnieje/nowe' },
 };
 
 export default function TurniejeClient() {
@@ -82,23 +79,21 @@ export default function TurniejeClient() {
     return () => { aktualne = false; };
   }, [jestAdmin]);
 
-  // „Zamknięte zapisy" idą do TRWAJĄCYCH, nie do zapisów: wejść się już nie da,
-  // a turniej dzieje się lada chwila. Karta „Zapisy" ma zawierać wyłącznie to,
-  // do czego da się dopisać drużynę — inaczej kliknięcie kończy się ślepą uliczką.
+  // „Nadchodzące”: otwarte zapisy na górze, potem od najbliższego terminu
+  // (`turniejeNadchodzace()`).
   const zawartosc: Record<Karta, Turniej[]> = {
     wszystkie,
     moje,
-    zapisy: publiczne.filter((t) => t.status === 'zapisy'),
-    trwaja: publiczne.filter((t) => t.status === 'trwa' || t.status === 'zamkniete_zapisy'),
+    nadchodzace: turniejeNadchodzace(publiczne),
     zakonczone: publiczne.filter((t) => t.status === 'zakonczony'),
   };
 
   // Kolejność kart jest kolejnością pytań, z którymi się tu wchodzi: najpierw
-  // „co z moimi", potem „gdzie mogę wejść", potem „co się dzieje".
+  // „co z moimi", potem „co przede mną", potem „co już było".
   const karty: Karta[] = jestAdmin
-    ? ['wszystkie', 'moje', 'zapisy', 'trwaja', 'zakonczone']
-    : user ? ['moje', 'zapisy', 'trwaja', 'zakonczone'] : ['zapisy', 'trwaja', 'zakonczone'];
-  const domyslna: Karta = karty.find((k) => zawartosc[k].length > 0) ?? (user ? 'moje' : 'zapisy');
+    ? ['wszystkie', 'moje', 'nadchodzace', 'zakonczone']
+    : user ? ['moje', 'nadchodzace', 'zakonczone'] : ['nadchodzace', 'zakonczone'];
+  const domyslna: Karta = karty.find((k) => zawartosc[k].length > 0) ?? (user ? 'moje' : 'nadchodzace');
   const aktywna: Karta = wybrana && karty.includes(wybrana) ? wybrana : domyslna;
   const widoczne = zawartosc[aktywna];
   const pustoWszedzie = karty.every((k) => zawartosc[k].length === 0);

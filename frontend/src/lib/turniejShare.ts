@@ -7,6 +7,7 @@ import { kanonicznyOrigin } from './powrotPoLogowaniu';
 import { track } from './analytics';
 import type { Turniej } from '@/types';
 import { kwotaWpisowego, maWpisowe } from './turniejWpisowe';
+import { miejsceTurnieju } from './turniejEtykiety';
 
 export function linkDoTurnieju(turniejId: string, origin?: string): string {
   const baza = origin
@@ -18,7 +19,7 @@ export function linkDoTurnieju(turniejId: string, origin?: string): string {
 /** Tekst udostępnienia — data, miejsce i wpisowe, jeśli jest, żeby kapitan
  *  dostał od razu to, co potrzebuje do decyzji, a nie sam link do klikania. */
 export function tekstUdostepnieniaTurnieju(
-  t: Pick<Turniej, 'nazwa' | 'dataStartu' | 'godzinaStartu' | 'miejsceNazwa' | 'wpisoweGrosze'> & { wpisoweBezKwoty?: boolean },
+  t: Pick<Turniej, 'nazwa' | 'dataStartu' | 'godzinaStartu' | 'miejsceNazwa' | 'miasto' | 'wpisoweGrosze'> & { wpisoweBezKwoty?: boolean },
   link: string,
 ): string {
   let kiedy = t.dataStartu;
@@ -29,7 +30,8 @@ export function tekstUdostepnieniaTurnieju(
   }
 
   const linie = [`🏆 ${t.nazwa}: turniej w Bojo`, '', `${kiedy}, godz. ${t.godzinaStartu}`];
-  if (t.miejsceNazwa) linie.push(t.miejsceNazwa);
+  const miejsce = miejsceTurnieju(t);
+  if (miejsce) linie.push(miejsce);
   if (maWpisowe(t)) {
     const kwota = kwotaWpisowego(t);
     linie.push(kwota ? `Wpisowe: ${kwota}/drużyna` : 'Wpisowe od drużyny');
@@ -46,7 +48,7 @@ export type WynikUdostepnieniaTurnieju = 'shared' | 'copied' | 'failed';
  *  `udostepnijGrupe()`. Anulowanie arkusza też zwraca `'failed'`, bo to nie
  *  jest błąd — wywołujący nic wtedy nie pokazuje. */
 export async function udostepnijTurniej(
-  t: Pick<Turniej, 'nazwa' | 'dataStartu' | 'godzinaStartu' | 'miejsceNazwa' | 'wpisoweGrosze'> & { wpisoweBezKwoty?: boolean },
+  t: Pick<Turniej, 'nazwa' | 'dataStartu' | 'godzinaStartu' | 'miejsceNazwa' | 'miasto' | 'wpisoweGrosze'> & { wpisoweBezKwoty?: boolean },
   link: string,
 ): Promise<WynikUdostepnieniaTurnieju> {
   const text = tekstUdostepnieniaTurnieju(t, link);
