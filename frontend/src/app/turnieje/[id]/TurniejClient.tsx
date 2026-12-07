@@ -1434,7 +1434,7 @@ export default function TurniejClient() {
         {/* After the tournament the bar hides (owner, 2026-12-07): the calm
             "Podobało się? Zagraj znowu." card under the results says the same,
             and a guest should not get three invitations at once. */}
-        {aktywna !== 'wiecej' && !uprawnienia.mozeEdytowac && turniej.status !== 'zakonczony' && podium.length === 0 && <PasekZorganizujMecz />}
+        {aktywna !== 'wiecej' && !uprawnienia.mozeEdytowac && turniej.status !== 'zakonczony' && turniej.status !== 'zapisy' && podium.length === 0 && <PasekZorganizujMecz />}
         </div>
       </main>
       {oknoPotwierdzenia}

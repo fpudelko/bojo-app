@@ -74,7 +74,7 @@ export function ekranyHtml(d: DatyHero): string {
                   <span class="lbl">Liczba miejsc</span>
                   <div class="stepper"><span>–</span><b id="w1-max"></b><span id="w1-plus">+</span></div>
                   <div class="hint">Kolejni chętni trafią na listę rezerwową.</div>
-                  <div class="opt"><div class="oh"><div><b>Lista rezerwowa</b><p>Przy komplecie kolejni chętni czekają w kolejce i wchodzą, gdy ktoś się wypisze.</p></div><span class="tog on"></span></div></div>
+                  <div class="opt"><div class="oh"><div><b>Lista rezerwowa</b><p>Przy komplecie chętni czekają w kolejce. Gdy ktoś się wypisze, Bojo proponuje miejsce pierwszej osobie.</p></div><span class="tog on"></span></div></div>
                   <div class="opt" id="w1-paid">
                     <div class="oh"><div><b>Mecz płatny</b><p>Podziel koszt między graczy.</p></div><span class="tog" id="w1-ptog"></span></div>
                     <div class="more" id="w1-more">

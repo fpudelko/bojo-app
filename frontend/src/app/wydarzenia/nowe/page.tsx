@@ -970,7 +970,7 @@ function NewEventForm() {
               <div className="space-y-3">
                 <OpcjaMeczu
                   tytul="Lista rezerwowa"
-                  podpis="Przy komplecie kolejni chętni czekają w kolejce i wchodzą, gdy ktoś się wypisze."
+                  podpis="Przy komplecie chętni czekają w kolejce. Gdy ktoś się wypisze, Bojo proponuje miejsce pierwszej osobie."
                   wlaczona={reserveEnabled}
                   naZmiane={setReserveEnabled}
                 >

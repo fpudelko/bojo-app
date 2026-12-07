@@ -3357,6 +3357,25 @@ wielkie koła). Ciemny motyw mapuje też odcienie statusów (`bg-red-50`, `bg-bl
 i półprzezroczyste jasne tła (`bg-slate-50/60`, `bg-white/90`) w `app/globals.css`;
 wcześniej malowały pastelowe, „prześwietlone” prostokąty.
 
+**Strona meczu po audycie Lovable — 2026-12-07.** Ustawienia nie są już zakładką: otwiera
+je zębatka obok „Udostępnij” w górnym pasku (`data-ustawienia-meczu`, tylko
+`canManageEvent`); pasek zakładek i gest przesunięcia korzystają z `zakladkiPaska`, czyli
+listy bez Ustawień. Duża zielona karta „Grasz. Masz miejsce nr N” ustąpiła jednej linii
+statusu nad licznikiem (`data-status-meczu`): „Organizujesz i grasz: miejsce nr N z M”,
+„Grasz. Miejsce nr N z M”, „Rezerwa: jesteś N. w kolejce”, „Czekasz na akceptację
+organizatora”, „Organizujesz, nie grasz w składzie”. Pod tytułem kto nie organizuje widzi
+„Organizuje X”. Baner „Mecz odwołany” i panel „Mecz gotowy” (z bursztynowym „Wyślij na
+grupę”) stoją w nagłówku nad licznikiem, nie pod zakładkami. Linia „Zostało N wolnych
+miejsc” pojawia się tylko, gdy mówi coś ponad kółka: komplet, najwyżej 2 miejsca albo
+kolejka rezerwowa; gdy wolne są wyłącznie miejsca bramkarzy, zamiast niej stoi bursztynowe
+„Wolne tylko N miejsca dla bramkarzy” (`tylkoBramkarze`). Rząd „Do kalendarza / Nawiguj”
+pod licznikiem zniknął (te same akcje są ikonami na karcie w Info). „Co Bojo zrobi za
+Ciebie” przeszło ze Składu do Info. Rozliczenia widzi tylko ktoś w meczu (organizator,
+delegat, uczestnik). Przycisk podziału składu to „Podziel na drużyny”. W Ustawieniach
+„Odwołaj mecz” (czerwone) i „Usuń na stałe” są oddzielone kreską od zwykłych ustawień.
+Świadomie NIE wdrożone: „Wypisz się z meczu” zostaje wyraźnym przyciskiem (decyzja
+właściciela 2026-12-04), akcje przy graczu zostają widoczne (D-6).
+
 **Zakładka „Ustawienia" znika z paska dla kogokolwiek bez `canManageEvent`** — treść
 panelu zawsze była gated (`tab === 'ustawienia' && canManageEvent`), ale sam **przycisk
 zakładki** renderował się dla każdego (`EVENT_TAB_LABELS.map(...)` bez filtra), więc ktoś

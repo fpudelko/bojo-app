@@ -752,7 +752,7 @@ Każdy ekran Bojo na telefonie zaczyna się dużym tytułem („Znajdź mecz”,
 głównej, przy logowaniu i na komputerze. Liczba graczy wygląda jak tablica wyników: na
 liście meczów duże „X/Y” po prawej, na stronie meczu liczba zapisanych ma 96 px, pod nią
 rząd kółek (jedno na miejsce). Strona meczu ma zakładki Skład, Info (termin,
-miejsce, organizator) i Rozmowa; Info stoi przed Rozmową od 2026-12-07. „Moje mecze” pokazują najbliższy mecz jako dużą kartę, a resztę jako
+miejsce, organizator, harmonogram przypomnień dla organizatora) i Rozmowa; Info stoi przed Rozmową od 2026-12-07. Ustawienia meczu otwiera zębatka w górnym pasku, nie zakładka. Nad licznikiem stoi jedna linia statusu gracza (np. „Grasz. Miejsce nr 3 z 10”, „Rezerwa: jesteś 1. w kolejce”), a pod tytułem „Organizuje X”. „Moje mecze” pokazują najbliższy mecz jako dużą kartę, a resztę jako
 kalendarz. Lista meczów ma szybkie filtry: Dziś, 3 dni, Tydzień, sporty. Logowanie to
 osobny ekran „Wbijaj na bojo!” ze znakiem „b”. Strona główna zaczyna się od „Zorganizuj mecz w dwie minuty.”
 i porównania wątku z komunikatora z kartą meczu w Bojo. Główne przyciski akcji są

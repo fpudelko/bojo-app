@@ -50,7 +50,7 @@ describe('X-11: drobne zdania mówią dokładnie to, co się dzieje', () => {
   });
 
   it('odwołany mecz: bez „wolne miejsca"/„Komplet" i bez „Wypisz się z meczu" pod banerem', () => {
-    expect(stronaMeczu).toMatch(/\{!isCancelled && \(\s*<p className=\{`mt-3 text-sm font-bold/);
+    expect(stronaMeczu).toMatch(/\{!isCancelled && !tylkoBramkarze && \(isFull \|\| freeSpots <= 2 \|\| reserves\.length > 0\) && \(\s*<p className=\{`mt-3 text-sm font-bold/);
     expect(stronaMeczu).toContain('{user && myParticipation && !eventStarted && !isCancelled && (');
   });
 

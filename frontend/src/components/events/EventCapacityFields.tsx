@@ -401,7 +401,7 @@ export default function EventCapacityFields({
       {setReserveEnabled && (
         <ToggleRow
           label="Lista rezerwowa"
-          desc="Przy komplecie kolejni chętni czekają w kolejce i wchodzą, gdy ktoś się wypisze."
+          desc="Przy komplecie chętni czekają w kolejce. Gdy ktoś się wypisze, Bojo proponuje miejsce pierwszej osobie."
           checked={reserveEnabled}
           onChange={setReserveEnabled}
         />

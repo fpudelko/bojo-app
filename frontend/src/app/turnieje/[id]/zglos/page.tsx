@@ -166,7 +166,7 @@ export default function ZglosDruzynePage() {
           <p className="mb-6 mt-1 text-[15px] text-slate-400">
             Teraz wyślij link swoim: każdy, kto w niego wejdzie, dopisze się do składu sam.
           </p>
-          <Button className="w-full" onClick={wyslijDruzynie} disabled={!linkDruzyny}>
+          <Button variant="accent" className="w-full" onClick={wyslijDruzynie} disabled={!linkDruzyny}>
             <Share2 className="h-4 w-4" /> Wyślij link drużynie
           </Button>
           <Link prefetch={false} href={`/turnieje/${id}/druzyna/${zgloszona}`} className="mt-3 block">

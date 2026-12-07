@@ -17,7 +17,7 @@ const TURNIEJ = {
   nazwa: 'Turniej z paskiem',
   sport: 'piłka nożna',
   format: 'liga',
-  status: 'zapisy',
+  status: 'zamkniete_zapisy', // during 'zapisy' the bar stays hidden (2026-12-07)
   widocznosc: 'publiczny',
   data_startu: '2030-06-01',
   godzina_startu: '10:00',
