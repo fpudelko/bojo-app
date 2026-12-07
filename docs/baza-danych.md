@@ -492,7 +492,7 @@ schemat: migracje idą na dev już z gałęzi, żeby podgląd PR-a widział to, 
 `scripts/reset-dev.sh` (Actions → Migracje → Run workflow → `reset_dev`).
 
 **Prawdziwe turnieje na dev (od 2026-12-07):** Actions → „Dev — turnieje z repo”
-(`.github/workflows/dev-dane.yml`) → Run workflow. Zawsze najpierw reset, potem
+(`.github/workflows/dev-dane.yml`) → Run workflow. Domyślnie bez resetu (dogrywa), reset sam, gdy `anon` nie czyta tabel, albo na żądanie (pole „reset”); potem
 migracje i skrypty prawdziwych turniejów z listy w `scripts/dev-dane.sh` (Lipnica,
 Tarnowo Podgórne, GKS Cup). Seedy testowe `[TUR]`/`[TPT]` celowo nie wchodzą. Skrypt
 bez pliku w repo jest pomijany z adnotacją; brak konta organizatora w `auth.users`
