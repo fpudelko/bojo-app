@@ -24,7 +24,7 @@ import { getMecze, getAreny, getGrupy, getZdarzeniaTurnieju, getPrzerwy, zapiszP
 import PrzesunTerminarz from '@/components/turnieje/PrzesunTerminarz';
 import WierszPrzerwy from '@/components/turnieje/WierszPrzerwy';
 import { chwilaWPolsce } from '@/lib/czasPolski';
-import { FAZA_LABEL, FORMAT_LABEL, opisFormatu, etykietaTerminu, stanTurnieju, stanZapisowTurnieju, liczDruzynyWTurnieju, liczCzekajaceZgloszenia, etykietaZdobyczy, maBramkarza, etykietaTerminuMeczu, porownajTermin, terminarzZPrzerwami, meczPrzed, zawezDoMeczow, nazwaGrupyPelna } from '@/lib/turniejEtykiety';
+import { FAZA_LABEL, FORMAT_LABEL, opisFormatu, etykietaTerminu, stanTurnieju, stanZapisowTurnieju, liczDruzynyWTurnieju, liczCzekajaceZgloszenia, etykietaZdobyczy, maBramkarza, etykietaTerminuMeczu, porownajTermin, terminarzZPrzerwami, meczPrzed, zawezDoMeczow, nazwaGrupyPelna, rodzajGrupyFinalowej } from '@/lib/turniejEtykiety';
 import { najpierwMoje, opisAwansu, tabeleTurnieju } from '@/lib/turniejTabela';
 import { obliczKlasyfikacje, posortujKlasyfikacje } from '@/lib/turniejStatystyki';
 import { linkDoTurnieju, udostepnijTurniej } from '@/lib/turniejShare';
@@ -1268,7 +1268,7 @@ export default function TurniejClient() {
                 <div key={grupa?.id ?? 'liga'} className="space-y-1.5">
                   {grupa && (
                     <h2 className="font-display text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                      Grupa {grupa.nazwa}{grupa.finalowa ? ' (finałowa)' : ''}
+                      Grupa {grupa.nazwa}{grupa.finalowa ? ` (${rodzajGrupyFinalowej(grupy)})` : ''}
                     </h2>
                   )}
                   <TabelaGrupy setowy={jestSportemSetowym(turniej.sport)} wiersze={wiersze} awansujeZGrupy={grupa && !grupa.finalowa ? turniej.awansujeZGrupy : undefined} mojaDruzynaId={mojaDruzyna?.id} hrefDruzyny={(dId) => `/turnieje/${adresTurnieju ?? id}/druzyna/${dId}`} />
@@ -1300,7 +1300,7 @@ export default function TurniejClient() {
               <div key={grupa?.id ?? 'liga'} className="space-y-2">
                 {grupa && (
                   <h2 className="font-display text-sm font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                    Grupa {grupa.nazwa}{grupa.finalowa ? ' (finałowa)' : ''}
+                    Grupa {grupa.nazwa}{grupa.finalowa ? ` (${rodzajGrupyFinalowej(grupy)})` : ''}
                   </h2>
                 )}
                 {grupa?.finalowa ? (

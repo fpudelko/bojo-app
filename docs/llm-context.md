@@ -535,6 +535,24 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
 
+### 2026-12-07 — Turniej z grupami półfinałowymi: Bojo nazywa je półfinałowymi i pokazuje razem z finałem
+
+PROBLEM: turnieje halowe często mają po fazie grupowej dwie grupy półfinałowe (np. D:
+1. A, 2. B, 1. C oraz E: 2. A, 1. B, 2. C), a potem mecz o 3. miejsce i finał. Bojo
+nazywało każdą taką grupę „Grupa finałowa”, a w panelu „Prowadź” i na ekranie na halę
+pokazywało mecze tylko pierwszej z nich, bez drugiej grupy i bez finału.
+
+ROZWIĄZANIE BOJO: gdy turniej w Bojo ma dwie lub więcej grup, do których drużyny
+trafiają z miejsc w innych grupach, Bojo nazywa je „Grupa półfinałowa D/E”, a sekcja
+„Faza finałowa” w „Prowadź” i na ekranie na halę zbiera mecze obu grup półfinałowych,
+mecz o 3. miejsce i finał. Drużyny wpisują się w kolejne mecze same, gdy grupa się
+rozstrzygnie. Jedna grupa finałowa (ustalająca podium) dalej nazywa się „finałową”.
+
+MECHANIKA: `rodzajGrupyFinalowej()`, `czyMeczFazyKoncowej()`, `naglowekFazyKoncowej()`
+w `lib/turniejEtykiety.ts`; `CentrumTurnieju.tsx`, `EkranClient.tsx`. Przykład:
+`supabase/turniej_mikolajkowy_tarnowo_2026_12_13.sql`. Szczegóły:
+[docs/domena.md](./domena.md).
+
 ### 2026-12-05 (5) — Bojo szybciej: strona główna, zakładki turnieju, mapa, strony obiektów
 
 PROBLEM: zgłoszenie „Bojo działa wolno”. Pomiary pokazały, że strona główna czekała
@@ -696,28 +714,3 @@ PYTANIA:
 - Skąd kapitan drużyny wie, co kliknąć, żeby przejąć drużynę w turnieju Bojo?
 - Gdzie organizator turnieju w Bojo znajdzie instrukcję dla kapitanów do wysłania?
 - Jak zakończyć mecz w zakładce „Prowadź” turnieju Bojo?
-
-### 2026-12-04 (2) — Turniej na kilku boiskach: mecze w toku obok siebie i przesuwanie terminarza
-
-PROBLEM: na próbie turnieju z trzema boiskami organizator przy laptopie nie widział
-naraz trzech meczów w toku (trzeci był pod krawędzią ekranu), lista następnych meczów
-nie mówiła, na którym boisku gra mecz, a spóźniony harmonogram trzeba było poprawiać
-godzina po godzinie. Biały przycisk Start nad zegarem łatwo było przeoczyć.
-
-ROZWIĄZANIE BOJO: w zakładce „Prowadź” panelu turnieju dwa i więcej meczów w toku stoją
-obok siebie w osobnych kartach, a „Następne do rozegrania” schodzi pod nie i układa się
-w kolumnach (przy trzech boiskach jeden rząd to jedna kolejka). Każdy wiersz meczu ma
-pod godziną nazwę boiska (gdy turniej ma więcej niż jedno). Lista pokazuje do 16 meczów
-i przewija się w swoim okienku, a ekran „Prowadź” na dużym monitorze jest szerszy.
-Przycisk zegara Start/Wznów jest zielony i wypełniony. Przycisk z ikoną zegara
-„Przesuń terminarz” opóźnia albo przyśpiesza wszystkie zaplanowane mecze od wybranego
-o 5–240 minut, razem z późniejszymi przerwami; obok pojawia się „Cofnij”.
-
-MECHANIKA: `components/turnieje/CentrumTurnieju.tsx`, `PrzesunTerminarz.tsx`,
-`lib/przesuniecieTerminarza.ts`, `SZEROKOSC_PROWADZENIA` w `RamkaTurnieju.tsx`,
-`PanelClient.tsx`, `TurniejClient.tsx` (przesunięcie zapisuje
-`zapiszPrzesuniecieTerminarza()` w `lib/turniejMecze.ts`; przycisk jest też w zakładce
-Mecze dla organizatora i prowadzącego). Panel ładuje przerwy i numer BLIK razem z resztą
-danych. Migracja `202` ustawia turnieje prowadzone przez Bojo jako publiczne (do
-zmiany w Ustawienia → Ogólne). Szczegóły w [docs/funkcje.md](./funkcje.md).
-

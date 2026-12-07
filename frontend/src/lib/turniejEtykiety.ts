@@ -498,12 +498,49 @@ export function nazwaGrupyPelna(nazwa: string): string {
   return tura ? `Tura ${tura[1]}` : `Grupa ${nazwa}`;
 }
 
+/**
+ * Grupa „finałowa” (175) nie zawsze jest ostatnia. Mikołajkowy turniej OSiR
+ * Tarnowo Podgórne (13.12.2026) ma DWIE takie grupy (D: 1A, 2B, 1C i E: 2A,
+ * 1B, 2C), a po nich mecz o 3. miejsce i finał. Żadna z nich sama nie ustala
+ * podium, więc organizator nazywa je półfinałowymi i tak samo mówi Bojo.
+ * Jedna grupa finałowa zostaje „finałową” (Luboń 28.11: grupa F daje podium).
+ */
+export function rodzajGrupyFinalowej(
+  grupy: Iterable<Pick<TurniejGrupa, 'finalowa'>>,
+): 'finałowa' | 'półfinałowa' {
+  const ile = Array.from(grupy).filter((g) => g.finalowa).length;
+  return ile >= 2 ? 'półfinałowa' : 'finałowa';
+}
+
+/** Mecz fazy końcowej: mecz grupy finałowej/półfinałowej albo mecz drabinki.
+ *  Wspólne dla „Prowadź” i ekranu na halę: przy dwóch grupach półfinałowych
+ *  oba widoki brały dotąd mecze tylko PIERWSZEJ z nich, bez drugiej i bez finału. */
+export function czyMeczFazyKoncowej(
+  mecz: Pick<TurniejMecz, 'faza' | 'grupaId'>,
+  grupyPoId: ReadonlyMap<string, Pick<TurniejGrupa, 'finalowa'>>,
+): boolean {
+  if (mecz.faza !== 'grupa' && mecz.faza !== 'liga') return true;
+  return !!mecz.grupaId && grupyPoId.get(mecz.grupaId)?.finalowa === true;
+}
+
+/** Nagłówek fazy końcowej: sama grupa finałowa, sama drabinka albo jedno
+ *  i drugie (grupy półfinałowe, potem finał). */
+export function naglowekFazyKoncowej(grupy: Iterable<Pick<TurniejGrupa, 'finalowa'>>): string {
+  const lista = Array.from(grupy);
+  if (!lista.some((g) => g.finalowa)) return 'Faza pucharowa';
+  return rodzajGrupyFinalowej(lista) === 'półfinałowa' ? 'Faza finałowa' : 'Grupa finałowa';
+}
+
 export function etykietaFazyMeczu(
   mecz: Pick<TurniejMecz, 'faza' | 'grupaId'>,
   grupyPoId?: ReadonlyMap<string, Pick<TurniejGrupa, 'nazwa' | 'finalowa'>>,
 ): string {
   const grupa = mecz.faza === 'grupa' && mecz.grupaId ? grupyPoId?.get(mecz.grupaId) : undefined;
-  if (grupa) return grupa.finalowa ? `Grupa finałowa ${grupa.nazwa}` : nazwaGrupyPelna(grupa.nazwa);
+  if (grupa) {
+    return grupa.finalowa
+      ? `Grupa ${rodzajGrupyFinalowej(grupyPoId!.values())} ${grupa.nazwa}`
+      : nazwaGrupyPelna(grupa.nazwa);
+  }
   return FAZA_LABEL[mecz.faza];
 }
 

@@ -1002,9 +1002,11 @@ Tarnowo Podgórne (13.12.2026, `supabase/turniej_mikolajkowy_tarnowo_2026_12_13.
 grupy A–C, potem dwie grupy półfinałowe D (1A, 2B, 1C) i E (2A, 1B, 2C) jako
 `finalowa = true`, a mecz o 3. miejsce i finał biorą 2./1. miejsce z D i E. Format
 `grupy_puchar`, więc podium daje finał (`podiumZDrabinki()`), nie tabela grupy. Sprawdzone
-na bazie testowej: wyniki grup wypełniają D/E, wyniki D/E wypełniają finał. Ograniczenie
-frontu: `CentrumTurnieju` w karcie „Grupa finałowa” pokazuje mecze tylko PIERWSZEJ
-grupy finałowej, a etykieta meczu brzmi „Grupa finałowa D”.
+na bazie testowej: wyniki grup wypełniają D/E, wyniki D/E wypełniają finał. Przy DWÓCH
+lub więcej grupach finałowych front nazywa je „półfinałowymi” (`rodzajGrupyFinalowej()`
+w `lib/turniejEtykiety.ts`), a „Prowadź” i ekran na halę pokazują w „Fazie finałowej”
+mecze wszystkich tych grup razem z drabinką (`czyMeczFazyKoncowej()`,
+`naglowekFazyKoncowej()`); wcześniej brały tylko PIERWSZĄ grupę finałową.
 
 **„Popraw wynik” cofa, nie nadpisuje** (`cofnij_wynik_meczu()`): mecz wraca do
 `zaplanowany` z wynikiem 0:0, bez zdarzeń, karnych, MVP i zwycięzcy, a drużyny w meczach
