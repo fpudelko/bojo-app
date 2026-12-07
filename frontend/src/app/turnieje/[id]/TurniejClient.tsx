@@ -1,6 +1,7 @@
 'use client';
 
 import WierszMeczu from '@/components/turnieje/WierszMeczu';
+import { etykietaWpisowego, kwotaWpisowego, maWpisowe } from '@/lib/turniejWpisowe';
 import { SHOW_TURNIEJ_OGLOSZENIA } from '@/lib/features';
 import { useAdmin } from '@/lib/admin';
 import { useAdres, useAdresWPasku } from '@/lib/useAdres';
@@ -292,7 +293,7 @@ export default function TurniejClient() {
           .then(({ data: p }) => { if (aktualne) setOrganizator((p?.display_name as string | undefined) ?? null); });
         // BLIK: tylko zarządzający i kapitanowie mają RLS-owe prawo do wiersza,
         // reszta nie dostanie nic, więc wołanie jest bezpieczne bez roli.
-        if (t.wpisoweGrosze > 0 && user) {
+        if (maWpisowe(t) && user) {
           getBlikTurnieju(id).then((tel) => { if (aktualne) setBlikTelefon(tel); }).catch(() => {});
         }
       })
@@ -826,9 +827,9 @@ export default function TurniejClient() {
               )}
             </div>
             <p className="text-sm text-slate-600 dark:text-slate-300">
-              {turniej.wpisoweGrosze > 0
-                ? `${(turniej.wpisoweGrosze / 100).toFixed(0)} zł od drużyny · `
-                : 'Bez wpisowego · '}
+              {kwotaWpisowego(turniej)
+                ? `${kwotaWpisowego(turniej)} od drużyny · `
+                : `${etykietaWpisowego(turniej)} · `}
               skład do {turniej.maxZawodnikow} osób
             </p>
           </div>
@@ -862,9 +863,9 @@ export default function TurniejClient() {
             ) : (
               <p className="text-sm text-slate-500 dark:text-slate-400">Nie macie już meczów w terminarzu.</p>
             )}
-            {turniej.wpisoweGrosze > 0 && mojaDruzyna.kapitanId === user?.id && (
+            {maWpisowe(turniej) && mojaDruzyna.kapitanId === user?.id && (
               <p className="text-sm text-slate-600 dark:text-slate-300">
-                Wpisowe {(turniej.wpisoweGrosze / 100).toFixed(0)} zł:{' '}
+                Wpisowe{kwotaWpisowego(turniej) ? ` ${kwotaWpisowego(turniej)}` : ''}:{' '}
                 {mojaDruzyna.wpisoweOplaconeAt
                   ? <span className="text-primary-700">opłacone ✓</span>
                   : blikTelefon
@@ -1023,9 +1024,7 @@ export default function TurniejClient() {
             <div className="flex items-start gap-2 text-sm text-slate-600 dark:text-slate-300">
               <Wallet className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
               <span>
-                {turniej.wpisoweGrosze > 0
-                  ? `Wpisowe ${(turniej.wpisoweGrosze / 100).toFixed(0)} zł od drużyny`
-                  : 'Bez wpisowego'}
+                {etykietaWpisowego(turniej)}
               </span>
             </div>
 

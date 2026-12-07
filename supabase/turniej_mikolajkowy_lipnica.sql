@@ -112,6 +112,7 @@ BEGIN
     max_druzyn, min_zawodnikow, max_zawodnikow, graczy_w_polu,
     czas_meczu_min, przerwa_min, punkty_za_wygrana, punkty_za_remis,
     karne_przy_remisie, mecz_w_polowach, wpisowe_grosz, wymaga_akceptacji,
+    wpisowe_bez_kwoty,  -- 204: wpisowe jest, kwoty nie pokazujemy
     liczba_setow, wszystkie_sety, set_do_punktow,
     opis, regulamin
   ) VALUES (
@@ -120,6 +121,7 @@ BEGIN
     10, 6, 14, 6,
     u.czas_meczu_min, u.przerwa_min, u.pkt_za_wygrana, u.pkt_za_remis,
     false, false, 0, true,
+    true,
     u.liczba_setow, u.wszystkie_sety, u.set_do_punktow,
     'Trzecia edycja mikołajkowego turnieju siatkówki mieszanej w Lipnicy Wielkiej. '
       || '10 drużyn z Orawy, Podhala, powiatu suskiego, brzeskiego i z Podbeskidzia, '
@@ -271,9 +273,10 @@ SELECT dr.nazwa,
 --   set_do_punktow    = 15,
 --   punkty_za_wygrana = 3,
 --   punkty_za_remis   = 1,
+--   wpisowe_bez_kwoty = true,   -- migracja 204: „Wpisowe od drużyny” bez ceny
 --   regulamin = 'Mecz to zawsze dwa sety do 15 punktów z przewagą dwóch punktów, bez trzeciego seta. '
 --     || 'Punktacja: wygrana 2:0 to 3 punkty, remis 1:1 to 1 punkt, porażka 0:2 to 0 punktów. '
 --     || 'O kolejności przy równych punktach decyduje bilans setów, potem bilans małych punktów. '
 --     || 'Drużyny grają w składzie mieszanym.'
 -- WHERE id = md5('bojo-mikolajkowy-lipnica-2026')::uuid
--- RETURNING nazwa, liczba_setow, wszystkie_sety, punkty_za_wygrana, punkty_za_remis;
+-- RETURNING nazwa, liczba_setow, wszystkie_sety, punkty_za_wygrana, punkty_za_remis, wpisowe_bez_kwoty;

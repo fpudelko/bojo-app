@@ -16,6 +16,7 @@ import { czasGryMeczu } from './zegarMeczu';
 import { liczDruzynyWTurnieju } from './turniejEtykiety';
 import { plural, withCount } from './plural';
 import type { Turniej, TurniejDruzyna, TurniejMecz } from '@/types';
+import { maWpisowe } from './turniejWpisowe';
 
 export type StanPozycji = 'gotowe' | 'uwaga' | 'brak';
 
@@ -35,7 +36,7 @@ export interface PozycjaPulpitu {
  * bez nich się odbędzie.
  */
 export function pulpitPrzedTurniejem(
-  t: Pick<Turniej, 'maxDruzyn' | 'wpisoweGrosze'>,
+  t: Pick<Turniej, 'maxDruzyn' | 'wpisoweGrosze'> & { wpisoweBezKwoty?: boolean },
   druzyny: readonly Pick<TurniejDruzyna, 'status' | 'wpisoweOplaconeAt'>[],
   mecze: readonly unknown[],
   maNumerBlik: boolean,
@@ -78,7 +79,7 @@ export function pulpitPrzedTurniejem(
     zakladka: 'terminarz',
   });
 
-  if (t.wpisoweGrosze > 0) {
+  if (maWpisowe(t)) {
     pozycje.push({
       klucz: 'wpisowe',
       stan: przyjete.length > 0 && oplacone.length === przyjete.length ? 'gotowe' : 'uwaga',
