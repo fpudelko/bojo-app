@@ -544,7 +544,8 @@ było pod ręką. Po ostatnim meczu ekran „Prowadź” nie podpowiadał, co da
 ROZWIĄZANIE BOJO: kod QR przy nazwie turnieju w Bojo otwiera okno z kartami przesuwanymi
 w bok: „Turniej” (każdy), „Kapitan” i „Gracze” po wybraniu drużyny (organizator i osoby
 zarządzające drużynami), „Gracze” dla zawodnika z kodem jego drużyny, „Zbiórka”, gdy
-organizator ustawił link na ekranie. Każdy kod QR w Bojo ma w środku logo Bojo. Po
+organizator ustawił link na ekranie. Kod QR prowadzący do Bojo ma w środku logo Bojo;
+kod do zbiórki (link spoza Bojo) jest bez logo. Po
 rozegraniu wszystkich meczów „Prowadź” pokazuje przycisk „Zorganizuj kolejny turniej”.
 
 MECHANIKA: `components/turnieje/OknoKodowTurnieju.tsx`, `kodQrZLogo()` w `lib/kodQr.ts`,

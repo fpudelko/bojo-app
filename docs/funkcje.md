@@ -4855,8 +4855,9 @@ w bok (`scroll-snap`, przyciski u góry tylko przewijają). Karty liczy `kartyKo
 zawodnika drużyny, od razu z jego drużyną; „Zbiórka”, gdy turniej ma link na ekranie
 (`zbiorkaTurnieju()`, 180). `OknoKoduQr` zostaje dla pojedynczych kodów w panelu.
 
-**Logo Bojo w środku każdego kodu QR (2026-12-07).** `KodQr` rysuje domyślnie logo
-(`logo={false}` je wyłącza). `kodQrZLogo()` w `lib/kodQr.ts` podnosi korekcję do H (30%)
+**Logo Bojo w środku kodu QR, tylko przy linkach Bojo (2026-12-07).** `KodQr` rysuje
+logo, gdy `czyLinkBojo(tekst)` (bojo.pl, podgląd Vercela, lokalny serwer); kod do zbiórki
+czy fundacji zostaje bez logo (decyzja właściciela: „tylko nasze linki”). `kodQrZLogo()` w `lib/kodQr.ts` podnosi korekcję do H (30%)
 i czyści środkowy kwadrat o boku ~22% kodu (~5% powierzchni), nieparzysty, żeby stał na
 środku. Odczyt sprawdzony dekoderem jsQR przy rozmyciu i obrocie; jedyne porażki to adres
 140+ znaków w kodzie 200 px, i te same bez logo (gęstość, nie logo).

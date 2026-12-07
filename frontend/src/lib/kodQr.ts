@@ -17,6 +17,17 @@ export function macierzQr(tekst: string, poziom: PoziomKorekty = 'M'): boolean[]
   return Array.from({ length: n }, (_, r) => Array.from({ length: n }, (_, c) => qr.isDark(r, c)));
 }
 
+/**
+ * Czy link prowadzi do Bojo (2026-12-07, decyzja właściciela: „nie dawaj
+ * ikony Bojo w QR ze zbiórką, tylko nasze linki”). Logo w kodzie mówi „to
+ * otworzy Bojo”; na kodzie do zbiórki czy fundacji byłoby obietnicą, której
+ * link nie dotrzymuje. Poza bojo.pl liczą się podglądy Vercela i lokalny
+ * serwer, żeby podgląd PR-a pokazywał to samo co produkcja.
+ */
+export function czyLinkBojo(tekst: string): boolean {
+  return /^https?:\/\/(?:[^/?#]+\.)?(?:bojo\.pl|vercel\.app|localhost|127\.0\.0\.1)(?::\d+)?(?:[/?#]|$)/i.test(tekst.trim());
+}
+
 /** Kwadrat na logo w środku kodu: od którego modułu i ile modułów boku. */
 export interface OknoLogo { od: number; rozmiar: number }
 

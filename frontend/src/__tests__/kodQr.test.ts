@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { kodQrZLogo, macierzQr, sciezkaQr } from '@/lib/kodQr';
+import { czyLinkBojo, kodQrZLogo, macierzQr, sciezkaQr } from '@/lib/kodQr';
 
 // Kod QR na ekranie turnieju (2026-11-21). Nie dekodujemy kodu w teście,
 // sprawdzamy to, co psuje skanowanie: kwadratową macierz i trzy wzorce
@@ -55,6 +55,21 @@ describe('kodQrZLogo', () => {
     for (const [r, c] of [[0, 0], [0, n - 7], [n - 7, 0]]) {
       expect(macierz[r].slice(c, c + 7).every(Boolean)).toBe(true);
       expect(macierz[r + 3][c + 3]).toBe(true);
+    }
+  });
+});
+
+describe('czyLinkBojo: logo tylko na naszych linkach', () => {
+  it('bojo.pl, www, podgląd Vercela i lokalny serwer to Bojo', () => {
+    for (const l of ['https://bojo.pl/turnieje/x', 'https://www.bojo.pl/k/AB12', 'https://bojo.pl',
+      'https://bojo-app-git-x.vercel.app/t/KOD', 'http://localhost:3000/turnieje/x', 'http://127.0.0.1:3100/x']) {
+      expect(czyLinkBojo(l), l).toBe(true);
+    }
+  });
+  it('zbiórka, fundacja i podszywające się adresy to NIE Bojo', () => {
+    for (const l of ['https://zrzutka.pl/abc', 'https://pomagam.pl/amelia', 'https://bojo.pl.oszust.com/x',
+      'https://notbojo.pl/x', 'https://zrzutka.pl/?r=https://bojo.pl']) {
+      expect(czyLinkBojo(l), l).toBe(false);
     }
   });
 });

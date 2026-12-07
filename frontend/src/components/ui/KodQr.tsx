@@ -1,10 +1,11 @@
-import { kodQrZLogo, macierzQr, sciezkaQr } from '@/lib/kodQr';
+import { czyLinkBojo, kodQrZLogo, macierzQr, sciezkaQr } from '@/lib/kodQr';
 
 /**
  * Kod QR jako SVG: czarne moduły na białym tle z marginesem (strefa ciszy),
- * a w środku logo Bojo (`logo`, domyślnie włączone; patrz `kodQrZLogo`).
+ * a w środku logo Bojo (`kodQrZLogo`). Logo domyślnie tylko przy linku do Bojo
+ * (`czyLinkBojo`): kod do zbiórki czy fundacji zostaje bez niego.
  */
-export default function KodQr({ tekst, className, etykieta, logo = true }: {
+export default function KodQr({ tekst, className, etykieta, logo = czyLinkBojo(tekst) }: {
   tekst: string;
   className?: string;
   etykieta: string;
