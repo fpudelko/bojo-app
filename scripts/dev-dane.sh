@@ -1,19 +1,18 @@
 #!/usr/bin/env bash
-# Wgrywa na bazę DEV wszystkie turnieje, które leżą w repo jako skrypty SQL,
-# opcjonalnie po resecie (`--reset`).
+# Wgrywa na bazę DEV prawdziwe turnieje, które leżą w repo jako skrypty SQL,
+# opcjonalnie po resecie (`--reset`). Uruchamia go workflow `dev-dane.yml`
+# (wyłącznie ręcznie: Actions → „Dev — turnieje z repo” → Run workflow).
 #
 #   POTWIERDZAM_RESET=tak DB_URL=… ./scripts/dev-dane.sh --reset   # reset + migracje + turnieje
 #   DB_URL=… ./scripts/dev-dane.sh                                 # migracje + turnieje
 #
 # PO CO (2026-12-07): reset dev (`reset-dev.sh`) celowo NIE wgrywa seedów,
-# a skrypty turniejowe (prawdziwe turnieje z Lubonia i Lipnicy, seedy
-# `[TUR]` i `[TPT]`) wklejało się ręcznie do SQL Editora, czyli na dev
+# a skrypty turniejowe (prawdziwe turnieje) wklejało się ręcznie do SQL Editora, czyli na dev
 # w praktyce nie było żadnego turnieju do przeklikania. Agent nie ma sieci do
-# Supabase ani prawa do „Run workflow”, więc puszcza to workflow `dev-dane.yml`
-# po pushu pliku-zlecenia `supabase/dev/zlecenie.txt`.
+# Supabase, więc człowiek klika workflow, a agent czyta wynik.
 #
 # Każdy skrypt idzie osobno: brak konta organizatora w auth.users dev
-# (skrypty Lubonia i Lipnicy wymagają prawdziwych kont) wywraca TEN skrypt,
+# (prawdziwe turnieje wymagają kont organizatorów) wywraca TEN skrypt,
 # nie całą resztę. Wynik na końcu, kod wyjścia 1 przy jakimkolwiek błędzie.
 #
 # NIGDY na produkcji: bezpieczniki resetu siedzą w `reset-dev.sh`, a tu
@@ -36,13 +35,12 @@ else
   "$KATALOG/scripts/migruj.sh" --wykonaj
 fi
 
-# Kolejność: seedy testowe (własne konta), potem prawdziwe turnieje.
+# WYŁĄCZNIE prawdziwe turnieje (decyzja właściciela 2026-12-07): seedy
+# testowe `[TUR]`/`[TPT]` tu nie wchodzą, do nich jest baza-testowa.sh.
 # Luboń 5.12 celowo POMINIĘTY: turniej się odbył, na dev nie ma czego klikać.
 # Plik, którego jeszcze nie ma w repo (skrypt z innej gałęzi przed merge'em),
 # jest pomijany z adnotacją, a nie wywraca przebiegu.
 SKRYPTY=(
-  seed_turnieje.sql
-  seed_testy_po_turnieju.sql
   turniej_mikolajkowy_lipnica.sql
   turniej_mikolajkowy_tarnowo_2026_12_13.sql
   zadania/turniej-gks-cup-6-01.sql
