@@ -91,6 +91,14 @@
 .dark .bg-slate-50   { background-color: var(--color-canvas); }        /* page bg / recessed inset */
 .dark .bg-slate-100  { background-color: var(--color-surface-raised); } /* chips, tracks, pills */
 .dark .bg-slate-200  { background-color: var(--color-surface-overlay); }
+/* Translucent light surfaces (`bg-slate-50/60`, `bg-white/90`…) are separate
+   classes, so the lines above never matched them and they painted a washed-out
+   light grey box in dark mode (owner, 2026-12-07: match settings, chat,
+   board, venue schedule, bell, map overlays). Same roles, dark tones. */
+.dark .bg-slate-50\/50, .dark .bg-slate-50\/60, .dark .bg-slate-50\/95 { background-color: var(--color-canvas); }
+.dark .bg-white\/60, .dark .bg-white\/80, .dark .bg-white\/90, .dark .bg-white\/95 {
+  background-color: color-mix(in srgb, var(--color-surface) 94%, transparent);
+}
 
 .dark .hover\:bg-white:hover     { background-color: var(--color-surface-raised); }
 .dark .hover\:bg-slate-50:hover  { background-color: rgba(255, 255, 255, 0.04); }
@@ -116,6 +124,35 @@
 .dark .divide-slate-50  > :not([hidden]) ~ :not([hidden]) { border-color: var(--color-border); }
 .dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]) { border-color: var(--color-border); }
 .dark .divide-slate-200 > :not([hidden]) ~ :not([hidden]) { border-color: var(--color-border); }
+
+/* Status tints (`bg-red-50`, `bg-blue-50`…) had no dark mapping at all, so
+   „Mecz odwołany”, „Oczekujesz na akceptację” and ~130 other notices drew a
+   pastel box with dark text on the dark page (2026-12-07). Same hue, dark
+   tint, light text. Skipped where the author already wrote a dark: variant. */
+.dark .bg-red-50:not([class*="dark:bg-"]), .dark .bg-red-100:not([class*="dark:bg-"]) { background-color: rgba(248,113,113,0.12); }
+.dark .border-red-100:not([class*="dark:border-"]), .dark .border-red-200:not([class*="dark:border-"]) { border-color: rgba(248,113,113,0.32); }
+.dark .text-red-700:not([class*="dark:text-"]), .dark .text-red-800:not([class*="dark:text-"]), .dark .text-red-900:not([class*="dark:text-"]) { color: #fca5a5; }
+.dark .bg-blue-50:not([class*="dark:bg-"]), .dark .bg-blue-100:not([class*="dark:bg-"]) { background-color: rgba(96,165,250,0.12); }
+.dark .border-blue-100:not([class*="dark:border-"]), .dark .border-blue-200:not([class*="dark:border-"]) { border-color: rgba(96,165,250,0.32); }
+.dark .text-blue-700:not([class*="dark:text-"]), .dark .text-blue-800:not([class*="dark:text-"]), .dark .text-blue-900:not([class*="dark:text-"]) { color: #93c5fd; }
+.dark .bg-amber-50:not([class*="dark:bg-"]), .dark .bg-amber-100:not([class*="dark:bg-"]) { background-color: rgba(251,191,36,0.12); }
+.dark .border-amber-100:not([class*="dark:border-"]), .dark .border-amber-200:not([class*="dark:border-"]) { border-color: rgba(251,191,36,0.32); }
+.dark .text-amber-700:not([class*="dark:text-"]), .dark .text-amber-800:not([class*="dark:text-"]), .dark .text-amber-900:not([class*="dark:text-"]) { color: #fcd34d; }
+.dark .bg-green-50:not([class*="dark:bg-"]), .dark .bg-green-100:not([class*="dark:bg-"]) { background-color: rgba(74,222,128,0.12); }
+.dark .border-green-100:not([class*="dark:border-"]), .dark .border-green-200:not([class*="dark:border-"]) { border-color: rgba(74,222,128,0.32); }
+.dark .text-green-700:not([class*="dark:text-"]), .dark .text-green-800:not([class*="dark:text-"]), .dark .text-green-900:not([class*="dark:text-"]) { color: #86efac; }
+.dark .bg-orange-50:not([class*="dark:bg-"]), .dark .bg-orange-100:not([class*="dark:bg-"]) { background-color: rgba(251,146,60,0.12); }
+.dark .border-orange-100:not([class*="dark:border-"]), .dark .border-orange-200:not([class*="dark:border-"]) { border-color: rgba(251,146,60,0.32); }
+.dark .text-orange-700:not([class*="dark:text-"]), .dark .text-orange-800:not([class*="dark:text-"]), .dark .text-orange-900:not([class*="dark:text-"]) { color: #fdba74; }
+.dark .bg-yellow-50:not([class*="dark:bg-"]), .dark .bg-yellow-100:not([class*="dark:bg-"]) { background-color: rgba(250,204,21,0.12); }
+.dark .border-yellow-100:not([class*="dark:border-"]), .dark .border-yellow-200:not([class*="dark:border-"]) { border-color: rgba(250,204,21,0.32); }
+.dark .text-yellow-700:not([class*="dark:text-"]), .dark .text-yellow-800:not([class*="dark:text-"]), .dark .text-yellow-900:not([class*="dark:text-"]) { color: #fde047; }
+.dark .bg-pink-50:not([class*="dark:bg-"]), .dark .bg-pink-100:not([class*="dark:bg-"]) { background-color: rgba(244,114,182,0.12); }
+.dark .border-pink-100:not([class*="dark:border-"]), .dark .border-pink-200:not([class*="dark:border-"]) { border-color: rgba(244,114,182,0.32); }
+.dark .text-pink-700:not([class*="dark:text-"]), .dark .text-pink-800:not([class*="dark:text-"]), .dark .text-pink-900:not([class*="dark:text-"]) { color: #f9a8d4; }
+.dark .bg-violet-50:not([class*="dark:bg-"]), .dark .bg-violet-100:not([class*="dark:bg-"]) { background-color: rgba(167,139,250,0.12); }
+.dark .border-violet-100:not([class*="dark:border-"]), .dark .border-violet-200:not([class*="dark:border-"]) { border-color: rgba(167,139,250,0.32); }
+.dark .text-violet-700:not([class*="dark:text-"]), .dark .text-violet-800:not([class*="dark:text-"]), .dark .text-violet-900:not([class*="dark:text-"]) { color: #c4b5fd; }
 
 /* Brand green — lift dark greens so they read on dark surfaces */
 .dark .bg-primary-50  { background-color: rgba(34, 163, 97, 0.15); }

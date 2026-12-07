@@ -751,8 +751,8 @@ Każdy ekran Bojo na telefonie zaczyna się dużym tytułem („Znajdź mecz”,
 „Rozmowy”, „Turnieje”, „Profil”) z dzwonkiem i awatarem obok; logo „bojo” jest na stronie
 głównej, przy logowaniu i na komputerze. Liczba graczy wygląda jak tablica wyników: na
 liście meczów duże „X/Y” po prawej, na stronie meczu liczba zapisanych ma 96 px, pod nią
-rząd kółek (jedno na miejsce). Strona meczu ma zakładki Skład, Rozmowa i Info (termin,
-miejsce, organizator). „Moje mecze” pokazują najbliższy mecz jako dużą kartę, a resztę jako
+rząd kółek (jedno na miejsce). Strona meczu ma zakładki Skład, Info (termin,
+miejsce, organizator) i Rozmowa; Info stoi przed Rozmową od 2026-12-07. „Moje mecze” pokazują najbliższy mecz jako dużą kartę, a resztę jako
 kalendarz. Lista meczów ma szybkie filtry: Dziś, 3 dni, Tydzień, sporty. Logowanie to
 osobny ekran „Wbijaj na bojo!” ze znakiem „b”. Strona główna zaczyna się od „Zorganizuj mecz w dwie minuty.”
 i porównania wątku z komunikatora z kartą meczu w Bojo. Główne przyciski akcji są

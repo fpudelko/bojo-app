@@ -341,9 +341,11 @@ export default function NowyTurniejPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 items-end gap-3">
+          <div className="grid grid-cols-2 items-start gap-3">
+            {/* Labels share a two-line slot so both inputs sit on one line
+                even when the longer label wraps (2026-12-07). */}
             <div className="min-w-0">
-              <label className={labelCls}>Maks. drużyn</label>
+              <label className={`${labelCls} flex min-h-[2.75rem] items-end sm:min-h-0`}>Maks. drużyn</label>
               <input
                 type="number" min={2} max={64} value={maxDruzyn || ''}
                 onChange={(e) => setMaxDruzyn(e.target.value === '' ? 0 : Number(e.target.value))}
@@ -352,7 +354,7 @@ export default function NowyTurniejPage() {
               />
             </div>
             <div className="min-w-0">
-              <label className={labelCls}>Maks. zawodników w drużynie</label>
+              <label className={`${labelCls} flex min-h-[2.75rem] items-end sm:min-h-0`}>Maks. zawodników w drużynie</label>
               <input
                 type="number" min={1} max={40} value={maxZawodnikow || ''}
                 onChange={(e) => setMaxZawodnikow(e.target.value === '' ? 0 : Number(e.target.value))}

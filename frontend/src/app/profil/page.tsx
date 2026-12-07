@@ -59,6 +59,7 @@ function inicjaly(imie: string) {
 }
 
 export default function ProfilePage() {
+  const [awatarPadl, setAwatarPadl] = useState(false);
   const router = useRouter();
   const { user, loading, signOut, updateDisplayName, uploadAvatar } = useAuth();
   const mamTurnieje = useMamTurnieje();
@@ -243,8 +244,10 @@ export default function ProfilePage() {
               aria-label="Zmień zdjęcie"
               className="relative shrink-0 rounded-full disabled:opacity-50"
             >
-              {currentAvatarUrl ? (
-                <img src={currentAvatarUrl} alt="Awatar" className="h-[72px] w-[72px] rounded-full object-cover" />
+              {currentAvatarUrl && !awatarPadl ? (
+                // A dead link (expired Google photo) showed its alt text
+                // „Awata.” cut in half; initials instead (2026-12-07).
+                <img src={currentAvatarUrl} alt="" onError={() => setAwatarPadl(true)} className="h-[72px] w-[72px] rounded-full object-cover" />
               ) : (
                 <span className="flex h-[72px] w-[72px] items-center justify-center rounded-full bg-primary-700 font-display text-2xl font-extrabold text-white">
                   {inicjaly(currentName)}

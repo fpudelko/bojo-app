@@ -8,7 +8,7 @@ import Link from 'next/link';
 import { format, parseISO } from 'date-fns';
 import { pl } from 'date-fns/locale';
 import {
-  Calendar, CalendarPlus, Clock, MapPin, Users, UserPlus, Trash2, Lock, Globe, Share2, Check, X, Pencil, Banknote, Trophy, Star, BanIcon, RotateCcw, Unlock, AlertTriangle, Copy, ChevronDown, ChevronRight, Settings, ArrowLeft, Navigation, Tag, Eye, Link2 as LinkIcon, ShieldCheck, WifiOff, ListOrdered,
+  Calendar, CalendarPlus, Clock, MapPin, Users, UserPlus, Trash2, Lock, Globe, Share2, Check, X, Pencil, Banknote, Trophy, Star, BanIcon, RotateCcw, Unlock, AlertTriangle, Copy, ChevronDown, ChevronRight, ArrowLeft, Navigation, Tag, Eye, Link2 as LinkIcon, ShieldCheck, WifiOff, ListOrdered,
 } from 'lucide-react';
 import Header from '@/components/layout/Header';
 import Button from '@/components/ui/Button';
@@ -128,8 +128,10 @@ const EVENT_TAB_LABELS: [EventTab, string][] = [
   // i cudzy czat), a zwykły gracz nie widział własnej. Ustawia kapitan,
   // reszta czyta — patrz `TaktykaDruzyny`.
   ['taktyka', 'Taktyka'],
-  ['rozmowa', 'Rozmowa'],
+  // Info before Rozmowa (owner, 2026-12-07): when and where outranks the
+  // chat for anyone opening the match from a link.
   ['info', 'Info'],
+  ['rozmowa', 'Rozmowa'],
   ['wynik', 'Wynik'],
   ['rozliczenia', 'Rozliczenia'],
   ['ustawienia', 'Ustawienia'],
@@ -648,7 +650,6 @@ export default function EventDetailClient() {
   // Domyślnie rozwinięte — to teraz cała treść osobnej zakładki Ustawienia,
   // nie jedna z wielu kart na długiej stronie, więc zwijanie na wejściu
   // nie ma już sensu (dawniej `false` chroniło przed zajmowaniem miejsca).
-  const [editMode, setEditMode] = useState(true);
   const [groupInfo, setGroupInfo] = useState<{ id: string; name: string; memberCount?: number } | null>(null);
   // Rozmowa meczu — poza uczestnikami widzą ją też organizator (bez względu
   // na to, czy sam gra) i cała ekipa, do której mecz jest przypięty (bez
@@ -3103,7 +3104,9 @@ export default function EventDetailClient() {
               {event.maxPlayers > 0 && event.maxPlayers <= 30 && (
                 <div
                   className="mt-4 grid gap-1.5"
-                  style={{ gridTemplateColumns: `repeat(${Math.min(event.maxPlayers, 10)}, minmax(0, 1fr))` }}
+                  // Always 10 columns: with `min(max, 10)` a 3-spot match drew three
+                  // circles a third of the card wide each (2026-12-07).
+                  style={{ gridTemplateColumns: 'repeat(10, minmax(0, 1fr))' }}
                   aria-hidden="true"
                 >
                   {Array.from({ length: event.maxPlayers }, (_, i) => {
@@ -4139,7 +4142,7 @@ export default function EventDetailClient() {
                         decyzja D-6 (runda 9): akcje mają zostać widoczne przy
                         graczu, nie schować się w menu „⋯", bo to one, nie
                         samo imię, są tu najczęściej używane. */}
-                    {p.userId !== event.organizerId && (
+                    {p.userId !== event.organizerId && !isCancelled && (
                       <div className="flex w-full gap-2 pl-10 sm:ml-auto sm:w-auto sm:pl-0">
                         <button
                           onClick={() => handleRemovePlayer(p)}
@@ -4307,7 +4310,7 @@ export default function EventDetailClient() {
 
               {/* Add guest — dopisuje osobę bez konta wprost do składu (to NIE wysyła zaproszenia).
                   Modal, nie stały formularz — patrz `DopiszGoscia.tsx`. */}
-              {(isOrganizer || canManageSquad) && (
+              {(isOrganizer || canManageSquad) && !isCancelled && (
                 <div className="mt-4 pt-4 border-t border-slate-100">
                   <DopiszGoscia
                     guestName={guestName}
@@ -4344,7 +4347,8 @@ export default function EventDetailClient() {
         {/* Podział na drużyny — WPROST w zakładce Skład, bez zwijania i bez
             osobnej zakładki. To jest ta sama treść, którą wcześniej trzeba było
             odszukać w „Wyniku". */}
-        {tab === 'sklad' && druzynySection}
+        {/* Nothing to split, move or add on a cancelled match (2026-12-07). */}
+        {tab === 'sklad' && !isCancelled && druzynySection}
 
         {/* ── "WYPISZ SIĘ" — inline, nie w sticky ── */}
         {tab === 'sklad' && user && myParticipation && !eventStarted && (
@@ -4824,58 +4828,15 @@ export default function EventDetailClient() {
             zakładki Rozliczenia. */}
         {tab === 'rozliczenia' && platnosciSection}
 
-        {/* Organizer controls — hidden until "Edytuj" so they don't clutter the
-            page or invite accidental clicks on cancel/delete. `canManageEvent`
-            (isOwner || delegat z can_edit) otwiera panel, ale "Usuń na stałe"
-            i "Uprawnienia" niżej zostają dodatkowo zawężone do `isOwner` —
-            fizyczne usunięcie i zarządzanie listą delegatów to wyłącznie
-            prawdziwy organizator, nie admin ani żaden delegat. */}
+        {/* Organizer controls (`canManageEvent`: owner or delegate with
+            can_edit); „Usuń na stałe" and „Uprawnienia" stay `isOwner` only.
+            ORDER (owner, 2026-12-07): what is changed most often first
+            (details, closing sign-ups, who may help), then the switches,
+            then the one-off copy, the destructive pair last. The old
+            collapsible „Zarządzaj wydarzeniem" header is gone: in its own
+            tab it only hid the very thing the tab was opened for. */}
         {tab === 'ustawienia' && canManageEvent && (
-          <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-6 space-y-3">
-            <button
-              onClick={() => setEditMode((o) => !o)}
-              className="w-full flex items-center gap-2"
-            >
-              <Settings className="w-4 h-4 text-slate-400" />
-              <h2 className="font-semibold text-ink text-sm">Zarządzaj wydarzeniem</h2>
-              <span className="ml-auto flex items-center gap-2 text-xs font-medium text-primary-600">
-                {!editMode && event.visibility !== 'public' && (
-                  <span className="text-[10px] font-semibold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded-full">Prywatne</span>
-                )}
-                {editMode ? 'Zamknij' : 'Edytuj'}
-                <ChevronDown className={['w-4 h-4 transition-transform', editMode ? 'rotate-180' : ''].join(' ')} />
-              </span>
-            </button>
-
-            {editMode && (
-              <div className="space-y-3 pt-1">
-                {/* Settings switches. `!eventStarted` — oba przełączniki sterują
-                    wyłącznie ZAPISAMI: kto zobaczy mecz na liście i kto może
-                    dopisać gościa. Po gwizdku nie ma już czego zapisywać, więc
-                    na rozegranym meczu były decyzją bez skutku (zgłoszone
-                    wprost). Reszta panelu zostaje — powtórka, uprawnienia,
-                    edycja szczegółów i usunięcie mają sens także po meczu. */}
-                {!eventStarted && (
-                  <div className="rounded-xl border border-slate-100 bg-slate-50/60 p-1 divide-y divide-slate-100">
-                    <SettingSwitch
-                      icon={<Globe className="w-4 h-4" />}
-                      title="Widoczne publicznie"
-                      desc="Mecz pojawia się w Otwarte mecze i może do niego dołączyć każdy. Wyłączone = prywatny, tylko przez link."
-                      checked={event.visibility === 'public'}
-                      disabled={busy}
-                      onChange={() => handleSetVisibility(event.visibility === 'public' ? 'private' : 'public')}
-                    />
-                    <SettingSwitch
-                      icon={<UserPlus className="w-4 h-4" />}
-                      title="Uczestnicy mogą dodawać gości"
-                      desc="Każdy zapisany może dopisać osobę bez konta."
-                      checked={event.allowGuestAdds}
-                      disabled={busy}
-                      onChange={handleToggleAllowGuestAdds}
-                    />
-                  </div>
-                )}
-
+          <div className="mx-4 rounded-2xl border border-slate-100 bg-white p-3 space-y-1">
                 {/* Edit event details (separate form page) */}
                 <Link
                   href={`/wydarzenia/${event.id}/edytuj`}
@@ -4883,23 +4844,6 @@ export default function EventDetailClient() {
                 >
                   <Pencil className="w-4 h-4" /> Edytuj szczegóły (data, miejsce, liczba graczy)
                 </Link>
-
-                <button
-                  onClick={handleOpenRepeat}
-                  disabled={busy}
-                  className="w-full flex items-center gap-2 text-sm text-slate-700 hover:bg-slate-50 rounded-lg px-3 py-2"
-                >
-                  <Copy className="w-4 h-4" /> Powtórz mecz (skopiuj)
-                </button>
-                {isOwner && (
-                  <button
-                    onClick={handleOpenDelegates}
-                    disabled={busy}
-                    className="w-full flex items-center gap-2 text-sm text-slate-700 hover:bg-slate-50 rounded-lg px-3 py-2"
-                  >
-                    <ShieldCheck className="w-4 h-4" /> Uprawnienia
-                  </button>
-                )}
                 {/* „Zamknij zapisy" stoi NAD „Odwołaj mecz" świadomie: to jest
                     ta łagodniejsza z dwóch decyzji i to po nią organizator
                     najczęściej sięga („gramy w tym składzie"). Odwołanie
@@ -4918,6 +4862,48 @@ export default function EventDetailClient() {
                     )}
                   </button>
                 )}
+                {isOwner && (
+                  <button
+                    onClick={handleOpenDelegates}
+                    disabled={busy}
+                    className="w-full flex items-center gap-2 text-sm text-slate-700 hover:bg-slate-50 rounded-lg px-3 py-2"
+                  >
+                    <ShieldCheck className="w-4 h-4" /> Uprawnienia
+                  </button>
+                )}
+                  {/* Settings switches. `!eventStarted` — oba przełączniki sterują
+                      wyłącznie ZAPISAMI: kto zobaczy mecz na liście i kto może
+                      dopisać gościa. Po gwizdku nie ma już czego zapisywać, więc
+                      na rozegranym meczu były decyzją bez skutku (zgłoszone
+                      wprost). Reszta panelu zostaje — powtórka, uprawnienia,
+                      edycja szczegółów i usunięcie mają sens także po meczu. */}
+                  {!eventStarted && (
+                    <div className="my-2 rounded-xl border border-slate-100 bg-slate-50 p-1 divide-y divide-slate-100">
+                      <SettingSwitch
+                        icon={<Globe className="w-4 h-4" />}
+                        title="Widoczne publicznie"
+                        desc="Mecz pojawia się w Otwarte mecze i może do niego dołączyć każdy. Wyłączone = prywatny, tylko przez link."
+                        checked={event.visibility === 'public'}
+                        disabled={busy}
+                        onChange={() => handleSetVisibility(event.visibility === 'public' ? 'private' : 'public')}
+                      />
+                      <SettingSwitch
+                        icon={<UserPlus className="w-4 h-4" />}
+                        title="Uczestnicy mogą dodawać gości"
+                        desc="Każdy zapisany może dopisać osobę bez konta."
+                        checked={event.allowGuestAdds}
+                        disabled={busy}
+                        onChange={handleToggleAllowGuestAdds}
+                      />
+                    </div>
+                  )}
+                <button
+                  onClick={handleOpenRepeat}
+                  disabled={busy}
+                  className="w-full flex items-center gap-2 text-sm text-slate-700 hover:bg-slate-50 rounded-lg px-3 py-2"
+                >
+                  <Copy className="w-4 h-4" /> Powtórz mecz (skopiuj)
+                </button>
                 {!eventStarted && (!isCancelled ? (
                   <button
                     onClick={handleCancel} disabled={busy}
@@ -4941,8 +4927,6 @@ export default function EventDetailClient() {
                     <Trash2 className="w-3.5 h-3.5" /> Usuń na stałe
                   </button>
                 )}
-              </div>
-            )}
           </div>
         )}
 

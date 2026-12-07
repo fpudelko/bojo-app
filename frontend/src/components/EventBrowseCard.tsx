@@ -252,8 +252,10 @@ export function EventBrowseCard({ event, distance, relation, unreadMessages, odz
             <span className="rounded-full bg-blue-900 px-2 py-0.5 text-blue-100">
               {withCount(ilePrósb, 'prośba', 'prośby', 'próśb')}
             </span>
-          ) : event.requireApproval && (
-            <span className="rounded-full bg-blue-900 px-2 py-0.5 text-blue-100">Wymaga akceptacji</span>
+          ) : event.requireApproval && !relation?.isOrganizer && (!relation || relation.status === 'none') && (
+            // Only for someone still deciding whether to join: next to
+            // „Czeka na akceptację” it said the same thing twice (2026-12-07).
+            <span className="whitespace-nowrap rounded-full bg-blue-900 px-2 py-0.5 text-blue-100">Wymaga akceptacji</span>
           ))}
           {past && paymentBadge && (
             <span className={`rounded-full px-2 py-0.5 ${paymentBadge.label === 'Zapłać' || paymentBadge.label.includes('nie zapła') ? 'bg-accent-500 text-[#1a1205]' : 'bg-primary-900 text-primary-200'}`}>

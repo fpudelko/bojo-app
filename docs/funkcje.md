@@ -3345,6 +3345,18 @@ czekać na konsty liczone dopiero po tych early returnach; komentarz w kodzie ł
 miejsca. Podział na drużyny (własny swipe + `@dnd-kit`) i pole tekstowe rozmowy
 wyłączają gest przez `data-bez-swipe`.
 
+**Kolejność zakładek meczu i panelu Ustawienia — od 2026-12-07 (właściciel).**
+Zakładki: Skład, (Taktyka), **Info, Rozmowa**, Wynik, Rozliczenia, Ustawienia; Info przed
+Rozmową, bo „kiedy i gdzie” jest ważniejsze od czatu dla wchodzącego z linku. Ustawienia nie
+mają już zwijanego nagłówka „Zarządzaj wydarzeniem” (w osobnej zakładce chował to, po co
+się do niej weszło), a kolejność idzie od najczęstszych: Edytuj szczegóły, Zamknij zapisy,
+Uprawnienia, przełączniki (widoczność, goście), Powtórz mecz, Odwołaj, Usuń na stałe.
+Na meczu odwołanym znikają akcje przy graczach, „Dopisz osobę bez konta” i podział na
+drużyny. Rząd kółek pod licznikiem ma zawsze 10 kolumn (przy 3 miejscach rysował trzy
+wielkie koła). Ciemny motyw mapuje też odcienie statusów (`bg-red-50`, `bg-blue-50`…)
+i półprzezroczyste jasne tła (`bg-slate-50/60`, `bg-white/90`) w `app/globals.css`;
+wcześniej malowały pastelowe, „prześwietlone” prostokąty.
+
 **Zakładka „Ustawienia" znika z paska dla kogokolwiek bez `canManageEvent`** — treść
 panelu zawsze była gated (`tab === 'ustawienia' && canManageEvent`), ale sam **przycisk
 zakładki** renderował się dla każdego (`EVENT_TAB_LABELS.map(...)` bez filtra), więc ktoś
