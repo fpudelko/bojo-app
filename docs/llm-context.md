@@ -535,6 +535,22 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
 
+### 2026-12-07 (3) — Turniej: kody QR dla kapitana, graczy i zbiórki w jednym oknie, logo w kodzie
+
+PROBLEM: organizator turnieju w Bojo pokazywał przy stoliku tylko kod do strony turnieju.
+Kod dla kapitana drużyny był schowany w panelu, a kodu dla graczy drużyny i do zbiórki nie
+było pod ręką. Po ostatnim meczu ekran „Prowadź” nie podpowiadał, co dalej.
+
+ROZWIĄZANIE BOJO: kod QR przy nazwie turnieju w Bojo otwiera okno z kartami przesuwanymi
+w bok: „Turniej” (każdy), „Kapitan” i „Gracze” po wybraniu drużyny (organizator i osoby
+zarządzające drużynami), „Gracze” dla zawodnika z kodem jego drużyny, „Zbiórka”, gdy
+organizator ustawił link na ekranie. Kod QR prowadzący do Bojo ma w środku logo Bojo;
+kod do zbiórki (link spoza Bojo) jest bez logo. Po
+rozegraniu wszystkich meczów „Prowadź” pokazuje przycisk „Zorganizuj kolejny turniej”.
+
+MECHANIKA: `components/turnieje/OknoKodowTurnieju.tsx`, `kodQrZLogo()` w `lib/kodQr.ts`,
+`components/ui/KodQr.tsx`, `CentrumTurnieju.tsx`. Szczegóły: [docs/funkcje.md](./funkcje.md).
+
 ### 2026-12-07 — Turniej: wpisowe bez podawania kwoty
 
 PROBLEM: organizator turnieju w Bojo pobiera wpisowe, ale nie chce publikować kwoty
@@ -679,20 +695,3 @@ MECHANIKA: `stabilnyUzytkownik()` w `lib/auth.tsx` (ten sam obiekt użytkownika 
 odświeżeniu sesji), równoległe zapytania w `getMyParticipatedEvents()`
 i `getMyActiveEventIds()` (`lib/events.ts`), jedno pobranie listy publicznych turniejów
 w `MojeTurniejeSekcja`, migracja `203`.
-
-### 2026-12-04 (4) — Turniej: zakładka „Prowadź” ma pełną konsolę meczu, tę samą co strona meczu
-
-PROBLEM: w panelu turnieju Bojo zakładka „Prowadź” miała uboższą kartę meczu w toku niż strona
-meczu: gol pojawiał się w wyniku dopiero po wybraniu strzelca, okno „Kto strzelił?” nie miało
-pola na imię (drużyna bez składu, zawodnicy „Zawodnik 1”, „Zawodnik 2”), nie było kartek, listy
-goli ani karnych. Prowadzący musiał przechodzić na stronę meczu.
-
-ROZWIĄZANIE BOJO: każdy mecz w toku w „Prowadź” pokazuje tę samą konsolę co strona meczu: zegar
-ze Start/Pauza, „+ GOL” zapisujący gola od razu, okno „Gol zapisany. Kto strzelił?” z polem „Nie
-ma na liście? Wpisz imię”, samobój, żółte i czerwone kartki, „Cofnij ostatnie”, „Przebieg meczu”
-z poprawą strzelca, zakończenie z karnymi i zawodnikiem meczu, punkty koszykówki, sety
-siatkówki, walkower pod „⋯” i reset meczu. Po zakończeniu meczu lista „Następne do rozegrania”
-i „Rozegrane” odświeża się od razu.
-
-MECHANIKA: `MeczClient` z propem `osadzony` renderowany przez `CentrumTurnieju` (prop
-`konsolaMeczu`) w `PanelClient.tsx`. Szczegóły w [docs/funkcje.md](./funkcje.md).

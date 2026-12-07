@@ -37,6 +37,9 @@ const TURNIEJ = {
   wpisowe_grosz: 0,
   wymaga_akceptacji: false,
   created_at: '2030-01-01T00:00:00Z',
+  // Link na ekranie (180): okno kodów QR dokłada wtedy kartę „Zbiórka”.
+  ekran_link: 'https://zrzutka.pl/przyklad-zbiorki',
+  ekran_link_opis: 'Wesprzyj zbiórkę dla Amelii',
 };
 
 async function atrapaTurnieju(page: Page) {
@@ -92,16 +95,22 @@ test.describe('turniej — zakładka „Więcej” dla gościa', () => {
     await expect(page).toHaveURL(/\/wydarzenia\/nowe|\/logowanie/, { timeout: 20_000 });
   });
 
-  test('kod QR przy nazwie powiększa się i prowadzi do turnieju', async ({ page }) => {
+  test('kod QR przy nazwie powiększa się, prowadzi do turnieju i przesuwa się do zbiórki', async ({ page }) => {
     await page.goto(`/turnieje/${ID}?tab=info`);
-    await page.getByRole('button', { name: 'Pokaż kod QR do turnieju' }).click();
-    const okno = page.getByRole('dialog', { name: TURNIEJ.nazwa });
+    await page.getByRole('button', { name: 'Pokaż kody QR turnieju' }).click();
+    const okno = page.getByRole('dialog', { name: `Kody QR: ${TURNIEJ.nazwa}` });
     await expect(okno).toBeVisible();
-    await expect(okno.getByRole('img', { name: /Kod QR/ })).toBeVisible();
+    await expect(okno.getByRole('img', { name: /Kod QR/ }).first()).toBeVisible();
     await expect(okno.getByText(`/turnieje/${ID}`)).toBeVisible();
     // Okno ma przykrywać ekran, nie samą ramkę nagłówka (portal).
     const box = await okno.boundingBox();
     expect(box?.height ?? 0).toBeGreaterThan(400);
+    // Gość widzi dwie karty: turniej i zbiórkę. Kapitan i gracze są dla
+    // zarządzających i zawodników drużyny.
+    await expect(okno.getByRole('tab')).toHaveText(['Turniej', 'Zbiórka']);
+    await okno.getByRole('tab', { name: 'Zbiórka' }).click();
+    await expect(okno.getByRole('tab', { name: 'Zbiórka' })).toHaveAttribute('aria-selected', 'true');
+    await expect(okno.getByText('zrzutka.pl/przyklad-zbiorki')).toBeInViewport();
     await okno.getByRole('button', { name: 'Zamknij' }).last().click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
   });
