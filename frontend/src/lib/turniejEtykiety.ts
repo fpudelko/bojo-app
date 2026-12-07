@@ -493,6 +493,17 @@ export function przerwaPrzedMeczem(
  * Znacznik w wierszu meczu zostaje krótki („T1”), a pełna etykieta mówi
  * „Tura 1”, nie „Grupa T1”.
  */
+/**
+ * Miejsce turnieju: ZAWSZE najpierw miasto, potem nazwa obiektu (decyzja
+ * właściciela 2026-12-07: „Tarnowo Podgórne, Hala sportowa ZST”). Kibic
+ * i kapitan pytają najpierw „gdzie, w jakim mieście”, a sama nazwa hali
+ * spoza ich okolicy nic im nie mówi. Jedno miejsce dla listy, strony
+ * turnieju, plakatu, instrukcji, zaproszeń i tekstu do udostępnienia.
+ */
+export function miejsceTurnieju(t: { miejsceNazwa?: string | null; miasto?: string | null }): string {
+  return [t.miasto?.trim(), t.miejsceNazwa?.trim()].filter(Boolean).join(', ');
+}
+
 export function nazwaGrupyPelna(nazwa: string): string {
   const tura = /^T(\d{1,2})$/.exec(nazwa.trim());
   return tura ? `Tura ${tura[1]}` : `Grupa ${nazwa}`;

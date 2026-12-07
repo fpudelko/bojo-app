@@ -535,6 +535,22 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
 
+### 2026-12-07 (5) — Lista turniejów: karta „Nadchodzące”, miejsce zawsze od miasta
+
+PROBLEM: lista turniejów w Bojo (`/turnieje`) miała osobne karty „Zapisy” i „Trwające”.
+Turniej z zamkniętymi zapisami, który zaczyna się za tydzień, stał w „Trwających”,
+a turnieje na kartach szły w przypadkowej kolejności zamiast od najbliższego.
+
+ROZWIĄZANIE BOJO: lista turniejów w Bojo ma karty „Moje”, „Nadchodzące” i „Zakończone”.
+„Nadchodzące” zbiera turnieje z otwartymi zapisami, z zamkniętymi zapisami i trwające.
+Turnieje, do których można jeszcze zgłosić drużynę, stoją na górze; dalej kolejność
+od najbliższego terminu startu. Miejsce turnieju Bojo podaje wszędzie w kolejności
+„miasto, nazwa obiektu” (np. „Tarnowo Podgórne, Hala sportowa ZST”).
+
+MECHANIKA: `turniejeNadchodzace()` w `lib/turnieje.ts`, `app/turnieje/TurniejeClient.tsx`,
+`miejsceTurnieju()` w `lib/turniejEtykiety.ts`.
+Szczegóły: [docs/funkcje.md](./funkcje.md).
+
 ### 2026-12-07 (4) — Turniej z grupami półfinałowymi: Bojo nazywa je półfinałowymi i pokazuje razem z finałem
 
 PROBLEM: turnieje halowe często mają po fazie grupowej dwie grupy półfinałowe (np. D:
@@ -685,17 +701,4 @@ wyłączony; istniejące mecze zachowują swoją rezerwę.
 MECHANIKA: `app/wydarzenia/nowe/page.tsx` (`useState(false)`, krzyżyk przez `useWstecz`),
 `components/events/EventDateTimeField.tsx`, `inputCls` w kreatorze i edycji. Kolumna
 `events.reserve_enabled` dalej ma `DEFAULT true`; zmiana dotyczy tylko kreatora.
-### 2026-12-05 — „Mecze”: jeden turniej pod listą meczów
-
-PROBLEM: organizator kilku turniejów widział na ekranie „Mecze” w Bojo (`/moje-gry`) kilka
-dużych kart turniejów NAD swoimi meczami, więc zakładki i mecze lądowały poniżej pierwszego
-ekranu telefonu.
-
-ROZWIĄZANIE BOJO: ekran „Mecze” pokazuje najpierw zakładki i mecze, a pod nimi jedną kartę
-turnieju: najbliższego od dziś (trwający wygrywa), a gdy wszystkie już się odbyły, ostatnio
-zakończonego. Pozostałe turnieje użytkownika są pod „🏆 Więcej turniejów” (`/turnieje`).
-Karta turnieju pokazuje się tylko na zakładce „Najbliższe”.
-
-MECHANIKA: `turniejNaMojeMecze()` w `lib/turnieje.ts`, `MojeTurniejeSekcja.tsx`,
-`app/moje-gry/page.tsx`. Szczegóły w [docs/funkcje.md](./funkcje.md).
 
