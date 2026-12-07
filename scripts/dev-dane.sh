@@ -29,7 +29,20 @@ if [ -n "${DB_URL_PROD:-}" ] && [ "$DB_URL" = "$DB_URL_PROD" ]; then
   exit 1
 fi
 
-if [ "${1:-}" = "--reset" ]; then
+TRYB="${1:-}"
+# Baza po zepsutym resecie (bez domyślnych uprawnień, sprzed poprawki
+# reset-dev.sh): aplikacja nie czyta żadnej tabeli. Dogrywanie niczego tu nie
+# naprawi, więc reset idzie sam, bez pytania. Brak tabeli `turnieje` (pusta
+# baza) to też powód do pełnego przebiegu.
+if [ "$TRYB" != "--reset" ]; then
+  CZYTA="$(psql "$DB_URL" -qtA -c "SELECT has_table_privilege('anon', 'public.turnieje', 'SELECT')" 2>/dev/null || echo brak)"
+  if [ "$CZYTA" != "t" ]; then
+    echo "anon nie czyta public.turnieje ($CZYTA): baza jest zepsuta, robię reset."
+    TRYB="--reset"
+  fi
+fi
+
+if [ "$TRYB" = "--reset" ]; then
   "$KATALOG/scripts/reset-dev.sh"
 else
   "$KATALOG/scripts/migruj.sh" --wykonaj
