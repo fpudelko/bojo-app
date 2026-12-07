@@ -6,6 +6,7 @@ import { useAdres, useAdresWPasku } from '@/lib/useAdres';
 import { useEffect, useMemo, useState } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
+import { maWpisowe } from '@/lib/turniejWpisowe';
 import { Download, Plus, Check, X as XIcon, Trash2, Ban, ChevronRight, QrCode, Loader2, Mail, Printer, BookOpen } from 'lucide-react';
 import { adresPlakatu } from '@/lib/plakatTurnieju';
 import { adresInstrukcji } from '@/lib/instrukcjaTurnieju';
@@ -250,7 +251,7 @@ export default function PanelClient() {
     setAreny(a);
     setMecze(m);
     setPrzerwy(pr);
-    if (t && t.wpisoweGrosze > 0) {
+    if (t && maWpisowe(t)) {
       setBlikTelefon(tel);
       setBlikWpis(tel ? formatBlikPhone(tel) : '');
     }
@@ -1613,7 +1614,7 @@ export default function PanelClient() {
                       {d.liczbaZawodnikow ? `${odmienZawodnikow(d.liczbaZawodnikow)} · ` : ''}{d.kapitanId ? 'ma kapitana' : 'bez kapitana'}
                     </span>
                   </Link>
-                  {turniej.wpisoweGrosze > 0 && (
+                  {maWpisowe(turniej) && (
                     <button
                       onClick={() => przelaczOplacone(d)}
                       className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${d.wpisoweOplaconeAt ? 'bg-primary-50 text-primary-700' : 'bg-slate-100 text-slate-500'}`}
@@ -2268,6 +2269,20 @@ export default function PanelClient() {
                 )}
                 className={inputCls}
               />
+              <label className="flex items-start gap-2.5 text-sm text-slate-700 dark:text-slate-300">
+                <input
+                  type="checkbox"
+                  checked={szkic.wpisoweBezKwoty ?? turniej.wpisoweBezKwoty}
+                  onChange={(e) => ustawWSzkicu('wpisoweBezKwoty', e.target.checked, turniej.wpisoweBezKwoty)}
+                  className="mt-0.5 h-4 w-4 rounded border-slate-300"
+                />
+                <span>
+                  Wpisowe jest, ale nie podawaj kwoty
+                  <span className="block text-xs text-slate-500 dark:text-slate-400">
+                    Strona turnieju i udostępniany link pokażą „Wpisowe od drużyny” bez ceny. Kwota wyżej może zostać pusta.
+                  </span>
+                </span>
+              </label>
               <div>
                 <label className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">Format</label>
                 <select
@@ -2364,7 +2379,7 @@ export default function PanelClient() {
               <p className="text-xs text-slate-500">Czas meczu i przerwa liczą orientacyjne godziny w terminarzu. Niczego nie uruchamiają same.</p>
             </div>
 
-            {turniej.wpisoweGrosze > 0 && (
+            {maWpisowe(turniej) && (
               <div className="rounded-2xl border border-slate-100 dark:border-slate-700 bg-white dark:bg-slate-800 p-4 space-y-3">
                 <label className="block text-sm font-medium text-slate-700 dark:text-slate-300">
                   Numer BLIK do wpisowego {blikTelefon && <span className="font-normal text-primary-700">(zapisany)</span>}

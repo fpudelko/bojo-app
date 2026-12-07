@@ -1180,6 +1180,14 @@ telefonu bezpośrednio w tej tabeli wypuściłoby go do każdego, kto o turniej 
 rezerwowej może chcieć zapłacić wpisowe z góry, żeby nie stracić miejsca, gdy ktoś się
 wycofa, więc widoczność numeru nie czeka na decyzję organizatora.
 
+**Wpisowe bez podawania kwoty (migracja `204`, Lipnica 19.12).** `turnieje.wpisowe_bez_kwoty`
+to trzeci stan obok „kwota” (`wpisowe_grosz > 0`) i „bez wpisowego”: wpisowe JEST
+(pulpit pilnuje opłat i BLIK-a, kapitan widzi opłacone/nieopłacone), ale żadna publiczna
+powierzchnia nie pokazuje liczby. Reguły w jednym miejscu, `lib/turniejWpisowe.ts`:
+`maWpisowe()` zamiast `wpisoweGrosze > 0`, `kwotaWpisowego()` (null przy ukrytej kwocie),
+`etykietaWpisowego()`. Nowe miejsce wypisujące wpisowe ma iść przez te funkcje, inaczej
+kwota wycieknie właśnie tam.
+
 **Wpisowe „opłacone" istniało od Etapu 0 (`wpisowe_oplacone_at`, `setWpisowe()`), ale bez
 przycisku.** `turniej_druzyny.wpisowe_oplacone_at` i funkcja zapisująca ją były gotowe od
 migracji `145` — czekały wyłącznie na miejsce w interfejsie. Panel dostał je dopiero

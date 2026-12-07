@@ -22,6 +22,7 @@
  */
 
 import OknoKoduQr from '@/components/turnieje/OknoKoduQr';
+import { kwotaWpisowego, maWpisowe } from '@/lib/turniejWpisowe';
 import { useAdmin } from '@/lib/admin';
 import { useAdres, useAdresWPasku } from '@/lib/useAdres';
 import { useCallback, useEffect, useState } from 'react';
@@ -816,13 +817,13 @@ export default function DruzynaClient() {
         )}
 
         {/* ── Wpisowe ───────────────────────────────────────────────────── */}
-        {turniej.wpisoweGrosze > 0 && jestKapitanem && (
+        {maWpisowe(turniej) && jestKapitanem && (
           <div className="rounded-2xl border border-slate-100 dark:border-slate-700 bg-white dark:bg-slate-800 p-4 shadow-sm">
             <h2 className="mb-1 inline-flex items-center gap-1.5 text-sm font-semibold text-slate-500">
               <Wallet className="h-4 w-4" /> Wpisowe
             </h2>
             <p className="text-sm text-slate-600 dark:text-slate-300">
-              {(turniej.wpisoweGrosze / 100).toFixed(0)} zł:{' '}
+              {kwotaWpisowego(turniej) && <>{kwotaWpisowego(turniej)}:{' '}</>}
               {druzyna.wpisoweOplaconeAt
                 ? <span className="font-medium text-primary-700">opłacone ✓</span>
                 : <span>nieopłacone</span>}

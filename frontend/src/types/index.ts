@@ -659,6 +659,8 @@ export interface Turniej {
   punktyZaRemis: number;
   karnePrzyRemisie: boolean;
   wpisoweGrosze: number; // kolumna: wpisowe_grosz (bez „e") — jak cost_grosz
+  /** Wpisowe jest, ale bez publicznej kwoty (204), patrz lib/turniejWpisowe.ts. */
+  wpisoweBezKwoty: boolean;
   regulamin?: string;
   opis?: string;
   okladkaUrl?: string;
@@ -732,6 +734,7 @@ export interface TurniejCreate {
   punktyZaRemis?: number;
   karnePrzyRemisie?: boolean;
   wpisoweGrosze?: number;
+  wpisoweBezKwoty?: boolean;
   regulamin?: string;
   opis?: string;
   wymagaAkceptacji?: boolean;
