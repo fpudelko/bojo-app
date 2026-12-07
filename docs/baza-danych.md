@@ -306,6 +306,9 @@ Te warto znać, bo wyjaśniają, dlaczego coś działa tak, a nie inaczej:
 | `202_turnieje_organizatorow_publiczne` | **Turnieje Bojo publiczne (2026-12-04, decyzja właściciela: „wszystkie turnieje publiczne, ewentualnie do zmiany na prywatny”).** Sam `UPDATE turnieje SET widocznosc = 'publiczny'` dla turniejów kont prowadzących turnieje Bojo (organizator z `auth.users` po e-mailu), które stały na `na_link`; pomija próby (`[TURNIEJ-TEST]`, `173`), seed `[TPT]`, szkice i odwołane, a turniejów innych osób nie rusza. Domyślna widoczność nowych turniejów była publiczna od `145`. Drugi przebieg nic nie zmienia. Automatem |
 | `203_indeksy_moich_list` | **Indeksy pod listy „moje” i dzwonek (2026-12-04, „mega długo się znowu ładują moje mecze i turnieje”).** Zapytania ekranu `/moje-gry` i dzwonka filtrowały po kolumnie, od której nie zaczynał się żaden indeks, więc Postgres czytał całe tabele, a koszt rósł z bazą (stąd „znowu”). Dokłada: `notifications (user_id, created_at DESC)` (dzwonek: 20 najnowszych własnych przy każdym ekranie; wcześniej tylko klucz główny), `event_participants (user_id)` (unikalny z `002` zaczyna się od `event_id`), `event_comments (event_id, created_at)` (wcześniej tylko klucz główny), `turniej_zawodnicy (user_id)` i `turniej_osoby (user_id)` (oba z `145` zaczynają się od `turniej_id`), `dm_messages (high_user_id, created_at)` (indeks z `125` pokrywa tylko `low_user_id`). Same `CREATE INDEX IF NOT EXISTS`, automatem, da się puścić drugi raz. Ta sama zmiana po stronie frontu: `stabilnyUzytkownik()` (każdy efekt z `[user]` szedł dwa razy) i równoległe zapytania w `getMyParticipatedEvents()`; 69 → 40 zapytań na wejście w `/moje-gry` |
 | `204_turniej_wpisowe_bez_kwoty` | **Wpisowe bez podawania kwoty (2026-12-07, turniej w Lipnicy Wielkiej 19.12).** Kolumna `turnieje.wpisowe_bez_kwoty boolean NOT NULL DEFAULT false`: wpisowe jest, ale strona turnieju, podgląd linku, obrazek i tekst udostępnienia nie pokazują kwoty. Reguły wyświetlania w `lib/turniejWpisowe.ts`. Samo `ADD COLUMN IF NOT EXISTS`, automatem, da się puścić drugi raz |
+| `205_indeksy_turnieju_i_naglowka` | **Indeksy pod zapytania idące co chwilę (2026-12-07, przegląd „może indeksy?”).** Porównanie filtrów z `lib/` z indeksami w bazie. `turniej_zdarzenia (turniej_id, created_at)`: gole i kartki całego turnieju (`getZdarzeniaTurnieju()`), o które strona turnieju w trakcie gry pyta co 15 s u każdego widza; indeksy z `147` zaczynały się od `mecz_id` i `zawodnik_id`, więc baza przeglądała zdarzenia wszystkich turniejów. `fields (manager_id) WHERE manager_id IS NOT NULL`: „czy zarządzam obiektem” (`hasManagedVenue()`) z nagłówka każdego zalogowanego, wcześniej przegląd całego katalogu boisk. Same `CREATE INDEX IF NOT EXISTS`, automatem, da się puścić drugi raz |
+| `206_nieprzeczytane_rozmowy` | **Plakietka „Rozmowy” liczona w bazie (2026-12-07, przegląd wydajności).** Funkcja `nieprzeczytane_rozmowy(widziano jsonb)`: zwraca wyłącznie rozmowy z nieprzeczytanymi (`typ` mecz/grupa/dm, `id`, `tytul`, `ile`, `najnowsza`), bez treści wiadomości. Wcześniej pasek ściągał całą historię `event_comments`, `group_posts` i `dm_messages` z treścią, żeby wyliczyć jedną liczbę. Znaczniki „widziano” zostają w `localStorage` klienta i przychodzą w argumencie pod tymi samymi kluczami (`bojo:rozmowa-widziano:<id>`, `bojo:tablica-widziano:<id>`, `bojo:rozmowa-widziano:dm:<low>:<high>`). Semantyka jak `lib/rozmowy.ts`: własne się nie liczą, brak znacznika = wszystkie cudze, porównanie `date_trunc('milliseconds', created_at)` (jak w JS), mecze nadchodzące od dziś w UTC, nie odwołane, gram/rezerwa/organizuję. `SECURITY INVOKER`, więc RLS wołającego obowiązuje jak przy zwykłym SELECT; `EXECUTE` tylko `authenticated`. Same dokładające zmiany: jedzie automatem. Testy: sekcja „Plakietka rozmów” w `supabase/test/rls.sql` |
+| `207_lipnica_publiczna` | **Turniej w Lipnicy Wielkiej (19.12) widoczny dla wszystkich (2026-12-07).** Skrypt zakładał go jako `na_link` do zgody organizatora; decyzja właściciela: domyślnie wszystko widoczne, ukrywa się celowo w panelu. `UPDATE` jednego wiersza po stałym id, tylko gdy nadal `na_link` (świadomie ustawionej innej widoczności nie nadpisze). Na świeżej bazie nic nie robi, automatem, da się puścić drugi raz |
 
 **Powiadomienia mogą powstawać wyłącznie z wyzwalaczy albo z wąsko uprawnionych
 funkcji RPC** (np. `zglos_brak_pelnej_nazwy`, `086`) — nigdy z gołego INSERT-a
@@ -490,6 +493,25 @@ wspólny, więc scenariusz z jednego PR-a widać w drugim. Od 2026-09-22 dochodz
 schemat: migracje idą na dev już z gałęzi, żeby podgląd PR-a widział to, co PR niesie.
 `migruj.sh` zatrzymuje się, gdy ten wspólny stan rozjedzie się z repo, a wyjściem jest
 `scripts/reset-dev.sh` (Actions → Migracje → Run workflow → `reset_dev`).
+
+**Prawdziwe turnieje na dev (od 2026-12-07):** Actions → „Dev — turnieje z repo”
+(`.github/workflows/dev-dane.yml`) → Run workflow. Domyślnie bez resetu (dogrywa), reset sam, gdy `anon` nie czyta tabel, albo na żądanie (pole „reset”); potem
+migracje i skrypty prawdziwych turniejów: każdy `supabase/turniej_*.sql` zbiera się
+sam (z datą `_RRRR_MM_DD` w nazwie, która minęła, jest pomijany), plus lista `DODATKOWE`
+w `scripts/dev-dane.sh` dla jednorazowych zadań (GKS Cup). Seedy testowe `[TUR]`/`[TPT]` celowo nie wchodzą. Skrypt
+bez pliku w repo jest pomijany z adnotacją; brak konta organizatora w `auth.users`
+dev wywraca tylko ten jeden turniej. Workflow uruchamia wyłącznie człowiek: reset
+kasuje schemat, więc nie ma żadnego automatycznego wyzwalacza. **Nowy prawdziwy turniej →
+skrypt `supabase/turniej_<nazwa>_<RRRR_MM_DD>.sql`, akcja weźmie go sama.**
+
+**Reset musi odtworzyć DOMYŚLNE uprawnienia schematu, nie tylko granty na schemat.**
+`DROP SCHEMA public CASCADE` kasuje też wpisy `ALTER DEFAULT PRIVILEGES IN SCHEMA public`,
+więc tabele z migracji powstawały bez grantów dla `anon`/`authenticated`. Pierwszy reset
+(2026-12-07) dał przez to pusty dev: „Nie ma jeszcze żadnego turnieju” przy trzech
+turniejach w bazie, bo lista połyka „permission denied”. `reset-dev.sh` ustawia je przed
+migracjami i sprawdza po nich, że `anon` czyta `turnieje`. Zbiorczego `GRANT ALL ON ALL
+TABLES` po migracjach celowo NIE ma: cofnąłby kolumnowy grant `turniej_druzyny` (bez
+`kontakt_telefon`/`kontakt_email`, 145) i inne świadome `REVOKE`.
 
 ### Krok po kroku
 

@@ -12,7 +12,10 @@ export async function maJuzAktywnosc(userId: string | undefined): Promise<boolea
   try {
     const timeoutMs = 3000;
 
-    const checkActivity = async (table: string): Promise<boolean> => {
+    // `events` nie ma `user_id`: organizatora trzyma `organizer_id`. Do
+    // 2026-12-07 pierwsze z trzech zapytań kończyło się zawsze błędem 400
+    // i po cichu liczyło jako „brak meczów”.
+    const checkActivity = async (table: string, kolumna = 'user_id'): Promise<boolean> => {
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), timeoutMs);
 
@@ -20,7 +23,7 @@ export async function maJuzAktywnosc(userId: string | undefined): Promise<boolea
         const { count } = await supabase
           .from(table)
           .select('*', { count: 'exact', head: true })
-          .eq('user_id', userId);
+          .eq(kolumna, userId);
         return (count ?? 0) > 0;
       } finally {
         clearTimeout(timeout);
@@ -28,7 +31,7 @@ export async function maJuzAktywnosc(userId: string | undefined): Promise<boolea
     };
 
     const [hasEvents, hasParticipations, hasGroupMemberships] = await Promise.all([
-      checkActivity('events').catch(() => false),
+      checkActivity('events', 'organizer_id').catch(() => false),
       checkActivity('event_participants').catch(() => false),
       checkActivity('group_members').catch(() => false),
     ]);

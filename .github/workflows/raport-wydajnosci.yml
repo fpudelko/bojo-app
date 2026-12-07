@@ -1,0 +1,100 @@
+name: Raport wydajności bazy
+
+# Na co baza PRODUKCYJNA naprawdę traci czas: najdroższe zapytania
+# z `pg_stat_statements`, tabele czytane w całości, nieużyte indeksy,
+# największe tabele. Treść zapytań i opis kolumn: `scripts/raport-wydajnosci.sql`.
+#
+# ─────────────────────────────────────────────────────────────────────────────
+# PO CO TO ISTNIEJE
+#
+# Przegląd z 2026-12-07 („coś zajmuje dużo czasu, może indeksy?") szedł
+# wyłącznie z kodu: filtry w `lib/` porównane z indeksami w migracjach. To łapie
+# zapytania, o których się wie, a nie widzi polityk RLS, wyzwalaczy, zadań
+# `pg_cron` ani tego, co naprawdę jest wołane często. Baza liczy to sama.
+#
+# Uruchamiane RĘCZNIE (Actions → Raport wydajności bazy → Run workflow), nie
+# z harmonogramu: raport ma sens przed i po zmianie, a nie co dzień do skrzynki.
+# Wynik ląduje w podsumowaniu przebiegu (Summary), czytelny na telefonie.
+#
+# ─────────────────────────────────────────────────────────────────────────────
+# BEZPIECZEŃSTWO
+#
+# Łączy się tym samym sekretem co „Zdrowie produkcji" (`SUPABASE_DB_URL_PROD`),
+# bo `pg_stat_statements` dla wszystkich ról czyta tylko rola z
+# `pg_read_all_stats`. Raport jest CZYSTYM ODCZYTEM (transakcja READ ONLY).
+# Jedyny zapis to opcjonalne „wyzeruj statystyki" — kasuje same liczniki
+# `pg_stat_statements`, nie dane, i tylko gdy ktoś zaznaczy to wprost.
+# Teksty zapytań są znormalizowane przez Postgresa (stałe → $1), więc raport
+# w publicznym repo nie niesie danych użytkowników.
+#
+# Bez sekretu: zielono z adnotacją, jak w `migracje.yml` i `zdrowie-produkcji.yml`.
+
+on:
+  workflow_dispatch:
+    inputs:
+      wyzeruj:
+        description: 'Po raporcie wyzeruj liczniki pg_stat_statements (pomiar „po zmianie" od czysta)'
+        required: false
+        type: boolean
+        default: false
+
+jobs:
+  raport:
+    name: Raport wydajności (produkcja)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Raport
+        env:
+          DB_URL_PROD: ${{ secrets.SUPABASE_DB_URL_PROD }}
+        run: |
+          set -euo pipefail
+
+          if [ -z "${DB_URL_PROD:-}" ]; then
+            echo "SUPABASE_DB_URL_PROD nie jest ustawiony — pomijam." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          ADRES="$(DB_URL="$DB_URL_PROD" ./scripts/sprawdz-adres-bazy.sh SUPABASE_DB_URL_PROD)"
+
+          psql "$ADRES" \
+            -v ON_ERROR_STOP=1 \
+            --single-transaction \
+            -c 'SET TRANSACTION READ ONLY' \
+            -f scripts/raport-wydajnosci.sql > /tmp/raport.txt 2>&1 || {
+              cat /tmp/raport.txt
+              {
+                echo "## ✗ Raport się nie udał"
+                echo ""
+                echo "Najczęstsza przyczyna: rozszerzenie \`pg_stat_statements\` wyłączone"
+                echo "(Supabase → Database → Extensions). Log przebiegu ma pełny komunikat."
+              } >> "$GITHUB_STEP_SUMMARY"
+              exit 1
+            }
+
+          cat /tmp/raport.txt
+          {
+            echo "# Raport wydajności bazy produkcyjnej"
+            echo ""
+            echo "Wygenerowano: $(date -u '+%Y-%m-%d %H:%M UTC'). Opis kolumn: \`scripts/raport-wydajnosci.sql\`."
+            echo ""
+            echo '```'
+            # Nagłówki sekcji („## …") zostają wewnątrz bloku kodu: tabela psql
+            # rozsypuje się poza nim, a tak cały raport przewija się jednym kawałkiem.
+            grep -v '^SET$\|^Pager usage\|^Default footer' /tmp/raport.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Wyzeruj statystyki
+        if: ${{ inputs.wyzeruj }}
+        env:
+          DB_URL_PROD: ${{ secrets.SUPABASE_DB_URL_PROD }}
+        run: |
+          set -euo pipefail
+          if [ -z "${DB_URL_PROD:-}" ]; then exit 0; fi
+          ADRES="$(DB_URL="$DB_URL_PROD" ./scripts/sprawdz-adres-bazy.sh SUPABASE_DB_URL_PROD)"
+          psql "$ADRES" -v ON_ERROR_STOP=1 -tA -c 'SELECT extensions.pg_stat_statements_reset()' >/dev/null
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "Liczniki \`pg_stat_statements\` wyzerowane: następny raport liczy od $(date -u '+%Y-%m-%d %H:%M UTC')." | tee -a "$GITHUB_STEP_SUMMARY"

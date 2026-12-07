@@ -35,18 +35,28 @@ const ODPOWIEM_STAD = new Set(['pytanie_o_udzial', 'zaproszenie_na_mecz']);
  */
 const ILE_POWIADOMIEN = 50;
 
-// Shared between bell instances and page changes (2026-12-05): every page
-// mounts its own bell (often two, mobile row and header), and each fetched
-// the same 50 notifications on every navigation. Live changes still arrive
-// through each instance's realtime channel and are written back here.
-const SWIEZOSC_MS = 60_000;
-let pamiec: { userId: string; czas: number; dane: Promise<AppNotification[]> } | null = null;
-function powiadomieniaZPamieci(userId: string, wymus = false): Promise<AppNotification[]> {
-  if (!wymus && pamiec && pamiec.userId === userId && Date.now() - pamiec.czas < SWIEZOSC_MS) return pamiec.dane;
-  const dane = getMyNotifications(ILE_POWIADOMIEN);
-  pamiec = { userId, czas: Date.now(), dane };
-  dane.catch(() => { if (pamiec?.dane === dane) pamiec = null; });
-  return dane;
+// JEDNA LISTA DLA WSZYSTKICH DZWONKÓW (2026-12-07). Nagłówek montuje dzwonek
+// dwa razy (pasek telefonu i komputera, jeden schowany przez CSS), a nagłówek
+// jest częścią każdego ekranu, więc każde przejście między ekranami pobierało
+// 50 powiadomień dwukrotnie. Świeżą listę bierzemy z pamięci, jeśli jest
+// młodsza niż 30 s; zmiany w trakcie i tak przychodzą przez realtime, a każdy
+// egzemplarz odkłada tu swoją najnowszą wersję.
+const SWIEZOSC_LISTY_MS = 30_000;
+let pamiecListy: { userId: string; lista: AppNotification[]; pobrano: number } | null = null;
+let pobieranie: { userId: string; obietnica: Promise<AppNotification[]> } | null = null;
+
+function pobierzListe(userId: string, wymus = false): Promise<AppNotification[]> {
+  if (!wymus && pamiecListy?.userId === userId && Date.now() - pamiecListy.pobrano < SWIEZOSC_LISTY_MS) {
+    return Promise.resolve(pamiecListy.lista);
+  }
+  if (!wymus && pobieranie?.userId === userId) return pobieranie.obietnica;
+  const obietnica = getMyNotifications(ILE_POWIADOMIEN).then((lista) => {
+    pamiecListy = { userId, lista, pobrano: Date.now() };
+    return lista;
+  });
+  pobieranie = { userId, obietnica };
+  void obietnica.finally(() => { if (pobieranie?.obietnica === obietnica) pobieranie = null; }).catch(() => undefined);
+  return obietnica;
 }
 
 // Ikona i podpis rodzaju — `lib/ikonyPowiadomien.ts` (IKONY/IKONA_DOMYSLNA
@@ -286,13 +296,12 @@ export default function NotificationBell() {
   // Który z dwóch paneli jest otwarty — nigdy oba naraz, więc jeden stan
   // zamiast dwóch niezależnych `open`.
   const [otwartyPanel, setOtwartyPanel] = useState<'dzwonek' | 'wiadomosci' | null>(null);
-  const [notifs, setNotifs] = useState<AppNotification[]>([]);
-  // Keep the shared copy in step with what this bell shows (realtime
-  // inserts, read marks), without touching its freshness clock.
+  const [notifs, setNotifs] = useState<AppNotification[]>(
+    () => (user && pamiecListy?.userId === user.id ? pamiecListy.lista : []),
+  );
+  // Najnowsza wersja listy (realtime, „przeczytane”) wraca do wspólnej pamięci.
   useEffect(() => {
-    if (!user || !pamiec || pamiec.userId !== user.id) return;
-    const wPamieci = pamiec;
-    wPamieci.dane.then((stare) => { if (pamiec === wPamieci && stare !== notifs && notifs.length > 0) pamiec = { ...wPamieci, dane: Promise.resolve(notifs) }; }).catch(() => {});
+    if (user && pamiecListy?.userId === user.id) pamiecListy = { ...pamiecListy, lista: notifs };
   }, [notifs, user]);
   // `null` = jeszcze nie wiemy (albo zapytanie padło). Wtedy zostaje
   // dotychczasowy wygląd — lepiej pokazać „Sprawdź" o jeden raz za dużo niż
@@ -338,8 +347,8 @@ export default function NotificationBell() {
 
   // Load + subscribe
   useEffect(() => {
-    if (!user) { setNotifs([]); return; }
-    powiadomieniaZPamieci(user.id).then(setNotifs).catch(() => {});
+    if (!user) { setNotifs([]); pamiecListy = null; return; }
+    pobierzListe(user.id).then(setNotifs).catch(() => {});
 
     const ch = supabase
       .channel(`notifs-${user.id}-${instancja}`)
@@ -382,7 +391,7 @@ export default function NotificationBell() {
   // jawnie każe tu odświeżyć listę, gdy insert się powiedzie.
   useEffect(() => {
     if (!user) return;
-    const odswiez = () => { powiadomieniaZPamieci(user.id, true).then(setNotifs).catch(() => {}); };
+    const odswiez = () => { pobierzListe(user.id, true).then(setNotifs).catch(() => {}); };
     window.addEventListener('bojo:powiadomienia-odswiez', odswiez);
     return () => window.removeEventListener('bojo:powiadomienia-odswiez', odswiez);
   }, [user]);

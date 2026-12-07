@@ -7,6 +7,7 @@ import { supabase } from './supabase';
 import { validateName, sanitizeDescription } from './validation';
 import { track } from './analytics';
 import { zaktualizujJedenWiersz } from './zapytania';
+import { kluczTurnieju as K, zapamietaj } from './turniejPamiec';
 import type { Turniej, TurniejCreate, TurniejOsoba, TurniejOgloszenie, TurniejStatus, TurniejUprawnienia } from '@/types';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -274,7 +275,7 @@ export async function setOkladkaTurnieju(id: string, url: string | null): Promis
 export async function getTurniej(id: string): Promise<Turniej | null> {
   const { data, error } = await supabase.from('turnieje').select('*').eq('id', id).maybeSingle();
   if (error) throw new Error(error.message);
-  return data ? toTurniej(data) : null;
+  return zapamietaj(K.turniej(id), data ? toTurniej(data) : null);
 }
 
 /** Publiczne, nie-szkic i nie-odwołane, posortowane po dacie startu — na `/turnieje`. */
@@ -296,6 +297,25 @@ export async function getTurniejePubliczne(limit = 50): Promise<Turniej[]> {
  * (145), więc to nie jest nowe uprawnienie, tylko lista, której reszta
  * aplikacji nie pokazuje. Najnowsze terminy na górze.
  */
+/**
+ * Karta „Nadchodzące” na `/turnieje` (2026-12-07, decyzja właściciela):
+ * dawne „Zapisy” i „Trwające” w jednej liście. Turnieje z OTWARTYMI zapisami
+ * idą na górę (tylko tam da się jeszcze coś zrobić: zgłosić drużynę), potem
+ * reszta. W obu częściach od najbliższego terminu, czyli turniej, który
+ * właśnie trwa albo zaczyna się jutro, stoi przed tym za dwa tygodnie.
+ * Wcześniej lista szła w kolejności z bazy, a turniej z zamkniętymi zapisami
+ * lądował w „Trwających”, choć jeszcze się nie zaczął.
+ */
+export function turniejeNadchodzace(lista: readonly Turniej[]): Turniej[] {
+  const termin = (t: Turniej) => `${t.dataStartu} ${t.godzinaStartu ?? ''}`;
+  return lista
+    .filter((t) => t.status === 'zapisy' || t.status === 'zamkniete_zapisy' || t.status === 'trwa')
+    .sort((a, b) =>
+      Number(b.status === 'zapisy') - Number(a.status === 'zapisy')
+      || termin(a).localeCompare(termin(b))
+      || a.nazwa.localeCompare(b.nazwa, 'pl'));
+}
+
 export async function getWszystkieTurnieje(limit = 200): Promise<Turniej[]> {
   const { data, error } = await supabase
     .from('turnieje')
@@ -552,7 +572,7 @@ export async function getOsobyTurnieju(turniejId: string): Promise<TurniejOsoba[
     .eq('turniej_id', turniejId);
   if (error) throw new Error(error.message);
   const wiersze = data ?? [];
-  if (wiersze.length === 0) return [];
+  if (wiersze.length === 0) return zapamietaj(K.osoby(turniejId), []);
 
   const { data: profile, error: bladProfili } = await supabase
     .from('profiles')
@@ -562,7 +582,7 @@ export async function getOsobyTurnieju(turniejId: string): Promise<TurniejOsoba[
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const wgId = new Map((profile ?? []).map((p: any) => [p.id as string, p]));
 
-  return wiersze.map((r) => toOsoba(r, wgId.get(r.user_id as string)));
+  return zapamietaj(K.osoby(turniejId), wiersze.map((r) => toOsoba(r, wgId.get(r.user_id as string))));
 }
 
 export async function getMojaOsobe(turniejId: string, userId: string): Promise<TurniejOsoba | null> {
@@ -573,7 +593,7 @@ export async function getMojaOsobe(turniejId: string, userId: string): Promise<T
     .eq('user_id', userId)
     .maybeSingle();
   if (error) throw new Error(error.message);
-  return data ? toOsoba(data) : null;
+  return zapamietaj(K.mojaOsoba(turniejId, userId), data ? toOsoba(data) : null);
 }
 
 export async function setUprawnieniaOsoby(
@@ -623,7 +643,7 @@ export async function getOgloszenia(turniejId: string): Promise<TurniejOgloszeni
     .eq('turniej_id', turniejId)
     .order('created_at', { ascending: false });
   if (error) throw new Error(error.message);
-  return (data ?? []).map(toOgloszenie);
+  return zapamietaj(K.ogloszenia(turniejId), (data ?? []).map(toOgloszenie));
 }
 
 export async function dodajOgloszenie(turniejId: string, autorId: string, tresc: string): Promise<string> {
@@ -655,7 +675,7 @@ export async function getBlikTurnieju(turniejId: string): Promise<string | null>
     .eq('turniej_id', turniejId)
     .maybeSingle();
   if (error) throw new Error(error.message);
-  return data?.blik_telefon ?? null;
+  return zapamietaj(K.blik(turniejId), (data?.blik_telefon as string | undefined) ?? null);
 }
 
 /** Organizator ustawia/zmienia numer. RLS (migracja `150`) przepuszcza

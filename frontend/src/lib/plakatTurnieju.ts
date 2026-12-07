@@ -9,7 +9,7 @@
 import { format, parseISO } from 'date-fns';
 import { pl } from 'date-fns/locale';
 import type { Turniej } from '@/types';
-import { rodzajWyniku } from '@/lib/turniejEtykiety';
+import { rodzajWyniku, miejsceTurnieju } from '@/lib/turniejEtykiety';
 
 export type FormatPlakatu = 'A4' | 'A3';
 
@@ -88,15 +88,9 @@ export function terminNaPlakacie(t: Pick<Turniej, 'dataStartu' | 'godzinaStartu'
   return godz ? `${dzien}, godz. ${godz}` : dzien;
 }
 
-/** Miejsce: nazwa obiektu, a miasto tylko wtedy, gdy nazwa go jeszcze nie
- *  zawiera („Hala sportowa w Bezledach” + „Bezledy” daje powtórzenie). */
+/** Miejsce na plakacie: miasto, potem obiekt (`miejsceTurnieju()`). */
 export function miejsceNaPlakacie(t: Pick<Turniej, 'miejsceNazwa' | 'miasto'>): string {
-  const nazwa = t.miejsceNazwa?.trim() ?? '';
-  const miasto = t.miasto?.trim() ?? '';
-  if (!nazwa) return miasto;
-  if (!miasto) return nazwa;
-  const rdzen = miasto.toLowerCase().slice(0, Math.max(4, miasto.length - 3));
-  return nazwa.toLowerCase().includes(rdzen) ? nazwa : `${nazwa}, ${miasto}`;
+  return miejsceTurnieju(t);
 }
 
 /** Adres do podpisu pod kodem: bez `https://` i bez `www.`. */

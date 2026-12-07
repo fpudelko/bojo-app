@@ -5,6 +5,7 @@ import { track } from './analytics';
 import { zaktualizujJedenWiersz } from './zapytania';
 import { dzisLokalnie } from './eventDates';
 import type { Group, GroupMember, GroupPermissions, GroupWithNext, EventItem } from '@/types';
+import { wspolneNaChwile } from './wspolneZapytanie';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function toGroup(row: any): Group {
@@ -439,6 +440,11 @@ export async function getGroupEventsForNew(
   groupIds: string[],
 ): Promise<{ id: string; groupId: string; createdAt: string }[]> {
   if (groupIds.length === 0) return [];
+  // Kropka i dymek „nowa gra w ekipie” pytają o to samo w jednym przeliczeniu.
+  return wspolneNaChwile(`mecze-ekip:${[...groupIds].sort().join(',')}`, () => pobierzMeczeEkip(groupIds));
+}
+
+async function pobierzMeczeEkip(groupIds: string[]): Promise<{ id: string; groupId: string; createdAt: string }[]> {
   // F-8 (docs/faza1-organizator-plan.md): `dzisLokalnie()`, nie
   // `toISOString()` — to drugie liczy w UTC i cofa się o dzień w nocy.
   const dzis = dzisLokalnie();

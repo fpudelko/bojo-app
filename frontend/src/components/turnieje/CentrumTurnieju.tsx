@@ -22,7 +22,7 @@ import { Coffee, MapPin } from 'lucide-react';
 import Button from '@/components/ui/Button';
 import { nazwaSlotu } from '@/components/turnieje/KartaMeczu';
 import { centrumTurnieju } from '@/lib/turniejPulpit';
-import { terminarzZPrzerwami, meczPrzed, etykietaFazyMeczu } from '@/lib/turniejEtykiety';
+import { terminarzZPrzerwami, meczPrzed, etykietaFazyMeczu, czyMeczFazyKoncowej, naglowekFazyKoncowej } from '@/lib/turniejEtykiety';
 import { czasGryMeczu } from '@/lib/zegarMeczu';
 import { chwilaWPolsce } from '@/lib/czasPolski';
 import { plural, withCount } from '@/lib/plural';
@@ -78,15 +78,15 @@ export default function CentrumTurnieju({
   // Mecze końcowe po krótkiej nazwie: „Mecz o 3. miejsce” nie mieści się nad godziną.
   const fazaKrotko = (m: TurniejMecz) => m.faza === 'o_3_miejsce' ? 'o 3. m.'
     : m.faza === 'final' ? 'Finał'
-    : etykietaFazyMeczu(m, grupyPoId).replace(/^Grupa finałowa /, 'Gr. ').replace(/^Grupa /, 'Gr. ');
+    : etykietaFazyMeczu(m, grupyPoId).replace(/^Grupa (pół)?finałowa /, 'Gr. ').replace(/^Grupa /, 'Gr. ');
   const para = (m: TurniejMecz) => `${nazwa(m, 'a')} – ${nazwa(m, 'b')}`;
   const adresMeczu = (m: TurniejMecz) => `/turnieje/${turniej.id}/mecz/${m.id}`;
   // Rozpocząć można tylko mecz na wolnej arenie (`doRozpoczecia`).
   const nastepny = c.doRozpoczecia;
 
-  const finalowa = Array.from(grupyPoId.values()).find((g) => g.finalowa);
+  const tytulFazyKoncowej = naglowekFazyKoncowej(grupyPoId.values());
   const meczeFazyKoncowej = mecze
-    .filter((m) => (finalowa ? m.grupaId === finalowa.id : m.faza !== 'grupa' && m.faza !== 'liga'))
+    .filter((m) => czyMeczFazyKoncowej(m, grupyPoId))
     .filter((m) => m.status === 'zaplanowany' || m.status === 'trwa')
     .sort((a, b) => (a.zaplanowanyAt ?? '').localeCompare(b.zaplanowanyAt ?? '') || a.numer - b.numer)
     .slice(0, 4);
@@ -143,6 +143,17 @@ export default function CentrumTurnieju({
               ? 'Kolejne mecze czekają na drużyny z poprzednich rund.'
               : 'Wszystkie mecze rozegrane.'}
           </p>
+          {/* Koniec turnieju to moment, w którym organizator ma w głowie
+              następny (2026-12-07, prośba właściciela po Luboniu). */}
+          {c.liczbaDoRozegrania === 0 && c.liczbaRozegranych > 0 && (
+            <Link
+              prefetch={false}
+              href="/turnieje/nowe"
+              className="mt-3 inline-flex min-h-[44px] items-center justify-center rounded-xl bg-primary-700 px-4 text-sm font-semibold text-white hover:bg-primary-800"
+            >
+              Zorganizuj kolejny turniej
+            </Link>
+          )}
         </>
       )}
     </section>
@@ -291,9 +302,9 @@ export default function CentrumTurnieju({
 
   // ── Faza końcowa ─────────────────────────────────────────────────────────
   const kartaFinal = startFazyKoncowej && (
-    <section className={karta} aria-label={finalowa ? 'Grupa finałowa' : 'Faza pucharowa'}>
+    <section className={karta} aria-label={tytulFazyKoncowej}>
       <p className={naglowek}>
-        {finalowa ? 'Grupa finałowa' : 'Faza pucharowa'}
+        {tytulFazyKoncowej}
         {startFazyKoncowej.zaplanowanyAt ? ` · od ${godzina(startFazyKoncowej)}` : ''}
       </p>
       <div className="divide-y divide-slate-100 dark:divide-slate-700">

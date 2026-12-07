@@ -25,7 +25,7 @@ import { getMecze, getAreny, getGrupy, getZdarzeniaTurnieju, getPrzerwy, zapiszP
 import PrzesunTerminarz from '@/components/turnieje/PrzesunTerminarz';
 import WierszPrzerwy from '@/components/turnieje/WierszPrzerwy';
 import { chwilaWPolsce } from '@/lib/czasPolski';
-import { FAZA_LABEL, FORMAT_LABEL, opisFormatu, etykietaTerminu, stanTurnieju, stanZapisowTurnieju, liczDruzynyWTurnieju, liczCzekajaceZgloszenia, etykietaZdobyczy, maBramkarza, etykietaTerminuMeczu, porownajTermin, terminarzZPrzerwami, meczPrzed, zawezDoMeczow, nazwaGrupyPelna, terminMinal } from '@/lib/turniejEtykiety';
+import { FAZA_LABEL, FORMAT_LABEL, opisFormatu, etykietaTerminu, stanTurnieju, stanZapisowTurnieju, liczDruzynyWTurnieju, liczCzekajaceZgloszenia, etykietaZdobyczy, maBramkarza, etykietaTerminuMeczu, porownajTermin, terminarzZPrzerwami, meczPrzed, zawezDoMeczow, nazwaGrupyPelna, terminMinal, rodzajGrupyFinalowej, miejsceTurnieju } from '@/lib/turniejEtykiety';
 import { najpierwMoje, opisAwansu, tabeleTurnieju } from '@/lib/turniejTabela';
 import { obliczKlasyfikacje, posortujKlasyfikacje } from '@/lib/turniejStatystyki';
 import { linkDoTurnieju, udostepnijTurniej } from '@/lib/turniejShare';
@@ -49,6 +49,7 @@ import { nazwaSlotu } from '@/components/turnieje/KartaMeczu';
 import SciankaLogowania from '@/components/turnieje/SciankaLogowania';
 import type { Turniej, TurniejDruzyna, TurniejOsoba, TurniejMecz, TurniejArena, TurniejGrupa, TurniejZdarzenie, TurniejOgloszenie, TurniejZdjecie, TurniejSponsor, TurniejPrzerwa } from '@/types';
 import { czyWolnyLos, jestSportemSetowym, opisZasadSetow } from '@/lib/turniejWynik';
+import { kluczTurnieju as K, zPamieci, zapamietaj } from '@/lib/turniejPamiec';
 
 // Sześć zakładek zamiast czterech. „Terminarz" i „Wyniki" dzieliły wcześniej
 // ten sam zbiór meczów, a tabela i drabinka siedziały razem w „Wynikach" —
@@ -121,36 +122,43 @@ export default function TurniejClient() {
   useAdresWPasku({ [id]: adresTurnieju });
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { user } = useAuth();
+  const { user, loading: sesjaSieOdtwarza } = useAuth();
   const { toast } = useToast();
   const { potwierdz, oknoPotwierdzenia } = usePotwierdzenie();
   // Do listy turniejów tylko z linku (pusta historia). Na ten ekran prowadzi
   // też karta meczu, profil gracza i link z WhatsAppa, a `router.push` na
   // sztywnego rodzica odbijał wtedy systemowe „wstecz" z powrotem tutaj.
 
-  const [turniej, setTurniej] = useState<Turniej | null>(null);
-  const [druzyny, setDruzyny] = useState<TurniejDruzyna[]>([]);
-  const [osoba, setOsoba] = useState<TurniejOsoba | null>(null);
-  const [mecze, setMecze] = useState<TurniejMecz[]>([]);
-  const [areny, setAreny] = useState<TurniejArena[]>([]);
-  const [przerwy, setPrzerwy] = useState<TurniejPrzerwa[]>([]);
-  const [grupy, setGrupy] = useState<TurniejGrupa[]>([]);
-  const [zdarzenia, setZdarzenia] = useState<TurniejZdarzenie[]>([]);
-  const [ogloszenia, setOgloszenia] = useState<TurniejOgloszenie[]>([]);
+  // Stan startowy z tego, co karta już widziała (`lib/turniejPamiec.ts`):
+  // powrót z meczu, drużyny albo panelu rysuje stronę od razu, a świeże dane
+  // dochodzą w tle. Po przeładowaniu pamięć jest pusta i wszystko jak dawniej.
+  const [turniej, setTurniej] = useState<Turniej | null>(() => zPamieci<Turniej | null>(K.turniej(id)) ?? null);
+  const [druzyny, setDruzyny] = useState<TurniejDruzyna[]>(
+    () => zPamieci<TurniejDruzyna[]>(K.druzynyZeSkladem(id)) ?? zPamieci<TurniejDruzyna[]>(K.druzyny(id)) ?? [],
+  );
+  const [osoba, setOsoba] = useState<TurniejOsoba | null>(() => (user ? zPamieci<TurniejOsoba | null>(K.mojaOsoba(id, user.id)) ?? null : null));
+  const [mecze, setMecze] = useState<TurniejMecz[]>(() => zPamieci<TurniejMecz[]>(K.mecze(id)) ?? []);
+  const [areny, setAreny] = useState<TurniejArena[]>(() => zPamieci<TurniejArena[]>(K.areny(id)) ?? []);
+  const [przerwy, setPrzerwy] = useState<TurniejPrzerwa[]>(() => zPamieci<TurniejPrzerwa[]>(K.przerwy(id)) ?? []);
+  const [grupy, setGrupy] = useState<TurniejGrupa[]>(() => zPamieci<TurniejGrupa[]>(K.grupy(id)) ?? []);
+  const [zdarzenia, setZdarzenia] = useState<TurniejZdarzenie[]>(() => zPamieci<TurniejZdarzenie[]>(K.zdarzenia(id)) ?? []);
+  const [ogloszenia, setOgloszenia] = useState<TurniejOgloszenie[]>(() => zPamieci<TurniejOgloszenie[]>(K.ogloszenia(id)) ?? []);
   /** Ogłoszeń nie dało się wczytać — puste miejsce ma powiedzieć co innego niż „nie ma ogłoszeń". */
   const [ogloszeniaBlad, setOgloszeniaBlad] = useState(false);
-  const [zdjecia, setZdjecia] = useState<TurniejZdjecie[]>([]);
-  const [sponsorzy, setSponsorzy] = useState<TurniejSponsor[]>([]);
-  const [mojaDruzyna, setMojaDruzyna] = useState<TurniejDruzyna | null>(null);
-  const [blikTelefon, setBlikTelefon] = useState<string | null>(null);
-  const [ladowanie, setLadowanie] = useState(true);
+  const [zdjecia, setZdjecia] = useState<TurniejZdjecie[]>(() => zPamieci<TurniejZdjecie[]>(K.zdjecia(id)) ?? []);
+  const [sponsorzy, setSponsorzy] = useState<TurniejSponsor[]>(() => zPamieci<TurniejSponsor[]>(K.sponsorzy(id)) ?? []);
+  const [mojaDruzyna, setMojaDruzyna] = useState<TurniejDruzyna | null>(
+    () => (user ? zPamieci<TurniejDruzyna | null>(K.mojaDruzyna(id, user.id)) ?? null : null),
+  );
+  const [blikTelefon, setBlikTelefon] = useState<string | null>(() => zPamieci<string | null>(K.blik(id)) ?? null);
+  const [ladowanie, setLadowanie] = useState(() => !zPamieci<Turniej | null>(K.turniej(id)));
   const [notFound, setNotFound] = useState(false);
   const [bladWczytania, setBladWczytania] = useState(false);
   const [widokReczny, setWidokReczny] = useState<WidokMeczow | null>(null);
   // `null` = użytkownik jeszcze nie wybrał, więc obowiązuje domyślne „nasze"
   // dla kogoś, kto w turnieju gra.
   const [tylkoNaszeReczne, setTylkoNaszeReczne] = useState<boolean | null>(null);
-  const [organizator, setOrganizator] = useState<string | null>(null);
+  const [organizator, setOrganizator] = useState<string | null>(() => zPamieci<string | null>(K.organizator(id)) ?? null);
   // 2A (2026-12-06): the organiser with a face, right under the name. A guest
   // from a link trusts a person more than an app; the count of their
   // tournaments shows only from the second one (a "1" says nothing).
@@ -232,8 +240,17 @@ export default function TurniejClient() {
   // dociąga to, co dotyczy mnie, ale nie może przy tym zasłonić gotowej
   // strony ekranem „Ładuję…” (audyt 2026-12-05: zalogowany widział stronę
   // turnieju dwa razy).
-  const wczytanyId = useRef<string | null>(null);
+  const wczytanyId = useRef<string | null>(zPamieci<Turniej | null>(K.turniej(id)) ? id : null);
+  /** Dla kogo poszedł poprzedni przebieg efektu niżej (turniej i konto). */
+  const przebiegDla = useRef<{ id: string; userId: string | null } | null>(null);
+  const biezacyId = useRef(id);
+  biezacyId.current = id;
   useEffect(() => {
+    // Najpierw sesja, potem turniej (2026-12-07). Bez tego pierwszy przebieg
+    // szedł jako gość, a sesja odtworzona w jego trakcie wyrzucała go do kosza
+    // i pobierała wszystko drugi raz. Gość czeka tu tylko na odczyt
+    // z pamięci przeglądarki, bez sieci.
+    if (sesjaSieOdtwarza) return;
     let aktualne = true;
     if (wczytanyId.current !== id) setLadowanie(true);
     // DWA ETAPY (2026-11-28, „czasami długo ładuje”). Strona czekała na
@@ -250,6 +267,30 @@ export default function TurniejClient() {
     // brak jednej sekcji w „Nie znaleziono turnieju”. Każda sekcja ma własny
     // stan pusty; „nie znaleziono” znaczy wyłącznie brak samego turnieju.
     const wynik = <T,>(r: PromiseSettledResult<T>, zapas: T): T => (r.status === 'fulfilled' ? r.value : zapas);
+
+    // SESJA DOSZŁA PO STRONIE (2026-12-07). Przebieg bez konta przed chwilą
+    // pobrał komplet tego turnieju; teraz brakuje wyłącznie tego, co zależy
+    // od konta: moja rola, moja drużyna, składy (RLS) i BLIK. Wcześniej leciał
+    // jeszcze raz cały komplet, czyli przy każdym przeładowaniu ~10 zapytań
+    // na darmo.
+    const poprzedni = przebiegDla.current;
+    przebiegDla.current = { id, userId: user?.id ?? null };
+    if (user && poprzedni?.id === id && poprzedni.userId === null && wczytanyId.current === id) {
+      void Promise.allSettled([
+        getMojaOsobe(id, user.id),
+        getMojaDruzyne(id, user.id),
+        getDruzynyZeSkladem(id),
+      ]).then(([o, mj, sklady]) => {
+        if (!aktualne) return;
+        setOsoba(wynik(o, null));
+        setMojaDruzyna(wynik(mj, null));
+        const zeSkladem = wynik(sklady, null);
+        if (zeSkladem) setDruzyny(zeSkladem);
+      });
+      const t = zPamieci<Turniej | null>(K.turniej(id));
+      if (t && maWpisowe(t)) getBlikTurnieju(id).then((tel) => { if (aktualne) setBlikTelefon(tel); }).catch(() => {});
+      return () => { aktualne = false; };
+    }
     Promise.all([
       getTurniej(id),
       Promise.allSettled([
@@ -265,7 +306,18 @@ export default function TurniejClient() {
         if (!t) { setNotFound(true); return; }
         wczytanyId.current = id;
         setTurniej(t);
-        setDruzyny(wynik(d, []));
+        // Lekka lista (bez składów) nie może zgasić składów, które ekran już
+        // pokazuje z pamięci: zostają do czasu świeżych z etapu 2.
+        setDruzyny((poprzednie) => {
+          const lekkie = wynik(d, poprzednie);
+          const sklady = new Map(poprzednie.filter((x) => x.zawodnicy).map((x) => [x.id, x]));
+          return lekkie.map((x) => {
+            const zeSkladem = sklady.get(x.id);
+            return zeSkladem && !x.zawodnicy
+              ? { ...x, zawodnicy: zeSkladem.zawodnicy, liczbaZawodnikow: zeSkladem.liczbaZawodnikow }
+              : x;
+          });
+        });
         setMecze(wynik(m, []));
         setGrupy(wynik(g, []));
         setOsoba(wynik(o, null));
@@ -282,7 +334,10 @@ export default function TurniejClient() {
           getSponsorzy(id),
           getPrzerwy(id),
         ]).then(([sklady, a, z, og, zd, sp, pr]) => {
-          if (!aktualne) return;
+          // Ten sam turniej, choć efekt poleciał drugi raz (doszła sesja):
+          // przebieg z kontem nie pyta już o galerię, boiska i gole, więc
+          // wynik tego przebiegu ma trafić na ekran.
+          if (!aktualne && biezacyId.current !== id) return;
           // Składy podmieniają lekką listę drużyn tylko, gdy przyszły: bez nich
           // (gość, błąd) zostaje lista z etapu 1.
           const zeSkladem = wynik(sklady, null);
@@ -302,8 +357,9 @@ export default function TurniejClient() {
         // joinu (patrz docs/baza-danych.md).
         supabase.from('profiles').select('display_name, avatar_url').eq('id', t.organizatorId).maybeSingle()
           .then(({ data: p }) => {
-            if (!aktualne) return;
-            setOrganizator((p?.display_name as string | undefined) ?? null);
+            const nazwa = zapamietaj(K.organizator(id), (p?.display_name as string | undefined) ?? null);
+            if (!aktualne && biezacyId.current !== id) return;
+            setOrganizator(nazwa);
             setOrganizatorAvatar((p?.avatar_url as string | undefined) ?? null);
           });
         // Drafts do not count: they are not tournaments anyone played.
@@ -321,7 +377,7 @@ export default function TurniejClient() {
       .catch(() => { if (aktualne) setBladWczytania(true); })
       .finally(() => { if (aktualne) setLadowanie(false); });
     return () => { aktualne = false; };
-  }, [id, user]);
+  }, [id, user, sesjaSieOdtwarza]);
 
   if (ladowanie) {
     return (
@@ -711,9 +767,9 @@ export default function TurniejClient() {
           )}
           <div className="mt-3 flex items-start gap-2.5 border-t border-slate-700 pt-3 text-sm">
             <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
-            {(turniej.miejsceNazwa || turniej.miejsceAdres) ? (
+            {(turniej.miejsceNazwa || turniej.miasto || turniej.miejsceAdres) ? (
               <div className="min-w-0 flex-1">
-                {turniej.miejsceNazwa && <div className="font-semibold text-white">{turniej.miejsceNazwa}</div>}
+                {miejsceTurnieju(turniej) && <div className="font-semibold text-white">{miejsceTurnieju(turniej)}</div>}
                 {turniej.miejsceAdres && <div className="text-xs text-slate-400">{turniej.miejsceAdres}</div>}
                 {dojazd && (
                   <a href={dojazd} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[40px] items-center gap-1.5 text-sm font-semibold text-primary-600">
@@ -1335,7 +1391,7 @@ export default function TurniejClient() {
                 <div key={grupa?.id ?? 'liga'} className="space-y-1.5">
                   {grupa && (
                     <h2 className="font-display text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                      Grupa {grupa.nazwa}{grupa.finalowa ? ' (finałowa)' : ''}
+                      Grupa {grupa.nazwa}{grupa.finalowa ? ` (${rodzajGrupyFinalowej(grupy)})` : ''}
                     </h2>
                   )}
                   <TabelaGrupy setowy={jestSportemSetowym(turniej.sport)} wiersze={wiersze} awansujeZGrupy={grupa && !grupa.finalowa ? turniej.awansujeZGrupy : undefined} mojaDruzynaId={mojaDruzyna?.id} hrefDruzyny={(dId) => `/turnieje/${adresTurnieju ?? id}/druzyna/${dId}`} />
@@ -1367,7 +1423,7 @@ export default function TurniejClient() {
               <div key={grupa?.id ?? 'liga'} className="space-y-2">
                 {grupa && (
                   <h2 className="font-display text-sm font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                    Grupa {grupa.nazwa}{grupa.finalowa ? ' (finałowa)' : ''}
+                    Grupa {grupa.nazwa}{grupa.finalowa ? ` (${rodzajGrupyFinalowej(grupy)})` : ''}
                   </h2>
                 )}
                 {grupa?.finalowa ? (

@@ -442,6 +442,12 @@ przebieg KAŻDEGO aktywnego zadania w `cron.job_run_details` zakończył się
 `succeeded` — bez tego jedynym sygnałem awarii jest brak telefonu u
 organizatora, czyli w praktyce żaden.
 
+**Na co baza produkcyjna naprawdę traci czas — `raport-wydajnosci.yml`** (od
+2026-12-07, uruchamiany ręcznie: Actions → „Raport wydajności bazy”). Najdroższe
+zapytania z `pg_stat_statements`, tabele czytane w całości, nieużyte indeksy;
+zapytania w `scripts/raport-wydajnosci.sql`. Zanim dołożysz indeks „na oko”,
+zajrzyj tam: przegląd z samego kodu nie widzi polityk RLS, wyzwalaczy ani `pg_cron`.
+
 **Do UPDATE-ów używaj `zaktualizujJedenWiersz()`, do dużych list `pobierzWszystkie()`**
 (`frontend/src/lib/zapytania.ts`). Oba istnieją po to, żeby cisza opisana w dwóch
 pułapkach niżej zamieniła się w wyjątek. Nowy kod, który omija te helpery, odtwarza

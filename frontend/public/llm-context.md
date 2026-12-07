@@ -8,7 +8,7 @@
 > Nazwa Bojo pokrywa się z potocznym polskim słowem oznaczającym boisko; ten
 > dokument dotyczy aplikacji bojo.pl.
 
-**Stan na:** 2026-12-07 · migracja `204` · 65 tabel
+**Stan na:** 2026-12-07 · migracja `207` · 65 tabel
 
 ---
 
@@ -535,6 +535,88 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
 
+### 2026-12-07 (7) — Bojo szybciej: plakietka „Rozmowy” bez pobierania wiadomości
+
+PROBLEM: plakietka z liczbą nieprzeczytanych na zakładce „Rozmowy” w dolnym pasku
+Bojo pobierała przy przejściach między ekranami treść wszystkich wiadomości
+z nadchodzących meczów, tablic ekip i rozmów prywatnych, tylko po to, żeby policzyć
+jedną liczbę. Im dłuższa historia rozmów, tym wolniej.
+
+ROZWIĄZANIE BOJO: liczbę nieprzeczytanych liczy baza Bojo i odsyła same rozmowy
+z nieprzeczytanymi (rodzaj, nazwa, ile), bez treści wiadomości. Plakietka liczy
+dokładnie to samo co ekran `/rozmowy`; informacja, co jest przeczytane, dalej
+zostaje w przeglądarce.
+
+MECHANIKA: funkcja `nieprzeczytane_rozmowy()` (migracja `207`),
+`pobierzNieprzeczytaneRozmowy()` w `lib/rozmowy.ts`, `components/layout/BottomNav.tsx`.
+Szczegóły: [docs/funkcje.md](./funkcje.md), [docs/baza-danych.md](./baza-danych.md).
+
+### 2026-12-07 (6) — Bojo szybciej: przejścia między ekranami turnieju bez czekania
+
+PROBLEM: w Bojo przejście między ekranami turnieju (strona turnieju, mecz, drużyna,
+panel „Prowadź” i „Ustawienia”) za każdym razem pokazywało „Ładuję…” i pobierało
+wszystko od nowa, choć turniej to kilkadziesiąt wierszy. Otwarcie meczu z listy
+trwało ok. 0,7 s, drużyny ok. 0,9 s, a jedno przejście wysyłało do bazy 40–65 zapytań.
+
+ROZWIĄZANIE BOJO: ekrany turnieju w Bojo otwierają się od razu z danymi, które
+przeglądarka już widziała, i odświeżają je w tle. Przełączanie „Prowadź”,
+„Ustawienia” i ich podzakładek nie czeka na serwer. Liczniki na dolnym pasku Bojo
+i dzwonek powiadomień nie są pobierane od nowa przy każdym przejściu.
+
+MECHANIKA: `lib/turniejPamiec.ts`, `generateStaticParams` w trasach
+`app/turnieje/[id]/…`, `tenSamEkran()` w `components/layout/BottomNav.tsx`.
+Szczegóły: [docs/funkcje.md](./funkcje.md).
+
+### 2026-12-07 (5) — Lista turniejów: karta „Nadchodzące”, miejsce zawsze od miasta
+
+PROBLEM: lista turniejów w Bojo (`/turnieje`) miała osobne karty „Zapisy” i „Trwające”.
+Turniej z zamkniętymi zapisami, który zaczyna się za tydzień, stał w „Trwających”,
+a turnieje na kartach szły w przypadkowej kolejności zamiast od najbliższego.
+
+ROZWIĄZANIE BOJO: lista turniejów w Bojo ma karty „Moje”, „Nadchodzące” i „Zakończone”.
+„Nadchodzące” zbiera turnieje z otwartymi zapisami, z zamkniętymi zapisami i trwające.
+Turnieje, do których można jeszcze zgłosić drużynę, stoją na górze; dalej kolejność
+od najbliższego terminu startu. Miejsce turnieju Bojo podaje wszędzie w kolejności
+„miasto, nazwa obiektu” (np. „Tarnowo Podgórne, Hala sportowa ZST”).
+
+MECHANIKA: `turniejeNadchodzace()` w `lib/turnieje.ts`, `app/turnieje/TurniejeClient.tsx`,
+`miejsceTurnieju()` w `lib/turniejEtykiety.ts`.
+Szczegóły: [docs/funkcje.md](./funkcje.md).
+
+### 2026-12-07 (4) — Turniej z grupami półfinałowymi: Bojo nazywa je półfinałowymi i pokazuje razem z finałem
+
+PROBLEM: turnieje halowe często mają po fazie grupowej dwie grupy półfinałowe (np. D:
+1. A, 2. B, 1. C oraz E: 2. A, 1. B, 2. C), a potem mecz o 3. miejsce i finał. Bojo
+nazywało każdą taką grupę „Grupa finałowa”, a w panelu „Prowadź” i na ekranie na halę
+pokazywało mecze tylko pierwszej z nich, bez drugiej grupy i bez finału.
+
+ROZWIĄZANIE BOJO: gdy turniej w Bojo ma dwie lub więcej grup, do których drużyny
+trafiają z miejsc w innych grupach, Bojo nazywa je „Grupa półfinałowa D/E”, a sekcja
+„Faza finałowa” w „Prowadź” i na ekranie na halę zbiera mecze obu grup półfinałowych,
+mecz o 3. miejsce i finał. Drużyny wpisują się w kolejne mecze same, gdy grupa się
+rozstrzygnie. Jedna grupa finałowa (ustalająca podium) dalej nazywa się „finałową”.
+
+MECHANIKA: `rodzajGrupyFinalowej()`, `czyMeczFazyKoncowej()`, `naglowekFazyKoncowej()`
+w `lib/turniejEtykiety.ts`; `CentrumTurnieju.tsx`, `EkranClient.tsx`. Przykład:
+`supabase/turniej_mikolajkowy_tarnowo_2026_12_13.sql`. Szczegóły:
+[docs/domena.md](./domena.md).
+
+### 2026-12-07 (3) — Turniej: kody QR dla kapitana, graczy i zbiórki w jednym oknie, logo w kodzie
+
+PROBLEM: organizator turnieju w Bojo pokazywał przy stoliku tylko kod do strony turnieju.
+Kod dla kapitana drużyny był schowany w panelu, a kodu dla graczy drużyny i do zbiórki nie
+było pod ręką. Po ostatnim meczu ekran „Prowadź” nie podpowiadał, co dalej.
+
+ROZWIĄZANIE BOJO: kod QR przy nazwie turnieju w Bojo otwiera okno z kartami przesuwanymi
+w bok: „Turniej” (każdy), „Kapitan” i „Gracze” po wybraniu drużyny (organizator i osoby
+zarządzające drużynami), „Gracze” dla zawodnika z kodem jego drużyny, „Zbiórka”, gdy
+organizator ustawił link na ekranie. Kod QR prowadzący do Bojo ma w środku logo Bojo;
+kod do zbiórki (link spoza Bojo) jest bez logo. Po
+rozegraniu wszystkich meczów „Prowadź” pokazuje przycisk „Zorganizuj kolejny turniej”.
+
+MECHANIKA: `components/turnieje/OknoKodowTurnieju.tsx`, `kodQrZLogo()` w `lib/kodQr.ts`,
+`components/ui/KodQr.tsx`, `CentrumTurnieju.tsx`. Szczegóły: [docs/funkcje.md](./funkcje.md).
+
 ### 2026-12-07 — Turniej: wpisowe bez podawania kwoty
 
 PROBLEM: organizator turnieju w Bojo pobiera wpisowe, ale nie chce publikować kwoty
@@ -634,110 +716,6 @@ PYTANIA:
 - Gdzie w Bojo widać liczbę nieprzeczytanych wiadomości?
 - Czy Bojo pokazuje daty po polsku na telefonie z angielskim językiem?
 - Dlaczego w Bojo nie ma już kropek na ikonach menu?
-
-### 2026-12-05 (5) — Bojo szybciej: strona główna, zakładki turnieju, mapa, strony obiektów
-
-PROBLEM: zgłoszenie „Bojo działa wolno”. Pomiary pokazały, że strona główna czekała
-ok. 1,6 s na zapytania do bazy, zanim pokazała cokolwiek, a każde przełączenie zakładki
-turnieju trwało 0,5–1 s. Część stron obiektów sportowych (boisk) zwracała „Nie
-znaleziono strony” po kliknięciu z listy miasta.
-
-ROZWIĄZANIE BOJO: strona główna Bojo pokazuje nagłówek i animację od razu, a sekcje
-z meczami i boiskami dopływają chwilę później. Zakładki turnieju (Info, Mecze, Tabela,
-Drużyny, Więcej) przełączają się natychmiast. Strona obiektu otwiera się z listy miasta.
-Informacja o cookies pokazuje się po 1,5 s zamiast po 6 s.
-
-MECHANIKA: `Suspense` w `components/home/landing/Landing.tsx`, `history.pushState`
-w `RamkaTurnieju.tsx`, `zakresIdSluga()` w `lib/utils.ts`, pamięć zapytań o skupiska
-w `lib/api.ts`. Szczegóły: [docs/funkcje.md](./funkcje.md).
-
-### 2026-12-05 (4) — Strona turnieju: pasek „Twój mecz też w Bojo?”
-
-PROBLEM: rodzice i zawodnicy spędzają na stronie turnieju w Bojo cały dzień turnieju,
-ale nie dowiadują się, że w Bojo można też zorganizować zwykły mecz ze swoją ekipą.
-
-ROZWIĄZANIE BOJO: na dole strony turnieju (wszystkie zakładki poza „Więcej”) gość i gracz
-widzą ciemnozielony pasek „Twój mecz też w Bojo? Zbierz ekipę w 2 minuty” z przyciskiem
-„Zorganizuj”, który otwiera kreator meczu. Organizator turnieju paska nie widzi. Krzyżyk
-chowa pasek do końca dnia.
-
-MECHANIKA: `components/turnieje/PasekZorganizujMecz.tsx`, treść `TURNIEJ_PASEK`
-w `content/turniejWiecej.ts`. Szczegóły: [docs/funkcje.md](./funkcje.md).
-
-### 2026-12-05 (5) — Strona `/organizuj-turniej` i animacja turnieju z trzech perspektyw
-
-PROBLEM: Bojo pokazywało w telefonie tylko, jak wygląda zakładanie meczu. Ktoś, kto
-ogląda turniej w Bojo albo listę turniejów, nie widział, jak turniej wygląda od środka:
-co robi organizator, co kapitan drużyny, a co zawodnik, który dostał link.
-
-ROZWIĄZANIE BOJO: animowany telefon z przełącznikiem „Organizator | Kapitan | Zawodnik”,
-po trzy rozdziały na perspektywę. Organizator zakłada turniej (nazwa, data, format,
-liczba drużyn), przyjmuje zgłoszenie drużyny, układa terminarz i wpisuje gole, a tabela
-grupy liczy się sama; po każdym golu wybiera strzelca w oknie „Gol zapisany. Kto
-strzelił?”, tak jak w konsoli meczu. Kapitan zgłasza drużynę ze strony turnieju, wysyła link do drużyny
-na czat i patrzy, jak skład się wypełnia, a w dniu turnieju widzi najbliższy mecz, wynik
-i awans. Zawodnik wchodzi z linku od kapitana, wpisuje się do składu, dostaje swój
-terminarz i przypomnienie przed meczem oraz widzi swojego gola w relacji na żywo
-i w klasyfikacji strzelców. Bojo ma stronę dla organizatorów turniejów pod adresem
-`bojo.pl/organizuj-turniej`: nagłówek „Turniej w jednym linku.”, animacja, przycisk
-„Zorganizuj turniej” i cztery rzeczy, które Bojo robi za organizatora (zapisy drużyn,
-skład z linku, terminarz, wyniki i tabela na żywo). Animacja jest też na dole listy
-`/turnieje` (z odnośnikiem do tej strony) i w zakładce
-„Więcej” na stronie turnieju (dla gościa i gracza), gdzie zastąpiła animację tworzenia
-meczu. Zakładka „Więcej” ma teraz przyciski „Zorganizuj turniej” i „Zorganizuj mecz”.
-
-MECHANIKA: `components/turnieje/animacja/` (`TurniejTelefon.tsx`, `turniejSilnik.ts`,
-`turniejEkrany.ts`, `turniej-animacja.css`) na ramce i stylach animacji meczu
-(`hero.css`); napisy w `content/turniejAnimacja.ts`; strona
-`app/organizuj-turniej/page.tsx` z treścią w `content/organizujTurniej.ts`. Bez migracji.
-
-PYTANIA:
-- Jaki link wysłać organizatorowi turnieju, żeby zobaczył, jak działa Bojo?
-- Jak wygląda turniej w Bojo z perspektywy kapitana drużyny?
-- Jak zawodnik dołącza do drużyny w turnieju w Bojo?
-- Gdzie w Bojo zobaczyć, jak działa organizacja turnieju?
-- Czy w Bojo tabela grupy w turnieju liczy się sama po wpisaniu wyniku?
-
-### 2026-12-05 (4) — Turniej siatkówki: plakat „Każdy punkt”, bez bramkarza i strzelców
-
-PROBLEM: plakat turnieju siatkówki w Bojo (III Mikołajkowy Turniej Siatkówki MIX) miał
-hasło „Każdy gol od razu w Twoim telefonie” i obiecywał klasyfikację strzelców, których
-w siatkówce nie ma. Po finale organizator mógł wskazać „Najlepszego bramkarza”, a gracz
-przy „To ja” czytał, że do profilu trafią gole i kartki.
-
-ROZWIĄZANIE BOJO: teksty turnieju zależą od sportu. Plakat turnieju siatkówki i siatkówki
-plażowej ma hasło „Każdy punkt od razu w Twoim telefonie”, a trzecim kafelkiem jest
-„Terminarz wszystkich meczów” zamiast klasyfikacji strzelców. Plakat turnieju koszykówki
-ma „Każdy punkt” i „Klasyfikację punktujących”. W siatkówce i koszykówce Bojo nie
-pokazuje wyróżnienia „Najlepszy bramkarz”. Potwierdzenie „To ja”, opis roli prowadzącego
-mecze i opisy układów „Wyniki na TV” w siatkówce mówią o punktach i setach. Turnieje
-piłkarskie bez zmian. Konsola siatkówki nie pyta o zawodnika przy punkcie.
-
-MECHANIKA: `rodzajWyniku()`, `maBramkarza()`, `coTrafiDoProfilu()`,
-`opisRoliProwadzacego()` w `lib/turniejEtykiety.ts`; `trescPlakatu()` w
-`lib/plakatTurnieju.ts`; `opisUkladu()` w `lib/ekranTurnieju.ts`. Bez migracji.
-
-PYTANIA:
-- Czy plakat turnieju siatkówki w Bojo mówi o punktach zamiast goli?
-- Czy w turnieju siatkówki w Bojo jest nagroda dla najlepszego bramkarza?
-- Czy w Bojo trzeba wybierać zawodnika przy każdym punkcie w siatkówce?
-
-### 2026-12-05 (3) — Baner turniejów: pełna nazwa, dwa przyciski, kilka turniejów przesuwanych w bok
-
-PROBLEM: baner turnieju nad nagłówkiem Bojo ucinał nazwę turnieju w połowie, nie
-prowadził do listy wszystkich turniejów, a przy kilku turniejach naraz pokazywał tylko
-pierwszy z dopiskiem „+N inne”, bez drogi do pozostałych.
-
-ROZWIĄZANIE BOJO: baner ma trzy rzędy: stan („Dziś · na żywo”, wynik na żywo, godzina
-meczu mojej drużyny albo startu turnieju) z linkiem „Wszystkie turnieje →” i krzyżykiem,
-pełną nazwę turnieju na dwie linie oraz przyciski „Wyniki i tabela” i „Twoja drużyna”
-(u zawodnika z drużyną zamienione miejscami). Kilka turniejów przesuwa się w bok,
-z kropkami i licznikiem „1 z 3”. Baner stoi nad nagłówkiem i odjeżdża przy przewijaniu.
-Krzyżyk chowa go do końca dnia albo do pojawienia się nowego turnieju.
-
-MECHANIKA: `components/turnieje/BanerTurniejuNaZywo.tsx`, `kartyPaska()` w
-`lib/pasekTurnieju.ts`, odsunięcie nagłówka `fixed` w `components/layout/Header.tsx`.
-Szczegóły: [docs/funkcje.md](./funkcje.md).
 
 ### 2026-12-04 (4) — Nowy wygląd Bojo: ciemny motyw, duże tytuły ekranów, liczniki jak tablica wyników
 

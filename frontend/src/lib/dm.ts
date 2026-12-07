@@ -167,9 +167,15 @@ export async function zglos(mojId: string, drugiId: string, powod: string): Prom
  * moje rozmowy, więc filtr po stronie klienta niczego nie zawęża, a psuje.
  */
 export async function wszystkieRozmowyDm(userId: string): Promise<RozmowaNaLiscie[]> {
+  // Filtr po MNIE (dwa warunki, stała długość adresu, w przeciwieństwie do
+  // filtra po parach opisanego wyżej). Bez niego RLS dawało ten sam wynik,
+  // ale baza przeglądała wiadomości WSZYSTKICH użytkowników i dla każdej
+  // sprawdzała politykę; z nim idzie po indeksach `low_user_id`/`high_user_id`
+  // (2026-12-07). Pasek pyta o to przy przejściach między ekranami.
   const { data: wiersze, error } = await supabase
     .from('dm_messages')
     .select('low_user_id, high_user_id, sender_id, sender_name, content, created_at')
+    .or(`low_user_id.eq.${userId},high_user_id.eq.${userId}`)
     .is('deleted_at', null)
     .order('created_at', { ascending: false });
   if (error) throw new Error(error.message);

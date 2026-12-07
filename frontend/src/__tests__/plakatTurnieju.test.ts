@@ -21,10 +21,13 @@ describe('plakat turnieju', () => {
     expect(terminNaPlakacie({ dataStartu: '2027-01-06', godzinaStartu: '09:00:00' })).toBe('środa, 6 stycznia 2027, godz. 9:00');
   });
 
-  it('miasto nie powtarza się, gdy siedzi już w nazwie obiektu (także odmienione)', () => {
-    expect(miejsceNaPlakacie({ miejsceNazwa: 'Hala sportowa w Bezledach', miasto: 'Bezledy' })).toBe('Hala sportowa w Bezledach');
-    expect(miejsceNaPlakacie({ miejsceNazwa: 'Hala LOSiR', miasto: 'Luboń' })).toBe('Hala LOSiR, Luboń');
+  // Decyzja właściciela 2026-12-07: ZAWSZE miasto, potem obiekt, także gdy
+  // nazwa obiektu już zawiera miasto (wcześniej miasto się wtedy chowało).
+  it('najpierw miasto, potem nazwa obiektu, zawsze', () => {
+    expect(miejsceNaPlakacie({ miejsceNazwa: 'Hala sportowa w Bezledach', miasto: 'Bezledy' })).toBe('Bezledy, Hala sportowa w Bezledach');
+    expect(miejsceNaPlakacie({ miejsceNazwa: 'Hala LOSiR', miasto: 'Luboń' })).toBe('Luboń, Hala LOSiR');
     expect(miejsceNaPlakacie({ miasto: 'Poznań' })).toBe('Poznań');
+    expect(miejsceNaPlakacie({ miejsceNazwa: 'Orlik', miasto: '  ' })).toBe('Orlik');
   });
 
   it('podpis linku bez schematu', () => {

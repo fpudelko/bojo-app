@@ -16,8 +16,8 @@
 --   tylko blok „POPRAWKA ZASAD” na samym dole pliku.
 --
 -- CO POWSTAJE
---   • turniej `liga` (każdy z każdym), siatkówka, „Tylko z linku” (`na_link`)
---     dopóki Paweł nie potwierdzi; potem Ustawienia → Widoczność → Publiczny,
+--   • turniej `liga` (każdy z każdym), siatkówka, PUBLICZNY (na liście
+--     turniejów; do 2026-12-07 „Tylko z linku”, przestawiła go migracja 207),
 --   • 10 drużyn z plakatu, przyjęte, BEZ zawodników: składy dopisują
 --     kapitanowie z linku kapitana (Edytuj → Drużyny → „Linki dla kapitanów”),
 --   • 45 meczów DOKŁADNIE wg rozkładu od Pawła (Messenger, 2026-12-03):
@@ -60,7 +60,7 @@ CREATE TEMP TABLE mik_ustawienia AS SELECT
   15                                                 AS set_do_punktow,
   3                                                  AS pkt_za_wygrana,
   1                                                  AS pkt_za_remis,    -- remis 1:1
-  'na_link'::text                                    AS widocznosc;      -- 'publiczny' po zgodzie Pawła
+  'publiczny'::text                                  AS widocznosc;      -- widoczny dla wszystkich (decyzja 2026-12-07, migracja 207)
 
 
 -- ── Sprawdzenia przed jakimkolwiek zapisem ──────────────────────────────────
