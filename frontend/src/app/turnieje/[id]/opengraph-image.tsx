@@ -4,6 +4,7 @@ import { pl } from 'date-fns/locale';
 import { createClient } from '@supabase/supabase-js';
 import { sportEmoji } from '@/lib/sports';
 import { withCount } from '@/lib/plural';
+import { kwotaWpisowego, maWpisowe } from '@/lib/turniejWpisowe';
 
 // Ten sam wzorzec co `wydarzenia/[id]/opengraph-image.tsx`: podgląd linku na
 // WhatsAppie/Messengerze wygenerowany per turniej — sport, termin, miejsce,
@@ -22,7 +23,7 @@ const supabasePublic = createClient(
 export default async function Image({ params }: { params: { id: string } }) {
   const { data: t } = await supabasePublic
     .from('turnieje')
-    .select('nazwa, sport, data_startu, godzina_startu, miejsce_nazwa, miasto, max_druzyn, wpisowe_grosz')
+    .select('nazwa, sport, data_startu, godzina_startu, miejsce_nazwa, miasto, max_druzyn, wpisowe_grosz, wpisowe_bez_kwoty')
     .eq('id', params.id)
     .maybeSingle();
 
@@ -66,7 +67,9 @@ export default async function Image({ params }: { params: { id: string } }) {
   const druzynTekst = `${withCount(ileDruzyn, 'drużyna', 'drużyny', 'drużyn')} z ${t.max_druzyn}`;
 
   const miejsce = t.miejsce_nazwa || t.miasto || '';
-  const wpisoweTekst = t.wpisowe_grosz > 0 ? `${(t.wpisowe_grosz / 100).toFixed(0)} zł wpisowe` : 'bez wpisowego';
+  const wpisowe = { wpisoweGrosze: t.wpisowe_grosz, wpisoweBezKwoty: t.wpisowe_bez_kwoty };
+  const kwota = kwotaWpisowego(wpisowe);
+  const wpisoweTekst = kwota ? `${kwota} wpisowe` : maWpisowe(wpisowe) ? 'wpisowe od drużyny' : 'bez wpisowego';
 
   return new ImageResponse(
     (

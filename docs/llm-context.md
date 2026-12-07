@@ -8,7 +8,7 @@
 > Nazwa Bojo pokrywa się z potocznym polskim słowem oznaczającym boisko; ten
 > dokument dotyczy aplikacji bojo.pl.
 
-**Stan na:** 2026-12-05 · migracja `203` · 65 tabel
+**Stan na:** 2026-12-07 · migracja `204` · 65 tabel
 
 ---
 
@@ -535,7 +535,7 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
 
-### 2026-12-07 (2) — Turniej: kody QR dla kapitana, graczy i zbiórki w jednym oknie, logo w kodzie
+### 2026-12-07 (3) — Turniej: kody QR dla kapitana, graczy i zbiórki w jednym oknie, logo w kodzie
 
 PROBLEM: organizator turnieju w Bojo pokazywał przy stoliku tylko kod do strony turnieju.
 Kod dla kapitana drużyny był schowany w panelu, a kodu dla graczy drużyny i do zbiórki nie
@@ -549,6 +549,22 @@ rozegraniu wszystkich meczów „Prowadź” pokazuje przycisk „Zorganizuj kol
 
 MECHANIKA: `components/turnieje/OknoKodowTurnieju.tsx`, `kodQrZLogo()` w `lib/kodQr.ts`,
 `components/ui/KodQr.tsx`, `CentrumTurnieju.tsx`. Szczegóły: [docs/funkcje.md](./funkcje.md).
+
+### 2026-12-07 — Turniej: wpisowe bez podawania kwoty
+
+PROBLEM: organizator turnieju w Bojo pobiera wpisowe, ale nie chce publikować kwoty
+(III Mikołajkowy Turniej Siatkówki MIX w Lipnicy Wielkiej). Do tej pory Bojo znało
+tylko dwa stany: kwota widoczna wszędzie albo „Bez wpisowego”.
+
+ROZWIĄZANIE BOJO: w kreatorze turnieju i w panelu (Ustawienia → Ogólne) organizator
+zaznacza „Wpisowe jest, ale nie podawaj kwoty”. Strona turnieju, podgląd linku,
+obrazek do udostępnienia i tekst udostępnienia mówią wtedy „Wpisowe od drużyny”
+bez ceny. Kapitan nadal widzi, czy wpisowe jest opłacone, i numer BLIK; organizator
+nadal odhacza „Opłacone”.
+
+MECHANIKA: kolumna `turnieje.wpisowe_bez_kwoty` (migracja `204`), reguły wyświetlania
+w `lib/turniejWpisowe.ts` (`maWpisowe()`, `kwotaWpisowego()`, `etykietaWpisowego()`).
+Szczegóły w [docs/domena.md](./domena.md).
 
 ### 2026-12-07 — Kreator meczu: logowanie od razu na ekranie „Zorganizuj mecz”
 
@@ -678,20 +694,3 @@ MECHANIKA: `stabilnyUzytkownik()` w `lib/auth.tsx` (ten sam obiekt użytkownika 
 odświeżeniu sesji), równoległe zapytania w `getMyParticipatedEvents()`
 i `getMyActiveEventIds()` (`lib/events.ts`), jedno pobranie listy publicznych turniejów
 w `MojeTurniejeSekcja`, migracja `203`.
-
-### 2026-12-04 (4) — Turniej: zakładka „Prowadź” ma pełną konsolę meczu, tę samą co strona meczu
-
-PROBLEM: w panelu turnieju Bojo zakładka „Prowadź” miała uboższą kartę meczu w toku niż strona
-meczu: gol pojawiał się w wyniku dopiero po wybraniu strzelca, okno „Kto strzelił?” nie miało
-pola na imię (drużyna bez składu, zawodnicy „Zawodnik 1”, „Zawodnik 2”), nie było kartek, listy
-goli ani karnych. Prowadzący musiał przechodzić na stronę meczu.
-
-ROZWIĄZANIE BOJO: każdy mecz w toku w „Prowadź” pokazuje tę samą konsolę co strona meczu: zegar
-ze Start/Pauza, „+ GOL” zapisujący gola od razu, okno „Gol zapisany. Kto strzelił?” z polem „Nie
-ma na liście? Wpisz imię”, samobój, żółte i czerwone kartki, „Cofnij ostatnie”, „Przebieg meczu”
-z poprawą strzelca, zakończenie z karnymi i zawodnikiem meczu, punkty koszykówki, sety
-siatkówki, walkower pod „⋯” i reset meczu. Po zakończeniu meczu lista „Następne do rozegrania”
-i „Rozegrane” odświeża się od razu.
-
-MECHANIKA: `MeczClient` z propem `osadzony` renderowany przez `CentrumTurnieju` (prop
-`konsolaMeczu`) w `PanelClient.tsx`. Szczegóły w [docs/funkcje.md](./funkcje.md).
