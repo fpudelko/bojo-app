@@ -1,6 +1,6 @@
 # Zrzuty — PR #546 · widoki-publiczne
 
-Przebieg [`47748350679`](https://github.com/fpudelko/bojo-app/actions/runs/47748350679)
+Przebieg [`47749482067`](https://github.com/fpudelko/bojo-app/actions/runs/47749482067)
  · [wróć do PR-a](https://github.com/fpudelko/bojo-app/pull/546)
 
 Zmienione widoki: **44** · nowe widoki: **7**
