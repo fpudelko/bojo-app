@@ -18,6 +18,7 @@ import { ORGANIZUJ_TURNIEJ } from '@/content/organizujTurniej';
 import { useAdmin } from '@/lib/admin';
 import { czytajPamiec, zapiszPamiec, uidZSesji, usePrzedMalowaniem } from '@/lib/pamiecEkranu';
 import type { Turniej } from '@/types';
+import EkranLadowania from '@/components/ui/EkranLadowania';
 
 // „Wszystkie” tylko dla admina (2026-11-22, prośba właściciela): także
 // szkice, prywatne, odwołane i próby, czyli turnieje, których nie ma na
@@ -143,7 +144,7 @@ export default function TurniejeClient() {
         />
 
         {ladowanie ? (
-          <div className="py-16 text-center text-sm text-slate-400">Ładuję…</div>
+          <EkranLadowania />
         ) : pustoWszedzie ? (
           <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-slate-200 dark:border-slate-700 py-16 text-center">
             <Trophy className="h-8 w-8 text-slate-300" />

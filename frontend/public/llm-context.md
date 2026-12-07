@@ -535,6 +535,23 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
 
+### 2026-12-07 (8) — Ekrany Bojo pokazują się w całości, z jednym ekranem ładowania
+
+PROBLEM: ekrany Bojo pokazywały się kawałkami. Statystyki na profilu stały na „·”,
+zanim przyszły liczby, karta trwającego turnieju wskakiwała nad gotową listę „Moje
+mecze”, a na stronie turnieju wiersz organizatora i król strzelców spychały treść
+w dół. Gracz widział najpierw „nic nie ma”, a chwilę później, że jednak jest.
+
+ROZWIĄZANIE BOJO: jeden ekran ładowania w całej aplikacji (linie boiska i kręcące się
+kółko, ten sam co po zalogowaniu). Bojo trzyma go, dopóki ekran nie ma kompletu danych,
+i dopiero wtedy pokazuje całość. Powrót na odwiedzoną już zakładkę nie czeka, bo Bojo
+pamięta ostatnią odpowiedź.
+
+MECHANIKA: `components/ui/EkranLadowania.tsx`; Moje mecze (`app/moje-gry/page.tsx`,
+`useTurniejeNaPasek()`), Profil, Ekipy (`app/grupy/GroupsClient.tsx`), strona turnieju
+(`TurniejClient.tsx`, `pobierzOrganizatora()`) i podstrony turnieju; pamięć
+w `lib/pamiecEkranu.ts`. Szczegóły: [docs/funkcje.md](./funkcje.md).
+
 ### 2026-12-07 (7) — Bojo szybciej: plakietka „Rozmowy” bez pobierania wiadomości
 
 PROBLEM: plakietka z liczbą nieprzeczytanych na zakładce „Rozmowy” w dolnym pasku
@@ -682,40 +699,6 @@ PYTANIA:
 - Jak kapitan zaprasza swoich zawodników po zgłoszeniu drużyny?
 - Do której godziny turniej Bojo trafia do kalendarza telefonu?
 - Czy organizator meczu w Bojo może zmienić treść zaproszenia przed wysłaniem?
-
-### 2026-12-05 (6) — Bez kropek, data po polsku, turniej po terminie, te same nazwy na komputerze
-
-PROBLEM: nowa osoba (np. z linku do turnieju) dostawała sygnały „nie ufaj nam”: napis
-„Wczesny etap” i „Bojo dopiero się rozkręca”, data w formacie telefonu („12/06/2026”),
-turniej sprzed tygodnia z napisem „Trwają zapisy”, link do boiska kończący się błędem
-404, dymek „Przytrzymaj Ekipy” zasłaniający menu i inne nazwy na komputerze niż na
-telefonie („Grupy”, „+ Wydarzenie”). Kolorowe kropki na ikonach wymagały zapamiętania
-znaczenia koloru.
-
-ROZWIĄZANIE BOJO: Bojo nie ma już kropek ani dymków w dolnym menu. Liczba nieprzeczytanych
-wiadomości i liczba powiadomień są bursztynowe, na chmurce rozmów i dzwonku w nagłówku,
-na kartach meczu i ekipy oraz na zakładkach rozmowy. Pola daty w Bojo zawsze piszą datę
-po polsku („niedz., 6 grudnia 2026”) i otwierają systemowy kalendarz. Turniej, którego
-data startu minęła, a który ma jeszcze otwarte zapisy i nie rozegrał meczu, ma plakietkę
-„Termin minął”, nie przyjmuje drużyn i trafia do zakończonych; organizator widzi
-odnośnik do ustawień, żeby zmienić datę. Na komputerze górny pasek ma znak „b”,
-„Mecze”, „Turnieje”, „Ekipy” i „+ Nowy mecz”, tak jak telefon. „Moje mecze” pokazuje
-ostatnią listę od razu, bez pustych kart. Strona boiska otwiera się po adresie
-kanonicznym bez 404. Na profilu „Edytuj” jest przyciskiem, a sekcja nazywa się
-„Aktywność”. Na `/turnieje` organizator turnieju widzi jeden wiersz do
-`/organizuj-turniej` zamiast animacji.
-
-MECHANIKA: `BottomNav.tsx`, `NotificationBell.tsx`, `PrzyciskRozmow.tsx`,
-`components/ui/PoleDaty.tsx` (`formatujDatePolsko()` w `lib/eventDates.ts`),
-`terminMinal()` w `lib/turniejEtykiety.ts`, `Header.tsx`, `app/boisko/[id]/page.tsx`
-(`idZKoncowki()`), `app/moje-gry/page.tsx` (pamięć w `sessionStorage`). Bez migracji.
-Szczegóły w [docs/funkcje.md](./funkcje.md).
-
-PYTANIA:
-- Dlaczego turniej w Bojo ma napis „Termin minął”?
-- Gdzie w Bojo widać liczbę nieprzeczytanych wiadomości?
-- Czy Bojo pokazuje daty po polsku na telefonie z angielskim językiem?
-- Dlaczego w Bojo nie ma już kropek na ikonach menu?
 
 ### 2026-12-04 (4) — Nowy wygląd Bojo: ciemny motyw, duże tytuły ekranów, liczniki jak tablica wyników
 

@@ -10,6 +10,7 @@ import Header from '@/components/layout/Header';
 import TytulEkranu from '@/components/layout/TytulEkranu';
 import MobileIdentityRow from '@/components/layout/MobileIdentityRow';
 import Button from '@/components/ui/Button';
+import EkranLadowania from '@/components/ui/EkranLadowania';
 import PrzyciskNowego from '@/components/ui/PrzyciskNowego';
 import KodGrupySheet from '@/components/groups/KodGrupySheet';
 import { useAuth } from '@/lib/auth';
@@ -104,12 +105,17 @@ function KartaEkipy({ g, nieprzeczytane }: { g: GroupWithNext; nieprzeczytane: n
   );
 }
 
+type WpisyGrup = Awaited<ReturnType<typeof getGroupPostsForUnread>>;
+const widzianoTablicy = (groupId: string) => window.localStorage.getItem(kluczTablicaWidziano(groupId));
+
 export default function GroupsPage() {
   const { user, loading: authLoading } = useAuth();
   const [groups, setGroups] = useState<GroupWithNext[]>([]);
   const [loading, setLoading] = useState(true);
   const [kodOtwarty, setKodOtwarty] = useState(false);
-  const [nieprzeczytane, setNieprzeczytane] = useState<Record<string, number>>({});
+  // `null` until the first answer: the badges are waited for under the
+  // loading screen instead of popping onto cards already drawn (2026-12-07).
+  const [nieprzeczytane, setNieprzeczytane] = useState<Record<string, number> | null>(null);
 
   // Last list first, fresh one in the background (`lib/pamiecEkranu.ts`).
   // The id comes from storage while auth is still settling, so a reload does
@@ -119,6 +125,9 @@ export default function GroupsPage() {
     if (!uid) return;
     const zapis = czytajPamiec<GroupWithNext[]>(`grupy:${uid}`);
     if (zapis) { setGroups(zapis); setLoading(false); }
+    // Posts, not counts: what was read since is checked again right here.
+    const wpisy = czytajPamiec<WpisyGrup>(`grupy-wpisy:${uid}`);
+    if (wpisy) setNieprzeczytane(policzNieprzeczytanePerGrupa(wpisy, uid, widzianoTablicy));
   }, [uid]);
 
   useEffect(() => {
@@ -134,15 +143,17 @@ export default function GroupsPage() {
   // Plakietki „nieprzeczytane" — jedno zapytanie dla wszystkich kart naraz.
   const idsGrup = groups.map((g) => g.id).join(',');
   useEffect(() => {
-    if (!uid || !idsGrup) { setNieprzeczytane({}); return; }
+    if (!uid || !idsGrup) { if (!loading) setNieprzeczytane({}); return; }
     let aktualne = true;
     getGroupPostsForUnread(idsGrup.split(','))
-      .then((posts) => { if (aktualne) setNieprzeczytane(
-        policzNieprzeczytanePerGrupa(posts, uid, (groupId) => window.localStorage.getItem(kluczTablicaWidziano(groupId))),
-      ); })
-      .catch(() => {});
+      .then((posts) => {
+        if (!aktualne) return;
+        setNieprzeczytane(policzNieprzeczytanePerGrupa(posts, uid, widzianoTablicy));
+        zapiszPamiec(`grupy-wpisy:${uid}`, posts);
+      })
+      .catch(() => { if (aktualne) setNieprzeczytane((p) => p ?? {}); });
     return () => { aktualne = false; };
-  }, [uid, idsGrup]);
+  }, [uid, idsGrup, loading]);
 
   if (!authLoading && !user) {
     return (
@@ -166,6 +177,8 @@ export default function GroupsPage() {
     );
   }
 
+  const laduje = loading || (groups.length > 0 && nieprzeczytane === null);
+
   return (
     <div className="flex min-h-screen flex-col bg-canvas">
       <Header />
@@ -177,10 +190,8 @@ export default function GroupsPage() {
           prawo={<span className="md:hidden"><MobileIdentityRow /></span>}
         />
 
-        {loading ? (
-          <div className="space-y-3">
-            {[1, 2].map((i) => <div key={i} className="h-[104px] animate-pulse rounded-2xl border border-slate-200/80 bg-white dark:border-slate-700/80 dark:bg-slate-800" />)}
-          </div>
+        {laduje ? (
+          <EkranLadowania className="min-h-[60vh]" />
         ) : groups.length === 0 ? (
           <div className="flex flex-col items-center justify-center gap-3 py-14 text-center">
             <span className="text-5xl">👥</span>
@@ -199,12 +210,12 @@ export default function GroupsPage() {
         ) : (
           <div className="space-y-3">
             {groups.map((g) => (
-              <KartaEkipy key={g.id} g={g} nieprzeczytane={nieprzeczytane[g.id] ?? 0} />
+              <KartaEkipy key={g.id} g={g} nieprzeczytane={nieprzeczytane?.[g.id] ?? 0} />
             ))}
           </div>
         )}
 
-        {groups.length > 0 && (
+        {!laduje && groups.length > 0 && (
           <button
             onClick={() => setKodOtwarty(true)}
             className="mx-auto block text-sm font-medium text-slate-400 hover:text-primary-700"

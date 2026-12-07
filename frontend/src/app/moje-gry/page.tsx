@@ -19,7 +19,8 @@ import PustyStanMeczow from '@/components/home/dashboard/PustyStanMeczow';
 import { useMyInvites } from '@/lib/useMyInvites';
 import ZaproszeniaTurniejowe from '@/components/turnieje/ZaproszeniaTurniejowe';
 import MojeTurniejeSekcja from '@/components/turnieje/MojeTurniejeSekcja';
-import KartaTurniejuNaZywo from '@/components/turnieje/KartaTurniejuNaZywo';
+import KartaTurniejuNaZywo, { useTurniejeNaPasek } from '@/components/turnieje/KartaTurniejuNaZywo';
+import EkranLadowania from '@/components/ui/EkranLadowania';
 import TytulEkranu from '@/components/layout/TytulEkranu';
 import MobileIdentityRow from '@/components/layout/MobileIdentityRow';
 import type { EventItem } from '@/types';
@@ -44,6 +45,7 @@ function MojeGryContent() {
   }, [staraZakladka, router]);
 
   const { open: openInvites, statusFor: inviteStatusFor, loading: invitesLoading } = useMyInvites();
+  const turniejeNaPasek = useTurniejeNaPasek();
 
   // LAST LIST FIRST, FRESH LIST RIGHT AFTER (2026-12-05, "4 seconds of empty
   // cards"; 2026-12-07 moved to `lib/pamiecEkranu.ts`). The previous answer
@@ -175,6 +177,8 @@ function MojeGryContent() {
     );
   }
 
+  const laduje = loading || (invitesLoading && items.length === 0) || turniejeNaPasek === null;
+
   return (
     <div className="min-h-screen flex flex-col bg-canvas">
       {/* No header banner here: the tournament stands as a card under the
@@ -186,15 +190,11 @@ function MojeGryContent() {
             tworzy się z FAB-a w dolnej nawigacji, dostępnego z każdego ekranu. */}
 
         <TytulEkranu tytul="Moje mecze" prawo={<span className="md:hidden"><MobileIdentityRow /></span>} className="-mt-6" />
-        <KartaTurniejuNaZywo />
+        {/* ONE LOADING SCREEN (2026-12-07): the screen shows up whole, the
+            tournament card included, instead of filling in piece by piece. */}
+        {laduje ? <EkranLadowania className="min-h-[60vh]" /> : <KartaTurniejuNaZywo lista={turniejeNaPasek} />}
 
-        {loading || (invitesLoading && items.length === 0) ? (
-          <div className="space-y-3">
-            {[1, 2, 3].map((i) => (
-              <div key={i} className="h-[76px] bg-white dark:bg-slate-800 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 animate-pulse" />
-            ))}
-          </div>
-        ) : loadError ? (
+        {laduje ? null : loadError ? (
           <div className="flex flex-col items-center justify-center py-16 text-center gap-3">
             <span className="text-4xl">⚠️</span>
             <p className="text-base font-semibold text-ink">Nie udało się załadować meczy</p>

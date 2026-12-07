@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ChevronRight } from 'lucide-react';
 import { useAuth } from '@/lib/auth';
+import { czytajPamiec, zapiszPamiec } from '@/lib/pamiecEkranu';
 import { kartyPaska, pobierzTurniejeNaPasek, type TurniejNaPasku } from '@/lib/pasekTurnieju';
 
 /**
@@ -17,17 +18,33 @@ import { kartyPaska, pobierzTurniejeNaPasek, type TurniejNaPasku } from '@/lib/p
  * Replaces that banner on this screen: on a phone the header is hidden for
  * signed-in users, so the banner never showed there.
  */
-export default function KartaTurniejuNaZywo() {
+/**
+ * Tournaments for the card, or `null` while the first answer is on its way.
+ * Lifted out of the card (2026-12-07) so that "Moje mecze" keeps its loading
+ * screen until it knows whether the card is there: it used to pop in above a
+ * list that was already drawn and push it down. The last answer is kept in
+ * `lib/pamiecEkranu.ts`, so a return to the tab does not wait at all.
+ */
+export function useTurniejeNaPasek(): TurniejNaPasku[] | null {
   const { user, loading } = useAuth();
-  const [lista, setLista] = useState<TurniejNaPasku[] | null>(null);
+  const [lista, setLista] = useState<TurniejNaPasku[] | null>(() => czytajPamiec<TurniejNaPasku[]>(KLUCZ) ?? null);
 
   useEffect(() => {
     if (loading) return;
     let aktualne = true;
-    pobierzTurniejeNaPasek().then((l) => { if (aktualne) setLista(l); });
+    pobierzTurniejeNaPasek()
+      .then((l) => { if (!aktualne) return; setLista(l); zapiszPamiec(KLUCZ, l); })
+      // A failed card must not hold the whole screen: no card then.
+      .catch(() => { if (aktualne) setLista((p) => p ?? []); });
     return () => { aktualne = false; };
   }, [loading, user?.id]);
 
+  return lista;
+}
+
+const KLUCZ = 'pasek-turniejow';
+
+export default function KartaTurniejuNaZywo({ lista }: { lista: TurniejNaPasku[] | null }) {
   const t = lista?.[0];
   if (!t) return null;
   // Same wording as the header banner (`kartyPaska()`, master #534), for one

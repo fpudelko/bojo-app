@@ -2249,7 +2249,7 @@ pozostałe dwie od 2026-12-07.** Wspólny pomocnik `lib/pamiecEkranu.ts` trzyma 
 odpowiedź w pamięci i w `sessionStorage` (`bojo:ekran:<ekran>:<id użytkownika>`), a ekran
 wczytuje ją PRZED pierwszym malowaniem (efekt układu, nie `useState`: czytanie w
 `useState` rozjechałoby HTML z serwera i wywołało błąd hydracji). Zapytanie i tak idzie
-i podmienia listę w tle. Szkielet kart widać tylko przy pierwszym wejściu w danej karcie
+i podmienia listę w tle. Ekran ładowania widać tylko przy pierwszym wejściu w danej karcie
 przeglądarki. Trzy szczegóły, które robią różnicę:
 
 - **Nie czekamy na `getSession()`.** Póki logowanie się ustala, id użytkownika bierze
@@ -2260,6 +2260,30 @@ przeglądarki. Trzy szczegóły, które robią różnicę:
   obiekt i wcześniej ponawiało wszystkie zapytania ekranu.
 - **Rzeczy poboczne czekają na główną listę.** Mecze ekip na „Moje mecze” ruszają
   dopiero, gdy lista meczów jest na ekranie; liczniki nieprzeczytanych idą po liście.
+
+**Jeden ekran ładowania, ekran pokazuje się W CAŁOŚCI — od 2026-12-07** (właściciel:
+„nie wyświetlaj, że 0, a potem że jednak jest”). Wcześniej każdy ekran miał własne
+czekanie (szare prostokąty, napis „Ładuję…”, kropki zamiast liczb), a po pokazaniu
+dociągał kolejne kawałki i przesuwał układ: karta turnieju wskakiwała nad gotową listę
+meczów, statystyki profilu zmieniały się z „·” w liczby, wiersz organizatora i król
+strzelców spychały stronę turnieju w dół, plakietki nieprzeczytanych dochodziły na
+karty ekip. Dziś wszędzie stoi `components/ui/EkranLadowania.tsx` (linie boiska
+i kółko, jak po zalogowaniu na `/logowanie`), dopóki ekran nie ma kompletu:
+
+| Ekran | Na co czeka pod ekranem ładowania |
+|---|---|
+| Moje mecze | lista meczów, zaproszenia, turnieje do karty (`useTurniejeNaPasek()` w `KartaTurniejuNaZywo.tsx`) |
+| Profil | statystyki i „czy zarządzam obiektem” (wiersz „Moje obiekty”) |
+| Ekipy | lista ekip i wpisy do plakietek nieprzeczytanych |
+| Strona turnieju | etap 1 + organizator (nazwa, twarz, liczba turniejów); przy zakończonym także składy i gole (król strzelców, wyróżnienia na podium) |
+| Lista turniejów, panel, drużyna, mecz, zgłoszenie, `/t/…`, `/k/…` | to, co czekały dotąd; zmienił się tylko wygląd |
+
+Każda z tych rzeczy trafia do `lib/pamiecEkranu.ts` (organizator turnieju do
+`lib/turniejPamiec.ts`), więc powrót na zakładkę nie czeka wcale. Błąd zapytania
+pobocznego NIGDY nie trzyma ekranu: kończy się „brakiem” (bez karty, bez plakietek,
+„·” w statystykach). Bez zmian zostają: zakładki panelu organizatora, ekran
+telewizora i plakietki dolnego paska (pasek stoi na każdym ekranie, więc dochodzi
+raz, przy pierwszym wejściu).
 
 Wylogowanie (`signOut` w `lib/auth.tsx`) czyści te zapisy, żeby na wspólnym telefonie
 nie została cudza lista.

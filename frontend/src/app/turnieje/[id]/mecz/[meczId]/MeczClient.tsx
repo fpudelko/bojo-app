@@ -36,6 +36,7 @@ import {
 } from '@/lib/zegarMeczu';
 import type { Turniej, TurniejMecz, TurniejDruzyna, TurniejArena, TurniejZdarzenie, ZdarzenieTyp, TurniejGrupa } from '@/types';
 import { kluczTurnieju as K, zPamieci } from '@/lib/turniejPamiec';
+import EkranLadowania from '@/components/ui/EkranLadowania';
 
 const TYTUL_ARKUSZA: Record<ZdarzenieTyp, string> = {
   gol: 'Kto strzelił?',
@@ -275,7 +276,7 @@ export default function MeczClient({ osadzony }: {
     return (
       <div className="flex min-h-screen flex-col bg-canvas">
         <Header />
-        <div className="flex-1 py-24 text-center text-sm text-slate-400">Ładuję…</div>
+        <EkranLadowania />
       </div>
     );
   }

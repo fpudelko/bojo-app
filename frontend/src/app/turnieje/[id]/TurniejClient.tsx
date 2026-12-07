@@ -11,6 +11,7 @@ import Link from 'next/link';
 import { MapPin, Users, Navigation, Share2, ChevronDown, ChevronRight, Trophy, Wallet, Bell, BellRing, HeartHandshake, ExternalLink } from 'lucide-react';
 import { zbiorkaTurnieju, adresDoPodpisu } from '@/lib/ekranTurnieju';
 import Header from '@/components/layout/Header';
+import EkranLadowania from '@/components/ui/EkranLadowania';
 import Button from '@/components/ui/Button';
 import { useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
@@ -158,12 +159,12 @@ export default function TurniejClient() {
   // `null` = użytkownik jeszcze nie wybrał, więc obowiązuje domyślne „nasze"
   // dla kogoś, kto w turnieju gra.
   const [tylkoNaszeReczne, setTylkoNaszeReczne] = useState<boolean | null>(null);
-  const [organizator, setOrganizator] = useState<string | null>(() => zPamieci<string | null>(K.organizator(id)) ?? null);
+  const [organizator, setOrganizator] = useState<string | null>(() => zPamieci<OrganizatorTurnieju>(K.organizator(id))?.nazwa ?? null);
   // 2A (2026-12-06): the organiser with a face, right under the name. A guest
   // from a link trusts a person more than an app; the count of their
   // tournaments shows only from the second one (a "1" says nothing).
-  const [organizatorAvatar, setOrganizatorAvatar] = useState<string | null>(null);
-  const [turniejeOrganizatora, setTurniejeOrganizatora] = useState(0);
+  const [organizatorAvatar, setOrganizatorAvatar] = useState<string | null>(() => zPamieci<OrganizatorTurnieju>(K.organizator(id))?.avatar ?? null);
+  const [turniejeOrganizatora, setTurniejeOrganizatora] = useState(() => zPamieci<OrganizatorTurnieju>(K.organizator(id))?.ile ?? 0);
   // OBSERWOWANIE (184, 2026-11-22): kibic albo zawodnik bez drużyny ma
   // turniej na koncie („Moje mecze”, „/turnieje” → Moje) bez szukania linku.
   const [obserwuje, setObserwuje] = useState(false);
@@ -301,9 +302,27 @@ export default function TurniejClient() {
         user ? getMojaDruzyne(id, user.id) : Promise.resolve(null),
       ]),
     ])
-      .then(([t, [d, m, g, o, mj]]) => {
+      .then(async ([t, [d, m, g, o, mj]]) => {
         if (!aktualne) return;
         if (!t) { setNotFound(true); return; }
+        // PAGE DRAWN WHOLE (2026-12-07, owner: "nie 0, a potem że jednak
+        // jest"). Two things used to land after the page was up and push it
+        // down: the organiser row above the date card, and on a finished
+        // tournament the top scorer and awards inside the podium card (they
+        // need squads and goals). They are waited for here, under the loading
+        // screen; the rest of stage 2 stays in the background.
+        const zakonczony = t.status === 'zakonczony';
+        const [org, podium] = await Promise.all([
+          pobierzOrganizatora(t.organizatorId),
+          zakonczony
+            ? Promise.allSettled([user ? getDruzynyZeSkladem(id) : Promise.resolve(null), getZdarzeniaTurnieju(id)])
+            : Promise.resolve(null),
+        ]);
+        if (!aktualne) return;
+        zapamietaj(K.organizator(id), org);
+        setOrganizator(org.nazwa);
+        setOrganizatorAvatar(org.avatar);
+        setTurniejeOrganizatora(org.ile);
         wczytanyId.current = id;
         setTurniej(t);
         // Lekka lista (bez składów) nie może zgasić składów, które ekran już
@@ -322,13 +341,19 @@ export default function TurniejClient() {
         setGrupy(wynik(g, []));
         setOsoba(wynik(o, null));
         setMojaDruzyna(wynik(mj, null));
+        if (podium) {
+          const zeSkladem = wynik(podium[0], null);
+          if (zeSkladem) setDruzyny(zeSkladem);
+          setZdarzenia(wynik(podium[1], []));
+        }
         setLadowanie(false);
 
         // ── Etap 2: w tle ──────────────────────────────────────────────────
+        // Squads and goals of a finished tournament came with stage 1.
         void Promise.allSettled([
-          user ? getDruzynyZeSkladem(id) : Promise.resolve(null),
+          user && !podium ? getDruzynyZeSkladem(id) : Promise.resolve(null),
           getAreny(id),
-          getZdarzeniaTurnieju(id),
+          podium ? Promise.resolve(null) : getZdarzeniaTurnieju(id),
           getOgloszenia(id),
           getZdjecia(id),
           getSponsorzy(id),
@@ -343,7 +368,8 @@ export default function TurniejClient() {
           const zeSkladem = wynik(sklady, null);
           if (zeSkladem) setDruzyny(zeSkladem);
           setAreny(wynik(a, []));
-          setZdarzenia(wynik(z, []));
+          const noweZdarzenia = wynik(z, null);
+          if (noweZdarzenia) setZdarzenia(noweZdarzenia);
           setOgloszenia(wynik(og, []));
           setOgloszeniaBlad(og.status === 'rejected');
           // Galeria, sponsorzy (159) i przerwy (176): bez migracji sekcje
@@ -352,20 +378,6 @@ export default function TurniejClient() {
           setSponsorzy(wynik(sp, []));
           setPrzerwy(wynik(pr, []));
         });
-        // Nazwa organizatora osobnym zapytaniem: `turnieje.organizator_id`
-        // wskazuje na `auth.users`, nie na `profiles` — PostgREST nie zbuduje
-        // joinu (patrz docs/baza-danych.md).
-        supabase.from('profiles').select('display_name, avatar_url').eq('id', t.organizatorId).maybeSingle()
-          .then(({ data: p }) => {
-            const nazwa = zapamietaj(K.organizator(id), (p?.display_name as string | undefined) ?? null);
-            if (!aktualne && biezacyId.current !== id) return;
-            setOrganizator(nazwa);
-            setOrganizatorAvatar((p?.avatar_url as string | undefined) ?? null);
-          });
-        // Drafts do not count: they are not tournaments anyone played.
-        supabase.from('turnieje').select('id', { count: 'exact', head: true })
-          .eq('organizator_id', t.organizatorId).neq('status', 'szkic')
-          .then(({ count }) => { if (aktualne) setTurniejeOrganizatora(count ?? 0); });
         // BLIK: tylko zarządzający i kapitanowie mają RLS-owe prawo do wiersza,
         // reszta nie dostanie nic, więc wołanie jest bezpieczne bez roli.
         if (maWpisowe(t) && user) {
@@ -383,7 +395,7 @@ export default function TurniejClient() {
     return (
       <div className="flex min-h-screen flex-col bg-canvas">
         <Header />
-        <div className="flex-1 py-24 text-center text-sm text-slate-400">Ładuję…</div>
+        <EkranLadowania />
       </div>
     );
   }
@@ -1496,4 +1508,26 @@ export default function TurniejClient() {
       {oknoPotwierdzenia}
     </div>
   );
+}
+
+/** Organiser row under the tournament name: name, face and how many
+ *  tournaments they ran in Bojo (from the second one on). */
+interface OrganizatorTurnieju { nazwa: string | null; avatar: string | null; ile: number }
+
+/** Separate queries: `turnieje.organizator_id` points at `auth.users`, not at
+ *  `profiles`, so PostgREST will not build the join (docs/baza-danych.md).
+ *  Never rejects: a missing organiser row must not keep the page loading. */
+async function pobierzOrganizatora(organizatorId: string): Promise<OrganizatorTurnieju> {
+  const [profil, ile] = await Promise.allSettled([
+    supabase.from('profiles').select('display_name, avatar_url').eq('id', organizatorId).maybeSingle(),
+    // Drafts do not count: they are not tournaments anyone played.
+    supabase.from('turnieje').select('id', { count: 'exact', head: true })
+      .eq('organizator_id', organizatorId).neq('status', 'szkic'),
+  ]);
+  const p = profil.status === 'fulfilled' ? profil.value.data : null;
+  return {
+    nazwa: (p?.display_name as string | undefined) ?? null,
+    avatar: (p?.avatar_url as string | undefined) ?? null,
+    ile: ile.status === 'fulfilled' ? ile.value.count ?? 0 : 0,
+  };
 }
