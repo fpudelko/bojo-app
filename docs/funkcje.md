@@ -961,7 +961,12 @@ ich układ, nie tylko kolory.
   w dół zwija się do kółka z plusem, przy przewijaniu w górę wraca napis. Zastąpił
   kwadratowy „+” w nagłówku ekranu (daleko od kciuka, nie mówił, co tworzy). Mecze
   zostają przy środkowym „+” w dolnej nawigacji. Niezalogowanego na Turniejach
-  przycisk prowadzi przez logowanie. Strona turnieju: nazwa 26 px, zakładki-pigułki.
+  przycisk prowadzi przez logowanie. Przy pustym stanie (zero turniejów, zero ekip)
+  przycisku NIE ma (decyzja właściciela 2026-12-08): „Utwórz turniej” / „Załóż ekipę”
+  stoją w samym pustym stanie, drugi bursztynowy przycisk tylko je dublował; pusty stan
+  turniejów ma ten przycisk także dla niezalogowanego (przez logowanie). Tak samo
+  „Szukaj” nie pokazuje paska „0 meczów” / „0 boisk” nad pustym stanem.
+  Strona turnieju: nazwa 26 px, zakładki-pigułki.
 - **Kreator meczu**: trzy paski postępu z „n z 3”, duży tytuł kroku („W co i kiedy
   gracie?”, „Gdzie gracie?”, „Dla kogo jest mecz?”), sporty jako duże kafelki,
   liczba miejsc jako licznik 56 px między przyciskami, „Dalej” bursztynowe.

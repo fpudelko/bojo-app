@@ -137,9 +137,12 @@ export default function TurniejeClient() {
                 <Link prefetch={false} href="/turnieje/nowe" className="mt-1"><Button size="sm">Utwórz turniej</Button></Link>
               </>
             ) : (
-              <p className="max-w-xs text-sm text-slate-500 dark:text-slate-400">
-                Zaloguj się, żeby założyć własny turniej.
-              </p>
+              <>
+                <p className="max-w-xs text-sm text-slate-500 dark:text-slate-400">
+                  Organizujesz turniej? Bojo poprowadzi zapisy drużyn, terminarz i wyniki na żywo.
+                </p>
+                <Link prefetch={false} href="/logowanie?next=%2Fturnieje%2Fnowe" className="mt-1"><Button size="sm">Utwórz turniej</Button></Link>
+              </>
             )}
           </div>
         ) : (
@@ -212,11 +215,13 @@ export default function TurniejeClient() {
           </section>
         )}
       </main>
-      {/* Visible ALSO without an account: the tap goes through login. */}
-      <PrzyciskNowego
+      {/* Visible ALSO without an account: the tap goes through login.
+          Not over the empty state (owner, 2026-12-08): "Utwórz turniej" is
+          right there, a second amber button only doubles it. */}
+      {!(!ladowanie && pustoWszedzie) && <PrzyciskNowego
         href={user ? '/turnieje/nowe' : '/logowanie?next=%2Fturnieje%2Fnowe'}
         etykieta="Nowy turniej"
-      />
+      />}
     </div>
   );
 }

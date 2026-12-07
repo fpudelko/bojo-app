@@ -198,7 +198,8 @@ export default function GroupsPage() {
         )}
       </main>
 
-      <PrzyciskNowego href="/grupy/nowe" etykieta="Nowa ekipa" />
+      {/* Not over the empty state: "Załóż ekipę" is right there (owner, 2026-12-08). */}
+      {(loading || groups.length > 0) && <PrzyciskNowego href="/grupy/nowe" etykieta="Nowa ekipa" />}
 
       {kodOtwarty && <KodGrupySheet onClose={() => setKodOtwarty(false)} />}
     </div>

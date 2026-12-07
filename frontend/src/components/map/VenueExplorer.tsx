@@ -2032,11 +2032,17 @@ export default function VenueExplorer({
             `wKadrze` zostaje — używa go WYŁĄCZNIE nakładka nad samą mapą
             („N boisk w tym widoku"), gdzie „w tym widoku" naprawdę znaczy
             kadr Leafleta, nie listę obok. */}
-        <div className="px-4 py-2 text-xs text-slate-400 border-b border-slate-50">
-          {showGames
-            ? `${gamesRows.length} ${plural(gamesRows.length, 'mecz', 'mecze', 'meczów')}`
-            : `${fields.length.toLocaleString('pl-PL')} ${boiskoSlowo(fields.length)} ${zakresListy}`}
-        </div>
+        {/* Hidden at zero (owner, 2026-12-08): "0 meczów" over the empty
+            state says nothing the empty state does not say louder. The line
+            under it was `border-slate-50`, a bright white rule on the dark
+            theme; it now matches the header's hairline. */}
+        {(showGames ? gamesRows.length : fields.length) > 0 && (
+          <div className="border-b border-white/[0.07] px-4 py-2 text-xs text-slate-400">
+            {showGames
+              ? `${gamesRows.length} ${plural(gamesRows.length, 'mecz', 'mecze', 'meczów')}`
+              : `${fields.length.toLocaleString('pl-PL')} ${boiskoSlowo(fields.length)} ${zakresListy}`}
+          </div>
+        )}
 
         {/* Scrollable list */}
         {showGames ? (
