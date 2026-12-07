@@ -108,7 +108,7 @@ const POWODY: Record<string, string> = {
   alert: 'Zaloguj się, żeby dostawać powiadomienia o nowych meczach, alert przypiszemy do Twojego konta.',
   // Brama kreatora: organizator z outreachu zwykle konta jeszcze NIE MA, a ten
   // ekran otwiera się w trybie logowania (W-7, docs/faza1-przejscie-e2e-plan.md).
-  kreator: 'Pierwszy raz? Najszybciej przez Google. E-mailem: „Załóż je” pod formularzem. Po zalogowaniu wracasz prosto do kreatora.',
+  kreator: 'Pierwszy raz? Najszybciej przez Google. E-mailem: „Załóż je” pod formularzem. Po zalogowaniu od razu zakładasz mecz.',
   dolacz: 'Po zalogowaniu wrócisz do meczu z otwartym oknem zapisu.',
   kapitan: 'Po zalogowaniu wrócisz do przejęcia drużyny.',
   druzyna: 'Po zalogowaniu wrócisz do dołączenia do drużyny.',
