@@ -3,7 +3,7 @@
 import { tabeleGrupTurnieju, maRemisWTabeli } from '@/lib/turniejTabela';
 import { useAdmin } from '@/lib/admin';
 import { useAdres, useAdresWPasku } from '@/lib/useAdres';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { maWpisowe } from '@/lib/turniejWpisowe';
@@ -72,6 +72,7 @@ import { instantZCzasuPolskiego, chwilaWPolsce } from '@/lib/czasPolski';
 import ZasadyGry, { type WartosciZasad } from '@/components/turnieje/ZasadyGry';
 import SegmentedToggle from '@/components/ui/SegmentedToggle';
 import type { TurniejCreate, KapitanZmieniaNazwe } from '@/types';
+import { kluczTurnieju as K, zPamieci } from '@/lib/turniejPamiec';
 
 // Bez zakładki „Ludzie” (decyzja właściciela z 2026-11-08): na start jedna
 // rola, organizator. Uprawnienia współorganizatorów zostają w bazie
@@ -126,13 +127,29 @@ export default function PanelClient() {
   const { toast } = useToast();
   const { potwierdz, oknoPotwierdzenia } = usePotwierdzenie();
 
-  const [turniej, setTurniej] = useState<Turniej | null>(null);
-  const [druzyny, setDruzyny] = useState<TurniejDruzyna[]>([]);
-  const [osoby, setOsoby] = useState<TurniejOsoba[]>([]);
-  const [grupy, setGrupy] = useState<TurniejGrupa[]>([]);
-  const [areny, setAreny] = useState<TurniejArena[]>([]);
-  const [mecze, setMecze] = useState<TurniejMecz[]>([]);
-  const [ladowanie, setLadowanie] = useState(true);
+  // Start z pamięci (`lib/turniejPamiec.ts`): wejście z „Prowadź” na stronę
+  // turnieju i z powrotem nie zasłania panelu „Ładuję…”. Zasłona zostaje,
+  // gdy brakuje czegokolwiek z kompletu, który panel czyta naraz.
+  const zPamieciPanelu = () => {
+    const t = zPamieci<Turniej | null>(K.turniej(id));
+    const d = zPamieci<TurniejDruzyna[]>(K.druzynyZeSkladem(id));
+    // Pełnej listy osób panel potrzebuje dopiero w „Ustawieniach”; do
+    // uprawnień wystarcza moja rola, którą zna już ramka turnieju.
+    const moja = user ? zPamieci<TurniejOsoba | null>(K.mojaOsoba(id, user.id)) : undefined;
+    const o = zPamieci<TurniejOsoba[]>(K.osoby(id)) ?? (moja === undefined ? undefined : moja ? [moja] : []);
+    const g = zPamieci<TurniejGrupa[]>(K.grupy(id));
+    const a = zPamieci<TurniejArena[]>(K.areny(id));
+    const m = zPamieci<TurniejMecz[]>(K.mecze(id));
+    return t && d && o && g && a && m ? { t, d, o, g, a, m } : null;
+  };
+  const [startowe] = useState(zPamieciPanelu);
+  const [turniej, setTurniej] = useState<Turniej | null>(startowe?.t ?? null);
+  const [druzyny, setDruzyny] = useState<TurniejDruzyna[]>(startowe?.d ?? []);
+  const [osoby, setOsoby] = useState<TurniejOsoba[]>(startowe?.o ?? []);
+  const [grupy, setGrupy] = useState<TurniejGrupa[]>(startowe?.g ?? []);
+  const [areny, setAreny] = useState<TurniejArena[]>(startowe?.a ?? []);
+  const [mecze, setMecze] = useState<TurniejMecz[]>(startowe?.m ?? []);
+  const [ladowanie, setLadowanie] = useState(!startowe);
   const [nowaNazwa, setNowaNazwa] = useState('');
   const [nowaArenaNazwa, setNowaArenaNazwa] = useState('');
   const [emailWspolorganizatora, setEmailWspolorganizatora] = useState('');
@@ -150,12 +167,15 @@ export default function PanelClient() {
   const [pokazCalyTerminarz, setPokazCalyTerminarz] = useState(false);
   // Pierwsza dotknięta drużyna przy ręcznej zamianie par w drabince.
   const [doZamiany, setDoZamiany] = useState<MiejsceWDrabince | null>(null);
-  const [blikTelefon, setBlikTelefon] = useState<string | null>(null);
+  const [blikTelefon, setBlikTelefon] = useState<string | null>(() => zPamieci<string | null>(K.blik(id)) ?? null);
   // Linki kapitanów (181): `null` = jeszcze nie przygotowane w tej sesji.
   const [linkiKapitanow, setLinkiKapitanow] = useState<LinkKapitana[] | null>(null);
   // Kod QR linku kapitana do zeskanowania na hali (2026-11-27).
   const [kodQr, setKodQr] = useState<{ tytul: string; opis: string; link: string } | null>(null);
-  const [blikWpis, setBlikWpis] = useState('');
+  const [blikWpis, setBlikWpis] = useState(() => {
+    const tel = zPamieci<string | null>(K.blik(id));
+    return tel ? formatBlikPhone(tel) : '';
+  });
   // Zasady gry w trakcie edycji; `null` = pokaż to, co jest w bazie.
   const [zasadyEdycja, setZasadyEdycja] = useState<WartosciZasad | null>(null);
   // USTAWIENIA BEZ AUTOZAPISU (decyzja właściciela z 2026-11-20). Do tej pory
@@ -168,6 +188,8 @@ export default function PanelClient() {
   const [wersjaUstawien, setWersjaUstawien] = useState(0);
   const [zapisujeUstawienia, setZapisujeUstawienia] = useState(false);
   const maSzkic = Object.keys(szkic).length > 0 || Object.keys(szkicAren).length > 0 || zasadyEdycja !== null;
+  const maSzkicRef = useRef(maSzkic);
+  maSzkicRef.current = maSzkic;
   useEffect(() => {
     if (!maSzkic) return;
     const ostrzez = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = ''; };
@@ -181,7 +203,7 @@ export default function PanelClient() {
   // Arena meczu w tym samym trybie edycji co godziny (2026-11-20): id meczu → id areny.
   const [arenyEdycja, setArenyEdycja] = useState<Record<string, string>>({});
   // Przerwy z nazwą (176) i formularz jednej przerwy (nowej albo edytowanej).
-  const [przerwy, setPrzerwy] = useState<TurniejPrzerwa[]>([]);
+  const [przerwy, setPrzerwy] = useState<TurniejPrzerwa[]>(() => zPamieci<TurniejPrzerwa[]>(K.przerwy(id)) ?? []);
   const [przerwaEdycja, setPrzerwaEdycja] = useState<
     // `wiersz`: klucz wiersza przerwy w terminarzu, w którego miejscu stoi
     // formularz („Nazwij” / „Edytuj”). Bez niego (nowa przerwa) formularz
@@ -221,6 +243,12 @@ export default function PanelClient() {
     return () => { window.clearInterval(t); document.removeEventListener('visibilitychange', odswiez); };
   }, [id, statusTurnieju, edytuje]);
 
+  // Podzakładka panelu to ten sam ekran z innym `?tab=`: sam adres, bez rundy
+  // do serwera (2026-12-07; `router.push` czekał na render trasy na serwerze).
+  const naZakladke = (zakladka: string) => {
+    window.history.pushState(null, '', `${window.location.pathname}?tab=${zakladka}`);
+  };
+
   const tabParam = searchParams.get('tab');
   // Domyślnie PROWADŹ (2026-11-25). `?tab=terminarz` (stare powiadomienia)
   // to dziś „Edytuj → Terminarz”, `?tab=grupy` idzie do „Drużyn”, gdzie jest
@@ -259,8 +287,18 @@ export default function PanelClient() {
 
   useEffect(() => {
     let aktualne = true;
-    setLadowanie(true);
-    wczytaj().finally(() => { if (aktualne) setLadowanie(false); });
+    if (!zPamieciPanelu()) setLadowanie(true);
+    const przed = JSON.stringify(zPamieci<Turniej | null>(K.turniej(id)) ?? null);
+    wczytaj()
+      .then(() => {
+        // Pola „Ustawień” są niekontrolowane: gdy panel wszedł z pamięci,
+        // a w bazie turniej wygląda już inaczej (zmiana z drugiego telefonu),
+        // nowy klucz rysuje je od nowa z bazy. Tylko bez szkicu w toku.
+        const po = JSON.stringify(zPamieci<Turniej | null>(K.turniej(id)) ?? null);
+        if (aktualne && po !== przed && !maSzkicRef.current) setWersjaUstawien((v) => v + 1);
+      })
+      .catch(() => undefined)
+      .finally(() => { if (aktualne) setLadowanie(false); });
     return () => { aktualne = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
@@ -1149,7 +1187,7 @@ export default function PanelClient() {
             {zakladkiEdycji.map((z) => (
               <button
                 key={z}
-                onClick={() => router.push(`/turnieje/${id}/panel?tab=${z}`)}
+                onClick={() => naZakladke(z)}
                 aria-pressed={zakladka === z}
                 className={[
                   'shrink-0 rounded-full border px-3 py-1 text-sm font-medium transition-colors',
@@ -1187,7 +1225,7 @@ export default function PanelClient() {
             // Ta sama konsola co na stronie meczu (2026-12-04): gole ze
             // strzelcami, kartki, lista goli, karne, punkty, walkower.
             // Zmiana statusu (koniec meczu) od razu przestawia listy panelu.
-            konsolaMeczu={(m) => <MeczClient osadzony={{ meczId: m.id, onZmianaStatusu: odswiezMecze }} />}
+            konsolaMeczu={(m) => <MeczClient key={m.id} osadzony={{ meczId: m.id, onZmianaStatusu: odswiezMecze }} />}
             onZakoncz={zakonczMeczAkcja}
             przesunTerminarz={przesunTerminarz(true)}
           />
@@ -1289,7 +1327,7 @@ export default function PanelClient() {
                     {pozycjePulpitu.filter((poz) => poz.stan !== 'gotowe').map((poz) => (
                       <li key={poz.klucz}>
                         <button
-                          onClick={() => poz.zakladka && router.push(`/turnieje/${id}/panel?tab=${poz.zakladka}`)}
+                          onClick={() => poz.zakladka && naZakladke(poz.zakladka)}
                           className="flex w-full items-start gap-2 text-left"
                         >
                           <span className="shrink-0 text-sm">
@@ -1327,7 +1365,7 @@ export default function PanelClient() {
                         Ustaw start na {pierwszyMeczPl.godzina}
                       </Button>
                       {rozegranych === 0 && (
-                        <Button size="sm" variant="outline" onClick={() => router.push(`/turnieje/${id}/panel?tab=terminarz`)}>
+                        <Button size="sm" variant="outline" onClick={() => naZakladke('terminarz')}>
                           Ułóż terminarz od {(turniej.godzinaStartu ?? '').slice(0, 5)}
                         </Button>
                       )}

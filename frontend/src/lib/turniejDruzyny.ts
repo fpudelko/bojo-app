@@ -7,6 +7,7 @@ import { validateName, validatePhone, normalizePhone, validateEmail } from './va
 import { track } from './analytics';
 import { kanonicznyOrigin } from './powrotPoLogowaniu';
 import { zaktualizujJedenWiersz } from './zapytania';
+import { kluczTurnieju as K, zapamietaj } from './turniejPamiec';
 import type { DruzynaStatus, Turniej, TurniejDruzyna, TurniejZawodnik } from '@/types';
 
 const DRUZYNA_COLS =
@@ -76,7 +77,7 @@ export async function getDruzyny(turniejId: string): Promise<TurniejDruzyna[]> {
     .eq('turniej_id', turniejId)
     .order('created_at', { ascending: true });
   if (error) throw new Error(error.message);
-  return (data ?? []).map(toDruzyna);
+  return zapamietaj(K.druzyny(turniejId), (data ?? []).map(toDruzyna));
 }
 
 /** Ze składem — dla `anon` `turniej_zawodnicy` przyjdzie zawsze puste (ściana
@@ -88,7 +89,7 @@ export async function getDruzynyZeSkladem(turniejId: string): Promise<TurniejDru
     .eq('turniej_id', turniejId)
     .order('created_at', { ascending: true });
   if (error) throw new Error(error.message);
-  return (data ?? []).map(toDruzyna);
+  return zapamietaj(K.druzynyZeSkladem(turniejId), (data ?? []).map(toDruzyna));
 }
 
 export async function getDruzyna(id: string): Promise<TurniejDruzyna | null> {
@@ -98,7 +99,7 @@ export async function getDruzyna(id: string): Promise<TurniejDruzyna | null> {
     .eq('id', id)
     .maybeSingle();
   if (error) throw new Error(error.message);
-  return data ? toDruzyna(data) : null;
+  return zapamietaj(K.druzyna(id), data ? toDruzyna(data) : null);
 }
 
 export async function getDruzynaPoKodzie(kod: string): Promise<TurniejDruzyna | null> {
@@ -122,7 +123,7 @@ export async function getMojaDruzyne(turniejId: string, userId: string): Promise
     .maybeSingle();
   if (error) throw new Error(error.message);
   const druzyna = (data as any)?.turniej_druzyny; // eslint-disable-line @typescript-eslint/no-explicit-any
-  return druzyna ? toDruzyna(druzyna) : null;
+  return zapamietaj(K.mojaDruzyna(turniejId, userId), druzyna ? toDruzyna(druzyna) : null);
 }
 
 export async function getKontakty(turniejId: string): Promise<KontaktDruzyny[]> {

@@ -49,6 +49,7 @@ import { nazwaSlotu } from '@/components/turnieje/KartaMeczu';
 import SciankaLogowania from '@/components/turnieje/SciankaLogowania';
 import type { Turniej, TurniejDruzyna, TurniejOsoba, TurniejMecz, TurniejArena, TurniejGrupa, TurniejZdarzenie, TurniejOgloszenie, TurniejZdjecie, TurniejSponsor, TurniejPrzerwa } from '@/types';
 import { czyWolnyLos, jestSportemSetowym, opisZasadSetow } from '@/lib/turniejWynik';
+import { kluczTurnieju as K, zPamieci, zapamietaj } from '@/lib/turniejPamiec';
 
 // Sześć zakładek zamiast czterech. „Terminarz" i „Wyniki" dzieliły wcześniej
 // ten sam zbiór meczów, a tabela i drabinka siedziały razem w „Wynikach" —
@@ -122,29 +123,36 @@ export default function TurniejClient() {
   // też karta meczu, profil gracza i link z WhatsAppa, a `router.push` na
   // sztywnego rodzica odbijał wtedy systemowe „wstecz" z powrotem tutaj.
 
-  const [turniej, setTurniej] = useState<Turniej | null>(null);
-  const [druzyny, setDruzyny] = useState<TurniejDruzyna[]>([]);
-  const [osoba, setOsoba] = useState<TurniejOsoba | null>(null);
-  const [mecze, setMecze] = useState<TurniejMecz[]>([]);
-  const [areny, setAreny] = useState<TurniejArena[]>([]);
-  const [przerwy, setPrzerwy] = useState<TurniejPrzerwa[]>([]);
-  const [grupy, setGrupy] = useState<TurniejGrupa[]>([]);
-  const [zdarzenia, setZdarzenia] = useState<TurniejZdarzenie[]>([]);
-  const [ogloszenia, setOgloszenia] = useState<TurniejOgloszenie[]>([]);
+  // Stan startowy z tego, co karta już widziała (`lib/turniejPamiec.ts`):
+  // powrót z meczu, drużyny albo panelu rysuje stronę od razu, a świeże dane
+  // dochodzą w tle. Po przeładowaniu pamięć jest pusta i wszystko jak dawniej.
+  const [turniej, setTurniej] = useState<Turniej | null>(() => zPamieci<Turniej | null>(K.turniej(id)) ?? null);
+  const [druzyny, setDruzyny] = useState<TurniejDruzyna[]>(
+    () => zPamieci<TurniejDruzyna[]>(K.druzynyZeSkladem(id)) ?? zPamieci<TurniejDruzyna[]>(K.druzyny(id)) ?? [],
+  );
+  const [osoba, setOsoba] = useState<TurniejOsoba | null>(() => (user ? zPamieci<TurniejOsoba | null>(K.mojaOsoba(id, user.id)) ?? null : null));
+  const [mecze, setMecze] = useState<TurniejMecz[]>(() => zPamieci<TurniejMecz[]>(K.mecze(id)) ?? []);
+  const [areny, setAreny] = useState<TurniejArena[]>(() => zPamieci<TurniejArena[]>(K.areny(id)) ?? []);
+  const [przerwy, setPrzerwy] = useState<TurniejPrzerwa[]>(() => zPamieci<TurniejPrzerwa[]>(K.przerwy(id)) ?? []);
+  const [grupy, setGrupy] = useState<TurniejGrupa[]>(() => zPamieci<TurniejGrupa[]>(K.grupy(id)) ?? []);
+  const [zdarzenia, setZdarzenia] = useState<TurniejZdarzenie[]>(() => zPamieci<TurniejZdarzenie[]>(K.zdarzenia(id)) ?? []);
+  const [ogloszenia, setOgloszenia] = useState<TurniejOgloszenie[]>(() => zPamieci<TurniejOgloszenie[]>(K.ogloszenia(id)) ?? []);
   /** Ogłoszeń nie dało się wczytać — puste miejsce ma powiedzieć co innego niż „nie ma ogłoszeń". */
   const [ogloszeniaBlad, setOgloszeniaBlad] = useState(false);
-  const [zdjecia, setZdjecia] = useState<TurniejZdjecie[]>([]);
-  const [sponsorzy, setSponsorzy] = useState<TurniejSponsor[]>([]);
-  const [mojaDruzyna, setMojaDruzyna] = useState<TurniejDruzyna | null>(null);
-  const [blikTelefon, setBlikTelefon] = useState<string | null>(null);
-  const [ladowanie, setLadowanie] = useState(true);
+  const [zdjecia, setZdjecia] = useState<TurniejZdjecie[]>(() => zPamieci<TurniejZdjecie[]>(K.zdjecia(id)) ?? []);
+  const [sponsorzy, setSponsorzy] = useState<TurniejSponsor[]>(() => zPamieci<TurniejSponsor[]>(K.sponsorzy(id)) ?? []);
+  const [mojaDruzyna, setMojaDruzyna] = useState<TurniejDruzyna | null>(
+    () => (user ? zPamieci<TurniejDruzyna | null>(K.mojaDruzyna(id, user.id)) ?? null : null),
+  );
+  const [blikTelefon, setBlikTelefon] = useState<string | null>(() => zPamieci<string | null>(K.blik(id)) ?? null);
+  const [ladowanie, setLadowanie] = useState(() => !zPamieci<Turniej | null>(K.turniej(id)));
   const [notFound, setNotFound] = useState(false);
   const [bladWczytania, setBladWczytania] = useState(false);
   const [widokReczny, setWidokReczny] = useState<WidokMeczow | null>(null);
   // `null` = użytkownik jeszcze nie wybrał, więc obowiązuje domyślne „nasze"
   // dla kogoś, kto w turnieju gra.
   const [tylkoNaszeReczne, setTylkoNaszeReczne] = useState<boolean | null>(null);
-  const [organizator, setOrganizator] = useState<string | null>(null);
+  const [organizator, setOrganizator] = useState<string | null>(() => zPamieci<string | null>(K.organizator(id)) ?? null);
   // OBSERWOWANIE (184, 2026-11-22): kibic albo zawodnik bez drużyny ma
   // turniej na koncie („Moje mecze”, „/turnieje” → Moje) bez szukania linku.
   const [obserwuje, setObserwuje] = useState(false);
@@ -221,7 +229,7 @@ export default function TurniejClient() {
   // dociąga to, co dotyczy mnie, ale nie może przy tym zasłonić gotowej
   // strony ekranem „Ładuję…” (audyt 2026-12-05: zalogowany widział stronę
   // turnieju dwa razy).
-  const wczytanyId = useRef<string | null>(null);
+  const wczytanyId = useRef<string | null>(zPamieci<Turniej | null>(K.turniej(id)) ? id : null);
   useEffect(() => {
     let aktualne = true;
     if (wczytanyId.current !== id) setLadowanie(true);
@@ -254,7 +262,18 @@ export default function TurniejClient() {
         if (!t) { setNotFound(true); return; }
         wczytanyId.current = id;
         setTurniej(t);
-        setDruzyny(wynik(d, []));
+        // Lekka lista (bez składów) nie może zgasić składów, które ekran już
+        // pokazuje z pamięci: zostają do czasu świeżych z etapu 2.
+        setDruzyny((poprzednie) => {
+          const lekkie = wynik(d, poprzednie);
+          const sklady = new Map(poprzednie.filter((x) => x.zawodnicy).map((x) => [x.id, x]));
+          return lekkie.map((x) => {
+            const zeSkladem = sklady.get(x.id);
+            return zeSkladem && !x.zawodnicy
+              ? { ...x, zawodnicy: zeSkladem.zawodnicy, liczbaZawodnikow: zeSkladem.liczbaZawodnikow }
+              : x;
+          });
+        });
         setMecze(wynik(m, []));
         setGrupy(wynik(g, []));
         setOsoba(wynik(o, null));
@@ -290,7 +309,10 @@ export default function TurniejClient() {
         // wskazuje na `auth.users`, nie na `profiles` — PostgREST nie zbuduje
         // joinu (patrz docs/baza-danych.md).
         supabase.from('profiles').select('display_name').eq('id', t.organizatorId).maybeSingle()
-          .then(({ data: p }) => { if (aktualne) setOrganizator((p?.display_name as string | undefined) ?? null); });
+          .then(({ data: p }) => {
+            const nazwa = zapamietaj(K.organizator(id), (p?.display_name as string | undefined) ?? null);
+            if (aktualne) setOrganizator(nazwa);
+          });
         // BLIK: tylko zarządzający i kapitanowie mają RLS-owe prawo do wiersza,
         // reszta nie dostanie nic, więc wołanie jest bezpieczne bez roli.
         if (maWpisowe(t) && user) {

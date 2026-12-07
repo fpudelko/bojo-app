@@ -58,6 +58,7 @@ import { kanonicznyOrigin } from '@/lib/powrotPoLogowaniu';
 import KartaMeczu from '@/components/turnieje/KartaMeczu';
 import { czyWolnyLos } from '@/lib/turniejWynik';
 import type { Turniej, TurniejArena, TurniejDruzyna, TurniejMecz, TurniejOsoba } from '@/types';
+import { kluczTurnieju as K, zPamieci } from '@/lib/turniejPamiec';
 
 const inputCls =
   'w-full rounded-xl border border-slate-300 dark:border-slate-600 px-3.5 py-2.5 text-sm text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent dark:bg-slate-700 dark:text-slate-100';
@@ -73,10 +74,21 @@ export default function DruzynaClient() {
   const { toast } = useToast();
   const { potwierdz, oknoPotwierdzenia } = usePotwierdzenie();
 
-  const [turniej, setTurniej] = useState<Turniej | null>(null);
-  const [druzyna, setDruzyna] = useState<TurniejDruzyna | null>(null);
-  const [mecze, setMecze] = useState<TurniejMecz[]>([]);
-  const [areny, setAreny] = useState<TurniejArena[]>([]);
+  // Start z pamięci (`lib/turniejPamiec.ts`): drużyna otwarta z zakładki
+  // „Drużyny” ma już na ekranie turniej, skład i mecze.
+  const [startowe] = useState(() => {
+    const t = zPamieci<Turniej | null>(K.turniej(id));
+    const d = zPamieci<TurniejDruzyna | null>(K.druzyna(druzynaId))
+      ?? zPamieci<TurniejDruzyna[]>(K.druzynyZeSkladem(id))?.find((x) => x.id === druzynaId);
+    const m = zPamieci<TurniejMecz[]>(K.mecze(id));
+    const wszystkie = zPamieci<TurniejDruzyna[]>(K.druzyny(id)) ?? zPamieci<TurniejDruzyna[]>(K.druzynyZeSkladem(id));
+    if (!t || !d || d.turniejId !== id || !m || !wszystkie) return null;
+    return { t, d, m, a: zPamieci<TurniejArena[]>(K.areny(id)) ?? [], nazwy: new Map(wszystkie.map((x) => [x.id, x.nazwa])) };
+  });
+  const [turniej, setTurniej] = useState<Turniej | null>(startowe?.t ?? null);
+  const [druzyna, setDruzyna] = useState<TurniejDruzyna | null>(startowe?.d ?? null);
+  const [mecze, setMecze] = useState<TurniejMecz[]>(startowe?.m ?? []);
+  const [areny, setAreny] = useState<TurniejArena[]>(startowe?.a ?? []);
   // ZMIANA KAPITANA ZA PRZEŁĄCZNIKIEM (2026-11-28, zgłoszenie właściciela).
   // Zielone „Ustaw kapitanem” przy każdym zawodniku z kontem wyglądało jak
   // zadanie do zrobienia: kapitan, który właśnie przejął drużynę z linku,
@@ -84,10 +96,10 @@ export default function DruzynaClient() {
   // czy ma to kliknąć. Gdy drużyna ma kapitana, przycisk pojawia się dopiero
   // po „zmień” przy obecnym kapitanie.
   const [zmianaKapitana, setZmianaKapitana] = useState(false);
-  const [nazwyDruzyn, setNazwyDruzyn] = useState<Map<string, string>>(new Map());
+  const [nazwyDruzyn, setNazwyDruzyn] = useState<Map<string, string>>(() => startowe?.nazwy ?? new Map());
   const [zaproszonych, setZaproszonych] = useState<string[]>([]);
   const [blikTelefon, setBlikTelefon] = useState<string | null>(null);
-  const [ladowanie, setLadowanie] = useState(true);
+  const [ladowanie, setLadowanie] = useState(!startowe);
   const [nieZnaleziono, setNieZnaleziono] = useState(false);
 
   const [noweImie, setNoweImie] = useState('');
@@ -99,16 +111,19 @@ export default function DruzynaClient() {
   const [mojeProsby, setMojeProsby] = useState<ProsbaDoDruzyny[]>([]);
   const [wysylaProsbe, setWysylaProsbe] = useState(false);
   const [pokazUstawienia, setPokazUstawienia] = useState(false);
-  const [nowaNazwa, setNowaNazwa] = useState('');
+  const [nowaNazwa, setNowaNazwa] = useState(startowe?.d.nazwa ?? '');
 
   const wczytaj = useCallback(async () => {
-    const t = await getTurniej(id);
-    const d = await getDruzyna(druzynaId);
+    // Wszystko w jednej rundzie (2026-12-07). Były trzy po kolei: turniej,
+    // potem drużyna, potem reszta, czyli trzykrotne czekanie na bazę przy
+    // każdym wejściu i po każdej zmianie w składzie.
+    const [t, d, m, a, wszystkie] = await Promise.all([
+      getTurniej(id), getDruzyna(druzynaId), getMecze(id), getAreny(id), getDruzyny(id),
+    ]);
     if (!t || !d || d.turniejId !== id) { setNieZnaleziono(true); return; }
     setTurniej(t);
     setDruzyna(d);
     setNowaNazwa(d.nazwa);
-    const [m, a, wszystkie] = await Promise.all([getMecze(id), getAreny(id), getDruzyny(id)]);
     setMecze(m);
     setAreny(a);
     setNazwyDruzyn(new Map(wszystkie.map((x) => [x.id, x.nazwa])));
@@ -116,12 +131,12 @@ export default function DruzynaClient() {
 
   useEffect(() => {
     let aktualne = true;
-    setLadowanie(true);
+    if (!startowe) setLadowanie(true);
     wczytaj()
       .catch(() => { if (aktualne) setNieZnaleziono(true); })
       .finally(() => { if (aktualne) setLadowanie(false); });
     return () => { aktualne = false; };
-  }, [wczytaj]);
+  }, [wczytaj, startowe]);
 
   // Zaproszenia i BLIK woła się „na wszelki wypadek": RLS i tak odda je
   // wyłącznie kapitanowi, więc nie trzeba wcześniej sprawdzać roli.
@@ -137,13 +152,21 @@ export default function DruzynaClient() {
     return () => { aktualne = false; };
   }, [user, id, druzynaId]);
 
+  const odciskSkladu = druzyna
+    ? `${druzyna.id}|${(druzyna.zawodnicy ?? []).map((z) => `${z.id}:${z.userId ?? ''}:${z.kapitan ? 'k' : ''}`).join(',')}`
+    : '';
   useEffect(() => {
     if (!user) { setMojaWTurnieju(undefined); setMojeProsby([]); return; }
     let aktualne = true;
     getMojaDruzyne(id, user.id).then((d) => { if (aktualne) setMojaWTurnieju(d); }, () => { if (aktualne) setMojaWTurnieju(null); });
     getMojeProsby(id, user.id).then((p) => { if (aktualne) setMojeProsby(p); });
     return () => { aktualne = false; };
-  }, [user, id, druzyna]);
+    // Po SKŁADZIE, nie po obiekcie drużyny: ekran wchodzi z pamięci, a potem
+    // dostaje świeżą kopię tej samej drużyny, co odpalało oba zapytania drugi
+    // raz bez żadnej zmiany. Przejęcie wpisu, odłączenie czy wyjście zmieniają
+    // skład, więc dalej przeliczają „moją drużynę” (2026-12-07).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user, id, odciskSkladu]);
 
   const wyslijProsbe = async (typ: TypProsby, zawodnikId?: string) => {
     if (!druzyna || !user) return;

@@ -35,6 +35,7 @@ import {
   czasGryMeczu,
 } from '@/lib/zegarMeczu';
 import type { Turniej, TurniejMecz, TurniejDruzyna, TurniejArena, TurniejZdarzenie, ZdarzenieTyp, TurniejGrupa } from '@/types';
+import { kluczTurnieju as K, zPamieci } from '@/lib/turniejPamiec';
 
 const TYTUL_ARKUSZA: Record<ZdarzenieTyp, string> = {
   gol: 'Kto strzelił?',
@@ -73,19 +74,39 @@ export default function MeczClient({ osadzony }: {
   // w ramce turnieju (2026-11-25), a do pozostałych zakładek prowadzi ramka.
   const adresTurnieju = useAdres('turniej', id) ?? id;
 
-  const [turniej, setTurniej] = useState<Turniej | null>(null);
-  const [mecz, setMecz] = useState<TurniejMecz | null>(null);
+  // Start z pamięci (`lib/turniejPamiec.ts`): mecz otwarty z listy meczów
+  // turnieju albo z „Prowadź” ma już na ekranie turniej, drużyny i sam mecz,
+  // więc rysuje się od razu, a świeży stan dochodzi w tle.
+  const [startowe] = useState(() => {
+    const t = zPamieci<Turniej | null>(K.turniej(id));
+    const m = zPamieci<TurniejMecz | null>(K.mecz(meczId)) ?? zPamieci<TurniejMecz[]>(K.mecze(id))?.find((x) => x.id === meczId);
+    const zeSkladem = zPamieci<TurniejDruzyna[]>(K.druzynyZeSkladem(id));
+    const prowadziZ = zPamieci<boolean>(K.prowadziMecz(meczId)) ?? false;
+    // Prowadzący bez składów w pamięci czeka: arkusz strzelca bez zawodników
+    // to gol zapisany bez strzelca.
+    const druzynyZ = zeSkladem ?? (prowadziZ ? undefined : zPamieci<TurniejDruzyna[]>(K.druzyny(id)));
+    if (!t || !m || !druzynyZ) return null;
+    return {
+      t, m, d: druzynyZ, prowadzi: prowadziZ,
+      a: zPamieci<TurniejArena[]>(K.areny(id)) ?? [],
+      z: zPamieci<TurniejZdarzenie[]>(K.zdarzeniaMeczu(meczId))
+        ?? zPamieci<TurniejZdarzenie[]>(K.zdarzenia(id))?.filter((x) => x.meczId === meczId) ?? [],
+      g: zPamieci<TurniejGrupa[]>(K.grupy(id)) ?? [],
+    };
+  });
+  const [turniej, setTurniej] = useState<Turniej | null>(startowe?.t ?? null);
+  const [mecz, setMecz] = useState<TurniejMecz | null>(startowe?.m ?? null);
   // Adres z nazwą (177): /turnieje/<nazwa-i-data>/mecz/<numer> w pasku przeglądarki.
   const adresZNazwa = useAdres('turniej', id);
   useAdresWPasku(osadzony ? {} : {
     [id]: adresZNazwa,
     [meczId]: mecz?.numer !== undefined ? String(mecz.numer) : undefined,
   });
-  const [druzyny, setDruzyny] = useState<TurniejDruzyna[]>([]);
-  const [areny, setAreny] = useState<TurniejArena[]>([]);
-  const [zdarzenia, setZdarzenia] = useState<TurniejZdarzenie[]>([]);
-  const [prowadzi, setProwadzi] = useState(false);
-  const [ladowanie, setLadowanie] = useState(true);
+  const [druzyny, setDruzyny] = useState<TurniejDruzyna[]>(startowe?.d ?? []);
+  const [areny, setAreny] = useState<TurniejArena[]>(startowe?.a ?? []);
+  const [zdarzenia, setZdarzenia] = useState<TurniejZdarzenie[]>(startowe?.z ?? []);
+  const [prowadzi, setProwadzi] = useState(startowe?.prowadzi ?? false);
+  const [ladowanie, setLadowanie] = useState(!startowe);
   const [notFound, setNotFound] = useState(false);
 
   // Arkusz składu zastąpił natywny `<select>` strzelca; trzyma zdarzenie do
@@ -105,7 +126,7 @@ export default function MeczClient({ osadzony }: {
     swiezy?: boolean;
   } | null>(null);
   const swiezyGol = useRef<Promise<string | undefined> | null>(null);
-  const [aktualnySet, setAktualnySet] = useState({ a: 0, b: 0 });
+  const [aktualnySet, setAktualnySet] = useState(() => (startowe ? rozdzielSety(startowe.m.sety).biezacy ?? { a: 0, b: 0 } : { a: 0, b: 0 }));
   const [menuOtwarte, setMenuOtwarte] = useState(false);
   const [nastepnyNaArenie, setNastepnyNaArenie] = useState<TurniejMecz | null>(null);
   const [kolejne, setKolejne] = useState<TurniejMecz[]>([]);
@@ -131,15 +152,17 @@ export default function MeczClient({ osadzony }: {
   /** Poprawa wyniku rozstrzygniętego meczu: formularz z obecnym wynikiem, bez zerowania (2026-11-27). */
   const [poprawia, setPoprawia] = useState(false);
   const [zapisujeWynik, setZapisujeWynik] = useState(false);
-  const [grupyPoId, setGrupyPoId] = useState<Map<string, TurniejGrupa>>(new Map());
+  const [grupyPoId, setGrupyPoId] = useState<Map<string, TurniejGrupa>>(() => new Map((startowe?.g ?? []).map((x) => [x.id, x])));
 
   const wczytaj = useCallback(async () => {
-    const m = await getMecz(meczId);
-    if (!m) { setNotFound(true); return; }
-    const [t, d, a, z, p, g] = await Promise.all([
-      getTurniej(id), getDruzynyZeSkladem(id), getAreny(id), getZdarzenia(meczId), czyProwadziMecz(meczId),
+    // Jedna runda do bazy, nie dwie: mecz szedł PRZED resztą tylko po to,
+    // żeby przy złym adresie nie pytać o resztę, a za tę oszczędność płacił
+    // każdy poprawny adres przy każdym wejściu i po każdej akcji.
+    const [m, t, d, a, z, p, g] = await Promise.all([
+      getMecz(meczId), getTurniej(id), getDruzynyZeSkladem(id), getAreny(id), getZdarzenia(meczId), czyProwadziMecz(meczId),
       getGrupy(id),
     ]);
+    if (!m) { setNotFound(true); return; }
     setGrupyPoId(new Map(g.map((x) => [x.id, x])));
     setMecz(m);
     // Set w toku wraca do licznika po odświeżeniu. Tylko tutaj, nie przy
@@ -154,12 +177,12 @@ export default function MeczClient({ osadzony }: {
 
   useEffect(() => {
     let aktualne = true;
-    setLadowanie(true);
+    if (!startowe) setLadowanie(true);
     wczytaj()
       .catch(() => { if (aktualne) setNotFound(true); })
       .finally(() => { if (aktualne) setLadowanie(false); });
     return () => { aktualne = false; };
-  }, [wczytaj]);
+  }, [wczytaj, startowe]);
 
   const trwa = mecz?.status === 'trwa';
   useEffect(() => {
