@@ -143,6 +143,17 @@ export default function CentrumTurnieju({
               ? 'Kolejne mecze czekają na drużyny z poprzednich rund.'
               : 'Wszystkie mecze rozegrane.'}
           </p>
+          {/* Koniec turnieju to moment, w którym organizator ma w głowie
+              następny (2026-12-07, prośba właściciela po Luboniu). */}
+          {c.liczbaDoRozegrania === 0 && c.liczbaRozegranych > 0 && (
+            <Link
+              prefetch={false}
+              href="/turnieje/nowe"
+              className="mt-3 inline-flex min-h-[44px] items-center justify-center rounded-xl bg-primary-700 px-4 text-sm font-semibold text-white hover:bg-primary-800"
+            >
+              Zorganizuj kolejny turniej
+            </Link>
+          )}
         </>
       )}
     </section>
