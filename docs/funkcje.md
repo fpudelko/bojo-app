@@ -5139,8 +5139,14 @@ zmian z raportu „gość z linku do turnieju”, wybranych z makiet po ocenie:
   przycisk to „Wyślij link drużynie” (systemowe udostępnianie, na komputerze schowek),
   „Uzupełnij skład ręcznie” i „Kopiuj link drużyny” są drugie. Wcześniej lista drużyn
   nie miała świeżo zgłoszonej, więc „Kopiuj link drużyny” po cichu nic nie robił.
-  „Dodaj do kalendarza” świadomie pominięte: turniej nie ma godziny końca, a wpis
-  z wymyśloną długością byłby nieprawdą.
+  „Dodaj do kalendarza” (od 2026-12-07) pobiera plik `.ics` z `turniejDoKalendarza()`
+  (`lib/turniejKalendarz.ts`): koniec wpisu to koniec ostatniego meczu (start + czas
+  gry z `czasGryMeczu()`) albo ostatniej przerwy, w czasie polskim, także na drugi
+  dzień turnieju. Bez terminarza albo bez godziny startu wpis jest CAŁODNIOWY: turniej
+  nie ma własnej godziny końca, a wymyślona długość byłaby nieprawdą. UID
+  `bojo-turniej-<id>` jest stały, więc pobranie po ogłoszeniu terminarza aktualizuje
+  wpis zamiast go dublować. Mecze i przerwy ładują się razem z formularzem, bo
+  pobranie pliku po `await` traci na iOS gest użytkownika.
 - **Po turnieju (4B).** Pod podium i „Udostępnij wyniki” osoba, która turnieju nie
   prowadzi, widzi spokojną kartę „Podobało się? Zagraj znowu.” z dwoma równymi
   przyciskami „Zwykły mecz” (`/wydarzenia/nowe`) i „Własny turniej” (`/turnieje/nowe`).

@@ -33,6 +33,11 @@ export type MeczDoKalendarza = {
   opis?: string | null;
   /** Pełny adres strony meczu — `eventUrl()` z `lib/eventShare.ts`. */
   url: string;
+  /** `YYYY-MM-DD` końca, gdy wydarzenie trwa dłużej niż do północy pierwszego
+   *  dnia (turniej dwudniowy). Brak = liczone z `godzinaKonca`. */
+  dataKonca?: string;
+  /** Wpis całodniowy (turniej bez terminarza): `godzina` jest wtedy pomijana. */
+  calyDzien?: boolean;
 };
 
 /**
@@ -159,7 +164,20 @@ const VTIMEZONE = [
 export function zbudujIcs(m: MeczDoKalendarza, teraz: Date = new Date()): string {
   const koniec = m.godzinaKonca?.slice(0, 5) || dodajMinuty(m.godzina, DOMYSLNY_CZAS_MIN);
   const przezPolnoc = koniec <= m.godzina.slice(0, 5);
-  const dataKonca = przezPolnoc ? nastepnyDzien(m.data) : m.data;
+  const dataKonca = m.dataKonca && m.dataKonca !== m.data
+    ? m.dataKonca
+    : przezPolnoc ? nastepnyDzien(m.data) : m.data;
+  // All-day entries use DATE values, and DTEND is EXCLUSIVE (RFC 5545 §3.6.1):
+  // a one-day tournament on the 13th ends on the 14th.
+  const ramy = m.calyDzien
+    ? [
+      `DTSTART;VALUE=DATE:${m.data.replace(/-/g, '')}`,
+      `DTEND;VALUE=DATE:${nastepnyDzien(m.dataKonca ?? m.data).replace(/-/g, '')}`,
+    ]
+    : [
+      `DTSTART;TZID=Europe/Warsaw:${stempelLokalny(m.data, m.godzina)}`,
+      `DTEND;TZID=Europe/Warsaw:${stempelLokalny(dataKonca, koniec)}`,
+    ];
 
   const linie = [
     'BEGIN:VCALENDAR',
@@ -179,8 +197,7 @@ export function zbudujIcs(m: MeczDoKalendarza, teraz: Date = new Date()): string
     // prawdziwy.
     `UID:bojo-${m.id}@bojo.pl`,
     `DTSTAMP:${stempelUtc(teraz)}`,
-    `DTSTART;TZID=Europe/Warsaw:${stempelLokalny(m.data, m.godzina)}`,
-    `DTEND;TZID=Europe/Warsaw:${stempelLokalny(dataKonca, koniec)}`,
+    ...ramy,
     `SUMMARY:${escapujTekst(m.tytul)}`,
     ...(m.miejsce ? [`LOCATION:${escapujTekst(m.miejsce)}`] : []),
     // Adres strony meczu dopisany do opisu, nie tylko w `URL:` — Kalendarz

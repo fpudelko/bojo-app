@@ -4,7 +4,7 @@ import { useAdres, useAdresWPasku } from '@/lib/useAdres';
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
-import { ArrowLeft, Loader2, Copy, Check, Clock, Share2 } from 'lucide-react';
+import { ArrowLeft, Loader2, Copy, Check, Clock, Share2, CalendarPlus } from 'lucide-react';
 import Header from '@/components/layout/Header';
 import Button from '@/components/ui/Button';
 import { useAuth } from '@/lib/auth';
@@ -13,7 +13,11 @@ import { useWstecz } from '@/lib/historia';
 import { getTurniej, przyjmujeZgloszenia } from '@/lib/turnieje';
 import { STATUS_DRUZYNY, liczDruzynyWTurnieju, etykietaTerminu } from '@/lib/turniejEtykiety';
 import { getDruzyny, getMojaDruzyne, zglosDruzyne } from '@/lib/turniejDruzyny';
-import type { Turniej, TurniejDruzyna } from '@/types';
+import { getMecze, getPrzerwy } from '@/lib/turniejMecze';
+import { pobierzIcs } from '@/lib/kalendarz';
+import { turniejDoKalendarza } from '@/lib/turniejKalendarz';
+import { linkDoTurnieju } from '@/lib/turniejShare';
+import type { Turniej, TurniejDruzyna, TurniejMecz, TurniejPrzerwa } from '@/types';
 
 const inputCls =
   'w-full border border-slate-300 dark:border-slate-600 rounded-xl px-3.5 py-2.5 text-sm text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent dark:bg-slate-700 dark:text-slate-100';
@@ -40,6 +44,11 @@ export default function ZglosDruzynePage() {
   const [zgloszona, setZgloszona] = useState<string | null>(null);
   /** Drużyna, którą ten użytkownik już zgłosił do tego turnieju. */
   const [mojaDruzyna, setMojaDruzyna] = useState<TurniejDruzyna | null>(null);
+  // For "Dodaj do kalendarza": the entry ends with the last match or break.
+  // Fetched up front, because a download started after an await loses the
+  // user gesture on iOS Safari and the file never comes.
+  const [mecze, setMecze] = useState<TurniejMecz[]>([]);
+  const [przerwy, setPrzerwy] = useState<TurniejPrzerwa[]>([]);
 
   useEffect(() => {
     let aktualne = true;
@@ -48,6 +57,8 @@ export default function ZglosDruzynePage() {
         if (!aktualne) return;
         setTurniej(t);
         setDruzyny(d);
+        getMecze(id).then((m) => { if (aktualne) setMecze(m); }).catch(() => undefined);
+        getPrzerwy(id).then((p) => { if (aktualne) setPrzerwy(p); }).catch(() => undefined);
         if (user) {
           const moja = await getMojaDruzyne(id, user.id).catch(() => null);
           if (aktualne) setMojaDruzyna(moja);
@@ -163,12 +174,24 @@ export default function ZglosDruzynePage() {
               Uzupełnij skład ręcznie
             </span>
           </Link>
-          <button
-            onClick={() => druzyna && kopiujLinkDruzyny(druzyna.kodDolaczenia)}
-            className="mx-auto mt-2 inline-flex min-h-[44px] items-center gap-2 px-4 text-sm font-medium text-slate-400 hover:text-ink"
-          >
-            <Copy className="h-4 w-4" /> Kopiuj link drużyny
-          </button>
+          <div className="mt-2 flex flex-wrap justify-center">
+            <button
+              onClick={() => druzyna && kopiujLinkDruzyny(druzyna.kodDolaczenia)}
+              className="inline-flex min-h-[44px] items-center gap-2 px-4 text-sm font-medium text-slate-400 hover:text-ink"
+            >
+              <Copy className="h-4 w-4" /> Kopiuj link drużyny
+            </button>
+            <button
+              onClick={() => {
+                if (pobierzIcs(turniejDoKalendarza(turniej, mecze, przerwy, linkDoTurnieju(id, window.location.origin)))) {
+                  toast('Plik z terminem pobrany, otwórz go, żeby dodać turniej do kalendarza');
+                }
+              }}
+              className="inline-flex min-h-[44px] items-center gap-2 px-4 text-sm font-medium text-slate-400 hover:text-ink"
+            >
+              <CalendarPlus className="h-4 w-4" /> Dodaj do kalendarza
+            </button>
+          </div>
           <div className="mt-4">
             <Link prefetch={false} href={`/turnieje/${id}`} className="text-sm text-primary-600">Wróć do turnieju</Link>
           </div>

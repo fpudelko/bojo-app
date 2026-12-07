@@ -549,7 +549,9 @@ się od wiersza „Organizuje …” z awatarem lub inicjałami i, od drugiego t
 turniejów organizatora w Bojo; wiersz prowadzi do profilu. Ekran po zgłoszeniu drużyny
 mówi prawdziwy stan: „czeka na akceptację organizatora”, „jest w turnieju” albo „jest na
 liście rezerwowej”, a główny przycisk to „Wyślij link drużynie” (systemowe
-udostępnianie, na komputerze kopiowanie). Pod wynikami zakończonego turnieju osoba,
+udostępnianie, na komputerze kopiowanie). „Dodaj do kalendarza” pobiera plik z terminem
+turnieju, który kończy się z końcem ostatniego meczu lub przerwy w terminarzu; gdy
+terminarza jeszcze nie ma, wpis jest całodniowy. Pod wynikami zakończonego turnieju osoba,
 która go nie prowadzi, widzi kartę „Podobało się? Zagraj znowu.” z dwoma równymi
 wyborami: „Zwykły mecz” i „Własny turniej”. Panel „Mecz gotowy” po utworzeniu meczu
 pokazuje treść zaproszenia w polu do poprawienia, podgląd karty linku i przyciski
@@ -565,6 +567,7 @@ PYTANIA:
 - Skąd gość z linku do turnieju wie, czym jest Bojo?
 - Czy po zgłoszeniu drużyny w Bojo drużyna od razu gra w turnieju?
 - Jak kapitan zaprasza swoich zawodników po zgłoszeniu drużyny?
+- Do której godziny turniej Bojo trafia do kalendarza telefonu?
 - Czy organizator meczu w Bojo może zmienić treść zaproszenia przed wysłaniem?
 
 ### 2026-12-05 (6) — Bez kropek, data po polsku, turniej po terminie, te same nazwy na komputerze
