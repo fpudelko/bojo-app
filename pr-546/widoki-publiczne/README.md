@@ -1,9 +1,9 @@
 # Zrzuty — PR #546 · widoki-publiczne
 
-Przebieg [`47751075148`](https://github.com/fpudelko/bojo-app/actions/runs/47751075148)
+Przebieg [`47752289113`](https://github.com/fpudelko/bojo-app/actions/runs/47752289113)
  · [wróć do PR-a](https://github.com/fpudelko/bojo-app/pull/546)
 
-Zmienione widoki: **44** · nowe widoki: **7**
+Zmienione widoki: **44** · nowe widoki: **14**
 
 Raport kasuje się sam po 7 dniach.
 
@@ -984,6 +984,34 @@ w czytelnej skali, potem całe strony obok siebie.
 
 Nie było ich wcześniej, więc nie ma z czym porównywać —
 to jest po prostu to, co widzi użytkownik.
+
+### zrzuty-komputer · trasa-link-kapitana
+
+![zrzuty-komputer · trasa-link-kapitana](nowy__zrzuty-komputer__trasa-link-kapitana.png)
+
+### zrzuty-komputer · trasa-tablica-na-telewizor
+
+![zrzuty-komputer · trasa-tablica-na-telewizor](nowy__zrzuty-komputer__trasa-tablica-na-telewizor.png)
+
+### zrzuty-komputer · trasa-turniej-ekran
+
+![zrzuty-komputer · trasa-turniej-ekran](nowy__zrzuty-komputer__trasa-turniej-ekran.png)
+
+### zrzuty-komputer · trasa-turniej-instrukcja
+
+![zrzuty-komputer · trasa-turniej-instrukcja](nowy__zrzuty-komputer__trasa-turniej-instrukcja.png)
+
+### zrzuty-komputer · trasa-turniej-jestem
+
+![zrzuty-komputer · trasa-turniej-jestem](nowy__zrzuty-komputer__trasa-turniej-jestem.png)
+
+### zrzuty-komputer · trasa-turniej-plakat
+
+![zrzuty-komputer · trasa-turniej-plakat](nowy__zrzuty-komputer__trasa-turniej-plakat.png)
+
+### zrzuty-komputer · trasa-zaproszenie-osoby
+
+![zrzuty-komputer · trasa-zaproszenie-osoby](nowy__zrzuty-komputer__trasa-zaproszenie-osoby.png)
 
 ### zrzuty-telefon · trasa-link-kapitana
 
