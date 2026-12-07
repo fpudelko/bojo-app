@@ -25,7 +25,7 @@ import { getMecze, getAreny, getGrupy, getZdarzeniaTurnieju, getPrzerwy, zapiszP
 import PrzesunTerminarz from '@/components/turnieje/PrzesunTerminarz';
 import WierszPrzerwy from '@/components/turnieje/WierszPrzerwy';
 import { chwilaWPolsce } from '@/lib/czasPolski';
-import { FAZA_LABEL, FORMAT_LABEL, opisFormatu, etykietaTerminu, stanTurnieju, stanZapisowTurnieju, liczDruzynyWTurnieju, liczCzekajaceZgloszenia, etykietaZdobyczy, maBramkarza, etykietaTerminuMeczu, porownajTermin, terminarzZPrzerwami, meczPrzed, zawezDoMeczow, nazwaGrupyPelna } from '@/lib/turniejEtykiety';
+import { FAZA_LABEL, FORMAT_LABEL, opisFormatu, etykietaTerminu, stanTurnieju, stanZapisowTurnieju, liczDruzynyWTurnieju, liczCzekajaceZgloszenia, etykietaZdobyczy, maBramkarza, etykietaTerminuMeczu, porownajTermin, terminarzZPrzerwami, meczPrzed, zawezDoMeczow, nazwaGrupyPelna, rodzajGrupyFinalowej, miejsceTurnieju } from '@/lib/turniejEtykiety';
 import { najpierwMoje, opisAwansu, tabeleTurnieju } from '@/lib/turniejTabela';
 import { obliczKlasyfikacje, posortujKlasyfikacje } from '@/lib/turniejStatystyki';
 import { linkDoTurnieju, udostepnijTurniej } from '@/lib/turniejShare';
@@ -958,11 +958,11 @@ export default function TurniejClient() {
               <span>{etykietaTerminu(turniej.dataStartu, turniej.godzinaStartu)}</span>
             </div>
 
-            {(turniej.miejsceNazwa || turniej.miejsceAdres) && (
+            {(turniej.miejsceNazwa || turniej.miasto || turniej.miejsceAdres) && (
               <div className="flex items-start gap-2 text-sm text-slate-600 dark:text-slate-300">
                 <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
                 <div className="min-w-0 flex-1">
-                  {turniej.miejsceNazwa && <div className="font-medium text-ink">{turniej.miejsceNazwa}</div>}
+                  {miejsceTurnieju(turniej) && <div className="font-medium text-ink">{miejsceTurnieju(turniej)}</div>}
                   {turniej.miejsceAdres && <div className="text-xs text-slate-500 dark:text-slate-300">{turniej.miejsceAdres}</div>}
                   {dojazd && (
                     <a href={dojazd} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-medium text-primary-600">
@@ -979,7 +979,7 @@ export default function TurniejClient() {
                 turniej wymyślony na próbę, nie jak „organizator jeszcze
                 rezerwuje". Szary, bo to dokładnie znaczenie zarezerwowane dla
                 „ta droga jest na razie zamknięta, nic się nie zepsuło". */}
-            {!turniej.miejsceNazwa && !turniej.miejsceAdres && (
+            {!turniej.miejsceNazwa && !turniej.miasto && !turniej.miejsceAdres && (
               <div className="flex items-start gap-2 text-sm">
                 <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-slate-300" />
                 <div className="min-w-0 flex-1 text-slate-500 dark:text-slate-400">
@@ -1267,7 +1267,7 @@ export default function TurniejClient() {
                 <div key={grupa?.id ?? 'liga'} className="space-y-1.5">
                   {grupa && (
                     <h2 className="font-display text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                      Grupa {grupa.nazwa}{grupa.finalowa ? ' (finałowa)' : ''}
+                      Grupa {grupa.nazwa}{grupa.finalowa ? ` (${rodzajGrupyFinalowej(grupy)})` : ''}
                     </h2>
                   )}
                   <TabelaGrupy setowy={jestSportemSetowym(turniej.sport)} wiersze={wiersze} awansujeZGrupy={grupa && !grupa.finalowa ? turniej.awansujeZGrupy : undefined} mojaDruzynaId={mojaDruzyna?.id} hrefDruzyny={(dId) => `/turnieje/${adresTurnieju ?? id}/druzyna/${dId}`} />
@@ -1299,7 +1299,7 @@ export default function TurniejClient() {
               <div key={grupa?.id ?? 'liga'} className="space-y-2">
                 {grupa && (
                   <h2 className="font-display text-sm font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                    Grupa {grupa.nazwa}{grupa.finalowa ? ' (finałowa)' : ''}
+                    Grupa {grupa.nazwa}{grupa.finalowa ? ` (${rodzajGrupyFinalowej(grupy)})` : ''}
                   </h2>
                 )}
                 {grupa?.finalowa ? (

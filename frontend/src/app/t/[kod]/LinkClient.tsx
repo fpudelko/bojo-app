@@ -13,7 +13,7 @@ import { validateName } from '@/lib/validation';
 import { displayName } from '@/lib/profileName';
 import { getDruzynaPoKodzie, dolaczDoDruzyny } from '@/lib/turniejDruzyny';
 import { getTurniej } from '@/lib/turnieje';
-import { etykietaTerminu } from '@/lib/turniejEtykiety';
+import { etykietaTerminu, miejsceTurnieju } from '@/lib/turniejEtykiety';
 import { sportEmoji } from '@/lib/sports';
 import type { Turniej, TurniejDruzyna } from '@/types';
 
@@ -121,10 +121,10 @@ export default function DolaczDoDruzynyPage() {
               <CalendarDays className="h-3.5 w-3.5 shrink-0 text-slate-400" />
               {etykietaTerminu(turniej.dataStartu, turniej.godzinaStartu)}
             </p>
-            {turniej.miejsceNazwa && (
+            {miejsceTurnieju(turniej) && (
               <p className="flex items-start gap-1.5">
                 <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400" />
-                <span className="min-w-0">{turniej.miejsceNazwa}</span>
+                <span className="min-w-0">{miejsceTurnieju(turniej)}</span>
               </p>
             )}
           </div>

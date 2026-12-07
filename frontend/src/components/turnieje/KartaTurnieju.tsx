@@ -5,7 +5,7 @@
 import Link from 'next/link';
 import { CalendarDays, MapPin } from 'lucide-react';
 import { czyTurniejProbny, type RolaWTurnieju } from '@/lib/turnieje';
-import { stanTurnieju, etykietaTerminu } from '@/lib/turniejEtykiety';
+import { stanTurnieju, etykietaTerminu, miejsceTurnieju } from '@/lib/turniejEtykiety';
 import { sportEmoji } from '@/lib/sports';
 import type { Turniej } from '@/types';
 
@@ -48,8 +48,8 @@ export default function KartaTurnieju({ t, rola, druzyna }: { t: Turniej; rola?:
             <span className="inline-flex items-center gap-1">
               <CalendarDays className="h-3.5 w-3.5" />{etykietaTerminu(t.dataStartu, t.godzinaStartu)}
             </span>
-            {t.miejsceNazwa && (
-              <span className="inline-flex min-w-0 items-center gap-1"><MapPin className="h-3.5 w-3.5 shrink-0" /><span className="truncate">{t.miejsceNazwa}</span></span>
+            {miejsceTurnieju(t) && (
+              <span className="inline-flex min-w-0 items-center gap-1"><MapPin className="h-3.5 w-3.5 shrink-0" /><span className="truncate">{miejsceTurnieju(t)}</span></span>
             )}
             <span>{t.liczbaDruzyn ?? 0}/{t.maxDruzyn} drużyn</span>
           </div>
