@@ -1,9 +1,9 @@
 # Zrzuty — PR #548 · scenariusze-za-logowaniem
 
-Przebieg [`47854850422`](https://github.com/fpudelko/bojo-app/actions/runs/47854850422)
+Przebieg [`47888535924`](https://github.com/fpudelko/bojo-app/actions/runs/47888535924)
  · [wróć do PR-a](https://github.com/fpudelko/bojo-app/pull/548)
 
-Zmienione widoki: **18** · nowe widoki: **2**
+Zmienione widoki: **17** · nowe widoki: **2**
 
 Raport kasuje się sam po 7 dniach.
 
@@ -11,28 +11,6 @@ Raport kasuje się sam po 7 dniach.
 
 Dla każdego widoku: najpierw **wycinek** samego zmienionego miejsca
 w czytelnej skali, potem całe strony obok siebie.
-
-### bramkarze-rezerwacja-licznik
-
-<table><tr>
-<td width="50%" align="center"><b>było</b><br>
-<img src="wycinek__bramkarze-rezerwacja-licznik__expected.png" width="100%"></td>
-<td width="50%" align="center"><b>jest</b><br>
-<img src="wycinek__bramkarze-rezerwacja-licznik__actual.png" width="100%"></td>
-</tr></table>
-
-<table><tr>
-<td width="50%" align="center"><b>cała strona — było</b><br>
-<img src="roznica__bramkarze-rezerwacja-licznik__expected.png" width="100%"></td>
-<td width="50%" align="center"><b>cała strona — jest</b><br>
-<img src="roznica__bramkarze-rezerwacja-licznik__actual.png" width="100%"></td>
-</tr></table>
-
-<details><summary>nakładka z podświetlonymi pikselami</summary>
-
-<img src="roznica__bramkarze-rezerwacja-licznik__diff.png" width="100%">
-
-</details>
 
 ### bramkarze-wspolna-licznik
 
