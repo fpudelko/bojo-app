@@ -87,11 +87,29 @@ DROP SCHEMA IF EXISTS public CASCADE;
 CREATE SCHEMA public;
 GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role;
 GRANT ALL   ON SCHEMA public TO postgres, anon, authenticated, service_role;
+-- DROP SCHEMA zabiera też DOMYŚLNE uprawnienia przypięte do schematu
+-- (pg_default_acl). Bez nich tabele z migracji powstają bez grantów dla
+-- anon/authenticated: każde zapytanie aplikacji kończy się „permission
+-- denied”, a ekrany, które łapią błąd, pokazują pusto (2026-12-07: pierwszy
+-- reset przez dev-dane.yml dał „Nie ma jeszcze żadnego turnieju” przy dwóch
+-- turniejach w bazie). Te same wpisy co w świeżym projekcie Supabase.
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES    TO postgres, anon, authenticated, service_role;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON SEQUENCES TO postgres, anon, authenticated, service_role;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON FUNCTIONS TO postgres, anon, authenticated, service_role;
 SQL
 
 echo "→ Puszczam migracje od 001"
 echo ""
 DB_URL="$DB_URL" "$KATALOG/scripts/migruj.sh" --wykonaj
+
+# Kontrola, nie zbiorczy GRANT po migracjach: migracje celowo ODBIERAJĄ część
+# uprawnień (kolumnowy grant `turniej_druzyny` bez telefonu i maila kapitana,
+# 145; REVOKE EXECUTE na funkcjach), a GRANT ALL ON ALL TABLES by je przywrócił.
+KONTROLA="$(psql_cicho -c "SELECT has_table_privilege('anon', 'public.turnieje', 'SELECT')")"
+if [ "$KONTROLA" != "t" ]; then
+  echo "✗ anon nie czyta public.turnieje po resecie: aplikacja na dev będzie pusta." >&2
+  exit 1
+fi
 
 echo ""
 echo "✓ Dev odtworzony z repo. Seedy wgraj osobno, jeśli ich potrzebujesz."

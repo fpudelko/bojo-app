@@ -500,6 +500,15 @@ dev wywraca tylko ten jeden turniej. Workflow uruchamia wyłącznie człowiek: r
 kasuje schemat, więc nie ma żadnego automatycznego wyzwalacza. **Dochodzi nowy
 prawdziwy turniej → dopisz jego skrypt do `SKRYPTY` w `dev-dane.sh`.**
 
+**Reset musi odtworzyć DOMYŚLNE uprawnienia schematu, nie tylko granty na schemat.**
+`DROP SCHEMA public CASCADE` kasuje też wpisy `ALTER DEFAULT PRIVILEGES IN SCHEMA public`,
+więc tabele z migracji powstawały bez grantów dla `anon`/`authenticated`. Pierwszy reset
+(2026-12-07) dał przez to pusty dev: „Nie ma jeszcze żadnego turnieju” przy trzech
+turniejach w bazie, bo lista połyka „permission denied”. `reset-dev.sh` ustawia je przed
+migracjami i sprawdza po nich, że `anon` czyta `turnieje`. Zbiorczego `GRANT ALL ON ALL
+TABLES` po migracjach celowo NIE ma: cofnąłby kolumnowy grant `turniej_druzyny` (bez
+`kontakt_telefon`/`kontakt_email`, 145) i inne świadome `REVOKE`.
+
 ### Krok po kroku
 
 **1. Projekt Supabase.** W tej samej organizacji stoi już `BojoDev` — ze statusem
