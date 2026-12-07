@@ -75,23 +75,29 @@ export default function PostSignupRoleModal() {
       // Sprawdź czy modalna już widziana — jeśli tak, nic nie rób
       if (localStorage.getItem(kluczWidziano(user.id))) return;
 
-      // Jeśli użytkownik ma już aktywność (zorganizowany mecz, udział w meczu,
-      // członkostwo w grupie), nie pokazuj modalki — już wie, jaką ma rolę.
-      try {
-        const aktywny = await maJuzAktywnosc(user.id);
-        if (aktywny) return;
-      } catch {
-        // Jeśli nie da się sprawdzić aktywności, stosujemy regułę bez tej części
-      }
-
-      // Aplikuj standardową regułę do świeżych kont
-      if (czyPokazacWyborRoli({
+      // NAJPIERW TANIA REGUŁA, POTEM BAZA (2026-12-07). Odwrotna kolejność
+      // znaczyła trzy zapytania przy KAŻDEJ zmianie adresu u każdego, kto
+      // okna nigdy nie zamknął, czyli u prawie wszystkich starszych kont:
+      // reguła i tak odrzuca konto starsze niż kilka minut, ale dopiero PO
+      // zapytaniach. Na ekranie meczu turnieju były to 9 z ~60 zapytań.
+      if (!czyPokazacWyborRoli({
         sciezka: pathname ?? '',
         cel: ostatniZamierzonyCel(),
         wiekKontaMs: Date.now() - new Date(user.created_at).getTime(),
         widziano: false, // Już wiemy że nie widziano (sprawdziliśmy wyżej)
         widget: jestWidget,
-      })) setOpen(true);
+      })) return;
+
+      // Jeśli użytkownik ma już aktywność (zorganizowany mecz, udział w meczu,
+      // członkostwo w grupie), nie pokazuj modalki — już wie, jaką ma rolę.
+      // Zapamiętane jak zamknięcie okna: drugi raz nie ma o co pytać.
+      try {
+        const aktywny = await maJuzAktywnosc(user.id);
+        if (aktywny) { localStorage.setItem(kluczWidziano(user.id), '1'); return; }
+      } catch {
+        // Jeśli nie da się sprawdzić aktywności, stosujemy regułę bez tej części
+      }
+      setOpen(true);
     };
     checkAndShow();
   }, [user, jestWidget, pathname]);

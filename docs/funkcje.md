@@ -6026,3 +6026,56 @@ organizatora); lista pod mapą przy widoku kraju to okolica 15 km i tak jest pod
 (`zakresListy` w `VenueExplorer.tsx`); pasek zakładek turnieju na telefonie przewija
 się w bok i ma cień przy prawej krawędzi.
 
+
+## Wydajność: ekrany turnieju i stałe elementy aplikacji (2026-12-07)
+
+Zgłoszenie po poprzedniej rundzie: „ciągle wolno, przy przechodzeniu po zakładkach za
+każdym razem zaciąga od nowa”. Pomiar na lokalnym stosie (`stos-bez-dockera.sh`,
+turniej `TU2`, 12 meczów, +150 ms na każde zapytanie do bazy, jak do prawdziwego
+Supabase) pokazał dwie przyczyny niezwiązane z ilością danych:
+
+| Przejście | Przed: zapytania / czas / „Ładuję…” | Po |
+|---|---|---|
+| lista meczów → mecz | 65 / 726 ms / tak | 9 / 81 ms / nie |
+| mecz → wstecz na turniej | 41 / 215 ms / tak | 18 / 57 ms / nie |
+| turniej → drużyna | 54 / 895 ms / tak | 26 / 84 ms / nie |
+| turniej → „Prowadź” (panel) | 50 / 713 ms / tak | 10 / 79 ms / nie |
+| „Prowadź” → „Ustawienia” → podzakładka | po 34 / – / nie | 0 / – / nie |
+| panel → „Mecze” | 41 / 239 ms / tak | 18 / 72 ms / nie |
+
+1. **Każdy ekran turnieju zaczynał od zera.** Strona turnieju, panel, mecz i drużyna
+   to osobne trasy; każda przy wejściu wyrzucała dane i pobierała od nowa te same
+   rzeczy, które poprzedni ekran miał w pamięci. Dziś odczyty w `lib/turnieje.ts`,
+   `lib/turniejDruzyny.ts`, `lib/turniejMecze.ts` i `lib/turniejGaleria.ts` odkładają
+   wynik do `lib/turniejPamiec.ts`, a ekrany startują z tego, co karta już widziała,
+   i odświeżają się w tle (zasłona „Ładuję…” tylko, gdy w pamięci czegoś brakuje).
+   Pamięć jest wyłącznie w przeglądarce (na serwerze pusta, więc bez błędów hydracji)
+   i czyści się przy wylogowaniu. Mecz i drużyna pobierają wszystko w jednej rundzie
+   (były dwie i trzy po kolei). Konsola meczu w „Prowadź” ma `key={m.id}`, żeby
+   przy kolejnym meczu na tym samym boisku nie pokazać na chwilę poprzedniego.
+2. **Stałe elementy aplikacji liczyły wszystko przy każdej zmianie adresu.** Dolny
+   pasek (`BottomNav.tsx`) przeliczał liczniki (mecze, prośby, rozmowy, ekipy,
+   okolica) przy każdym `usePathname()`, a ten zmienia się też, gdy ekran sam
+   podmienia uuid na adres z nazwą (`useAdresWPasku`): wejście na mecz turnieju to
+   trzy takie zmiany w pół sekundy. Dziś pasek pomija podmianę (`tenSamEkran()`),
+   przelicza zawsze po wejściu na rozmowy, mecze, ekipy, „Moje”, mapę i profil
+   albo po wyjściu z nich, a poza tym najwyżej raz na 20 s (plus powrót na kartę,
+   jak dotąd). Dzwonek (`NotificationBell.tsx`, montowany dwa razy w nagłówku) bierze
+   listę ze wspólnej pamięci młodszej niż 30 s; `useAdmin()` i „czy zarządzam
+   obiektem” pytają raz na konto. Okno wyboru roli (`PostSignupRoleModal.tsx`)
+   sprawdza najpierw regułę świeżego konta, a dopiero potem bazę: odwrotnie dawało
+   trzy zapytania przy każdej zmianie adresu u prawie każdego konta, w tym jedno
+   zawsze błędne (`events.user_id` nie istnieje; dziś `organizer_id`).
+3. **Trasy turnieju były dynamiczne (`ƒ`).** Każde wejście na stronę turnieju, panel,
+   mecz i drużynę czekało na wywołanie funkcji na Vercelu, choć serwer liczy tam
+   najwyżej tytuł do podglądu linku. Dziś `generateStaticParams()` zwraca `[]`
+   (wzorzec `/boisko/[id]`): strona powstaje przy pierwszym wejściu i dalej idzie
+   z pamięci podręcznej; strona turnieju z `revalidate = 300`, więc nowa nazwa
+   turnieju trafia do podglądu linku najpóźniej po 5 minutach. Zasłona do czasu
+   startu klienta: `components/turnieje/LadowanieTurnieju.tsx`. Przełączanie
+   „Prowadź”/„Ustawienia” i podzakładek panelu to samo `history.pushState`.
+
+Pierwsze wejście na stronę turnieju po przeładowaniu dalej pobiera komplet
+(~40 zapytań, z czego ~25 to liczniki dolnego paska i dzwonek dla zalogowanego).
+Kolejny krok, jeśli będzie potrzebny: jedno RPC zwracające liczniki paska zamiast
+kilkunastu osobnych zapytań.

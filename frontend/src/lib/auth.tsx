@@ -9,6 +9,7 @@ import { setHintCookie, clearHintCookie } from './sessionHint';
 import { displayName, isPelneImie } from './profileName';
 import { dopnijSubskrypcjePush } from './push';
 import { stabilnyUzytkownik } from './stabilnyUzytkownik';
+import { wyczyscPamiecTurniejow } from './turniejPamiec';
 
 interface AuthContextValue {
   user: User | null;
@@ -101,6 +102,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
       setUser((poprzedni) => stabilnyUzytkownik(poprzedni, session?.user ?? null));
+      // Składy drużyn i role w turnieju zapamiętane dla konta nie zostają
+      // w karcie po wylogowaniu (`lib/turniejPamiec.ts`).
+      if (!session) wyczyscPamiecTurniejow();
       // Covers SIGNED_IN / TOKEN_REFRESHED / USER_UPDATED (session present)
       // and SIGNED_OUT (session null) alike — keyed off session presence
       // rather than a fixed event list, so it stays correct if Supabase adds

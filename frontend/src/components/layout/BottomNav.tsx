@@ -107,6 +107,23 @@ function groupIdFromPathname(pathname: string): string | null {
   return m[1];
 }
 
+/** Ścieżki, po których wejściu albo wyjściu liczniki paska mogły się zmienić:
+ *  przeczytana rozmowa, zapis na mecz, prośba rozpatrzona, ekipa odwiedzona. */
+const ZMIENIA_LICZNIKI = /^\/(rozmowy|wydarzenia|moje-gry|grupy|mapa|szukaj|profil)(\/|$)/;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Czy druga ścieżka to ta sama strona z uuid podmienionym na adres z nazwą
+ *  albo numer meczu (`useAdresWPasku`, migracja 177). */
+export function tenSamEkran(a: string, b: string): boolean {
+  if (a === b) return true;
+  const x = a.split('/');
+  const y = b.split('/');
+  // Różnica wolno tylko tam, gdzie po JEDNEJ stronie stoi uuid: dwa różne
+  // uuid to dwa różne mecze, nie podmiana.
+  return x.length === y.length && x.every((seg, i) => seg === y[i] || UUID.test(seg) !== UUID.test(y[i]));
+}
+const ODSTEP_PRZELICZANIA_MS = 20_000;
+
 export default function BottomNav({ hidden = false }: { hidden?: boolean }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -122,6 +139,32 @@ export default function BottomNav({ hidden = false }: { hidden?: boolean }) {
   // odpalonego zapytania i zostawić kropkę zapaloną bez realnego powodu
   // (zgłoszone wprost: różowa kropka na „Moje" mimo braku jakiejkolwiek
   // nieprzeczytanej wiadomości).
+  //
+  // ...ALE NIE PRZY KAŻDEJ ZMIANIE ADRESU (2026-12-07, pomiar na turnieju).
+  // `usePathname()` zmienia się też wtedy, gdy ekran sam podmienia uuid na
+  // adres z nazwą (`useAdresWPasku`, `replaceState`): wejście na mecz turnieju
+  // to trzy „zmiany trasy” w pół sekundy, a każda odpalała komplet liczników
+  // od nowa (po kilkanaście zapytań, na stronie meczu ~40 z ~60). Do tego
+  // przejścia po ekranach turnieju, które żadnego licznika nie dotykają.
+  // `przeliczenie` rośnie więc tylko wtedy, gdy jest po co: zawsze po wyjściu
+  // z miejsca, w którym licznik mógł się zmienić (rozmowy, mecz, ekipa,
+  // „Moje”), w innym przypadku najwyżej raz na 20 s.
+  const [przeliczenie, setPrzeliczenie] = useState(0);
+  const ostatniePrzeliczenie = useRef(0);
+  const poprzedniaSciezka = useRef(pathname);
+  useEffect(() => {
+    const poprzednia = poprzedniaSciezka.current;
+    poprzedniaSciezka.current = pathname;
+    const teraz = Date.now();
+    if (ostatniePrzeliczenie.current === 0) { ostatniePrzeliczenie.current = teraz; return; } // montaż: efekty niżej i tak lecą
+    // Ten sam ekran, tylko uuid podmieniony na nazwę: nic się nie zmieniło.
+    if (tenSamEkran(poprzednia, pathname)) return;
+    const wazne = ZMIENIA_LICZNIKI.test(poprzednia) || ZMIENIA_LICZNIKI.test(pathname);
+    if (!wazne && teraz - ostatniePrzeliczenie.current < ODSTEP_PRZELICZANIA_MS) return;
+    ostatniePrzeliczenie.current = teraz;
+    setPrzeliczenie((n) => n + 1);
+  }, [pathname]);
+
   const [pendingApproval, setPendingApproval] = useState(false);
   useEffect(() => {
     if (!user) { setPendingApproval(false); return; }
@@ -136,7 +179,7 @@ export default function BottomNav({ hidden = false }: { hidden?: boolean }) {
       .then((v) => { if (aktualne) setPendingApproval(v); })
       .catch(() => { if (aktualne) setPendingApproval(false); });
     return () => { aktualne = false; };
-  }, [user, pathname]);
+  }, [user, przeliczenie]);
 
   // Liczba nadchodzących meczów na „Moje". Kropka mówi tylko „coś tu jest";
   // liczba mówi, ile masz zaklepanych gier — i to jest informacja, po którą
@@ -149,7 +192,7 @@ export default function BottomNav({ hidden = false }: { hidden?: boolean }) {
       .then((v) => { if (aktualne) setIleMoich(v); })
       .catch(() => { if (aktualne) setIleMoich(0); });
     return () => { aktualne = false; };
-  }, [user, pathname]);
+  }, [user, przeliczenie]);
 
   // WSZYSTKIE rozmowy zalogowanego — mecze, ekipy I rozmowy prywatne — jednym
   // zapytaniem, tą samą funkcją, która karmi ekran `/rozmowy` (`lib/rozmowy.ts`).
@@ -187,7 +230,7 @@ export default function BottomNav({ hidden = false }: { hidden?: boolean }) {
         .catch(() => { if (aktualne) setNewGroup(null); });
     }).catch(() => { if (aktualne) { setRozmowy([]); setNewGroupEvents(false); setNewGroup(null); setMaGrupy(false); } });
     return () => { aktualne = false; };
-  }, [user, pathname, odswiezenie]);
+  }, [user, przeliczenie, odswiezenie]);
 
   // POWRÓT NA KARTĘ PRZELICZA PASEK — dokładnie ten sam mechanizm, co na
   // ekranie `/rozmowy` (`RozmowyClient`, „Powrót na tę kartę odświeża listę").
@@ -227,7 +270,7 @@ export default function BottomNav({ hidden = false }: { hidden?: boolean }) {
       if (aktualne) setNearbyNew(maNoweWydarzeniaWPobolizu(events, widziano));
     })();
     return () => { aktualne = false; };
-  }, [pathname]);
+  }, [przeliczenie]);
 
   // Przytrzymanie „Moje" → panel z listą wszystkich nieprzeczytanych rozmów
   // (mecze + ekipy), zgłoszone wprost. Hak żyje na poziomie komponentu, nie

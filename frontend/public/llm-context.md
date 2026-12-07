@@ -535,6 +535,22 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
 
+### 2026-12-07 (6) — Bojo szybciej: przejścia między ekranami turnieju bez czekania
+
+PROBLEM: w Bojo przejście między ekranami turnieju (strona turnieju, mecz, drużyna,
+panel „Prowadź” i „Ustawienia”) za każdym razem pokazywało „Ładuję…” i pobierało
+wszystko od nowa, choć turniej to kilkadziesiąt wierszy. Otwarcie meczu z listy
+trwało ok. 0,7 s, drużyny ok. 0,9 s, a jedno przejście wysyłało do bazy 40–65 zapytań.
+
+ROZWIĄZANIE BOJO: ekrany turnieju w Bojo otwierają się od razu z danymi, które
+przeglądarka już widziała, i odświeżają je w tle. Przełączanie „Prowadź”,
+„Ustawienia” i ich podzakładek nie czeka na serwer. Liczniki na dolnym pasku Bojo
+i dzwonek powiadomień nie są pobierane od nowa przy każdym przejściu.
+
+MECHANIKA: `lib/turniejPamiec.ts`, `generateStaticParams` w trasach
+`app/turnieje/[id]/…`, `tenSamEkran()` w `components/layout/BottomNav.tsx`.
+Szczegóły: [docs/funkcje.md](./funkcje.md).
+
 ### 2026-12-07 (5) — Lista turniejów: karta „Nadchodzące”, miejsce zawsze od miasta
 
 PROBLEM: lista turniejów w Bojo (`/turnieje`) miała osobne karty „Zapisy” i „Trwające”.
@@ -684,21 +700,3 @@ Krzyżyk chowa go do końca dnia albo do pojawienia się nowego turnieju.
 MECHANIKA: `components/turnieje/BanerTurniejuNaZywo.tsx`, `kartyPaska()` w
 `lib/pasekTurnieju.ts`, odsunięcie nagłówka `fixed` w `components/layout/Header.tsx`.
 Szczegóły: [docs/funkcje.md](./funkcje.md).
-
-### 2026-12-05 (2) — Kreator meczu: lista rezerwowa domyślnie wyłączona, krzyżyk zamknięcia, pola bez szarego tła
-
-PROBLEM: w kreatorze nowego meczu Bojo pole daty i lista „Czas gry" miały na iPhonie
-szare tło, przez co wyglądały na nieaktywne. Pole daty wystawało poza prawą krawędź
-ekranu. Z kreatora nie dało się wyjść inaczej niż systemowym „wstecz". Lista rezerwowa
-startowała włączona, choć wiele meczów (zamknięta ekipa, opłacona hala) jej nie potrzebuje.
-
-ROZWIĄZANIE BOJO: wszystkie pola kreatora i edycji meczu mają białe tło. Pole daty
-mieści się w szerokości ekranu. W pasku kroków kreatora po prawej stoi krzyżyk „Zamknij
-tworzenie meczu", który wraca do poprzedniego ekranu; szkic zostaje i wraca przy
-następnym otwarciu kreatora. Przełącznik „Lista rezerwowa" w kreatorze startuje
-wyłączony; istniejące mecze zachowują swoją rezerwę.
-
-MECHANIKA: `app/wydarzenia/nowe/page.tsx` (`useState(false)`, krzyżyk przez `useWstecz`),
-`components/events/EventDateTimeField.tsx`, `inputCls` w kreatorze i edycji. Kolumna
-`events.reserve_enabled` dalej ma `DEFAULT true`; zmiana dotyczy tylko kreatora.
-
