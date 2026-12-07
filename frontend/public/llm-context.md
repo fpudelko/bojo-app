@@ -535,7 +535,7 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
 
-### 2026-12-07 — Turniej z grupami półfinałowymi: Bojo nazywa je półfinałowymi i pokazuje razem z finałem
+### 2026-12-07 (4) — Turniej z grupami półfinałowymi: Bojo nazywa je półfinałowymi i pokazuje razem z finałem
 
 PROBLEM: turnieje halowe często mają po fazie grupowej dwie grupy półfinałowe (np. D:
 1. A, 2. B, 1. C oraz E: 2. A, 1. B, 2. C), a potem mecz o 3. miejsce i finał. Bojo
@@ -552,6 +552,22 @@ MECHANIKA: `rodzajGrupyFinalowej()`, `czyMeczFazyKoncowej()`, `naglowekFazyKonco
 w `lib/turniejEtykiety.ts`; `CentrumTurnieju.tsx`, `EkranClient.tsx`. Przykład:
 `supabase/turniej_mikolajkowy_tarnowo_2026_12_13.sql`. Szczegóły:
 [docs/domena.md](./domena.md).
+
+### 2026-12-07 (3) — Turniej: kody QR dla kapitana, graczy i zbiórki w jednym oknie, logo w kodzie
+
+PROBLEM: organizator turnieju w Bojo pokazywał przy stoliku tylko kod do strony turnieju.
+Kod dla kapitana drużyny był schowany w panelu, a kodu dla graczy drużyny i do zbiórki nie
+było pod ręką. Po ostatnim meczu ekran „Prowadź” nie podpowiadał, co dalej.
+
+ROZWIĄZANIE BOJO: kod QR przy nazwie turnieju w Bojo otwiera okno z kartami przesuwanymi
+w bok: „Turniej” (każdy), „Kapitan” i „Gracze” po wybraniu drużyny (organizator i osoby
+zarządzające drużynami), „Gracze” dla zawodnika z kodem jego drużyny, „Zbiórka”, gdy
+organizator ustawił link na ekranie. Kod QR prowadzący do Bojo ma w środku logo Bojo;
+kod do zbiórki (link spoza Bojo) jest bez logo. Po
+rozegraniu wszystkich meczów „Prowadź” pokazuje przycisk „Zorganizuj kolejny turniej”.
+
+MECHANIKA: `components/turnieje/OknoKodowTurnieju.tsx`, `kodQrZLogo()` w `lib/kodQr.ts`,
+`components/ui/KodQr.tsx`, `CentrumTurnieju.tsx`. Szczegóły: [docs/funkcje.md](./funkcje.md).
 
 ### 2026-12-07 — Turniej: wpisowe bez podawania kwoty
 
@@ -682,19 +698,4 @@ Karta turnieju pokazuje się tylko na zakładce „Najbliższe”.
 
 MECHANIKA: `turniejNaMojeMecze()` w `lib/turnieje.ts`, `MojeTurniejeSekcja.tsx`,
 `app/moje-gry/page.tsx`. Szczegóły w [docs/funkcje.md](./funkcje.md).
-
-### 2026-12-04 (5) — Szybsze ładowanie „Meczów” i „Twoich turniejów”
-
-PROBLEM: ekran „Mecze” w Bojo (`/moje-gry`) długo pokazywał puste szare karty, zanim pojawiła
-się lista meczów i karty turniejów, szczególnie na telefonie.
-
-ROZWIĄZANIE BOJO: ekran wysyła o ok. 40% mniej zapytań do serwera (każde szło wcześniej
-dwa razy), lista meczów czeka na dwie podróże do serwera zamiast czterech, a baza ma indeksy
-pod listy „moje” i dzwonek powiadomień, więc ich czas nie rośnie razem z liczbą wpisów.
-Wygląd i zawartość ekranu bez zmian.
-
-MECHANIKA: `stabilnyUzytkownik()` w `lib/auth.tsx` (ten sam obiekt użytkownika przy
-odświeżeniu sesji), równoległe zapytania w `getMyParticipatedEvents()`
-i `getMyActiveEventIds()` (`lib/events.ts`), jedno pobranie listy publicznych turniejów
-w `MojeTurniejeSekcja`, migracja `203`.
 
