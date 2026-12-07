@@ -48,7 +48,7 @@ DO $$
 DECLARE
   -- ── Do ustawienia ─────────────────────────────────────────────────────────
   v_email_organizatora text := 'franekks@gmail.com';
-  v_widocznosc         text := 'na_link';   -- 'publiczny' po zgodzie organizatora
+  v_widocznosc         text := 'publiczny'; -- widoczny dla wszystkich (decyzja 2026-12-07)
   v_czas_meczu         int  := 12;          -- slot w arkuszu: 13 min
   v_przerwa            int  := 1;
   -- ──────────────────────────────────────────────────────────────────────────
