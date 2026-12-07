@@ -56,6 +56,7 @@ export default function NowyTurniejPage() {
   const [widocznosc, setWidocznosc] = useState<TurniejWidocznosc>('publiczny');
   const [wymagaAkceptacji, setWymagaAkceptacji] = useState(true);
   const [wpisoweZl, setWpisoweZl] = useState('');
+  const [wpisoweBezKwoty, setWpisoweBezKwoty] = useState(false);
   const [regulamin, setRegulamin] = useState('');
   const [opis, setOpis] = useState('');
 
@@ -101,6 +102,7 @@ export default function NowyTurniejPage() {
           ...zasady,
           wymagaAkceptacji,
           wpisoweGrosze: Number.isFinite(wpisoweGrosze) ? wpisoweGrosze : 0,
+          wpisoweBezKwoty,
           regulamin: regulamin || undefined,
           opis: opis || undefined,
         },
@@ -154,6 +156,7 @@ export default function NowyTurniejPage() {
       nazwa, dataStartu, godzinaStartu,
       miejsceNazwa: location.venue?.name ?? miejsceNazwa,
       wpisoweGrosze: wpisoweZl.trim() ? Math.round(parseFloat(wpisoweZl.replace(',', '.')) * 100) : 0,
+      wpisoweBezKwoty,
     };
     return (
       <div className="flex min-h-screen flex-col bg-canvas">
@@ -410,6 +413,15 @@ export default function NowyTurniejPage() {
               <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-sm text-slate-400">zł</span>
             </div>
             <p className="mt-1 text-xs text-slate-400">Bez przepływu pieniędzy przez Bojo, kwota i BLIK do ustawienia w panelu, odhaczasz „opłacone" ręcznie.</p>
+            <label className="mt-2 flex items-start gap-2.5 text-sm text-slate-700 dark:text-slate-300">
+              <input
+                type="checkbox"
+                checked={wpisoweBezKwoty}
+                onChange={(e) => setWpisoweBezKwoty(e.target.checked)}
+                className="mt-0.5 h-4 w-4 rounded border-slate-300"
+              />
+              <span>Wpisowe jest, ale nie podawaj kwoty</span>
+            </label>
           </div>
 
           <div>

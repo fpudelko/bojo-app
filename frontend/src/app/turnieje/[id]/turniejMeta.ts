@@ -19,7 +19,7 @@ export async function generateTurniejMetadata(id: string): Promise<Metadata> {
   try {
     const { data } = await supabasePublic
       .from('turnieje')
-      .select('nazwa, opis, sport, miasto, miejsce_nazwa, max_druzyn, wpisowe_grosz, data_startu, godzina_startu')
+      .select('nazwa, opis, sport, miasto, miejsce_nazwa, max_druzyn, wpisowe_grosz, wpisowe_bez_kwoty, data_startu, godzina_startu')
       .eq('id', id)
       .maybeSingle();
 
@@ -71,7 +71,7 @@ export async function metadataLinkuTurnieju(
   try {
     const { data } = await supabasePublic
       .from('turnieje')
-      .select('nazwa, opis, sport, miasto, miejsce_nazwa, max_druzyn, wpisowe_grosz, data_startu, godzina_startu')
+      .select('nazwa, opis, sport, miasto, miejsce_nazwa, max_druzyn, wpisowe_grosz, wpisowe_bez_kwoty, data_startu, godzina_startu')
       .eq('id', turniejId)
       .maybeSingle();
     if (!data) return ogolne;

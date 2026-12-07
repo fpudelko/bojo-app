@@ -8,7 +8,7 @@
 > Nazwa Bojo pokrywa się z potocznym polskim słowem oznaczającym boisko; ten
 > dokument dotyczy aplikacji bojo.pl.
 
-**Stan na:** 2026-12-05 · migracja `203` · 65 tabel
+**Stan na:** 2026-12-07 · migracja `204` · 65 tabel
 
 ---
 
@@ -535,6 +535,22 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
 
+### 2026-12-07 — Turniej: wpisowe bez podawania kwoty
+
+PROBLEM: organizator turnieju w Bojo pobiera wpisowe, ale nie chce publikować kwoty
+(III Mikołajkowy Turniej Siatkówki MIX w Lipnicy Wielkiej). Do tej pory Bojo znało
+tylko dwa stany: kwota widoczna wszędzie albo „Bez wpisowego”.
+
+ROZWIĄZANIE BOJO: w kreatorze turnieju i w panelu (Ustawienia → Ogólne) organizator
+zaznacza „Wpisowe jest, ale nie podawaj kwoty”. Strona turnieju, podgląd linku,
+obrazek do udostępnienia i tekst udostępnienia mówią wtedy „Wpisowe od drużyny”
+bez ceny. Kapitan nadal widzi, czy wpisowe jest opłacone, i numer BLIK; organizator
+nadal odhacza „Opłacone”.
+
+MECHANIKA: kolumna `turnieje.wpisowe_bez_kwoty` (migracja `204`), reguły wyświetlania
+w `lib/turniejWpisowe.ts` (`maWpisowe()`, `kwotaWpisowego()`, `etykietaWpisowego()`).
+Szczegóły w [docs/domena.md](./domena.md).
+
 ### 2026-12-05 (5) — Bojo szybciej: strona główna, zakładki turnieju, mapa, strony obiektów
 
 PROBLEM: zgłoszenie „Bojo działa wolno”. Pomiary pokazały, że strona główna czekała
@@ -696,28 +712,3 @@ PYTANIA:
 - Skąd kapitan drużyny wie, co kliknąć, żeby przejąć drużynę w turnieju Bojo?
 - Gdzie organizator turnieju w Bojo znajdzie instrukcję dla kapitanów do wysłania?
 - Jak zakończyć mecz w zakładce „Prowadź” turnieju Bojo?
-
-### 2026-12-04 (2) — Turniej na kilku boiskach: mecze w toku obok siebie i przesuwanie terminarza
-
-PROBLEM: na próbie turnieju z trzema boiskami organizator przy laptopie nie widział
-naraz trzech meczów w toku (trzeci był pod krawędzią ekranu), lista następnych meczów
-nie mówiła, na którym boisku gra mecz, a spóźniony harmonogram trzeba było poprawiać
-godzina po godzinie. Biały przycisk Start nad zegarem łatwo było przeoczyć.
-
-ROZWIĄZANIE BOJO: w zakładce „Prowadź” panelu turnieju dwa i więcej meczów w toku stoją
-obok siebie w osobnych kartach, a „Następne do rozegrania” schodzi pod nie i układa się
-w kolumnach (przy trzech boiskach jeden rząd to jedna kolejka). Każdy wiersz meczu ma
-pod godziną nazwę boiska (gdy turniej ma więcej niż jedno). Lista pokazuje do 16 meczów
-i przewija się w swoim okienku, a ekran „Prowadź” na dużym monitorze jest szerszy.
-Przycisk zegara Start/Wznów jest zielony i wypełniony. Przycisk z ikoną zegara
-„Przesuń terminarz” opóźnia albo przyśpiesza wszystkie zaplanowane mecze od wybranego
-o 5–240 minut, razem z późniejszymi przerwami; obok pojawia się „Cofnij”.
-
-MECHANIKA: `components/turnieje/CentrumTurnieju.tsx`, `PrzesunTerminarz.tsx`,
-`lib/przesuniecieTerminarza.ts`, `SZEROKOSC_PROWADZENIA` w `RamkaTurnieju.tsx`,
-`PanelClient.tsx`, `TurniejClient.tsx` (przesunięcie zapisuje
-`zapiszPrzesuniecieTerminarza()` w `lib/turniejMecze.ts`; przycisk jest też w zakładce
-Mecze dla organizatora i prowadzącego). Panel ładuje przerwy i numer BLIK razem z resztą
-danych. Migracja `202` ustawia turnieje prowadzone przez Bojo jako publiczne (do
-zmiany w Ustawienia → Ogólne). Szczegóły w [docs/funkcje.md](./funkcje.md).
-
