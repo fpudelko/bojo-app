@@ -8,7 +8,7 @@
 > Nazwa Bojo pokrywa się z potocznym polskim słowem oznaczającym boisko; ten
 > dokument dotyczy aplikacji bojo.pl.
 
-**Stan na:** 2026-12-07 · migracja `206` · 65 tabel
+**Stan na:** 2026-12-07 · migracja `207` · 65 tabel
 
 ---
 
@@ -547,7 +547,7 @@ z nieprzeczytanymi (rodzaj, nazwa, ile), bez treści wiadomości. Plakietka licz
 dokładnie to samo co ekran `/rozmowy`; informacja, co jest przeczytane, dalej
 zostaje w przeglądarce.
 
-MECHANIKA: funkcja `nieprzeczytane_rozmowy()` (migracja `206`),
+MECHANIKA: funkcja `nieprzeczytane_rozmowy()` (migracja `207`),
 `pobierzNieprzeczytaneRozmowy()` w `lib/rozmowy.ts`, `components/layout/BottomNav.tsx`.
 Szczegóły: [docs/funkcje.md](./funkcje.md), [docs/baza-danych.md](./baza-danych.md).
 

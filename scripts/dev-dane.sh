@@ -50,14 +50,29 @@ fi
 
 # WYŁĄCZNIE prawdziwe turnieje (decyzja właściciela 2026-12-07): seedy
 # testowe `[TUR]`/`[TPT]` tu nie wchodzą, do nich jest baza-testowa.sh.
-# Luboń 5.12 celowo POMINIĘTY: turniej się odbył, na dev nie ma czego klikać.
-# Plik, którego jeszcze nie ma w repo (skrypt z innej gałęzi przed merge'em),
-# jest pomijany z adnotacją, a nie wywraca przebiegu.
-SKRYPTY=(
-  turniej_mikolajkowy_lipnica.sql
-  turniej_mikolajkowy_tarnowo_2026_12_13.sql
+#
+# Lista zbiera się SAMA: każdy `supabase/turniej_*.sql` (skrypt zakładający
+# prawdziwy turniej). Nowy turniej = nowy plik o tej nazwie, bez dopisywania
+# go tutaj. Data w nazwie (`_RRRR_MM_DD`) już minęła → turniej się odbył,
+# na dev nie ma czego klikać, więc jest pomijany (tak wypadł Luboń 5.12).
+# Skrypty spoza tego wzorca (jednorazowe zadania w `zadania/`) dopisuje się
+# w DODATKOWE niżej.
+DZIS="$(TZ=Europe/Warsaw date +%Y_%m_%d)"
+SKRYPTY=()
+for sciezka in "$KATALOG"/supabase/turniej_*.sql; do
+  [ -f "$sciezka" ] || continue
+  plik="$(basename "$sciezka")"
+  data="$(echo "$plik" | grep -oE '[0-9]{4}_[0-9]{2}_[0-9]{2}' | tail -1 || true)"
+  if [ -n "$data" ] && [[ "$data" < "$DZIS" ]]; then
+    echo "  – $plik: turniej się odbył ($data), pominięty"
+    continue
+  fi
+  SKRYPTY+=("$plik")
+done
+DODATKOWE=(
   zadania/turniej-gks-cup-6-01.sql
 )
+SKRYPTY+=("${DODATKOWE[@]}")
 
 echo ""
 echo "→ Turnieje"

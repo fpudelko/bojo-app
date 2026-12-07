@@ -308,6 +308,7 @@ Te warto znać, bo wyjaśniają, dlaczego coś działa tak, a nie inaczej:
 | `204_turniej_wpisowe_bez_kwoty` | **Wpisowe bez podawania kwoty (2026-12-07, turniej w Lipnicy Wielkiej 19.12).** Kolumna `turnieje.wpisowe_bez_kwoty boolean NOT NULL DEFAULT false`: wpisowe jest, ale strona turnieju, podgląd linku, obrazek i tekst udostępnienia nie pokazują kwoty. Reguły wyświetlania w `lib/turniejWpisowe.ts`. Samo `ADD COLUMN IF NOT EXISTS`, automatem, da się puścić drugi raz |
 | `205_indeksy_turnieju_i_naglowka` | **Indeksy pod zapytania idące co chwilę (2026-12-07, przegląd „może indeksy?”).** Porównanie filtrów z `lib/` z indeksami w bazie. `turniej_zdarzenia (turniej_id, created_at)`: gole i kartki całego turnieju (`getZdarzeniaTurnieju()`), o które strona turnieju w trakcie gry pyta co 15 s u każdego widza; indeksy z `147` zaczynały się od `mecz_id` i `zawodnik_id`, więc baza przeglądała zdarzenia wszystkich turniejów. `fields (manager_id) WHERE manager_id IS NOT NULL`: „czy zarządzam obiektem” (`hasManagedVenue()`) z nagłówka każdego zalogowanego, wcześniej przegląd całego katalogu boisk. Same `CREATE INDEX IF NOT EXISTS`, automatem, da się puścić drugi raz |
 | `206_nieprzeczytane_rozmowy` | **Plakietka „Rozmowy” liczona w bazie (2026-12-07, przegląd wydajności).** Funkcja `nieprzeczytane_rozmowy(widziano jsonb)`: zwraca wyłącznie rozmowy z nieprzeczytanymi (`typ` mecz/grupa/dm, `id`, `tytul`, `ile`, `najnowsza`), bez treści wiadomości. Wcześniej pasek ściągał całą historię `event_comments`, `group_posts` i `dm_messages` z treścią, żeby wyliczyć jedną liczbę. Znaczniki „widziano” zostają w `localStorage` klienta i przychodzą w argumencie pod tymi samymi kluczami (`bojo:rozmowa-widziano:<id>`, `bojo:tablica-widziano:<id>`, `bojo:rozmowa-widziano:dm:<low>:<high>`). Semantyka jak `lib/rozmowy.ts`: własne się nie liczą, brak znacznika = wszystkie cudze, porównanie `date_trunc('milliseconds', created_at)` (jak w JS), mecze nadchodzące od dziś w UTC, nie odwołane, gram/rezerwa/organizuję. `SECURITY INVOKER`, więc RLS wołającego obowiązuje jak przy zwykłym SELECT; `EXECUTE` tylko `authenticated`. Same dokładające zmiany: jedzie automatem. Testy: sekcja „Plakietka rozmów” w `supabase/test/rls.sql` |
+| `207_lipnica_publiczna` | **Turniej w Lipnicy Wielkiej (19.12) widoczny dla wszystkich (2026-12-07).** Skrypt zakładał go jako `na_link` do zgody organizatora; decyzja właściciela: domyślnie wszystko widoczne, ukrywa się celowo w panelu. `UPDATE` jednego wiersza po stałym id, tylko gdy nadal `na_link` (świadomie ustawionej innej widoczności nie nadpisze). Na świeżej bazie nic nie robi, automatem, da się puścić drugi raz |
 
 **Powiadomienia mogą powstawać wyłącznie z wyzwalaczy albo z wąsko uprawnionych
 funkcji RPC** (np. `zglos_brak_pelnej_nazwy`, `086`) — nigdy z gołego INSERT-a
@@ -495,12 +496,13 @@ schemat: migracje idą na dev już z gałęzi, żeby podgląd PR-a widział to, 
 
 **Prawdziwe turnieje na dev (od 2026-12-07):** Actions → „Dev — turnieje z repo”
 (`.github/workflows/dev-dane.yml`) → Run workflow. Domyślnie bez resetu (dogrywa), reset sam, gdy `anon` nie czyta tabel, albo na żądanie (pole „reset”); potem
-migracje i skrypty prawdziwych turniejów z listy w `scripts/dev-dane.sh` (Lipnica,
-Tarnowo Podgórne, GKS Cup). Seedy testowe `[TUR]`/`[TPT]` celowo nie wchodzą. Skrypt
+migracje i skrypty prawdziwych turniejów: każdy `supabase/turniej_*.sql` zbiera się
+sam (z datą `_RRRR_MM_DD` w nazwie, która minęła, jest pomijany), plus lista `DODATKOWE`
+w `scripts/dev-dane.sh` dla jednorazowych zadań (GKS Cup). Seedy testowe `[TUR]`/`[TPT]` celowo nie wchodzą. Skrypt
 bez pliku w repo jest pomijany z adnotacją; brak konta organizatora w `auth.users`
 dev wywraca tylko ten jeden turniej. Workflow uruchamia wyłącznie człowiek: reset
-kasuje schemat, więc nie ma żadnego automatycznego wyzwalacza. **Dochodzi nowy
-prawdziwy turniej → dopisz jego skrypt do `SKRYPTY` w `dev-dane.sh`.**
+kasuje schemat, więc nie ma żadnego automatycznego wyzwalacza. **Nowy prawdziwy turniej →
+skrypt `supabase/turniej_<nazwa>_<RRRR_MM_DD>.sql`, akcja weźmie go sama.**
 
 **Reset musi odtworzyć DOMYŚLNE uprawnienia schematu, nie tylko granty na schemat.**
 `DROP SCHEMA public CASCADE` kasuje też wpisy `ALTER DEFAULT PRIVILEGES IN SCHEMA public`,
