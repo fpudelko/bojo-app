@@ -1,5 +1,6 @@
 'use client';
 
+import EkranLadowania from '@/components/ui/EkranLadowania';
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { addDays, format } from 'date-fns';
 import { pl } from 'date-fns/locale';
@@ -142,10 +143,13 @@ export default function EventsListView({ widzianoWczesniej, zarzadzaAdresem = fa
       .catch(() => { if (aktualne) setMamEkipe(null); });
     return () => { aktualne = false; };
   }, [user]);
-  const { statusFor, openCount: inviteCount } = useMyInvites();
+  const { statusFor, openCount: inviteCount, loading: relacjeLaduja } = useMyInvites();
 
   const [allEvents, setAllEvents] = useState<EventItem[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [ladujeListe, setLoading] = useState(true);
+  // The cards wait for the player's own relation ("Grasz ✓", the frame) as
+  // well, so they are not redrawn a moment after showing (2026-12-07).
+  const loading = ladujeListe || relacjeLaduja;
   const [loadError, setLoadError] = useState(false);
 
   const [query, setQuery] = useState('');
@@ -520,13 +524,7 @@ export default function EventsListView({ widzianoWczesniej, zarzadzaAdresem = fa
   const listContent = (
     <>
       {/* Ładowanie */}
-      {loading && (
-        <div className="space-y-3 px-4 pt-3">
-          {[1, 2, 3].map((i) => (
-            <div key={i} className="h-28 animate-pulse rounded-2xl bg-slate-100 dark:bg-slate-700" />
-          ))}
-        </div>
-      )}
+      {loading && <EkranLadowania className="min-h-[50vh]" />}
 
       {/* Błąd — osobno od pustego stanu */}
       {!loading && loadError && (

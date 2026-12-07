@@ -537,8 +537,9 @@ Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
 
 ### 2026-12-07 (8) — Ekrany Bojo pokazują się w całości, z jednym ekranem ładowania
 
-PROBLEM: ekrany Bojo pokazywały się kawałkami. Statystyki na profilu stały na „·”,
-zanim przyszły liczby, karta trwającego turnieju wskakiwała nad gotową listę „Moje
+PROBLEM: ekrany Bojo pokazywały się kawałkami. „Szukaj” pokazywało „0 / 0, cisza na
+boiskach”, zanim przyszły mecze, a karty zmieniały się z „Wolne” w „Grasz” po chwili.
+Statystyki na profilu stały na „·”, zanim przyszły liczby, karta trwającego turnieju wskakiwała nad gotową listę „Moje
 mecze”, a na stronie turnieju wiersz organizatora i król strzelców spychały treść
 w dół. Gracz widział najpierw „nic nie ma”, a chwilę później, że jednak jest.
 

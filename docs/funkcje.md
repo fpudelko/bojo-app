@@ -2276,7 +2276,9 @@ i kółko, jak po zalogowaniu na `/logowanie`), dopóki ekran nie ma kompletu:
 | Profil | statystyki i „czy zarządzam obiektem” (wiersz „Moje obiekty”) |
 | Ekipy | lista ekip i wpisy do plakietek nieprzeczytanych |
 | Strona turnieju | etap 1 + organizator (nazwa, twarz, liczba turniejów); przy zakończonym także składy i gole (król strzelców, wyróżnienia na podium) |
-| Lista turniejów, panel, drużyna, mecz, zgłoszenie, `/t/…`, `/k/…` | to, co czekały dotąd; zmienił się tylko wygląd |
+| Szukaj (`/mapa`, tryb gier) i `/wydarzenia` | lista otwartych meczów i MOJA relacja do nich (`useMyInvites().loading`): bez niej karta wychodziła z „Wolne 13”, a chwilę później zmieniała się w „Grasz ✓” z obwódką i łamała adres inaczej; wcześniej przed odpowiedzią stało „0 / 0, cisza na boiskach” |
+| Lista turniejów | dla admina także rola (`useAdminStan()`, `undefined` = jeszcze nie wiadomo) i lista „Wszystkie”: przychodziły po pokazaniu ekranu, dokładały kartę i przestawiały wybraną z „Nadchodzące” na „Wszystkie” |
+| Panel, drużyna, mecz, zgłoszenie, `/t/…`, `/k/…`, moduł mapy | to, co czekały dotąd; zmienił się tylko wygląd (moduł mapy miał jasnoszary blok „Ładowanie mapy…”) |
 
 Każda z tych rzeczy trafia do `lib/pamiecEkranu.ts` (organizator turnieju do
 `lib/turniejPamiec.ts`), więc powrót na zakładkę nie czeka wcale. Błąd zapytania
