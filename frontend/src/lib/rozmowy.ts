@@ -1,6 +1,7 @@
 import { wszystkieRozmowyMeczow, type RozmowaNaLiscie } from './comments';
 import { wszystkieRozmowyGrup } from './groupPosts';
 import { wszystkieRozmowyDm } from './dm';
+import { supabase } from './supabase';
 
 /**
  * Jedno źródło prawdy o rozmowach: lista dla ekranu `/rozmowy` ORAZ liczba
@@ -50,16 +51,16 @@ export function polaczRozmowy(
 
 /** Suma nieprzeczytanych WIADOMOŚCI (nie rozmów) — to jest liczba, którą
  *  pokazuje plakietka i nagłówek ekranu rozmów. */
-export function policzNieprzeczytane(wpisy: WpisRozmowy[]): number {
+export function policzNieprzeczytane(wpisy: Pick<WpisRozmowy, 'ile'>[]): number {
   return wpisy.reduce((suma, w) => suma + w.ile, 0);
 }
 
 /** Najświeższa rozmowa z nieprzeczytanymi danego typu — wyłącznie do treści
  *  dymka („Nowa wiadomość w meczu {tytuł}"). `null`, gdy nie ma takiej. */
-export function najswiezszaNieprzeczytana(
-  wpisy: WpisRozmowy[],
+export function najswiezszaNieprzeczytana<T extends Pick<WpisRozmowy, 'typ' | 'ile'>>(
+  wpisy: T[],
   typ: WpisRozmowy['typ'],
-): WpisRozmowy | null {
+): T | null {
   return wpisy.find((w) => w.typ === typ && w.ile > 0) ?? null;
 }
 
@@ -76,4 +77,79 @@ export async function pobierzRozmowy(
     wszystkieRozmowyDm(userId),
   ]);
   return polaczRozmowy(mecze, ekipy, prywatne);
+}
+
+/** Rozmowa z nieprzeczytanymi, BEZ treści: tyle, ile potrzebuje plakietka
+ *  i dymki na dolnym pasku. */
+export type NieprzeczytanaRozmowa = Pick<WpisRozmowy, 'typ' | 'id' | 'tytul' | 'ile' | 'najnowsza'>;
+
+/** Przedrostki znaczników „widziano" w `localStorage`: rozmowa meczu i rozmowa
+ *  prywatna (`kluczRozmowyWidziano`, `kluczDmWidziano`) oraz tablica ekipy
+ *  (`kluczTablicaWidziano`). */
+const PRZEDROSTKI_WIDZIANO = ['bojo:rozmowa-widziano:', 'bojo:tablica-widziano:'];
+
+/**
+ * Znaczniki „widziano" z `localStorage`, pod tymi samymi kluczami, do wysłania
+ * funkcji `nieprzeczytane_rozmowy()` (migracja `206`). Wartości normalizowane do
+ * ISO: baza rzuca błędem na napis, który nie jest datą, a klient taki znacznik
+ * traktuje jak brak znacznika (`nieprzeczytaneKomentarze()`), więc tu po prostu
+ * wypada. Czysta funkcja na interfejsie `Storage`, żeby dała się sprawdzić bez
+ * przeglądarki.
+ */
+export function znacznikiWidziano(
+  pamiec: Pick<Storage, 'length' | 'key' | 'getItem'>,
+): Record<string, string> {
+  const wynik: Record<string, string> = {};
+  for (let i = 0; i < pamiec.length; i++) {
+    const klucz = pamiec.key(i);
+    if (!klucz || !PRZEDROSTKI_WIDZIANO.some((p) => klucz.startsWith(p))) continue;
+    const wartosc = pamiec.getItem(klucz);
+    if (!wartosc) continue;
+    const t = new Date(wartosc).getTime();
+    if (Number.isNaN(t)) continue;
+    wynik[klucz] = new Date(t).toISOString();
+  }
+  return wynik;
+}
+
+/**
+ * Rozmowy z nieprzeczytanymi dla plakietki „Rozmowy" — liczone W BAZIE
+ * (`nieprzeczytane_rozmowy()`, migracja `206`), bez pobierania treści
+ * wiadomości. Wcześniej pasek ściągał przy przejściach całą historię rozmów
+ * (`pobierzRozmowy`) po to, żeby wyliczyć jedną liczbę.
+ *
+ * Baza bez `206` (podgląd na nieodświeżonym dev, okno między deployem
+ * a migracją) nie gasi plakietki: wraca stara droga, ta sama co na `/rozmowy`.
+ * `grupy` są potrzebne wyłącznie tej drodze zapasowej, więc przychodzą jako
+ * funkcja wołana dopiero wtedy.
+ */
+export async function pobierzNieprzeczytaneRozmowy(
+  userId: string,
+  grupy: () => Promise<{ id: string; name: string }[]>,
+): Promise<NieprzeczytanaRozmowa[]> {
+  const widziano = typeof window !== 'undefined' ? znacznikiWidziano(window.localStorage) : {};
+  const { data, error } = await supabase.rpc('nieprzeczytane_rozmowy', { widziano });
+  if (!error) return zWierszyBazy(data);
+
+  const wszystkie = await pobierzRozmowy(userId, await grupy());
+  return wszystkie
+    .filter((w) => w.ile > 0)
+    .map(({ typ, id, tytul, ile, najnowsza }) => ({ typ, id, tytul, ile, najnowsza }));
+}
+
+/** Wiersze z `nieprzeczytane_rozmowy()` w kształcie klienta, od najświeższej
+ *  (ta kolejność wybiera rozmowę do dymka w `najswiezszaNieprzeczytana`). */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function zWierszyBazy(wiersze: any): NieprzeczytanaRozmowa[] {
+  if (!Array.isArray(wiersze)) return [];
+  return wiersze
+    .filter((w) => (w.typ === 'mecz' || w.typ === 'grupa' || w.typ === 'dm') && Number(w.ile) > 0)
+    .map((w) => ({
+      typ: w.typ as WpisRozmowy['typ'],
+      id: String(w.id),
+      tytul: (w.tytul as string | null) ?? '',
+      ile: Number(w.ile),
+      najnowsza: String(w.najnowsza),
+    }))
+    .sort((a, b) => b.najnowsza.localeCompare(a.najnowsza));
 }

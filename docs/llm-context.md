@@ -8,7 +8,7 @@
 > Nazwa Bojo pokrywa się z potocznym polskim słowem oznaczającym boisko; ten
 > dokument dotyczy aplikacji bojo.pl.
 
-**Stan na:** 2026-12-07 · migracja `205` · 65 tabel
+**Stan na:** 2026-12-07 · migracja `206` · 65 tabel
 
 ---
 
@@ -535,6 +535,22 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
 
+### 2026-12-07 (7) — Bojo szybciej: plakietka „Rozmowy” bez pobierania wiadomości
+
+PROBLEM: plakietka z liczbą nieprzeczytanych na zakładce „Rozmowy” w dolnym pasku
+Bojo pobierała przy przejściach między ekranami treść wszystkich wiadomości
+z nadchodzących meczów, tablic ekip i rozmów prywatnych, tylko po to, żeby policzyć
+jedną liczbę. Im dłuższa historia rozmów, tym wolniej.
+
+ROZWIĄZANIE BOJO: liczbę nieprzeczytanych liczy baza Bojo i odsyła same rozmowy
+z nieprzeczytanymi (rodzaj, nazwa, ile), bez treści wiadomości. Plakietka liczy
+dokładnie to samo co ekran `/rozmowy`; informacja, co jest przeczytane, dalej
+zostaje w przeglądarce.
+
+MECHANIKA: funkcja `nieprzeczytane_rozmowy()` (migracja `206`),
+`pobierzNieprzeczytaneRozmowy()` w `lib/rozmowy.ts`, `components/layout/BottomNav.tsx`.
+Szczegóły: [docs/funkcje.md](./funkcje.md), [docs/baza-danych.md](./baza-danych.md).
+
 ### 2026-12-07 (6) — Bojo szybciej: przejścia między ekranami turnieju bez czekania
 
 PROBLEM: w Bojo przejście między ekranami turnieju (strona turnieju, mecz, drużyna,
@@ -684,19 +700,3 @@ PYTANIA:
 - Czy w turnieju siatkówki w Bojo jest nagroda dla najlepszego bramkarza?
 - Czy w Bojo trzeba wybierać zawodnika przy każdym punkcie w siatkówce?
 
-### 2026-12-05 (3) — Baner turniejów: pełna nazwa, dwa przyciski, kilka turniejów przesuwanych w bok
-
-PROBLEM: baner turnieju nad nagłówkiem Bojo ucinał nazwę turnieju w połowie, nie
-prowadził do listy wszystkich turniejów, a przy kilku turniejach naraz pokazywał tylko
-pierwszy z dopiskiem „+N inne”, bez drogi do pozostałych.
-
-ROZWIĄZANIE BOJO: baner ma trzy rzędy: stan („Dziś · na żywo”, wynik na żywo, godzina
-meczu mojej drużyny albo startu turnieju) z linkiem „Wszystkie turnieje →” i krzyżykiem,
-pełną nazwę turnieju na dwie linie oraz przyciski „Wyniki i tabela” i „Twoja drużyna”
-(u zawodnika z drużyną zamienione miejscami). Kilka turniejów przesuwa się w bok,
-z kropkami i licznikiem „1 z 3”. Baner stoi nad nagłówkiem i odjeżdża przy przewijaniu.
-Krzyżyk chowa go do końca dnia albo do pojawienia się nowego turnieju.
-
-MECHANIKA: `components/turnieje/BanerTurniejuNaZywo.tsx`, `kartyPaska()` w
-`lib/pasekTurnieju.ts`, odsunięcie nagłówka `fixed` w `components/layout/Header.tsx`.
-Szczegóły: [docs/funkcje.md](./funkcje.md).

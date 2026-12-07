@@ -9,7 +9,7 @@ import { useAuth } from '@/lib/auth';
 import { hasPendingApprovalRequests, getNearbyEvents, maNoweWydarzeniaWPobolizu, policzNadchodzaceMoje, KLUCZ_WYDARZENIA_WIDZIANO } from '@/lib/events';
 import { getMyGroups, getMyGroupsZTerminem, hasNewGroupEvents, getNewGroupEventGroup, kluczGrupyWidziano } from '@/lib/groups';
 import { rozmowyGrupZNieprzeczytanymi } from '@/lib/groupPosts';
-import { pobierzRozmowy, policzNieprzeczytane, najswiezszaNieprzeczytana, type WpisRozmowy } from '@/lib/rozmowy';
+import { pobierzNieprzeczytaneRozmowy, policzNieprzeczytane, najswiezszaNieprzeczytana, type NieprzeczytanaRozmowa } from '@/lib/rozmowy';
 import { hasGeolocationPermission, getCurrentLocation } from '@/lib/geo';
 import { withCount } from '@/lib/plural';
 import { WARSTWA } from '@/lib/warstwy';
@@ -194,14 +194,13 @@ export default function BottomNav({ hidden = false }: { hidden?: boolean }) {
     return () => { aktualne = false; };
   }, [user, przeliczenie]);
 
-  // WSZYSTKIE rozmowy zalogowanego — mecze, ekipy I rozmowy prywatne — jednym
-  // zapytaniem, tą samą funkcją, która karmi ekran `/rozmowy` (`lib/rozmowy.ts`).
-  // Zastąpiło trzy osobne zapytania liczące trzy różne rzeczy: liczbę MECZÓW
-  // z nieprzeczytanymi, `true/false` dla ekip i nazwę ekipy do dymka — przy
-  // czym rozmowy prywatne nie były sprawdzane w ogóle, więc DM nie zapalał
-  // wskaźnika. Plakietka z LICZBĄ nie może pokazywać czegoś innego, niż
-  // człowiek zobaczy po jej dotknięciu.
-  const [rozmowy, setRozmowy] = useState<WpisRozmowy[]>([]);
+  // Rozmowy z nieprzeczytanymi — mecze, ekipy I rozmowy prywatne — z jednej
+  // funkcji w bazie (`pobierzNieprzeczytaneRozmowy`, migracja `206`), liczonej
+  // tak samo jak lista na `/rozmowy`. Wcześniej pasek ściągał w tym miejscu
+  // CAŁĄ historię rozmów z treścią, żeby wyliczyć jedną liczbę. Plakietka
+  // z LICZBĄ nie może pokazywać czegoś innego, niż człowiek zobaczy po jej
+  // dotknięciu.
+  const [rozmowy, setRozmowy] = useState<NieprzeczytanaRozmowa[]>([]);
   const [newGroupEvents, setNewGroupEvents] = useState(false);
   // Nazwa ekipy z najświeższym nowym meczem — wyłącznie do treści dymka
   // „Nowa gra w grupie {nazwa}"; sama kropka nie potrzebuje nazwy, tylko bool.
@@ -216,12 +215,15 @@ export default function BottomNav({ hidden = false }: { hidden?: boolean }) {
   useEffect(() => {
     if (!user) { setRozmowy([]); setNewGroupEvents(false); setNewGroup(null); setMaGrupy(false); return; }
     let aktualne = true;
-    getMyGroups(user.id).then((groups) => {
+    const grupy = getMyGroups(user.id);
+    // Nie czeka na listę ekip: baza zna członkostwa sama. Ekipy bierze tylko
+    // droga zapasowa (baza bez `206`).
+    pobierzNieprzeczytaneRozmowy(user.id, () => grupy)
+      .then((v) => { if (aktualne) setRozmowy(v); })
+      .catch(() => { if (aktualne) setRozmowy([]); });
+    grupy.then((groups) => {
       if (aktualne) setMaGrupy(groups.length > 0);
       const ids = groups.map((g) => g.id);
-      pobierzRozmowy(user.id, groups)
-        .then((v) => { if (aktualne) setRozmowy(v); })
-        .catch(() => { if (aktualne) setRozmowy([]); });
       hasNewGroupEvents(ids)
         .then((v) => { if (aktualne) setNewGroupEvents(v); })
         .catch(() => { if (aktualne) setNewGroupEvents(false); });
