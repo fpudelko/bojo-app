@@ -5,6 +5,8 @@
 # ---- Next.js ----
 frontend/.next/
 frontend/out/
+# Working material for the owner (screenshots, prompts), not part of the app
+/out/
 frontend/build/
 frontend/.vercel
 frontend/node_modules/
