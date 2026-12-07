@@ -2,9 +2,11 @@
 
 import { useState, useEffect, useRef, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { MapPin, Lock, ChevronDown, X, Users } from 'lucide-react';
+import { MapPin, ChevronDown, X, Users } from 'lucide-react';
 import { clsx } from 'clsx';
 import Header from '@/components/layout/Header';
+import AuthForm from '@/components/auth/AuthForm';
+import Link from 'next/link';
 import PrzelacznikTworzenia from '@/components/events/PrzelacznikTworzenia';
 import { SHOW_TURNIEJE } from '@/lib/features';
 import Button from '@/components/ui/Button';
@@ -94,6 +96,36 @@ function tomorrowStr(): string {
 const SPORTS = FOCUS_SPORTS;
 
 const EMPTY_LOCATION: LocationResult = { venue: null, lat: null, lng: null, address: '' };
+
+/**
+ * Formularz logowania osadzony w bramie kreatora.
+ *
+ * Cel powrotu to BIEŻĄCY adres razem z zapytaniem (`?fieldId=`, `?group=`):
+ * wejście „Zorganizuj tu mecz” ze strony boiska i „Stwórz mecz w grupie”
+ * muszą po zalogowaniu wrócić do kreatora z boiskiem i grupą, a nie do gołego
+ * /wydarzenia/nowe. Liczony po montażu, bo serwer nie zna `window`. Ten sam
+ * adres dostaje logowanie Google i link z e-maila, więc każda droga logowania
+ * kończy się w kreatorze. Logowanie hasłem zostaje na tej samej stronie:
+ * po zmianie sesji brama sama ustępuje formularzowi.
+ */
+function LogowanieWKreatorze() {
+  const [cel, setCel] = useState<string | undefined>(undefined);
+  useEffect(() => {
+    setCel(`${window.location.pathname}${window.location.search}`);
+  }, []);
+  return (
+    <div className="mt-6">
+      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-card sm:p-6">
+        <AuthForm next={cel} powod="kreator" />
+      </div>
+      <p className="mt-3 text-center text-xs leading-relaxed text-slate-500">
+        Logując się akceptujesz{' '}
+        <Link href="/regulamin" className="underline hover:text-slate-700">Regulamin</Link> i{' '}
+        <Link href="/prywatnosc" className="underline hover:text-slate-700">Politykę prywatności</Link>.
+      </p>
+    </div>
+  );
+}
 
 function NewEventForm() {
   const router = useRouter();
@@ -457,17 +489,6 @@ function NewEventForm() {
   };
 
   if (!loading && !user) {
-    // Cel powrotu liczymy w handlerze, nie w renderze: musi zawierać ZAPYTANIE
-    // (`?fieldId=`, `?group=`), a nie samą ścieżkę. Bez tego wejście „Zorganizuj
-    // tu mecz" ze strony boiska i „Stwórz mecz w grupie" wracały po zalogowaniu
-    // na goły /wydarzenia/nowe — bez boiska i bez grupy, czyli do formularza,
-    // który wyglądał jak zaczęty od zera.
-    const przejdzDoLogowania = () => {
-      const cel = `${window.location.pathname}${window.location.search}`;
-      // `powod=kreator` — zdanie pod nagłówkiem logowania mówi nowemu
-      // organizatorowi, gdzie założyć konto (W-7).
-      window.location.href = `/logowanie?next=${encodeURIComponent(cel)}&powod=kreator`;
-    };
     return (
       <div className="min-h-screen flex flex-col bg-canvas">
         <Header />
@@ -479,32 +500,20 @@ function NewEventForm() {
             Wybierz boisko, ustaw termin i wrzuć link na grupę.
           </p>
 
-          <ul className="mt-5 grid gap-2 text-sm text-slate-700">
+          {/* Formularz logowania od razu na miejscu (2026-12-07, zgłoszenie
+              właściciela po audycie: „po co klikać”). Wcześniej stała tu karta
+              z przyciskiem „Zaloguj się i kontynuuj”, który dopiero przenosił
+              na /logowanie, czyli jedno dotknięcie i jedno ładowanie strony
+              więcej na drodze organizatora do pierwszego meczu. Korzyści idą
+              POD formularz: na telefonie lista nad nim spychała pola logowania
+              poza pierwszy ekran. */}
+          <LogowanieWKreatorze />
+
+          <ul className="mt-6 grid gap-2 text-sm text-slate-700">
             <li className="flex items-start gap-2"><span aria-hidden="true">✓</span> Lista zapisów aktualizuje się na żywo</li>
             <li className="flex items-start gap-2"><span aria-hidden="true">✓</span> Skład, rezerwa i podział kosztów liczą się same</li>
             <li className="flex items-start gap-2"><span aria-hidden="true">✓</span> Mecz publiczny trafia na listę otwartych meczów w Bojo</li>
           </ul>
-
-          <div className="mt-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-card">
-            <div className="flex items-start gap-3">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-50">
-                <Lock className="w-4 h-4 text-primary-700" aria-hidden="true" />
-              </span>
-              <div className="min-w-0">
-                <p className="font-semibold text-ink">Zaloguj się, żeby opublikować mecz</p>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  Google, e-mail albo link bez hasła.
-                </p>
-              </div>
-            </div>
-            <Button
-              size="lg"
-              className="w-full mt-4"
-              onClick={przejdzDoLogowania}
-            >
-              Zaloguj się i kontynuuj
-            </Button>
-          </div>
 
           {/* Preview kreatora — prawdziwe etykiety i emoji sportów zamiast
               generycznych szarych belek, żeby faktycznie było widać, co jest

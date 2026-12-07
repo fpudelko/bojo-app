@@ -1,10 +1,11 @@
 'use client';
 
 import WierszMeczu from '@/components/turnieje/WierszMeczu';
+import { etykietaWpisowego, kwotaWpisowego, maWpisowe } from '@/lib/turniejWpisowe';
 import { SHOW_TURNIEJ_OGLOSZENIA } from '@/lib/features';
 import { useAdmin } from '@/lib/admin';
 import { useAdres, useAdresWPasku } from '@/lib/useAdres';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { MapPin, Users, Navigation, Share2, ChevronDown, ChevronRight, Trophy, Wallet, Bell, BellRing, HeartHandshake, ExternalLink } from 'lucide-react';
@@ -42,6 +43,7 @@ import Sponsorzy from '@/components/turnieje/Sponsorzy';
 import ProsbyDoRozpatrzenia from '@/components/turnieje/ProsbyDoRozpatrzenia';
 import RamkaTurnieju, { SZEROKOSC_TURNIEJU } from '@/components/turnieje/RamkaTurnieju';
 import TurniejWiecej from '@/components/turnieje/TurniejWiecej';
+import PasekZorganizujMecz from '@/components/turnieje/PasekZorganizujMecz';
 import KartaDruzyny from '@/components/turnieje/KartaDruzyny';
 import { nazwaSlotu } from '@/components/turnieje/KartaMeczu';
 import SciankaLogowania from '@/components/turnieje/SciankaLogowania';
@@ -203,6 +205,13 @@ export default function TurniejClient() {
     return () => { clearInterval(czasomierz); document.removeEventListener('visibilitychange', odswiez); };
   }, [turniejTrwa, id]);
 
+  // Inna zakładka TEJ SAMEJ strony: sam adres, bez rundy do serwera
+  // (`RamkaTurnieju`, audyt 2026-12-05). `useSearchParams` słucha pushState.
+  const naZakladke = (zakladka: string) => {
+    window.history.pushState(null, '', `${window.location.pathname}?tab=${zakladka}`);
+    window.scrollTo({ top: 0 });
+  };
+
   const tabParam = searchParams.get('tab');
   // Stare adresy (`?tab=terminarz`, `?tab=wyniki`, `?tab=drabinka`) prowadzą
   // tam, gdzie ich treść dziś mieszka.
@@ -218,9 +227,15 @@ export default function TurniejClient() {
   const widokZAdresu: WidokMeczow | null =
     tabParam === 'wyniki' ? 'rozegrane' : tabParam === 'terminarz' ? 'najblizsze' : null;
 
+  // Turniej, który już stoi na ekranie. Sesja odtwarza się PO pierwszym
+  // renderze (`user` z null na konto), więc efekt niżej leci drugi raz:
+  // dociąga to, co dotyczy mnie, ale nie może przy tym zasłonić gotowej
+  // strony ekranem „Ładuję…” (audyt 2026-12-05: zalogowany widział stronę
+  // turnieju dwa razy).
+  const wczytanyId = useRef<string | null>(null);
   useEffect(() => {
     let aktualne = true;
-    setLadowanie(true);
+    if (wczytanyId.current !== id) setLadowanie(true);
     // DWA ETAPY (2026-11-28, „czasami długo ładuje”). Strona czekała na
     // jedenaście zapytań naraz, w tym składy wszystkich drużyn, gole, galerię
     // i sponsorów, zanim pokazała cokolwiek. Teraz:
@@ -248,6 +263,7 @@ export default function TurniejClient() {
       .then(([t, [d, m, g, o, mj]]) => {
         if (!aktualne) return;
         if (!t) { setNotFound(true); return; }
+        wczytanyId.current = id;
         setTurniej(t);
         setDruzyny(wynik(d, []));
         setMecze(wynik(m, []));
@@ -296,7 +312,7 @@ export default function TurniejClient() {
           .then(({ count }) => { if (aktualne) setTurniejeOrganizatora(count ?? 0); });
         // BLIK: tylko zarządzający i kapitanowie mają RLS-owe prawo do wiersza,
         // reszta nie dostanie nic, więc wołanie jest bezpieczne bez roli.
-        if (t.wpisoweGrosze > 0 && user) {
+        if (maWpisowe(t) && user) {
           getBlikTurnieju(id).then((tel) => { if (aktualne) setBlikTelefon(tel); }).catch(() => {});
         }
       })
@@ -899,9 +915,9 @@ export default function TurniejClient() {
               <div className="h-full rounded-full bg-primary-600 transition-all" style={{ width: `${zapisy.procent}%` }} />
             </div>
             <p className="text-sm text-slate-400">
-              {turniej.wpisoweGrosze > 0
-                ? `${(turniej.wpisoweGrosze / 100).toFixed(0)} zł od drużyny · `
-                : 'Bez wpisowego · '}
+              {kwotaWpisowego(turniej)
+                ? `${kwotaWpisowego(turniej)} od drużyny · `
+                : `${etykietaWpisowego(turniej)} · `}
               skład do {turniej.maxZawodnikow} osób
               {zapisy.terminLabel && <> · ⏳ {zapisy.terminLabel}</>}
             </p>
@@ -950,9 +966,9 @@ export default function TurniejClient() {
             ) : (
               <p className="text-sm text-slate-500 dark:text-slate-400">Nie macie już meczów w terminarzu.</p>
             )}
-            {turniej.wpisoweGrosze > 0 && mojaDruzyna.kapitanId === user?.id && (
+            {maWpisowe(turniej) && mojaDruzyna.kapitanId === user?.id && (
               <p className="text-sm text-slate-600 dark:text-slate-300">
-                Wpisowe {(turniej.wpisoweGrosze / 100).toFixed(0)} zł:{' '}
+                Wpisowe{kwotaWpisowego(turniej) ? ` ${kwotaWpisowego(turniej)}` : ''}:{' '}
                 {mojaDruzyna.wpisoweOplaconeAt
                   ? <span className="text-primary-700">opłacone ✓</span>
                   : blikTelefon
@@ -976,7 +992,7 @@ export default function TurniejClient() {
           />
         ) : ogloszenia.length > 0 ? (
           <button
-            onClick={() => router.push(`/turnieje/${id}?tab=info`)}
+            onClick={() => naZakladke('info')}
             className="flex min-h-[44px] w-full items-center gap-2 rounded-xl border border-pink-100 dark:border-pink-900 bg-pink-50/60 dark:bg-pink-950/30 px-3.5 py-2 text-left text-sm"
           >
             <span className="font-medium text-pink-700 dark:text-pink-300">Ogłoszenia ({ogloszenia.length})</span>
@@ -1078,9 +1094,7 @@ export default function TurniejClient() {
             <div className="flex items-start gap-2 text-sm text-slate-600 dark:text-slate-300">
               <Wallet className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
               <span>
-                {turniej.wpisoweGrosze > 0
-                  ? `Wpisowe ${(turniej.wpisoweGrosze / 100).toFixed(0)} zł od drużyny`
-                  : 'Bez wpisowego'}
+                {etykietaWpisowego(turniej)}
               </span>
             </div>
             )}
@@ -1328,7 +1342,7 @@ export default function TurniejClient() {
                 </div>
               ))}
               <button
-                onClick={() => router.push(`/turnieje/${id}?tab=tabela`)}
+                onClick={() => naZakladke('tabela')}
                 className="text-sm font-medium text-primary-600"
               >
                 {meczeDrabinki.length > 0 ? 'Drabinka i mecze grup' : 'Mecze grup'}
@@ -1415,6 +1429,12 @@ export default function TurniejClient() {
           </div>
         )}
         {aktywna === 'wiecej' && <TurniejWiecej />}
+        {/* Zaproszenie do zwykłych meczów: gość i gracz, nie zarządzający;
+            na „Więcej” stoi już w treści. */}
+        {/* After the tournament the bar hides (owner, 2026-12-07): the calm
+            "Podobało się? Zagraj znowu." card under the results says the same,
+            and a guest should not get three invitations at once. */}
+        {aktywna !== 'wiecej' && !uprawnienia.mozeEdytowac && turniej.status !== 'zakonczony' && podium.length === 0 && <PasekZorganizujMecz />}
         </div>
       </main>
       {oknoPotwierdzenia}

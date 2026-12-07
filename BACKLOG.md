@@ -8,7 +8,7 @@ jeszcze niezrobione.
 - Roadmapa fazowa: [docs/strategia.md](./docs/strategia.md#6-roadmapa-fazowa)
 - Audyt ścieżki organizatora: [docs/przeplyw-organizatora.md](./docs/przeplyw-organizatora.md)
 
-_Ostatnia aktualizacja: 2026-09-15_
+_Ostatnia aktualizacja: 2026-12-07_
 
 ---
 
@@ -991,6 +991,22 @@ Katalog urósł międzyczasie do 36 268 wierszy; backfill lokalizacji przeszedł
       „Zgłaszanie błędów: w aplikacji i w danych obiektu" niżej.
 
 ## 8. Pomysły jeszcze niezbudowane
+
+### Gość z linku do turnieju — co zostało po wdrożeniu 1B, 2A, 3A, 4B, 5A (2026-12-07)
+Raport „gość z linku do turnieju” → makiety po trzy warianty → ocena (Lovable) → wdrożone
+1B, 2A, 3A, 4B, 5A; opis w [docs/funkcje.md](./docs/funkcje.md) („Gość z linku do
+turnieju”). Świadomie odłożone, w kolejności, w której warto je brać:
+
+| # | Co zostało | Uwagi |
+|---|---|---|
+| G-1 | **Zgłoszenie drużyny bez konta** (osobny PR, decyzja właściciela 2026-12-07) | Dziś `/turnieje/[id]/zglos` odsyła do logowania. Wymaga migracji i polityk RLS dla wpisu bez `user_id` oraz drogi do późniejszego przejęcia drużyny przez konto (wzorem claim gościa w meczu, `066`). Alternatywa do porównania: logowanie jednym dotknięciem (Google / link na mail) wprost na ekranie zgłoszenia. |
+| G-2 | **Mierzenie ścieżki** | Osobno: wejście → zgłoszenie, zgłoszenie → wysłanie linku drużynie, wyniki → „Zwykły mecz”/„Własny turniej”, założenie → publikacja → pierwszy dołączający. Kliknięcie zachęty to nie nowy organizator. Bez tego nie wiadomo, czy 1B–5A cokolwiek zmieniły. |
+| G-3 | **4A: grafika z podium do udostępnienia** (kwadrat i pion 9:16) | Jako opcja obok „Udostępnij wyniki”, nie zamiast tabeli. Kandydat: `opengraph-image.tsx` turnieju w wersji „po turnieju”. |
+| G-4 | **„Zrób taki sam turniej”** | Kreator `/turnieje/nowe` nie przyjmuje dziś ustawień z innego turnieju; kopia formatu, liczby drużyn i wpisowego (bez daty i nazwy). 4C (arkusz po udostępnieniu) tylko po świadomym wyborze, nie jako automatyczne okno: po przegranym finale irytuje. |
+| G-5 | **2B: więcej o organizatorze** | Liczby (turnieje, drużyny) i „Napisz” po otwarciu wiersza „Organizuje …”, nie na stronie turnieju. |
+| G-6 | **5B: podgląd strony meczu „Jak widzą znajomi”** | Opcjonalne sprawdzenie w ostatnim kroku kreatora; 5A (podgląd wiadomości) już jest. |
+| G-7 | **Sprawdzić na prawdziwym telefonie** | Czy podpis 1B + wiersz 2A mieszczą „Zgłoś drużynę” na pierwszym ekranie przy dużej czcionce systemowej; czy karta linku z 5A wygląda tak samo w Messengerze i WhatsAppie. |
+| G-8 | **Nowe logo** | Decyzja 2026-12-07: na razie zostaje znak „b”. Kierunki szuka się w Recraft / Ideogram, potem przerysowanie na SVG, podmiana w `components/Logo.tsx` i `node scripts/generuj-ikony.mjs` (pilnuje `ikonyPwa.test.ts`). |
 
 ### „Daj znać, że czekasz": sygnał popytu na pustej liście meczów (pomysł 2026-12-04)
 Makieta kierunku A miała na pustej liście („Na razie cisza na boiskach w okolicy.")

@@ -3,7 +3,8 @@ import type { Metadata } from 'next';
 
 
 import { supabase } from '@/lib/supabase';
-import { slugBoiska, slugify, isUuid } from '@/lib/utils';
+import { cache } from 'react';
+import { slugBoiska, slugify, isUuid, zakresIdSluga } from '@/lib/utils';
 import { sportLabel } from '@/lib/sports';
 import { breadcrumbsJsonLd, venueAmenityFeatures } from '@/lib/structuredData';
 import { pobierzPotwierdzenia } from '@/lib/potwierdzeniaObiektu';
@@ -90,28 +91,7 @@ async function fetchSlugIndex(): Promise<Map<string, string>> {
   return map;
 }
 
-/**
- * Fast path for the canonical address (`nazwa-<12 hex of the id>`, see
- * `slugBoiska`): the tail names the object, so one range query on the id
- * finds it without the catalogue-wide index. That index pages through tens of
- * thousands of rows on a cold function; a timeout or a cut-off page there
- * turned a valid link into "Nie znaleziono strony" (2026-12-05 review:
- * "odnośnik do boiska nie może prowadzić do błędu").
- */
-async function idZKoncowki(slug: string): Promise<string | null> {
-  const m = slug.match(/(?:^|-)([0-9a-f]{12})$/);
-  if (!m) return null;
-  const h = m[1];
-  const od = `${h.slice(0, 8)}-${h.slice(8, 12)}-0000-0000-000000000000`;
-  const doId = `${h.slice(0, 8)}-${h.slice(8, 12)}-ffff-ffff-ffffffffffff`;
-  const { data } = await supabase.from('fields').select('id, name').gte('id', od).lte('id', doId).limit(50);
-  const trafienie = (data ?? []).find((r) => slugBoiska((r.name as string | null) ?? '', r.id as string) === slug);
-  return trafienie ? (trafienie.id as string) : null;
-}
-
 async function idForSlug(slug: string): Promise<string | null> {
-  const szybko = await idZKoncowki(slug).catch(() => null);
-  if (szybko) return szybko;
   const swiezy = async () => {
     const index = fetchSlugIndex();
     // Obietnica zapamiętana DOPIERO po sukcesie. Zapamiętana od razu oznaczała,
@@ -158,12 +138,44 @@ function miejscowoscZAdresu(address?: string): string | undefined {
   return /^(ul\.|al\.|pl\.|os\.)/i.test(czesci[0]) ? undefined : czesci[0];
 }
 
-async function resolveField(idOrSlug: string): Promise<Field | null> {
+// Slug kanoniczny kończy się pierwszymi 12 znakami identyfikatora, więc
+// obiekt da się znaleźć JEDNYM zapytaniem po kluczu głównym (zakres `id`).
+// Audyt z 2026-12-05: indeks całego katalogu to kilkadziesiąt zapytań po 1000
+// wierszy jedno po drugim przy każdym zimnym starcie funkcji, a strony
+// obiektów z listy miasta oddawały 404 (zapamiętywane potem przez ISR na
+// tydzień). Indeks zostaje WYŁĄCZNIE dla adresów historycznych (sama nazwa).
+//
+// Gdy końcówka pasuje, a nazwa już nie (obiekt przemianowany), zwracamy
+// obiekt mimo to: strona i tak przekierowuje na adres kanoniczny.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+async function poKoncowce(slug: string): Promise<any | null> {
+  const zakres = zakresIdSluga(slug);
+  if (!zakres) return null;
+  const { data, error } = await supabase
+    .from('fields').select('*')
+    .gte('id', zakres.od).lte('id', zakres.do)
+    // Losowe UUID praktycznie nigdy nie dzielą 48 bitów, ale identyfikatory
+    // z seedów (`c0000000-0000-…`) dzielą. Bez trafienia wśród pobranych
+    // spadamy do indeksu, więc limit chroni tylko przed dużą odpowiedzią.
+    .limit(50);
+  if (error) throw new Error(error.message);
+  const wiersze = data ?? [];
+  return wiersze.find((r) => slugBoiska(r.name ?? '', r.id) === slug)
+    ?? (wiersze.length === 1 ? wiersze[0] : null);
+}
+
+// `cache()`: `generateMetadata` i sam komponent pytają o ten sam obiekt
+// w jednym renderze; bez tego szły dwa komplety zapytań.
+const resolveField = cache(async (idOrSlug: string): Promise<Field | null> => {
+  if (!isUuid(idOrSlug)) {
+    const wiersz = await poKoncowce(idOrSlug);
+    if (wiersz) return toField(wiersz);
+  }
   const id = isUuid(idOrSlug) ? idOrSlug : await idForSlug(idOrSlug);
   if (!id) return null;
   const { data } = await supabase.from('fields').select('*').eq('id', id).maybeSingle();
   return data ? toField(data) : null;
-}
+});
 
 // ---------------------------------------------------------------------------
 // Renderowanie na żądanie zamiast prerenderu całego katalogu

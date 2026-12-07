@@ -8,7 +8,7 @@
 > Nazwa Bojo pokrywa się z potocznym polskim słowem oznaczającym boisko; ten
 > dokument dotyczy aplikacji bojo.pl.
 
-**Stan na:** 2026-12-06 · migracja `203` · 65 tabel
+**Stan na:** 2026-12-07 · migracja `204` · 65 tabel
 
 ---
 
@@ -535,6 +535,36 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
 
+### 2026-12-07 — Turniej: wpisowe bez podawania kwoty
+
+PROBLEM: organizator turnieju w Bojo pobiera wpisowe, ale nie chce publikować kwoty
+(III Mikołajkowy Turniej Siatkówki MIX w Lipnicy Wielkiej). Do tej pory Bojo znało
+tylko dwa stany: kwota widoczna wszędzie albo „Bez wpisowego”.
+
+ROZWIĄZANIE BOJO: w kreatorze turnieju i w panelu (Ustawienia → Ogólne) organizator
+zaznacza „Wpisowe jest, ale nie podawaj kwoty”. Strona turnieju, podgląd linku,
+obrazek do udostępnienia i tekst udostępnienia mówią wtedy „Wpisowe od drużyny”
+bez ceny. Kapitan nadal widzi, czy wpisowe jest opłacone, i numer BLIK; organizator
+nadal odhacza „Opłacone”.
+
+MECHANIKA: kolumna `turnieje.wpisowe_bez_kwoty` (migracja `204`), reguły wyświetlania
+w `lib/turniejWpisowe.ts` (`maWpisowe()`, `kwotaWpisowego()`, `etykietaWpisowego()`).
+Szczegóły w [docs/domena.md](./domena.md).
+
+### 2026-12-07 — Kreator meczu: logowanie od razu na ekranie „Zorganizuj mecz”
+
+PROBLEM: niezalogowany organizator, który wszedł w „Zorganizuj mecz” w Bojo, widział
+kartę z przyciskiem „Zaloguj się i kontynuuj” i dopiero po jego dotknięciu dostawał
+formularz logowania na osobnej stronie. Jedno dotknięcie i jedno ładowanie więcej.
+
+ROZWIĄZANIE BOJO: ekran „Zorganizuj mecz” w Bojo pokazuje formularz logowania
+(Google, e-mail z hasłem, link bez hasła, zakładanie konta) od razu pod nagłówkiem.
+Po zalogowaniu organizator zostaje w kreatorze meczu, z wybranym wcześniej boiskiem
+i ekipą, jeśli przyszedł ze strony boiska albo ekipy.
+
+MECHANIKA: `LogowanieWKreatorze` w `app/wydarzenia/nowe/page.tsx` osadza
+`components/auth/AuthForm.tsx` z `powod="kreator"`. Szczegóły: [docs/funkcje.md](./funkcje.md).
+
 ### 2026-12-06 — Gość z linku do turnieju: podpis przy logo, organizator z twarzą, uczciwy ekran po zgłoszeniu
 
 PROBLEM: osoba, która dostała od kolegi link do turnieju, nie wiedziała, czym jest Bojo,
@@ -553,7 +583,8 @@ udostępnianie, na komputerze kopiowanie). „Dodaj do kalendarza” pobiera pli
 turnieju, który kończy się z końcem ostatniego meczu lub przerwy w terminarzu; gdy
 terminarza jeszcze nie ma, wpis jest całodniowy. Pod wynikami zakończonego turnieju osoba,
 która go nie prowadzi, widzi kartę „Podobało się? Zagraj znowu.” z dwoma równymi
-wyborami: „Zwykły mecz” i „Własny turniej”. Panel „Mecz gotowy” po utworzeniu meczu
+wyborami: „Zwykły mecz” i „Własny turniej”; pływający pasek „Twój mecz też w Bojo?” po
+zakończeniu turnieju się chowa. Panel „Mecz gotowy” po utworzeniu meczu
 pokazuje treść zaproszenia w polu do poprawienia, podgląd karty linku i przyciski
 „Wyślij na grupę” oraz „Kopiuj”.
 
@@ -603,6 +634,35 @@ PYTANIA:
 - Gdzie w Bojo widać liczbę nieprzeczytanych wiadomości?
 - Czy Bojo pokazuje daty po polsku na telefonie z angielskim językiem?
 - Dlaczego w Bojo nie ma już kropek na ikonach menu?
+
+### 2026-12-05 (5) — Bojo szybciej: strona główna, zakładki turnieju, mapa, strony obiektów
+
+PROBLEM: zgłoszenie „Bojo działa wolno”. Pomiary pokazały, że strona główna czekała
+ok. 1,6 s na zapytania do bazy, zanim pokazała cokolwiek, a każde przełączenie zakładki
+turnieju trwało 0,5–1 s. Część stron obiektów sportowych (boisk) zwracała „Nie
+znaleziono strony” po kliknięciu z listy miasta.
+
+ROZWIĄZANIE BOJO: strona główna Bojo pokazuje nagłówek i animację od razu, a sekcje
+z meczami i boiskami dopływają chwilę później. Zakładki turnieju (Info, Mecze, Tabela,
+Drużyny, Więcej) przełączają się natychmiast. Strona obiektu otwiera się z listy miasta.
+Informacja o cookies pokazuje się po 1,5 s zamiast po 6 s.
+
+MECHANIKA: `Suspense` w `components/home/landing/Landing.tsx`, `history.pushState`
+w `RamkaTurnieju.tsx`, `zakresIdSluga()` w `lib/utils.ts`, pamięć zapytań o skupiska
+w `lib/api.ts`. Szczegóły: [docs/funkcje.md](./funkcje.md).
+
+### 2026-12-05 (4) — Strona turnieju: pasek „Twój mecz też w Bojo?”
+
+PROBLEM: rodzice i zawodnicy spędzają na stronie turnieju w Bojo cały dzień turnieju,
+ale nie dowiadują się, że w Bojo można też zorganizować zwykły mecz ze swoją ekipą.
+
+ROZWIĄZANIE BOJO: na dole strony turnieju (wszystkie zakładki poza „Więcej”) gość i gracz
+widzą ciemnozielony pasek „Twój mecz też w Bojo? Zbierz ekipę w 2 minuty” z przyciskiem
+„Zorganizuj”, który otwiera kreator meczu. Organizator turnieju paska nie widzi. Krzyżyk
+chowa pasek do końca dnia.
+
+MECHANIKA: `components/turnieje/PasekZorganizujMecz.tsx`, treść `TURNIEJ_PASEK`
+w `content/turniejWiecej.ts`. Szczegóły: [docs/funkcje.md](./funkcje.md).
 
 ### 2026-12-05 (5) — Strona `/organizuj-turniej` i animacja turnieju z trzech perspektyw
 
@@ -678,68 +738,6 @@ Krzyżyk chowa go do końca dnia albo do pojawienia się nowego turnieju.
 MECHANIKA: `components/turnieje/BanerTurniejuNaZywo.tsx`, `kartyPaska()` w
 `lib/pasekTurnieju.ts`, odsunięcie nagłówka `fixed` w `components/layout/Header.tsx`.
 Szczegóły: [docs/funkcje.md](./funkcje.md).
-
-### 2026-12-05 (2) — Kreator meczu: lista rezerwowa domyślnie wyłączona, krzyżyk zamknięcia, pola bez szarego tła
-
-PROBLEM: w kreatorze nowego meczu Bojo pole daty i lista „Czas gry" miały na iPhonie
-szare tło, przez co wyglądały na nieaktywne. Pole daty wystawało poza prawą krawędź
-ekranu. Z kreatora nie dało się wyjść inaczej niż systemowym „wstecz". Lista rezerwowa
-startowała włączona, choć wiele meczów (zamknięta ekipa, opłacona hala) jej nie potrzebuje.
-
-ROZWIĄZANIE BOJO: wszystkie pola kreatora i edycji meczu mają białe tło. Pole daty
-mieści się w szerokości ekranu. W pasku kroków kreatora po prawej stoi krzyżyk „Zamknij
-tworzenie meczu", który wraca do poprzedniego ekranu; szkic zostaje i wraca przy
-następnym otwarciu kreatora. Przełącznik „Lista rezerwowa" w kreatorze startuje
-wyłączony; istniejące mecze zachowują swoją rezerwę.
-
-MECHANIKA: `app/wydarzenia/nowe/page.tsx` (`useState(false)`, krzyżyk przez `useWstecz`),
-`components/events/EventDateTimeField.tsx`, `inputCls` w kreatorze i edycji. Kolumna
-`events.reserve_enabled` dalej ma `DEFAULT true`; zmiana dotyczy tylko kreatora.
-### 2026-12-05 — „Mecze”: jeden turniej pod listą meczów
-
-PROBLEM: organizator kilku turniejów widział na ekranie „Mecze” w Bojo (`/moje-gry`) kilka
-dużych kart turniejów NAD swoimi meczami, więc zakładki i mecze lądowały poniżej pierwszego
-ekranu telefonu.
-
-ROZWIĄZANIE BOJO: ekran „Mecze” pokazuje najpierw zakładki i mecze, a pod nimi jedną kartę
-turnieju: najbliższego od dziś (trwający wygrywa), a gdy wszystkie już się odbyły, ostatnio
-zakończonego. Pozostałe turnieje użytkownika są pod „🏆 Więcej turniejów” (`/turnieje`).
-Karta turnieju pokazuje się tylko na zakładce „Najbliższe”.
-
-MECHANIKA: `turniejNaMojeMecze()` w `lib/turnieje.ts`, `MojeTurniejeSekcja.tsx`,
-`app/moje-gry/page.tsx`. Szczegóły w [docs/funkcje.md](./funkcje.md).
-
-### 2026-12-04 (5) — Szybsze ładowanie „Meczów” i „Twoich turniejów”
-
-PROBLEM: ekran „Mecze” w Bojo (`/moje-gry`) długo pokazywał puste szare karty, zanim pojawiła
-się lista meczów i karty turniejów, szczególnie na telefonie.
-
-ROZWIĄZANIE BOJO: ekran wysyła o ok. 40% mniej zapytań do serwera (każde szło wcześniej
-dwa razy), lista meczów czeka na dwie podróże do serwera zamiast czterech, a baza ma indeksy
-pod listy „moje” i dzwonek powiadomień, więc ich czas nie rośnie razem z liczbą wpisów.
-Wygląd i zawartość ekranu bez zmian.
-
-MECHANIKA: `stabilnyUzytkownik()` w `lib/auth.tsx` (ten sam obiekt użytkownika przy
-odświeżeniu sesji), równoległe zapytania w `getMyParticipatedEvents()`
-i `getMyActiveEventIds()` (`lib/events.ts`), jedno pobranie listy publicznych turniejów
-w `MojeTurniejeSekcja`, migracja `203`.
-
-### 2026-12-04 (4) — Turniej: zakładka „Prowadź” ma pełną konsolę meczu, tę samą co strona meczu
-
-PROBLEM: w panelu turnieju Bojo zakładka „Prowadź” miała uboższą kartę meczu w toku niż strona
-meczu: gol pojawiał się w wyniku dopiero po wybraniu strzelca, okno „Kto strzelił?” nie miało
-pola na imię (drużyna bez składu, zawodnicy „Zawodnik 1”, „Zawodnik 2”), nie było kartek, listy
-goli ani karnych. Prowadzący musiał przechodzić na stronę meczu.
-
-ROZWIĄZANIE BOJO: każdy mecz w toku w „Prowadź” pokazuje tę samą konsolę co strona meczu: zegar
-ze Start/Pauza, „+ GOL” zapisujący gola od razu, okno „Gol zapisany. Kto strzelił?” z polem „Nie
-ma na liście? Wpisz imię”, samobój, żółte i czerwone kartki, „Cofnij ostatnie”, „Przebieg meczu”
-z poprawą strzelca, zakończenie z karnymi i zawodnikiem meczu, punkty koszykówki, sety
-siatkówki, walkower pod „⋯” i reset meczu. Po zakończeniu meczu lista „Następne do rozegrania”
-i „Rozegrane” odświeża się od razu.
-
-MECHANIKA: `MeczClient` z propem `osadzony` renderowany przez `CentrumTurnieju` (prop
-`konsolaMeczu`) w `PanelClient.tsx`. Szczegóły w [docs/funkcje.md](./funkcje.md).
 
 ### 2026-12-04 (4) — Nowy wygląd Bojo: ciemny motyw, duże tytuły ekranów, liczniki jak tablica wyników
 

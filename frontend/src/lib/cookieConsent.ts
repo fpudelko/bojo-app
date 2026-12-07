@@ -9,7 +9,13 @@ import { useBottomNavHidden } from './bottomNavVisibility';
 const KEY = 'bojo_cookie_consent_v1';
 const DISMISS_EVENT = 'bojo:cookie-consent-dismissed';
 const SCROLL_THRESHOLD = 300;
-const TIMER_MS = 6000;
+// 1,5 s, nie 6 s (audyt 2026-12-05). Baner jest największym blokiem tekstu
+// na wielu ekranach, więc przeglądarka mierzy na nim LCP: przy 6 s każda
+// strona wychodziła w pomiarach (i w danych Google o prawdziwych
+// użytkownikach, którzy przez ten czas nic nie dotknęli) jako „wolna”, choć
+// treść stała po 0,4 s. 1,5 s to dalej „najpierw strona, potem baner”,
+// a mieści się w progu dobrego LCP (2,5 s).
+const TIMER_MS = 1500;
 
 function hasCookieConsent(): boolean {
   try { return !!localStorage.getItem(KEY); } catch { return false; }
@@ -21,7 +27,7 @@ export function dismissCookieConsent(): void {
 }
 
 /** True once the cookie banner is actually on screen: consent not yet given,
- *  and the visitor has scrolled past the hero (or 6s passed on a short page).
+ *  and the visitor has scrolled past the hero (or 1.5 s passed on a short page).
  *  Single source of truth so CookieBanner and StickyCta agree on the state
  *  without either one guessing at the other's timing. */
 export function useCookieBannerVisible(): boolean {

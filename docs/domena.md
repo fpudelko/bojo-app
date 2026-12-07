@@ -1097,7 +1097,9 @@ o zalogowanie — myląca cisza zamiast jasnego komunikatu.
 
 Powód: III Mikołajkowy Turniej MIX (Lipnica Wielka, 19.12.2026): 10 drużyn, każdy
 z każdym, „2 sety do 15 z przewagą”, grane ZAWSZE oba sety. Skrypt zakładający ten
-turniej: `supabase/turniej_mikolajkowy_lipnica.sql`.
+turniej: `supabase/turniej_mikolajkowy_lipnica.sql`. Punktacja (2026-12-06): 2:0 = 3 pkt,
+1:1 = remis 1 pkt (`punkty_za_remis`), 0:2 = 0 pkt. Remis wychodzi sam: przy
+`wszystkie_sety` mecz 1:1 kończy się bez zwycięzcy, a tabela liczy go jak remis.
 
 **Zasady setów to podpowiedź, nie zamek.** `turnieje.liczba_setow`, `wszystkie_sety`,
 `set_do_punktow` (domyślnie 3 / `false` / 25, czyli zwykła siatkówka do dwóch wygranych).
@@ -1166,6 +1168,14 @@ telefonu bezpośrednio w tej tabeli wypuściłoby go do każdego, kto o turniej 
 **nie tylko przyjętej**. To świadomie szersze niż ogłoszenia: drużyna na liście
 rezerwowej może chcieć zapłacić wpisowe z góry, żeby nie stracić miejsca, gdy ktoś się
 wycofa, więc widoczność numeru nie czeka na decyzję organizatora.
+
+**Wpisowe bez podawania kwoty (migracja `204`, Lipnica 19.12).** `turnieje.wpisowe_bez_kwoty`
+to trzeci stan obok „kwota” (`wpisowe_grosz > 0`) i „bez wpisowego”: wpisowe JEST
+(pulpit pilnuje opłat i BLIK-a, kapitan widzi opłacone/nieopłacone), ale żadna publiczna
+powierzchnia nie pokazuje liczby. Reguły w jednym miejscu, `lib/turniejWpisowe.ts`:
+`maWpisowe()` zamiast `wpisoweGrosze > 0`, `kwotaWpisowego()` (null przy ukrytej kwocie),
+`etykietaWpisowego()`. Nowe miejsce wypisujące wpisowe ma iść przez te funkcje, inaczej
+kwota wycieknie właśnie tam.
 
 **Wpisowe „opłacone" istniało od Etapu 0 (`wpisowe_oplacone_at`, `setWpisowe()`), ale bez
 przycisku.** `turniej_druzyny.wpisowe_oplacone_at` i funkcja zapisująca ją były gotowe od

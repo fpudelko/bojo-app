@@ -199,7 +199,7 @@ przypadków nie powstaje drugi wiersz w składzie i nie leci czerwony błąd.
 
 **Baner cookies nie staje na drodze do zapisu — od 2026-09-25 (W-1,
 [faza1-przejscie-e2e-plan.md](./faza1-przejscie-e2e-plan.md)).** `CookieBanner`
-(`fixed bottom-0 z-50`) pojawia się po 6 s albo po przewinięciu o 300 px. Nad paskiem
+(`fixed bottom-0 z-50`) pojawia się po 1,5 s (do 2026-12-05: 6 s, co robiło z banera element LCP na większości stron) albo po przewinięciu o 300 px. Nad paskiem
 „Dołącz bez konta →” (`z-30`) przykrywał go w całości — gracz z linku widział wtedy
 wyłącznie „OK, rozumiem”. Dziś `useCookieBannerVisible()` (`lib/cookieConsent.ts`)
 nie pokazuje banera na ekranach, które montują `<HideBottomNav/>`, czyli mają własny
@@ -1101,6 +1101,16 @@ zalogowany na telefonie nie miał stamtąd żadnego wyjścia „do domu". Oba `<
 w `app/wydarzenia/nowe/page.tsx` (brama logowania i właściwy kreator) dostają
 `showMobileWordmark` — ten sam prop co `/moje-gry`, `/grupy`, `/wydarzenia/[id]`.
 Wysokość paska bez zmian (`h-12`, sticky stepper na `top-12`).
+
+**Brama dla wylogowanego ma formularz logowania na miejscu — od 2026-12-07.**
+Wcześniej karta „Zaloguj się, żeby opublikować mecz” niosła tylko przycisk
+„Zaloguj się i kontynuuj”, który przenosił na `/logowanie?next=…&powod=kreator`
+(zgłoszone po audycie: „po co klikać”). Dziś `LogowanieWKreatorze` w
+`app/wydarzenia/nowe/page.tsx` osadza `AuthForm` z `powod="kreator"` zaraz pod
+nagłówkiem, a trzy korzyści i rozmytą makietę przesuwa pod formularz. `next` to
+bieżący adres z zapytaniem (`?fieldId=`, `?group=`), liczony po montażu, więc
+Google i link z e-maila wracają do kreatora z boiskiem i grupą; logowanie hasłem
+zostaje na stronie i brama sama ustępuje formularzowi.
 
 **Krok 1 „Kiedy" — termin, liczba miejsc, trzy przełączniki.** Ekran niesie datę,
 godzinę, czas trwania i liczbę miejsc, a pod nimi trzy przełączniki
@@ -2209,13 +2219,16 @@ KANONICZNY obiektu (`slugBoiska(name, id)`: nazwa + końcówka identyfikatora), 
 historycznym dla starych linków i przekierowuje (patrz `linkiObiektuKanoniczne.test.ts`). `robots.ts` wskazuje
 na ten indeks, nie na goły `sitemap.xml`.
 
-**Adres kanoniczny rozwiązuje się po końcówce identyfikatora — od 2026-12-05.**
-`/boisko/[id]` najpierw czyta 12 znaków identyfikatora z końca adresu i szuka obiektu
-jednym zapytaniem zakresowym po `id` (`idZKoncowki()`), sprawdzając, że nazwa daje ten
-sam slug. Indeks całego katalogu (dziesiątki tysięcy wierszy stronicowanych przy zimnym
-starcie funkcji) zostaje tylko dla starych adresów z samej nazwy. Wcześniej każdy link
-przechodził przez ten indeks i jego pudło (przekroczony czas, obcięta strona) kończyło
-się „Nie znaleziono strony” na poprawnym linku.
+**Strona obiektu rozwiązuje adres kanoniczny jednym zapytaniem po kluczu głównym**
+(od 2026-12-05). Końcówka sluga to pierwsze 12 znaków identyfikatora, więc
+`zakresIdSluga()` (`lib/utils.ts`) daje zakres `id`, w którym obiekt musi leżeć.
+Wcześniej każdy zimny start funkcji ściągał indeks slug→id CAŁEGO katalogu
+(kilkadziesiąt zapytań po 1000 wierszy, jedno po drugim), a audyt z 2026-12-05
+znalazł 404 na obiektach klikniętych z listy miasta; ISR zapamiętuje taki 404 na
+tydzień (`revalidate`). Indeks całego katalogu zostaje wyłącznie dla adresów
+historycznych (sama nazwa). Obiekt przemianowany (końcówka pasuje, nazwa nie)
+przekierowuje na nowy adres kanoniczny zamiast dawać 404. `resolveField` jest
+opakowane w `cache()` Reacta: `generateMetadata` i komponent nie pytają dwa razy.
 
 **„Moje mecze” rysuje ostatnią listę od razu — od 2026-12-05.** Poprzednia odpowiedź
 leży w `sessionStorage` (`bojo:moje-mecze:<id użytkownika>`) i pokazuje się natychmiast;
@@ -3017,8 +3030,8 @@ React 18 nie zna propa `inert` (doszedł w 19), więc atrybut ustawiany jest prz
 
 **Zdanie pod nagłówkiem zależy od tego, skąd ktoś przyszedł** (`?powod=`, słownik
 `POWODY` w `AuthForm.tsx`): `alert` (zakładanie alertu), od 2026-09-25 także `kreator`
-(brama `/wydarzenia/nowe`: „Pierwszy raz? Najszybciej przez Google. E-mailem: «Załóż je»
-pod formularzem…”) i `dolacz` (pasek „Zaloguj się” na stronie meczu: „Po zalogowaniu
+(formularz w bramie `/wydarzenia/nowe`: „Pierwszy raz? Najszybciej przez Google. E-mailem: «Załóż je»
+pod formularzem. Po zalogowaniu od razu zakładasz mecz.”) i `dolacz` (pasek „Zaloguj się” na stronie meczu: „Po zalogowaniu
 wrócisz do meczu z otwartym oknem zapisu.”). Nieznany `powod` daje zdanie domyślne.
 
 **Złe dane przy logowaniu podpowiadają rejestrację — od 2026-09-25 (W-7,
@@ -5150,7 +5163,10 @@ zmian z raportu „gość z linku do turnieju”, wybranych z makiet po ocenie:
 - **Po turnieju (4B).** Pod podium i „Udostępnij wyniki” osoba, która turnieju nie
   prowadzi, widzi spokojną kartę „Podobało się? Zagraj znowu.” z dwoma równymi
   przyciskami „Zwykły mecz” (`/wydarzenia/nowe`) i „Własny turniej” (`/turnieje/nowe`).
-  Zastąpiła link „Organizujesz podobny? Zrób go w Bojo”. Grafika z podium (4A) czeka.
+  Zastąpiła link „Organizujesz podobny? Zrób go w Bojo”. Pływający pasek „Twój mecz
+  też w Bojo?” (`PasekZorganizujMecz`) chowa się po zakończeniu turnieju (status
+  `zakonczony` albo podium), decyzja właściciela z 2026-12-07: gość nie dostaje trzech
+  zaproszeń naraz. Grafika z podium (4A) czeka.
 - **Podgląd zaproszenia (5A).** Panel „Mecz gotowy” (`?utworzono=1`) pokazuje treść
   z `eventShareText()` w polu do poprawienia, kartę linku i przyciski „Wyślij na
   grupę” oraz „Kopiuj”. Poprawiony tekst idzie przez `shareEvent(…, tekstWlasny)`;
@@ -5849,6 +5865,14 @@ wyliczona jako szary pas z ikoną; legenda awansu nad tabelami; nagłówek stron
   (SQL Editor: część A podgląd, B zapis, C kontrola) ustawia turniej „Gramy dla Marysi!” na
   2 grupy, 36 meczów grupowych, mecz o 3. miejsce, finał i dwie przerwy; podstawia tożsamość
   organizatora, bo `trg_pilnuj_wlasnej_druzyny` po cichu cofa zmiany grup i statusów.
+- **Pływający pasek „Twój mecz też w Bojo?” na stronie turnieju (2026-12-05):**
+  `PasekZorganizujMecz.tsx`, treść w `TURNIEJ_PASEK` (`content/turniejWiecej.ts`). Gość
+  i gracz widzą na dole każdej zakładki turnieju poza „Więcej” ciemny pasek z przyciskiem
+  „Zorganizuj” (`/wydarzenia/nowe`); zarządzający (`uprawnienia.mozeEdytowac`) go nie widzą.
+  Stoi nad dolną nawigacją (`--dol-bezpieczny`), nie pokazuje się, dopóki na dole jest
+  baner cookies, i dokłada pod treścią odstęp swojej wysokości. Krzyżyk chowa go do końca
+  dnia, wspólnie dla wszystkich turniejów (`localStorage`). Test:
+  `turniej-pasek-zorganizuj.klikalnosc.spec.ts`.
 - **Pasek „trwa turniej” i „Znajdź swoją drużynę” (2026-11-28, migracja `199`):**
   wyświetla go `BanerTurniejuNaZywo.tsx` na „/” i `/moje-gry` (zalogowany trafia na
   `/moje-gry` z `/`). **Od 2026-12-05 stoi NAD nagłówkiem, w przepływie strony**, nie
@@ -6250,3 +6274,35 @@ albo odpowiadasz na pytanie o aplikację, nie zakładaj, że to działa:
 | tabela `games` | zastąpiona przez `events` w `002` |
 
 **Aktywna mapa to `VenueExplorer.tsx`** (strona `/mapa`) oraz pickery lokalizacji.
+
+## Wydajność: poprawki po audycie z 2026-12-05
+
+Audyt z zewnętrznego narzędzia (pomiary gościa, telefon i komputer) i co z niego
+poszło do kodu:
+
+- **Strona główna nie czeka na bazę.** `LandingOpenGames` i `LandingVenues` stoją
+  w `<Suspense fallback={null}>` (`components/home/landing/Landing.tsx`). Wcześniej
+  serwer wysyłał nagłówki po 0,13 s, a HTML (razem z hero) dopiero po zapytaniach
+  o mecze i boiska, ok. 1,6 s. Obie sekcje są pod pierwszym ekranem i dopływają
+  w tej samej odpowiedzi, więc robot dalej dostaje je w HTML-u. Sekcja boisk woła
+  `getFields({ …, policz: false })`: bez `count: 'exact'` po całym katalogu.
+- **Zakładki turnieju bez rundy do serwera.** Na samej stronie turnieju kliknięcie
+  zakładki zmienia tylko adres (`history.pushState`, który Next od 14.1 przekłada na
+  `useSearchParams`), zamiast miękkiej nawigacji czekającej na render i
+  `generateMetadata` (0,5–1 s na kliknięcie). Ekran meczu, drużyny i panel dalej
+  prowadzą zwykłym linkiem (`RamkaTurnieju.tsx`, `naZakladke()` w `TurniejClient`).
+- **Zalogowany nie widzi strony turnieju dwa razy.** Odtworzenie sesji po pierwszym
+  renderze ponawia wczytanie, ale nie zasłania już gotowej strony ekranem „Ładuję…”.
+- **Mapa bez powtórzonych zapytań.** `getExplorerClusters` trzyma tę samą obietnicę
+  dla tych samych parametrów przez 30 s, a szczegóły kart (`getFieldsByIds`) nie są
+  wysyłane drugi raz, gdy pytanie o te same obiekty już leci. Audyt złapał po trzy
+  identyczne zapytania na `/boiska`.
+- **Baner cookies po 1,5 s, nie po 6 s** (patrz wyżej, „Zapis na mecz bez logowania”).
+- **Strona obiektu po kluczu głównym** (patrz „Tierowanie indeksacji katalogu boisk”).
+
+Świadomie bez zmian: licznik „Drużyny (N)” liczy drużyny w turnieju, bez zgłoszeń
+czekających na decyzję (`liczDruzynyWTurnieju()`, ta sama liczba co pulpit
+organizatora); lista pod mapą przy widoku kraju to okolica 15 km i tak jest podpisana
+(`zakresListy` w `VenueExplorer.tsx`); pasek zakładek turnieju na telefonie przewija
+się w bok i ma cień przy prawej krawędzi.
+

@@ -1,6 +1,7 @@
 import { format, parseISO } from 'date-fns';
 import { pl } from 'date-fns/locale';
 import { withCount } from './plural';
+import { etykietaWpisowego } from './turniejWpisowe';
 
 /**
  * Czy opis od organizatora nadaje się na opis linku.
@@ -36,6 +37,7 @@ export function opisTurnieju(t: {
   sport: string;
   max_druzyn: number;
   wpisowe_grosz: number | null;
+  wpisowe_bez_kwoty?: boolean | null;
   data_startu: string;
   godzina_startu: string | null;
   miejsce_nazwa: string | null;
@@ -56,9 +58,7 @@ export function opisTurnieju(t: {
   czesci.push(`${sport}, do ${withCount(t.max_druzyn, 'drużyny', 'drużyn', 'drużyn')}`);
 
   czesci.push(
-    t.wpisowe_grosz && t.wpisowe_grosz > 0
-      ? `wpisowe ${Math.round(t.wpisowe_grosz / 100)} zł od drużyny`
-      : 'bez wpisowego',
+    etykietaWpisowego({ wpisoweGrosze: t.wpisowe_grosz, wpisoweBezKwoty: t.wpisowe_bez_kwoty }).toLowerCase(),
   );
 
   let kiedy = '';

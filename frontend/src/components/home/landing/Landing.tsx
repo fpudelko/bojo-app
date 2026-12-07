@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import LandingHero from './LandingHero';
 import LandingWatek from './LandingWatek';
 import LandingPokaz from './LandingPokaz';
@@ -34,9 +35,19 @@ export default function Landing() {
         <LandingStats />
         <LandingHowItWorks />
         <LandingMisja />
-        <LandingOpenGames />
+        {/* SUSPENSE wokół sekcji z danymi z bazy (audyt 2026-12-05). Bez
+            niego cała strona, łącznie z hero, czekała na zapytania o mecze
+            i boiska: serwer wysyłał nagłówki po 0,13 s, a HTML dopiero po
+            1,6 s. Obie sekcje są daleko pod pierwszym ekranem, więc
+            dopływają w tej samej odpowiedzi chwilę później; robot dostaje
+            je w HTML-u tak jak dotąd (D18). */}
+        <Suspense fallback={null}>
+          <LandingOpenGames />
+        </Suspense>
         <LandingValues />
-        <LandingVenues />
+        <Suspense fallback={null}>
+          <LandingVenues />
+        </Suspense>
         <LandingFaq />
         {/* Bufor pod pływający `StickyCta` na mobile żyje w dolnym paddingu
             ostatniej sekcji (LandingZaproszenie), nie na tym `<div>`. */}

@@ -9,8 +9,11 @@
 --   plakat: 10 drużyn, 45 meczów, start 8:30, SP nr 2 w Lipnicy Wielkiej;
 --   FB: sobota 19.12.2026, system każdy z każdym. Rozkład kolejek od Pawła:
 --   pierwszy mecz 8:45, ostatnia kolejka 16:30–17:00, 3 boiska.
---   Zasady meczu: do 2 wygranych setów, set do 15 z przewagą (bez remisów;
---   przy 1:1 trzeci set). Decyzja 2026-12-02.
+--   Zasady meczu: zawsze DWA sety do 15 z przewagą, bez trzeciego seta;
+--   1:1 to remis. Decyzja 2026-12-06 (wcześniej, od 2026-12-02: do 2
+--   wygranych setów z trzecim setem przy 1:1).
+--   Turniej już założony na produkcji? Nie puszczaj całego skryptu od nowa,
+--   tylko blok „POPRAWKA ZASAD” na samym dole pliku.
 --
 -- CO POWSTAJE
 --   • turniej `liga` (każdy z każdym), siatkówka, „Tylko z linku” (`na_link`)
@@ -27,10 +30,10 @@
 --     Po założeniu konta przez Pawła: Ustawienia → „Przekaż organizację”
 --     (migracja 183) albo dopisanie go jako współorganizatora po e-mailu (178).
 --
--- PUNKTACJA (do potwierdzenia z Pawłem, ustaw w `mik_ustawienia` niżej):
---   wygrana 3 pkt, porażka 0, remisów nie ma. Bojo nie rozróżnia dziś 2:0
---   od 2:1 w punktach; przy równych punktach decydują sety, potem małe punkty.
---   Czas: 30 min na kolejkę mieści trzeci set; gdyby hala się spóźniała,
+-- PUNKTACJA (decyzja 2026-12-06, ustaw w `mik_ustawienia` niżej):
+--   wygrana 2:0 = 3 pkt, remis 1:1 = 1 pkt, porażka 0:2 = 0 pkt.
+--   Przy równych punktach decydują sety, potem małe punkty.
+--   Czas: 30 min na kolejkę z zapasem mieści dwa sety; gdyby hala się spóźniała,
 --   „Przesuń terminarz” w panelu przesuwa wszystkie mecze od wskazanego.
 --
 -- PONOWNE URUCHOMIENIE: turniej ma STAŁY identyfikator
@@ -52,11 +55,11 @@ CREATE TEMP TABLE mik_ustawienia AS SELECT
   time '08:45'                                       AS pierwszy_mecz,   -- kolejka 1 wg Pawła
   30                                                 AS czas_meczu_min,  -- kolejka 30 min, bez przerwy między
   0                                                  AS przerwa_min,
-  3                                                  AS liczba_setow,    -- najwyżej 3…
-  false                                              AS wszystkie_sety,  -- …do 2 wygranych, bez remisu
+  2                                                  AS liczba_setow,    -- dokładnie 2…
+  true                                               AS wszystkie_sety,  -- …grane zawsze oba, 1:1 = remis
   15                                                 AS set_do_punktow,
   3                                                  AS pkt_za_wygrana,
-  1                                                  AS pkt_za_remis,    -- remisu nie ma; wartość domyślna
+  1                                                  AS pkt_za_remis,    -- remis 1:1
   'na_link'::text                                    AS widocznosc;      -- 'publiczny' po zgodzie Pawła
 
 
@@ -109,6 +112,7 @@ BEGIN
     max_druzyn, min_zawodnikow, max_zawodnikow, graczy_w_polu,
     czas_meczu_min, przerwa_min, punkty_za_wygrana, punkty_za_remis,
     karne_przy_remisie, mecz_w_polowach, wpisowe_grosz, wymaga_akceptacji,
+    wpisowe_bez_kwoty,  -- 204: wpisowe jest, kwoty nie pokazujemy
     liczba_setow, wszystkie_sety, set_do_punktow,
     opis, regulamin
   ) VALUES (
@@ -117,14 +121,14 @@ BEGIN
     10, 6, 14, 6,
     u.czas_meczu_min, u.przerwa_min, u.pkt_za_wygrana, u.pkt_za_remis,
     false, false, 0, true,
+    true,
     u.liczba_setow, u.wszystkie_sety, u.set_do_punktow,
     'Trzecia edycja mikołajkowego turnieju siatkówki mieszanej w Lipnicy Wielkiej. '
       || '10 drużyn z Orawy, Podhala, powiatu suskiego, brzeskiego i z Podbeskidzia, '
       || 'system każdy z każdym, 45 meczów. Gramy i pomagamy: wspieramy budowę nowego '
       || 'boiska do siatkówki plażowej. Puchary i piłki dla miejsc 1-3, dyplomy dla każdej drużyny.',
-    'Mecz gra się do 2 wygranych setów, set do 15 punktów z przewagą dwóch punktów. '
-      || 'Przy stanie 1:1 decyduje trzeci set. '
-      || 'Punktacja: 3 punkty za wygraną, 0 za porażkę. '
+    'Mecz to zawsze dwa sety do 15 punktów z przewagą dwóch punktów, bez trzeciego seta. '
+      || 'Punktacja: wygrana 2:0 to 3 punkty, remis 1:1 to 1 punkt, porażka 0:2 to 0 punktów. '
       || 'O kolejności przy równych punktach decyduje bilans setów, potem bilans małych punktów. '
       || 'Drużyny grają w składzie mieszanym.'
   );
@@ -254,3 +258,25 @@ SELECT dr.nazwa,
   FROM r JOIN turniej_druzyny dr ON dr.id = r.druzyna
  GROUP BY dr.nazwa, dr.rozstawienie
  ORDER BY dr.rozstawienie;
+
+
+-- ============================================================
+-- POPRAWKA ZASAD (2026-12-06) dla turnieju JUŻ założonego na produkcji.
+-- Uruchom SAM ten blok (zaznacz go w SQL Editorze), nie cały plik: zmienia
+-- wyłącznie zasady i regulamin, drużyny, zawodnicy i terminarz zostają.
+-- To samo da się wyklikać: Panel → Zasady gry (liczba setów 2, „Grane
+-- wszystkie sety”, 3/1 pkt); regulamin wtedy trzeba poprawić osobno.
+-- ============================================================
+-- UPDATE turnieje SET
+--   liczba_setow      = 2,
+--   wszystkie_sety    = true,
+--   set_do_punktow    = 15,
+--   punkty_za_wygrana = 3,
+--   punkty_za_remis   = 1,
+--   wpisowe_bez_kwoty = true,   -- migracja 204: „Wpisowe od drużyny” bez ceny
+--   regulamin = 'Mecz to zawsze dwa sety do 15 punktów z przewagą dwóch punktów, bez trzeciego seta. '
+--     || 'Punktacja: wygrana 2:0 to 3 punkty, remis 1:1 to 1 punkt, porażka 0:2 to 0 punktów. '
+--     || 'O kolejności przy równych punktach decyduje bilans setów, potem bilans małych punktów. '
+--     || 'Drużyny grają w składzie mieszanym.'
+-- WHERE id = md5('bojo-mikolajkowy-lipnica-2026')::uuid
+-- RETURNING nazwa, liczba_setow, wszystkie_sety, punkty_za_wygrana, punkty_za_remis, wpisowe_bez_kwoty;

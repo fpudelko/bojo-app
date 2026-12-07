@@ -52,6 +52,8 @@ export function toTurniej(row: any): Turniej {
     punktyZaRemis: row.punkty_za_remis,
     karnePrzyRemisie: row.karne_przy_remisie,
     wpisoweGrosze: row.wpisowe_grosz,
+    // `?? false`: przed migracją 204 kolumny nie ma.
+    wpisoweBezKwoty: row.wpisowe_bez_kwoty ?? false,
     regulamin: row.regulamin ?? undefined,
     opis: row.opis ?? undefined,
     okladkaUrl: row.okladka_url ?? undefined,
@@ -192,6 +194,7 @@ function toRow(dane: Partial<TurniejCreate>): Record<string, any> {
   if (dane.punktyZaRemis !== undefined) row.punkty_za_remis = dane.punktyZaRemis;
   if (dane.karnePrzyRemisie !== undefined) row.karne_przy_remisie = dane.karnePrzyRemisie;
   if (dane.wpisoweGrosze !== undefined) row.wpisowe_grosz = dane.wpisoweGrosze;
+  if (dane.wpisoweBezKwoty !== undefined) row.wpisowe_bez_kwoty = dane.wpisoweBezKwoty;
   if (dane.regulamin !== undefined) row.regulamin = dane.regulamin?.trim() || null;
   if (dane.opis !== undefined) row.opis = dane.opis ? sanitizeDescription(dane.opis) : null;
   if (dane.wymagaAkceptacji !== undefined) row.wymaga_akceptacji = dane.wymagaAkceptacji;
