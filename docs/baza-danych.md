@@ -491,6 +491,15 @@ schemat: migracje idą na dev już z gałęzi, żeby podgląd PR-a widział to, 
 `migruj.sh` zatrzymuje się, gdy ten wspólny stan rozjedzie się z repo, a wyjściem jest
 `scripts/reset-dev.sh` (Actions → Migracje → Run workflow → `reset_dev`).
 
+**Prawdziwe turnieje na dev (od 2026-12-07):** Actions → „Dev — turnieje z repo”
+(`.github/workflows/dev-dane.yml`) → Run workflow. Domyślnie najpierw reset, potem
+migracje i skrypty prawdziwych turniejów z listy w `scripts/dev-dane.sh` (Lipnica,
+Tarnowo Podgórne, GKS Cup). Seedy testowe `[TUR]`/`[TPT]` celowo nie wchodzą. Skrypt
+bez pliku w repo jest pomijany z adnotacją; brak konta organizatora w `auth.users`
+dev wywraca tylko ten jeden turniej. Workflow uruchamia wyłącznie człowiek: reset
+kasuje schemat, więc nie ma żadnego automatycznego wyzwalacza. **Dochodzi nowy
+prawdziwy turniej → dopisz jego skrypt do `SKRYPTY` w `dev-dane.sh`.**
+
 ### Krok po kroku
 
 **1. Projekt Supabase.** W tej samej organizacji stoi już `BojoDev` — ze statusem
