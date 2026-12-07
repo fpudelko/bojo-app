@@ -552,6 +552,7 @@ MECHANIKA: `rodzajGrupyFinalowej()`, `czyMeczFazyKoncowej()`, `naglowekFazyKonco
 w `lib/turniejEtykiety.ts`; `CentrumTurnieju.tsx`, `EkranClient.tsx`. Przykład:
 `supabase/turniej_mikolajkowy_tarnowo_2026_12_13.sql`. Szczegóły:
 [docs/domena.md](./domena.md).
+
 ### 2026-12-07 — Turniej: wpisowe bez podawania kwoty
 
 PROBLEM: organizator turnieju w Bojo pobiera wpisowe, ale nie chce publikować kwoty
