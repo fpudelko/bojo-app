@@ -1,7 +1,7 @@
 name: Dev — turnieje z repo
 
 # Wgrywa na bazę DEV prawdziwe turnieje, które leżą w repo jako skrypty SQL
-# (scripts/dev-dane.sh), opcjonalnie po resecie dev.
+# (scripts/dev-dane.sh), zawsze po resecie dev.
 #
 # WYŁĄCZNIE RĘCZNIE: Actions → „Dev — turnieje z repo” → Run workflow.
 # Reset kasuje schemat public na dev, więc ten przebieg odpala człowiek,
@@ -10,14 +10,11 @@ name: Dev — turnieje z repo
 # NIGDY produkcja: dev-dane.sh i reset-dev.sh porównują adres z produkcyjnym
 # i liczą konta w auth.users.
 
+# ZAWSZE z resetem (2026-12-07): pole „reset” dało się odznaczyć, a przebieg
+# bez resetu na zepsutej bazie kończył się tak samo pusto jak przed nim.
+# Dev nie jest cenny, cenna jest jego zgodność z repo.
 on:
   workflow_dispatch:
-    inputs:
-      reset:
-        description: 'Najpierw zresetuj dev (skasuj schemat public i postaw od 001)'
-        required: false
-        default: true
-        type: boolean
 
 # Ta sama grupa co migracje na dev: reset i migracje nie mogą iść naraz.
 concurrency:
@@ -39,16 +36,13 @@ jobs:
           DB_URL_PROD: ${{ secrets.SUPABASE_DB_URL_PROD }}
         run: |
           set -euo pipefail
-          ARG=""
-          [ "${{ inputs.reset }}" = "true" ] && ARG="--reset"
-          echo "Tryb: ${ARG:-bez resetu}"
           ADRES="$(DB_URL="$DB_URL_DEV" ./scripts/sprawdz-adres-bazy.sh SUPABASE_DB_URL_DEV)"
           PROD=""
           if [ -n "$DB_URL_PROD" ]; then
             PROD="$(DB_URL="$DB_URL_PROD" ./scripts/sprawdz-adres-bazy.sh SUPABASE_DB_URL_PROD)"
           fi
           POTWIERDZAM_RESET=tak DB_URL="$ADRES" DB_URL_PROD="$PROD" \
-            ./scripts/dev-dane.sh $ARG | tee /tmp/wynik.txt
+            ./scripts/dev-dane.sh --reset | tee /tmp/wynik.txt
 
       - name: Podsumowanie
         if: always()

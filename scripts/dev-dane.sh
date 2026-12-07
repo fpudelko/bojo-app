@@ -56,6 +56,9 @@ for plik in "${SKRYPTY[@]}"; do
   fi
   if blad="$(psql "$DB_URL" -q -v ON_ERROR_STOP=1 -f "$KATALOG/supabase/$plik" 2>&1 >/dev/null)"; then
     echo "  ✓ $plik"
+  elif echo "$blad" | grep -q "już istnieje"; then
+    # Skrypt zadania odmawia duplikatu (GKS Cup): turniej JEST, to nie błąd.
+    echo "  = $plik: turniej już jest na dev"
   else
     BLEDY=$((BLEDY + 1))
     echo "  ✗ $plik"
