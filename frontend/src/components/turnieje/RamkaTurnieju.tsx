@@ -24,7 +24,7 @@ import { TURNIEJ_WIECEJ } from '@/content/turniejWiecej';
 import { linkDoTurnieju } from '@/lib/turniejShare';
 import { usePoMontazu } from '@/lib/usePoMontazu';
 import KodQr from '@/components/ui/KodQr';
-import OknoKoduQr from '@/components/turnieje/OknoKoduQr';
+import OknoKodowTurnieju from '@/components/turnieje/OknoKodowTurnieju';
 import type { Turniej, TurniejOsoba } from '@/types';
 
 export type ZakladkaRamki = ZakladkaTurnieju | 'wiecej' | 'prowadz' | 'edytuj';
@@ -140,7 +140,7 @@ export default function RamkaTurnieju({
               <button
                 type="button"
                 onClick={() => setQrOtwarty(true)}
-                aria-label="Pokaż kod QR do turnieju"
+                aria-label="Pokaż kody QR turnieju"
                 className="shrink-0 rounded-lg border border-slate-200 bg-white p-1 shadow-sm hover:border-slate-300 dark:border-slate-600"
               >
                 <KodQr tekst={linkQr} etykieta="Kod QR do turnieju" className="block h-11 w-11" />
@@ -152,10 +152,11 @@ export default function RamkaTurnieju({
       {/* Portal: `backdrop-blur` ramki tworzy blok zawierający dla `fixed`,
           więc okno w środku ramki przykleiłoby się do niej, nie do ekranu. */}
       {qrOtwarty && linkQr && createPortal(
-        <OknoKoduQr
-          tytul={turniej.nazwa}
-          opis="Zeskanuj aparatem w telefonie, żeby otworzyć stronę turnieju."
-          link={linkQr}
+        <OknoKodowTurnieju
+          turniej={turniej}
+          adres={adres}
+          userId={user?.id}
+          zarzadzaDruzynami={u.mozeZarzadzacDruzynami}
           onZamknij={() => setQrOtwarty(false)}
         />,
         document.body,

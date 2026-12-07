@@ -4836,6 +4836,25 @@ przez `createPortal` do `body`: `backdrop-blur` ramki tworzy blok zawierający d
 więc bez portalu okno przykleiłoby się do nagłówka. Miniatura powstaje po montażu
 (`usePoMontazu`), bo link liczy origin przeglądarki.
 
+**Kody QR w jednym oknie, zależnie od roli (2026-12-07, prośba właściciela).** Dotknięcie
+miniatury otwiera dziś `OknoKodowTurnieju` (`components/turnieje/`) z kartami przesuwanymi
+w bok (`scroll-snap`, przyciski u góry tylko przewijają). Karty liczy `kartyKodow()`:
+„Turniej” każdy; „Kapitan” (link `/k/<kod>` po wybraniu drużyny, kody nadaje
+`przygotujLinkiKapitanow()` przy pierwszym wejściu na kartę) i „Gracze” (link
+`/t/<kodDolaczenia>` po wybraniu drużyny) dla `mozeZarzadzacDruzynami`; „Gracze” także dla
+zawodnika drużyny, od razu z jego drużyną; „Zbiórka”, gdy turniej ma link na ekranie
+(`zbiorkaTurnieju()`, 180). `OknoKoduQr` zostaje dla pojedynczych kodów w panelu.
+
+**Logo Bojo w środku każdego kodu QR (2026-12-07).** `KodQr` rysuje domyślnie logo
+(`logo={false}` je wyłącza). `kodQrZLogo()` w `lib/kodQr.ts` podnosi korekcję do H (30%)
+i czyści środkowy kwadrat o boku ~22% kodu (~5% powierzchni), nieparzysty, żeby stał na
+środku. Odczyt sprawdzony dekoderem jsQR przy rozmyciu i obrocie; jedyne porażki to adres
+140+ znaków w kodzie 200 px, i te same bez logo (gęstość, nie logo).
+
+**„Zorganizuj kolejny turniej” po ostatnim meczu (2026-12-07).** W „Prowadź” karta „Teraz
+nic nie trwa” przy `liczbaDoRozegrania === 0 && liczbaRozegranych > 0` dokłada przycisk
+do `/turnieje/nowe` (`CentrumTurnieju.tsx`).
+
 **Termin graniczny zapisów.** Kolumna `turnieje.zapisy_do` istniała od `145` i była
 ignorowana przez `przyjmujeZgloszenia()`, która patrzyła wyłącznie na status i limit
 drużyn — organizator wypełniał pole, które nic nie robiło. Dziś pole jest w kreatorze
