@@ -1,6 +1,6 @@
 # Zrzuty — PR #548 · scenariusze-za-logowaniem
 
-Przebieg [`47896738240`](https://github.com/fpudelko/bojo-app/actions/runs/47896738240)
+Przebieg [`48145518336`](https://github.com/fpudelko/bojo-app/actions/runs/48145518336)
  · [wróć do PR-a](https://github.com/fpudelko/bojo-app/pull/548)
 
 Zmienione widoki: **17** · nowe widoki: **2**
@@ -11,6 +11,28 @@ Raport kasuje się sam po 7 dniach.
 
 Dla każdego widoku: najpierw **wycinek** samego zmienionego miejsca
 w czytelnej skali, potem całe strony obok siebie.
+
+### bramkarze-rezerwacja-licznik
+
+<table><tr>
+<td width="50%" align="center"><b>było</b><br>
+<img src="wycinek__bramkarze-rezerwacja-licznik__expected.png" width="100%"></td>
+<td width="50%" align="center"><b>jest</b><br>
+<img src="wycinek__bramkarze-rezerwacja-licznik__actual.png" width="100%"></td>
+</tr></table>
+
+<table><tr>
+<td width="50%" align="center"><b>cała strona — było</b><br>
+<img src="roznica__bramkarze-rezerwacja-licznik__expected.png" width="100%"></td>
+<td width="50%" align="center"><b>cała strona — jest</b><br>
+<img src="roznica__bramkarze-rezerwacja-licznik__actual.png" width="100%"></td>
+</tr></table>
+
+<details><summary>nakładka z podświetlonymi pikselami</summary>
+
+<img src="roznica__bramkarze-rezerwacja-licznik__diff.png" width="100%">
+
+</details>
 
 ### bramkarze-wspolna-licznik
 
@@ -207,28 +229,6 @@ w czytelnej skali, potem całe strony obok siebie.
 <details><summary>nakładka z podświetlonymi pikselami</summary>
 
 <img src="roznica__mecz-odwolany-baner__diff.png" width="100%">
-
-</details>
-
-### oczekuje-na-akceptacje
-
-<table><tr>
-<td width="50%" align="center"><b>było</b><br>
-<img src="wycinek__oczekuje-na-akceptacje__expected.png" width="100%"></td>
-<td width="50%" align="center"><b>jest</b><br>
-<img src="wycinek__oczekuje-na-akceptacje__actual.png" width="100%"></td>
-</tr></table>
-
-<table><tr>
-<td width="50%" align="center"><b>cała strona — było</b><br>
-<img src="roznica__oczekuje-na-akceptacje__expected.png" width="100%"></td>
-<td width="50%" align="center"><b>cała strona — jest</b><br>
-<img src="roznica__oczekuje-na-akceptacje__actual.png" width="100%"></td>
-</tr></table>
-
-<details><summary>nakładka z podświetlonymi pikselami</summary>
-
-<img src="roznica__oczekuje-na-akceptacje__diff.png" width="100%">
 
 </details>
 
