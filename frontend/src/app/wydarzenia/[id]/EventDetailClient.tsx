@@ -1843,6 +1843,12 @@ export default function EventDetailClient() {
   };
 
   const handleDisableTeams = async () => {
+    // A corner cross is easy to hit by accident and the split is lost for good.
+    if (await potwierdz({
+      tytul: 'Wyłączyć podział na drużyny?',
+      konsekwencje: ['Przypisanie graczy do drużyn zostanie usunięte. Lista graczy zostaje bez zmian.'],
+      potwierdzLabel: 'Wyłącz podział',
+    }) !== 'tak') return;
     setBusy(true);
     try {
       await clearTeamsDb(event.id);

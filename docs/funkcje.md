@@ -3472,6 +3472,10 @@ dzień później, patrz niżej.
   zgłosił, że „Zapisz zmiany” nic nie robi, a pasek zasłania „Anuluj” i „Zapisz”;
   lokalnie zapis przechodzi (okno potwierdzenia, PATCH, powrót na mecz), więc
   podejrzanym jest dotknięcie trafiające w pasek. Do potwierdzenia na telefonie.
+- **Panel drużyn:** „Wyłącz skład” to krzyżyk w prawym górnym rogu karty „Składy” (`TeamsPanel`), z oknem
+  potwierdzenia, bo podział znika bezpowrotnie. Karta „Propozycje składów” (`TeamProposals`) nie
+  pokazuje się, gdy propozycji nie ma; gracz, który może zaproponować, widzi wtedy sam link
+  „Zaproponuj podział na drużyny”.
 - **Gość bez konta podaje dalej e-mail** (świadomie bez zmian): „e-mail albo telefon”
   wymaga migracji (`dolacz_do_meczu_jako_goscie` żąda e-maila i po nim wykrywa
   duplikaty), a SMS-y są wyłączone (`SHOW_SMS_FEATURES`), więc gość z samym telefonem
