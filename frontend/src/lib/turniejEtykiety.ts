@@ -547,7 +547,33 @@ export function miejsceTurnieju(t: { miejsceNazwa?: string | null; miasto?: stri
 
 export function nazwaGrupyPelna(nazwa: string): string {
   const tura = /^T(\d{1,2})$/.exec(nazwa.trim());
-  return tura ? `Tura ${tura[1]}` : `Grupa ${nazwa}`;
+  if (tura) return `Tura ${tura[1]}`;
+  const miejsca = miejscaGrupy(nazwa);
+  return miejsca ? `Grupa o miejsca ${miejsca.od}-${miejsca.do}` : `Grupa ${nazwa}`;
+}
+
+/**
+ * Grupa „o miejsca” (Świąteczny Turniej Funinio, Ruda Śląska 19.12.2026):
+ * grupa finałowa nazwana zakresem miejsc, np. „1-4” albo „5-8”. Po dwóch
+ * grupach 1. i 2. miejsca grają razem o miejsca 1-4, a 3. i 4. o miejsca 5-8.
+ * Żadna z nich nie jest półfinałem (po nich nie ma drabinki), a tabela grupy
+ * „1-4” JEST podium turnieju. Nazwa niesie znaczenie tak samo jak „T1” → „Tura 1”.
+ */
+export function miejscaGrupy(nazwa: string): { od: number; do: number } | null {
+  const m = /^(\d{1,2})\s*[-–]\s*(\d{1,2})$/.exec(nazwa.trim());
+  if (!m) return null;
+  const od = Number(m[1]);
+  const doM = Number(m[2]);
+  return od >= 1 && doM > od ? { od, do: doM } : null;
+}
+
+/** Nagłówek tabeli grupy: „Grupa A”, „Grupa D (półfinałowa)”, „Grupa o miejsca 1-4”. */
+export function tytulGrupy(
+  grupa: Pick<TurniejGrupa, 'nazwa' | 'finalowa'>,
+  grupy: Iterable<Pick<TurniejGrupa, 'nazwa' | 'finalowa'>>,
+): string {
+  if (grupa.finalowa && miejscaGrupy(grupa.nazwa)) return nazwaGrupyPelna(grupa.nazwa);
+  return `Grupa ${grupa.nazwa}${grupa.finalowa ? ` (${rodzajGrupyFinalowej(grupy)})` : ''}`;
 }
 
 /**
@@ -558,9 +584,10 @@ export function nazwaGrupyPelna(nazwa: string): string {
  * Jedna grupa finałowa zostaje „finałową” (Luboń 28.11: grupa F daje podium).
  */
 export function rodzajGrupyFinalowej(
-  grupy: Iterable<Pick<TurniejGrupa, 'finalowa'>>,
+  grupy: Iterable<Pick<TurniejGrupa, 'finalowa'> & { nazwa?: string }>,
 ): 'finałowa' | 'półfinałowa' {
-  const ile = Array.from(grupy).filter((g) => g.finalowa).length;
+  // Grupy „o miejsca” (`miejscaGrupy()`) nie są półfinałami, choćby było ich kilka.
+  const ile = Array.from(grupy).filter((g) => g.finalowa && !(g.nazwa && miejscaGrupy(g.nazwa))).length;
   return ile >= 2 ? 'półfinałowa' : 'finałowa';
 }
 
@@ -577,10 +604,12 @@ export function czyMeczFazyKoncowej(
 
 /** Nagłówek fazy końcowej: sama grupa finałowa, sama drabinka albo jedno
  *  i drugie (grupy półfinałowe, potem finał). */
-export function naglowekFazyKoncowej(grupy: Iterable<Pick<TurniejGrupa, 'finalowa'>>): string {
+export function naglowekFazyKoncowej(grupy: Iterable<Pick<TurniejGrupa, 'finalowa'> & { nazwa?: string }>): string {
   const lista = Array.from(grupy);
-  if (!lista.some((g) => g.finalowa)) return 'Faza pucharowa';
-  return rodzajGrupyFinalowej(lista) === 'półfinałowa' ? 'Faza finałowa' : 'Grupa finałowa';
+  const finalowe = lista.filter((g) => g.finalowa).length;
+  if (finalowe === 0) return 'Faza pucharowa';
+  // Kilka grup (półfinałowych albo „o miejsca”) to faza, nie jedna grupa.
+  return finalowe >= 2 ? 'Faza finałowa' : 'Grupa finałowa';
 }
 
 export function etykietaFazyMeczu(
@@ -589,6 +618,7 @@ export function etykietaFazyMeczu(
 ): string {
   const grupa = mecz.faza === 'grupa' && mecz.grupaId ? grupyPoId?.get(mecz.grupaId) : undefined;
   if (grupa) {
+    if (grupa.finalowa && miejscaGrupy(grupa.nazwa)) return nazwaGrupyPelna(grupa.nazwa);
     return grupa.finalowa
       ? `Grupa ${rodzajGrupyFinalowej(grupyPoId!.values())} ${grupa.nazwa}`
       : nazwaGrupyPelna(grupa.nazwa);

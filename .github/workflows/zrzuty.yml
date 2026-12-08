@@ -1,0 +1,179 @@
+name: Zrzuty widoków publicznych (na żądanie)
+
+# Porównanie zrzutów widoków publicznych (`e2e/wizualne.spec.ts`) ze wzorcami
+# w `frontend/e2e/wzorce/`. Do 2026-12-08 było zadaniem w `wizualne.yml`
+# i szło przy każdym PR-ze; wyszło stąd decyzją właściciela, bo trwało
+# 16-17 min (dłużej niż wszystkie bramki), a niczego nie blokowało. NIE jest
+# bramką i nikt na nie nie czeka.
+#
+# KIEDY CHODZI:
+#   - Actions → „Zrzuty widoków publicznych” → Run workflow (dowolna gałąź),
+#   - na PR-ze z etykietą `zrzuty:porownaj` (porównanie, komentarz z raportem)
+#     albo `zrzuty:zaakceptuj` (dopisuje nowe wzorce do gałęzi PR-a); póki
+#     etykieta wisi, każdy push przebiega od nowa.
+#
+# Bez regularnego przebiegu wzorce mogą się rozjechać z kodem po cichu:
+# pierwsze porównanie po dłuższej przerwie pokaże zmiany z wielu PR-ów naraz.
+# Mechanika raportu, komentarza i akceptacji: komentarze w `wizualne.yml`.
+
+on:
+  pull_request:
+    types: [labeled, synchronize, reopened]
+    paths:
+      - 'frontend/**'
+      - '.github/workflows/zrzuty.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: zrzuty-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write        # dopisanie wzorców przy akceptacji + gałąź z podglądem
+  pull-requests: write   # komentarz z podsumowaniem
+
+jobs:
+  # Jedno miejsce, w którym rozstrzygamy: na czym pracujemy i czy akceptujemy.
+  # Oba zadania niżej potrzebują tego samego, a `workflow_dispatch` nie ma
+  # ani PR-a, ani etykiet — bez tego każde radziłoby sobie z tym osobno.
+  kontekst:
+    name: Zrzuty – czy uruchomić
+    runs-on: ubuntu-latest
+    outputs:
+      uruchamiac: ${{ steps.ustal.outputs.uruchamiac }}
+      galaz:      ${{ steps.ustal.outputs.galaz }}
+      pr:         ${{ steps.ustal.outputs.pr }}
+      akceptuj:   ${{ steps.ustal.outputs.akceptuj }}
+    steps:
+      - id: ustal
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const ustaw = (k, v) => core.setOutput(k, v);
+
+            if (context.eventName === 'pull_request') {
+              const pr = context.payload.pull_request;
+              const etykiety = (pr.labels || []).map((l) => l.name);
+              const etykieta = etykiety.includes('zrzuty:zaakceptuj');
+              // Na PR-ze tylko na życzenie: etykieta `zrzuty:porownaj` albo
+              // `zrzuty:zaakceptuj`. Nadanie INNEJ etykiety niczego nie odpala.
+              const naZyczenie = etykieta || etykiety.includes('zrzuty:porownaj');
+              const toTaEtykieta = context.payload.action !== 'labeled'
+                || ['zrzuty:porownaj', 'zrzuty:zaakceptuj'].includes(context.payload.label?.name);
+              ustaw('uruchamiac', naZyczenie && toTaEtykieta ? 'tak' : 'nie');
+              ustaw('galaz', pr.head.ref);
+              ustaw('pr', String(pr.number));
+              ustaw('akceptuj', etykieta ? '1' : '0');
+              return;
+            }
+
+            // workflow_dispatch — bez PR-a, tylko porównanie.
+            ustaw('uruchamiac', 'tak');
+            ustaw('galaz', context.ref.replace('refs/heads/', ''));
+            ustaw('pr', '');
+            ustaw('akceptuj', '0');
+
+  zrzuty:
+    name: Porównanie zrzutów
+    needs: kontekst
+    if: needs.kontekst.outputs.uruchamiac == 'tak'
+    runs-on: ubuntu-latest
+    # Bez tego czerwony wynik tego zadania blokowałby merge tak samo jak CI.
+    # Informacja ma docierać komentarzem, nie blokadą.
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.kontekst.outputs.galaz }}
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Zależności
+        working-directory: frontend
+        run: npm ci
+
+      - name: Przeglądarka
+        working-directory: frontend
+        run: npx playwright install --with-deps chromium
+
+      - name: Build produkcyjny
+        working-directory: frontend
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://placeholder.supabase.co
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: placeholder-anon-key
+          NEXT_PUBLIC_R2_PUBLIC_URL: https://placeholder.r2.dev
+        run: npm run build
+
+      # `set +e` i własne `exit 0`: to zadanie ma NIGDY nie świecić na czerwono.
+      # Różnica w wyglądzie nie jest awarią, tylko informacją — a czerwony
+      # znaczek przy PR-ze czyta się jak zepsuty build i każe „naprawiać" coś,
+      # co bywa dokładnie zamierzone. Wynik jedzie dalej jako `outputs.wynik`
+      # i ląduje w komentarzu.
+      - name: Zrzuty
+        id: test
+        working-directory: frontend
+        run: |
+          set +e
+          if [[ "${{ needs.kontekst.outputs.akceptuj }}" == "1" ]]; then
+            npm run zrzuty:akceptuj
+          else
+            npm run zrzuty
+          fi
+          echo "wynik=$?" >> "$GITHUB_OUTPUT"
+          exit 0
+
+      - name: Raport i różnice
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: zrzuty-raport
+          path: |
+            frontend/playwright-report/
+            frontend/test-results/
+          retention-days: 14
+
+      - name: Podgląd obrazków do komentarza
+        id: podglad
+        if: always() && needs.kontekst.outputs.pr != ''
+        working-directory: frontend
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ needs.kontekst.outputs.pr }}
+        # Raport jest pomocą, nie bramką — jego awaria nie ma prawa niczego
+        # zatrzymać ani zaczerwienić.
+        run: ../.github/podglad-zrzutow.sh "widoki-publiczne" || true
+
+      - name: Dopisz wzorce do gałęzi
+        if: always() && needs.kontekst.outputs.pr != ''
+        working-directory: frontend
+        env:
+          AKCEPTUJ: ${{ needs.kontekst.outputs.akceptuj }}
+          GALAZ: ${{ needs.kontekst.outputs.galaz }}
+        run: ../.github/dopisz-wzorce.sh "zrzutów" || true
+
+      - name: Komentarz w PR
+        if: always() && needs.kontekst.outputs.pr != ''
+        continue-on-error: true
+        uses: actions/github-script@v7
+        env:
+          UDANE: ${{ steps.test.outputs.wynik }}
+          AKCEPTUJ: ${{ needs.kontekst.outputs.akceptuj }}
+          PR: ${{ needs.kontekst.outputs.pr }}
+        with:
+          script: |
+            const fs = require('fs');
+            const czytaj = (p) => { try { return fs.readFileSync(p, 'utf8'); } catch { return ''; } };
+            await require(`${process.env.GITHUB_WORKSPACE}/.github/komentarz-zrzutow.js`)({
+              github, context, core,
+              znacznik: '🖼️',
+              tytul: 'Widoki publiczne',
+              udane: process.env.UDANE === '0',
+              akceptacja: process.env.AKCEPTUJ === '1',
+              obrazki: czytaj('frontend/podglad-zrzutow.md'),
+              numer: Number(process.env.PR),
+            });

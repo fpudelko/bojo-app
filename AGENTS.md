@@ -100,9 +100,17 @@ npm run zrzuty:akceptuj # nadpisz wzorce świadomie
 ```
 
 Wzorce leżą w `frontend/e2e/wzorce/` i idą do repo, więc zmiana widoku pokazuje
-się w PR-ze jako różnica obrazków. Workflow `wizualne.yml` **celowo nie blokuje**
-merge'a ani deployu — zmiana wyglądu bywa zamierzona i ma być do przejrzenia,
-nie do naprawienia.
+się w PR-ze jako różnica obrazków. Porównanie **celowo nie blokuje** merge'a ani
+deployu — zmiana wyglądu bywa zamierzona i ma być do przejrzenia, nie do naprawienia.
+
+**Od 2026-12-08 porównanie zrzutów widoków publicznych NIE chodzi przy każdym PR-ze**
+(decyzja właściciela: trwało 16-17 min, dłużej niż wszystkie bramki, a i tak nikt na nie
+nie czekał). Żyje w osobnym workflow `zrzuty.yml` i rusza na żądanie: Actions →
+„Zrzuty widoków publicznych (na żądanie)” → Run workflow, albo etykieta
+`zrzuty:porownaj` (porównanie z komentarzem) lub `zrzuty:zaakceptuj` (dopisanie wzorców)
+na PR-ze. **Agent nie czeka na ten workflow przed merge'em.** Ceną jest to, że wzorce
+mogą się rozjechać z kodem po cichu, a pierwsze porównanie po przerwie pokaże zmiany
+z wielu PR-ów naraz. `wizualne.yml` niesie dziś już tylko scenariusze za logowaniem.
 
 Co więcej, **zadanie ze zrzutami nigdy nie świeci na czerwono**. Samo
 `continue-on-error` nie wystarcza: workflow kończy się wtedy zielono, ale przy
@@ -739,6 +747,9 @@ ponownie i zacommituj wynik.
   - migracja SQL w PR → napisz WPROST w opisie i w odpowiedzi, że trzeba ją
     uruchomić ręcznie w Supabase. Merge jej nie uruchamia.
 - Commity i wiadomości do użytkownika po polsku.
+- **Skrypt SQL do uruchomienia ręcznie (turniej, jednorazowe zadanie) podawaj w odpowiedzi
+  W CAŁOŚCI, w jednym bloku ```sql```**, gotowy do skopiowania i wklejenia w SQL Editor
+  (prośba właściciela z 2026-12-08). Sama ścieżka do pliku w repo nie wystarcza.
 - Migracje: kolejny numer + krótka nazwa, np. `058_nazwa_zmiany.sql`, z komentarzem
   **dlaczego** powstała.
 - Nie commituj `.env` (jest w `.gitignore`).

@@ -8,7 +8,7 @@
 > Nazwa Bojo pokrywa się z potocznym polskim słowem oznaczającym boisko; ten
 > dokument dotyczy aplikacji bojo.pl.
 
-**Stan na:** 2026-12-07 · migracja `207` · 65 tabel
+**Stan na:** 2026-12-08 · migracja `207` · 65 tabel
 
 ---
 
@@ -595,6 +595,29 @@ MECHANIKA: `components/ui/EkranLadowania.tsx`; Moje mecze (`app/moje-gry/page.ts
 `useTurniejeNaPasek()`), Profil, Ekipy (`app/grupy/GroupsClient.tsx`), strona turnieju
 (`TurniejClient.tsx`, `pobierzOrganizatora()`) i podstrony turnieju; pamięć
 w `lib/pamiecEkranu.ts`. Szczegóły: [docs/funkcje.md](./funkcje.md).
+### 2026-12-08 — Turniej z grupami o miejsca 1-4 i 5-8
+
+PROBLEM: turnieje dzieci często kończą się bez drabinki: po dwóch grupach 1. i 2.
+miejsca grają każdy z każdym o miejsca 1-4, a 3. i 4. o miejsca 5-8. Bojo nazywało
+dwie takie grupy „półfinałowymi”, choć po nich nie ma finału, a podium brało z tabeli
+pierwszej grupy na stronie, czyli kibic drużyny z grupy 5-8 widział podium z niej.
+
+ROZWIĄZANIE BOJO: grupa finałowa turnieju w Bojo nazwana zakresem miejsc („1-4”,
+„5-8”) to „Grupa o miejsca 1-4”. Bojo nie nazywa jej półfinałową, a sekcja „Faza
+finałowa” w „Prowadź” i na ekranie na halę zbiera mecze obu grup. Podium turnieju
+daje tabela grupy o miejsca 1-4, niezależnie od tego, czyja grupa stoi na stronie
+wyżej. Przykład: Świąteczny Turniej Funinio 3x3, rocznik 2017 (Ruda Śląska,
+19.12.2026), 8 drużyn, 2 boiska, 24 mecze po 15 minut.
+
+MECHANIKA: `miejscaGrupy()`, `tytulGrupy()`, `nazwaGrupyPelna()` w
+`lib/turniejEtykiety.ts`; `tabelaPodiumGrupFinalowych()` w `lib/turniejPodium.ts`;
+skrypt `supabase/turniej_swiateczny_funinio_rocznik2017_ruda_slaska_2026_12_19.sql`.
+Bez migracji. Szczegóły: [docs/domena.md](./domena.md).
+
+PYTANIA:
+- Jak w Bojo zrobić turniej, w którym po grupach gra się o miejsca 1-4 i 5-8?
+- Skąd Bojo bierze podium turnieju z grupami o miejsca?
+- Dlaczego grupa w turnieju Bojo nazywa się „Grupa o miejsca 5-8”?
 
 ### 2026-12-07 (7) — Bojo szybciej: plakietka „Rozmowy” bez pobierania wiadomości
 
@@ -708,38 +731,3 @@ i ekipą, jeśli przyszedł ze strony boiska albo ekipy.
 MECHANIKA: `LogowanieWKreatorze` w `app/wydarzenia/nowe/page.tsx` osadza
 `components/auth/AuthForm.tsx` z `powod="kreator"`. Szczegóły: [docs/funkcje.md](./funkcje.md).
 
-### 2026-12-06 — Gość z linku do turnieju: podpis przy logo, organizator z twarzą, uczciwy ekran po zgłoszeniu
-
-PROBLEM: osoba, która dostała od kolegi link do turnieju, nie wiedziała, czym jest Bojo,
-nie widziała, kto organizuje turniej, a po zgłoszeniu drużyny czytała „Zgłoszenie
-wysłane” bez informacji, czy drużyna już gra, czy czeka na decyzję organizatora. Po
-turnieju jedyną drogą dalej był mały link do własnego turnieju, a nowy organizator
-meczu wysyłał link, nie widząc wcześniej, jak wiadomość wygląda w czacie.
-
-ROZWIĄZANIE BOJO: niezalogowany gość widzi w nagłówku Bojo znak „b”, nazwę „bojo” i podpis
-„turnieje i mecze ze znajomymi” (poza stroną główną). Zakładka „Info” turnieju zaczyna
-się od wiersza „Organizuje …” z awatarem lub inicjałami i, od drugiego turnieju, liczbą
-turniejów organizatora w Bojo; wiersz prowadzi do profilu. Ekran po zgłoszeniu drużyny
-mówi prawdziwy stan: „czeka na akceptację organizatora”, „jest w turnieju” albo „jest na
-liście rezerwowej”, a główny przycisk to „Wyślij link drużynie” (systemowe
-udostępnianie, na komputerze kopiowanie). „Dodaj do kalendarza” pobiera plik z terminem
-turnieju, który kończy się z końcem ostatniego meczu lub przerwy w terminarzu; gdy
-terminarza jeszcze nie ma, wpis jest całodniowy. Pod wynikami zakończonego turnieju osoba,
-która go nie prowadzi, widzi kartę „Podobało się? Zagraj znowu.” z dwoma równymi
-wyborami: „Zwykły mecz” i „Własny turniej”; pływający pasek „Twój mecz też w Bojo?” po
-zakończeniu turnieju się chowa. Panel „Mecz gotowy” po utworzeniu meczu
-pokazuje treść zaproszenia w polu do poprawienia, podgląd karty linku i przyciski
-„Wyślij na grupę” oraz „Kopiuj”.
-
-MECHANIKA: `components/layout/Header.tsx`, `app/turnieje/[id]/TurniejClient.tsx`
-(organizator: `profiles.display_name`, `avatar_url`, liczba turniejów bez szkiców),
-`app/turnieje/[id]/zglos/page.tsx` (status z `turniej_druzyny.status`),
-`app/wydarzenia/[id]/EventDetailClient.tsx`, `shareEvent()` w `lib/eventShare.ts`
-(opcjonalny własny tekst). Bez migracji. Szczegóły w [docs/funkcje.md](./funkcje.md).
-
-PYTANIA:
-- Skąd gość z linku do turnieju wie, czym jest Bojo?
-- Czy po zgłoszeniu drużyny w Bojo drużyna od razu gra w turnieju?
-- Jak kapitan zaprasza swoich zawodników po zgłoszeniu drużyny?
-- Do której godziny turniej Bojo trafia do kalendarza telefonu?
-- Czy organizator meczu w Bojo może zmienić treść zaproszenia przed wysłaniem?

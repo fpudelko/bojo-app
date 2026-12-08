@@ -13,8 +13,9 @@
  * istnieje właśnie dlatego) tabela mówiłaby jedno, a podium drugie.
  */
 
-import type { MeczFaza, TurniejMecz, WierszTabeli } from '@/types';
+import type { MeczFaza, TurniejGrupa, TurniejMecz, WierszTabeli } from '@/types';
 import { miejscaWTabeli } from './turniejTabela';
+import { miejscaGrupy } from './turniejEtykiety';
 
 export interface MiejsceNaPodium {
   miejsce: 1 | 2 | 3;
@@ -102,6 +103,22 @@ export function podiumTurnieju(
   if (zDrabinki.length > 0) return zDrabinki;
   if (tabelaLigi && tabelaLigi.length > 0) return podiumZTabeli(tabelaLigi);
   return [];
+}
+
+/**
+ * Tabela, z której turniej `grupy_finalowa` bierze podium: grupa „o miejsca
+ * 1-…” (`miejscaGrupy()`), a bez niej pierwsza grupa finałowa w kolejności
+ * nazw. NIE pierwsza na liście strony: ta stawia grupę MOJEJ drużyny na górze,
+ * więc kibic drużyny z grupy „5-8” dostałby podium z tabeli o miejsca 5-8.
+ */
+export function tabelaPodiumGrupFinalowych(
+  tabele: readonly { grupa?: Pick<TurniejGrupa, 'nazwa' | 'finalowa'>; wiersze: WierszTabeli[] }[],
+): WierszTabeli[] | undefined {
+  const finalowe = tabele
+    .filter((t) => t.grupa?.finalowa)
+    .sort((a, b) => a.grupa!.nazwa.localeCompare(b.grupa!.nazwa, 'pl'));
+  const oMiejsca = finalowe.find((t) => miejscaGrupy(t.grupa!.nazwa)?.od === 1);
+  return (oMiejsca ?? finalowe[0])?.wiersze;
 }
 
 /** Zawodnik wyróżniony w podsumowaniu: imię i drużyna. */
