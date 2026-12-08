@@ -15,9 +15,10 @@ import { terminMinal } from '@/lib/turniejEtykiety';
 import TurniejTelefon from '@/components/turnieje/animacja/TurniejTelefon';
 import { TURNIEJ_ANIMACJA } from '@/content/turniejAnimacja';
 import { ORGANIZUJ_TURNIEJ } from '@/content/organizujTurniej';
-import { useAdmin } from '@/lib/admin';
+import { useAdminStan } from '@/lib/admin';
 import { czytajPamiec, zapiszPamiec, uidZSesji, usePrzedMalowaniem } from '@/lib/pamiecEkranu';
 import type { Turniej } from '@/types';
+import EkranLadowania from '@/components/ui/EkranLadowania';
 
 // „Wszystkie” tylko dla admina (2026-11-22, prośba właściciela): także
 // szkice, prywatne, odwołane i próby, czyli turnieje, których nie ma na
@@ -53,9 +54,15 @@ type ZapisTurniejow = { publiczne: Turniej[]; moje: Turniej[]; role: [string, Ro
 
 export default function TurniejeClient() {
   const { user, loading: authLoading } = useAuth();
-  const jestAdmin = useAdmin();
+  // Admin sees one more tab ("Wszystkie"), chosen by default. Both the role
+  // and that list are waited for under the loading screen: they used to land
+  // after the screen was drawn, add the tab and switch the selection
+  // (owner's recording 2026-12-07).
+  const adminStan = useAdminStan();
+  const jestAdmin = adminStan ?? false;
   const [publiczne, setPubliczne] = useState<Turniej[]>([]);
-  const [wszystkie, setWszystkie] = useState<Turniej[]>([]);
+  const [wszystkieStan, setWszystkie] = useState<Turniej[] | null>(null);
+  const wszystkie = wszystkieStan ?? [];
   const [moje, setMoje] = useState<Turniej[]>([]);
   const [role, setRole] = useState<Map<string, RolaWTurnieju>>(new Map());
   const [ladowanie, setLadowanie] = useState(true);
@@ -101,14 +108,19 @@ export default function TurniejeClient() {
     return () => { aktualne = false; };
   }, [uid, klucz]);
 
+  usePrzedMalowaniem(() => {
+    if (!jestAdmin || !uid) return;
+    const zapis = czytajPamiec<Turniej[]>(`turnieje-wszystkie:${uid}`);
+    if (zapis) setWszystkie(zapis);
+  }, [jestAdmin, uid]);
   useEffect(() => {
-    if (!jestAdmin) { setWszystkie([]); return; }
+    if (!jestAdmin) { setWszystkie(null); return; }
     let aktualne = true;
     getWszystkieTurnieje()
-      .then((lista) => { if (aktualne) setWszystkie(lista); })
-      .catch(() => { if (aktualne) setWszystkie([]); });
+      .then((lista) => { if (!aktualne) return; setWszystkie(lista); if (uid) zapiszPamiec(`turnieje-wszystkie:${uid}`, lista); })
+      .catch(() => { if (aktualne) setWszystkie((p) => p ?? []); });
     return () => { aktualne = false; };
-  }, [jestAdmin]);
+  }, [jestAdmin, uid]);
 
   // „Nadchodzące”: otwarte zapisy na górze, potem od najbliższego terminu
   // (`turniejeNadchodzace()`). Turniej, którego dzień startu minął, a kolumna
@@ -142,8 +154,8 @@ export default function TurniejeClient() {
           prawo={<span className="md:hidden"><MobileIdentityRow /></span>}
         />
 
-        {ladowanie ? (
-          <div className="py-16 text-center text-sm text-slate-400">Ładuję…</div>
+        {ladowanie || (uid && adminStan === undefined) || (jestAdmin && wszystkieStan === null) ? (
+          <EkranLadowania />
         ) : pustoWszedzie ? (
           <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-slate-200 dark:border-slate-700 py-16 text-center">
             <Trophy className="h-8 w-8 text-slate-300" />

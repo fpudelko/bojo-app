@@ -18,6 +18,7 @@ import { pobierzIcs } from '@/lib/kalendarz';
 import { turniejDoKalendarza } from '@/lib/turniejKalendarz';
 import { linkDoTurnieju } from '@/lib/turniejShare';
 import type { Turniej, TurniejDruzyna, TurniejMecz, TurniejPrzerwa } from '@/types';
+import EkranLadowania from '@/components/ui/EkranLadowania';
 
 const inputCls =
   'w-full border border-slate-300 dark:border-slate-600 rounded-xl px-3.5 py-2.5 text-sm text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent dark:bg-slate-700 dark:text-slate-100';
@@ -110,7 +111,7 @@ export default function ZglosDruzynePage() {
     return (
       <div className="flex min-h-screen flex-col bg-canvas">
         <Header />
-        <div className="flex-1 py-24 text-center text-sm text-slate-400">Ładuję…</div>
+        <EkranLadowania />
       </div>
     );
   }

@@ -20,6 +20,8 @@ import PowiadomieniaPush from '@/components/PowiadomieniaPush';
 import UstawieniaMaili from '@/components/UstawieniaMaili';
 import MojeAlerty from '@/components/profil/MojeAlerty';
 import TytulEkranu from '@/components/layout/TytulEkranu';
+import EkranLadowania from '@/components/ui/EkranLadowania';
+import { czytajPamiec, zapiszPamiec, uidZSesji, usePrzedMalowaniem } from '@/lib/pamiecEkranu';
 import { getPlayerStats } from '@/lib/players';
 import type { PlayerAggregateStats } from '@/types';
 
@@ -66,12 +68,27 @@ export default function ProfilePage() {
   const isAdmin = useAdmin();
   // Guard against the server/client theme mismatch on first paint — same
   // pattern as components/layout/Header.tsx.
-  const [hasVenue, setHasVenue] = useState(false);
-  const [statystyki, setStatystyki] = useState<PlayerAggregateStats | null>(null);
+  // ONE LOADING SCREEN (2026-12-07, owner: "nie 0, a potem że jednak jest").
+  // The stat tiles used to show "·" and the "Moje obiekty" row used to pop in
+  // after the screen was drawn; both are waited for now (`undefined` = still
+  // loading, `null` = failed, tiles then keep "·"). The last answer is kept in
+  // `lib/pamiecEkranu.ts`, so coming back to the tab does not wait.
+  const uid = user?.id ?? (loading ? uidZSesji() : null);
+  const [hasVenue, setHasVenue] = useState<boolean | undefined>(undefined);
+  const [statystyki, setStatystyki] = useState<PlayerAggregateStats | null | undefined>(undefined);
+  usePrzedMalowaniem(() => {
+    if (!uid) return;
+    const st = czytajPamiec<PlayerAggregateStats>(`profil-statystyki:${uid}`);
+    if (st) setStatystyki(st);
+    const obiekt = czytajPamiec<boolean>(`profil-obiekt:${uid}`);
+    if (obiekt !== undefined) setHasVenue(obiekt);
+  }, [uid]);
   useEffect(() => {
     if (!user) return;
     let aktualne = true;
-    getPlayerStats(user.id).then((st) => { if (aktualne) setStatystyki(st); }).catch(() => {});
+    getPlayerStats(user.id)
+      .then((st) => { if (!aktualne) return; setStatystyki(st); zapiszPamiec(`profil-statystyki:${user.id}`, st); })
+      .catch(() => { if (aktualne) setStatystyki((p) => p ?? null); });
     return () => { aktualne = false; };
   }, [user]);
   const [name, setName] = useState('');
@@ -113,16 +130,18 @@ export default function ProfilePage() {
   // hamburger na mobile stracił wszystkie opcje zalogowanego.
   useEffect(() => {
     if (!user) { setHasVenue(false); return; }
-    hasManagedVenue(user.id).then(setHasVenue).catch(() => {});
+    let aktualne = true;
+    hasManagedVenue(user.id)
+      .then((v) => { if (!aktualne) return; setHasVenue(v); zapiszPamiec(`profil-obiekt:${user.id}`, v); })
+      .catch(() => { if (aktualne) setHasVenue((p) => p ?? false); });
+    return () => { aktualne = false; };
   }, [user]);
 
-  if (loading) {
+  if (loading || (user && (statystyki === undefined || hasVenue === undefined))) {
     return (
-      <div className="min-h-screen flex flex-col">
+      <div className="min-h-screen flex flex-col bg-canvas">
         <Header />
-        <main className="flex-1 max-w-lg mx-auto w-full px-4 py-8">
-          <div className="h-40 bg-slate-100 rounded-xl animate-pulse" />
-        </main>
+        <EkranLadowania />
       </div>
     );
   }

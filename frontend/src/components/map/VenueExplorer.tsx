@@ -31,6 +31,8 @@ import {
 } from '@/lib/api';
 import PustaListaObiektow from './PustaListaObiektow';
 import { getPublicEvents } from '@/lib/events';
+import { czytajPamiec, zapiszPamiec, usePrzedMalowaniem } from '@/lib/pamiecEkranu';
+import EkranLadowania from '@/components/ui/EkranLadowania';
 import { zapiszPowrot } from '@/lib/powrot';
 import { isEventJoinable } from '@/lib/eventDates';
 import { fieldPhotoUrl, surfaceLabel } from '@/lib/labels';
@@ -593,10 +595,19 @@ export default function VenueExplorer({
 } = {}) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { statusFor } = useMyInvites();
+  const { statusFor, loading: relacjeLaduja } = useMyInvites();
 
   const [allFields, setAllFields] = useState<Field[]>(initialFields ?? []);
   const [events,    setEvents]    = useState<EventItem[]>(initialEvents ?? []);
+  // Until the first answer the games list shows the loading screen, not the
+  // "0 / 0" empty state (owner's recording 2026-12-07). The last answer is
+  // kept in `lib/pamiecEkranu.ts`, so coming back to "Szukaj" does not wait.
+  const [meczeWczytane, setMeczeWczytane] = useState(!!initialEvents);
+  usePrzedMalowaniem(() => {
+    if (initialEvents) return;
+    const zapis = czytajPamiec<EventItem[]>('mecze-publiczne');
+    if (zapis) { setEvents(zapis); setMeczeWczytane(true); }
+  }, []);
   const [search,    setSearch]    = useState('');
   // Render only a window of cards to keep the list/carousel snappy (katalog: ponad 30 000 obiektów w całej Polsce).
   const PAGE = 60;
@@ -958,8 +969,14 @@ export default function VenueExplorer({
     if (initialFields || initialEvents) return;
     let cancelled = false;
     getPublicEvents()
-      .then((evs) => { if (!cancelled) setEvents(evs.filter((e) => e.status !== 'cancelled')); })
-      .catch(() => {});
+      .then((evs) => {
+        if (cancelled) return;
+        const aktywne = evs.filter((e) => e.status !== 'cancelled');
+        setEvents(aktywne);
+        zapiszPamiec('mecze-publiczne', aktywne);
+      })
+      .catch(() => {})
+      .finally(() => { if (!cancelled) setMeczeWczytane(true); });
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -2036,7 +2053,7 @@ export default function VenueExplorer({
             state says nothing the empty state does not say louder. The line
             under it was `border-slate-50`, a bright white rule on the dark
             theme; it now matches the header's hairline. */}
-        {(showGames ? gamesRows.length : fields.length) > 0 && (
+        {(showGames ? (meczeWczytane && !relacjeLaduja ? gamesRows.length : 0) : fields.length) > 0 && (
           <div className="border-b border-white/[0.07] px-4 py-2 text-xs text-slate-400">
             {showGames
               ? `${gamesRows.length} ${plural(gamesRows.length, 'mecz', 'mecze', 'meczów')}`
@@ -2055,6 +2072,9 @@ export default function VenueExplorer({
               className="h-full overflow-y-auto p-3 space-y-2.5"
               style={{ paddingBottom: 'calc(var(--bottom-nav-h) + 4.5rem)' }}
             >
+            {/* Cards wait for the player's own relation too ("Grasz ✓",
+                the frame): drawn without it they redrew a moment later. */}
+            {(!meczeWczytane || relacjeLaduja) ? <EkranLadowania className="min-h-[50vh]" /> : <>
             {gamesRows.map(({ event, distance }) => (
               <div key={event.id} onClick={() => setSelectedEventId(event.id)} className="cursor-pointer">
                 <EventBrowseCard event={event} distance={distance} relation={statusFor(event)} isNew={jestNowe(event)} />
@@ -2131,8 +2151,9 @@ export default function VenueExplorer({
                 </button>
               </div>
             )}
+            </>}
             </div>
-            {gamesRows.length > 0 && przyciskAlertu}
+            {meczeWczytane && !relacjeLaduja && gamesRows.length > 0 && przyciskAlertu}
           </div>
         ) : (
           <div ref={sidebarRef} className="flex-1 overflow-y-auto p-3 space-y-2.5">

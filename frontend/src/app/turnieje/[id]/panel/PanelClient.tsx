@@ -74,6 +74,7 @@ import ZasadyGry, { type WartosciZasad } from '@/components/turnieje/ZasadyGry';
 import SegmentedToggle from '@/components/ui/SegmentedToggle';
 import type { TurniejCreate, KapitanZmieniaNazwe } from '@/types';
 import { kluczTurnieju as K, zPamieci } from '@/lib/turniejPamiec';
+import EkranLadowania from '@/components/ui/EkranLadowania';
 
 // Bez zakładki „Ludzie” (decyzja właściciela z 2026-11-08): na start jedna
 // rola, organizator. Uprawnienia współorganizatorów zostają w bazie
@@ -324,7 +325,7 @@ export default function PanelClient() {
     return (
       <div className="flex min-h-screen flex-col bg-canvas">
         <Header />
-        <div className="flex-1 py-24 text-center text-sm text-slate-400">Ładuję…</div>
+        <EkranLadowania />
       </div>
     );
   }
