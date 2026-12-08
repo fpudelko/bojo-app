@@ -1008,6 +1008,19 @@ w `lib/turniejEtykiety.ts`), a „Prowadź” i ekran na halę pokazują w „Fa
 mecze wszystkich tych grup razem z drabinką (`czyMeczFazyKoncowej()`,
 `naglowekFazyKoncowej()`); wcześniej brały tylko PIERWSZĄ grupę finałową.
 
+**Grupy „o miejsca” zamiast półfinałów.** Świąteczny Turniej Funinio, rocznik 2017
+(Ruda Śląska 19.12.2026, `supabase/turniej_swiateczny_funinio_rocznik2017_ruda_slaska_2026_12_19.sql`):
+grupy A i B, potem 1. i 2. miejsca każdy z każdym w grupie finałowej „1-4”, a 3. i 4.
+w grupie „5-8”. Bez drabinki, format `grupy_finalowa`. Nazwa z zakresem miejsc
+(`miejscaGrupy()` w `lib/turniejEtykiety.ts`, ten sam pomysł co „T1” → „Tura 1”)
+zmienia podpis na „Grupa o miejsca 1-4” i wyłącza „półfinałową” przy kilku grupach
+finałowych. Podium daje tabela grupy o miejsca od 1 (`tabelaPodiumGrupFinalowych()`
+w `lib/turniejPodium.ts`), a bez takiej grupy pierwsza finałowa po NAZWIE. Wcześniej
+strona brała pierwszą finałową z listy, którą `najpierwMoje()` przestawia pod drużynę
+oglądającego, więc przy dwóch grupach finałowych podium zależało od tego, kto patrzy.
+Panelowy „Wygeneruj od nowa” zna tylko JEDNĄ grupę finałową, dlatego taki terminarz
+zakłada skrypt.
+
 **„Popraw wynik” cofa, nie nadpisuje** (`cofnij_wynik_meczu()`): mecz wraca do
 `zaplanowany` z wynikiem 0:0, bez zdarzeń, karnych, MVP i zwycięzcy, a drużyny w meczach
 zależnych (źródło „zwycięzca meczu” albo „miejsce w grupie”) znikają. Nowy wynik idzie tą
