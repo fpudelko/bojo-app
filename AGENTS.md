@@ -745,6 +745,9 @@ ponownie i zacommituj wynik.
   - migracja SQL w PR → napisz WPROST w opisie i w odpowiedzi, że trzeba ją
     uruchomić ręcznie w Supabase. Merge jej nie uruchamia.
 - Commity i wiadomości do użytkownika po polsku.
+- **Skrypt SQL do uruchomienia ręcznie (turniej, jednorazowe zadanie) podawaj w odpowiedzi
+  W CAŁOŚCI, w jednym bloku ```sql```**, gotowy do skopiowania i wklejenia w SQL Editor
+  (prośba właściciela z 2026-12-08). Sama ścieżka do pliku w repo nie wystarcza.
 - Migracje: kolejny numer + krótka nazwa, np. `058_nazwa_zmiany.sql`, z komentarzem
   **dlaczego** powstała.
 - Nie commituj `.env` (jest w `.gitignore`).
