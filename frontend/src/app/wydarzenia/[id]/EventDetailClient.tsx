@@ -3318,7 +3318,8 @@ export default function EventDetailClient() {
                         </span>
                       );
                     }
-                    const ini = (p.name || '?').split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
+                    // Letters only: a guest "Szymon (gość Marka)" drew "S(".
+                    const ini = ((p.name || '?').split(/\s+/).filter((w) => /^[a-zA-ZÀ-ž]/.test(w)).map((w) => w[0]).join('').slice(0, 2) || '?').toUpperCase();
                     return (
                       <span key={i} className="relative flex aspect-square items-center justify-center rounded-full bg-primary-700 text-[10px] font-bold text-white">
                         {ini}
