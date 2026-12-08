@@ -15,11 +15,23 @@ import PrzyciskRozmow from './PrzyciskRozmow';
 import { SHOW_TURNIEJE } from '@/lib/features';
 import BanerTurniejuNaZywo from '@/components/turnieje/BanerTurniejuNaZywo';
 
-// Ordered by user-journey priority: discover → map
-const NAV_LINKS = [
-  { href: '/wydarzenia', label: 'Znajdź mecz' },
-  { href: '/mapa?gry=0', label: 'Mapa boisk' },
+// ONE MENU, THE SAME AS THE PHONE'S BOTTOM BAR (owner's call, 2026-12-08).
+// The desktop bar used to split into "Znajdź mecz / Mapa boisk" on the left
+// and "Mecze / Turnieje / Ekipy" on the right: two names for the same
+// places, and a player switching devices had to learn a second map.
+// "Mecze" and "Ekipy" need an account, so a visitor sees Szukaj + Turnieje.
+type PozycjaMenu = { href: string; label: string; aktywne: readonly string[]; dlaZalogowanych?: boolean };
+const NAV_LINKS: readonly PozycjaMenu[] = [
+  { href: '/moje-gry', label: 'Mecze', aktywne: ['/moje-gry'], dlaZalogowanych: true },
+  { href: '/mapa?gry=1', label: 'Szukaj', aktywne: ['/mapa', '/wydarzenia', '/szukaj'] },
+  ...(SHOW_TURNIEJE ? [{ href: '/turnieje', label: 'Turnieje', aktywne: ['/turnieje'] }] : []),
+  { href: '/grupy', label: 'Ekipy', aktywne: ['/grupy'], dlaZalogowanych: true },
 ];
+
+function czyAktywne(pathname: string, pozycja: PozycjaMenu): boolean {
+  if (pathname === '/wydarzenia/nowe') return false;
+  return pozycja.aktywne.some((p) => pathname === p || pathname.startsWith(p + '/'));
+}
 
 interface HeaderProps {
   /** Przezroczysty pasek nad hero landingu, dopóki nie zescrollujesz i nikt nie jest zalogowany.
@@ -157,7 +169,7 @@ export default function Header({
             )}
 
             <nav className="hidden md:flex items-center gap-1" aria-label="Nawigacja główna">
-              {NAV_LINKS.map((link) => (
+              {NAV_LINKS.filter((link) => !link.dlaZalogowanych || (!loading && !!user)).map((link) => (
                 <Link
                   key={link.href}
                   href={link.href}
@@ -165,7 +177,7 @@ export default function Header({
                     'inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors',
                     overlay
                       ? 'text-white/85 hover:text-white hover:bg-white/10'
-                      : (pathname === link.href || pathname.startsWith(link.href + '/')
+                      : (czyAktywne(pathname, link)
                         ? 'bg-primary-50 dark:bg-primary-950/50 text-primary-700 dark:text-primary-400'
                         : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-white/[0.06]'),
                   )}
@@ -178,41 +190,6 @@ export default function Header({
             <div className="hidden md:flex items-center gap-3">
               {!loading && user && (
                 <>
-                  <Link
-                    href="/moje-gry"
-                    className={clsx(
-                      'px-3 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors',
-                      pathname === '/moje-gry'
-                        ? 'bg-primary-50 dark:bg-primary-950/50 text-primary-700 dark:text-primary-400'
-                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-white/[0.06]',
-                    )}
-                  >
-                    Mecze
-                  </Link>
-                  {SHOW_TURNIEJE && (
-                    <Link
-                      href="/turnieje"
-                      className={clsx(
-                        'px-3 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors',
-                        pathname === '/turnieje' || pathname.startsWith('/turnieje/')
-                          ? 'bg-primary-50 dark:bg-primary-950/50 text-primary-700 dark:text-primary-400'
-                          : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-white/[0.06]',
-                      )}
-                    >
-                      Turnieje
-                    </Link>
-                  )}
-                  <Link
-                    href="/grupy"
-                    className={clsx(
-                      'px-3 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors',
-                      pathname === '/grupy' || pathname.startsWith('/grupy/')
-                        ? 'bg-primary-50 dark:bg-primary-950/50 text-primary-700 dark:text-primary-400'
-                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-white/[0.06]',
-                    )}
-                  >
-                    Ekipy
-                  </Link>
                   {hasVenue && (
                     <Link
                       href="/obiekt"

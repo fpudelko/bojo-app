@@ -558,11 +558,18 @@ Ciebie”. W kreatorze meczu lista rezerwowa i bramkarze osobno są w zwijanej s
 przed zasadami gry, a formuła ma opcję „Inna”: organizator opisuje ją słowami,
 a zespół Bojo dostaje zgłoszenie. Kafelki turniejów mają stały rozmiar i jedną czcionkę,
 długa nazwa łamie się w dwie linie. „Usuń konto” w profilu jest małym szarym napisem.
+Na komputerze górny pasek Bojo ma to samo menu co telefon: Mecze, Szukaj, Turnieje,
+Ekipy. Na zakładce Info nagłówek meczu nie powtarza terminu i miejsca z karty Info.
+Gracz na rezerwie widzi pod plakietką, że dostanie powiadomienie, gdy zwolni się
+miejsce. W kreatorze meczu „Dalej” na kroku „Gdzie gracie?” jest przygaszone, dopóki
+nie wybrano miejsca. Zgłoszenie drużyny do turnieju bierze imię z profilu i nie pyta
+o e-mail.
 
 MECHANIKA: `app/wydarzenia/[id]/EventDetailClient.tsx` (zakładka startowa,
 `akcjeGracza`), `app/wydarzenia/EventsListView.tsx`, `app/wydarzenia/nowe/page.tsx`,
 `app/turnieje/nowe/page.tsx` (`zglosZyczenieWygladu()` z `lib/bledy.ts`),
-`components/turnieje/KartaTurnieju.tsx`, `app/profil/page.tsx`.
+`components/turnieje/KartaTurnieju.tsx`, `app/profil/page.tsx`,
+`components/layout/Header.tsx`, `app/turnieje/[id]/zglos/page.tsx`.
 Szczegóły: [docs/funkcje.md](./funkcje.md).
 
 PYTANIA:

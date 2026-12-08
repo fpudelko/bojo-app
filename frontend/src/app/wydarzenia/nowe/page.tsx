@@ -1098,10 +1098,8 @@ function NewEventForm() {
           {step === 2 && (
             <>
               {/* Unified location picker */}
+              {/* No "Lokalizacja" label: the step title already says it (2026-12-08). */}
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-2">
-                  Lokalizacja
-                </label>
                 {fieldErrors.location && (
                   <p data-field-error className="mb-2 text-xs font-medium text-red-600 flex items-center gap-1">
                     <span aria-hidden>⚠</span> {fieldErrors.location}
@@ -1412,7 +1410,17 @@ function NewEventForm() {
                   odbiera przeglądarce powód, żeby cokolwiek wysyłać. Mecz
                   powstaje wyłącznie przez jawne wywołanie `handleSubmit`. */}
               {step < 3 ? (
-                <Button key="dalej" type="button" variant="accent" size="lg" className="flex-1" onClick={() => attemptGoToStep(step + 1)}>
+                <Button
+                  key="dalej"
+                  type="button"
+                  variant="accent"
+                  size="lg"
+                  // Dimmed, not disabled, on step 2 until a place is picked: a
+                  // tap still runs validation and says what is missing.
+                  className={`flex-1 ${step === 2 && Object.keys(validateStep1(location)).length > 0 ? 'opacity-50' : ''}`}
+                  data-czeka-na-miejsce={step === 2 && Object.keys(validateStep1(location)).length > 0 ? '' : undefined}
+                  onClick={() => attemptGoToStep(step + 1)}
+                >
                   Dalej →
                 </Button>
               ) : (

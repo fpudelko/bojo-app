@@ -2,7 +2,7 @@
 
 import PoleDaty from '@/components/ui/PoleDaty';
 import TimeSelect from '@/components/ui/TimeSelect';
-import { opisDaty, dzisLokalnie } from '@/lib/eventDates';
+import { dzisLokalnie } from '@/lib/eventDates';
 
 const CZASY_GRY = [30, 45, 60, 75, 90, 105, 120, 150, 180];
 
@@ -83,9 +83,10 @@ export default function EventDateTimeField({
           <p data-field-error className="mt-1 text-xs font-medium text-red-600 flex items-center gap-1">
             <span aria-hidden>⚠</span> {dateError}
           </p>
-        ) : opisDaty(date) ? (
-          <p className="mt-1 text-xs text-slate-500">{opisDaty(date)}</p>
-        ) : null}
+) : null}
+        {/* The weekday line under the field is gone (owner, 2026-12-08): the
+            field itself now reads „śr., 9 grudnia 2026” (`PoleDaty`), so the
+            line only said the date a second time. */}
       </div>
       <div>
         <label className="block text-sm font-medium text-slate-700 mb-1">Rozpoczęcie</label>

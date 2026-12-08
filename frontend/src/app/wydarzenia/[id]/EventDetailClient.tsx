@@ -3094,16 +3094,21 @@ export default function EventDetailClient() {
 
           {!rozmowaPelnoekranowa && (
             <div className="flex flex-col gap-1.5 px-5 pb-4 pt-1" data-termin-meczu-naglowek>
-              <p className="text-xs font-bold uppercase tracking-[0.1em] text-accent-500" data-termin-meczu>
-                {dataPelna.replace(',', '')}{timeStr ? ` · ${timeStr.replace('–', ' do ')}` : ''}
-              </p>
+              {/* On Info the date and place stand in the card below, so the
+                  header drops them there (owner, 2026-12-08). Other tabs keep
+                  them: Skład and Rozmowa have no other place for the date. */}
+              {tab !== 'info' && (
+                <p className="text-xs font-bold uppercase tracking-[0.1em] text-accent-500" data-termin-meczu>
+                  {dataPelna.replace(',', '')}{timeStr ? ` · ${timeStr.replace('–', ' do ')}` : ''}
+                </p>
+              )}
               <h1 className="font-display text-[32px] font-extrabold leading-[1.04] tracking-[-0.02em] text-white md:text-5xl">
                 {eventDisplayTitle(event)}
               </h1>
               <p className="text-sm text-slate-400 md:text-base">
                 {sportLabel(event.sport)}
-                {venueBadgeLabel && <> · {eventLoc.primary}</>}
-                {eventLoc.secondary && <>, {eventLoc.secondary}</>}
+                {tab !== 'info' && venueBadgeLabel && <> · {eventLoc.primary}</>}
+                {tab !== 'info' && eventLoc.secondary && <>, {eventLoc.secondary}</>}
               </p>
               {/* Who runs it: a player opening the link asks "whose game is this"
                   before anything else (Lovable audit, 2026-12-07). */}
@@ -3160,7 +3165,11 @@ export default function EventDetailClient() {
                   return (
                     <p className={`${pill} bg-blue-500/15 text-blue-200`} data-status-meczu>
                       <Clock className="h-4 w-4 shrink-0" strokeWidth={2.5} />
-                      <span>Rezerwa{myReservePosition ? `: jesteś ${myReservePosition}. w kolejce` : ''}</span>
+                      {/* What happens next, not only where I stand (owner, 2026-12-08). */}
+                      <span>
+                        Rezerwa{myReservePosition ? `: jesteś ${myReservePosition}. w kolejce` : ''}
+                        <span className="block text-xs font-normal text-blue-200/80">Dostaniesz powiadomienie, gdy zwolni się miejsce.</span>
+                      </span>
                     </p>
                   );
                 }

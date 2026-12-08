@@ -12,7 +12,7 @@ import { useToast } from '@/lib/toast';
 import { useWstecz } from '@/lib/historia';
 import { getTurniej, przyjmujeZgloszenia } from '@/lib/turnieje';
 import { STATUS_DRUZYNY, liczDruzynyWTurnieju, etykietaTerminu } from '@/lib/turniejEtykiety';
-import { getDruzyny, getMojaDruzyne, zglosDruzyne } from '@/lib/turniejDruzyny';
+import { getDruzyny, getMojaDruzyne, zglosDruzyne, imieZProfilu } from '@/lib/turniejDruzyny';
 import { getMecze, getPrzerwy } from '@/lib/turniejMecze';
 import { pobierzIcs } from '@/lib/kalendarz';
 import { turniejDoKalendarza } from '@/lib/turniejKalendarz';
@@ -38,7 +38,6 @@ export default function ZglosDruzynePage() {
   const [nazwa, setNazwa] = useState('');
   const [kontaktImie, setKontaktImie] = useState('');
   const [telefon, setTelefon] = useState('');
-  const [email, setEmail] = useState('');
   const [regulaminOk, setRegulaminOk] = useState(false);
   const [blad, setBlad] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -69,6 +68,17 @@ export default function ZglosDruzynePage() {
     return () => { aktualne = false; };
   }, [id]);
 
+  // The sign-up needs an account, so the name comes from the profile and the
+  // e-mail field is gone: the account already has one (owner, 2026-12-08).
+  useEffect(() => {
+    if (!user) return;
+    let aktualne = true;
+    imieZProfilu(user.id)
+      .then((imie) => { if (aktualne && imie) setKontaktImie((obecne) => obecne || imie); })
+      .catch(() => undefined);
+    return () => { aktualne = false; };
+  }, [user]);
+
   if (!loading && !user) {
     if (typeof window !== 'undefined') window.location.href = `/logowanie?next=${encodeURIComponent(`/turnieje/${id}/zglos`)}`;
     return null;
@@ -83,7 +93,6 @@ export default function ZglosDruzynePage() {
         nazwa,
         kontaktImie: kontaktImie || undefined,
         kontaktTelefon: telefon || undefined,
-        kontaktEmail: email || undefined,
       }, user.id);
       // The REAL status of the entry (3A, 2026-12-06): with manual approval it
       // waits, over the limit it lands on the reserve list. The screen after
@@ -263,10 +272,6 @@ export default function ZglosDruzynePage() {
           <div>
             <label className={labelCls}>Telefon (opcjonalnie)</label>
             <input value={telefon} onChange={(e) => setTelefon(e.target.value)} placeholder="500 100 200" className={inputCls} />
-          </div>
-          <div>
-            <label className={labelCls}>E-mail (opcjonalnie)</label>
-            <input value={email} onChange={(e) => setEmail(e.target.value)} type="email" className={inputCls} />
           </div>
 
           {turniej.regulamin && (

@@ -130,5 +130,5 @@ test('szkic sprzed przełącznika bramkarzy nie blokuje „Dalej"', async ({ pag
   await dalej.click();
 
   // Krok 1 puszcza dalej: jesteśmy na „Lokalizacji", nie stoimy w miejscu.
-  await expect(page.getByText('Lokalizacja')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Gdzie gracie?' })).toBeVisible();
 });

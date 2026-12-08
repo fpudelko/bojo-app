@@ -3450,6 +3450,33 @@ dzień później, patrz niżej.
   wysokość.
 - **Profil:** „Usuń konto” małym szarym tekstem na samym dole, bez czerwieni i ikony.
 
+**Trzecia runda tego samego przeglądu (2026-12-08):**
+- **Nagłówek meczu na Info bez terminu i miejsca:** stoją w karcie Info pod spodem, więc
+  w nagłówku były drugi raz. Na Składzie i Rozmowie nagłówek dalej je pokazuje, bo tam
+  nie ma ich nigdzie indziej. Oba „Zaloguj się” (u góry i w karcie) zostają.
+- **Rezerwa:** niebieska plakietka mówi pod spodem „Dostaniesz powiadomienie, gdy
+  zwolni się miejsce.” Auto-awansu dalej nie ma (oferta miejsca, patrz domena).
+- **Zgłoszenie drużyny do turnieju** (`/turnieje/[id]/zglos`): imię kontaktu wypełnia się
+  z profilu (`imieZProfilu()` w `lib/turniejDruzyny.ts`), pola e-mail nie ma, bo
+  zgłasza zalogowany, a jego konto ma adres.
+- **Kreator, krok 1:** pod polem daty nie ma już drugiej linijki z dniem tygodnia; samo
+  pole pokazuje „niedz., 30 sierpnia”. Błąd daty dalej stoi pod polem.
+- **Kreator, krok 2:** bez etykiety „Lokalizacja” (tytuł kroku to „Gdzie gracie?”).
+  „Dalej” jest przygaszone (`opacity-50`, `data-czeka-na-miejsce`), dopóki nie ma
+  miejsca, ale klikalne: kliknięcie pokazuje, czego brakuje.
+- **Górny pasek na komputerze = dolny pasek telefonu:** jedno menu Mecze · Szukaj ·
+  Turnieje · Ekipy (`NAV_LINKS` w `Header.tsx`). Zniknął podział na „Znajdź mecz /
+  Mapa boisk” po lewej i „Mecze / Turnieje / Ekipy” po prawej. Niezalogowany widzi
+  Szukaj i Turnieje. „Szukaj” prowadzi na `/mapa?gry=1` i świeci się też na `/wydarzenia`.
+- **Edycja meczu chowa dolny pasek** (`<HideBottomNav />`, jak kreator). Przegląd Lovable
+  zgłosił, że „Zapisz zmiany” nic nie robi, a pasek zasłania „Anuluj” i „Zapisz”;
+  lokalnie zapis przechodzi (okno potwierdzenia, PATCH, powrót na mecz), więc
+  podejrzanym jest dotknięcie trafiające w pasek. Do potwierdzenia na telefonie.
+- **Gość bez konta podaje dalej e-mail** (świadomie bez zmian): „e-mail albo telefon”
+  wymaga migracji (`dolacz_do_meczu_jako_goscie` żąda e-maila i po nim wykrywa
+  duplikaty), a SMS-y są wyłączone (`SHOW_SMS_FEATURES`), więc gość z samym telefonem
+  nie dostałby żadnego powiadomienia.
+
 **Zakładka „Ustawienia" znika z paska dla kogokolwiek bez `canManageEvent`** — treść
 panelu zawsze była gated (`tab === 'ustawienia' && canManageEvent`), ale sam **przycisk
 zakładki** renderował się dla każdego (`EVENT_TAB_LABELS.map(...)` bez filtra), więc ktoś
