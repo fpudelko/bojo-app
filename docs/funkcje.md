@@ -889,8 +889,8 @@ ich układ, nie tylko kolory.
   `bg-white` na kolor karty, więc element, który MUSI być biały (przycisk Google,
   kod QR turnieju), używa `bg-[#ffffff]`.
 - **Znajdź mecz** (`EventsListView`): tytuł ze znakiem „b”, pod nim pole szukania z kwadratowymi przyciskami mapy i filtrów obok (w wierszu tytułu tytuł zawijał się na 390 px),
-  rząd chipów (Wszystkie, Dziś, 3 dni, Tydzień, sporty, „Obiekty →”
-  prowadzące na `/mapa?gry=0`), nagłówki dni „Dziś · środa”. Karta meczu
+  nagłówki dni (rząd szybkich chipów Dziś / 3 dni / Tydzień / sporty usunięty
+  2026-12-08 na prośbę właściciela; te same zakresy są w oknie filtrów), „Dziś · środa”. Karta meczu
   (`EventBrowseCard`): godzina i sport po lewej, pod nimi odliczanie „za 43 min”
   (bursztyn, tylko w ciągu doby), licznik `X/Y` jak tablica wyników po prawej
   w kolorze stanu: biały wolne, bursztyn 1-2 miejsca, błękit komplet, szarość
@@ -3371,7 +3371,7 @@ je zębatka obok „Udostępnij” w górnym pasku (`data-ustawienia-meczu`, tyl
 `canManageEvent`); pasek zakładek i gest przesunięcia korzystają z `zakladkiPaska`, czyli
 listy bez Ustawień. Duża zielona karta „Grasz. Masz miejsce nr N” ustąpiła jednej linii
 statusu nad licznikiem (`data-status-meczu`): „Organizujesz i grasz: miejsce nr N z M”,
-„Grasz. Miejsce nr N z M”, „Rezerwa: jesteś N. w kolejce”, „Czekasz na akceptację
+„Grasz. Miejsce nr N z M” (od 2026-12-08 bez numeru, patrz niżej), „Rezerwa: jesteś N. w kolejce”, „Czekasz na akceptację
 organizatora”, „Organizujesz, nie grasz w składzie”. Pod tytułem kto nie organizuje widzi
 „Organizuje X”. Baner „Mecz odwołany” i panel „Mecz gotowy” (z bursztynowym „Wyślij na
 grupę”) stoją w nagłówku nad licznikiem, nie pod zakładkami. Linia „Zostało N wolnych
@@ -3383,7 +3383,38 @@ Ciebie” przeszło ze Składu do Info. Rozliczenia widzi tylko ktoś w meczu (o
 delegat, uczestnik). Przycisk podziału składu to „Podziel na drużyny”. W Ustawieniach
 „Odwołaj mecz” (czerwone) i „Usuń na stałe” są oddzielone kreską od zwykłych ustawień.
 Świadomie NIE wdrożone: „Wypisz się z meczu” zostaje wyraźnym przyciskiem (decyzja
-właściciela 2026-12-04), akcje przy graczu zostają widoczne (D-6).
+właściciela 2026-12-04). Akcje przy graczu zostawały wtedy widoczne (D-6); zmienione
+dzień później, patrz niżej.
+
+**Przegląd ekranów przez właściciela — 2026-12-08.** Uwagi spisane ekran po ekranie:
+- **Zakładka startowa:** ktoś spoza meczu (bez wpisu, bez tokenu gościa, nie organizator
+  ani delegat z edycją, bez `?tab=`) ląduje na **Info**: po zaproszeniu pierwsze pytanie
+  to kiedy i gdzie. Po dołączeniu strona raz przechodzi na Skład (`zakladkaUstalona`,
+  `infoZDomyslu`). Scenariusze, które sprawdzają skład z konta obcego, otwierają
+  `?tab=sklad`.
+- **Linia statusu bez numeru miejsca:** „Organizujesz i grasz” / „Grasz w tym meczu”.
+- **Akcje przy graczu za czerwonym krzyżykiem** (zastępuje D-6): `akcjeGracza` trzyma
+  otwarty wiersz, w nim „Usuń z meczu” i „Na rezerwę” (`data-akcje-gracza`).
+- **Prośba o dołączenie u gracza** to karta w nagłówku (`border-blue-400/40
+  bg-blue-500/10`) z „Anuluj”; stare pole na dole Składu usunięte. Karta próśb
+  u organizatora jest ciemna z niebieską ramką, nie jasna.
+- **Rękawice w rzędzie kółek:** wolne miejsca bramkarzy (przy podziale miejsc) mają 🧤,
+  zajęte przez bramkarza dostają małą rękawicę w rogu.
+- **„Do kalendarza” i „Nawiguj”** na karcie Info są podpisanymi przyciskami, nie ikonami.
+- **Drużyny:** karta „Niebiescy vs Czerwoni” zniknęła ze Składu, „Podziel na drużyny”
+  jest wierszem w Ustawieniach. „Zaproś z grupy” zdjęte z panelu zapraszania.
+- **„Wypisali się”** tylko dla `canManageEvent`.
+- **Wynik:** wpisanie wyniku także bez `trackResults`, gdy w składzie są co najmniej 2 osoby.
+- **Lista meczów:** bez rzędu chipów, „Pokaż najbliżej Ciebie”.
+- **Kreator meczu:** „Lista rezerwowa” i „Bramkarze osobno” w zwijanej sekcji „Więcej
+  ustawień” na końcu kroku 1 (stan `wiecejUstawien`; rozwija się sama, gdy któraś opcja
+  jest włączona albo walidacja bramkarzy zgłasza błąd).
+- **Kreator turnieju:** wpisowe przed „Zasadami gry”; formuła „Inna” z opisem słownym
+  zapisuje turniej jako `grupy_puchar` i wysyła opis przez `zglosZyczenieWygladu()`
+  (rodzaj `turniej_wyglad`, trafia do `/admin/bledy`). Mail i SMS do zespołu: jeszcze nie.
+- **Kafelki turniejów** (`KartaTurnieju`): stała szerokość (`w-full min-w-0`), nazwa
+  w dwóch liniach z `overflow-wrap:anywhere`, powyżej 28 znaków mniejszy rozmiar.
+- **Profil:** „Usuń konto” małym szarym tekstem na samym dole, bez czerwieni i ikony.
 
 **Zakładka „Ustawienia" znika z paska dla kogokolwiek bez `canManageEvent`** — treść
 panelu zawsze była gated (`tab === 'ustawienia' && canManageEvent`), ale sam **przycisk

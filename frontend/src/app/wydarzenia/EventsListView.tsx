@@ -739,45 +739,9 @@ export default function EventsListView({ widzianoWczesniej, zarzadzaAdresem = fa
               )}
             </button>
         </div>
-        <div className="scrollbar-hide -mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-1">
-          {([
-            ['Wszystkie', dateFilter === 'wszystkie' && sports.length === 0, () => { setDateFilter('wszystkie'); setSports([]); }],
-            ['Dziś', dateFilter === 'dzisiaj', () => setDateFilter(dateFilter === 'dzisiaj' ? 'wszystkie' : 'dzisiaj')],
-            ['3 dni', dateFilter === 'trzy-dni', () => setDateFilter(dateFilter === 'trzy-dni' ? 'wszystkie' : 'trzy-dni')],
-            ['Tydzień', dateFilter === 'tydzien', () => setDateFilter(dateFilter === 'tydzien' ? 'wszystkie' : 'tydzien')],
-            ...FOCUS_SPORTS.map((sp) => [
-              sportLabel(sp), sports.includes(sp),
-              () => setSports((cur) => (cur.includes(sp) ? cur.filter((x) => x !== sp) : [...cur, sp])),
-            ] as const),
-          ] as const).map(([etykieta, aktywny, klik]) => (
-            <button
-              key={etykieta}
-              type="button"
-              onClick={klik}
-              aria-pressed={aktywny}
-              className={clsx(
-                'shrink-0 rounded-full px-3.5 py-2 text-sm transition-colors',
-                aktywny ? 'bg-accent-500 font-bold text-[#1a1205]' : 'border border-slate-700 font-semibold text-slate-200 hover:text-white',
-              )}
-            >
-              {etykieta}
-            </button>
-          ))}
-          <button
-            type="button"
-            onClick={() => {
-              // Same hand-off as the old „Gry | Obiekty” toggle: sport filter
-              // travels with it, `gry=0` keeps /mapa on the venue catalogue.
-              const qs = new URLSearchParams();
-              qs.set('gry', '0');
-              for (const sport of sports) qs.append('sport', sport);
-              router.push(`/mapa?${qs.toString()}`);
-            }}
-            className="shrink-0 rounded-full border border-slate-700 px-3.5 py-2 text-sm font-semibold text-slate-200 hover:text-white"
-          >
-            Obiekty →
-          </button>
-        </div>
+        {/* The quick chips (Dziś, 3 dni, Tydzień, sports, Obiekty) are gone
+            since 2026-12-08 (owner): the filter sheet does the same, and the
+            Mecze / Turnieje / Obiekty switch sits above. */}
       </div>
 
       {/* Logowanie kieruje domyślnie tutaj, a nie na pulpit — baner musi więc
@@ -807,7 +771,7 @@ export default function EventsListView({ widzianoWczesniej, zarzadzaAdresem = fa
             }}
             className="font-semibold text-primary-700 underline underline-offset-2 hover:text-primary-800"
           >
-            {sortGeoBusy ? 'Szukam Cię…' : 'Pokaż najbliższe'}
+            {sortGeoBusy ? 'Szukam Cię…' : 'Pokaż najbliżej Ciebie'}
           </button>
         </p>
       )}

@@ -535,6 +535,42 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
 
+### 2026-12-08 — Przegląd ekranów: strona meczu dla zaproszonego, krzyżyk przy graczu, kreator i turniej prościej
+
+PROBLEM: po zmianie wyglądu Bojo właściciel przejrzał każdy ekran i zgłosił, że
+zaproszona osoba widzi najpierw skład zamiast terminu i miejsca, przyciski „Usuń”
+i „Na rezerwę” przy każdym graczu zaśmiecają skład, prośba o dołączenie była za
+jasna, rzadkie ustawienia kreatora meczu zasłaniały najważniejsze, a długie nazwy
+turniejów rozpychały kafelki.
+
+ROZWIĄZANIE BOJO: strona meczu Bojo otwiera się na zakładce Info u kogoś spoza
+meczu (termin, miejsce, „Do kalendarza” i „Nawiguj” jako podpisane przyciski);
+po dołączeniu przechodzi raz na Skład. Gracz w składzie widzi linię „Grasz w tym
+meczu” bez numeru miejsca. Organizator usuwa gracza albo przenosi go na rezerwę
+po dotknięciu czerwonego krzyżyka przy jego nazwisku. Prośba o dołączenie u gracza
+jest niebieską kartą w nagłówku z przyciskiem „Anuluj”. Wolne miejsca bramkarzy
+mają w rzędzie kółek symbol rękawic. „Wypisali się” widzi tylko organizator.
+Wpisanie wyniku jest dostępne, gdy po meczu jest skład (co najmniej dwie osoby).
+Podział na drużyny włącza się w Ustawieniach meczu. Lista meczów nie ma już
+szybkich filtrów Dziś / 3 dni / Tydzień; przycisk lokalizacji to „Pokaż najbliżej
+Ciebie”. W kreatorze meczu lista rezerwowa i bramkarze osobno są w zwijanej sekcji
+„Więcej ustawień” na końcu pierwszego kroku. W kreatorze turnieju wpisowe stoi
+przed zasadami gry, a formuła ma opcję „Inna”: organizator opisuje ją słowami,
+a zespół Bojo dostaje zgłoszenie. Kafelki turniejów mają stałą szerokość, długa
+nazwa łamie się w dwie linie. „Usuń konto” w profilu jest małym szarym napisem.
+
+MECHANIKA: `app/wydarzenia/[id]/EventDetailClient.tsx` (zakładka startowa,
+`akcjeGracza`), `app/wydarzenia/EventsListView.tsx`, `app/wydarzenia/nowe/page.tsx`,
+`app/turnieje/nowe/page.tsx` (`zglosZyczenieWygladu()` z `lib/bledy.ts`),
+`components/turnieje/KartaTurnieju.tsx`, `app/profil/page.tsx`.
+Szczegóły: [docs/funkcje.md](./funkcje.md).
+
+PYTANIA:
+- Dlaczego link do meczu w Bojo otwiera się na zakładce Info, a nie na składzie?
+- Jak organizator usuwa gracza z meczu albo przenosi go na rezerwę w Bojo?
+- Gdzie w kreatorze meczu Bojo włącza się listę rezerwową i osobne miejsca dla bramkarzy?
+- Co zrobić, gdy formuła turnieju nie pasuje do żadnej z gotowych w Bojo?
+
 ### 2026-12-07 (7) — Bojo szybciej: plakietka „Rozmowy” bez pobierania wiadomości
 
 PROBLEM: plakietka z liczbą nieprzeczytanych na zakładce „Rozmowy” w dolnym pasku
@@ -716,72 +752,3 @@ PYTANIA:
 - Gdzie w Bojo widać liczbę nieprzeczytanych wiadomości?
 - Czy Bojo pokazuje daty po polsku na telefonie z angielskim językiem?
 - Dlaczego w Bojo nie ma już kropek na ikonach menu?
-
-### 2026-12-04 (4) — Nowy wygląd Bojo: ciemny motyw, duże tytuły ekranów, liczniki jak tablica wyników
-
-PROBLEM: Bojo wyglądało na aplikację złożoną z gotowych klocków: jasne karty, mały
-zielony licznik „1/10”, dwa motywy (jasny i ciemny), z których żaden nie miał
-charakteru, i logowanie jako okienko nad listą meczów. To obniżało zaufanie przy
-pierwszym kontakcie z linku.
-
-ROZWIĄZANIE BOJO: Bojo ma jeden, ciemnozielony motyw (nie da się przełączyć na jasny).
-Każdy ekran Bojo na telefonie zaczyna się dużym tytułem („Znajdź mecz”, „Moje mecze”,
-„Rozmowy”, „Turnieje”, „Profil”) z dzwonkiem i awatarem obok; logo „bojo” jest na stronie
-głównej, przy logowaniu i na komputerze. Liczba graczy wygląda jak tablica wyników: na
-liście meczów duże „X/Y” po prawej, na stronie meczu liczba zapisanych ma 96 px, pod nią
-rząd kółek (jedno na miejsce). Strona meczu ma zakładki Skład, Info (termin,
-miejsce, organizator, harmonogram przypomnień dla organizatora) i Rozmowa; Info stoi przed Rozmową od 2026-12-07. Ustawienia meczu otwiera zębatka w górnym pasku, nie zakładka. Nad licznikiem stoi jedna linia statusu gracza (np. „Grasz. Miejsce nr 3 z 10”, „Rezerwa: jesteś 1. w kolejce”), a pod tytułem „Organizuje X”. „Moje mecze” pokazują najbliższy mecz jako dużą kartę, a resztę jako
-kalendarz. Lista meczów ma szybkie filtry: Dziś, 3 dni, Tydzień, sporty. Logowanie to
-osobny ekran „Wbijaj na bojo!” ze znakiem „b”. Strona główna zaczyna się od „Zorganizuj mecz w dwie minuty.”
-i porównania wątku z komunikatora z kartą meczu w Bojo. Główne przyciski akcji są
-bursztynowe. Znaczenia kolorów się nie zmieniły: komplet i prośby niebieskie, wiadomości
-różowe, nowości pomarańczowe, zamknięte zapisy szare. Na stronie meczu Bojo nie ma już
-paska przyklejonego do dołu ekranu ze statusem zapisu: gracz w składzie widzi kartę
-„Grasz” na górze, a przycisk „Wypisz się z meczu” jest na samym dole zakładki Skład.
-Niezalogowany widzi w nagłówku Bojo przycisk „Zaloguj się”.
-
-Dolne menu Bojo na telefonie to Mecze, Szukaj, „+”, Turnieje, Ekipy. Rozmowy (czaty
-meczów, ekip i wiadomości prywatne) otwiera ikona chmurki między dzwonkiem a awatarem w prawym
-górnym rogu; różowa liczba na chmurce to nieprzeczytane wiadomości. Bursztynowy „+” na środku
-otwiera kreator, który zaczyna się przełącznikiem „Mecz | Turniej” (domyślnie mecz).
-Nową ekipę zakłada się przyciskiem „+” obok tytułu „Ekipy”. Ekran „Moje mecze” nie ma zakładek: zaproszenia, nadchodzące mecze, obserwowane
-mecze i mecze ekipy są jedną listą; historia rozegranych meczów jest w profilu
-(„Historia meczów”). Szukaj w Bojo ma dwa tryby:
-Mecze i Obiekty. Karta meczu na listach Bojo ma po lewej godzinę, pod nią dzień
-(„Dzisiaj”, „czw. 7 sty”) i sport, a w środku miejsce zaczynające się od miejscowości
-(„Poznań · Ośrodek Golęcin”). Ekran Szukaj w Bojo ma tytuł „Szukaj”, pod nim przełączniki,
-a niżej pole „Nazwa, miasto, adres…”: mecz da się znaleźć po nazwie, mieście albo ulicy. W dniu turnieju i w trakcie „Moje mecze” pokazują na górze kartę
-turnieju: drużynę gracza i jej następny mecz albo wynik na żywo, z przyciskiem
-„Grasz? Znajdź swoją drużynę”.
-Zakładka Info turnieju w Bojo zaczyna się od karty z datą, godziną i miejscem; w zapisach
-pod nią jest pasek „7/10 drużyn” z przyciskiem „Zgłoś drużynę”, niżej „Jak gramy” i opis.
-Przycisk „Obserwuj turniej” jest chwilowo ukryty. Strona turnieju w Bojo otwiera się zawsze na zakładce Info (wcześniej trwający turniej
-otwierał Mecze, a zakończony Tabelę). Na telefonie zalogowany widzi znak „b” obok tytułu
-ekranu.
-Rzeczownik „gra” zniknął z interfejsu Bojo: wszędzie jest „mecz” („Znajdź mecz”,
-„Moje mecze”, „Mecze dziś”). Pusta lista meczów pokazuje „0 / 0”, „Na razie cisza na
-boiskach w okolicy.”, przycisk „Zorganizuj mecz” i pod nim „Powiadom mnie, gdy się
-pojawi” (alert o nowym meczu w okolicy).
-
-MECHANIKA: `app/layout.tsx` (`forcedTheme="dark"`), `tailwind.config.ts` (skala `slate`
-przebarwiona na zieleń), `components/layout/TytulEkranu.tsx`, `components/layout/Header.tsx`,
-`components/layout/PrzyciskRozmow.tsx`, `components/turnieje/KartaTurniejuNaZywo.tsx`,
-`components/events/PrzelacznikTworzenia.tsx`,
-`components/EventBrowseCard.tsx`, `app/wydarzenia/[id]/EventDetailClient.tsx`,
-`app/logowanie/page.tsx`,
-`components/home/landing/` (`LandingHero`, `LandingWatek`, `LandingPokaz`),
-`lib/stanZapisow.ts` (szarość `zinc`). Wzorzec: makiety pod `/makiety`
-([docs/makiety.md](./makiety.md)). Szczegóły w [docs/funkcje.md](./funkcje.md).
-
-PYTANIA:
-- Gdzie w Bojo jest przycisk „Wypisz się” na stronie meczu?
-- Co Bojo pokazuje, gdy w okolicy nie ma żadnego otwartego meczu?
-- Którą zakładkę pokazuje strona turnieju w Bojo po wejściu?
-- Jak założyć nowy mecz albo turniej w Bojo na telefonie?
-- Gdzie w Bojo znaleźć trwające turnieje?
-- Gdzie w Bojo są rozmowy i wiadomości?
-- Gdzie w Bojo zobaczyć rozegrane mecze?
-- Czy Bojo ma jasny motyw?
-- Gdzie w Bojo widać, ile osób jest zapisanych na mecz?
-- Dlaczego przycisk „Dołącz” w Bojo jest pomarańczowy?
-- Gdzie na stronie meczu w Bojo jest adres boiska i organizator?

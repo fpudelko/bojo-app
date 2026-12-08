@@ -17,12 +17,9 @@ describe('X-2: imiona w składzie organizatora nie są ucinane do zera', () => {
     expect(stronaMeczu).not.toMatch(/max-w-\[140px\] sm:max-w-\[220px\]/);
   });
 
-  it('akcje „Usuń"/„Na rezerwę" stoją POD imieniem na bazie, obok od `sm:`', () => {
-    expect(stronaMeczu).toMatch(/className="flex w-full gap-2 pl-10 sm:ml-auto sm:w-auto sm:pl-0"/);
-  });
-
-  it('obie akcje zostają widoczne przy graczu — bez menu „⋯" (decyzja D-6: wariant A)', () => {
-    expect(stronaMeczu).toContain('<Trash2 className="h-3.5 w-3.5" /> Usuń');
+  it('akcje przy graczu chowają się pod czerwonym krzyżykiem (właściciel 2026-12-08, zastępuje D-6)', () => {
+    expect(stronaMeczu).toContain('title="Usuń albo przenieś na rezerwę"');
+    expect(stronaMeczu).toContain('<Trash2 className="h-3.5 w-3.5" /> Usuń z meczu');
     expect(stronaMeczu).toContain('<Clock className="h-3.5 w-3.5" /> Na rezerwę');
   });
 });

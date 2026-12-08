@@ -72,6 +72,8 @@ test('lista rezerwowa jest wyłączona po otwarciu kreatora i da się ją włąc
   // Przy wyłączonej rezerwie pytanie o czas na decyzję nie ma treści.
   await expect(page.getByText(/Czas na decyzję z rezerwy|Ile czasu/i)).toHaveCount(0);
 
+  // Since 2026-12-08 the switch sits in the folded „Więcej ustawień”.
+  await page.getByRole('button', { name: /Więcej ustawień/ }).click();
   await page.getByRole('switch', { name: /Lista rezerwowa/i }).click();
   await expect(page.getByText('Kolejni chętni trafią na listę rezerwową.').first()).toBeVisible();
   await expect(page.getByText(/Czas na decyzję z rezerwy|Ile czasu/i).first()).toBeVisible();
@@ -81,6 +83,7 @@ test('włączony przełącznik bramkarzy nie oferuje już „Bez podziału na ro
   await zalogowany(page);
   await page.goto('/wydarzenia/nowe');
 
+  await page.getByRole('button', { name: /Więcej ustawień/ }).click({ timeout: 15_000 });
   const naglowekBramkarzy = page.getByText('Bramkarze osobno').first();
   await expect(naglowekBramkarzy).toBeVisible({ timeout: 15_000 });
 

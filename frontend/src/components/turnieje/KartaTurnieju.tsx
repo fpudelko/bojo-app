@@ -29,7 +29,7 @@ export default function KartaTurnieju({ t, rola, druzyna }: { t: Turniej; rola?:
   return (
     <Link prefetch={false}
       href={`/turnieje/${t.id}`}
-      className="block rounded-[20px] border border-slate-700 bg-slate-800 p-[18px] transition-colors hover:border-[#2c6a49]"
+      className="block w-full min-w-0 overflow-hidden rounded-[20px] border border-slate-700 bg-slate-800 p-[18px] transition-colors hover:border-[#2c6a49]"
     >
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
@@ -45,7 +45,10 @@ export default function KartaTurnieju({ t, rola, druzyna }: { t: Turniej; rola?:
             )}
           </div>
           {/* Two lines, not `truncate`: long names cut in half don't say which tournament it is. */}
-          <h3 className="mt-2 font-display text-[22px] font-extrabold leading-tight tracking-[-0.02em] text-white line-clamp-2">{t.nazwa}</h3>
+          {/* Fixed card width (owner 2026-12-08): a long name used to widen the tile.
+              `overflow-wrap:anywhere` breaks single long words; names over 28
+              characters get a slightly smaller size so most fit in two lines. */}
+          <h3 className={`mt-2 font-display font-extrabold leading-tight tracking-[-0.02em] text-white line-clamp-2 [overflow-wrap:anywhere] ${t.nazwa.length > 28 ? 'text-lg' : 'text-[22px]'}`}>{t.nazwa}</h3>
           <p className="mt-1.5 text-sm text-slate-400">
             {sportEmoji(t.sport)} {t.liczbaDruzyn ?? 0}/{t.maxDruzyn} drużyn
             {miejsceTurnieju(t) && <> · {miejsceTurnieju(t)}</>}

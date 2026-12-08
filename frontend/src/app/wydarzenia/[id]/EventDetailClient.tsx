@@ -667,6 +667,8 @@ export default function EventDetailClient() {
    *  Czytany po montażu, nie przy renderze — `localStorage` nie istnieje na
    *  serwerze, a ta strona renderuje się serwerowo (metadane Open Graph). */
   const [mojTokenGoscia, setMojTokenGoscia] = useState<string | null>(null);
+  // Player whose remove / to-reserve choices are open (the red X).
+  const [akcjeGracza, setAkcjeGracza] = useState<string | null>(null);
   /** Podgląd wpisu gościa pod `mojTokenGoscia` — patrz useEffect niżej (X-9). */
   const [wpisGoscia, setWpisGoscia] = useState<Awaited<ReturnType<typeof podejrzyjWpisGoscia>>>(null);
   // Ile osób „Powtórz mecz” zaprosiło z poprzedniego składu (?zaproszono=N,
@@ -970,6 +972,30 @@ export default function EventDetailClient() {
       return true;
     });
   }, [event, user, myDelegate, participants]);
+
+  // First tab for someone outside the match is Info (owner, 2026-12-08):
+  // after an invite the questions are when and where, not who. Whoever
+  // plays or runs the match keeps Skład. A visitor who then joins is moved
+  // to Skład once, so they see themselves on the list.
+  const zakladkaUstalona = useRef(false);
+  const infoZDomyslu = useRef(false);
+  useEffect(() => {
+    if (zakladkaUstalona.current || loading || authLoading || !event) return;
+    zakladkaUstalona.current = true;
+    if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('tab')) return;
+    const uid = user?.id;
+    const wMeczu = !!mojTokenGoscia || participants.some((p) => !!uid && p.userId === uid);
+    const zarzadza = !!uid && (uid === event.organizerId || !!myDelegate?.canEdit);
+    if (!wMeczu && !zarzadza) { infoZDomyslu.current = true; setTab('info'); }
+  }, [loading, authLoading, event, user, participants, mojTokenGoscia, myDelegate]);
+  useEffect(() => {
+    if (!infoZDomyslu.current) return;
+    const uid = user?.id;
+    if (mojTokenGoscia || participants.some((p) => !!uid && p.userId === uid)) {
+      infoZDomyslu.current = false;
+      setTab((t) => (t === 'info' ? 'sklad' : t));
+    }
+  }, [participants, user, mojTokenGoscia]);
 
   // Własny numer — tylko przy meczu, który go wymaga, i nie dla organizatora
   // (strażnik w bazie go nie pyta). Na innych meczach nie ma po co pytać.
@@ -2578,21 +2604,6 @@ export default function EventDetailClient() {
           gaśnie razem z resztą przedmeczowych zaproszeń (`!eventStarted`).
           Sam odczyt już utworzonego składu (wyżej i w TeamsPanel niżej) tego
           warunku nie ma. */}
-      {!showTeams && !eventStarted && (isOwner || canManageSquad) && (
-        <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-5 flex items-center justify-between gap-4">
-          <div>
-            <p className="text-sm font-semibold text-slate-800">Drużyny: Niebiescy vs Czerwoni</p>
-          </div>
-          <button
-            onClick={handleEnableTeams}
-            disabled={busy}
-            className="shrink-0 rounded-xl bg-primary-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-primary-800 active:scale-95 disabled:opacity-60"
-          >
-            Podziel na drużyny
-          </button>
-        </div>
-      )}
-
       {/* DB-persisted teams (when teamMode !== 'brak') — organizer manages privately, visible to all after publishing */}
       {showTeams && (isOwner || canManageSquad) && (
         <TeamsPanel
@@ -2658,12 +2669,14 @@ export default function EventDetailClient() {
           Wynik pojawi się tutaj po zakończeniu meczu ({event.date} {event.time?.slice(0, 5)})
         </div>
       )}
-      {(isOwner || canManageSquad) && eventStarted && resultsAvailable && event.trackResults && !matchResult && (
+      {(isOwner || canManageSquad) && eventStarted && resultsAvailable && (event.trackResults || regulars.length >= 2) && !matchResult && (
         <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-4 py-2.5">
           Mecz się odbył, wpisz wynik, żeby zapisał się w statystykach graczy.
         </p>
       )}
-      {(myParticipation || canManageSquad) && event.trackResults && resultsAvailable && (
+      {/* Not only with the „track results” switch: a match that had a
+          squad can always get a score (owner, 2026-12-08). */}
+      {(myParticipation || canManageSquad) && (event.trackResults || regulars.length >= 2) && resultsAvailable && (
         <MatchResultForm
           sport={event.sport}
           eventId={event.id}
@@ -3104,16 +3117,36 @@ export default function EventDetailClient() {
                   return (
                     <p className={`${pill} bg-primary-700 text-white`} data-status-meczu>
                       <Check className="h-4 w-4 shrink-0" strokeWidth={2.75} />
-                      <span>{isOrganizer ? `Organizujesz i grasz: miejsce nr ${graMiejsce}` : `Grasz. Miejsce nr ${graMiejsce}`} z {event.maxPlayers}</span>
+                      <span>{isOrganizer ? 'Organizujesz i grasz' : 'Grasz w tym meczu'}</span>
                     </p>
                   );
                 }
                 if (myPendingRequest) {
+                  // One card at the top instead of a pill plus a second box
+                  // under the squad (2026-12-08). Blue = "waiting for a
+                  // decision" across the app; text kept light on the dark card.
                   return (
-                    <p className={`${pill} bg-blue-500/15 text-blue-200`} data-status-meczu>
-                      <Clock className="h-4 w-4 shrink-0" strokeWidth={2.5} />
-                      <span>Czekasz na akceptację organizatora</span>
-                    </p>
+                    <div className="mt-3 rounded-2xl border border-blue-400/40 bg-blue-500/10 px-4 py-3.5" data-status-meczu>
+                      <div className="flex items-center gap-3">
+                        <Clock className="h-5 w-5 shrink-0 text-blue-300" strokeWidth={2.25} />
+                        <div className="min-w-0 flex-1">
+                          <p className="text-sm font-semibold text-white">Oczekujesz na akceptację</p>
+                          {/* „Skąd będę wiedział, że zaakceptował?" — bez tego zdania
+                              jedyną odpowiedzią było wchodzenie i sprawdzanie. */}
+                          <p className="mt-0.5 text-xs leading-snug text-slate-300">
+                            Gdy organizator zatwierdzi prośbę, dostaniesz
+                            powiadomienie w Bojo, pod dzwonkiem.
+                          </p>
+                        </div>
+                        <button
+                          onClick={() => handleReject(myPendingRequest.id, true)}
+                          disabled={busy}
+                          className="shrink-0 rounded-xl border border-slate-500 px-3 py-1.5 text-xs font-semibold text-slate-100 transition-colors hover:bg-white/10 disabled:opacity-50"
+                        >
+                          Anuluj
+                        </button>
+                      </div>
+                    </div>
                   );
                 }
                 if (amIReserve) {
@@ -3274,11 +3307,22 @@ export default function EventDetailClient() {
                 >
                   {Array.from({ length: event.maxPlayers }, (_, i) => {
                     const p = regulars[i];
-                    if (!p) return <span key={i} className={`aspect-square rounded-full border-2 border-dashed ${isCancelled ? 'border-slate-600' : 'border-accent-500'}`} />;
+                    // Goalkeeper places carry a glove (owner, 2026-12-08): the
+                    // free ones at the end of the row when places are split.
+                    const pustychPrzedBramka = event.maxPlayers - regulars.length - (gkEnabled && wolne.rozdzielone ? wolne.bramkarze : 0);
+                    if (!p) {
+                      const dlaBramkarza = i - regulars.length >= pustychPrzedBramka;
+                      return (
+                        <span key={i} className={`flex aspect-square items-center justify-center rounded-full border-2 border-dashed text-[11px] leading-none ${isCancelled ? 'border-slate-600' : 'border-accent-500'}`}>
+                          {dlaBramkarza ? '🧤' : null}
+                        </span>
+                      );
+                    }
                     const ini = (p.name || '?').split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
                     return (
-                      <span key={i} className="flex aspect-square items-center justify-center rounded-full bg-primary-700 text-[10px] font-bold text-white">
+                      <span key={i} className="relative flex aspect-square items-center justify-center rounded-full bg-primary-700 text-[10px] font-bold text-white">
                         {ini}
+                        {gkEnabled && p.isGoalkeeper && <span className="absolute -bottom-1 -right-1 text-[10px] leading-none">🧤</span>}
                       </span>
                     );
                   })}
@@ -3509,13 +3553,13 @@ export default function EventDetailClient() {
             rather than the whole card vanishing (which read as "broken/missing"). */}
         {tab === 'sklad' && (isOwner || canManageSquad) && event.requireApproval && (
           <div className="px-4">
-            <div className="rounded-2xl border border-blue-200 bg-blue-50/60 p-4 shadow-sm">
+            <div className="rounded-2xl border border-blue-400/40 bg-slate-800 p-4">
               <div className="flex items-center gap-2 mb-3">
-                <UserPlus className="w-4 h-4 text-blue-600" />
-                <p className="text-sm font-semibold text-blue-800">
+                <UserPlus className="w-4 h-4 text-blue-300" />
+                <p className="text-sm font-semibold text-white">
                   Prośby o dołączenie
                   {pendingRequests.length > 0 && (
-                    <span className="ml-1.5 rounded-full bg-blue-200 px-1.5 py-0.5 text-[11px] font-bold text-blue-800">{pendingRequests.length}</span>
+                    <span className="ml-1.5 rounded-full bg-blue-500 px-1.5 py-0.5 text-[11px] font-bold text-white">{pendingRequests.length}</span>
                   )}
                 </p>
               </div>
@@ -3647,20 +3691,6 @@ export default function EventDetailClient() {
                   </span>
                 </p>
               )}
-              {/* Kalendarz widoczny dla KAŻDEGO, także niezapisanego: bywa tym,
-                  co rozstrzyga, czy w ogóle da się dołączyć. Znika po starcie
-                  meczu i przy odwołanym — wtedy wpis już niczego nie planuje. */}
-              {!eventStarted && !isCancelled && (
-                <button
-                  type="button"
-                  onClick={handleDoKalendarza}
-                  aria-label="Dodaj mecz do kalendarza"
-                  title="Dodaj do kalendarza"
-                  className="-mr-2 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-slate-500 transition hover:bg-slate-100 hover:text-primary-700 active:scale-95 dark:text-slate-400 dark:hover:bg-slate-700"
-                >
-                  <CalendarPlus className="h-5 w-5" strokeWidth={2} />
-                </button>
-              )}
             </div>
 
             {/* ── GDZIE ── */}
@@ -3698,18 +3728,32 @@ export default function EventDetailClient() {
                     </span>
                   </p>
                 )}
-                {dojazdHref && (
+              </div>
+            )}
+            {/* Two labelled buttons instead of bare icons (owner, 2026-12-08:
+                the icons did not read as tappable). Calendar disappears once
+                the match has started or was cancelled. */}
+            {((!eventStarted && !isCancelled) || dojazdHref) && (
+              <div className="mt-3 grid grid-cols-2 gap-2">
+                {!eventStarted && !isCancelled ? (
+                  <button
+                    type="button"
+                    onClick={handleDoKalendarza}
+                    className="flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-white/10 px-3 text-sm font-semibold text-white transition hover:bg-white/15 active:scale-[0.98]"
+                  >
+                    <CalendarPlus className="h-4 w-4" strokeWidth={2.25} /> Do kalendarza
+                  </button>
+                ) : <span />}
+                {dojazdHref ? (
                   <a
                     href={dojazdHref}
                     target="_blank"
                     rel="noopener noreferrer"
-                    aria-label="Nawiguj do miejsca meczu"
-                    title="Nawiguj"
-                    className="-mr-2 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-slate-500 transition hover:bg-slate-100 hover:text-primary-700 active:scale-95 dark:text-slate-400 dark:hover:bg-slate-700"
+                    className="flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-white/10 px-3 text-sm font-semibold text-white transition hover:bg-white/15 active:scale-[0.98]"
                   >
-                    <Navigation className="h-5 w-5" strokeWidth={2} />
+                    <Navigation className="h-4 w-4" strokeWidth={2.25} /> Nawiguj
                   </a>
-                )}
+                ) : <span />}
               </div>
             )}
           </div>
@@ -4189,28 +4233,48 @@ export default function EventDetailClient() {
                         decyzja D-6 (runda 9): akcje mają zostać widoczne przy
                         graczu, nie schować się w menu „⋯", bo to one, nie
                         samo imię, są tu najczęściej używane. */}
+                    {/* Owner, 2026-12-08 (replaces D-6): two outlined buttons under
+                        every name made the squad look like a form. Now one quiet
+                        red X per player; tapping it opens the two choices in
+                        place. */}
                     {p.userId !== event.organizerId && !isCancelled && (
-                      <div className="flex w-full gap-2 pl-10 sm:ml-auto sm:w-auto sm:pl-0">
+                      akcjeGracza === p.id ? (
+                        <div className="flex w-full gap-2 pl-10" data-akcje-gracza>
+                          <button
+                            onClick={() => { setAkcjeGracza(null); handleRemovePlayer(p); }}
+                            disabled={busy}
+                            className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg bg-red-500/15 px-3 text-xs font-semibold text-red-300 transition-colors hover:bg-red-500/25 disabled:opacity-50"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" /> Usuń z meczu
+                          </button>
+                          {/* „Na rezerwę" zamiast usuwania: gracz zostaje w meczu,
+                              tylko bez miejsca w składzie. */}
+                          <button
+                            onClick={() => { setAkcjeGracza(null); handleCofnijNaRezerwe(p); }}
+                            disabled={busy}
+                            className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg bg-white/10 px-3 text-xs font-semibold text-slate-100 transition-colors hover:bg-white/15 disabled:opacity-50"
+                          >
+                            <Clock className="h-3.5 w-3.5" /> Na rezerwę
+                          </button>
+                          <button
+                            onClick={() => setAkcjeGracza(null)}
+                            aria-label="Zamknij"
+                            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-400 hover:bg-white/10"
+                          >
+                            <X className="h-4 w-4" />
+                          </button>
+                        </div>
+                      ) : (
                         <button
-                          onClick={() => handleRemovePlayer(p)}
+                          onClick={() => setAkcjeGracza(p.id)}
                           disabled={busy}
-                          className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg border border-slate-200 px-3 text-xs font-semibold text-slate-600 transition-colors hover:border-red-200 hover:bg-red-50 hover:text-red-600 disabled:opacity-50 dark:border-slate-600 dark:text-slate-300 sm:flex-none"
+                          aria-label={`Usuń albo przenieś na rezerwę: ${p.name}`}
+                          title="Usuń albo przenieś na rezerwę"
+                          className="ml-auto inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-red-400 transition-colors hover:bg-red-500/10 disabled:opacity-50"
                         >
-                          <Trash2 className="h-3.5 w-3.5" /> Usuń
+                          <X className="h-4 w-4" strokeWidth={2.5} />
                         </button>
-                        {/* „Na rezerwę" zamiast usuwania: gracz zostaje w meczu,
-                            tylko bez miejsca w składzie. Usunięcie to koniec —
-                            musiałby zapisać się od nowa i wylądować na końcu
-                            kolejki, tracąc deklarację płatności. */}
-                        <button
-                          onClick={() => handleCofnijNaRezerwe(p)}
-                          disabled={busy}
-                          className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg border border-slate-200 px-3 text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-100 disabled:opacity-50 dark:border-slate-600 dark:text-slate-300 sm:flex-none"
-                          title="Przenieś na listę rezerwową"
-                        >
-                          <Clock className="h-3.5 w-3.5" /> Na rezerwę
-                        </button>
-                      </div>
+                      )
                     )}
                   </li>
                 ))}
@@ -4382,7 +4446,7 @@ export default function EventDetailClient() {
                     skopiowanyToken={skopiowanyToken}
                     onZaprosDoBojo={kopiujLinkPrzejecia}
                     golyMap={golyMap}
-                    wypisania={wypisania}
+                    wypisania={canManageEvent ? wypisania : []}
                   />
                 )}
               </div>
@@ -4415,33 +4479,6 @@ export default function EventDetailClient() {
                 />
               </div>
             )}
-          </div>
-        )}
-
-        {/* ── OCZEKUJESZ NA AKCEPTACJĘ — gdy wysłałeś prośbę o dołączenie ── */}
-        {tab === 'sklad' && user && myPendingRequest && !eventStarted && (
-          <div className="px-4">
-            <div className="rounded-2xl border border-blue-200 bg-blue-50 px-4 py-3.5">
-              <div className="flex items-center gap-2.5">
-                <Clock className="w-5 h-5 text-blue-600 shrink-0" />
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-semibold text-blue-800">Oczekujesz na akceptację</p>
-                  {/* „Skąd będę wiedział, że zaakceptował?" — bez tego zdania
-                      jedyną odpowiedzią było wchodzenie i sprawdzanie. */}
-                  <p className="text-xs text-blue-600">
-                    Organizator musi zatwierdzić Twoją prośbę o dołączenie. Gdy to zrobi, dostaniesz
-                    powiadomienie w Bojo, pod dzwonkiem.
-                  </p>
-                </div>
-                <button
-                  onClick={() => handleReject(myPendingRequest.id, true)}
-                  disabled={busy}
-                  className="shrink-0 rounded-xl border border-blue-300 px-3 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-100 transition-colors disabled:opacity-50"
-                >
-                  Anuluj
-                </button>
-              </div>
-            </div>
           </div>
         )}
 
@@ -4944,6 +4981,17 @@ export default function EventDetailClient() {
                       />
                     </div>
                   )}
+                {/* Teams split lives here since 2026-12-08: the card on the
+                    Skład tab was in the way for the many matches that never
+                    split into teams. */}
+                {!showTeams && !eventStarted && !isCancelled && (
+                  <button
+                    onClick={handleEnableTeams} disabled={busy}
+                    className="w-full flex items-center gap-2 text-sm text-slate-700 hover:bg-slate-50 rounded-lg px-3 py-2"
+                  >
+                    <Users className="w-4 h-4" /> Podziel na drużyny
+                  </button>
+                )}
                 <button
                   onClick={handleOpenRepeat}
                   disabled={busy}
@@ -4996,7 +5044,6 @@ export default function EventDetailClient() {
             <ZaprosZnajomychPanel
               event={event}
               stan={{ wolneMiejsca: wolne.razem, reserveEnabled: event.reserveEnabled, zapisyZamkniete: event.zapisyZamkniete }}
-              onZaprosZGrupy={(isOwner || canManageSquad) ? () => setInviteOpen(true) : undefined}
               // Ten sam warunek, co dawniej w `CzyGramyPanel`: otwierać dla
               // okolicy ma po co tylko organizator prywatnego meczu, w którym
               // zostało jeszcze miejsce.

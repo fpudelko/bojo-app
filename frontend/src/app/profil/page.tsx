@@ -3,7 +3,7 @@
 import { useRef, useState, useEffect, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { User, Bell, Camera, MapPin, ChevronDown, Check, LogOut, Trash2, Phone, AlertTriangle, Building2, ChevronRight, MessageSquareWarning, Trophy, History } from 'lucide-react';
+import { User, Bell, Camera, MapPin, ChevronDown, Check, LogOut, Phone, AlertTriangle, Building2, ChevronRight, MessageSquareWarning, Trophy, History } from 'lucide-react';
 import Header from '@/components/layout/Header';
 import Button from '@/components/ui/Button';
 import { useAuth, displayName, avatarUrl } from '@/lib/auth';
@@ -445,14 +445,17 @@ export default function ProfilePage() {
             największy kontrast na całej stronie miała akcja, której nikt nie
             szuka przypadkiem. Kto chce usunąć konto, rozwinie; reszta nie musi
             tego oglądać przy każdej wizycie w profilu. */}
-        <div className="pb-2 pt-6">
+        {/* 2026-12-08 (owner): quieter still. Small grey text, no red, no
+            icon, well below everything else: a rare action that nobody
+            should be drawn to. */}
+        <div className="pb-2 pt-12">
           {!deleteConfirm ? (
             <div className="flex justify-center">
               <button
                 onClick={() => setDeleteConfirm(true)}
-                className="inline-flex items-center gap-1.5 text-sm text-red-400/80 transition-colors hover:text-red-400"
+                className="px-3 py-2 text-xs text-slate-500 underline-offset-2 transition-colors hover:text-slate-300 hover:underline"
               >
-                <Trash2 className="h-3.5 w-3.5" /> Usuń konto
+                Usuń konto
               </button>
             </div>
           ) : (

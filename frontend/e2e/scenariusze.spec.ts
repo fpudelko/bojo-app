@@ -328,8 +328,11 @@ async function zaloguj(page: Page, konto: { email: string; haslo: string }) {
  * nieosiągalna. Ten helper wkleja to, co REALNIE widzi przeglądarka, wprost
  * w treść błędu — a błędy Playwright drukuje na końcu logu.
  */
-async function otworzMecz(page: Page, id: string) {
-  await page.goto(`/wydarzenia/${id}`);
+// `zakladka`: someone outside the match lands on Info since 2026-12-08
+// (owner: after an invite the questions are when and where), so tests that
+// check the squad as an outsider ask for Skład explicitly.
+async function otworzMecz(page: Page, id: string, zakladka?: 'sklad') {
+  await page.goto(`/wydarzenia/${id}${zakladka ? `?tab=${zakladka}` : ''}`);
   const licznik = page.locator('text=/\\d+ \\/ \\d+/').first();
   try {
     await expect(licznik).toBeVisible({ timeout: 15_000 });
@@ -405,7 +408,7 @@ test.describe('dołączanie do meczu', () => {
     // stoi jako przycisk NA DOLE zakładki Skład, nie w pasku przyklejonym do
     // ekranu (decyzja właściciela, jak na makiecie). Sprawdzamy oba końce:
     // jest status i jest JEDNO wyjście.
-    await expect(tresc(page).getByText(/^Grasz\./).first()).toBeVisible();
+    await expect(tresc(page).getByText(/^Grasz w tym meczu/).first()).toBeVisible();
     await expect(page.getByRole('button', { name: 'Wypisz się z meczu' })).toHaveCount(1);
     await bezChmurki(page);
     await uspokoj(page);
@@ -450,10 +453,12 @@ test.describe('miejsca dla bramkarzy — dwa tryby obok siebie', () => {
   // przeciwny wynik, różnica wyłącznie w trybie miejsc.
   test('rezerwacja — zawodnik z pola dostaje ostrzeżenie przed zapisem', async ({ page }) => {
     await zaloguj(page, KONTA.gracz);
-    await otworzMecz(page, MECZ.rezerwacjaBr);
+    await otworzMecz(page, MECZ.rezerwacjaBr, 'sklad');
     await uspokoj(page);
 
-    const licznik = page.locator('[data-licznik-meczu]').filter({ hasText: /pole: komplet/i });
+    // Since the 2026-12-07 audit a full field reads as "Wolne tylko N miejsca
+    // dla bramkarzy" instead of the old "pole: komplet · N dla bramkarzy".
+    const licznik = page.locator('[data-licznik-meczu]').filter({ hasText: /Wolne tylko .*bramkarz/i });
     await expect(licznik).toBeVisible();
     await zaslonPaskamiDolnymi(page, () => expect(licznik).toHaveScreenshot('bramkarze-rezerwacja-licznik.png'));
 
@@ -848,16 +853,16 @@ test.describe('skład', () => {
     // przez `ParticipantsList`, i to tam mieszka „⚽ POLE". Testowanie tego
     // z konta organizatora sprawdzało widok, który tej plakietki nie ma.
     await zaloguj(page, KONTA.gracz);
-    await otworzMecz(page, MECZ.rezerwacjaBr);
+    await otworzMecz(page, MECZ.rezerwacjaBr, 'sklad');
     await uspokoj(page);
 
     // Od 2026-12-04 skład jest zawsze rozwinięty (ponumerowana lista jak na
     // makiecie), więc nie ma już stosu awatarów do kliknięcia.
 
-    // Wiersz to `div.py-2`, nie `li` — ta lista nigdy nie była `<ul>`, choć
-    // pierwsza wersja tego testu tak zakładała.
+    // The row is the nearest ancestor that also holds the role badge, not a
+    // CSS class: the 2026-12 redesign changed the row markup twice.
     const wiersz = tresc(page).getByText('Zawodnik 1', { exact: true })
-      .locator('xpath=ancestor::div[contains(@class,"py-2")][1]');
+      .locator('xpath=ancestor::*[.//*[@title="Zawodnik z pola"]][1]');
     await pokazSie(page, wiersz, 'wiersz składu z „Zawodnik 1"');
     await expect(wiersz.getByText(/POLE/)).toBeVisible();
     await zaslonPaskamiDolnymi(page, () => expect(wiersz).toHaveScreenshot('sklad-oznaczenie-pola.png'));
@@ -980,15 +985,16 @@ test.describe('numer BLIK', () => {
     await expect(tresc(page).getByText('555111222').first()).toBeVisible();
   });
 
-  test('ktoś spoza składu dostaje wyjaśnienie, nie pustkę', async ({ page }) => {
+  test('ktoś spoza składu nie widzi rozliczeń ani numeru', async ({ page }) => {
+    // Since 2026-12-07 a stranger has no Rozliczenia tab at all (nothing to
+    // settle), so the number can't leak through it either. The join dialog
+    // still says when the number shows up (next test).
     await zaloguj(page, KONTA.drugiGracz);
     await otworzMecz(page, MECZ.platnyZagrany);
-    await klik(page, 'Rozliczenia', { exact: true });
     await uspokoj(page);
 
+    await expect(page.getByRole('button', { name: 'Rozliczenia', exact: true })).toHaveCount(0);
     await expect(tresc(page).getByText('555111222')).toHaveCount(0);
-    await expect(tresc(page).getByText(/numer do BLIKA zobaczysz, jeśli dołączysz/i))
-      .toBeVisible();
   });
 
   test('okno dołączania mówi, kiedy numer się pokaże', async ({ page }) => {
