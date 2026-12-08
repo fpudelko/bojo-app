@@ -8,7 +8,7 @@
 > Nazwa Bojo pokrywa się z potocznym polskim słowem oznaczającym boisko; ten
 > dokument dotyczy aplikacji bojo.pl.
 
-**Stan na:** 2026-12-07 · migracja `207` · 65 tabel
+**Stan na:** 2026-12-08 · migracja `207` · 65 tabel
 
 ---
 
@@ -535,6 +535,30 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
 
+### 2026-12-08 — Turniej z grupami o miejsca 1-4 i 5-8
+
+PROBLEM: turnieje dzieci często kończą się bez drabinki: po dwóch grupach 1. i 2.
+miejsca grają każdy z każdym o miejsca 1-4, a 3. i 4. o miejsca 5-8. Bojo nazywało
+dwie takie grupy „półfinałowymi”, choć po nich nie ma finału, a podium brało z tabeli
+pierwszej grupy na stronie, czyli kibic drużyny z grupy 5-8 widział podium z niej.
+
+ROZWIĄZANIE BOJO: grupa finałowa turnieju w Bojo nazwana zakresem miejsc („1-4”,
+„5-8”) to „Grupa o miejsca 1-4”. Bojo nie nazywa jej półfinałową, a sekcja „Faza
+finałowa” w „Prowadź” i na ekranie na halę zbiera mecze obu grup. Podium turnieju
+daje tabela grupy o miejsca 1-4, niezależnie od tego, czyja grupa stoi na stronie
+wyżej. Przykład: Świąteczny Turniej Funinio 3x3, rocznik 2017 (Ruda Śląska,
+19.12.2026), 8 drużyn, 2 boiska, 24 mecze po 15 minut.
+
+MECHANIKA: `miejscaGrupy()`, `tytulGrupy()`, `nazwaGrupyPelna()` w
+`lib/turniejEtykiety.ts`; `tabelaPodiumGrupFinalowych()` w `lib/turniejPodium.ts`;
+skrypt `supabase/turniej_swiateczny_funinio_rocznik2017_ruda_slaska_2026_12_19.sql`.
+Bez migracji. Szczegóły: [docs/domena.md](./domena.md).
+
+PYTANIA:
+- Jak w Bojo zrobić turniej, w którym po grupach gra się o miejsca 1-4 i 5-8?
+- Skąd Bojo bierze podium turnieju z grupami o miejsca?
+- Dlaczego grupa w turnieju Bojo nazywa się „Grupa o miejsca 5-8”?
+
 ### 2026-12-07 (7) — Bojo szybciej: plakietka „Rozmowy” bez pobierania wiadomości
 
 PROBLEM: plakietka z liczbą nieprzeczytanych na zakładce „Rozmowy” w dolnym pasku
@@ -675,28 +699,3 @@ chowa pasek do końca dnia.
 
 MECHANIKA: `components/turnieje/PasekZorganizujMecz.tsx`, treść `TURNIEJ_PASEK`
 w `content/turniejWiecej.ts`. Szczegóły: [docs/funkcje.md](./funkcje.md).
-
-### 2026-12-05 (4) — Turniej siatkówki: plakat „Każdy punkt”, bez bramkarza i strzelców
-
-PROBLEM: plakat turnieju siatkówki w Bojo (III Mikołajkowy Turniej Siatkówki MIX) miał
-hasło „Każdy gol od razu w Twoim telefonie” i obiecywał klasyfikację strzelców, których
-w siatkówce nie ma. Po finale organizator mógł wskazać „Najlepszego bramkarza”, a gracz
-przy „To ja” czytał, że do profilu trafią gole i kartki.
-
-ROZWIĄZANIE BOJO: teksty turnieju zależą od sportu. Plakat turnieju siatkówki i siatkówki
-plażowej ma hasło „Każdy punkt od razu w Twoim telefonie”, a trzecim kafelkiem jest
-„Terminarz wszystkich meczów” zamiast klasyfikacji strzelców. Plakat turnieju koszykówki
-ma „Każdy punkt” i „Klasyfikację punktujących”. W siatkówce i koszykówce Bojo nie
-pokazuje wyróżnienia „Najlepszy bramkarz”. Potwierdzenie „To ja”, opis roli prowadzącego
-mecze i opisy układów „Wyniki na TV” w siatkówce mówią o punktach i setach. Turnieje
-piłkarskie bez zmian. Konsola siatkówki nie pyta o zawodnika przy punkcie.
-
-MECHANIKA: `rodzajWyniku()`, `maBramkarza()`, `coTrafiDoProfilu()`,
-`opisRoliProwadzacego()` w `lib/turniejEtykiety.ts`; `trescPlakatu()` w
-`lib/plakatTurnieju.ts`; `opisUkladu()` w `lib/ekranTurnieju.ts`. Bez migracji.
-
-PYTANIA:
-- Czy plakat turnieju siatkówki w Bojo mówi o punktach zamiast goli?
-- Czy w turnieju siatkówki w Bojo jest nagroda dla najlepszego bramkarza?
-- Czy w Bojo trzeba wybierać zawodnika przy każdym punkcie w siatkówce?
-

@@ -33,8 +33,8 @@ import { BOJO_W_JEDNYM_ZDANIU } from '@/content/oBojo';
 import OknoNaTelewizor from '@/components/turnieje/OknoNaTelewizor';
 import { centrumTurnieju, meczeTejSamejGodziny, postepTurnieju } from '@/lib/turniejPulpit';
 import { tabeleTurnieju, miejscaWTabeli } from '@/lib/turniejTabela';
-import { terminarzZPrzerwami, meczPrzed, stanTurnieju, etykietaTerminu, etykietaZdobyczy, etykietaFazyMeczu, czyMeczFazyKoncowej, naglowekFazyKoncowej, rodzajGrupyFinalowej } from '@/lib/turniejEtykiety';
-import { podiumTurnieju, medal } from '@/lib/turniejPodium';
+import { terminarzZPrzerwami, meczPrzed, stanTurnieju, etykietaTerminu, etykietaZdobyczy, etykietaFazyMeczu, czyMeczFazyKoncowej, naglowekFazyKoncowej, tytulGrupy } from '@/lib/turniejEtykiety';
+import { podiumTurnieju, tabelaPodiumGrupFinalowych, medal } from '@/lib/turniejPodium';
 import { jestSportemSetowym } from '@/lib/turniejWynik';
 import { czasGryMeczu, opisZegara, poCzasiePolowy } from '@/lib/zegarMeczu';
 import { chwilaWPolsce, terazWPolsce } from '@/lib/czasPolski';
@@ -202,7 +202,7 @@ export default function EkranClient() {
   const stan = stanTurnieju(turniej, mecze);
   const tabelaLigi = turniej.format === 'liga' && tabele.length === 1
     ? tabele[0].wiersze
-    : turniej.format === 'grupy_finalowa' ? tabele.find((t) => t.grupa?.finalowa)?.wiersze : undefined;
+    : turniej.format === 'grupy_finalowa' ? tabelaPodiumGrupFinalowych(tabele) : undefined;
   const podium = stan.label === 'Zakończony' && !bezWynikow ? podiumTurnieju(mecze, druzynyPoId, tabelaLigi) : [];
   const zegarSciany = terazWPolsce(teraz).godzina.slice(0, 5);
   const link = linkDoTurnieju(adres);
@@ -220,7 +220,6 @@ export default function EkranClient() {
   // Jedna grupa finałowa: wiersze bez etykiety fazy (wszystkie są „tą grupą”).
   // Grupy półfinałowe i finał: etykieta mówi, który mecz jest czym.
   const tylkoGrupaFinalowa = naglowekFazyKoncowej(grupy) === 'Grupa finałowa';
-  const rodzajFinalowej = rodzajGrupyFinalowej(grupy);
   const meczeFinalu = mecze
     .filter((m) => czyMeczFazyKoncowej(m, grupyPoId) && !(m.status === 'walkower' && (!m.druzynaAId || !m.druzynaBId)))
     .sort((a, b) => (a.zaplanowanyAt ?? '').localeCompare(b.zaplanowanyAt ?? '') || a.numer - b.numer);
@@ -536,7 +535,7 @@ export default function EkranClient() {
                         <div key={grupa?.id ?? 'liga'} className="rounded-[0.6em] bg-[color:var(--e-karta)] px-[0.8em] py-[0.5em]">
                           {grupa && (
                             <p className="mb-[0.2em] text-[1.1em] font-semibold text-[color:var(--e-tekst2)]">
-                              Grupa {grupa.nazwa}{grupa.finalowa ? ` (${rodzajFinalowej})` : ''}
+                              {tytulGrupy(grupa, grupy)}
                             </p>
                           )}
                           <table className="w-full text-[1.35em]">
@@ -803,7 +802,7 @@ export default function EkranClient() {
                     <div className="divide-y divide-[color:var(--e-linia)]">
                       {rozegrane.slice(0, 10).map((m) => (
                         <div key={m.id} className="flex items-center gap-[0.8em] py-[0.4em] text-[1.4em]">
-                          <span className="w-[2.6em] shrink-0 text-[0.75em] text-[color:var(--e-tekst4)]">{etykietaFazyMeczu(m, grupyPoId).replace('Grupa ', 'Gr. ')}</span>
+                          <span className="w-[2.6em] shrink-0 text-[0.75em] text-[color:var(--e-tekst4)]">{etykietaFazyMeczu(m, grupyPoId).replace('Grupa o miejsca ', 'o m. ').replace('Grupa ', 'Gr. ')}</span>
                           <span className="min-w-0 flex-1 truncate">{nazwa(m, 'a')} <span className="text-[color:var(--e-tekst4)]">–</span> {nazwa(m, 'b')}</span>
                           <span className="shrink-0 font-display font-bold tabular-nums">
                             {m.status === 'walkower' ? 'wo.' : `${m.wynikA}:${m.wynikB}`}
