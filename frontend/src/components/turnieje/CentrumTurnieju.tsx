@@ -78,7 +78,7 @@ export default function CentrumTurnieju({
   // Mecze końcowe po krótkiej nazwie: „Mecz o 3. miejsce” nie mieści się nad godziną.
   const fazaKrotko = (m: TurniejMecz) => m.faza === 'o_3_miejsce' ? 'o 3. m.'
     : m.faza === 'final' ? 'Finał'
-    : etykietaFazyMeczu(m, grupyPoId).replace(/^Grupa (pół)?finałowa /, 'Gr. ').replace(/^Grupa /, 'Gr. ');
+    : etykietaFazyMeczu(m, grupyPoId).replace(/^Grupa (pół)?finałowa /, 'Gr. ').replace(/^Grupa o miejsca /, 'o m. ').replace(/^Grupa /, 'Gr. ');
   const para = (m: TurniejMecz) => `${nazwa(m, 'a')} – ${nazwa(m, 'b')}`;
   const adresMeczu = (m: TurniejMecz) => `/turnieje/${turniej.id}/mecz/${m.id}`;
   // Rozpocząć można tylko mecz na wolnej arenie (`doRozpoczecia`).

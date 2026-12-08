@@ -5,8 +5,10 @@ import { describe, expect, it } from 'vitest';
 import {
   drabinkaZGrup, grupaFinalowaZGrup, meczeKazdyZKazdym, nazwaMiejscaWGrupie,
 } from '@/lib/turniejFormat';
-import { etykietaFazyMeczu, czyMeczFazyKoncowej, naglowekFazyKoncowej, rodzajGrupyFinalowej, porownajTermin, przerwaPrzedMeczem, terminarzZPrzerwami, meczPrzed, zawezDoMeczow } from '@/lib/turniejEtykiety';
+import { etykietaFazyMeczu, czyMeczFazyKoncowej, naglowekFazyKoncowej, rodzajGrupyFinalowej, miejscaGrupy, nazwaGrupyPelna, tytulGrupy, porownajTermin, przerwaPrzedMeczem, terminarzZPrzerwami, meczPrzed, zawezDoMeczow } from '@/lib/turniejEtykiety';
 import { opisAwansu } from '@/lib/turniejTabela';
+import { tabelaPodiumGrupFinalowych } from '@/lib/turniejPodium';
+import type { WierszTabeli } from '@/types';
 
 const licznik = () => { let n = 0; return () => `m${++n}`; };
 const GRUPY = [{ id: 'gA', nazwa: 'A' }, { id: 'gB', nazwa: 'B' }, { id: 'gC', nazwa: 'C' }];
@@ -137,6 +139,43 @@ describe('dwie grupy półfinałowe i finał (Tarnowo Podgórne, 2026-12-13)', (
   it('jedna grupa finałowa i sama drabinka mają dawne nagłówki', () => {
     expect(naglowekFazyKoncowej([{ finalowa: false }, { finalowa: true }])).toBe('Grupa finałowa');
     expect(naglowekFazyKoncowej([{ finalowa: false }])).toBe('Faza pucharowa');
+  });
+});
+
+// Świąteczny Turniej Funinio, Ruda Śląska 19.12.2026: grupy A i B, potem
+// 1. i 2. miejsca grają w grupie „1-4”, a 3. i 4. w grupie „5-8”.
+describe('grupy o miejsca 1-4 i 5-8 (Ruda Śląska, 2026-12-19)', () => {
+  const grupy = new Map([
+    ['gA', { nazwa: 'A', finalowa: false }],
+    ['gB', { nazwa: 'B', finalowa: false }],
+    ['g14', { nazwa: '1-4', finalowa: true }],
+    ['g58', { nazwa: '5-8', finalowa: true }],
+  ]);
+  it('nazwa z zakresem miejsc to grupa o miejsca, nie półfinałowa', () => {
+    expect(miejscaGrupy('5-8')).toEqual({ od: 5, do: 8 });
+    expect(miejscaGrupy('A')).toBeNull();
+    expect(miejscaGrupy('8-5')).toBeNull();
+    expect(nazwaGrupyPelna('1-4')).toBe('Grupa o miejsca 1-4');
+    expect(rodzajGrupyFinalowej(grupy.values())).toBe('finałowa');
+    expect(etykietaFazyMeczu({ faza: 'grupa', grupaId: 'g58' }, grupy)).toBe('Grupa o miejsca 5-8');
+    expect(tytulGrupy({ nazwa: '1-4', finalowa: true }, grupy.values())).toBe('Grupa o miejsca 1-4');
+    expect(tytulGrupy({ nazwa: 'A', finalowa: false }, grupy.values())).toBe('Grupa A');
+  });
+  it('obie grupy o miejsca są fazą finałową', () => {
+    expect(naglowekFazyKoncowej(grupy.values())).toBe('Faza finałowa');
+    expect(czyMeczFazyKoncowej({ faza: 'grupa', grupaId: 'g58' }, grupy)).toBe(true);
+    expect(czyMeczFazyKoncowej({ faza: 'grupa', grupaId: 'gB' }, grupy)).toBe(false);
+  });
+  it('podium bierze grupę o miejsca 1-4, choćby strona stawiała 5-8 na górze', () => {
+    const w = (id: string) => ({ druzynaId: id }) as WierszTabeli;
+    const tabele = [
+      { grupa: { nazwa: '5-8', finalowa: true }, wiersze: [w('piąty')] },
+      { grupa: { nazwa: 'A', finalowa: false }, wiersze: [w('a1')] },
+      { grupa: { nazwa: '1-4', finalowa: true }, wiersze: [w('mistrz')] },
+    ];
+    expect(tabelaPodiumGrupFinalowych(tabele)?.[0].druzynaId).toBe('mistrz');
+    expect(tabelaPodiumGrupFinalowych([{ grupa: { nazwa: 'F', finalowa: true }, wiersze: [w('f')] }])?.[0].druzynaId).toBe('f');
+    expect(tabelaPodiumGrupFinalowych([{ grupa: { nazwa: 'A', finalowa: false }, wiersze: [w('a')] }])).toBeUndefined();
   });
 });
 

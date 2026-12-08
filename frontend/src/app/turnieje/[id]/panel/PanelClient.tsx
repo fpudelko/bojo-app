@@ -58,7 +58,7 @@ import {
   meczeNachodzaceNaPrzerwe, przesuniecieZaPrzerwe,
   nazwaGrupyPelna,
   opisRoliProwadzacego,
-  rodzajGrupyFinalowej,
+  tytulGrupy,
 } from '@/lib/turniejEtykiety';
 import {
   pulpitPrzedTurniejem, postepTurnieju, mozeRozpoczacTurniej, centrumTurnieju,
@@ -1443,7 +1443,7 @@ export default function PanelClient() {
                   return (
                     <div key={grupa.id} className="space-y-2 rounded-xl border border-slate-100 dark:border-slate-700 p-3">
                       <p className="text-xs font-semibold text-slate-500 dark:text-slate-300">
-                        Grupa {grupa.nazwa}{grupa.finalowa ? ` (${rodzajGrupyFinalowej(grupy)})` : ''}
+                        {tytulGrupy(grupa, grupy)}
                       </p>
                       <ol className="space-y-1">
                         {kolejnosc.map((dId, i) => {

@@ -25,12 +25,12 @@ import { getMecze, getAreny, getGrupy, getZdarzeniaTurnieju, getPrzerwy, zapiszP
 import PrzesunTerminarz from '@/components/turnieje/PrzesunTerminarz';
 import WierszPrzerwy from '@/components/turnieje/WierszPrzerwy';
 import { chwilaWPolsce } from '@/lib/czasPolski';
-import { FAZA_LABEL, FORMAT_LABEL, opisFormatu, etykietaTerminu, stanTurnieju, stanZapisowTurnieju, liczDruzynyWTurnieju, liczCzekajaceZgloszenia, etykietaZdobyczy, maBramkarza, etykietaTerminuMeczu, porownajTermin, terminarzZPrzerwami, meczPrzed, zawezDoMeczow, nazwaGrupyPelna, rodzajGrupyFinalowej, miejsceTurnieju } from '@/lib/turniejEtykiety';
+import { FAZA_LABEL, FORMAT_LABEL, opisFormatu, etykietaTerminu, stanTurnieju, stanZapisowTurnieju, liczDruzynyWTurnieju, liczCzekajaceZgloszenia, etykietaZdobyczy, maBramkarza, etykietaTerminuMeczu, porownajTermin, terminarzZPrzerwami, meczPrzed, zawezDoMeczow, nazwaGrupyPelna, tytulGrupy, miejsceTurnieju } from '@/lib/turniejEtykiety';
 import { najpierwMoje, opisAwansu, tabeleTurnieju } from '@/lib/turniejTabela';
 import { obliczKlasyfikacje, posortujKlasyfikacje } from '@/lib/turniejStatystyki';
 import { linkDoTurnieju, udostepnijTurniej } from '@/lib/turniejShare';
 import { getZdjecia, getSponsorzy } from '@/lib/turniejGaleria';
-import { podiumTurnieju, tekstPodium, medal, imieZDruzyna, type Wyroznienie } from '@/lib/turniejPodium';
+import { podiumTurnieju, tabelaPodiumGrupFinalowych, tekstPodium, medal, imieZDruzyna, type Wyroznienie } from '@/lib/turniejPodium';
 import { linkDojazdu } from '@/lib/utils';
 import { withCount } from '@/lib/plural';
 import { sportEmoji } from '@/lib/sports';
@@ -460,7 +460,7 @@ export default function TurniejClient() {
   const tabelaLigi = turniej.format === 'liga' && tabeleGrup.length === 1
     ? tabeleGrup[0].wiersze
     : turniej.format === 'grupy_finalowa'
-      ? tabeleGrup.find((t) => t.grupa?.finalowa)?.wiersze
+      ? tabelaPodiumGrupFinalowych(tabeleGrup)
       : undefined;
   const podium = stan.label === 'Zakończony' && !bezWynikow
     ? podiumTurnieju(mecze, druzynyPoId, tabelaLigi)
@@ -1325,7 +1325,7 @@ export default function TurniejClient() {
                 <div key={grupa?.id ?? 'liga'} className="space-y-1.5">
                   {grupa && (
                     <h2 className="font-display text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                      Grupa {grupa.nazwa}{grupa.finalowa ? ` (${rodzajGrupyFinalowej(grupy)})` : ''}
+                      {tytulGrupy(grupa, grupy)}
                     </h2>
                   )}
                   <TabelaGrupy setowy={jestSportemSetowym(turniej.sport)} wiersze={wiersze} awansujeZGrupy={grupa && !grupa.finalowa ? turniej.awansujeZGrupy : undefined} mojaDruzynaId={mojaDruzyna?.id} hrefDruzyny={(dId) => `/turnieje/${adresTurnieju ?? id}/druzyna/${dId}`} />
@@ -1357,7 +1357,7 @@ export default function TurniejClient() {
               <div key={grupa?.id ?? 'liga'} className="space-y-2">
                 {grupa && (
                   <h2 className="font-display text-sm font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                    Grupa {grupa.nazwa}{grupa.finalowa ? ` (${rodzajGrupyFinalowej(grupy)})` : ''}
+                    {tytulGrupy(grupa, grupy)}
                   </h2>
                 )}
                 {grupa?.finalowa ? (
