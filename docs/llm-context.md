@@ -544,20 +544,20 @@ jasna, rzadkie ustawienia kreatora meczu zasłaniały najważniejsze, a długie 
 turniejów rozpychały kafelki.
 
 ROZWIĄZANIE BOJO: strona meczu Bojo otwiera się na zakładce Info u kogoś spoza
-meczu (termin, miejsce, „Do kalendarza” i „Nawiguj” jako podpisane przyciski);
+meczu (termin w jednym wierszu, miejsce, ikony kalendarza i nawigacji);
 po dołączeniu przechodzi raz na Skład. Gracz w składzie widzi linię „Grasz w tym
 meczu” bez numeru miejsca. Organizator usuwa gracza albo przenosi go na rezerwę
 po dotknięciu czerwonego krzyżyka przy jego nazwisku. Prośba o dołączenie u gracza
 jest niebieską kartą w nagłówku z przyciskiem „Anuluj”. Wolne miejsca bramkarzy
-mają w rzędzie kółek symbol rękawic. „Wypisali się” widzi tylko organizator.
+mają w rzędzie kółek ikonę rękawicy. „Wypisali się” widzi tylko organizator.
 Wpisanie wyniku jest dostępne, gdy po meczu jest skład (co najmniej dwie osoby).
-Podział na drużyny włącza się w Ustawieniach meczu. Lista meczów nie ma już
+Podział na drużyny włącza przycisk na Składzie. Lista meczów nie ma już
 szybkich filtrów Dziś / 3 dni / Tydzień; przycisk lokalizacji to „Pokaż najbliżej
 Ciebie”. W kreatorze meczu lista rezerwowa i bramkarze osobno są w zwijanej sekcji
-„Więcej ustawień” na końcu pierwszego kroku. W kreatorze turnieju wpisowe stoi
+„Więcej ustawień” na ostatnim kroku. W kreatorze turnieju wpisowe stoi
 przed zasadami gry, a formuła ma opcję „Inna”: organizator opisuje ją słowami,
-a zespół Bojo dostaje zgłoszenie. Kafelki turniejów mają stałą szerokość, długa
-nazwa łamie się w dwie linie. „Usuń konto” w profilu jest małym szarym napisem.
+a zespół Bojo dostaje zgłoszenie. Kafelki turniejów mają stały rozmiar i jedną czcionkę,
+długa nazwa łamie się w dwie linie. „Usuń konto” w profilu jest małym szarym napisem.
 
 MECHANIKA: `app/wydarzenia/[id]/EventDetailClient.tsx` (zakładka startowa,
 `akcjeGracza`), `app/wydarzenia/EventsListView.tsx`, `app/wydarzenia/nowe/page.tsx`,

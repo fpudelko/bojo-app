@@ -1,7 +1,9 @@
 import { test, expect, type Page } from '@playwright/test';
 
 /**
- * DWIE DECYZJE PRODUKTOWE NA KROKU 1 KREATORA.
+ * DWIE DECYZJE PRODUKTOWE W KREATORZE. Od 2026-12-08 oba przełączniki
+ * siedzą w zwiniętym „Więcej ustawień" na OSTATNIM kroku, więc testy wchodzą
+ * tam przez szkic (`bojo_event_draft_v1`) z gotowym miejscem i terminem.
  *
  * 1. LISTA REZERWOWA STARTUJE WYŁĄCZONA (decyzja właściciela z 2026-12-04,
  *    wcześniej startowała włączona). Organizator włącza ją świadomie;
@@ -36,6 +38,32 @@ const SESJA = {
   },
 };
 
+/** Draft that puts the wizard straight on step 3 with a place and a date. */
+function szkicNaKroku3() {
+  const jutro = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
+  return {
+    v: 1, ts: Date.now(), step: 3,
+    values: {
+      sport: 'piłka nożna',
+      location: { venue: null, lat: 52.4, lng: 16.95, address: 'Orlik Rataje, Poznań' },
+      nazwaWlasnaMiejsca: 'Orlik Rataje',
+      date: jutro, time: '18:00', durationMin: 90, czasWlasny: false,
+      maxPlayers: 10, maxPlayersTouched: false, minPlayers: null,
+      goalkeepersEnabled: false, slotyZarezerwowane: true, reserveClaimMinutes: 60, reserveEnabled: false,
+      title: '', description: '', visibility: 'public', requireApproval: false, requirePhone: false,
+      organizerParticipates: true, organizerRole: 'field', costPln: '', kosztZaObiekt: false, kosztObiektuPln: '',
+      acceptedPaymentMethods: [], blikPhone: '', cardDiscountEnabled: false, cardDiscountPln: '',
+      acceptedSportsCards: [], sportsCardOtherName: '',
+    },
+  };
+}
+
+async function naOstatnimKroku(page: Page) {
+  await page.addInitScript((szkic) => {
+    try { localStorage.setItem('bojo_event_draft_v1', JSON.stringify(szkic)); } catch { /* tryb prywatny */ }
+  }, szkicNaKroku3());
+}
+
 async function zalogowany(page: Page) {
   await page.addInitScript((sesja) => {
     try {
@@ -62,7 +90,7 @@ async function zalogowany(page: Page) {
   });
 }
 
-test('lista rezerwowa jest wyłączona po otwarciu kreatora i da się ją włączyć', async ({ page }) => {
+test('lista rezerwowa jest wyłączona po otwarciu kreatora, a krok 1 o nią nie pyta', async ({ page }) => {
   await zalogowany(page);
   await page.goto('/wydarzenia/nowe');
 
@@ -72,15 +100,23 @@ test('lista rezerwowa jest wyłączona po otwarciu kreatora i da się ją włąc
   // Przy wyłączonej rezerwie pytanie o czas na decyzję nie ma treści.
   await expect(page.getByText(/Czas na decyzję z rezerwy|Ile czasu/i)).toHaveCount(0);
 
-  // Since 2026-12-08 the switch sits in the folded „Więcej ustawień”.
-  await page.getByRole('button', { name: /Więcej ustawień/ }).click();
+  // The first step asks only what every match needs: no extra settings here.
+  await expect(page.getByRole('button', { name: /Więcej ustawień/ })).toHaveCount(0);
+});
+
+test('listę rezerwową włącza się w „Więcej ustawień” na ostatnim kroku', async ({ page }) => {
+  await zalogowany(page);
+  await naOstatnimKroku(page);
+  await page.goto('/wydarzenia/nowe');
+
+  await page.getByRole('button', { name: /Więcej ustawień/ }).click({ timeout: 15_000 });
   await page.getByRole('switch', { name: /Lista rezerwowa/i }).click();
-  await expect(page.getByText('Kolejni chętni trafią na listę rezerwową.').first()).toBeVisible();
   await expect(page.getByText(/Czas na decyzję z rezerwy|Ile czasu/i).first()).toBeVisible();
 });
 
 test('włączony przełącznik bramkarzy nie oferuje już „Bez podziału na role"', async ({ page }) => {
   await zalogowany(page);
+  await naOstatnimKroku(page);
   await page.goto('/wydarzenia/nowe');
 
   await page.getByRole('button', { name: /Więcej ustawień/ }).click({ timeout: 15_000 });

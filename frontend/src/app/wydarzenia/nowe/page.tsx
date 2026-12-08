@@ -175,7 +175,7 @@ function NewEventForm() {
   // i mapper zostają z `true`: dotyczą meczów ISTNIEJĄCYCH, a tym nic nie
   // wyłączamy po cichu.
   const [reserveEnabled, setReserveEnabled] = useState(false);
-  // „Więcej ustawień” (reserve list, goalkeepers) folded at the end of step 1.
+  // „Więcej ustawień” (reserve list, goalkeepers) folded at the end of step 3.
   const [wiecejUstawien, setWiecejUstawien] = useState(false);
   // Tryb miejsc dla bramkarzy (migracja `077`). Wartość ma znaczenie tylko
   // wtedy, gdy `goalkeepersEnabled` jest włączone.
@@ -1088,90 +1088,8 @@ function NewEventForm() {
                     <span className={['pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform', organizerParticipates ? 'translate-x-5' : 'translate-x-0'].join(' ')} />
                   </button>
                 </div>
-                {organizerParticipates && GK_SPORTS.includes(sport) && goalkeepersEnabled && (
-                  <div className="mt-2 flex gap-2">
-                    {([['field', 'Zawodnik z pola'], ['gk', '🧤 Bramkarz']] as const).map(([role, label]) => (
-                      <button
-                        key={role}
-                        type="button"
-                        onClick={() => setOrganizerRole(role)}
-                        className={[
-                          'rounded-xl border px-3 py-2 text-sm font-medium transition-colors',
-                          organizerRole === role
-                            ? 'border-primary-600 bg-primary-50 text-primary-700'
-                            : 'border-slate-200 text-slate-600 hover:bg-slate-50',
-                        ].join(' ')}
-                      >
-                        {label}
-                      </button>
-                    ))}
-                  </div>
-                )}
               </div>
 
-              {/* Reserve list and goalkeepers fold away at the end of the step
-                  (owner, 2026-12-08): most matches need neither, and two more
-                  switches between "how many" and "where" made creating a match
-                  feel like a form. Opens by itself when either is on or the
-                  goalkeeper settings have an error. */}
-              {(() => {
-                const otwarte = wiecejUstawien || reserveEnabled || goalkeepersEnabled === true || !!fieldErrors.goalkeepers;
-                return (
-                  <div className="rounded-lg border border-slate-200">
-                    <button
-                      type="button"
-                      onClick={() => setWiecejUstawien((v) => !v)}
-                      aria-expanded={otwarte}
-                      className="flex w-full items-center justify-between gap-2 px-4 py-3 text-left"
-                    >
-                      <span>
-                        <span className="block text-sm font-medium text-slate-900">Więcej ustawień</span>
-                        <span className="block text-xs text-slate-500">
-                          {GK_SPORTS.includes(sport) ? 'Lista rezerwowa, bramkarze' : 'Lista rezerwowa'}
-                        </span>
-                      </span>
-                      <ChevronDown className={`h-4 w-4 shrink-0 text-slate-400 transition-transform ${otwarte ? 'rotate-180' : ''}`} />
-                    </button>
-                    {otwarte && (
-                      <div className="space-y-3 px-3 pb-3">
-                <OpcjaMeczu
-                  tytul="Lista rezerwowa"
-                  podpis="Przy komplecie chętni czekają w kolejce. Gdy ktoś się wypisze, Bojo proponuje miejsce pierwszej osobie."
-                  wlaczona={reserveEnabled}
-                  naZmiane={setReserveEnabled}
-                >
-                  <UstawieniaRezerwy
-                    reserveClaimMinutes={reserveClaimMinutes}
-                    setReserveClaimMinutes={setReserveClaimMinutes}
-                  />
-                </OpcjaMeczu>
-
-                {GK_SPORTS.includes(sport) && (
-                  <OpcjaMeczu
-                    tytul="Bramkarze osobno"
-                    // Podpis nie może obiecywać „osobnego limitu": w środku są
-                    // DWA tryby (wspólna pula i rezerwacja miejsc), a osobny
-                    // limit ma tylko drugi z nich.
-                    podpis="Gracze wybierają rolę: bramkarz albo w polu."
-                    wlaczona={goalkeepersEnabled === true}
-                    naZmiane={(v) => setGoalkeepersEnabled(v)}
-                  >
-                    <UstawieniaBramkarzy
-                      sport={sport}
-                      maxPlayers={maxPlayers}
-                      goalkeepersEnabled={goalkeepersEnabled}
-                      setGoalkeepersEnabled={setGoalkeepersEnabled}
-                      slotyZarezerwowane={slotyZarezerwowane}
-                      setSlotyZarezerwowane={setSlotyZarezerwowane}
-                      wPrzelaczniku
-                    />
-                  </OpcjaMeczu>
-                )}
-                      </div>
-                    )}
-                  </div>
-                );
-              })()}
 
             </>
           )}
@@ -1370,6 +1288,90 @@ function NewEventForm() {
                 </div>
               )}
 
+
+              {/* Reserve list and goalkeepers fold away on the LAST step
+                  (owner, 2026-12-08, second round): most matches need neither,
+                  so the first step asks only what every match needs. Opens by
+                  itself when either is on or the goalkeeper settings have an
+                  error; `KROK_KREATORA.bramkarze` sends that error here. */}
+              {(() => {
+                const otwarte = wiecejUstawien || reserveEnabled || goalkeepersEnabled === true || !!fieldErrors.goalkeepers;
+                return (
+                  <div className="rounded-lg border border-slate-200">
+                    <button
+                      type="button"
+                      onClick={() => setWiecejUstawien((v) => !v)}
+                      aria-expanded={otwarte}
+                      className="flex w-full items-center justify-between gap-2 px-4 py-3 text-left"
+                    >
+                      <span>
+                        <span className="block text-sm font-medium text-slate-900">Więcej ustawień</span>
+                        <span className="block text-xs text-slate-500">
+                          {GK_SPORTS.includes(sport) ? 'Lista rezerwowa, bramkarze' : 'Lista rezerwowa'}
+                        </span>
+                      </span>
+                      <ChevronDown className={`h-4 w-4 shrink-0 text-slate-400 transition-transform ${otwarte ? 'rotate-180' : ''}`} />
+                    </button>
+                    {otwarte && (
+                      <div className="space-y-3 px-3 pb-3">
+                <OpcjaMeczu
+                  tytul="Lista rezerwowa"
+                  podpis="Przy komplecie chętni czekają w kolejce. Gdy ktoś się wypisze, Bojo proponuje miejsce pierwszej osobie."
+                  wlaczona={reserveEnabled}
+                  naZmiane={setReserveEnabled}
+                >
+                  <UstawieniaRezerwy
+                    reserveClaimMinutes={reserveClaimMinutes}
+                    setReserveClaimMinutes={setReserveClaimMinutes}
+                  />
+                </OpcjaMeczu>
+
+                {GK_SPORTS.includes(sport) && (
+                  <OpcjaMeczu
+                    tytul="Bramkarze osobno"
+                    // Podpis nie może obiecywać „osobnego limitu": w środku są
+                    // DWA tryby (wspólna pula i rezerwacja miejsc), a osobny
+                    // limit ma tylko drugi z nich.
+                    podpis="Gracze wybierają rolę: bramkarz albo w polu."
+                    wlaczona={goalkeepersEnabled === true}
+                    naZmiane={(v) => setGoalkeepersEnabled(v)}
+                  >
+                    <UstawieniaBramkarzy
+                      sport={sport}
+                      maxPlayers={maxPlayers}
+                      goalkeepersEnabled={goalkeepersEnabled}
+                      setGoalkeepersEnabled={setGoalkeepersEnabled}
+                      slotyZarezerwowane={slotyZarezerwowane}
+                      setSlotyZarezerwowane={setSlotyZarezerwowane}
+                      wPrzelaczniku
+                    />
+                {/* Organizer's own role sits with the goalkeeper switch it depends on. */}
+                {organizerParticipates && GK_SPORTS.includes(sport) && goalkeepersEnabled && (
+                  <div className="mt-2 flex gap-2">
+                    {([['field', 'Zawodnik z pola'], ['gk', '🧤 Bramkarz']] as const).map(([role, label]) => (
+                      <button
+                        key={role}
+                        type="button"
+                        onClick={() => setOrganizerRole(role)}
+                        className={[
+                          'rounded-xl border px-3 py-2 text-sm font-medium transition-colors',
+                          organizerRole === role
+                            ? 'border-primary-600 bg-primary-50 text-primary-700'
+                            : 'border-slate-200 text-slate-600 hover:bg-slate-50',
+                        ].join(' ')}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                  </OpcjaMeczu>
+                )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
             </>
           )}
 

@@ -45,11 +45,11 @@ export default function KartaTurnieju({ t, rola, druzyna }: { t: Turniej; rola?:
             )}
           </div>
           {/* Two lines, not `truncate`: long names cut in half don't say which tournament it is. */}
-          {/* Fixed card width (owner 2026-12-08): a long name used to widen the tile.
-              `overflow-wrap:anywhere` breaks single long words; names over 28
-              characters get a slightly smaller size so most fit in two lines. */}
-          <h3 className={`mt-2 font-display font-extrabold leading-tight tracking-[-0.02em] text-white line-clamp-2 [overflow-wrap:anywhere] ${t.nazwa.length > 28 ? 'text-lg' : 'text-[22px]'}`}>{t.nazwa}</h3>
-          <p className="mt-1.5 text-sm text-slate-400">
+          {/* Same size for every tile (owner 2026-12-08): one font size, and the
+              name always takes the height of two lines, so a short name does
+              not make a shorter tile. `overflow-wrap:anywhere` breaks long words. */}
+          <h3 className="mt-2 min-h-[2.5em] font-display text-[22px] font-extrabold leading-tight tracking-[-0.02em] text-white line-clamp-2 [overflow-wrap:anywhere]">{t.nazwa}</h3>
+          <p className="mt-1.5 truncate text-sm text-slate-400">
             {sportEmoji(t.sport)} {t.liczbaDruzyn ?? 0}/{t.maxDruzyn} drużyn
             {miejsceTurnieju(t) && <> · {miejsceTurnieju(t)}</>}
           </p>

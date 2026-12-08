@@ -3423,23 +3423,31 @@ dzień później, patrz niżej.
   otwarty wiersz, w nim „Usuń z meczu” i „Na rezerwę” (`data-akcje-gracza`).
 - **Prośba o dołączenie u gracza** to karta w nagłówku (`border-blue-400/40
   bg-blue-500/10`) z „Anuluj”; stare pole na dole Składu usunięte. Karta próśb
-  u organizatora jest ciemna z niebieską ramką, nie jasna.
-- **Rękawice w rzędzie kółek:** wolne miejsca bramkarzy (przy podziale miejsc) mają 🧤,
-  zajęte przez bramkarza dostają małą rękawicę w rogu.
-- **„Do kalendarza” i „Nawiguj”** na karcie Info są podpisanymi przyciskami, nie ikonami.
-- **Drużyny:** karta „Niebiescy vs Czerwoni” zniknęła ze Składu, „Podziel na drużyny”
-  jest wierszem w Ustawieniach. „Zaproś z grupy” zdjęte z panelu zapraszania.
+  u organizatora jest ciemna z niebieską ramką, nie jasna. Tekst kończy się na „dostaniesz
+  powiadomienie” (bez „pod dzwonkiem”, druga runda).
+- **Rękawice w rzędzie kółek:** wolne miejsca bramkarzy (przy podziale miejsc) mają ikonę
+  jednej rękawicy (`components/ui/IkonaRekawicy.tsx`), zajęte przez bramkarza dostają ją
+  w rogu. Nie emoji 🧤: to para rękawic, na Androidzie rysowana jako dwie osobne.
+- **Karta Info:** podpisane przyciski „Do kalendarza” / „Nawiguj” cofnięte w drugiej
+  rundzie, wróciły ikony przy wierszach. Termin w jednym wierszu („Piątek, 11 grudnia ·
+  18:00–19:30”), bez czasu trwania; godziny są `nowrap`, więc nie rozjeżdżają się.
+- **Drużyny:** na Składzie sam przycisk „Podziel na drużyny”, bez napisu „Niebiescy vs
+  Czerwoni” (druga runda; w pierwszej przeniesiony do Ustawień, stamtąd zdjęty).
+  „Zaproś z grupy” zdjęte z panelu zapraszania.
 - **„Wypisali się”** tylko dla `canManageEvent`.
 - **Wynik:** wpisanie wyniku także bez `trackResults`, gdy w składzie są co najmniej 2 osoby.
 - **Lista meczów:** bez rzędu chipów, „Pokaż najbliżej Ciebie”.
-- **Kreator meczu:** „Lista rezerwowa” i „Bramkarze osobno” w zwijanej sekcji „Więcej
-  ustawień” na końcu kroku 1 (stan `wiecejUstawien`; rozwija się sama, gdy któraś opcja
-  jest włączona albo walidacja bramkarzy zgłasza błąd).
+- **Kreator meczu:** „Lista rezerwowa” i „Bramkarze osobno” (z wyborem roli organizatora)
+  w zwijanej sekcji „Więcej ustawień” na końcu OSTATNIEGO kroku (druga runda; w pierwszej
+  był to koniec kroku 1). `KROK_KREATORA.bramkarze = 3`. Stan `wiecejUstawien`; sekcja
+  rozwija się sama, gdy któraś opcja jest włączona albo pole bramkarzy ma błąd.
 - **Kreator turnieju:** wpisowe przed „Zasadami gry”; formuła „Inna” z opisem słownym
   zapisuje turniej jako `grupy_puchar` i wysyła opis przez `zglosZyczenieWygladu()`
   (rodzaj `turniej_wyglad`, trafia do `/admin/bledy`). Mail i SMS do zespołu: jeszcze nie.
-- **Kafelki turniejów** (`KartaTurnieju`): stała szerokość (`w-full min-w-0`), nazwa
-  w dwóch liniach z `overflow-wrap:anywhere`, powyżej 28 znaków mniejszy rozmiar.
+- **Kafelki turniejów** (`KartaTurnieju`): stała szerokość (`w-full min-w-0`), jedna
+  czcionka (22 px) dla każdej nazwy, nazwa zawsze zajmuje wysokość dwóch linii
+  (`min-h-[2.5em] line-clamp-2`), linia z miejscem `truncate`, więc kafelki mają równą
+  wysokość.
 - **Profil:** „Usuń konto” małym szarym tekstem na samym dole, bez czerwieni i ikony.
 
 **Zakładka „Ustawienia" znika z paska dla kogokolwiek bez `canManageEvent`** — treść

@@ -37,6 +37,7 @@ import ZachetaPush, { zaproponujPowiadomienia } from '@/components/events/Zachet
 import { useToast } from '@/lib/toast';
 import { eventLocation, zWielkiejLitery, linkDojazdu } from '@/lib/utils';
 import { PASEK_KOMPLET } from '@/lib/komplet';
+import IkonaRekawicy from '@/components/ui/IkonaRekawicy';
 import { LogoIcon } from '@/components/Logo';
 import { eventUrl, eventShareText, shareEvent, udostepnijOdwolanie, udostepnijPrzywrocenie, udostepnijSklad } from '@/lib/eventShare';
 import { KORZYSCI_KONTA } from '@/content/kontoGoscia';
@@ -1234,15 +1235,7 @@ export default function EventDetailClient() {
   try {
     dataPelna = format(parseISO(event.date), 'EEEE, d MMMM', { locale: pl });
   } catch {}
-  const czasTrwaniaMin = (() => {
-    if (!event.endTime) return null;
-    try {
-      const [h1, m1] = (event.time ?? '00:00').split(':').map(Number);
-      const [h2, m2] = event.endTime.split(':').map(Number);
-      const diff = (h2 * 60 + m2) - (h1 * 60 + m1);
-      return diff > 0 ? diff : null;
-    } catch { return null; }
-  })();
+  // Duration ("· 90 min") dropped from the card (owner, 2026-12-08).
   // Adres do dojazdu: `secondary` z `eventLocation()` to adres, `primary` bywa
   // samą nazwą obiektu. Do Map Google lepszy jest adres, ale gdy go nie ma,
   // nazwa własna („Orlik Rataje") też coś znajdzie.
@@ -2604,6 +2597,20 @@ export default function EventDetailClient() {
           gaśnie razem z resztą przedmeczowych zaproszeń (`!eventStarted`).
           Sam odczyt już utworzonego składu (wyżej i w TeamsPanel niżej) tego
           warunku nie ma. */}
+      {/* Teams split back on Skład as one quiet button, without the
+          "Niebiescy vs Czerwoni" label that did not fit (owner, 2026-12-08). */}
+      {!showTeams && !eventStarted && !isCancelled && (isOwner || canManageSquad) && (
+        <div className="px-4">
+          <button
+            onClick={handleEnableTeams}
+            disabled={busy}
+            className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-700 bg-slate-800 px-4 py-2.5 text-sm font-semibold text-white transition hover:border-primary-500 active:scale-[0.98] disabled:opacity-60"
+          >
+            <Users className="h-4 w-4" /> Podziel na drużyny
+          </button>
+        </div>
+      )}
+
       {/* DB-persisted teams (when teamMode !== 'brak') — organizer manages privately, visible to all after publishing */}
       {showTeams && (isOwner || canManageSquad) && (
         <TeamsPanel
@@ -3135,7 +3142,7 @@ export default function EventDetailClient() {
                               jedyną odpowiedzią było wchodzenie i sprawdzanie. */}
                           <p className="mt-0.5 text-xs leading-snug text-slate-300">
                             Gdy organizator zatwierdzi prośbę, dostaniesz
-                            powiadomienie w Bojo, pod dzwonkiem.
+                            powiadomienie.
                           </p>
                         </div>
                         <button
@@ -3314,7 +3321,7 @@ export default function EventDetailClient() {
                       const dlaBramkarza = i - regulars.length >= pustychPrzedBramka;
                       return (
                         <span key={i} className={`flex aspect-square items-center justify-center rounded-full border-2 border-dashed text-[11px] leading-none ${isCancelled ? 'border-slate-600' : 'border-accent-500'}`}>
-                          {dlaBramkarza ? '🧤' : null}
+                          {dlaBramkarza ? <IkonaRekawicy className="h-3.5 w-3.5 text-accent-500" /> : null}
                         </span>
                       );
                     }
@@ -3323,7 +3330,7 @@ export default function EventDetailClient() {
                     return (
                       <span key={i} className="relative flex aspect-square items-center justify-center rounded-full bg-primary-700 text-[10px] font-bold text-white">
                         {ini}
-                        {gkEnabled && p.isGoalkeeper && <span className="absolute -bottom-1 -right-1 text-[10px] leading-none">🧤</span>}
+                        {gkEnabled && p.isGoalkeeper && <span className="absolute -bottom-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-slate-900"><IkonaRekawicy className="h-3 w-3 text-accent-500" /></span>}
                       </span>
                     );
                   })}
@@ -3660,12 +3667,11 @@ export default function EventDetailClient() {
                       ODSTĘP od dnia uruchomienia, więc bez maski ten sam,
                       niezmieniony widok meldował „zmianę wyglądu" każdego dnia. */}
                   <span className="min-w-0 flex-1" data-termin-meczu>
-                    {/* Date on one line, the whole time range on the next: inline,
-                        „18:00–” stayed on line one and „19:30” fell to line two
-                        (owner, 2026-12-07). */}
-                    <span className="block font-semibold">{zWielkiejLitery(dataPelna)}</span>
-                    {timeStr && <span className="whitespace-nowrap">{timeStr}</span>}
-                    {czasTrwaniaMin && <span className="whitespace-nowrap text-slate-400"> · {czasTrwaniaMin} min</span>}
+                    {/* Date and time in one row, no duration (owner, 2026-12-08). The
+                        time range is `nowrap`, so on a narrow phone it moves to
+                        the next line whole, never split as „18:00–” / „19:30”. */}
+                    <span className="font-semibold">{zWielkiejLitery(dataPelna)}</span>
+                    {timeStr && <span className="whitespace-nowrap font-semibold"> · {timeStr}</span>}
                     {zaCzas && (
                       <span className="ml-1.5 rounded-full bg-primary-50 px-2 py-0.5 text-xs font-bold text-primary-700 dark:bg-primary-950 dark:text-primary-300">
                         {zaCzas}
@@ -3678,12 +3684,11 @@ export default function EventDetailClient() {
                 <p className="flex min-w-0 flex-1 items-start gap-2 py-2 text-sm text-ink">
                   <Calendar className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" strokeWidth={2.25} />
                   <span data-termin-meczu>
-                    {/* Date on one line, the whole time range on the next: inline,
-                        „18:00–” stayed on line one and „19:30” fell to line two
-                        (owner, 2026-12-07). */}
-                    <span className="block font-semibold">{zWielkiejLitery(dataPelna)}</span>
-                    {timeStr && <span className="whitespace-nowrap">{timeStr}</span>}
-                    {czasTrwaniaMin && <span className="whitespace-nowrap text-slate-400"> · {czasTrwaniaMin} min</span>}
+                    {/* Date and time in one row, no duration (owner, 2026-12-08). The
+                        time range is `nowrap`, so on a narrow phone it moves to
+                        the next line whole, never split as „18:00–” / „19:30”. */}
+                    <span className="font-semibold">{zWielkiejLitery(dataPelna)}</span>
+                    {timeStr && <span className="whitespace-nowrap font-semibold"> · {timeStr}</span>}
                     {zaCzas && (
                       <span className="ml-1.5 rounded-full bg-primary-50 px-2 py-0.5 text-xs font-bold text-primary-700 dark:bg-primary-950 dark:text-primary-300">
                         {zaCzas}
@@ -3691,6 +3696,20 @@ export default function EventDetailClient() {
                     )}
                   </span>
                 </p>
+              )}
+              {/* Kalendarz widoczny dla KAŻDEGO, także niezapisanego: bywa tym,
+                  co rozstrzyga, czy w ogóle da się dołączyć. Znika po starcie
+                  meczu i przy odwołanym — wtedy wpis już niczego nie planuje. */}
+              {!eventStarted && !isCancelled && (
+                <button
+                  type="button"
+                  onClick={handleDoKalendarza}
+                  aria-label="Dodaj mecz do kalendarza"
+                  title="Dodaj do kalendarza"
+                  className="-mr-2 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-slate-500 transition hover:bg-slate-100 hover:text-primary-700 active:scale-95 dark:text-slate-400 dark:hover:bg-slate-700"
+                >
+                  <CalendarPlus className="h-5 w-5" strokeWidth={2} />
+                </button>
               )}
             </div>
 
@@ -3729,32 +3748,18 @@ export default function EventDetailClient() {
                     </span>
                   </p>
                 )}
-              </div>
-            )}
-            {/* Two labelled buttons instead of bare icons (owner, 2026-12-08:
-                the icons did not read as tappable). Calendar disappears once
-                the match has started or was cancelled. */}
-            {((!eventStarted && !isCancelled) || dojazdHref) && (
-              <div className="mt-3 grid grid-cols-2 gap-2">
-                {!eventStarted && !isCancelled ? (
-                  <button
-                    type="button"
-                    onClick={handleDoKalendarza}
-                    className="flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-white/10 px-3 text-sm font-semibold text-white transition hover:bg-white/15 active:scale-[0.98]"
-                  >
-                    <CalendarPlus className="h-4 w-4" strokeWidth={2.25} /> Do kalendarza
-                  </button>
-                ) : <span />}
-                {dojazdHref ? (
+                {dojazdHref && (
                   <a
                     href={dojazdHref}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-white/10 px-3 text-sm font-semibold text-white transition hover:bg-white/15 active:scale-[0.98]"
+                    aria-label="Nawiguj do miejsca meczu"
+                    title="Nawiguj"
+                    className="-mr-2 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-slate-500 transition hover:bg-slate-100 hover:text-primary-700 active:scale-95 dark:text-slate-400 dark:hover:bg-slate-700"
                   >
-                    <Navigation className="h-4 w-4" strokeWidth={2.25} /> Nawiguj
+                    <Navigation className="h-5 w-5" strokeWidth={2} />
                   </a>
-                ) : <span />}
+                )}
               </div>
             )}
           </div>
@@ -4982,17 +4987,6 @@ export default function EventDetailClient() {
                       />
                     </div>
                   )}
-                {/* Teams split lives here since 2026-12-08: the card on the
-                    Skład tab was in the way for the many matches that never
-                    split into teams. */}
-                {!showTeams && !eventStarted && !isCancelled && (
-                  <button
-                    onClick={handleEnableTeams} disabled={busy}
-                    className="w-full flex items-center gap-2 text-sm text-slate-700 hover:bg-slate-50 rounded-lg px-3 py-2"
-                  >
-                    <Users className="w-4 h-4" /> Podziel na drużyny
-                  </button>
-                )}
                 <button
                   onClick={handleOpenRepeat}
                   disabled={busy}
