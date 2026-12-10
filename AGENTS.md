@@ -450,6 +450,12 @@ przebieg KAŻDEGO aktywnego zadania w `cron.job_run_details` zakończył się
 `succeeded` — bez tego jedynym sygnałem awarii jest brak telefonu u
 organizatora, czyli w praktyce żaden.
 
+**Do 2026-12-10 ten strażnik był czerwony KAŻDEGO dnia z fałszywego alarmu**, więc
+nikt go nie czytał. `psql` bez `-q` wypisywał znacznik „SET” (po `SET TRANSACTION
+READ ONLY`) jako pierwszą linię wyniku, a skrypt brał ją za padające zadanie.
+Wszystkie cztery zadania przechodziły. Czerwony znaczek przy nim sprzed tej daty
+nic nie znaczy; po niej znaczy, że zadanie naprawdę padło.
+
 **Na co baza produkcyjna naprawdę traci czas — `raport-wydajnosci.yml`** (od
 2026-12-07, uruchamiany ręcznie: Actions → „Raport wydajności bazy”). Najdroższe
 zapytania z `pg_stat_statements`, tabele czytane w całości, nieużyte indeksy;

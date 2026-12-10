@@ -64,7 +64,15 @@ jobs:
           # Jedno zapytanie: dla każdego AKTYWNEGO zadania ostatni przebieg
           # z ostatnich 26 h (godzina zapasu na wahania czasu uruchomienia)
           # i to, czy PRZESZEDŁ. Werdykt liczymy w bashu z wyniku psql.
+          #
+          # `-q` jest KONIECZNE: bez niego psql wypisuje znacznik polecenia
+          # „SET” (po `SET TRANSACTION READ ONLY`) jako pierwszą linię wyniku,
+          # awk niżej brał ją za zadanie ze statusem innym niż „succeeded”
+          # i workflow był czerwony KAŻDEGO dnia od września, także gdy
+          # wszystkie zadania przechodziły. Fałszywy alarm co dzień = alarm,
+          # którego nikt nie czyta, czyli brak strażnika.
           psql "$ADRES" \
+            -q \
             -v ON_ERROR_STOP=1 \
             --single-transaction \
             --pset=pager=off \
@@ -91,7 +99,9 @@ jobs:
             exit 0
           fi
 
-          PADAJACE="$(awk -F' \\| ' '$2 != "succeeded"' /tmp/zadania.txt || true)"
+          # Tylko wiersze w kształcie „zadanie | status | …” — linia bez separatora
+          # nie jest zadaniem i nie może wywołać alarmu.
+          PADAJACE="$(awk -F' \\| ' 'NF >= 2 && $2 != "succeeded"' /tmp/zadania.txt || true)"
 
           {
             echo "Ostatni przebieg każdego aktywnego zadania (26 h wstecz):"
@@ -123,7 +133,7 @@ jobs:
             exit 0
           fi
           ADRES="$(DB_URL="$DB_URL_PROD" ./scripts/sprawdz-adres-bazy.sh SUPABASE_DB_URL_PROD)"
-          WYNIK="$(psql "$ADRES" -v ON_ERROR_STOP=1 --single-transaction --pset=pager=off \
+          WYNIK="$(psql "$ADRES" -q -v ON_ERROR_STOP=1 --single-transaction --pset=pager=off \
             -c 'SET TRANSACTION READ ONLY' -tA -c "
               SELECT count(*) FROM maile_wyslane WHERE created_at >= date_trunc('day', now());
             ")"
