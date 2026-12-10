@@ -1,9 +1,9 @@
 # Zrzuty — PR #548 · scenariusze-za-logowaniem
 
-Przebieg [`48147270804`](https://github.com/fpudelko/bojo-app/actions/runs/48147270804)
+Przebieg [`48511568176`](https://github.com/fpudelko/bojo-app/actions/runs/48511568176)
  · [wróć do PR-a](https://github.com/fpudelko/bojo-app/pull/548)
 
-Zmienione widoki: **17** · nowe widoki: **2**
+Zmienione widoki: **18** · nowe widoki: **2**
 
 Raport kasuje się sam po 7 dniach.
 
@@ -229,6 +229,28 @@ w czytelnej skali, potem całe strony obok siebie.
 <details><summary>nakładka z podświetlonymi pikselami</summary>
 
 <img src="roznica__mecz-odwolany-baner__diff.png" width="100%">
+
+</details>
+
+### oczekuje-na-akceptacje
+
+<table><tr>
+<td width="50%" align="center"><b>było</b><br>
+<img src="wycinek__oczekuje-na-akceptacje__expected.png" width="100%"></td>
+<td width="50%" align="center"><b>jest</b><br>
+<img src="wycinek__oczekuje-na-akceptacje__actual.png" width="100%"></td>
+</tr></table>
+
+<table><tr>
+<td width="50%" align="center"><b>cała strona — było</b><br>
+<img src="roznica__oczekuje-na-akceptacje__expected.png" width="100%"></td>
+<td width="50%" align="center"><b>cała strona — jest</b><br>
+<img src="roznica__oczekuje-na-akceptacje__actual.png" width="100%"></td>
+</tr></table>
+
+<details><summary>nakładka z podświetlonymi pikselami</summary>
+
+<img src="roznica__oczekuje-na-akceptacje__diff.png" width="100%">
 
 </details>
 
