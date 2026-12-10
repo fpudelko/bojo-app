@@ -52,7 +52,7 @@ export const LANDING_KAFLE = {
   naglowek: 'Nie organizujesz? Zobacz, co się dzieje',
   turnieje: { label: 'Turnieje', href: '/turnieje' },
   otwarte: { label: 'Otwarty mecz', labelWiele: 'Otwarte mecze', href: '/mapa?gry=1' },
-  mecze: { label: 'Mecze', podpis: 'w Bojo, z turniejowymi', href: '/mapa?gry=1' },
+  mecze: { label: 'Mecze', podpis: 'w Bojo', href: '/mapa?gry=1' },
 } as const;
 
 // Przykładowa tablica meczu obok nagłówka. To ILUSTRACJA (jak dawny telefon),

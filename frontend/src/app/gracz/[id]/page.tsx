@@ -71,13 +71,18 @@ export default function PublicPlayerPage() {
     <div className="flex min-h-screen flex-col bg-canvas">
       <Header />
       <main className="flex-1 max-w-lg mx-auto w-full px-4 py-8 space-y-4">
+        {/* Opened from a match (`?z=`, audit 2026-12-10): the arrow says where
+            it goes back to. A separate card said the same as the arrow
+            (owner: "bez sensu ten kafelek"). */}
         <button
           type="button"
           onClick={wstecz}
-          aria-label="Wróć"
-          className="-ml-2 -mt-4 flex h-11 w-11 items-center justify-center rounded-full text-white transition-colors hover:bg-white/5"
+          aria-label={meczPowrotu ? `Wróć do meczu: ${meczPowrotu.tytul}` : 'Wróć'}
+          className="-ml-2 -mt-4 flex min-h-[44px] min-w-[44px] max-w-full items-center gap-1 rounded-full pr-3 text-white transition-colors hover:bg-white/5"
+          data-mecz-powrotu={meczPowrotu ? '' : undefined}
         >
-          <ChevronLeft className="h-6 w-6" />
+          <ChevronLeft className="h-6 w-6 shrink-0" />
+          {meczPowrotu && <span className="min-w-0 truncate text-sm font-semibold text-slate-300">{meczPowrotu.tytul}</span>}
         </button>
         {loading ? (
           <div className="flex justify-center py-20 text-slate-300 dark:text-slate-600">
@@ -137,27 +142,6 @@ export default function PublicPlayerPage() {
                 </div>
               </div>
             </div>
-
-            {/* THE MATCH YOU CAME FROM (audit 2026-12-10, proposal D): a guest
-                who tapped the organizer on a match page needs the way back
-                and a reason to be here, not only the stranger's stats. */}
-            {meczPowrotu && (
-              <Link
-                href={`/wydarzenia/${meczPowrotu.id}`}
-                className="flex min-h-[56px] items-center gap-3 rounded-[18px] border border-slate-700 bg-slate-800 px-4 py-3 hover:border-primary-600"
-                data-mecz-powrotu
-              >
-                <span aria-hidden="true" className="text-xl">{sportEmoji(meczPowrotu.sport)}</span>
-                <span className="min-w-0 flex-1">
-                  <span className="block text-xs font-semibold uppercase tracking-[0.08em] text-slate-400">Wróć do meczu</span>
-                  <span className="block truncate font-semibold text-white">{meczPowrotu.tytul}</span>
-                  <span className="block text-sm text-slate-400">
-                    {(() => { try { return format(parseISO(meczPowrotu.data), 'EEEE d MMMM', { locale: pl }); } catch { return meczPowrotu.data; } })()}
-                  </span>
-                </span>
-                <ChevronLeft className="h-5 w-5 rotate-180 text-slate-400" aria-hidden />
-              </Link>
-            )}
 
             {/* All zeros told a guest nothing and looked like an empty
                 account; one sentence says the same honestly. */}

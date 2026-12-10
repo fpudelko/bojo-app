@@ -557,8 +557,8 @@ pokazuje pełną nazwę (do trzech linii), kod QR dla gościa jest w „Udostęp
 kartą zapisów są dwa wejścia: „Gram w drużynie” (zakładka Drużyny) i „Kibicuję”
 (zakładka Mecze). Pasek „Twój mecz też w Bojo?” pojawia się dopiero na zakładkach Mecze
 i Tabela. Tabela grupy przed pierwszym wynikiem jest listą drużyn. Ekran konta po
-„Zgłoś drużynę” nazywa turniej i datę. Profil organizatora otwarty ze strony meczu ma
-kartę „Wróć do meczu”. Formularz nowego turnieju ma na wierzchu tylko podstawy, resztę
+„Zgłoś drużynę” nazywa turniej i datę, a „Zaloguj się” stoi zaraz pod opisem. Profil
+organizatora otwarty ze strony meczu podpisuje strzałkę „wstecz” nazwą meczu. Formularz nowego turnieju ma na wierzchu tylko podstawy, resztę
 pod „Zasady, opcjonalnie”. Nazwy obiektów nie mają już długiego myślnika (migracja
 `208`). „Jak działa Bojo” zaczyna się od trzech kroków ze zrzutami ekranu.
 

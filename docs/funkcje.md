@@ -6626,8 +6626,9 @@ Właściciel przeszedł propozycje audytu jedna po drugiej (strona decyzji z kar
   `MENU_GOSCIA` w `components/layout/Header.tsx`. Ikona mapy zniknęła.
 - **Strona główna, pierwszy ekran**: pod przyciskiem jedna linia „Za darmo · gracze dołączają
   bez konta” i trzy kafle z liczbami z bazy (`KafleBojo.tsx`, `liczbyBojo.ts`): turnieje
-  (ile z wolnymi miejscami), otwarte mecze (miasto i dzień najbliższego) oraz wszystkie mecze
-  w Bojo **razem z turniejowymi** (uwaga właściciela: „zamiast ile boisk napisz ile meczów”).
+  (ile z wolnymi miejscami), otwarte mecze (tylko zwykłe mecze, bez turniejowych; miasto i dzień
+  najbliższego) oraz wszystkie mecze w Bojo. Ten ostatni liczy też mecze turniejowe (uwaga
+  właściciela: „zamiast ile boisk napisz ile meczów”), ale podpis mówi samo „w Bojo”.
   Liczby liczy jedno `cache()` na render; błąd zapytania daje 0, nie wywraca strony.
 - **Sekcja otwartych meczów**: przy mniej niż trzech meczach dokłada turnieje, które przyjmują
   zgłoszenia (`LandingOpenGames.tsx`), z tytułem „Gdzie można dołączyć”.
@@ -6642,8 +6643,11 @@ Właściciel przeszedł propozycje audytu jedna po drugiej (strona decyzji z kar
   po pierwszym wyniku.” (`TabelaGrupy.tsx`), zamiast siatki zer.
 - **Ekran konta po „Zgłoś drużynę”** pokazuje kartę „Zgłaszasz drużynę na” z nazwą i datą
   turnieju (`components/auth/TurniejZgloszenia.tsx`, id z `next`).
-- **Profil organizatora otwarty ze strony meczu** (`/gracz/[id]?z=<id meczu>`) ma kartę
-  „Wróć do meczu” z nazwą i dniem meczu (`getMeczPowrotu()` w `lib/players.ts`).
+- **Profil organizatora otwarty ze strony meczu** (`/gracz/[id]?z=<id meczu>`) ma przy
+  strzałce „wstecz” nazwę meczu (`getMeczPowrotu()` w `lib/players.ts`). Osobny kafel „Wróć do
+  meczu” był w pierwszej wersji i wypadł: mówił to samo co strzałka.
+- **Zakładanie konta ma „Masz już konto? Zaloguj się” zaraz pod opisem**, nie tylko pod
+  formularzem: kapitan z kontem nie musi przewijać całej rejestracji.
 - **`/grupy` dla gościa** mówi, czym jest ekipa (trzy punkty), zanim poprosi o logowanie.
 - **Strona turnieju ma `pb-28` na telefonie**: okrągły „Nowy” z dolnego menu zasłaniał koniec opisu.
 - **Formularz „Nowy turniej”**: na wierzchu podstawy (nazwa, sport, data, godzina, miejsce,

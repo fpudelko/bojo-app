@@ -246,6 +246,17 @@ export default function AuthForm({ next, onSuccess, initialMode, powod, duzyTytu
         {mode === 'magic' && 'Wyślemy Ci jednorazowy link, bez hasła.'}
         {mode === 'reset' && 'Podaj e-mail, a wyślemy link do zmiany hasła.'}
       </p>
+      {/* Right under the reason, not only below the form (owner, 2026-12-10):
+          a captain who already has an account must not have to scroll past
+          the whole sign-up form to find the way in. */}
+      {mode === 'signup' && (
+        <p className={duzyTytul ? 'mt-3 text-base text-slate-300' : 'mt-2 text-sm text-slate-500'}>
+          Masz już konto?{' '}
+          <button onClick={() => switchMode('signin')} className={duzyTytul ? 'font-semibold text-primary-300 underline underline-offset-4 hover:text-white' : 'font-semibold text-primary-700 hover:underline'}>
+            Zaloguj się
+          </button>
+        </p>
+      )}
 
       {mode !== 'reset' && (
         <div className={duzyTytul ? 'mt-8 mb-4' : 'mt-5 mb-5'}>
