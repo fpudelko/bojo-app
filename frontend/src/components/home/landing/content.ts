@@ -44,6 +44,20 @@ export const LANDING_HERO = {
   trust: ['Za darmo', 'Gracze bez zakładania konta', 'Działa w przeglądarce'],
 } as const;
 
+// WSTRZYMANE (decyzja właściciela 2026-12-10: „muszę to przemyśleć”): ani
+// `KafleBojo`, ani te napisy nie są dziś renderowane; włączenie = wstawić
+// `<KafleBojo liczby={await pobierzLiczbyBojo()} />` w `LandingHero.tsx`.
+// Kafle pod przyciskiem (audyt pierwszej wizyty 2026-12-10, propozycja A):
+// ktoś, kto nie organizuje, widzi od razu, co w Bojo żyje dziś. Liczby z bazy
+// (`liczbyBojo.ts`). Trzeci kafel to MECZE, nie boiska (uwaga właściciela:
+// „zamiast ile boisk napisz ile meczów, wlicz też te na turniejach”).
+export const LANDING_KAFLE = {
+  naglowek: 'Nie organizujesz? Zobacz, co się dzieje',
+  turnieje: { label: 'Turnieje', href: '/turnieje' },
+  otwarte: { label: 'Otwarty mecz', labelWiele: 'Otwarte mecze', href: '/mapa?gry=1' },
+  mecze: { label: 'Mecze', podpis: 'w Bojo', href: '/mapa?gry=1' },
+} as const;
+
 // Przykładowa tablica meczu obok nagłówka. To ILUSTRACJA (jak dawny telefon),
 // nie dane z bazy: bez nazwisk, same inicjały.
 export const LANDING_TABLICA = {

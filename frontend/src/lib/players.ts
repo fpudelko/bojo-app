@@ -12,10 +12,23 @@ export interface PublicPlayer {
 export async function getPublicPlayer(userId: string): Promise<PublicPlayer | null> {
   const { data: profileRow, error } = await supabase
     .from('profiles')
-    .select('id, avatar_url, created_at')
+    .select('id, display_name, avatar_url, created_at')
     .eq('id', userId)
     .maybeSingle();
   if (error || !profileRow) return null;
+
+  // The profile name wins: the match page shows the organizer by it, and an
+  // organizer who never signed up to a match had no participant row at all,
+  // so the profile said "Gracz" next to a match that said "Sławomir Osak".
+  const zProfilu = (profileRow.display_name as string | null)?.trim();
+  if (zProfilu) {
+    return {
+      id: profileRow.id,
+      displayName: zProfilu,
+      avatarUrl: profileRow.avatar_url ?? undefined,
+      createdAt: profileRow.created_at,
+    };
+  }
 
   const { data: nameRow } = await supabase
     .from('event_participants')
@@ -111,4 +124,20 @@ export async function getPlayerHistory(
     goals: goalsByEvent[e.id] ?? 0,
     hasResult: hasResult.has(e.id),
   }));
+}
+
+/** The match a visitor came from to a profile (`/gracz/[id]?z=<eventId>`,
+ *  audit 2026-12-10): the profile of a stranger organizer told a guest nothing
+ *  about why they were there, and the way back was only the browser gesture. */
+export interface MeczPowrotu { id: string; tytul: string; data: string; sport: string }
+
+export async function getMeczPowrotu(eventId: string): Promise<MeczPowrotu | null> {
+  if (!/^[0-9a-f-]{36}$/i.test(eventId)) return null;
+  const { data, error } = await supabase
+    .from('events')
+    .select('id, sport, title, field_name, event_date')
+    .eq('id', eventId)
+    .maybeSingle();
+  if (error || !data) return null;
+  return { id: data.id, tytul: data.title || data.field_name, data: data.event_date, sport: data.sport };
 }

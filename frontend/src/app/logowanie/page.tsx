@@ -3,11 +3,12 @@
 import { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Loader2 } from 'lucide-react';
+import { ChevronLeft, Loader2 } from 'lucide-react';
 import AuthForm from '@/components/auth/AuthForm';
 import { LogoIcon } from '@/components/Logo';
 import LinieBoiska from '@/components/home/landing/LinieBoiska';
 import { useAuth } from '@/lib/auth';
+import { useWstecz } from '@/lib/historia';
 import { bezpiecznyCel, odbierzPowrot, ostatniZamierzonyCel } from '@/lib/powrotPoLogowaniu';
 
 function LoginInner() {
@@ -30,6 +31,11 @@ function LoginInner() {
   // ?powod=… mówi, po co ktoś tu trafił — patrz `POWODY` w `AuthForm`.
   const powod = params.get('powod') ?? undefined;
   const { user, loading } = useAuth();
+  // A way back (2026-12-10): someone sent here from "Zgłoś drużynę" had only
+  // the logo, which leads to the home page, not to the tournament. Without
+  // in-app history, a team entry falls back to its tournament.
+  const zapasowyPowrot = next?.match(/^\/turnieje\/[^/?#]+/)?.[0] ?? '/';
+  const wstecz = useWstecz(zapasowyPowrot);
 
   useEffect(() => {
     // Już zalogowany: cel odbieramy (i kasujemy) tu, w efekcie, bo stan
@@ -51,6 +57,15 @@ function LoginInner() {
     // titles, owner's decision 2026-12-04) leads back to the start page.
     <main className="relative z-10 flex flex-1 flex-col justify-center px-5 py-10">
       <div className="mx-auto w-full max-w-md">
+        {next && (
+          <button
+            type="button"
+            onClick={wstecz}
+            className="-ml-2 mb-4 flex min-h-[44px] items-center gap-1 rounded-full px-2 text-sm font-semibold text-slate-300 hover:text-white"
+          >
+            <ChevronLeft className="h-5 w-5" aria-hidden /> Wróć
+          </button>
+        )}
         <Link href="/" aria-label="Bojo, strona główna" className="mb-8 inline-block"><LogoIcon size={64} className="rounded-[16px]" /></Link>
         <AuthForm next={next} initialMode={initialMode} powod={powod} duzyTytul />
         <p className="mt-8 text-center text-xs leading-relaxed text-slate-400">

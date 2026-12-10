@@ -5239,7 +5239,8 @@ domyślną, więc „wstecz” z meczu turniejowego wraca na Mecze.
 turnieju od 2026-12-05).** Ostatnia zakładka w `RamkaTurnieju` (`?tab=wiecej`), widoczna
 tylko dla kogoś, kto NIE zarządza turniejem (zarządzający mają w tym miejscu
 „Prowadź”/„Ustawienia”). Treść to `components/turnieje/TurniejWiecej.tsx`: karta
-z nagłówkiem „Ten turniej organizuje Bojo. Twój też może.”, zdaniem o zapisach,
+z nagłówkiem „Ten turniej działa na Bojo. Twój też może.” (do 2026-12-10 „organizuje Bojo”,
+czytane tak, jakby organizatorem było Bojo; zakładka nazywa się od tego dnia „O Bojo”), zdaniem o zapisach,
 terminarzu i wynikach, przyciskami „Zorganizuj turniej” (bursztynowy) i „Zorganizuj mecz”
 oraz animacją turnieju (`TurniejTelefon`, niżej). Do 2026-12-05 stała tu animacja
 tworzenia meczu ze strony głównej (`HeroTelefon jasny`). Tekst żyje
@@ -6585,3 +6586,78 @@ Supabase) pokazał dwie przyczyny niezwiązane z ilością danych:
 Świadomie na później: z gołym `auth.uid()` (`dm_messages`, `notifications`, część `group_posts`)
 liczą je dla każdego wiersza; przy dzisiejszych filtrach po indeksie to drobny
 koszt, a przepisanie polityk to strefa podwyższonego ryzyka.
+
+## Pierwsza wizyta: poprawki po przeglądzie z 2026-12-10
+
+Przegląd bojo.pl oczami kogoś, kto wchodzi pierwszy raz (gość, telefon 390 px).
+Poprawione od razu, bo nie wymagały decyzji produktowej:
+
+- **Profil gracza (`/gracz/[id]`) bierze imię z `profiles.display_name`**, dopiero bez
+  niego z ostatniego zapisu na mecz (`getPublicPlayer()` w `lib/players.ts`). Organizator,
+  który sam nie zapisał się na mecz, był „Graczem”, choć strona meczu podpisywała go imieniem.
+  Gdy gracz nie ma żadnego meczu ani historii, zamiast trzech zer stoi jedno zdanie, a sekcja
+  „Ostatnie mecze” znika. Podpisy kafli odmieniają się („0 goli”, „1 gol”).
+- **„Zgłoś drużynę” dla gościa** prowadzi wprost do zakładania konta
+  (`adresZgloszeniaGoscia()` w `lib/zgloszenieDruzyny.ts`: `mode=rejestracja`,
+  `powod=zgloszenie`, powrót do `/turnieje/[id]/zglos`). Pod przyciskiem na karcie zapisów
+  gość czyta „Drużynę zgłasza kapitan. Potrzebne będzie konto.”. `zglos/page.tsx` przekierowuje
+  przez `location.replace`, żeby „Wróć” nie odbijało z powrotem w przekierowanie.
+- **Ekran logowania ma „Wróć”**, gdy przyszło się z konkretnym celem (`?next=`); bez historii
+  w aplikacji wraca do turnieju z celu albo na stronę główną. Z powodem (`?powod=`) nagłówek
+  to „Zaloguj się”, nie „Wbijaj na bojo!”.
+- **Karta meczu na stronie głównej** pokazuje pełną datę (`TablicaHero.tsx`), sekcja
+  `LandingOpenGames` nazywa się „Najbliższy otwarty mecz” / „Najbliższe otwarte mecze”.
+- **Stopka** ma „Turnieje” i „Zorganizuj turniej” (za flagą `SHOW_TURNIEJE`).
+- **Zakładka turnieju „Więcej” to „O Bojo”**, nagłówek „Ten turniej działa na Bojo. Twój też może.”.
+- **Pasek zakładek turnieju jest nieprzezroczysty** (`RamkaTurnieju.tsx`): przez rozmycie
+  przeświecał bursztynowy przycisk „Zgłoś drużynę” jako smuga.
+- **Zakładka „Rozmowa” meczu**: kto nie widzi rozmowy, ma dolny pasek „Dołącz” i zdanie
+  „Dołącz, żeby pisać z ekipą.”.
+- Drobne: przykładowy e-mail wszędzie „twoj@email.pl”, nagłówek katalogu boisk bez
+  Wielkich Liter W Każdym Słowie, „Jak działa” bez znaków z notatek w adresie meczu.
+
+### Druga tura: decyzje właściciela po przeglądzie (2026-12-10)
+
+Właściciel przeszedł propozycje audytu jedna po drugiej (strona decyzji z kartami
+„OK / później / komentarz”). Zrobione:
+
+- **Nagłówek gościa na telefonie**: zamiast podpisu „turnieje i mecze ze znajomymi” (dwie
+  linie) trzy słowa: Mecze (`/mapa?gry=1`), Turnieje, Boiska (`/mapa?gry=0`),
+  `MENU_GOSCIA` w `components/layout/Header.tsx`. Ikona mapy zniknęła.
+- **Kafle z liczbami na pierwszym ekranie strony głównej: zbudowane, WSTRZYMANE** (decyzja
+  właściciela 2026-12-10, „muszę to przemyśleć”). `KafleBojo.tsx` i `LANDING_KAFLE` nie są
+  renderowane; pierwszy ekran jest bez zmian. Kafle pokazywały turnieje (ile z wolnymi
+  miejscami), otwarte mecze (tylko zwykłe) i wszystkie mecze w Bojo (z turniejowymi, podpis
+  „w Bojo”). Włączenie: `<KafleBojo liczby={await pobierzLiczbyBojo()} />` w `LandingHero.tsx`.
+  `liczbyBojo.ts` jest używany już dziś przez sekcję otwartych meczów (lista turniejów).
+- **Sekcja otwartych meczów**: przy mniej niż trzech meczach dokłada turnieje, które przyjmują
+  zgłoszenia (`LandingOpenGames.tsx`), z tytułem „Gdzie można dołączyć”.
+- **Strona turnieju**: tytuł do trzech linii, mniejszy na telefonie; kod QR przy nazwie widzą
+  tylko prowadzący turniej, gość ma go w „Udostępnij” (`UdostepnijTurniej.tsx`: „Wyślij link”
+  i „Pokaż kod QR”). Pod kartą zapisów dwa kafle dla gościa: „Gram w drużynie: znajdź swój
+  skład” (zakładka Drużyny) i „Kibicuję: terminarz i wyniki” (Mecze); szczegóły zostają niżej.
+  Organizatora nie ruszaliśmy (decyzja: wstrzymane).
+- **Pasek „Twój mecz też w Bojo?”** stoi tylko na zakładkach Mecze i Tabela, nie na Info:
+  gość z linku dostawał zaproszenie, zanim zobaczył turniej.
+- **Tabela grupy przed pierwszym wynikiem** to sama lista drużyn z dopiskiem „Tabela pojawi się
+  po pierwszym wyniku.” (`TabelaGrupy.tsx`), zamiast siatki zer.
+- **Ekran konta po „Zgłoś drużynę”** pokazuje kartę „Zgłaszasz drużynę na” z nazwą i datą
+  turnieju (`components/auth/TurniejZgloszenia.tsx`, id z `next`).
+- **Profil organizatora otwarty ze strony meczu** (`/gracz/[id]?z=<id meczu>`) ma przy
+  strzałce „wstecz” nazwę meczu (`getMeczPowrotu()` w `lib/players.ts`). Osobny kafel „Wróć do
+  meczu” był w pierwszej wersji i wypadł: mówił to samo co strzałka.
+- **Zakładanie konta ma „Masz już konto? Zaloguj się” zaraz pod opisem**, nie tylko pod
+  formularzem: kapitan z kontem nie musi przewijać całej rejestracji.
+- **`/grupy` dla gościa** mówi, czym jest ekipa (trzy punkty), zanim poprosi o logowanie.
+- **Strona turnieju ma `pb-28` na telefonie**: okrągły „Nowy” z dolnego menu zasłaniał koniec opisu.
+- **Formularz „Nowy turniej”**: na wierzchu podstawy (nazwa, sport, data, godzina, miejsce,
+  format, liczba drużyn), reszta w zwiniętym „Zasady, opcjonalnie” (zapisy do, skład, wpisowe,
+  zasady gry, widoczność, akceptacja, regulamin, opis).
+- **Nazwy obiektów bez „ — ”**: migracja `208` zamienia je raz w bazie na przecinek.
+- **Jeden „Jak działa”**: `/jak-dziala-bojo` zaczyna się od trzech kroków ze zrzutami
+  (`JAK_DZIALA_KROKI`, obrazy w `public/jak-dziala/`), sekcje tekstu są rozwijanymi pytaniami.
+  Stopka linkuje tylko „Jak działa”; `/dlaczego-bojo` i `/faq` zostają pod swoimi adresami
+  (wyszukiwarka, stare linki).
+- **Jedno „Szukaj”**: menu gościa, stopka i „Wszystkie” przy otwartych
+  meczach prowadzą do `/mapa`. **`/wydarzenia` jeszcze istnieje** jako osobna lista (adres
+  z Google i z udostępnień); przekierowanie jej na `/mapa?gry=1` to osobny krok.

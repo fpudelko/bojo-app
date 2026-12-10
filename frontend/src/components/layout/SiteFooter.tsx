@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { HUBY_KATALOGU_SPORTOWYCH } from '@/lib/sports';
 import { BOJO_W_JEDNYM_ZDANIU } from '@/content/oBojo';
+import { SHOW_TURNIEJE } from '@/lib/features';
 
 // Po co ta grupa w stopce: do 2026-08-23 do żadnego huba w HUBY_KATALOGU_SPORTOWYCH
 // NIE PROWADZIŁ ani jeden link w HTML — ze strony głównej, z nagłówka ani ze
@@ -48,9 +49,13 @@ export default function SiteFooter() {
 
         <div className="flex flex-col gap-6 sm:flex-row sm:gap-10">
           <GrupaLinkow tytul="Produkt">
-            <Link href="/wydarzenia" className="transition-colors hover:text-white">Znajdź mecz</Link>
+            <Link href="/mapa?gry=1" className="transition-colors hover:text-white">Mecze</Link>
             <Link href="/wydarzenia/nowe" className="transition-colors hover:text-white">Zorganizuj mecz</Link>
-            <Link href="/mapa?gry=0" className="transition-colors hover:text-white">Mapa boisk</Link>
+            {/* Tournaments (2026-12-10): most of what lives in Bojo today is
+                tournaments, and the footer did not mention them at all. */}
+            {SHOW_TURNIEJE && <Link href="/turnieje" className="transition-colors hover:text-white">Turnieje</Link>}
+            {SHOW_TURNIEJE && <Link href="/organizuj-turniej" className="transition-colors hover:text-white">Zorganizuj turniej</Link>}
+            <Link href="/mapa?gry=0" className="transition-colors hover:text-white">Boiska</Link>
             <Link href="/grupy" className="transition-colors hover:text-white">Grupy</Link>
           </GrupaLinkow>
 
@@ -64,9 +69,10 @@ export default function SiteFooter() {
 
           <GrupaLinkow tytul="Bojo">
             <Link href="/o-bojo" className="transition-colors hover:text-white">O Bojo</Link>
-            <Link href="/jak-dziala-bojo" className="transition-colors hover:text-white">Jak działa Bojo</Link>
-            <Link href="/dlaczego-bojo" className="transition-colors hover:text-white">Dlaczego Bojo</Link>
-            <Link href="/faq" className="transition-colors hover:text-white">FAQ</Link>
+            {/* One "Jak działa" (audit 2026-12-10, 8.1): four pages repeated the
+                same sentences. /dlaczego-bojo and /faq stay for search and old
+                links, the footer sends a newcomer to the one with steps. */}
+            <Link href="/jak-dziala-bojo" className="transition-colors hover:text-white">Jak działa</Link>
             <Link href="/kalkulator-kosztow-boiska" className="transition-colors hover:text-white">Kalkulator kosztów</Link>
             <Link href="/prywatnosc" className="transition-colors hover:text-white">Prywatność</Link>
             <Link href="/regulamin" className="transition-colors hover:text-white">Regulamin</Link>

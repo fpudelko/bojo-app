@@ -4,8 +4,10 @@
 // TURNIEJU w trzech perspektywach (`components/turnieje/animacja/`) zamiast
 // animacji tworzenia meczu: kto ogląda turniej, widzi, jak wygląda jego własny.
 export const TURNIEJ_WIECEJ = {
-  etykietaZakladki: 'Więcej',
-  naglowek: 'Ten turniej organizuje Bojo. Twój też może.',
+  // „O Bojo” (2026-12-10): „Więcej” obiecywało więcej o TYM turnieju,
+  // a „organizuje Bojo” czytało się tak, jakby organizatorem było Bojo.
+  etykietaZakladki: 'O Bojo',
+  naglowek: 'Ten turniej działa na Bojo. Twój też może.',
   opis: 'Zapisy drużyn, terminarz i wyniki na żywo w jednym miejscu. Zwykłe mecze też.',
   zorganizuj: { label: 'Zorganizuj turniej', href: '/turnieje/nowe' },
   mecz: { label: 'Zorganizuj mecz', href: '/wydarzenia/nowe' },

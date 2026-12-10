@@ -135,7 +135,7 @@ export default async function SportCategoryPage(
           <div className="p-2 bg-primary-100 rounded-xl">
             <Icon className="w-5 h-5 text-primary-700" />
           </div>
-          <h1 className="text-2xl font-bold text-slate-900 capitalize">
+          <h1 className="text-2xl font-bold text-slate-900">
             Boiska do {entry.label} w Polsce
           </h1>
         </div>

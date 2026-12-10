@@ -9,10 +9,10 @@ import { format, parseISO } from 'date-fns';
 import { pl } from 'date-fns/locale';
 import Header from '@/components/layout/Header';
 import { useAuth } from '@/lib/auth';
-import { getPublicPlayer, getPlayerStats, getPlayerHistory, type PublicPlayer } from '@/lib/players';
+import { getPublicPlayer, getPlayerStats, getPlayerHistory, getMeczPowrotu, type PublicPlayer, type MeczPowrotu } from '@/lib/players';
 import { sportEmoji } from '@/lib/sports';
 import type { PlayerAggregateStats, PlayerHistoryItem } from '@/types';
-import { withCount } from '@/lib/plural';
+import { plural, withCount } from '@/lib/plural';
 import { useWstecz } from '@/lib/historia';
 import PodgladZdjecia from '@/components/ui/PodgladZdjecia';
 
@@ -29,6 +29,13 @@ export default function PublicPlayerPage() {
   const [history, setHistory] = useState<PlayerHistoryItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
+  // `?z=<eventId>` read after mount, not with useSearchParams (see AGENTS.md:
+  // the hook breaks the production build on prerendered routes).
+  const [meczPowrotu, setMeczPowrotu] = useState<MeczPowrotu | null>(null);
+  useEffect(() => {
+    const z = new URLSearchParams(window.location.search).get('z');
+    if (z) getMeczPowrotu(z).then(setMeczPowrotu, () => undefined);
+  }, []);
 
   useEffect(() => {
     async function load() {
@@ -64,13 +71,18 @@ export default function PublicPlayerPage() {
     <div className="flex min-h-screen flex-col bg-canvas">
       <Header />
       <main className="flex-1 max-w-lg mx-auto w-full px-4 py-8 space-y-4">
+        {/* Opened from a match (`?z=`, audit 2026-12-10): the arrow says where
+            it goes back to. A separate card said the same as the arrow
+            (owner: "bez sensu ten kafelek"). */}
         <button
           type="button"
           onClick={wstecz}
-          aria-label="Wróć"
-          className="-ml-2 -mt-4 flex h-11 w-11 items-center justify-center rounded-full text-white transition-colors hover:bg-white/5"
+          aria-label={meczPowrotu ? `Wróć do meczu: ${meczPowrotu.tytul}` : 'Wróć'}
+          className="-ml-2 -mt-4 flex min-h-[44px] min-w-[44px] max-w-full items-center gap-1 rounded-full pr-3 text-white transition-colors hover:bg-white/5"
+          data-mecz-powrotu={meczPowrotu ? '' : undefined}
         >
-          <ChevronLeft className="h-6 w-6" />
+          <ChevronLeft className="h-6 w-6 shrink-0" />
+          {meczPowrotu && <span className="min-w-0 truncate text-sm font-semibold text-slate-300">{meczPowrotu.tytul}</span>}
         </button>
         {loading ? (
           <div className="flex justify-center py-20 text-slate-300 dark:text-slate-600">
@@ -111,7 +123,7 @@ export default function PublicPlayerPage() {
               <div className="min-w-0">
                 <h1 className="truncate font-display text-[28px] font-extrabold leading-tight tracking-[-0.02em] text-white">{profile.displayName}</h1>
                 <p className="text-sm text-slate-400">
-                  W Bojo od {new Date(profile.createdAt).toLocaleDateString('pl-PL', { month: 'long', year: 'numeric' })}
+                  W Bojo od {format(new Date(profile.createdAt), 'MMMM yyyy', { locale: pl })}
                 </p>
                 <div className="mt-1.5 flex flex-wrap gap-1.5">
                   {stats && stats.eventsOrganized > 0 && (
@@ -131,11 +143,20 @@ export default function PublicPlayerPage() {
               </div>
             </div>
 
-            {stats && (
+            {/* All zeros told a guest nothing and looked like an empty
+                account; one sentence says the same honestly. */}
+            {stats && stats.matchesPlayed === 0 && stats.goalsTotal === 0 && stats.eventsJoined === 0 && history.length === 0 && (
+              <p className="rounded-[18px] border border-slate-700 bg-slate-800 px-4 py-3.5 text-sm text-slate-300">
+                {stats.eventsOrganized > 0
+                  ? `Organizuje mecze w Bojo (${withCount(stats.eventsOrganized, 'mecz', 'mecze', 'meczów')}). Nie ma jeszcze rozegranych meczów jako zawodnik.`
+                  : 'Nie ma jeszcze rozegranych meczów w Bojo.'}
+              </p>
+            )}
+            {stats && !(stats.matchesPlayed === 0 && stats.goalsTotal === 0 && stats.eventsJoined === 0 && history.length === 0) && (
               <div className="grid grid-cols-3 gap-2.5">
                 {([
-                  [String(stats.matchesPlayed), 'meczów'],
-                  [String(stats.goalsTotal), 'gole'],
+                  [String(stats.matchesPlayed), plural(stats.matchesPlayed, 'mecz', 'mecze', 'meczów')],
+                  [String(stats.goalsTotal), plural(stats.goalsTotal, 'gol', 'gole', 'goli')],
                   [stats.eventsJoined > 0 ? `${Math.round(((stats.eventsJoined - stats.noShows) / stats.eventsJoined) * 100)}%` : '–', 'obecności'],
                 ] as const).map(([liczba, podpis]) => (
                   <div key={podpis} className="rounded-[18px] border border-slate-700 bg-slate-800 px-2 py-4 text-center">
@@ -153,6 +174,7 @@ export default function PublicPlayerPage() {
                 Sekcja znika, gdy gracz nie grał w żadnym turnieju. */}
             <SekcjaTurniejeProfilu userId={id} />
 
+            {history.length > 0 && (
             <div>
               <h2 className="mb-1 text-xs font-bold uppercase tracking-[0.1em] text-slate-400">Ostatnie mecze</h2>
               {history.length === 0 ? (
@@ -189,6 +211,7 @@ export default function PublicPlayerPage() {
                 </ul>
               )}
             </div>
+            )}
 
             {/* Wejście do rozmowy prywatnej (migracja 125). Na WŁASNYM profilu
                 przycisku nie ma: rozmowa z samym sobą nie istnieje. */}

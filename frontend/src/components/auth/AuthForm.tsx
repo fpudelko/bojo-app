@@ -6,6 +6,7 @@ import { Loader2, Mail, Lock, User as UserIcon, ArrowLeft, CheckCircle2, Copy, C
 import { useAuth, BLAD_ZLE_DANE, BLAD_KONTO_ISTNIEJE } from '@/lib/auth';
 import { isPelneImie } from '@/lib/profileName';
 import { odbierzPowrot } from '@/lib/powrotPoLogowaniu';
+import TurniejZgloszenia, { turniejZNext } from './TurniejZgloszenia';
 
 function GoogleIcon() {
   return (
@@ -117,6 +118,7 @@ const POWODY: Record<string, string> = {
   dolacz: 'Po zalogowaniu wrócisz do meczu z otwartym oknem zapisu.',
   kapitan: 'Po zalogowaniu wrócisz do przejęcia drużyny.',
   druzyna: 'Po zalogowaniu wrócisz do dołączenia do drużyny.',
+  zgloszenie: 'Drużynę zgłasza kapitan z kontem, żeby potem móc zmieniać skład. Po zalogowaniu wrócisz do formularza zgłoszenia.',
 };
 
 /**
@@ -131,6 +133,7 @@ const POWODY: Record<string, string> = {
 const POWODY_REJESTRACJI: Record<string, string> = {
   kapitan: 'Pierwszy raz w Bojo? Załóż konto, a wrócisz prosto do przejęcia drużyny.',
   druzyna: 'Pierwszy raz w Bojo? Załóż konto, a wrócisz prosto do dołączenia do drużyny.',
+  zgloszenie: 'Drużynę zgłasza kapitan z kontem, żeby potem móc zmieniać skład. Załóż je, a wrócisz prosto do formularza zgłoszenia.',
 };
 
 export default function AuthForm({ next, onSuccess, initialMode, powod, duzyTytul = false }: Props) {
@@ -228,10 +231,12 @@ export default function AuthForm({ next, onSuccess, initialMode, powod, duzyTytu
     );
   }
 
+  const turniejZgloszenia = powod === 'zgloszenie' ? turniejZNext(next) : null;
   return (
     <div>
+      {turniejZgloszenia && <TurniejZgloszenia turniejId={turniejZgloszenia} />}
       {duzyTytul ? (
-        <h1 className="font-display text-[44px] font-extrabold leading-[0.98] tracking-[-0.03em] text-white">{mode === 'signin' ? 'Wbijaj na bojo!' : TITLES[mode]}</h1>
+        <h1 className="font-display text-[44px] font-extrabold leading-[0.98] tracking-[-0.03em] text-white">{mode === 'signin' && !(powod && POWODY[powod]) ? 'Wbijaj na bojo!' : TITLES[mode]}</h1>
       ) : (
         <h2 className="font-display text-2xl font-bold tracking-tight text-ink">{TITLES[mode]}</h2>
       )}
@@ -241,6 +246,17 @@ export default function AuthForm({ next, onSuccess, initialMode, powod, duzyTytu
         {mode === 'magic' && 'Wyślemy Ci jednorazowy link, bez hasła.'}
         {mode === 'reset' && 'Podaj e-mail, a wyślemy link do zmiany hasła.'}
       </p>
+      {/* Right under the reason, not only below the form (owner, 2026-12-10):
+          a captain who already has an account must not have to scroll past
+          the whole sign-up form to find the way in. */}
+      {mode === 'signup' && (
+        <p className={duzyTytul ? 'mt-3 text-base text-slate-300' : 'mt-2 text-sm text-slate-500'}>
+          Masz już konto?{' '}
+          <button onClick={() => switchMode('signin')} className={duzyTytul ? 'font-semibold text-primary-300 underline underline-offset-4 hover:text-white' : 'font-semibold text-primary-700 hover:underline'}>
+            Zaloguj się
+          </button>
+        </p>
+      )}
 
       {mode !== 'reset' && (
         <div className={duzyTytul ? 'mt-8 mb-4' : 'mt-5 mb-5'}>

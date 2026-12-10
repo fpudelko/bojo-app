@@ -165,9 +165,17 @@ export default function GroupsPage() {
               <Users className="h-7 w-7 text-primary-700" />
             </div>
             <h1 className="mb-2 font-display text-2xl font-bold text-ink">Zbierz ekipę w jednym miejscu</h1>
-            <p className="mb-6 text-sm text-slate-500 dark:text-slate-400">
-              Terminy, skład na żywo i rozliczenia. Bez liczenia plusów w czacie.
+            <p className="mb-4 text-sm text-slate-500 dark:text-slate-400">
+              Ekipa to stała grupa ludzi, z którymi grasz, np. czwartkowa piłka z pracy.
             </p>
+            {/* What an ekipa does, said before the login wall (audit
+                2026-12-10): the footer link led a guest to a bare "log in"
+                with nothing to tell them why. */}
+            <ul className="mb-6 space-y-2 rounded-[16px] border border-slate-700 bg-slate-800 p-4 text-left text-sm text-slate-200" data-ekipa-objasnienie>
+              <li>📅 Nowy mecz ekipy trafia do wszystkich naraz, bez wklejania linku.</li>
+              <li>💬 Własna tablica do ustaleń, poza czatem meczu.</li>
+              <li>🔒 Mecz może być widoczny tylko dla ekipy.</li>
+            </ul>
             <Button onClick={() => { window.location.href = `/logowanie?next=${encodeURIComponent('/grupy')}`; }} className="inline-flex items-center gap-2">
               <LogIn className="h-4 w-4" /> Zaloguj się
             </Button>

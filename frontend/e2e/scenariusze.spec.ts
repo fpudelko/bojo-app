@@ -1053,7 +1053,7 @@ test.describe('rozmowa meczu', () => {
     // bramkowana jest TREŚĆ, zdaniem wyjaśniającym, kto ją widzi. Tak jest
     // lepiej: zakładka, która znika bez słowa, wygląda jak brak funkcji.
     await page.getByRole('button', { name: /^Rozmowa/ }).click();
-    await expect(page.getByText(/widoczna wyłącznie dla uczestników/i)).toBeVisible();
+    await expect(page.getByText(/Rozmowę widzą uczestnicy meczu/i)).toBeVisible();
     await expect(page.getByText(/Parkujemy od strony szkoły/i)).toHaveCount(0);
   });
 });
