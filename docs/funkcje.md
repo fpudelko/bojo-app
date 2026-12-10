@@ -5335,10 +5335,10 @@ zmian z raportu „gość z linku do turnieju”, wybranych z makiet po ocenie:
   nazwę „bojo” i podpis „turnieje i mecze ze znajomymi”, poza stroną główną
   (`transparentOverHero`), która mówi to w całości. Na telefonie poniżej `sm` znika
   wtedy ikona mapy, bo podpis zajmuje jej miejsce.
-- **Organizator z twarzą (2A).** Zakładka „Info” zaczyna się od wiersza „Organizuje …”
-  z awatarem albo inicjałami; od drugiego turnieju dochodzi „N turniejów w Bojo”
-  (liczone bez szkiców). Wiersz prowadzi do `/gracz/[id]`. Dawna linia „Organizuje”
-  na dole karty szczegółów zniknęła, żeby nie mówić tego dwa razy.
+- **Organizator z twarzą (2A).** Wiersz „Organizuje …” z awatarem albo inicjałami
+  prowadzi do `/gracz/[id]`. Od 2026-12-10 stoi MAŁY na samym dole zakładki „Info”
+  (pod galerią i sponsorami), bez licznika „N turniejów w Bojo”: na górze zajmował
+  pierwszy ekran, a licznik prawie każdemu pokazywałby 0 albo 1.
 - **Uczciwy ekran po zgłoszeniu (3A).** `zglos/page.tsx` po wysłaniu formularza
   pobiera drużyny jeszcze raz i czyta prawdziwy `status`: niebieska ikona zegara
   i „czeka na akceptację organizatora” (`zgloszona`), „jest na liście rezerwowej”
