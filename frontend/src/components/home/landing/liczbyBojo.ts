@@ -4,6 +4,7 @@ import { pl } from 'date-fns/locale';
 import { supabase } from '@/lib/supabase';
 import { getTurniejePubliczne, przyjmujeZgloszenia } from '@/lib/turnieje';
 import { pobierzOtwarteMecze } from './otwarteMecze';
+import { terazWPolsce } from '@/lib/czasPolski';
 import type { Turniej } from '@/types';
 
 /** Tournament statuses that count as real (no drafts, no cancelled ones). */
@@ -17,6 +18,9 @@ export interface LiczbyBojo {
   najblizszyMecz: string | null;
   /** Every match in Bojo, tournament matches included (owner, 2026-12-10). */
   mecze: number;
+  /** Matches already played in Bojo, tournament ones included but not named
+   *  as such (owner, 2026-12-10): the tile shown when no match is open. */
+  rozegrane: number;
   /** Tournaments still taking teams, nearest first (fills the open-games
    *  section when there are fewer than three open matches). */
   wolneTurnieje: Turniej[];
@@ -29,12 +33,16 @@ export interface LiczbyBojo {
  * as 0 rather than breaking the landing.
  */
 export const pobierzLiczbyBojo = cache(async (): Promise<LiczbyBojo> => {
-  const [turnieje, otwarte, mecze, meczeTurniejowe] = await Promise.all([
+  const dzis = terazWPolsce().data;
+  const [turnieje, otwarte, mecze, meczeTurniejowe, minione, minioneTurniejowe] = await Promise.all([
     getTurniejePubliczne(200).catch(() => []),
     pobierzOtwarteMecze(),
     supabase.from('events').select('id', { count: 'exact', head: true }).neq('status', 'cancelled'),
     supabase.from('turniej_mecze').select('id, turnieje!inner(status)', { count: 'exact', head: true })
       .in('turnieje.status', STATUSY_TURNIEJU),
+    supabase.from('events').select('id', { count: 'exact', head: true }).neq('status', 'cancelled').lt('event_date', dzis),
+    supabase.from('turniej_mecze').select('id, turnieje!inner(status)', { count: 'exact', head: true })
+      .in('status', ['zakonczony', 'walkower']).in('turnieje.status', STATUSY_TURNIEJU),
   ]);
   const pierwszy = [...otwarte].sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`))[0];
   const wolneTurnieje = turnieje
@@ -53,5 +61,6 @@ export const pobierzLiczbyBojo = cache(async (): Promise<LiczbyBojo> => {
       })()
       : null,
     mecze: (mecze.count ?? 0) + (meczeTurniejowe.count ?? 0),
+    rozegrane: (minione.count ?? 0) + (minioneTurniejowe.count ?? 0),
   };
 });

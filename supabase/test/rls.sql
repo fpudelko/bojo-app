@@ -770,8 +770,12 @@ SELECT _oczekuj('niezalogowany czyta turnieje (obie edycje)',
                 (SELECT count(*) FROM turnieje WHERE id IN (:TURNIEJ::uuid, :TURNIEJ_ZAMKNIETY::uuid)), 2);
 SELECT _oczekuj('niezalogowany czyta listę drużyn (same nazwy)',
                 (SELECT count(*) FROM turniej_druzyny WHERE turniej_id = :TURNIEJ::uuid), 2);
-SELECT _oczekuj('ŚCIANA LOGOWANIA: niezalogowany NIE widzi składu',
-                (SELECT count(*) FROM turniej_zawodnicy WHERE turniej_id = :TURNIEJ::uuid), 0);
+-- Od 209 (decyzja właściciela 2026-12-10) skład jest publiczny.
+SELECT _oczekuj('niezalogowany widzi skład drużyn (od 209)',
+                (SELECT count(*) FROM turniej_zawodnicy WHERE turniej_id = :TURNIEJ::uuid), 4);
+SELECT _oczekuj_odmowe('niezalogowany nie dopisze zawodnika', format(
+  'INSERT INTO turniej_zawodnicy (druzyna_id, turniej_id, imie) VALUES (%L, %L, %L)',
+  :T_DRUZYNA1, :TURNIEJ, 'Gosc Wpis'));
 SELECT _oczekuj('niezalogowany nie widzi listy uprawnionych osób',
                 (SELECT count(*) FROM turniej_osoby WHERE turniej_id = :TURNIEJ::uuid), 0);
 SELECT _oczekuj_odmowe('niezalogowany nie przeczyta telefonu kapitana (kolumna odebrana grantem)',
@@ -782,7 +786,7 @@ SELECT _sekcja('Turniej: obcy zalogowany, zero związku z turniejem (migracja 14
 
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', :OBCY, false);
-SELECT _oczekuj('ŚCIANA LOGOWANIA otwiera się każdemu zalogowanemu: obcy widzi cały skład',
+SELECT _oczekuj('obcy zalogowany widzi cały skład',
                 (SELECT count(*) FROM turniej_zawodnicy WHERE turniej_id = :TURNIEJ::uuid), 4);
 SELECT _oczekuj_odmowe('obcy zalogowany też nie przeczyta telefonu kapitana',
   format('SELECT kontakt_telefon FROM turniej_druzyny WHERE id = %L', :T_DRUZYNA1));
@@ -1550,16 +1554,13 @@ SELECT _oczekuj('kapitan nie zmienił numeru BLIK organizatora',
 
 SELECT _sekcja('Turniej: statystyki gracza na profilu (migracja 156)');
 
--- Funkcje są `SECURITY INVOKER`, więc ściana logowania modułu egzekwuje się
--- sama: `turniej_zawodnicy` wymaga `auth.uid() IS NOT NULL` od migracji `145`.
--- Ta asercja pilnuje, że nikt nie „naprawi" ich na `SECURITY DEFINER`, co
--- wyniosłoby skład i strzelców poza ścianę, o którą stoi cały moduł.
+-- Funkcje są `SECURITY INVOKER`. Do 209 skład czytał tylko zalogowany, więc
+-- niezalogowany dostawał zera; od 209 skład jest publiczny (decyzja
+-- właściciela 2026-12-10), więc liczy się tak samo jak u zalogowanego.
 SET ROLE anon;
 SELECT set_config('request.jwt.claim.sub', '', false);
-SELECT _oczekuj('NIEZALOGOWANY nie policzy turniejów cudzego gracza — ściana logowania',
-                (SELECT turniejow FROM get_player_turniej_stats(:T_KAPITAN1::uuid)), 0);
-SELECT _oczekuj('niezalogowany nie dostanie listy turniejów gracza',
-                (SELECT count(*) FROM get_player_turnieje(:T_KAPITAN1::uuid, 5)), 0);
+SELECT _oczekuj('niezalogowany policzy turnieje gracza (skład publiczny od 209)',
+                (SELECT turniejow FROM get_player_turniej_stats(:T_KAPITAN1::uuid)), 1);
 RESET ROLE;
 
 SET ROLE authenticated;
