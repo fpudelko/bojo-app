@@ -200,7 +200,7 @@ describe('metaOpisObiektu — opis pod wynik wyszukiwania', () => {
 
   it('obiekt bez adresu zwraca poprawne zdanie, nie urwane', () => {
     const opis = metaOpisObiektu({ ...BOISKO, address: undefined });
-    expect(opis).toBe('Sztuczna trawa, obiekt otwarty, oświetlenie. Szczegóły obiektu i organizacja gry na Bojo.');
+    expect(opis).toBe('Sztuczna trawa, obiekt otwarty, oświetlenie. Szczegóły obiektu i organizacja meczu na Bojo.');
   });
 
   it('zaczyna się wielką literą, bo to samodzielne zdanie w wyniku', () => {

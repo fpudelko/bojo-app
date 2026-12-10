@@ -16,6 +16,7 @@ import { getTurniej } from '@/lib/turnieje';
 import { etykietaTerminu, miejsceTurnieju } from '@/lib/turniejEtykiety';
 import { sportEmoji } from '@/lib/sports';
 import type { Turniej, TurniejDruzyna } from '@/types';
+import EkranLadowania from '@/components/ui/EkranLadowania';
 
 const inputCls =
   'w-full border border-slate-300 dark:border-slate-600 rounded-xl px-3.5 py-2.5 text-sm text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent dark:bg-slate-700 dark:text-slate-100';
@@ -71,8 +72,8 @@ export default function DolaczDoDruzynyPage() {
   if (loading || ladowanie) {
     return (
       <div className="flex min-h-screen flex-col bg-canvas">
-        <Header showMobileWordmark />
-        <div className="flex-1 py-24 text-center text-sm text-slate-400">Ładuję…</div>
+        <Header />
+        <EkranLadowania />
       </div>
     );
   }
@@ -80,7 +81,7 @@ export default function DolaczDoDruzynyPage() {
   if (!druzyna) {
     return (
       <div className="flex min-h-screen flex-col bg-canvas">
-        <Header showMobileWordmark />
+        <Header />
         <main className="mx-auto w-full max-w-lg flex-1 px-4 py-16 text-center">
           <p className="font-medium text-ink">Nie znaleziono drużyny o tym kodzie.</p>
           <Link prefetch={false} href="/turnieje" className="mt-2 inline-block text-sm text-primary-600">Wróć do turniejów</Link>
@@ -146,7 +147,7 @@ export default function DolaczDoDruzynyPage() {
   if (!user) {
     return (
       <div className="flex min-h-screen flex-col bg-canvas">
-        <Header showMobileWordmark />
+        <Header />
         <main className="mx-auto w-full max-w-lg flex-1 px-4 py-10 text-center">
           <p className="text-sm text-slate-500 dark:text-slate-400">Zaproszenie do drużyny</p>
           <h1 className="mb-5 font-display text-2xl font-bold text-ink">{druzyna.nazwa}</h1>
@@ -172,7 +173,7 @@ export default function DolaczDoDruzynyPage() {
   if (juzWSkladzie) {
     return (
       <div className="flex min-h-screen flex-col bg-canvas">
-        <Header showMobileWordmark />
+        <Header />
         <main className="mx-auto w-full max-w-lg flex-1 px-4 py-10 text-center">
           <p className="text-sm text-slate-500 dark:text-slate-400">{turniej ? turniej.nazwa : 'Turniej Bojo'}</p>
           <h1 className="mb-5 font-display text-2xl font-bold text-ink">Jesteś w drużynie {druzyna.nazwa}</h1>
@@ -187,7 +188,7 @@ export default function DolaczDoDruzynyPage() {
 
   return (
     <div className="flex min-h-screen flex-col bg-canvas">
-      <Header showMobileWordmark />
+      <Header />
       <main className="mx-auto w-full max-w-lg flex-1 px-4 py-10">
         <h1 className="font-display text-2xl font-bold text-ink text-center mb-1">{druzyna.nazwa}</h1>
         <p className="mb-4 text-center text-sm text-slate-500 dark:text-slate-400">

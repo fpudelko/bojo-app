@@ -461,3 +461,13 @@ export async function przejmijDruzyneKapitanem(
   track('turniej_kapitan_przejal_druzyne', { druzynaId: r.druzyna_id });
   return { druzynaId: r.druzyna_id, turniejId: r.turniej_id };
 }
+
+/** Name for the "Twoje imię" field of the team sign-up: `profiles.display_name`,
+ *  the same name the rest of Bojo shows. The field used to start empty for a
+ *  signed-in player whose profile already had a name (owner, 2026-12-08). */
+export async function imieZProfilu(userId: string): Promise<string | null> {
+  const { data } = await supabase
+    .from('profiles').select('display_name').eq('id', userId).maybeSingle();
+  const imie = (data?.display_name as string | null | undefined)?.trim();
+  return imie || null;
+}

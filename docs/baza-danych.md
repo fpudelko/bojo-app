@@ -721,6 +721,25 @@ paczki — inaczej następne stawianie bazy od zera pominie twój plik.
 
 ---
 
+## Kopia produkcji na dev (Poznań, anonimizowana)
+
+`scripts/kopia-prod-na-dev.sh`, uruchamiany workflowem `kopia-prod-na-dev.yml`
+(Actions → Run workflow albo zmiana pliku `supabase/kopia-prod-na-dev.uruchom`
+na gałęzi `claude/**`). Przelewa boiska z Poznania, mecze, które się tam odbywają, i WSZYSTKIE
+turnieje (filtr po mieście gubił te bez boiska i miasta), ze składami, wynikami i drabinkami. Decyzja właściciela z 2026-12-04:
+**z anonimizacją**, bo dev jest dostępny z publicznych podglądów, a konta testowe
+mają wspólne hasło.
+
+- Każda osoba z kopii dostaje na dev konto o tym samym id, adres
+  `prod-<8 znaków id>@example.com`, hasło `test1234` i zmyślone imię (stałe dla id).
+  Prawdziwe e-maile i hasła z `auth.users` produkcji nie są czytane.
+- Czyszczone: telefony, e-maile gości, tokeny, kontakty drużyn turniejowych, notatki
+  taktyczne, okładki turniejów. Nie kopiujemy rozmów, BLIK-ów, zaproszeń, próśb,
+  powiadomień, ekip, zdjęć i sponsorów turniejów.
+- Ponowne uruchomienie podmienia poprzednią kopię (te same id). Seedy dev zostają.
+- Produkcja jest czytana w sesji READ ONLY; skrypt odmawia, gdy adres dev jest
+  adresem produkcji albo docelowa baza ma ponad 2000 kont.
+
 ## Dane testowe
 
 | Plik | Zawartość |

@@ -1,0 +1,73 @@
+name: Kopia prod → dev (Poznań, anonimizowana)
+
+# Przelewa z produkcji na dev boiska z Poznania oraz mecze i turnieje, które
+# się tam odbywają, z anonimizacją osób. Co dokładnie i dlaczego:
+# nagłówek `scripts/kopia-prod-na-dev.sh`.
+#
+# Uruchomienie:
+#   - Actions → „Kopia prod → dev” → Run workflow (z mastera),
+#   - albo zmiana pliku `supabase/kopia-prod-na-dev.uruchom` na gałęzi
+#     `claude/**`: agent nie może klikać „Run workflow” (403 przez API),
+#     a push jest jedynym wyzwalaczem, który ma w ręku. Ten sam wzorzec
+#     co `sql.yml`.
+#
+# Produkcja jest tylko CZYTANA: najpierw rolą tylko do odczytu
+# (`SUPABASE_DB_URL_RO`), a gdy ta nie działa, rolą migracji, ale w sesji
+# wymuszonej na READ ONLY (skrypt robi to przy każdym połączeniu).
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['claude/**']
+    paths: ['supabase/kopia-prod-na-dev.uruchom']
+
+# Ten sam klucz co migracje na dev: kopia nie może iść w trakcie migracji.
+concurrency:
+  group: migracje-dev
+  cancel-in-progress: false
+
+jobs:
+  kopia:
+    name: kopia na dev
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: dev
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Kopiuj
+        env:
+          DB_URL_DEV:  ${{ secrets.SUPABASE_DB_URL_DEV }}
+          DB_URL_PROD: ${{ secrets.SUPABASE_DB_URL_PROD }}
+          DB_URL_RO:   ${{ secrets.SUPABASE_DB_URL_RO }}
+        run: |
+          set -euo pipefail
+          DEV="$(DB_URL="$DB_URL_DEV" ./scripts/sprawdz-adres-bazy.sh SUPABASE_DB_URL_DEV)"
+
+          # Rola tylko do odczytu, gdy działa; inaczej rola migracji (sesja
+          # i tak jest READ ONLY). Wynik próby idzie do podsumowania.
+          ZRODLO=""
+          if [ -n "${DB_URL_RO:-}" ]; then
+            RO="$(DB_URL="$DB_URL_RO" ./scripts/sprawdz-adres-bazy.sh SUPABASE_DB_URL_RO 2>/dev/null || true)"
+            if [ -n "$RO" ] && psql "$RO" -qtAc "SELECT 1" >/dev/null 2>&1; then
+              PROD="$RO"; ZRODLO="SUPABASE_DB_URL_RO (tylko do odczytu)"
+            fi
+          fi
+          if [ -z "$ZRODLO" ]; then
+            PROD="$(DB_URL="$DB_URL_PROD" ./scripts/sprawdz-adres-bazy.sh SUPABASE_DB_URL_PROD)"
+            ZRODLO="SUPABASE_DB_URL_PROD w sesji READ ONLY (SUPABASE_DB_URL_RO nie działa)"
+          fi
+          echo "Produkcja czytana przez: $ZRODLO"
+
+          POTWIERDZAM_KOPIE=tak DB_URL_PROD="$PROD" DB_URL_DEV="$DEV" \
+            ./scripts/kopia-prod-na-dev.sh | tee /tmp/wynik.txt
+
+          {
+            echo "## Kopia prod → dev"
+            echo ""
+            echo "Produkcja czytana przez: $ZRODLO"
+            echo ""
+            echo '```'
+            cat /tmp/wynik.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

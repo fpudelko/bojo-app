@@ -3,8 +3,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { clsx } from 'clsx';
-import { ChevronRight, LogIn, MessageCircle, Search, Users as UsersIcon, X } from 'lucide-react';
+import { LogIn, Search, X } from 'lucide-react';
 import Header from '@/components/layout/Header';
+import TytulEkranu from '@/components/layout/TytulEkranu';
 import MobileIdentityRow from '@/components/layout/MobileIdentityRow';
 import { useAuth } from '@/lib/auth';
 import { etykietaZapisu } from '@/lib/time';
@@ -29,6 +30,11 @@ import { oznaczWiadomosciPrzeczytane } from '@/lib/notifications';
  * Bez tego ekran wyglądał jak strona ze wstawionym czatem, nie jak
  * komunikator: generyczny pasek serwisu nad listą rozmów.
  */
+function inicjalyRozmowy(tytul: string) {
+  const slowa = tytul.replace(/[^A-Za-z0-9ĄĆĘŁŃÓŚŹŻąćęłńóśźż\s]/g, ' ').split(/\s+/).filter(Boolean);
+  return ((slowa[0]?.[0] ?? '?') + (slowa[1]?.[0] ?? '')).toUpperCase();
+}
+
 export default function RozmowyClient() {
   const { user, loading: authLoading } = useAuth();
   const [ladowanie, setLadowanie] = useState(true);
@@ -92,17 +98,16 @@ export default function RozmowyClient() {
             (`hideMobileBarForUser` wyżej) — tytuł, tożsamość i szukajka w
             jednym miejscu, jak w prawdziwym komunikatorze, nie jak strona ze
             wstawionym czatem pod nawigacją serwisu. */}
-        <div className="flex items-center justify-between gap-2">
-          <div>
-            <h1 className="font-display text-xl font-bold text-ink md:text-2xl">Rozmowy</h1>
-            {nieprzeczytane > 0 && (
-              <p className="text-[13px] font-medium text-pink-600 dark:text-pink-400">
-                {withCount(nieprzeczytane, 'nieprzeczytana wiadomość', 'nieprzeczytane wiadomości', 'nieprzeczytanych wiadomości')}
-              </p>
-            )}
-          </div>
-          <div className="md:hidden"><MobileIdentityRow /></div>
-        </div>
+        <TytulEkranu
+          tytul="Rozmowy"
+          className="-mt-4 md:mt-0"
+          podtytul={nieprzeczytane > 0 ? (
+            <span className="text-accent-500">
+              {withCount(nieprzeczytane, 'nieprzeczytana wiadomość', 'nieprzeczytane wiadomości', 'nieprzeczytanych wiadomości')}
+            </span>
+          ) : undefined}
+          prawo={<span className="md:hidden"><MobileIdentityRow /></span>}
+        />
 
         {user && wpisy.length > 0 && (
           <div className="relative mt-3">
@@ -111,7 +116,7 @@ export default function RozmowyClient() {
               value={szukane}
               onChange={(e) => setSzukane(e.target.value)}
               placeholder="Szukaj w rozmowach"
-              className="w-full rounded-full border border-slate-200 bg-white py-2.5 pl-10 pr-9 text-sm text-ink placeholder:text-slate-400 focus:border-primary-400 focus:outline-none focus:ring-2 focus:ring-primary-100 dark:border-slate-700 dark:bg-slate-800 dark:focus:ring-primary-900"
+              className="h-12 w-full rounded-[14px] border border-slate-700 bg-slate-800 pl-10 pr-9 text-[15px] text-white placeholder:text-slate-400 focus:border-primary-500 focus:outline-none"
             />
             {szukane && (
               <button
@@ -158,7 +163,7 @@ export default function RozmowyClient() {
                 href="/wydarzenia"
                 className="inline-flex min-h-[44px] items-center rounded-xl bg-primary-700 px-4 text-sm font-semibold text-white transition hover:bg-primary-800"
               >
-                Znajdź grę
+                Znajdź mecz
               </Link>
               <Link
                 href="/grupy"
@@ -173,48 +178,46 @@ export default function RozmowyClient() {
             Nic nie pasuje do „{szukane}".
           </p>
         ) : (
-          <ul className="mt-3 divide-y divide-slate-100 dark:divide-slate-700">
+          <ul className="-mx-2 mt-2 flex flex-col">
             {wpisyPrzefiltrowane.map((w) => (
               <li key={`${w.typ}-${w.id}`}>
-                <Link href={w.href} className="flex min-h-[44px] items-center gap-3 py-3 active:opacity-70">
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-slate-100 text-xl dark:bg-slate-700" aria-hidden="true">
-                    {w.typ === 'mecz' ? '⚽' : w.typ === 'dm' ? (
-                      /* Inicjał jak w bąbelkach czatu — rozmowa prywatna to
-                         OSOBA, a nie „rzecz" z ikoną kategorii. */
-                      <span className="flex h-full w-full items-center justify-center rounded-full bg-primary-100 text-base font-bold text-primary-700 dark:bg-primary-950 dark:text-primary-300">
-                        {w.tytul.charAt(0).toUpperCase()}
-                      </span>
-                    ) : <UsersIcon className="h-5 w-5 text-slate-500 dark:text-slate-300" />}
+                <Link href={w.href} className="flex min-h-[44px] items-center gap-3.5 rounded-[16px] px-2 py-3 hover:bg-white/5 active:opacity-70">
+                  {/* Direction A: a match is an amber-on-dark tile, a team a
+                      green tile, a private chat a round avatar (a PERSON). */}
+                  <span
+                    className={clsx(
+                      'flex h-[52px] w-[52px] shrink-0 items-center justify-center font-display text-base font-extrabold',
+                      w.typ === 'dm' ? 'rounded-full bg-primary-700 text-white'
+                        : w.typ === 'mecz' ? 'rounded-[16px] bg-[#0b3420] text-accent-500'
+                          : 'rounded-[16px] bg-primary-700 text-white',
+                    )}
+                    aria-hidden="true"
+                  >
+                    {inicjalyRozmowy(w.tytul)}
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="flex items-baseline gap-2">
-                      <span className={clsx(
-                        'min-w-0 flex-1 truncate text-sm text-ink',
-                        w.ile > 0 ? 'font-bold' : 'font-semibold',
-                      )}>
+                    <span className="flex items-baseline justify-between gap-2">
+                      <span className={clsx('min-w-0 truncate text-white', w.ile > 0 ? 'font-bold' : 'font-semibold')}>
                         {w.tytul}
                       </span>
-                      <span className="shrink-0 text-[11px] text-slate-400">{etykietaZapisu(w.najnowsza)}</span>
+                      <span className="shrink-0 text-xs text-slate-400">{etykietaZapisu(w.najnowsza)}</span>
                     </span>
-                    {/* Zajawka ostatniej wiadomości — bez niej lista mówi
-                        wyłącznie „coś tu jest" i za każdym razem trzeba wejść,
-                        żeby się dowiedzieć, czy warto było wchodzić. */}
-                    <span className={clsx(
-                      'mt-0.5 block truncate text-[13px]',
-                      w.ile > 0 ? 'font-medium text-slate-600 dark:text-slate-300' : 'text-slate-400',
-                    )}>
-                      {w.ostatnia
-                        ? `${w.moja ? 'Ty' : w.autor.split(' ')[0]}: ${w.ostatnia}`
-                        : 'Brak wiadomości'}
+                    {/* Preview of the last message: without it the list only
+                        says "something is here". */}
+                    <span className="flex items-center justify-between gap-2">
+                      <span className={clsx('min-w-0 truncate text-sm', w.ile > 0 ? 'text-white' : 'text-slate-400')}>
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-[#6f9381]">
+                          {w.typ === 'mecz' ? 'Mecz' : w.typ === 'dm' ? 'Prywatna' : 'Ekipa'} ·{' '}
+                        </span>
+                        {w.ostatnia ? `${w.moja ? 'Ty' : w.autor.split(' ')[0]}: ${w.ostatnia}` : 'Brak wiadomości'}
+                      </span>
+                      {w.ile > 0 && (
+                        <span className="inline-flex h-5 min-w-[20px] shrink-0 items-center justify-center rounded-full bg-accent-500 px-1.5 text-[11px] font-extrabold text-[#1a1205]">
+                          {w.ile}
+                        </span>
+                      )}
                     </span>
                   </span>
-                  {w.ile > 0 ? (
-                    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-pink-100 px-2 py-0.5 text-[11px] font-bold text-pink-700 dark:bg-pink-950 dark:text-pink-300">
-                      <MessageCircle className="h-3 w-3" /> {w.ile}
-                    </span>
-                  ) : (
-                    <ChevronRight className="h-4 w-4 shrink-0 text-slate-300 dark:text-slate-600" aria-hidden="true" />
-                  )}
                 </Link>
               </li>
             ))}

@@ -6,8 +6,9 @@ export type FieldErrors = Record<string, string>;
 
 /** Który krok kreatora odpowiada za którą grupę pól — JEDNO źródło prawdy.
  *
- *  Układ: 1 = „Kiedy" (termin, skład, koszt, bramkarze), 2 = „Gdzie"
- *  (lokalizacja), 3 = „Dla kogo" (widoczność, tytuł, opis, grupa). Nazwy kroków
+ *  Układ: 1 = „Kiedy" (termin, skład, koszt), 2 = „Gdzie"
+ *  (lokalizacja), 3 = „Dla kogo" (widoczność, tytuł, opis, grupa, a w zwiniętym
+ *  „Więcej ustawień" rezerwa i bramkarze od 2026-12-08). Nazwy kroków
  *  stoją w `STEP_TITLES` w `app/wydarzenia/nowe/page.tsx`, bo pilnuje ich
  *  `bramaKreatora.test.ts` czytający źródło tamtej strony.
  *
@@ -23,7 +24,7 @@ export const KROK_KREATORA = {
   termin: 1,
   sklad: 1,
   koszt: 1,
-  bramkarze: 1,
+  bramkarze: 3,
   lokalizacja: 2,
   tytul: 3,
   widocznosc: 3,

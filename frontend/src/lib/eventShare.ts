@@ -384,8 +384,12 @@ export async function shareEvent(
   e: DaneDoUdostepnienia,
   url: string,
   stan?: StanUdostepnienia,
+  /** The organiser's own wording from the "Mecz gotowy" preview (5A). Empty
+   *  or missing falls back to the generated text. */
+  tekstWlasny?: string,
 ): Promise<WynikUdostepnienia> {
-  const text = eventShareText(e, stan);
+  const wlasny = tekstWlasny?.trim();
+  const text = wlasny || eventShareText(e, stan);
   const title = eventDisplayTitle({ title: e.title, sport: e.sport, maxPlayers: e.maxPlayers });
 
   if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
@@ -398,7 +402,7 @@ export async function shareEvent(
   }
 
   try {
-    await navigator.clipboard.writeText(textDoKopiowania(e, url, stan));
+    await navigator.clipboard.writeText(wlasny ? `${wlasny}\n${url}` : textDoKopiowania(e, url, stan));
     return 'copied';
   } catch {
     return 'failed';

@@ -198,12 +198,10 @@ async function zeSprzataniem(proba: () => Promise<void>, sprzatanie: () => Promi
   if (blad) throw blad;
 }
 
-/** Napis na wyjściu ze składu. DWA warianty, bo są dwa rozłączne miejsca:
- *  dolny pasek stanu mówi krótko „Wypisz się" (ma na to wąską kolumnę obok
- *  statusu), a przycisk w treści — pełne „Wypisz się z meczu/rezerwy". Ten
- *  drugi renderuje się WYŁĄCZNIE tam, gdzie paska nie ma (mecz odwołany, gość
- *  z tokenem), więc na ekranie nigdy nie stoją naraz i wzorzec łapiący oba
- *  nie może trafić w dwa elementy. */
+/** Napis na wyjściu ze składu. Od 2026-12-04 jest jedno miejsce: przycisk
+ *  na dole zakładki Skład („Wypisz się z meczu/rezerwy"); przyklejony pasek
+ *  z krótkim „Wypisz się" zniknął. Wzorzec łapie też krótki napis, żeby
+ *  ewentualny powrót paska nie wywrócił sprzątania. */
 const WYJSCIE_ZE_SKLADU = /^wypisz się( z (meczu|rezerwy))?$/i;
 
 async function wypiszSie(page: Page) {
@@ -330,8 +328,11 @@ async function zaloguj(page: Page, konto: { email: string; haslo: string }) {
  * nieosiągalna. Ten helper wkleja to, co REALNIE widzi przeglądarka, wprost
  * w treść błędu — a błędy Playwright drukuje na końcu logu.
  */
-async function otworzMecz(page: Page, id: string) {
-  await page.goto(`/wydarzenia/${id}`);
+// `zakladka`: someone outside the match lands on Info since 2026-12-08
+// (owner: after an invite the questions are when and where), so tests that
+// check the squad as an outsider ask for Skład explicitly.
+async function otworzMecz(page: Page, id: string, zakladka?: 'sklad') {
+  await page.goto(`/wydarzenia/${id}${zakladka ? `?tab=${zakladka}` : ''}`);
   const licznik = page.locator('text=/\\d+ \\/ \\d+/').first();
   try {
     await expect(licznik).toBeVisible({ timeout: 15_000 });
@@ -391,7 +392,9 @@ test.describe('dołączanie do meczu', () => {
     await niezapisany(page);
     await uspokoj(page);
 
-    const licznik = page.getByText('2 / 10').locator('xpath=ancestor::div[contains(@class,"rounded-2xl")][1]');
+    // Karta licznika ma od 2026-12-04 stały znacznik `data-licznik-meczu`:
+    // szukanie jej po klasie `rounded-2xl` pękło przy zmianie wyglądu.
+    const licznik = page.locator('[data-licznik-meczu]').filter({ hasText: '2 / 10' });
     await expect(licznik).toBeVisible();
     await zaslonPaskamiDolnymi(page, () => expect(licznik).toHaveScreenshot('licznik-przed-dolaczeniem.png'));
 
@@ -401,20 +404,15 @@ test.describe('dołączanie do meczu', () => {
     // Sedno: komunikat mówi o SKŁADZIE, nie o rezerwie.
     await expect(chmurka(page).getByText(/dołączyłeś do meczu/i)).toBeVisible();
     await expect(tresc(page).getByText('3 / 10')).toBeVisible();
-    // Przyklejony pasek stanu ZOSTAJE po dołączeniu. Wcześniej gasł razem
-    // z paskiem „Dołącz", więc status i „Wypisz się" zjeżdżały do treści,
-    // poniżej zgięcia ekranu — zgłoszone wprost z sesji QA na telefonie.
-    // Asercja szła kiedyś po PODPISIE paska („Masz miejsce w składzie"), bo
-    // sam napis „Jesteś w składzie" pada też w chmurce i w oknie po zapisie.
-    // Podpis zniknął 2026-09-13 (powtarzał wiersz nad sobą), więc pasek łapiemy
-    // po `data-pasek-dolny` — atrybut trzyma się układu lepiej niż tekst.
-    await expect(
-      page.locator('[data-pasek-dolny]').getByText('Jesteś w składzie'),
-    ).toBeVisible();
+    // Od 2026-12-04 status mówi karta „Grasz" na górze strony, a wyjście
+    // stoi jako przycisk NA DOLE zakładki Skład, nie w pasku przyklejonym do
+    // ekranu (decyzja właściciela, jak na makiecie). Sprawdzamy oba końce:
+    // jest status i jest JEDNO wyjście.
+    await expect(tresc(page).getByText(/^Grasz w tym meczu/).first()).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Wypisz się z meczu' })).toHaveCount(1);
     await bezChmurki(page);
     await uspokoj(page);
-    const po = tresc(page).getByText('3 / 10')
-      .locator('xpath=ancestor::div[contains(@class,"rounded-2xl")][1]');
+    const po = page.locator('[data-licznik-meczu]').filter({ hasText: '3 / 10' });
     await zaslonPaskamiDolnymi(page, () => expect(po).toHaveScreenshot('licznik-po-dolaczeniu.png'));
 
     await wypiszSie(page);
@@ -455,11 +453,12 @@ test.describe('miejsca dla bramkarzy — dwa tryby obok siebie', () => {
   // przeciwny wynik, różnica wyłącznie w trybie miejsc.
   test('rezerwacja — zawodnik z pola dostaje ostrzeżenie przed zapisem', async ({ page }) => {
     await zaloguj(page, KONTA.gracz);
-    await otworzMecz(page, MECZ.rezerwacjaBr);
+    await otworzMecz(page, MECZ.rezerwacjaBr, 'sklad');
     await uspokoj(page);
 
-    const licznik = page.getByText(/pole: komplet/i)
-      .locator('xpath=ancestor::div[contains(@class,"rounded-2xl")][1]');
+    // Since the 2026-12-07 audit a full field reads as "Wolne tylko N miejsca
+    // dla bramkarzy" instead of the old "pole: komplet · N dla bramkarzy".
+    const licznik = page.locator('[data-licznik-meczu]').filter({ hasText: /Wolne tylko .*bramkarz/i });
     await expect(licznik).toBeVisible();
     await zaslonPaskamiDolnymi(page, () => expect(licznik).toHaveScreenshot('bramkarze-rezerwacja-licznik.png'));
 
@@ -485,8 +484,7 @@ test.describe('miejsca dla bramkarzy — dwa tryby obok siebie', () => {
     await otworzMecz(page, MECZ.wspolnaPula);
     await uspokoj(page);
 
-    const licznik = page.getByText(/dla wszystkich ról/i)
-      .locator('xpath=ancestor::div[contains(@class,"rounded-2xl")][1]');
+    const licznik = page.locator('[data-licznik-meczu]').filter({ hasText: /dla wszystkich ról/i });
     await expect(licznik).toBeVisible();
     await zaslonPaskamiDolnymi(page, () => expect(licznik).toHaveScreenshot('bramkarze-wspolna-licznik.png'));
 
@@ -615,6 +613,8 @@ test.describe('mecz w stanie szczególnym', () => {
     await otworzMecz(page, MECZ.prywatny);
     await uspokoj(page);
 
+    // Match features live on the „Info” tab since 2026-12-04 (direction A).
+    await page.getByRole('button', { name: 'Info', exact: true }).filter({ visible: true }).first().click();
     await expect(tresc(page).getByText('Prywatne', { exact: true }).first()).toBeVisible();
   });
 
@@ -664,51 +664,43 @@ test.describe('udostępnianie meczu', () => {
   });
 });
 
-/* ── Moje gry: cztery zakładki ──────────────────────────────────────────── */
+/* ── Moje gry: jedna lista, historia w profilu ─────────────────────────── */
 
 test.describe('moje gry', () => {
-  // Każda zakładka ma własny stan pusty i własny układ. Do dziś nie pilnowało
-  // ich nic — a to jest ekran, na który gracz wraca najczęściej.
-  test('najbliższe — mecze organizatora', async ({ page }) => {
+  // Od 2026-12-05 „Moje mecze” nie mają zakładek (decyzja właściciela):
+  // zaproszenia, mecze, obserwowane i mecze ekipy to sekcje jednej listy,
+  // a historia przeszła do profilu (`/profil/historia`).
+  test('jedna lista, bez paska zakładek', async ({ page }) => {
     await zaloguj(page, KONTA.organizator);
     await page.goto('/moje-gry');
-    await expect(page.getByRole('button', { name: 'Najbliższe' })).toBeVisible();
-    await uspokoj(page);
-    // Same zakładki, bez listy: karty meczów niosą daty, które zmieniają się
-    // z dnia na dzień.
-    const zakladki = page.getByRole('button', { name: 'Najbliższe' })
-      .locator('xpath=ancestor::div[1]');
-    await zaslonPaskamiDolnymi(page, () => expect(zakladki).toHaveScreenshot('moje-gry-zakladki.png'));
+    await expect(tresc(page).getByRole('heading', { name: 'Moje mecze' })).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByRole('button', { name: 'Najbliższe' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Historia' })).toHaveCount(0);
   });
 
-  test('historia — stan pusty ma własny komunikat', async ({ page }) => {
+  test('historia w profilu — stan pusty ma własny komunikat', async ({ page }) => {
     // `drugiGracz`, nie `gracz`. Konto `gracz` siedzi w składzie W11 — meczu
-    // płatnego, KTÓRY JUŻ SIĘ ODBYŁ (doszedł razem ze scenariuszami o numerze
-    // BLIK) — więc jego historia przestała być pusta i test o STANIE PUSTYM
-    // padał, choć stan pusty działa. `drugiGracz` jest w tym pliku kontem
-    // „kogoś z zewnątrz" i seed nie wpisuje go do żadnego meczu.
+    // płatnego, KTÓRY JUŻ SIĘ ODBYŁ — więc jego historia nie jest pusta.
+    // `drugiGracz` jest w tym pliku kontem „kogoś z zewnątrz" i seed nie
+    // wpisuje go do żadnego meczu.
     await zaloguj(page, KONTA.drugiGracz);
-    await page.goto('/moje-gry?tab=historia');
+    await page.goto('/profil');
+    await tresc(page).getByRole('link', { name: 'Historia meczów' }).click();
+    await expect(page).toHaveURL(/\/profil\/historia$/, { timeout: 20_000 });
     await expect(page.getByText('Brak historii meczów')).toBeVisible({ timeout: 20_000 });
     await uspokoj(page);
     await zaslonPaskamiDolnymi(page, () => expect(page.getByText('Brak historii meczów')
-      .locator('xpath=ancestor::div[1]')).toHaveScreenshot('moje-gry-historia-pusto.png'));
+      .locator('xpath=ancestor::div[1]')).toHaveScreenshot('profil-historia-pusto.png'));
   });
 
-  test('zaproszenia — stan pusty tłumaczy, kiedy się zapełni', async ({ page }) => {
+  test('stare adresy zakładek prowadzą tam, gdzie dziś jest treść', async ({ page }) => {
     await zaloguj(page, KONTA.gracz);
+    await page.goto('/moje-gry?tab=historia');
+    await expect(page).toHaveURL(/\/profil\/historia$/, { timeout: 20_000 });
     await page.goto('/moje-gry?tab=zaproszenia');
-    await expect(page.getByText('Brak zaproszeń')).toBeVisible({ timeout: 20_000 });
-    await expect(page.getByText(/gdy ktoś zaprosi cię na mecz/i)).toBeVisible();
-    await uspokoj(page);
-    await zaslonPaskamiDolnymi(page, () => expect(page.getByText('Brak zaproszeń')
-      .locator('xpath=ancestor::div[1]')).toHaveScreenshot('moje-gry-zaproszenia-pusto.png'));
-  });
-
-  test('obserwowane — zakładka się otwiera', async ({ page }) => {
-    await zaloguj(page, KONTA.gracz);
+    await expect(page).toHaveURL(/\/moje-gry$/, { timeout: 20_000 });
     await page.goto('/moje-gry?tab=obserwowane');
-    await expect(page.getByRole('button', { name: /Obserwuję/ })).toBeVisible({ timeout: 20_000 });
+    await expect(page).toHaveURL(/\/moje-gry$/, { timeout: 20_000 });
   });
 });
 
@@ -861,17 +853,16 @@ test.describe('skład', () => {
     // przez `ParticipantsList`, i to tam mieszka „⚽ POLE". Testowanie tego
     // z konta organizatora sprawdzało widok, który tej plakietki nie ma.
     await zaloguj(page, KONTA.gracz);
-    await otworzMecz(page, MECZ.rezerwacjaBr);
+    await otworzMecz(page, MECZ.rezerwacjaBr, 'sklad');
     await uspokoj(page);
 
-    // Lista startuje ZWINIĘTA (`rosterOpen === false`) i rozwija ją kliknięcie
-    // w stos awatarów. Sam przycisk nie ma tekstu — awatary niosą `title`.
-    await tresc(page).getByTitle('Zawodnik 1', { exact: true }).first().click();
+    // Od 2026-12-04 skład jest zawsze rozwinięty (ponumerowana lista jak na
+    // makiecie), więc nie ma już stosu awatarów do kliknięcia.
 
-    // Wiersz to `div.py-2`, nie `li` — ta lista nigdy nie była `<ul>`, choć
-    // pierwsza wersja tego testu tak zakładała.
+    // The row is the nearest ancestor that also holds the role badge, not a
+    // CSS class: the 2026-12 redesign changed the row markup twice.
     const wiersz = tresc(page).getByText('Zawodnik 1', { exact: true })
-      .locator('xpath=ancestor::div[contains(@class,"py-2")][1]');
+      .locator('xpath=ancestor::*[.//*[@title="Zawodnik z pola"]][1]');
     await pokazSie(page, wiersz, 'wiersz składu z „Zawodnik 1"');
     await expect(wiersz.getByText(/POLE/)).toBeVisible();
     await zaslonPaskamiDolnymi(page, () => expect(wiersz).toHaveScreenshot('sklad-oznaczenie-pola.png'));
@@ -994,15 +985,16 @@ test.describe('numer BLIK', () => {
     await expect(tresc(page).getByText('555111222').first()).toBeVisible();
   });
 
-  test('ktoś spoza składu dostaje wyjaśnienie, nie pustkę', async ({ page }) => {
+  test('ktoś spoza składu nie widzi rozliczeń ani numeru', async ({ page }) => {
+    // Since 2026-12-07 a stranger has no Rozliczenia tab at all (nothing to
+    // settle), so the number can't leak through it either. The join dialog
+    // still says when the number shows up (next test).
     await zaloguj(page, KONTA.drugiGracz);
     await otworzMecz(page, MECZ.platnyZagrany);
-    await klik(page, 'Rozliczenia', { exact: true });
     await uspokoj(page);
 
+    await expect(page.getByRole('button', { name: 'Rozliczenia', exact: true })).toHaveCount(0);
     await expect(tresc(page).getByText('555111222')).toHaveCount(0);
-    await expect(tresc(page).getByText(/numer do BLIKA zobaczysz, jeśli dołączysz/i))
-      .toBeVisible();
   });
 
   test('okno dołączania mówi, kiedy numer się pokaże', async ({ page }) => {

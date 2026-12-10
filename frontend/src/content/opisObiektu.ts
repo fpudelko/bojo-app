@@ -170,7 +170,7 @@ export function metaOpisObiektu(field: ObiektDoOpisu & { address?: string }): st
   const zdanieFaktow = `${fakty.join(', ')}.`;
   // Bez obietnicy meczów, których na tym obiekcie może nie być. „Szczegóły" odnoszą
   // się do strony, która na pewno istnieje, nie do listy, która bywa pusta.
-  const zdanieBojo = 'Szczegóły obiektu i organizacja gry na Bojo.';
+  const zdanieBojo = 'Szczegóły obiektu i organizacja meczu na Bojo.';
   const adres = field.address?.trim();
 
   // Adres wchodzi tylko wtedy, gdy się mieści — dwie osoby wybierające między

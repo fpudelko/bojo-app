@@ -3,23 +3,35 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { Plus, LogOut, User, UserCircle, Map, Settings, Sun, Moon } from 'lucide-react';
+import { Plus, LogOut, User, Map, Settings } from 'lucide-react';
 import { clsx } from 'clsx';
-import { useTheme } from 'next-themes';
 import { useAuth, displayName, avatarUrl } from '@/lib/auth';
 import { useAdmin } from '@/lib/admin';
 import { hasManagedVenue } from '@/lib/api';
 import { ADMIN_LINKS } from '@/lib/adminLinks';
-import { LogoPill } from '@/components/Logo';
+import { LogoIcon } from '@/components/Logo';
 import NotificationBell from './NotificationBell';
-import WczesnyEtapBadge from '@/components/home/landing/WczesnyEtapBadge';
+import PrzyciskRozmow from './PrzyciskRozmow';
+import { SHOW_TURNIEJE } from '@/lib/features';
 import BanerTurniejuNaZywo from '@/components/turnieje/BanerTurniejuNaZywo';
 
-// Ordered by user-journey priority: discover → map
-const NAV_LINKS = [
-  { href: '/wydarzenia', label: 'Znajdź grę', earlyStage: true },
-  { href: '/mapa?gry=0', label: 'Mapa boisk' },
+// ONE MENU, THE SAME AS THE PHONE'S BOTTOM BAR (owner's call, 2026-12-08).
+// The desktop bar used to split into "Znajdź mecz / Mapa boisk" on the left
+// and "Mecze / Turnieje / Ekipy" on the right: two names for the same
+// places, and a player switching devices had to learn a second map.
+// "Mecze" and "Ekipy" need an account, so a visitor sees Szukaj + Turnieje.
+type PozycjaMenu = { href: string; label: string; aktywne: readonly string[]; dlaZalogowanych?: boolean };
+const NAV_LINKS: readonly PozycjaMenu[] = [
+  { href: '/moje-gry', label: 'Mecze', aktywne: ['/moje-gry'], dlaZalogowanych: true },
+  { href: '/mapa?gry=1', label: 'Szukaj', aktywne: ['/mapa', '/wydarzenia', '/szukaj'] },
+  ...(SHOW_TURNIEJE ? [{ href: '/turnieje', label: 'Turnieje', aktywne: ['/turnieje'] }] : []),
+  { href: '/grupy', label: 'Ekipy', aktywne: ['/grupy'], dlaZalogowanych: true },
 ];
+
+function czyAktywne(pathname: string, pozycja: PozycjaMenu): boolean {
+  if (pathname === '/wydarzenia/nowe') return false;
+  return pozycja.aktywne.some((p) => pathname === p || pathname.startsWith(p + '/'));
+}
 
 interface HeaderProps {
   /** Przezroczysty pasek nad hero landingu, dopóki nie zescrollujesz i nikt nie jest zalogowany.
@@ -31,11 +43,6 @@ interface HeaderProps {
    *  zalogowanych, żeby nie dublować dzwonka/awatara, które strona już
    *  pokazuje we własnej treści. */
   hideMobileBarForUser?: boolean;
-  /** Zalogowany na mobile ma tu dziś pusty slot (LogoPill jest `hidden md:block`)
-   *  — ten prop wypełnia go kompaktowym linkiem tekstowym „bojo" zamiast zostawiać
-   *  pusto. Używane tam, gdzie hideMobileBarForUser NIE jest ustawione (pasek
-   *  Header zostaje widoczny): /moje-gry, /grupy, widok wydarzenia. */
-  showMobileWordmark?: boolean;
   /** Baner „Turnieje dziś” (2026-11-28): strona główna i „Mecze”. Od
    *  2026-12-05 stoi NAD nagłówkiem, w przepływie strony, i odjeżdża przy
    *  przewijaniu; przyklejony był za wysoki (ćwierć ekranu telefonu). */
@@ -46,7 +53,7 @@ interface HeaderProps {
 let obiektKonta: { userId: string; ma: boolean } | null = null;
 
 export default function Header({
-  transparentOverHero = false, hideMobileBarForUser = false, showMobileWordmark = false, banerTurnieju = false,
+  transparentOverHero = false, hideMobileBarForUser = false, banerTurnieju = false,
 }: HeaderProps = {}) {
   const pathname = usePathname();
   const [scrolled, setScrolled] = useState(false);
@@ -54,19 +61,12 @@ export default function Header({
   const isAdmin = useAdmin();
   const userAvatar = avatarUrl(user);
   const [hasVenue, setHasVenue] = useState(() => !!user && obiektKonta?.userId === user.id && obiektKonta.ma);
-  const { resolvedTheme, setTheme } = useTheme();
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
 
   // Send users back to where they were after logging in.
   const loginHref = pathname && pathname !== '/'
     ? `/logowanie?next=${encodeURIComponent(pathname)}`
     : '/logowanie';
 
-  // „Dołącz" prowadzi na ten sam ekran co logowanie, ale otwiera go od razu
-  // w trybie zakładania konta — inaczej przycisk obiecuje rejestrację,
-  // a pokazuje formularz logowania.
-  const registerHref = `${loginHref}${loginHref.includes('?') ? '&' : '?'}mode=rejestracja`;
 
   // Transparent-over-hero look: no background/border/shadow, white logo and
   // icons, until the visitor scrolls or turns out to be logged in. Position
@@ -77,11 +77,13 @@ export default function Header({
   // right at the scroll threshold. Staying fixed keeps that offset constant.
   const overlay = transparentOverHero && !scrolled && !user;
 
-  // Strona sama pokazuje dzwonek+awatar w swoim własnym wierszu (MobileIdentityRow)
-  // — ten pasek staje się na mobile zbędnym duplikatem. Nigdy nie dotyczy
-  // wylogowanych (pasek tam jest marketingowy, nie tożsamościowy) ani desktopu
-  // (tam nikt nie prosił o zmianę).
-  const suppressMobileBar = hideMobileBarForUser && !loading && !!user;
+  // DIRECTION A, 1:1 WITH THE MOCKUPS (owner's call, 2026-12-04): a signed-in
+  // player on a phone sees no site bar at all; each screen opens with its own
+  // big title (`TytulEkranu`) or a back row. The logo stays on the landing,
+  // login and the desktop top nav. `hideMobileBarForUser` is now implied for
+  // every page and kept only for call-site compatibility.
+  void hideMobileBarForUser;
+  const suppressMobileBar = !loading && !!user;
 
   useEffect(() => {
     if (!user) { setHasVenue(false); return; }
@@ -121,7 +123,7 @@ export default function Header({
         transparentOverHero ? 'fixed w-full' : 'sticky',
         overlay
           ? 'bg-transparent border-b border-transparent'
-          : 'bg-white/90 dark:bg-[#0D1117]/95 backdrop-blur-md supports-[backdrop-filter]:bg-white/80 dark:supports-[backdrop-filter]:bg-[#0D1117]/88 border-b border-slate-200/70 dark:border-white/[0.07]',
+          : 'bg-white/90 dark:bg-[#061d12]/95 backdrop-blur-md supports-[backdrop-filter]:bg-white/80 dark:supports-[backdrop-filter]:bg-[#061d12]/88 border-b border-slate-200/70 dark:border-white/[0.07]',
         scrolled && !overlay && 'shadow-[0_2px_16px_0_rgba(0,0,0,0.08)]',
         suppressMobileBar && 'hidden md:block',
       )} style={odsuniecie ? { top: odsuniecie } : undefined}>
@@ -132,25 +134,42 @@ export default function Header({
           <div className={clsx('flex items-center justify-between', !loading && user ? 'h-12 md:h-16' : 'h-16')}>
             <Link
               href="/"
+              aria-label="Strona główna Bojo"
               className={clsx('hover:opacity-90 transition-opacity', !loading && user && 'hidden md:block')}
             >
-              <LogoPill variant={overlay ? 'onDark' : 'solid'} />
+              {/* The "b" mark everywhere (phone screen titles, desktop, icon):
+                  one sign to recognise, decided 2026-12-05. */}
+              {/* 1B (2026-12-06): a guest from a tournament link does not know
+                  what Bojo is. A short caption names the category next to the
+                  mark, without pulling them away from the sign-up button. Not on
+                  the landing hero, which says it in full. */}
+              {!loading && !user && !transparentOverHero ? (
+                <span className="flex items-center gap-2.5">
+                  <LogoIcon size={40} className="rounded-[10px]" />
+                  <span className="flex flex-col leading-tight">
+                    <span className="font-display text-lg font-extrabold tracking-tight text-ink">bojo</span>
+                    <span className="max-w-[9.5rem] text-[13px] text-slate-500 dark:text-slate-400 sm:max-w-none">turnieje i mecze ze znajomymi</span>
+                  </span>
+                </span>
+              ) : (
+                <LogoIcon size={40} className="rounded-[10px]" />
+              )}
             </Link>
             {/* Kompaktowy wordmark dla stron, które zostawiają pasek Header na
                 mobile (nie ma tam MobileIdentityRow) — ten sam pusty slot, zero
                 dodatkowej wysokości. */}
-            {showMobileWordmark && !loading && user && (
+            {!loading && user && (
               <Link
                 href="/"
-                className="md:hidden font-display text-lg font-bold tracking-tight text-primary-700"
+                className="md:hidden"
                 aria-label="Strona główna Bojo"
               >
-                bojo
+                <LogoIcon size={32} className="rounded-[8px]" />
               </Link>
             )}
 
             <nav className="hidden md:flex items-center gap-1" aria-label="Nawigacja główna">
-              {NAV_LINKS.map((link) => (
+              {NAV_LINKS.filter((link) => !link.dlaZalogowanych || (!loading && !!user)).map((link) => (
                 <Link
                   key={link.href}
                   href={link.href}
@@ -158,13 +177,12 @@ export default function Header({
                     'inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors',
                     overlay
                       ? 'text-white/85 hover:text-white hover:bg-white/10'
-                      : (pathname === link.href || pathname.startsWith(link.href + '/')
+                      : (czyAktywne(pathname, link)
                         ? 'bg-primary-50 dark:bg-primary-950/50 text-primary-700 dark:text-primary-400'
                         : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-white/[0.06]'),
                   )}
                 >
                   {link.label}
-                  {link.earlyStage && <WczesnyEtapBadge />}
                 </Link>
               ))}
             </nav>
@@ -172,28 +190,6 @@ export default function Header({
             <div className="hidden md:flex items-center gap-3">
               {!loading && user && (
                 <>
-                  <Link
-                    href="/moje-gry"
-                    className={clsx(
-                      'px-3 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors',
-                      pathname === '/moje-gry'
-                        ? 'bg-primary-50 dark:bg-primary-950/50 text-primary-700 dark:text-primary-400'
-                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-white/[0.06]',
-                    )}
-                  >
-                    Moje mecze
-                  </Link>
-                  <Link
-                    href="/grupy"
-                    className={clsx(
-                      'px-3 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors',
-                      pathname === '/grupy' || pathname.startsWith('/grupy/')
-                        ? 'bg-primary-50 dark:bg-primary-950/50 text-primary-700 dark:text-primary-400'
-                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-white/[0.06]',
-                    )}
-                  >
-                    Grupy
-                  </Link>
                   {hasVenue && (
                     <Link
                       href="/obiekt"
@@ -208,22 +204,13 @@ export default function Header({
                     </Link>
                   )}
                   {isAdmin && <AdminMenu pathname={pathname} />}
-                  {mounted && (
-                    <button
-                      onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
-                      className="p-2 rounded-lg text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800 transition-colors"
-                      aria-label={resolvedTheme === 'dark' ? 'Włącz tryb jasny' : 'Włącz tryb ciemny'}
-                      title={resolvedTheme === 'dark' ? 'Tryb jasny' : 'Tryb ciemny'}
-                    >
-                      {resolvedTheme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-                    </button>
-                  )}
                   <NotificationBell />
+                  {SHOW_TURNIEJE && <PrzyciskRozmow />}
                   <Link
                     href="/wydarzenia/nowe"
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-medium bg-primary-700 text-white shadow-sm hover:bg-primary-800 active:scale-[0.97] transition-all"
+                    className="inline-flex items-center gap-1.5 whitespace-nowrap px-3.5 py-2 rounded-xl text-sm font-bold bg-accent-500 text-[#1a1205] shadow-sm hover:bg-accent-400 active:scale-[0.97] transition-all"
                   >
-                    <Plus className="w-4 h-4" /> Wydarzenie
+                    <Plus className="w-4 h-4" /> Nowy mecz
                   </Link>
                   <Link
                     href="/profil"
@@ -247,39 +234,13 @@ export default function Header({
               )}
               {!loading && !user && (
                 <>
-                  {mounted && (
-                    <button
-                      onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
-                      className={clsx(
-                        'p-2 rounded-lg transition-colors',
-                        overlay
-                          ? 'text-white/80 hover:bg-white/10'
-                          : 'text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800',
-                      )}
-                      aria-label={resolvedTheme === 'dark' ? 'Włącz tryb jasny' : 'Włącz tryb ciemny'}
-                      title={resolvedTheme === 'dark' ? 'Tryb jasny' : 'Tryb ciemny'}
-                    >
-                      {resolvedTheme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-                    </button>
-                  )}
-                  {/* Na desktopie jest miejsce na oba wejścia z nazwami, więc
-                      nie chowamy logowania pod ikonę tak jak na telefonie. */}
+                  {/* One entry, as on the mockup: "Zaloguj się". Creating an
+                      account is one tap away on that screen ("Załóż je"). */}
                   <Link
                     href={loginHref}
-                    className={clsx(
-                      'px-3 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors',
-                      overlay
-                        ? 'text-white/85 hover:text-white hover:bg-white/10'
-                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-white/[0.06]',
-                    )}
+                    className="inline-flex min-h-[44px] items-center rounded-[12px] bg-white/10 px-5 text-[15px] font-semibold text-white transition-colors hover:bg-white/15"
                   >
                     Zaloguj się
-                  </Link>
-                  <Link
-                    href={registerHref}
-                    className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold bg-primary-700 text-white hover:bg-primary-800 transition-colors"
-                  >
-                    Dołącz
                   </Link>
                 </>
               )}
@@ -295,49 +256,38 @@ export default function Header({
                 pięć miejsc jest zajętych, a powiadomienia mają być widoczne na
                 KAŻDYM ekranie — nagłówek jest jedynym elementem obecnym wszędzie.
 
-                Wylogowany: mapa + Dołącz + awatar (logowanie). Pasek jest tu
+                Wylogowany: mapa + „Zaloguj się” (od 2026-12-04, wcześniej „Dołącz” i ikona). Pasek jest tu
                 marketingowy, nie nawigacyjny — do /wydarzenia i /wydarzenia/nowe
                 prowadzą CTA w treści landingu, klikalny krok „Stwórz mecz”,
                 pływający przycisk + oraz linki w stopce. */}
             <div className="ml-auto flex items-center gap-1 md:hidden">
               {!loading && !user && (
                 <>
+                  {/* With the guest caption (1B) next to the mark there is no
+                      room for the map icon on a small phone; it comes back from sm. */}
                   <Link
                     href="/mapa?gry=0"
                     aria-label="Mapa boisk"
                     className={clsx(
                       'p-2 rounded-lg transition-colors',
+                      !transparentOverHero && 'hidden sm:block',
                       overlay ? 'text-white hover:bg-white/10' : 'text-slate-600 hover:bg-slate-100',
                     )}
                   >
                     <Map className="w-5 h-5" />
                   </Link>
                   <Link
-                    href={registerHref}
-                    className={clsx(
-                      'inline-flex items-center px-3.5 py-2 rounded-lg text-sm font-semibold whitespace-nowrap transition-colors',
-                      overlay
-                        ? 'bg-white/15 text-white border border-white/25 hover:bg-white/25'
-                        : 'bg-primary-700 text-white hover:bg-primary-800',
-                    )}
-                  >
-                    Dołącz
-                  </Link>
-                  <Link
                     href={loginHref}
-                    aria-label="Zaloguj się"
-                    className={clsx(
-                      'p-2 rounded-lg transition-colors',
-                      overlay ? 'text-white hover:bg-white/10' : 'text-slate-600 hover:bg-slate-100',
-                    )}
+                    className="inline-flex min-h-[40px] items-center whitespace-nowrap rounded-[12px] bg-white/10 px-4 text-sm font-semibold text-white transition-colors hover:bg-white/15"
                   >
-                    <UserCircle className="w-6 h-6" />
+                    Zaloguj się
                   </Link>
                 </>
               )}
               {!loading && user && !suppressMobileBar && (
                 <>
                   <NotificationBell />
+                  {SHOW_TURNIEJE && <PrzyciskRozmow />}
                   <Link href="/profil" aria-label="Twój profil" className="shrink-0">
                     {userAvatar ? (
                       <img src={userAvatar} alt="" className="h-8 w-8 rounded-full object-cover" />
@@ -388,7 +338,7 @@ function AdminMenu({ pathname }: { pathname: string }) {
         <Settings className="w-4 h-4" />
       </button>
       {open && (
-        <div className="absolute right-0 mt-2 w-56 rounded-xl border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#161C27] py-1.5 shadow-card-hover dark:shadow-[0_12px_40px_-8px_rgba(0,0,0,0.6)] z-[1020]">
+        <div className="absolute right-0 mt-2 w-56 rounded-xl border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#0b2a1a] py-1.5 shadow-card-hover dark:shadow-[0_12px_40px_-8px_rgba(0,0,0,0.6)] z-[1020]">
           <p className="px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Admin</p>
           {ADMIN_LINKS.map(({ href, label, Icon }) => (
             <Link

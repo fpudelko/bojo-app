@@ -4,16 +4,21 @@ import { useAdres, useAdresWPasku } from '@/lib/useAdres';
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
-import { ArrowLeft, Loader2, Copy } from 'lucide-react';
+import { ArrowLeft, Loader2, Copy, Check, Clock, Share2, CalendarPlus } from 'lucide-react';
 import Header from '@/components/layout/Header';
 import Button from '@/components/ui/Button';
 import { useAuth } from '@/lib/auth';
 import { useToast } from '@/lib/toast';
 import { useWstecz } from '@/lib/historia';
 import { getTurniej, przyjmujeZgloszenia } from '@/lib/turnieje';
-import { STATUS_DRUZYNY, liczDruzynyWTurnieju } from '@/lib/turniejEtykiety';
-import { getDruzyny, getMojaDruzyne, zglosDruzyne } from '@/lib/turniejDruzyny';
-import type { Turniej, TurniejDruzyna } from '@/types';
+import { STATUS_DRUZYNY, liczDruzynyWTurnieju, etykietaTerminu } from '@/lib/turniejEtykiety';
+import { getDruzyny, getMojaDruzyne, zglosDruzyne, imieZProfilu } from '@/lib/turniejDruzyny';
+import { getMecze, getPrzerwy } from '@/lib/turniejMecze';
+import { pobierzIcs } from '@/lib/kalendarz';
+import { turniejDoKalendarza } from '@/lib/turniejKalendarz';
+import { linkDoTurnieju } from '@/lib/turniejShare';
+import type { Turniej, TurniejDruzyna, TurniejMecz, TurniejPrzerwa } from '@/types';
+import EkranLadowania from '@/components/ui/EkranLadowania';
 
 const inputCls =
   'w-full border border-slate-300 dark:border-slate-600 rounded-xl px-3.5 py-2.5 text-sm text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent dark:bg-slate-700 dark:text-slate-100';
@@ -33,13 +38,17 @@ export default function ZglosDruzynePage() {
   const [nazwa, setNazwa] = useState('');
   const [kontaktImie, setKontaktImie] = useState('');
   const [telefon, setTelefon] = useState('');
-  const [email, setEmail] = useState('');
   const [regulaminOk, setRegulaminOk] = useState(false);
   const [blad, setBlad] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [zgloszona, setZgloszona] = useState<string | null>(null);
   /** Drużyna, którą ten użytkownik już zgłosił do tego turnieju. */
   const [mojaDruzyna, setMojaDruzyna] = useState<TurniejDruzyna | null>(null);
+  // For "Dodaj do kalendarza": the entry ends with the last match or break.
+  // Fetched up front, because a download started after an await loses the
+  // user gesture on iOS Safari and the file never comes.
+  const [mecze, setMecze] = useState<TurniejMecz[]>([]);
+  const [przerwy, setPrzerwy] = useState<TurniejPrzerwa[]>([]);
 
   useEffect(() => {
     let aktualne = true;
@@ -48,6 +57,8 @@ export default function ZglosDruzynePage() {
         if (!aktualne) return;
         setTurniej(t);
         setDruzyny(d);
+        getMecze(id).then((m) => { if (aktualne) setMecze(m); }).catch(() => undefined);
+        getPrzerwy(id).then((p) => { if (aktualne) setPrzerwy(p); }).catch(() => undefined);
         if (user) {
           const moja = await getMojaDruzyne(id, user.id).catch(() => null);
           if (aktualne) setMojaDruzyna(moja);
@@ -56,6 +67,17 @@ export default function ZglosDruzynePage() {
       .finally(() => { if (aktualne) setLadowanie(false); });
     return () => { aktualne = false; };
   }, [id]);
+
+  // The sign-up needs an account, so the name comes from the profile and the
+  // e-mail field is gone: the account already has one (owner, 2026-12-08).
+  useEffect(() => {
+    if (!user) return;
+    let aktualne = true;
+    imieZProfilu(user.id)
+      .then((imie) => { if (aktualne && imie) setKontaktImie((obecne) => obecne || imie); })
+      .catch(() => undefined);
+    return () => { aktualne = false; };
+  }, [user]);
 
   if (!loading && !user) {
     if (typeof window !== 'undefined') window.location.href = `/logowanie?next=${encodeURIComponent(`/turnieje/${id}/zglos`)}`;
@@ -71,8 +93,13 @@ export default function ZglosDruzynePage() {
         nazwa,
         kontaktImie: kontaktImie || undefined,
         kontaktTelefon: telefon || undefined,
-        kontaktEmail: email || undefined,
       }, user.id);
+      // The REAL status of the entry (3A, 2026-12-06): with manual approval it
+      // waits, over the limit it lands on the reserve list. The screen after
+      // submitting must not say "you play" when the organiser has not decided.
+      // The list fetched before submitting does not have the new team yet.
+      const swieze = await getDruzyny(id).catch(() => null);
+      if (swieze) setDruzyny(swieze);
       setZgloszona(druzynaId);
     } catch (e) {
       setBlad(e instanceof Error ? e.message : 'Nie udało się zgłosić drużyny');
@@ -92,8 +119,8 @@ export default function ZglosDruzynePage() {
   if (ladowanie) {
     return (
       <div className="flex min-h-screen flex-col bg-canvas">
-        <Header showMobileWordmark />
-        <div className="flex-1 py-24 text-center text-sm text-slate-400">Ładuję…</div>
+        <Header />
+        <EkranLadowania />
       </div>
     );
   }
@@ -101,37 +128,81 @@ export default function ZglosDruzynePage() {
   if (!turniej) {
     return (
       <div className="flex min-h-screen flex-col bg-canvas">
-        <Header showMobileWordmark />
+        <Header />
         <div className="flex-1 py-24 text-center text-sm text-slate-500">Nie znaleziono turnieju.</div>
       </div>
     );
   }
 
   if (zgloszona) {
-    const druzyna = druzyny.find((d) => d.id === zgloszona);
+    const druzyna = druzyny.find((d) => d.id === zgloszona) ?? null;
+    const statusDruzyny = druzyna?.status ?? (turniej.wymagaAkceptacji ? 'zgloszona' : 'przyjeta');
+    const nazwaDruzyny = druzyna?.nazwa ?? nazwa.trim();
+    const linkDruzyny = druzyna ? `${window.location.origin}/t/${druzyna.kodDolaczenia}` : null;
+    const wyslijDruzynie = async () => {
+      if (!linkDruzyny) return;
+      const tekst = `Dołącz do drużyny ${nazwaDruzyny} w turnieju ${turniej.nazwa}, ${etykietaTerminu(turniej.dataStartu, turniej.godzinaStartu)}`;
+      if (typeof navigator.share === 'function') {
+        try { await navigator.share({ title: nazwaDruzyny, text: tekst, url: linkDruzyny }); } catch { /* sheet cancelled */ }
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(`${tekst}\n${linkDruzyny}`);
+        toast('Skopiowano, wklej na czacie drużyny');
+      } catch {
+        toast('Nie udało się skopiować linku', 'error');
+      }
+    };
+    const naglowek = statusDruzyny === 'przyjeta' ? 'Jesteście w turnieju' : 'Zgłoszenie wysłane';
+    const zdanie = statusDruzyny === 'przyjeta'
+      ? `„${nazwaDruzyny}” jest w turnieju.`
+      : statusDruzyny === 'rezerwa'
+        ? `„${nazwaDruzyny}” jest na liście rezerwowej. Wejdziecie, jeśli zwolni się miejsce.`
+        : `„${nazwaDruzyny}” czeka na akceptację organizatora. Dostaniesz powiadomienie, gdy zdecyduje.`;
     return (
       <div className="flex min-h-screen flex-col bg-canvas">
-        <Header showMobileWordmark />
-        <main className="mx-auto w-full max-w-lg flex-1 px-4 py-10 text-center">
-          <h1 className="font-display text-2xl font-bold text-ink mb-2">Zgłoszenie wysłane</h1>
-          <p className="mb-6 text-sm text-slate-500 dark:text-slate-400">
-            Teraz zaproś swoich do drużyny, każdy, kto wejdzie w ten link, dopisze się do składu sam.
+        <Header />
+        {/* 3A (2026-12-06): the honest status first, then the one thing the
+            captain has to do now: send the team link. Filling the squad by
+            hand stays as the second path. */}
+        <main className="mx-auto w-full max-w-lg flex-1 px-4 py-10 text-center" data-po-zgloszeniu>
+          <span className={`mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full ${statusDruzyny === 'przyjeta' ? 'bg-primary-700' : 'bg-blue-600'}`}>
+            {statusDruzyny === 'przyjeta'
+              ? <Check className="h-7 w-7 text-white" strokeWidth={2.6} />
+              : <Clock className="h-7 w-7 text-white" strokeWidth={2.4} />}
+          </span>
+          <h1 className="font-display text-2xl font-bold text-ink mb-2">{naglowek}</h1>
+          <p className="text-[15px] font-medium text-ink">{zdanie}</p>
+          <p className="mb-6 mt-1 text-[15px] text-slate-400">
+            Teraz wyślij link swoim: każdy, kto w niego wejdzie, dopisze się do składu sam.
           </p>
-          {/* GŁÓWNA droga to ekran drużyny, nie kopiowanie linku.
-              Do 2026-09-20 ten ekran był JEDYNYM miejscem z linkiem do
-              drużyny: kto zamknął kartę, nie odzyskiwał go nigdzie — a to
-              jest w tym module cała pętla wzrostu. Kopiowanie zostaje jako
-              druga droga, dla kogoś, kto chce wkleić link od razu. */}
-          <Link prefetch={false} href={`/turnieje/${id}/druzyna/${zgloszona}`}>
-            <Button className="w-full">Uzupełnij skład</Button>
+          <Button variant="accent" className="w-full" onClick={wyslijDruzynie} disabled={!linkDruzyny}>
+            <Share2 className="h-4 w-4" /> Wyślij link drużynie
+          </Button>
+          <Link prefetch={false} href={`/turnieje/${id}/druzyna/${zgloszona}`} className="mt-3 block">
+            <span className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl border border-slate-700 px-4 text-sm font-semibold text-ink hover:bg-slate-800">
+              Uzupełnij skład ręcznie
+            </span>
           </Link>
-          <button
-            onClick={() => druzyna && kopiujLinkDruzyny(druzyna.kodDolaczenia)}
-            className="mx-auto mt-3 inline-flex items-center gap-2 rounded-xl border border-slate-200 dark:border-slate-700 px-4 py-2.5 text-sm font-medium text-ink hover:bg-slate-50 dark:hover:bg-slate-800"
-          >
-            <Copy className="h-4 w-4" /> Kopiuj link drużyny
-          </button>
-          <div className="mt-6">
+          <div className="mt-2 flex flex-wrap justify-center">
+            <button
+              onClick={() => druzyna && kopiujLinkDruzyny(druzyna.kodDolaczenia)}
+              className="inline-flex min-h-[44px] items-center gap-2 px-4 text-sm font-medium text-slate-400 hover:text-ink"
+            >
+              <Copy className="h-4 w-4" /> Kopiuj link drużyny
+            </button>
+            <button
+              onClick={() => {
+                if (pobierzIcs(turniejDoKalendarza(turniej, mecze, przerwy, linkDoTurnieju(id, window.location.origin)))) {
+                  toast('Plik z terminem pobrany, otwórz go, żeby dodać turniej do kalendarza');
+                }
+              }}
+              className="inline-flex min-h-[44px] items-center gap-2 px-4 text-sm font-medium text-slate-400 hover:text-ink"
+            >
+              <CalendarPlus className="h-4 w-4" /> Dodaj do kalendarza
+            </button>
+          </div>
+          <div className="mt-4">
             <Link prefetch={false} href={`/turnieje/${id}`} className="text-sm text-primary-600">Wróć do turnieju</Link>
           </div>
         </main>
@@ -146,7 +217,7 @@ export default function ZglosDruzynePage() {
     const status = STATUS_DRUZYNY[mojaDruzyna.status];
     return (
       <div className="flex min-h-screen flex-col bg-canvas">
-        <Header showMobileWordmark />
+        <Header />
         <main className="mx-auto w-full max-w-lg flex-1 px-4 py-10 text-center">
           <h1 className="font-display text-2xl font-bold text-ink">Masz już drużynę w tym turnieju</h1>
           <div className="mt-4 rounded-2xl border border-slate-100 dark:border-slate-700 bg-white dark:bg-slate-800 p-4 shadow-sm">
@@ -169,7 +240,7 @@ export default function ZglosDruzynePage() {
   if (!przyjmujeZgloszenia(turniej, liczDruzynyWTurnieju(druzyny))) {
     return (
       <div className="flex min-h-screen flex-col bg-canvas">
-        <Header showMobileWordmark />
+        <Header />
         <main className="mx-auto w-full max-w-lg flex-1 px-4 py-10 text-center">
           <p className="font-medium text-ink">Zapisy do tego turnieju są zamknięte.</p>
           <Link prefetch={false} href={`/turnieje/${id}`} className="mt-2 inline-block text-sm text-primary-600">Wróć do turnieju</Link>
@@ -180,7 +251,7 @@ export default function ZglosDruzynePage() {
 
   return (
     <div className="flex min-h-screen flex-col bg-canvas">
-      <Header showMobileWordmark />
+      <Header />
       <main className="mx-auto w-full max-w-lg flex-1 px-4 py-8">
         <button onClick={wstecz} className="mb-4 inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-ink transition-colors">
           <ArrowLeft className="w-4 h-4" /> Wróć
@@ -201,10 +272,6 @@ export default function ZglosDruzynePage() {
           <div>
             <label className={labelCls}>Telefon (opcjonalnie)</label>
             <input value={telefon} onChange={(e) => setTelefon(e.target.value)} placeholder="500 100 200" className={inputCls} />
-          </div>
-          <div>
-            <label className={labelCls}>E-mail (opcjonalnie)</label>
-            <input value={email} onChange={(e) => setEmail(e.target.value)} type="email" className={inputCls} />
           </div>
 
           {turniej.regulamin && (

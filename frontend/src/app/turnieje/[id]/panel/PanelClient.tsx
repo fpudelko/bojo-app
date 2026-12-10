@@ -1,5 +1,6 @@
 'use client';
 
+import PoleDaty from '@/components/ui/PoleDaty';
 import { tabeleGrupTurnieju, maRemisWTabeli } from '@/lib/turniejTabela';
 import { useAdmin } from '@/lib/admin';
 import { useAdres, useAdresWPasku } from '@/lib/useAdres';
@@ -73,6 +74,7 @@ import ZasadyGry, { type WartosciZasad } from '@/components/turnieje/ZasadyGry';
 import SegmentedToggle from '@/components/ui/SegmentedToggle';
 import type { TurniejCreate, KapitanZmieniaNazwe } from '@/types';
 import { kluczTurnieju as K, zPamieci } from '@/lib/turniejPamiec';
+import EkranLadowania from '@/components/ui/EkranLadowania';
 
 // Bez zakładki „Ludzie” (decyzja właściciela z 2026-11-08): na start jedna
 // rola, organizator. Uprawnienia współorganizatorów zostają w bazie
@@ -322,8 +324,8 @@ export default function PanelClient() {
   if (authLoading || ladowanie) {
     return (
       <div className="flex min-h-screen flex-col bg-canvas">
-        <Header showMobileWordmark />
-        <div className="flex-1 py-24 text-center text-sm text-slate-400">Ładuję…</div>
+        <Header />
+        <EkranLadowania />
       </div>
     );
   }
@@ -336,7 +338,7 @@ export default function PanelClient() {
   if (!turniej) {
     return (
       <div className="flex min-h-screen flex-col bg-canvas">
-        <Header showMobileWordmark />
+        <Header />
         <div className="flex-1 py-24 text-center text-sm text-slate-500">Nie znaleziono turnieju.</div>
       </div>
     );
@@ -345,7 +347,7 @@ export default function PanelClient() {
   if (!uprawnienia?.mozeEdytowac && !uprawnienia?.mozeZarzadzacDruzynami && !uprawnienia?.mozeProwadzic) {
     return (
       <div className="flex min-h-screen flex-col bg-canvas">
-        <Header showMobileWordmark />
+        <Header />
         <main className="mx-auto w-full max-w-lg flex-1 px-4 py-16 text-center">
           <p className="font-medium text-ink">Ten panel jest dla organizatora turnieju</p>
           <Link prefetch={false} href={`/turnieje/${id}`} className="mt-3 inline-block text-sm text-primary-600">Wróć do turnieju</Link>
@@ -1138,7 +1140,7 @@ export default function PanelClient() {
 
   return (
     <div className="flex min-h-screen flex-col bg-canvas">
-      <Header showMobileWordmark />
+      <Header />
       {/* STAŁA RAMKA (2026-11-25): ten sam nagłówek i zakładki co na stronie
           turnieju. „Prowadź” i „Edytuj” to zakładki w tym samym rzędzie,
           a „Edytuj” ma pod spodem podzakładki Terminarz, Drużyny, Ustawienia. */}
@@ -2232,11 +2234,11 @@ export default function PanelClient() {
               <div className="grid grid-cols-2 items-end gap-3">
                 <div className="min-w-0">
                   <label className="block text-sm font-medium text-slate-700 dark:text-slate-300">Data startu</label>
-                  <input
-                    type="date"
+                  <PoleDaty
                     defaultValue={szkic.dataStartu ?? turniej.dataStartu}
                     onChange={(e) => ustawWSzkicu('dataStartu', e.target.value, turniej.dataStartu)}
-                    className={`${inputCls} min-w-0 appearance-none`}
+                    aria-label="Data startu"
+                    className={inputCls}
                   />
                 </div>
                 <div className="min-w-0">
@@ -2442,8 +2444,8 @@ export default function PanelClient() {
                   data pilnuje zapisów, gdy organizator o nich zapomni, a
                   przycisk zamyka je wcześniej, gdy komplet zbierze się szybciej. */}
               <label className="block text-sm font-medium text-slate-700 dark:text-slate-300">Zapisy do</label>
-              <input
-                type="date"
+              <PoleDaty
+                aria-label="Zapisy do"
                 defaultValue={(szkic.zapisyDo ?? turniej.zapisyDo ?? '').slice(0, 10)}
                 max={szkic.dataStartu ?? turniej.dataStartu}
                 onChange={(e) => {

@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import SekcjaTurniejeProfilu from '@/components/turnieje/SekcjaTurniejeProfilu';
-import { ChevronLeft, Loader2, User, Trophy, Calendar, Star, ChevronRight, MessageCircle } from 'lucide-react';
+import { ChevronLeft, Loader2, User, Star, MessageCircle } from 'lucide-react';
 import Link from 'next/link';
 import { format, parseISO } from 'date-fns';
 import { pl } from 'date-fns/locale';
@@ -67,9 +67,10 @@ export default function PublicPlayerPage() {
         <button
           type="button"
           onClick={wstecz}
-          className="-ml-2 inline-flex items-center gap-1.5 rounded-xl px-2 py-1.5 text-sm text-slate-500 transition-colors hover:text-ink"
+          aria-label="Wróć"
+          className="-ml-2 -mt-4 flex h-11 w-11 items-center justify-center rounded-full text-white transition-colors hover:bg-white/5"
         >
-          <ChevronLeft className="h-4 w-4" /> Wróć
+          <ChevronLeft className="h-6 w-6" />
         </button>
         {loading ? (
           <div className="flex justify-center py-20 text-slate-300 dark:text-slate-600">
@@ -89,153 +90,116 @@ export default function PublicPlayerPage() {
               opis={`Zdjęcie: ${profile.displayName}`}
               onZamknij={() => setPodglad(false)}
             />
-            {/* Profile card */}
-            <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 p-6">
-              <div className="flex items-center gap-4">
-                {profile.avatarUrl ? (
-                  <button
-                    type="button"
-                    onClick={() => setPodglad(true)}
-                    aria-label={`Powiększ zdjęcie: ${profile.displayName}`}
-                    className="shrink-0 rounded-full focus:outline-none focus:ring-2 focus:ring-primary-500"
-                  >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={profile.avatarUrl}
-                      alt=""
-                      className="w-16 h-16 rounded-full object-cover"
-                    />
-                  </button>
-                ) : (
-                  <div className="w-16 h-16 rounded-full bg-primary-100 text-primary-700 flex items-center justify-center shrink-0">
-                    <User className="w-7 h-7" />
-                  </div>
-                )}
-                <div>
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <h1 className="text-xl font-bold text-ink">{profile.displayName}</h1>
-                    {reliablePlayer && (
-                      <span
-                        title="Niezawodny gracz (powyżej 80% frekwencji, min. 5 meczów)"
-                        className="flex items-center gap-1 text-xs px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 font-medium"
-                      >
-                        <Star className="w-3 h-3" /> Niezawodny
-                      </span>
-                    )}
-                  </div>
-                  <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-                    W Bojo od {new Date(profile.createdAt).toLocaleDateString('pl-PL', { month: 'long', year: 'numeric' })}
-                  </p>
+            {/* Direction A (2026-12-04): identity as a header, not a card,
+                then the three scoreboard tiles and a flat match list. */}
+            <div className="flex items-center gap-4">
+              {profile.avatarUrl ? (
+                <button
+                  type="button"
+                  onClick={() => setPodglad(true)}
+                  aria-label={`Powiększ zdjęcie: ${profile.displayName}`}
+                  className="shrink-0 rounded-full focus:outline-none focus:ring-2 focus:ring-primary-500"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={profile.avatarUrl} alt="" className="h-20 w-20 rounded-full object-cover" />
+                </button>
+              ) : (
+                <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full bg-primary-700 font-display text-2xl font-extrabold text-white">
+                  {inicjaly(profile.displayName) || <User className="h-7 w-7" />}
+                </div>
+              )}
+              <div className="min-w-0">
+                <h1 className="truncate font-display text-[28px] font-extrabold leading-tight tracking-[-0.02em] text-white">{profile.displayName}</h1>
+                <p className="text-sm text-slate-400">
+                  W Bojo od {new Date(profile.createdAt).toLocaleDateString('pl-PL', { month: 'long', year: 'numeric' })}
+                </p>
+                <div className="mt-1.5 flex flex-wrap gap-1.5">
+                  {stats && stats.eventsOrganized > 0 && (
+                    <span className="rounded-full bg-primary-700 px-2.5 py-1 text-xs font-bold text-white">
+                      Organizator · {stats.eventsOrganized}
+                    </span>
+                  )}
+                  {reliablePlayer && (
+                    <span
+                      title="Niezawodny gracz (powyżej 80% frekwencji, min. 5 meczów)"
+                      className="flex items-center gap-1 rounded-full border border-accent-500/60 px-2.5 py-1 text-xs font-bold text-accent-500"
+                    >
+                      <Star className="h-3 w-3" /> Niezawodny
+                    </span>
+                  )}
                 </div>
               </div>
-              {/* Wejście do rozmowy prywatnej (migracja 125). Do tej pory
-                  jedyny kontakt z graczem znanym TYLKO z boiska szedł poza
-                  aplikację — na Messengera, do kogoś, kogo nie ma się
-                  w kontaktach. Na WŁASNYM profilu przycisku nie ma: rozmowa
-                  z samym sobą nie istnieje (CHECK w migracji też jej broni). */}
-              {user && user.id !== profile.id && (
-                <Link
-                  href={`/rozmowy/${profile.id}`}
-                  className="mt-4 flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-slate-300 px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-700"
-                >
-                  <MessageCircle className="h-4 w-4" /> Napisz wiadomość
-                </Link>
-              )}
             </div>
 
-            {/* Stats */}
             {stats && (
-              <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 p-6">
-                <h2 className="font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-2 mb-4">
-                  <Trophy className="w-4 h-4" /> Statystyki
-                </h2>
-                <div className="grid grid-cols-2 gap-4">
-                  <StatBox
-                    icon={<Calendar className="w-4 h-4" />}
-                    label="Mecze rozegrane"
-                    value={stats.matchesPlayed}
-                    color="text-green-700"
-                  />
-                  <StatBox
-                    icon={<Star className="w-4 h-4" />}
-                    label="Zorganizowane"
-                    value={stats.eventsOrganized}
-                    color="text-primary-700"
-                  />
-                </div>
-
-                {stats.noShows > 0 && stats.eventsJoined > 0 && (
-                  <div className="mt-4 pt-4 border-t border-slate-100 dark:border-slate-700">
-                    {(() => {
-                      const rate = Math.round(((stats.eventsJoined - stats.noShows) / stats.eventsJoined) * 100);
-                      return (
-                        <>
-                          <div className="flex items-center justify-between text-sm mb-1.5">
-                            <span className="text-slate-500 dark:text-slate-400">Frekwencja</span>
-                            <span className={rate >= 80 ? 'font-semibold text-amber-600' : 'font-semibold text-red-500'}>
-                              {rate}%
-                            </span>
-                          </div>
-                          <div className="h-2 bg-slate-100 dark:bg-slate-700 rounded-full overflow-hidden">
-                            <div
-                              className={`h-full rounded-full transition-all ${rate >= 80 ? 'bg-amber-400' : 'bg-red-400'}`}
-                              style={{ width: `${rate}%` }}
-                            />
-                          </div>
-                        </>
-                      );
-                    })()}
+              <div className="grid grid-cols-3 gap-2.5">
+                {([
+                  [String(stats.matchesPlayed), 'meczów'],
+                  [String(stats.goalsTotal), 'gole'],
+                  [stats.eventsJoined > 0 ? `${Math.round(((stats.eventsJoined - stats.noShows) / stats.eventsJoined) * 100)}%` : '–', 'obecności'],
+                ] as const).map(([liczba, podpis]) => (
+                  <div key={podpis} className="rounded-[18px] border border-slate-700 bg-slate-800 px-2 py-4 text-center">
+                    <div className="font-display text-[32px] font-extrabold leading-none tracking-[-0.03em] text-accent-500 tabular-nums">{liczba}</div>
+                    <div className="mt-1.5 text-xs text-slate-400">{podpis}</div>
                   </div>
-                )}
+                ))}
               </div>
             )}
 
             {/* Turnieje — osobna sekcja i osobna funkcja w bazie (156).
-                Nie mieszamy tego z „Statystykami" wyżej: tamte liczby sterują
-                odznaką rzetelnego gracza i paskiem frekwencji, więc dorzucenie
-                do nich turniejów zmieniłoby po cichu znaczenie czegoś, co
-                ludzie już widzieli. Sekcja znika, gdy gracz nie grał w żadnym
-                turnieju. */}
+                Nie mieszamy tego z kafelkami wyżej: tamte liczby sterują
+                odznaką rzetelnego gracza, więc dorzucenie do nich turniejów
+                zmieniłoby po cichu znaczenie czegoś, co ludzie już widzieli.
+                Sekcja znika, gdy gracz nie grał w żadnym turnieju. */}
             <SekcjaTurniejeProfilu userId={id} />
 
-            {/* Game history */}
-            <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 p-6">
-              <h2 className="font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-2 mb-4">
-                <Calendar className="w-4 h-4" /> Historia gier
-              </h2>
+            <div>
+              <h2 className="mb-1 text-xs font-bold uppercase tracking-[0.1em] text-slate-400">Ostatnie mecze</h2>
               {history.length === 0 ? (
-                <p className="text-sm text-slate-500 dark:text-slate-400 py-2">Brak rozegranych meczów.</p>
+                <p className="py-2 text-sm text-slate-400">Brak rozegranych meczów.</p>
               ) : (
-                <ul className="divide-y divide-slate-100 dark:divide-slate-700">
+                <ul className="divide-y divide-[#12392577]">
                   {history.map((h) => (
                     <li key={h.eventId}>
                       <Link
                         href={`/wydarzenia/${h.eventId}`}
-                        className="flex items-center gap-3 py-3 -mx-2 px-2 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
+                        className="flex min-h-[52px] items-center gap-3 py-2.5 hover:bg-white/5"
                       >
-                        <span className="text-2xl shrink-0" aria-hidden="true">{sportEmoji(h.sport)}</span>
-                        <div className="flex-1 min-w-0">
-                          <p className="text-sm font-medium text-ink truncate">
-                            {h.title || h.fieldName}
-                          </p>
-                          <p className="text-xs text-slate-500 dark:text-slate-400">
-                            {(() => { try { return format(parseISO(h.date), 'd MMM yyyy', { locale: pl }); } catch { return h.date; } })()}
-                            {h.isOrganizer && ' · organizator'}
-                            {h.isReserve && ' · rezerwa'}
-                          </p>
-                        </div>
+                        <span className="w-[68px] shrink-0 text-[13px] text-slate-400">
+                          {(() => { try { return format(parseISO(h.date), 'EEE d.MM', { locale: pl }).replace('.', ''); } catch { return h.date; } })()}
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-[15px] text-white">
+                            <span aria-hidden="true">{sportEmoji(h.sport)} </span>{h.title || h.fieldName}
+                          </span>
+                          {(h.isOrganizer || h.isReserve) && (
+                            <span className="block text-xs text-slate-400">
+                              {[h.isOrganizer && 'organizator', h.isReserve && 'rezerwa'].filter(Boolean).join(' · ')}
+                            </span>
+                          )}
+                        </span>
                         {h.goals > 0 && (
-                          <span className="shrink-0 text-xs font-bold text-amber-600 bg-amber-50 dark:bg-amber-950 rounded-full px-2 py-0.5">
+                          <span className="shrink-0 text-[13px] font-bold text-accent-500">
                             {withCount(h.goals, 'gol', 'gole', 'goli')}
                           </span>
                         )}
-                        <ChevronRight className="w-4 h-4 shrink-0 text-slate-300 dark:text-slate-600" />
                       </Link>
                     </li>
                   ))}
                 </ul>
               )}
             </div>
+
+            {/* Wejście do rozmowy prywatnej (migracja 125). Na WŁASNYM profilu
+                przycisku nie ma: rozmowa z samym sobą nie istnieje. */}
+            {user && user.id !== profile.id && (
+              <Link
+                href={`/rozmowy/${profile.id}`}
+                className="flex min-h-[52px] items-center justify-center gap-2 rounded-[14px] bg-slate-800 px-4 text-[15px] font-bold text-white transition hover:bg-slate-700"
+              >
+                <MessageCircle className="h-4 w-4" /> Napisz wiadomość
+              </Link>
+            )}
           </>
         )}
       </main>
@@ -243,21 +207,7 @@ export default function PublicPlayerPage() {
   );
 }
 
-function StatBox({
-  icon, label, value, color = 'text-slate-800',
-}: {
-  icon: React.ReactNode;
-  label: string;
-  value: number;
-  color?: string;
-}) {
-  return (
-    <div className="rounded-xl bg-slate-50 dark:bg-slate-900 p-3">
-      <div className={`flex items-center gap-1.5 text-xs mb-1 ${color}`}>
-        {icon}
-        <span className="text-slate-500 dark:text-slate-400">{label}</span>
-      </div>
-      <p className={`text-2xl font-bold ${color}`}>{value}</p>
-    </div>
-  );
+function inicjaly(imie: string) {
+  const s = imie.trim().split(/\s+/).filter(Boolean);
+  return ((s[0]?.[0] ?? '') + (s[1]?.[0] ?? '')).toUpperCase();
 }

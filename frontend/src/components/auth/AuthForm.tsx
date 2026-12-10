@@ -75,6 +75,8 @@ function GoogleBlockedSection() {
 
 type Mode = 'signin' | 'signup' | 'magic' | 'reset';
 
+
+
 const TITLES: Record<Mode, string> = {
   signin: 'Zaloguj się',
   signup: 'Załóż konto',
@@ -84,6 +86,9 @@ const TITLES: Record<Mode, string> = {
 
 interface Props {
   next?: string;
+  /** Full-screen login (`/logowanie`, direction A): big display title
+   *  "Wbijaj na bojo!" instead of the card heading. */
+  duzyTytul?: boolean;
   onSuccess?: () => void;
   /** Ekran otwierany na starcie. Przycisk „Dołącz" w nagłówku obiecuje
    *  rejestrację, więc musi pokazać formularz zakładania konta, a nie
@@ -128,7 +133,7 @@ const POWODY_REJESTRACJI: Record<string, string> = {
   druzyna: 'Pierwszy raz w Bojo? Załóż konto, a wrócisz prosto do dołączenia do drużyny.',
 };
 
-export default function AuthForm({ next, onSuccess, initialMode, powod }: Props) {
+export default function AuthForm({ next, onSuccess, initialMode, powod, duzyTytul = false }: Props) {
   const router = useRouter();
   const { signInWithGoogle, signInWithEmail, signUpWithEmail, sendMagicLink, sendPasswordReset } = useAuth();
 
@@ -204,7 +209,7 @@ export default function AuthForm({ next, onSuccess, initialMode, powod }: Props)
     } finally { setBusy(false); }
   };
 
-  const inputCls = 'w-full rounded-xl border border-slate-300 bg-white pl-10 pr-3 py-2.5 text-sm text-ink placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent';
+  const inputCls = 'h-12 w-full rounded-[14px] border border-slate-700 bg-slate-800 pl-10 pr-3 text-[15px] text-white placeholder:text-[#6f9381] focus:border-primary-500 focus:outline-none';
   const showPassword = mode === 'signin' || mode === 'signup';
   const submitLabel = mode === 'signin' ? 'Zaloguj się' : mode === 'signup' ? 'Załóż konto' : mode === 'magic' ? 'Wyślij link logowania' : 'Wyślij link resetu';
 
@@ -225,27 +230,34 @@ export default function AuthForm({ next, onSuccess, initialMode, powod }: Props)
 
   return (
     <div>
-      <h2 className="font-display text-2xl font-bold tracking-tight text-ink">{TITLES[mode]}</h2>
-      <p className="mt-1 text-sm text-slate-500">
-        {mode === 'signin' && ((powod && POWODY[powod]) || 'Wejdź na swoje konto, żeby grać i organizować mecze.')}
+      {duzyTytul ? (
+        <h1 className="font-display text-[44px] font-extrabold leading-[0.98] tracking-[-0.03em] text-white">{mode === 'signin' ? 'Wbijaj na bojo!' : TITLES[mode]}</h1>
+      ) : (
+        <h2 className="font-display text-2xl font-bold tracking-tight text-ink">{TITLES[mode]}</h2>
+      )}
+      <p className={duzyTytul ? 'mt-3 text-base leading-relaxed text-slate-200' : 'mt-1 text-sm text-slate-500'}>
+        {mode === 'signin' && ((powod && POWODY[powod]) || (duzyTytul ? 'Zaloguj się, żeby organizować mecze i widzieć swoje mecze w jednym miejscu.' : 'Wejdź na swoje konto, żeby grać i organizować mecze.'))}
         {mode === 'signup' && ((powod && POWODY_REJESTRACJI[powod]) || 'Załóż konto w kilka sekund, wystarczy e-mail.')}
         {mode === 'magic' && 'Wyślemy Ci jednorazowy link, bez hasła.'}
         {mode === 'reset' && 'Podaj e-mail, a wyślemy link do zmiany hasła.'}
       </p>
 
       {mode !== 'reset' && (
-        <div className="mt-5 mb-5">
+        <div className={duzyTytul ? 'mt-8 mb-4' : 'mt-5 mb-5'}>
           {inApp ? (
             <GoogleBlockedSection />
           ) : (
             <button
               type="button"
               onClick={handleGoogle}
-              className="flex w-full items-center justify-center gap-2.5 rounded-xl border border-slate-300 bg-white py-3 text-sm font-semibold text-ink transition-colors hover:bg-slate-50"
+              className="flex min-h-[56px] w-full items-center justify-center gap-3 rounded-[14px] bg-[#ffffff] text-base font-semibold text-[#0f1a14] transition-colors hover:bg-[#e8f0eb]"
             >
               <GoogleIcon /> Kontynuuj z Google
             </button>
           )}
+          <div className="mt-4 flex items-center gap-3 text-xs text-slate-400">
+            <span className="h-px flex-1 bg-slate-700" />albo e-mailem<span className="h-px flex-1 bg-slate-700" />
+          </div>
         </div>
       )}
 
@@ -303,7 +315,7 @@ export default function AuthForm({ next, onSuccess, initialMode, powod }: Props)
           </button>
         )}
         {info && <p className="rounded-lg bg-green-50 border border-green-200 px-3 py-2 text-sm text-green-700">{info}</p>}
-        <button type="submit" disabled={busy} className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary-700 py-3 text-sm font-semibold text-white transition-all hover:bg-primary-800 active:scale-[0.98] disabled:opacity-60">
+        <button type="submit" disabled={busy} className="flex w-full items-center justify-center gap-2 min-h-[56px] rounded-[14px] bg-accent-500 py-3 text-[17px] font-bold text-[#1a1205] transition-all hover:bg-accent-400 active:scale-[0.98] disabled:opacity-60">
           {busy && <Loader2 className="h-4 w-4 animate-spin" />}
           {submitLabel}
         </button>
@@ -327,14 +339,14 @@ export default function AuthForm({ next, onSuccess, initialMode, powod }: Props)
                 Zgłoszone wprost z sesji QA. „Wyślij link logowania" to ta sama
                 fraza, której używa `submitLabel` po przełączeniu na tryb
                 `magic` — nazwa nie zaskakuje, gdy przycisk już to zrobi. */}
-            <button onClick={() => switchMode('magic')} className="font-semibold text-primary-700 hover:text-primary-800">
+            <button onClick={() => switchMode('magic')} className="font-semibold text-primary-300 hover:text-white">
               Wyślij link logowania, bez hasła
             </button>
-            <p className="text-slate-500">Nie masz konta?{' '}<button onClick={() => switchMode('signup')} className="font-semibold text-primary-700 hover:text-primary-800">Załóż je</button></p>
+            <p className="text-slate-500">Nie masz konta?{' '}<button onClick={() => switchMode('signup')} className="font-semibold text-primary-300 hover:text-white">Załóż je</button></p>
           </>
         )}
         {mode === 'signup' && (
-          <p className="text-slate-500">Masz już konto?{' '}<button onClick={() => switchMode('signin')} className="font-semibold text-primary-700 hover:text-primary-800">Zaloguj się</button></p>
+          <p className="text-slate-500">Masz już konto?{' '}<button onClick={() => switchMode('signin')} className="font-semibold text-primary-300 hover:text-white">Zaloguj się</button></p>
         )}
         {(mode === 'magic' || mode === 'reset') && (
           <button onClick={() => switchMode('signin')} className="inline-flex items-center gap-1.5 font-medium text-slate-500 hover:text-primary-700">

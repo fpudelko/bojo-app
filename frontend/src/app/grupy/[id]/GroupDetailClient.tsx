@@ -7,7 +7,6 @@ import {
   Users, ArrowLeft, Loader2, CalendarPlus, Link2, Check, Share2, Info, ChevronDown,
 } from 'lucide-react';
 import Header from '@/components/layout/Header';
-import NotificationBell from '@/components/layout/NotificationBell';
 import { useOknoCzatu, styleOknaCzatu, odstepNadPaskiem, WYSOKOSC_CZATU_BEZ_POMIARU } from '@/lib/oknoCzatu';
 import { EventBrowseCard } from '@/components/EventBrowseCard';
 import NajblizszyMeczGrupy from '@/components/groups/NajblizszyMeczGrupy';
@@ -49,10 +48,10 @@ function tabParam(t: Tab): string | null {
 }
 
 function tabCls(active: boolean) {
-  return `pb-2.5 text-sm transition-colors whitespace-nowrap ${
+  return `flex min-h-10 flex-1 items-center justify-center whitespace-nowrap rounded-[10px] px-3 text-sm transition-colors ${
     active
-      ? 'border-b-2 border-primary-700 font-semibold text-primary-700'
-      : 'text-slate-500 hover:text-ink dark:text-slate-400 dark:hover:text-slate-100'
+      ? 'bg-primary-700 font-bold text-white'
+      : 'font-semibold text-slate-200 hover:text-white'
   }`;
 }
 
@@ -375,7 +374,7 @@ export default function GroupDetailClient() {
   if (loading) {
     return (
       <div className="flex min-h-screen flex-col bg-canvas">
-        <Header showMobileWordmark />
+        <Header />
         <main className="mx-auto w-full max-w-2xl flex-1 px-4 py-8">
           <div className="h-24 animate-pulse rounded-2xl border border-slate-100 bg-white dark:border-slate-700 dark:bg-slate-800" />
         </main>
@@ -386,7 +385,7 @@ export default function GroupDetailClient() {
   if (notFound || !group) {
     return (
       <div className="flex min-h-screen flex-col bg-canvas">
-        <Header showMobileWordmark />
+        <Header />
         <main className="flex flex-1 items-center justify-center px-4 text-center">
           <div>
             <Users className="mx-auto mb-3 h-10 w-10 text-slate-300 dark:text-slate-600" />
@@ -487,9 +486,6 @@ export default function GroupDetailClient() {
                   <Link2 className="h-3.5 w-3.5" /> <span className="hidden sm:inline">Zaproś</span>
                 </button>
               )}
-              <div className="shrink-0 md:hidden">
-                <NotificationBell />
-              </div>
             </div>
 
             {przelacznikOtwarty && (
@@ -535,15 +531,15 @@ export default function GroupDetailClient() {
               `scrollbar-hide` (globals.css): przewijanie w bok na wąskim
               telefonie nie ma pokazywać poziomego paska przewijania — samo
               przewijanie działa tak samo, znika tylko sam pasek. */}
-          <div className="border-b border-slate-100 bg-canvas px-4 dark:border-slate-700 md:bg-transparent md:px-0">
-            <div className="scrollbar-hide flex gap-5 overflow-x-auto">
+          <div className="bg-canvas px-4 pb-2 md:bg-transparent md:px-0">
+            <div className="scrollbar-hide flex gap-1 overflow-x-auto rounded-[14px] bg-slate-800 p-1">
               {TABS.map(({ value, label }) => (
                 <button key={value} onClick={() => goToTab(value)} className={tabCls(tab === value)}>
                   {label}
                   {value === 'sklad' && <span className="ml-1.5 text-xs font-normal text-slate-400">{memberCount}</span>}
                   {/* Różowy = zawsze wiadomości w tej apce (patrz AGENTS.md, Konwencje). */}
                   {value === 'tablica' && nieprzeczytaneN > 0 && (
-                    <span className="ml-1.5 rounded-full bg-pink-600 px-1.5 py-0.5 text-[10px] font-bold text-white">{nieprzeczytaneN}</span>
+                    <span className="ml-1.5 rounded-full bg-accent-500 px-1.5 py-0.5 text-[10px] font-extrabold text-[#1a1205]">{nieprzeczytaneN}</span>
                   )}
                 </button>
               ))}
@@ -678,7 +674,7 @@ export default function GroupDetailClient() {
             <Info className="mt-0.5 h-4 w-4 shrink-0" />
             <p>
               Nie musisz dodawać do ekipy jak najwięcej osób. Jeśli zrobisz mecz
-              publicznym, trafi na listę otwartych gier w Bojo, poza samą ekipą.
+              publicznym, trafi na listę otwartych meczów w Bojo, poza samą ekipą.
             </p>
           </div>
         )}

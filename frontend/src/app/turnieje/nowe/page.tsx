@@ -1,5 +1,6 @@
 'use client';
 
+import PoleDaty from '@/components/ui/PoleDaty';
 import { useAdres } from '@/lib/useAdres';
 import { useState } from 'react';
 import Link from 'next/link';
@@ -14,7 +15,9 @@ import UnifiedLocationPicker, { type LocationResult } from '@/components/map/Uni
 import { useAuth } from '@/lib/auth';
 import { useToast } from '@/lib/toast';
 import { useWstecz } from '@/lib/historia';
+import PrzelacznikTworzenia from '@/components/events/PrzelacznikTworzenia';
 import { createTurniej } from '@/lib/turnieje';
+import { zglosZyczenieWygladu } from '@/lib/bledy';
 import { dodajArene } from '@/lib/turniejMecze';
 import ZasadyGry, { DOMYSLNE_ZASADY, type WartosciZasad } from '@/components/turnieje/ZasadyGry';
 import { szacunekZParametrow, zdanieOCzasie } from '@/lib/turniejKreator';
@@ -43,6 +46,8 @@ export default function NowyTurniejPage() {
   const [miejsceNazwa, setMiejsceNazwa] = useState('');
 
   const [format, setFormat] = useState<TurniejFormat>('grupy_puchar');
+  const [innaFormula, setInnaFormula] = useState(false);
+  const [opisFormuly, setOpisFormuly] = useState('');
   const [maxDruzyn, setMaxDruzyn] = useState(8);
   // Bez minimum drużyn, minimalnego składu i daty końca (decyzja właściciela
   // z 2026-11-08): żadne z nich niczego nie blokowało, a każde było jeszcze
@@ -72,7 +77,8 @@ export default function NowyTurniejPage() {
   const zapisyOk = !zapisyDo || !dataStartu || zapisyDo <= dataStartu;
   const skladOk = maxZawodnikow > 0;
   const zasadyOk = Object.values(zasady).every((v) => typeof v === 'boolean' || typeof v === 'string' || Number.isFinite(v));
-  const gotowe = nazwaOk && dataOk && zapisyOk && skladOk && zasadyOk && maxDruzyn >= 2;
+  const formulaOk = !innaFormula || opisFormuly.trim().length > 0;
+  const gotowe = nazwaOk && dataOk && zapisyOk && skladOk && zasadyOk && formulaOk && maxDruzyn >= 2;
 
   const handleSubmit = async () => {
     if (!user || !gotowe) return;
@@ -84,7 +90,7 @@ export default function NowyTurniejPage() {
         {
           nazwa,
           sport,
-          format,
+          format: innaFormula ? 'grupy_puchar' : format,
           widocznosc,
           fieldId: location.venue?.id,
           miejsceNazwa: location.venue?.name ?? miejsceNazwa,
@@ -114,6 +120,10 @@ export default function NowyTurniejPage() {
       for (let i = 2; i <= liczbaBoisk; i++) {
         try { await dodajArene(id, `Boisko ${i}`, i); }
         catch { toast('Nie wszystkie boiska się dodały, uzupełnisz je w panelu (Terminarz)', 'error'); break; }
+      }
+      if (innaFormula) {
+        try { await zglosZyczenieWygladu(id, `Inna formuła turnieju: ${opisFormuly.trim()}`); }
+        catch { toast('Turniej jest, ale opis formuły nie dotarł. Napisz go w panelu turnieju, w polu „Inny wygląd strony turnieju?”', 'error'); }
       }
       toast('Turniej utworzony 🏆');
       // NIE do panelu. Organizator przyszedł tu po rzecz do wysłania
@@ -160,7 +170,7 @@ export default function NowyTurniejPage() {
     };
     return (
       <div className="flex min-h-screen flex-col bg-canvas">
-        <Header showMobileWordmark />
+        <Header />
         <main className="mx-auto w-full max-w-lg flex-1 px-4 py-10">
           <div className="text-center">
             <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-primary-50 dark:bg-primary-950">
@@ -224,12 +234,13 @@ export default function NowyTurniejPage() {
 
   return (
     <div className="flex min-h-screen flex-col bg-canvas">
-      <Header showMobileWordmark />
+      <Header />
       <main className="mx-auto w-full max-w-lg flex-1 px-4 py-8">
         <button onClick={wstecz} className="mb-4 inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-ink transition-colors">
           <ArrowLeft className="w-4 h-4" /> Wróć
         </button>
 
+        <PrzelacznikTworzenia aktywny="turniej" />
         <h1 className="font-display text-2xl font-bold text-ink mb-1">Nowy turniej</h1>
         <p className="mb-6 text-sm text-slate-500 dark:text-slate-400">
           Wszystko zmienisz później w panelu turnieju.
@@ -269,7 +280,7 @@ export default function NowyTurniejPage() {
 
           <div>
             <label className={labelCls}>Data startu *</label>
-            <input type="date" value={dataStartu} onChange={(e) => setDataStartu(e.target.value)} className={`${inputCls} min-w-0 appearance-none`} />
+            <PoleDaty value={dataStartu} onChange={(e) => setDataStartu(e.target.value)} aria-label="Data startu" className={inputCls} />
           </div>
 
           {/* TERMIN GRANICZNY ZAPISÓW. Kolumna `zapisy_do` istniała w bazie od
@@ -280,11 +291,11 @@ export default function NowyTurniejPage() {
               dziś, a nie „kiedyś". */}
           <div>
             <label className={labelCls}>Zapisy do</label>
-            <input
-              type="date"
+            <PoleDaty
               value={zapisyDo}
               onChange={(e) => setZapisyDo(e.target.value)}
               max={dataStartu || undefined}
+              aria-label="Zapisy do"
               className={inputCls}
             />
             <p className="mt-1 text-xs text-slate-400">
@@ -325,22 +336,56 @@ export default function NowyTurniejPage() {
                 <button
                   key={f}
                   type="button"
-                  onClick={() => setFormat(f)}
+                  onClick={() => { setFormat(f); setInnaFormula(false); }}
                   className={[
                     'w-full rounded-xl border px-3.5 py-2.5 text-left transition-colors',
-                    format === f ? 'border-primary-600 bg-primary-50 dark:bg-primary-950' : 'border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800',
+                    format === f && !innaFormula ? 'border-primary-600 bg-primary-50 dark:bg-primary-950' : 'border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800',
                   ].join(' ')}
                 >
                   <span className="block text-sm font-semibold text-ink">{FORMAT_LABEL[f]}</span>
                   <span className="block text-xs text-slate-500 dark:text-slate-400">{FORMAT_OPIS[f]}</span>
                 </button>
               ))}
+              {/* „Inna” (owner, 2026-12-08): a format Bojo does not have yet.
+                  The organiser describes it, the request lands in the admin
+                  panel next to the page-look requests (`zglosZyczenieWygladu`,
+                  migration 162), and the tournament starts as groups → cup
+                  until we build it. */}
+              <button
+                type="button"
+                onClick={() => { setInnaFormula(true); setFormat('grupy_puchar'); }}
+                className={[
+                  'w-full rounded-xl border px-3.5 py-2.5 text-left transition-colors',
+                  innaFormula ? 'border-primary-600 bg-primary-50 dark:bg-primary-950' : 'border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800',
+                ].join(' ')}
+              >
+                <span className="block text-sm font-semibold text-ink">Inna</span>
+                <span className="block text-xs text-slate-500 dark:text-slate-400">Opiszesz swoją, a my ją dla Ciebie zbudujemy.</span>
+              </button>
+              {innaFormula && (
+                <div>
+                  <textarea
+                    value={opisFormuly}
+                    onChange={(e) => setOpisFormuly(e.target.value)}
+                    rows={4}
+                    maxLength={1500}
+                    className={inputCls}
+                    placeholder="Np. dwie grupy po 5, z każdej awansują trzy, potem mecze o miejsca…"
+                    aria-label="Opis formuły turnieju"
+                  />
+                  <p className="mt-1 text-xs text-slate-400">
+                    Dostaniemy Twój opis i zbudujemy tę formułę. Do tego czasu turniej działa jako {FORMAT_LABEL.grupy_puchar}; zmienisz to w panelu.
+                  </p>
+                </div>
+              )}
             </div>
           </div>
 
-          <div className="grid grid-cols-2 items-end gap-3">
+          <div className="grid grid-cols-2 items-start gap-3">
+            {/* Labels share a two-line slot so both inputs sit on one line
+                even when the longer label wraps (2026-12-07). */}
             <div className="min-w-0">
-              <label className={labelCls}>Maks. drużyn</label>
+              <label className={`${labelCls} flex min-h-[2.75rem] items-end sm:min-h-0`}>Maks. drużyn</label>
               <input
                 type="number" min={2} max={64} value={maxDruzyn || ''}
                 onChange={(e) => setMaxDruzyn(e.target.value === '' ? 0 : Number(e.target.value))}
@@ -349,7 +394,7 @@ export default function NowyTurniejPage() {
               />
             </div>
             <div className="min-w-0">
-              <label className={labelCls}>Maks. zawodników w drużynie</label>
+              <label className={`${labelCls} flex min-h-[2.75rem] items-end sm:min-h-0`}>Maks. zawodników w drużynie</label>
               <input
                 type="number" min={1} max={40} value={maxZawodnikow || ''}
                 onChange={(e) => setMaxZawodnikow(e.target.value === '' ? 0 : Number(e.target.value))}
@@ -358,6 +403,33 @@ export default function NowyTurniejPage() {
               />
               <p className="mt-1 text-xs text-slate-400">Najwyżej, razem z rezerwowymi.</p>
             </div>
+          </div>
+
+          {/* Entry fee right after the team limits (owner, 2026-12-08): it
+              decides whether captains sign up, so it is not an afterthought. */}
+          <div>
+            <label className={labelCls}>Wpisowe za drużynę (opcjonalnie)</label>
+            <div className="relative">
+              <input
+                type="text"
+                inputMode="decimal"
+                value={wpisoweZl}
+                onChange={(e) => setWpisoweZl(e.target.value.replace(/[^0-9.,]/g, ''))}
+                placeholder="0"
+                className={`${inputCls} pr-10`}
+              />
+              <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-sm text-slate-400">zł</span>
+            </div>
+            <p className="mt-1 text-xs text-slate-400">Bez przepływu pieniędzy przez Bojo, kwota i BLIK do ustawienia w panelu, odhaczasz „opłacone" ręcznie.</p>
+            <label className="mt-2 flex items-start gap-2.5 text-sm text-slate-700 dark:text-slate-300">
+              <input
+                type="checkbox"
+                checked={wpisoweBezKwoty}
+                onChange={(e) => setWpisoweBezKwoty(e.target.checked)}
+                className="mt-0.5 h-4 w-4 rounded border-slate-300"
+              />
+              <span>Wpisowe jest, ale nie podawaj kwoty</span>
+            </label>
           </div>
 
           <div>
@@ -398,31 +470,6 @@ export default function NowyTurniejPage() {
             checked={wymagaAkceptacji}
             onChange={setWymagaAkceptacji}
           />
-
-          <div>
-            <label className={labelCls}>Wpisowe za drużynę (opcjonalnie)</label>
-            <div className="relative">
-              <input
-                type="text"
-                inputMode="decimal"
-                value={wpisoweZl}
-                onChange={(e) => setWpisoweZl(e.target.value.replace(/[^0-9.,]/g, ''))}
-                placeholder="0"
-                className={`${inputCls} pr-10`}
-              />
-              <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-sm text-slate-400">zł</span>
-            </div>
-            <p className="mt-1 text-xs text-slate-400">Bez przepływu pieniędzy przez Bojo, kwota i BLIK do ustawienia w panelu, odhaczasz „opłacone" ręcznie.</p>
-            <label className="mt-2 flex items-start gap-2.5 text-sm text-slate-700 dark:text-slate-300">
-              <input
-                type="checkbox"
-                checked={wpisoweBezKwoty}
-                onChange={(e) => setWpisoweBezKwoty(e.target.checked)}
-                className="mt-0.5 h-4 w-4 rounded border-slate-300"
-              />
-              <span>Wpisowe jest, ale nie podawaj kwoty</span>
-            </label>
-          </div>
 
           <div>
             <label className={labelCls}>Regulamin (opcjonalnie)</label>

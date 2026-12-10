@@ -48,7 +48,8 @@ describe('plakietkaStanuZapisow — co wygrywa z czym', () => {
     // Czerwień znaczy w Bojo „coś poszło źle", błękit — „wymaga akceptacji"
     // albo komplet (AGENTS.md). Zamknięte zapisy nie są żadną z tych rzeczy,
     // a podmiana koloru na któryś z nich jest zmianą znaczenia, nie stylu.
-    expect(PLAKIETKA_ZAPISY_ZAMKNIETE).toContain('slate');
+    // Neutral grey is zinc since 2026-12-04: the slate scale is tinted green.
+    expect(PLAKIETKA_ZAPISY_ZAMKNIETE).toContain('zinc');
     expect(PLAKIETKA_ZAPISY_ZAMKNIETE).not.toContain('red');
     expect(PLAKIETKA_ZAPISY_ZAMKNIETE).not.toContain('blue');
     expect(PLAKIETKA_ZAPISY_ZAMKNIETE).not.toBe(PLAKIETKA_KOMPLET);
@@ -72,11 +73,12 @@ describe('pasek zapełnienia — ta sama reguła, dwie postaci', () => {
   });
 
   it('klasa i styl opisują TEN SAM odcień', () => {
-    // `bg-slate-400` w Tailwindzie to `#94a3b8`. Gdyby ktoś zmienił jedno
+    // `bg-zinc-400` w Tailwindzie to `#a1a1aa` (zinc, bo slate jest od
+    // 2026-12-04 zielony i czytałby się jak wolne miejsca). Gdyby ktoś zmienił jedno
     // i zapomniał o drugim, karty rozjechałyby się o pół tonu — dokładnie
     // ten rodzaj rozjazdu, którego nikt nie zgłasza, bo każdy ekran z osobna
     // wygląda dobrze.
-    expect(PASEK_ZAPISY_ZAMKNIETE).toBe('bg-slate-400');
-    expect(KOLOR_PASKA_ZAPISY_ZAMKNIETE).toBe('#94a3b8');
+    expect(PASEK_ZAPISY_ZAMKNIETE).toBe('bg-zinc-400');
+    expect(KOLOR_PASKA_ZAPISY_ZAMKNIETE).toBe('#a1a1aa');
   });
 });

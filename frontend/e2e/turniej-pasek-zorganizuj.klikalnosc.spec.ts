@@ -17,7 +17,7 @@ const TURNIEJ = {
   nazwa: 'Turniej z paskiem',
   sport: 'piłka nożna',
   format: 'liga',
-  status: 'zapisy',
+  status: 'zamkniete_zapisy', // during 'zapisy' the bar stays hidden (2026-12-07)
   widocznosc: 'publiczny',
   data_startu: '2030-06-01',
   godzina_startu: '10:00',
@@ -36,7 +36,7 @@ const TURNIEJ = {
   created_at: '2030-01-01T00:00:00Z',
 };
 
-async function atrapaTurnieju(page: Page) {
+async function atrapaTurnieju(page: Page, turniej: Record<string, unknown> = TURNIEJ) {
   await page.route('**/rest/v1/**', (route) => {
     const url = route.request().url();
     const obiekt = (route.request().headers()['accept'] ?? '').includes('pgrst.object');
@@ -45,8 +45,8 @@ async function atrapaTurnieju(page: Page) {
     });
     if (url.includes('/rest/v1/turnieje?')) {
       return obiekt
-        ? route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(TURNIEJ) })
-        : lista([TURNIEJ]);
+        ? route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(turniej) })
+        : lista([turniej]);
     }
     if (obiekt) {
       return route.fulfill({
@@ -88,5 +88,15 @@ test.describe('turniej: pasek „Zorganizuj mecz” dla gościa', () => {
     await page.reload();
     await expect(page.getByRole('navigation', { name: 'Zakładki turnieju' })).toBeVisible({ timeout: 20_000 });
     await expect(pasek).toHaveCount(0);
+  });
+
+  test('po zakończeniu turnieju paska nie ma (zostaje karta pod wynikami)', async ({ page }) => {
+    // Decyzja właściciela 2026-12-07: po turnieju gość nie dostaje trzech
+    // zaproszeń naraz; to samo mówi karta „Podobało się? Zagraj znowu.”.
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
+    await atrapaTurnieju(page, { ...TURNIEJ, status: 'zakonczony' });
+    await page.goto(`/turnieje/${ID}?tab=info`);
+    await expect(page.getByRole('navigation', { name: 'Zakładki turnieju' })).toBeVisible({ timeout: 20_000 });
+    await expect(page.locator('[data-pasek-zorganizuj]')).toHaveCount(0);
   });
 });

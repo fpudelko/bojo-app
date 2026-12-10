@@ -128,8 +128,11 @@ export function toEvent(row: any): EventItem {
     notatkaOdwolania: row.notatka_odwolania ?? undefined,
     customLocationName: row.custom_location_name ?? undefined,
     customAddress: row.custom_address ?? undefined,
-    fieldAddress: row.field_address ?? undefined,
-    district: row.field_district ?? undefined,
+    // Flattened `field_*` first, then a joined `fields(...)` as is: every list
+    // that embeds the field gets town and address without its own mapping.
+    fieldAddress: row.field_address ?? row.fields?.address ?? undefined,
+    district: row.field_district ?? row.fields?.district ?? undefined,
+    fieldCity: row.field_city ?? row.fields?.city ?? undefined,
     groupId: row.group_id ?? undefined,
     coverImageUrl: row.cover_image_url ?? undefined,
   };
@@ -508,7 +511,7 @@ export async function getMyEvents(userId: string): Promise<EventItem[]> {
 export async function getEventsByGroup(groupId: string): Promise<EventItem[]> {
   const { data, error } = await supabase
     .from('events')
-    .select('*, event_participants(id, is_reserve, pending_approval)')
+    .select('*, fields(district, city, address), event_participants(id, is_reserve, pending_approval)')
     .eq('group_id', groupId)
     .order('event_date', { ascending: false });
   if (error) throw new Error(error.message);
@@ -518,7 +521,7 @@ export async function getEventsByGroup(groupId: string): Promise<EventItem[]> {
 export async function getPublicEvents(): Promise<EventItem[]> {
   const { data, error } = await supabase
     .from('events')
-    .select('*, fields(district, lat, lng), event_participants(id, is_reserve, pending_approval)')
+    .select('*, fields(district, city, address, lat, lng), event_participants(id, is_reserve, pending_approval)')
     .eq('visibility', 'public')
     .gte('event_date', new Date().toISOString().slice(0, 10))
     .order('event_date', { ascending: true });
@@ -528,6 +531,8 @@ export async function getPublicEvents(): Promise<EventItem[]> {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const r = row as any;
     r.field_district = r.fields?.district ?? null;
+    r.field_city = r.fields?.city ?? null;
+    r.field_address = r.field_address ?? r.fields?.address ?? null;
     return toEvent(r);
   });
 }
@@ -555,7 +560,7 @@ export async function getMyGroupEvents(userId: string): Promise<EventItem[]> {
 
   const { data, error } = await supabase
     .from('events')
-    .select('*, fields(district, lat, lng), event_participants(id, is_reserve, pending_approval)')
+    .select('*, fields(district, city, address, lat, lng), event_participants(id, is_reserve, pending_approval)')
     .in('group_id', groupIds)
     .eq('status', 'active')
     .gte('event_date', new Date().toISOString().slice(0, 10))
@@ -566,6 +571,8 @@ export async function getMyGroupEvents(userId: string): Promise<EventItem[]> {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const r = row as any;
     r.field_district = r.fields?.district ?? null;
+    r.field_city = r.fields?.city ?? null;
+    r.field_address = r.field_address ?? r.fields?.address ?? null;
     return toEvent(r);
   });
 }
@@ -1549,8 +1556,17 @@ function statusFromRow(row: { rsvp?: string | null; is_reserve?: boolean | null;
   return row.is_reserve ? 'reserve' : 'playing';
 }
 
+/** How far back "Moje mecze" looks for matches still to settle ("Do
+ *  rozliczenia"). Older unpaid matches are in the profile history. */
+export const OKNO_ROZLICZEN_DNI = 60;
+
 export async function getMyParticipatedEvents(
   userId: string,
+  /** Date window on `event_date` (YYYY-MM-DD), both ends inclusive.
+   *  "Moje mecze" asks only from `OKNO_ROZLICZEN_DNI` ago onwards, the history
+   *  screen only up to today (2026-12-05: the list used to pull every match
+   *  the person was ever in, full rows with squads, to show a few upcoming). */
+  okno: { od?: string; doDnia?: string } = {},
 ): Promise<{ event: EventItem; relation: MyEventRelation }[]> {
   // TRZY NIEZALEŻNE ZAPYTANIA NARAZ, nie jedno po drugim (2026-12-04,
   // „mega długo się ładują moje mecze”). Szły kolejno, a dopiero po nich
@@ -1599,13 +1615,15 @@ export async function getMyParticipatedEvents(
   ]));
   if (eventIds.length === 0) return [];
 
-  const { data, error } = await supabase
+  let zapytanie = supabase
     .from('events')
     // `user_id` tutaj: `toEvent()` liczy `unpaidCount` bez organizatora
     // (`winienWplate()`), a to jest jedyne miejsce, które czyta to pole.
-    .select('*, event_participants(id, user_id, is_reserve, pending_approval, has_paid)')
-    .in('id', eventIds)
-    .order('event_date', { ascending: false });
+    .select('*, fields(district, city, address), event_participants(id, user_id, is_reserve, pending_approval, has_paid)')
+    .in('id', eventIds);
+  if (okno.od) zapytanie = zapytanie.gte('event_date', okno.od);
+  if (okno.doDnia) zapytanie = zapytanie.lte('event_date', okno.doDnia);
+  const { data, error } = await zapytanie.order('event_date', { ascending: false });
   if (error) throw new Error(error.message);
 
   return (data ?? []).map((row) => {

@@ -54,7 +54,9 @@ test('wybrany sport ląduje w adresie i przeżywa odświeżenie', async ({ page 
   await expect(widoczny(page, /Filtry/i)).toBeVisible({ timeout: 15_000 });
 
   await widoczny(page, /Filtry/i).click();
-  await widoczny(page, 'Piłka nożna').click();
+  // W arkuszu, nie w rzędzie chipów pod nim: od 2026-12-04 lista ma własny
+  // chip „Piłka nożna”, który arkusz przykrywa.
+  await page.getByRole('dialog').getByRole('button', { name: 'Piłka nożna' }).first().click();
   await widoczny(page, /^Pokaż \d+ mecz/i).click();
   await page.waitForTimeout(800);
 

@@ -513,7 +513,7 @@ export default function NotificationBell() {
         >
           <Bell className="w-5 h-5" />
           {unreadReszta > 0 && (
-            <span className="absolute top-1 right-1 flex h-4 w-4 items-center justify-center rounded-full bg-red-500 text-[10px] font-bold text-white leading-none">
+            <span className="absolute top-1 right-1 flex h-4 w-4 items-center justify-center rounded-full bg-accent-500 text-[10px] font-extrabold text-[#1a1205] leading-none">
               {unreadReszta > 9 ? '9+' : unreadReszta}
             </span>
           )}
@@ -530,7 +530,7 @@ export default function NotificationBell() {
             tytul="Powiadomienia"
             PustaIkona={Bell}
             pustyTytul="Brak powiadomień"
-            pustyOpis="Damy znać, gdy coś się wydarzy w Twoich grach."
+            pustyOpis="Damy znać, gdy coś się wydarzy w Twoich meczach."
           />
         )}
       </div>

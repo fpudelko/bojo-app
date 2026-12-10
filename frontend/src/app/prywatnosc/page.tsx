@@ -45,7 +45,7 @@ export default function PrywatnosePage() {
             </li>
             <li>
               <strong>Dane o uczestnictwie</strong>: informacje o zapisaniu się na mecze,
-              statusie płatności, wynikach, statystykach gier.
+              statusie płatności, wynikach, statystykach meczów.
             </li>
             <li>
               <strong>Dane techniczne</strong>: logi zapytań, adres IP (przechowywany przez

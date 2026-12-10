@@ -60,7 +60,8 @@ describe('karta meczu: HTML z serwera nie zależy od „teraz”', () => {
 
   it('po montażu w przeglądarce etykiety względne wracają', () => {
     render(<EventBrowseCard event={mecz} />);
-    expect(screen.getByText(/Dzisiaj/)).toBeTruthy();
+    // Od 2026-12-04 karta pokazuje samo odliczanie pod godziną; dzień niesie
+    // nagłówek sekcji listy („Dziś · piątek”), więc „Dzisiaj” wypadło z karty.
     expect(screen.getByText(/za \d+ h/)).toBeTruthy();
   });
 });

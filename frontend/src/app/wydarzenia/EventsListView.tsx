@@ -1,6 +1,9 @@
 'use client';
 
+import EkranLadowania from '@/components/ui/EkranLadowania';
 import { useState, useEffect, useCallback, useMemo } from 'react';
+import { addDays, format } from 'date-fns';
+import { pl } from 'date-fns/locale';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -25,7 +28,7 @@ import Stepper from '@/components/ui/Stepper';
 import WyborKiedy from '@/components/ui/WyborKiedy';
 import { PROMIENIE_SUWAK_KM, indeksPromienia, promienZIndeksu } from '@/lib/miejscowosci';
 import PrzyciskMojaLokalizacja from '@/components/ui/PrzyciskMojaLokalizacja';
-import SegmentedToggle from '@/components/ui/SegmentedToggle';
+import TytulEkranu from '@/components/layout/TytulEkranu';
 import MobileIdentityRow from '@/components/layout/MobileIdentityRow';
 import UzupelnijProfilBanner from '@/components/home/dashboard/UzupelnijProfilBanner';
 import { useAuth } from '@/lib/auth';
@@ -140,10 +143,13 @@ export default function EventsListView({ widzianoWczesniej, zarzadzaAdresem = fa
       .catch(() => { if (aktualne) setMamEkipe(null); });
     return () => { aktualne = false; };
   }, [user]);
-  const { statusFor, openCount: inviteCount } = useMyInvites();
+  const { statusFor, openCount: inviteCount, loading: relacjeLaduja } = useMyInvites();
 
   const [allEvents, setAllEvents] = useState<EventItem[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [ladujeListe, setLoading] = useState(true);
+  // The cards wait for the player's own relation ("Grasz ✓", the frame) as
+  // well, so they are not redrawn a moment after showing (2026-12-07).
+  const loading = ladujeListe || relacjeLaduja;
   const [loadError, setLoadError] = useState(false);
 
   const [query, setQuery] = useState('');
@@ -497,7 +503,7 @@ export default function EventsListView({ widzianoWczesniej, zarzadzaAdresem = fa
         aria-label="Szukaj meczu"
         id={`wydarzenia-szukaj-${idSuffix}`}
         placeholder={placeholder}
-        className="w-full rounded-2xl bg-slate-100 py-2.5 pl-10 pr-9 text-sm text-ink transition-colors placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary-600 dark:bg-slate-700 dark:placeholder:text-slate-500 dark:focus:bg-slate-700"
+        className="h-12 w-full rounded-[14px] border border-slate-700 bg-slate-800 pl-10 pr-9 text-[15px] text-white transition-colors placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-primary-600"
       />
       {query && (
         <button
@@ -518,13 +524,7 @@ export default function EventsListView({ widzianoWczesniej, zarzadzaAdresem = fa
   const listContent = (
     <>
       {/* Ładowanie */}
-      {loading && (
-        <div className="space-y-3 px-4 pt-3">
-          {[1, 2, 3].map((i) => (
-            <div key={i} className="h-28 animate-pulse rounded-2xl bg-slate-100 dark:bg-slate-700" />
-          ))}
-        </div>
-      )}
+      {loading && <EkranLadowania className="min-h-[50vh]" />}
 
       {/* Błąd — osobno od pustego stanu */}
       {!loading && loadError && (
@@ -549,9 +549,11 @@ export default function EventsListView({ widzianoWczesniej, zarzadzaAdresem = fa
             <div className="space-y-6">
               {grouped.map(({ group, rows }) => (
                 <section key={group}>
-                  <h2 className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                    {DAY_GROUP_LABEL[group]}
-                    <span className="ml-1.5 font-normal normal-case tracking-normal">{rows.length}</span>
+                  <h2 className="mb-2.5 pt-2 text-xs font-bold uppercase tracking-[0.1em] text-slate-400">
+                    {group === 'dzisiaj' ? 'Dziś' : DAY_GROUP_LABEL[group]}
+                    {(group === 'dzisiaj' || group === 'jutro') && (
+                      <> · {format(addDays(new Date(), group === 'jutro' ? 1 : 0), 'EEEE', { locale: pl })}</>
+                    )}
                   </h2>
                   {cards(rows)}
                 </section>
@@ -578,7 +580,7 @@ export default function EventsListView({ widzianoWczesniej, zarzadzaAdresem = fa
               Mobile-first: przycisk pełnej szerokości, w rzędzie dopiero od sm:. */}
           {!user && (
             <div className="mt-5 rounded-2xl border border-slate-200 bg-white p-4 text-center dark:border-slate-700 dark:bg-slate-800">
-              <p className="font-semibold text-ink">Nie ma Twojej gry?</p>
+              <p className="font-semibold text-ink">Nie ma Twojego meczu?</p>
               <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
                 Wystaw własną, kreator ma trzy kroki i zajmuje dwie minuty.
               </p>
@@ -593,97 +595,88 @@ export default function EventsListView({ widzianoWczesniej, zarzadzaAdresem = fa
         </div>
       )}
 
-      {/* Pusto */}
+      {/* Pusto. Direction A (2026-12-04): the mockup's empty scoreboard, a big
+          dim "0 / 0", one headline, one amber action and the alert as the
+          secondary button. Who goes where is unchanged:
+            - with filters → clearing them is the nearest fix (link below);
+            - no squad yet → the code from friends comes first, because an
+              open game by someone who knows nobody here ends up empty;
+            - otherwise → organise your own game. */}
       {pustaLista && (
-        <div className="flex flex-col items-center justify-center px-4 py-20 text-center">
-          <span className="mb-4 text-5xl">⚽</span>
-          <p className="text-base font-bold text-slate-700 dark:text-slate-300">
+        <div className="mx-auto flex max-w-sm flex-col items-center gap-5 px-4 pb-16 pt-12 text-center">
+          <div aria-hidden="true" className="flex items-baseline gap-2 font-display">
+            <span className="text-[96px] font-extrabold leading-[0.8] text-[#4f7a62]">0</span>
+            <span className="text-4xl font-semibold text-[#1d4a32]">/ 0</span>
+          </div>
+          <h2 className="font-display text-[28px] font-extrabold leading-tight text-white">
             {ukryteKomplety > 0
-              ? (ukryteKomplety === 1 ? 'Jedyny mecz w okolicy ma komplet' : 'Wszystkie mecze w okolicy mają komplet')
-              : hasFilters ? 'Brak meczów' : 'Nie ma teraz otwartych gier w okolicy'}
-          </p>
-          {/* Pusty stan ma prowadzić dalej, a nie tylko stwierdzać brak.
-              Komu dokąd:
-                - z filtrem → wyczyść filtr, to najbliższa przyczyna pustki;
-                - bez ekipy → kod od kolegów, bo tak wygląda pierwszy mecz
-                  w praktyce (otwarte gry dopiero się rozkręcają, więc „stwórz
-                  mecz publiczny" komuś, kto nikogo tu nie zna, kończy się
-                  meczem bez ludzi — czyli najgorszym pierwszym wrażeniem);
-                - z ekipą → własny mecz, bo ma kogo na niego zaprosić. */}
-          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+              ? (ukryteKomplety === 1 ? 'Jedyny mecz w okolicy ma komplet.' : 'Wszystkie mecze w okolicy mają komplet.')
+              : hasFilters ? 'Nic nie pasuje do filtrów.' : 'Na razie cisza na boiskach w okolicy.'}
+          </h2>
+          <p className="text-slate-200">
             {ukryteKomplety > 0
               ? 'Możesz je obejrzeć i zapisać się na listę rezerwową.'
               : hasFilters
-              ? 'Zmień filtr albo wrzuć własny mecz.'
+              ? 'Zmień filtr albo załóż własny mecz.'
               : mamEkipe === false
-                ? 'Grasz ze stałą ekipą? Wejdź do niej kodem od kolegów, mecze ekipy zobaczysz w „Grupy".'
-                : 'Wrzuć własny, trafi na listę otwartych gier.'}
+                ? 'Grasz ze stałą ekipą? Wejdź do niej kodem od kolegów, mecze ekipy zobaczysz w „Ekipach".'
+                : 'Załóż mecz jako pierwszy albo włącz powiadomienie: damy znać, gdy ktoś wystawi mecz w okolicy.'}
           </p>
-          {/* Najpierw odpowiedź na to, po co ktoś tu przyszedł: skoro meczu
-              nie ma DZIŚ, jedyne sensowne „dalej" to dowiedzieć się, gdy
-              będzie. Dopiero pod spodem czyszczenie filtrów i własny mecz —
-              obie te drogi każą coś zrobić, ta jedna działa sama. */}
-          {/* JEDEN przycisk, nie dwa warianty — 2026-09-15. Dotąd przy
-              istniejącym alercie stała tu ramka „Damy znać…" z odsyłaczem do
-              zmiany ustawień; odkąd alertów może być wiele, „mam alert" nie
-              znaczy już „mam alert NA TO", a zmienia się je w profilu
-              (`components/profil/MojeAlerty.tsx`). Przycisk robi zawsze to
-              samo: zakłada alert z tego, co jest teraz na ekranie. */}
+
+          {!hasFilters && mamEkipe === false ? (
+            <Link
+              href="/grupy"
+              className="flex min-h-[56px] w-full items-center justify-center gap-2 rounded-[14px] bg-accent-500 px-6 text-[17px] font-bold text-[#1a1205]"
+            >
+              <Users className="h-5 w-5" /> Dołącz do ekipy
+            </Link>
+          ) : (
+            <Link
+              href="/wydarzenia/nowe"
+              className="flex min-h-[56px] w-full items-center justify-center gap-2 rounded-[14px] bg-accent-500 px-6 text-[17px] font-bold text-[#1a1205]"
+            >
+              Zorganizuj mecz
+            </Link>
+          )}
+
+          {/* ONE button, not two variants (2026-09-15): it always creates an
+              alert from what is on screen now; alerts are managed in the profile. */}
           {SHOW_GAME_ALERTS && (
             <button
               type="button"
               onClick={otworzAlert}
-              className="mt-5 flex w-full max-w-sm items-center justify-center gap-2 rounded-2xl bg-primary-700 px-5 py-4 text-base font-bold text-white transition-transform active:scale-[0.98]"
+              className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-[12px] bg-white/10 px-5 text-[15px] font-semibold text-white transition hover:bg-white/15"
             >
-              <Bell className="h-5 w-5 shrink-0" />
+              <Bell className="h-[18px] w-[18px] shrink-0" />
               Powiadom mnie, gdy się pojawi
             </button>
           )}
 
-          {/* Odsyłacz pokazuje się tylko wtedy, gdy naprawdę jest co pokazać
-              (`ukryteKomplety > 0`), a nie „gdy filtr stoi na 1". Filtr stoi na
-              1 domyślnie, więc bez tego warunku obiecywałby komplety także tam,
-              gdzie nie ma żadnych meczów. */}
+          {/* Shown only when there really is something to show
+              (`ukryteKomplety > 0`), not whenever the filter sits at 1. */}
           {ukryteKomplety > 0 && (
             <button
               type="button"
               onClick={() => { setMinFreeSpots(0); setDraftMinFreeSpots(0); }}
-              className="mt-4 text-sm font-semibold text-primary-700 underline"
+              className="text-sm font-semibold text-primary-300 underline underline-offset-4"
             >
               Zobacz też mecze z kompletem
             </button>
           )}
-
           {hasFilters && (
             <button
               type="button"
               onClick={clearFilters}
-              className="mt-4 text-sm font-semibold text-primary-700 underline"
+              className="text-sm font-semibold text-primary-300 underline underline-offset-4"
             >
               Wyczyść filtry
             </button>
           )}
-          {!hasFilters && mamEkipe === false ? (
-            <>
-              <Link
-                href="/grupy"
-                className="mt-5 inline-flex items-center gap-2 rounded-xl bg-accent-500 px-5 py-3 text-sm font-bold text-primary-950"
-              >
-                <Users className="h-4 w-4" /> Dołącz do ekipy
-              </Link>
-              <Link href="/wydarzenia/nowe" className="mt-3 text-sm font-semibold text-primary-700 underline">
-                albo stwórz własny mecz
-              </Link>
-            </>
-          ) : (
-            <Link
-              href="/wydarzenia/nowe"
-              className="mt-5 inline-flex items-center gap-2 rounded-xl bg-accent-500 px-5 py-3 text-sm font-bold text-primary-950"
-            >
-              <Plus className="h-4 w-4" /> Stwórz mecz
+          {!hasFilters && mamEkipe === false && (
+            <Link href="/wydarzenia/nowe" className="text-sm font-semibold text-primary-300 underline underline-offset-4">
+              albo zorganizuj własny mecz
             </Link>
           )}
-
         </div>
       )}
     </>
@@ -691,7 +684,7 @@ export default function EventsListView({ widzianoWczesniej, zarzadzaAdresem = fa
 
   const inviteBadge = inviteCount > 0 && (
     <Link
-      href="/moje-gry?tab=zaproszenia"
+      href="/moje-gry"
       aria-label={`Zaproszenia: ${inviteCount}`}
       className="flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-accent-100 px-3 text-xs font-bold text-primary-900 ring-1 ring-accent-200 transition-colors hover:bg-accent-200"
     >
@@ -705,35 +698,48 @@ export default function EventsListView({ widzianoWczesniej, zarzadzaAdresem = fa
 
   return (
     <div className="mx-auto w-full max-w-2xl lg:max-w-5xl">
-      {/* Zalogowany na telefonie: Header chowa swój pasek (patrz
-          Header.tsx#hideMobileBarForUser), więc ten wiersz łączy szukanie
-          z tożsamością — dokładnie to, co pasek by pokazywał. Plakietka
-          zaproszeń schodzi do osobnego, cienkiego wiersza pod spodem: na
-          360px szerokości pole + dzwonek + awatar + plakietka nie mieszczą
-          się bezpiecznie w jednej linii. */}
-      {user && (
-        <div className="md:hidden">
-          <div className="flex items-center gap-2 px-4 pt-5">
-            {/* Ikona mapy zjechała do wiersza z przełącznikiem `Gry | Obiekty`
-                — stała tu, a filtry były piętro niżej, więc dwie kontrolki
-                robiące „jak patrzę" siedziały w dwóch różnych wierszach. */}
-            {searchInput('Znajdź grę', 'mobile')}
-            <MobileIdentityRow />
-          </div>
-          {inviteBadge && <div className="px-4 pt-2">{inviteBadge}</div>}
+      {/* DIRECTION A, 1:1 with the mockup (2026-12-04): big title, the search
+          field with the map and filter buttons under it, then quick chips.
+          Same state as before (`viewMode`, `query`, `dateFilter`, `sports`),
+          the filter sheet still holds everything else. */}
+      <div className="px-4">
+        <TytulEkranu
+          tytul="Znajdź mecz"
+          prawo={<>
+            {inviteBadge}
+            <span className="md:hidden"><MobileIdentityRow /></span>
+          </>}
+        />
+        {/* Map and filter buttons sit next to the search field, not in the
+            title row: with the "b" mark, bell and avatar there, "Znajdź mecz"
+            wrapped to two lines on a 390 px phone. */}
+        <div className="flex items-center gap-2 pt-2">
+          <div className="min-w-0 flex-1">{searchInput('Boisko albo dzielnica', 'classic')}</div>
+            <button
+              type="button"
+              onClick={() => setViewMode((v) => (v === 'lista' ? 'mapa' : 'lista'))}
+              aria-label={viewMode === 'lista' ? 'Pokaż na mapie' : 'Pokaż listę'}
+              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-slate-700 bg-slate-800 text-white"
+            >
+              {viewMode === 'lista' ? <MapIcon className="h-5 w-5" /> : <List className="h-5 w-5" />}
+            </button>
+            <button
+              type="button"
+              onClick={openSheet}
+              aria-label={liczbaFiltrow > 0 ? `Filtry: ${liczbaFiltrow} aktywne` : 'Filtry'}
+              className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-slate-700 bg-slate-800 text-white"
+            >
+              <SlidersHorizontal className="h-5 w-5" />
+              {liczbaFiltrow > 0 && (
+                <span className="absolute -right-1 -top-1 flex h-[17px] min-w-[17px] items-center justify-center rounded-full bg-accent-500 px-1 text-[10px] font-extrabold leading-none text-primary-950">
+                  {liczbaFiltrow}
+                </span>
+              )}
+            </button>
         </div>
-      )}
-
-      {/* Nagłówek klasyczny — zawsze na desktopie, na mobile tylko gdy
-          wylogowany (Header tam nie chowa swojego paska). Bez strzałki
-          „wstecz": to jest cel nawigacji (zakładka w dolnym pasku), nie
-          widok szczegółu, z którego się wraca. */}
-      <div className={clsx('flex items-center gap-3 px-4 pt-5', user && 'hidden md:flex')}>
-        <h1 className="flex-1 font-display text-2xl font-bold text-ink sm:text-3xl">Znajdź grę</h1>
-        {inviteBadge}
-      </div>
-      <div className={clsx('px-4 pt-3', user && 'hidden md:block')}>
-        {searchInput('Nazwa, boisko albo dzielnica…', 'classic')}
+        {/* The quick chips (Dziś, 3 dni, Tydzień, sports, Obiekty) are gone
+            since 2026-12-08 (owner): the filter sheet does the same, and the
+            Mecze / Turnieje / Obiekty switch sits above. */}
       </div>
 
       {/* Logowanie kieruje domyślnie tutaj, a nie na pulpit — baner musi więc
@@ -742,86 +748,6 @@ export default function EventsListView({ widzianoWczesniej, zarzadzaAdresem = fa
       <div className="px-4 pt-3 empty:hidden">
         <UzupelnijProfilBanner />
       </div>
-
-      {/* JEDEN WIERSZ, ZERO PRZEWIJANIA W BOK.
-          Było pięć pigułek (Sortuj / Sport / Filtry / Wolne miejsca / Za darmo)
-          w pasku przewijanym poziomo — na telefonie ostatnie dwie wychodziły
-          poza prawą krawędź i po prostu ich nie było widać. Kontrolka, której
-          nie widać, nie istnieje.
-
-          Zostają DWIE rzeczy, bo odpowiadają na dwa różne pytania:
-          • `Gry | Obiekty` — NA CO patrzę. Zmienia dane, więc dostaje pełny
-            przełącznik. Ten sam komponent i te same napisy co na `/mapa`,
-            żeby przejście między ekranami nie przestawiało palca.
-          • dwie ikony po prawej — JAK patrzę (lista/mapa) i CZEGO SZUKAM
-            (filtry). Prezentacja i zawężenie to nie są dane, więc nie
-            konkurują kształtem z przełącznikiem po lewej.
-
-          Reszta — sortowanie, sport, wolne miejsca, za darmo — zjeżdża do
-          arkusza filtrów. Ikona niesie LICZBĘ aktywnych, żeby schowanie ich
-          nie znaczyło „zapomnij, co ustawiłeś". */}
-      <div className="flex items-center gap-2 px-4 pb-1 pt-3">
-        <SegmentedToggle
-          value="gry"
-          onChange={(v) => {
-            if (v !== 'obiekty') return;
-            // FILTR JEDZIE RAZEM Z PRZEŁĄCZENIEM. Dotąd „Obiekty" prowadziło
-            // na goły `/mapa`, więc wybrany sport przepadał i trzeba go było
-            // wyklikać drugi raz, tą samą pigułką w innym miejscu. Katalog
-            // czyta powtarzalny `?sport=`, więc wystarczy go dopisać.
-            // `gry=0` MUSI tu być: od 2026-08-26 `/mapa` bez parametru pokazuje
-            // GRY, więc goły adres wysyłałby „Obiekty" z powrotem do gier.
-            const qs = new URLSearchParams();
-            qs.set('gry', '0');
-            for (const sport of sports) qs.append('sport', sport);
-            router.push(`/mapa?${qs.toString()}`);
-          }}
-          options={[{ value: 'gry', label: 'Gry' }, { value: 'obiekty', label: 'Obiekty' }] as const}
-          ariaLabel="Gry albo obiekty"
-        />
-
-        <div className="ml-auto flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setViewMode((v) => (v === 'lista' ? 'mapa' : 'lista'))}
-            aria-label={viewMode === 'lista' ? 'Pokaż na mapie' : 'Pokaż listę'}
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 shadow-sm hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
-          >
-            {viewMode === 'lista' ? <MapIcon className="h-4 w-4" /> : <List className="h-4 w-4" />}
-          </button>
-          {/* DZWONKA ALERTU TU JUŻ NIE MA — 2026-09-15, ten sam powód, dla
-              którego zniknął z paska na `/mapa`: sama ikona nie mówi, co zrobi
-              dotknięcie, a stała w jednym rzędzie z DRUGIM dzwonkiem
-              (powiadomienia w `MobileIdentityRow`), który znaczy co innego.
-
-              `/wydarzenia` NIE dostaje w zamian pigułki nad listą, którą ma
-              `/mapa`, i to jest świadome: tam lista siedzi w kontenerze
-              o ustalonej wysokości, więc nakładka ma od czego mierzyć dół;
-              tutaj strona przewija się w całości i pigułka musiałaby być
-              `fixed` nad paskiem nawigacji przez cały czas przewijania
-              kilkudziesięciu kart. Wejścia zostają dwa — pusty stan i arkusz
-              filtrów — a alertami zarządza się w profilu. */}
-          <button
-            type="button"
-            onClick={openSheet}
-            aria-label={liczbaFiltrow > 0 ? `Filtry: ${liczbaFiltrow} aktywne` : 'Filtry'}
-            className={clsx(
-              'relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full border shadow-sm transition-colors',
-              liczbaFiltrow > 0
-                ? 'border-primary-700 bg-primary-700 text-white'
-                : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300',
-            )}
-          >
-            <SlidersHorizontal className="h-4 w-4" />
-            {liczbaFiltrow > 0 && (
-              <span className="absolute -right-1 -top-1 flex h-[17px] min-w-[17px] items-center justify-center rounded-full bg-accent-500 px-1 text-[10px] font-extrabold leading-none text-primary-950 ring-2 ring-white dark:ring-slate-900">
-                {liczbaFiltrow}
-              </span>
-            )}
-          </button>
-        </div>
-      </div>
-
 
       {/* Kolejność powiedziana wprost — i zaproszenie, nie okno systemowe.
           Dwie osoby na tej samej liście widzą różną kolejność (jedna dała
@@ -843,7 +769,7 @@ export default function EventsListView({ widzianoWczesniej, zarzadzaAdresem = fa
             }}
             className="font-semibold text-primary-700 underline underline-offset-2 hover:text-primary-800"
           >
-            {sortGeoBusy ? 'Szukam Cię…' : 'Pokaż najbliższe'}
+            {sortGeoBusy ? 'Szukam Cię…' : 'Pokaż najbliżej Ciebie'}
           </button>
         </p>
       )}

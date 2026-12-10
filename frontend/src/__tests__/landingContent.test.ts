@@ -2,6 +2,9 @@ import { describe, it, expect } from 'vitest';
 import {
   LANDING_CTA,
   LANDING_HERO,
+  LANDING_WATEK,
+  LANDING_POKAZ,
+  LANDING_TABLICA,
   LANDING_ANIMACJA,
   LANDING_STEPS,
   LANDING_VALUES,
@@ -39,6 +42,15 @@ function allLandingText(): string {
     ...LANDING_HERO.h1,
     LANDING_HERO.lead,
     ...LANDING_HERO.trust,
+    LANDING_WATEK.h2,
+    LANDING_WATEK.lead,
+    ...LANDING_WATEK.watek.map(([t]) => t),
+    ...LANDING_WATEK.karta.gracze,
+    LANDING_WATEK.karta.rezerwa,
+    LANDING_POKAZ.h2,
+    LANDING_POKAZ.lead,
+    LANDING_TABLICA.plakietka,
+    LANDING_TABLICA.rezerwa,
     ...LANDING_STEPS.flatMap((s) => [s.title, s.body]),
     ...LANDING_VALUES.flatMap((v) => [v.title, v.body]),
     ...LANDING_FAQ.flatMap((f) => [f.q, f.a]),
@@ -100,8 +112,15 @@ describe('landing „Jak to działa" — pierwszy krok jest wejściem do kreator
 });
 
 describe('landing H1 — obiecuje tylko to, co dowieziemy', () => {
-  it('mówi o organizowaniu meczu, nie o zbieraniu 14 osób w 2 minuty', () => {
-    expect(LANDING_HERO.h1[0]).toBe('Zorganizuj mecz');
+  // 2026-12-05: „Skład zbiera się sam.” (kierunek A) wycofane jako nieprawda;
+  // H1 obiecuje czas ZAŁOŻENIA meczu, nie zebranie 14 osób w 2 minuty.
+  it('obiecuje założenie meczu w dwie minuty, nie zebranie składu', () => {
+    expect(LANDING_HERO.h1.join(' ')).toBe('Zorganizuj mecz w dwie minuty.');
+    expect(LANDING_HERO.h1.join(' ')).not.toMatch(/\d/);
+    expect(LANDING_HERO.h1.join(' ').toLowerCase()).not.toContain('sam');
+  });
+  it('sekcja z animacją nie powtarza nagłówka', () => {
+    expect(LANDING_POKAZ.h2).not.toBe(LANDING_HERO.h1.join(' '));
   });
 });
 
@@ -144,6 +163,15 @@ describe('zasięg — katalog jest ogólnopolski, więc nazwa miasta nie pada ni
     ...LANDING_HERO.h1,
     LANDING_HERO.lead,
     ...LANDING_HERO.trust,
+    LANDING_WATEK.h2,
+    LANDING_WATEK.lead,
+    ...LANDING_WATEK.watek.map(([t]) => t),
+    ...LANDING_WATEK.karta.gracze,
+    LANDING_WATEK.karta.rezerwa,
+    LANDING_POKAZ.h2,
+    LANDING_POKAZ.lead,
+    LANDING_TABLICA.plakietka,
+    LANDING_TABLICA.rezerwa,
     ...LANDING_STEPS.flatMap((s) => [s.title, s.body]),
     ...LANDING_VALUES.flatMap((v) => [v.title, v.body]),
     LANDING_STATS.sportsValue,

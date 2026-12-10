@@ -17,12 +17,9 @@ describe('X-2: imiona w składzie organizatora nie są ucinane do zera', () => {
     expect(stronaMeczu).not.toMatch(/max-w-\[140px\] sm:max-w-\[220px\]/);
   });
 
-  it('akcje „Usuń"/„Na rezerwę" stoją POD imieniem na bazie, obok od `sm:`', () => {
-    expect(stronaMeczu).toMatch(/className="flex w-full gap-2 pl-10 sm:ml-auto sm:w-auto sm:pl-0"/);
-  });
-
-  it('obie akcje zostają widoczne przy graczu — bez menu „⋯" (decyzja D-6: wariant A)', () => {
-    expect(stronaMeczu).toContain('<Trash2 className="h-3.5 w-3.5" /> Usuń');
+  it('akcje przy graczu chowają się pod czerwonym krzyżykiem (właściciel 2026-12-08, zastępuje D-6)', () => {
+    expect(stronaMeczu).toContain('title="Usuń albo przenieś na rezerwę"');
+    expect(stronaMeczu).toContain('<Trash2 className="h-3.5 w-3.5" /> Usuń z meczu');
     expect(stronaMeczu).toContain('<Clock className="h-3.5 w-3.5" /> Na rezerwę');
   });
 });
@@ -38,9 +35,9 @@ describe('X-10: toast na telefonie stoi u góry, nie zasłania dolnego arkusza (
 });
 
 describe('X-11: drobne zdania mówią dokładnie to, co się dzieje', () => {
-  it('dolna nawigacja: dymek wskazuje zakładkę „Ekipy", nie „Grupy" (etykieta z 2026-08)', () => {
-    expect(bottomNav).toContain('Przytrzymaj „Ekipy" → najbliższa ekipa');
-    expect(bottomNav).not.toContain('Przytrzymaj „Grupy"');
+  it('dolna nawigacja: bez dymków nad ikonami (zasłaniały menu, decyzja 2026-12-05), zakładka nazywa się „Ekipy"', () => {
+    expect(bottomNav).not.toContain('Przytrzymaj');
+    expect(bottomNav).toContain("label: 'Ekipy'");
   });
 
   it('goście bez konta: zdanie rozróżnia skład od rezerwy', () => {
@@ -50,8 +47,8 @@ describe('X-11: drobne zdania mówią dokładnie to, co się dzieje', () => {
   });
 
   it('odwołany mecz: bez „wolne miejsca"/„Komplet" i bez „Wypisz się z meczu" pod banerem', () => {
-    expect(stronaMeczu).toMatch(/\{!isCancelled && \(\s*<p className=\{`mt-3 text-center text-sm font-bold/);
-    expect(stronaMeczu).toContain('{!statusBarVisible && !isCancelled && (');
+    expect(stronaMeczu).toMatch(/\{!isCancelled && !tylkoBramkarze && \(isFull \|\| freeSpots <= 2 \|\| reserves\.length > 0\) && \(\s*<p className=\{`mt-3 text-sm font-bold/);
+    expect(stronaMeczu).toContain('{user && myParticipation && !eventStarted && !isCancelled && (');
   });
 
   it('okno gościa: „Ten zapis już jest na liście" — bez rodzaju, w obu miejscach', () => {

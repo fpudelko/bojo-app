@@ -35,6 +35,7 @@ import { nazwaZAdresu } from '@/lib/utils';
 import { FOCUS_SPORTS, sportLabel, sportEmoji, GK_SPORTS } from '@/lib/sports';
 import type { Visibility, TeamMode, PaymentMethod, SportsCardProvider, EventCreate, EventItem, EventParticipant } from '@/types';
 import { zl } from '@/lib/kwota';
+import { HideBottomNav } from '@/lib/bottomNavVisibility';
 
 const SPORTS = FOCUS_SPORTS;
 const EMPTY_LOCATION: LocationResult = { venue: null, lat: null, lng: null, address: '' };
@@ -470,6 +471,9 @@ export default function EditEventPage() {
   return (
     <div className="min-h-screen flex flex-col">
       <Header />
+      {/* Like the wizard: the phone's bottom bar covered "Anuluj" and
+          "Zapisz zmiany" (review 2026-12-08, 8.1), so a tap landed on the bar. */}
+      <HideBottomNav />
       <main className="flex-1 max-w-2xl mx-auto w-full px-4 py-8">
         <div className="flex items-center gap-3 mb-6">
           <Link href={`/wydarzenia/${id}`} aria-label="Wróć" className="p-2 rounded-lg text-slate-500 hover:bg-slate-100">

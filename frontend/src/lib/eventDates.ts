@@ -124,6 +124,19 @@ export function krotkiTermin(d: Date): string {
 }
 
 /**
+ * `YYYY-MM-DD` → „niedz., 6 grudnia 2026”, always in Polish (`PoleDaty`).
+ * Empty string for an empty or broken value.
+ */
+export function formatujDatePolsko(date: string): string {
+  if (!date) return '';
+  const [y, m, d] = date.split('-').map(Number);
+  if (!y || !m || !d) return '';
+  const dzien = new Date(y, m - 1, d);
+  if (Number.isNaN(dzien.getTime())) return '';
+  return format(dzien, 'EEE, d MMMM yyyy', { locale: pl });
+}
+
+/**
  * „sobota, 30 sierpnia · za 3 dni" — pełny opis wybranej daty, do postawienia
  * POD polem `<input type="date">` w kreatorze i w edycji meczu.
  *

@@ -518,7 +518,9 @@ wpisów sitemapy wychodziło ~10,6 tys. różnych adresów, każdy przez przekie
 a kliknięcie na liście miasta otwierało boisko z innej miejscowości. Pilnuje tego
 `linkiObiektuKanoniczne.test.ts`.
 
-**Animacja na pierwszym ekranie (`components/home/landing/hero/`) — pięć rzeczy,
+**Animacja telefonu na stronie głównej (`components/home/landing/hero/`) — od 2026-12-04
+nie stoi już na pierwszym ekranie, tylko w sekcji `LandingPokaz` pod „Koniec liczenia
+w wątku.”; pierwszy ekran to „Zorganizuj mecz w dwie minuty.” (od 2026-12-05; dzień wcześniej „Skład zbiera się sam.”, wycofane jako nieprawda) z tablicą meczu. Pięć rzeczy,
 które wyszły przy przenoszeniu makiety.** (1) Napisy poza telefonem (nazwy rozdziałów,
 podpisy) żyją w `LANDING_ANIMACJA` w `landing/content.ts`, żeby test zakazanych fraz je
 widział; nie wpisuj ich w silnik. Zasada: nagłówek i przyciski są STAŁE, zmienia się
@@ -793,30 +795,26 @@ ponownie i zacommituj wynik.
   objęte zakazem: nie renderują się użytkownikowi. Pilnuje tego
   `npm run check:docs` (sekcja 11), skanując `frontend/src` z pominięciem
   komentarzy — złapie długi myślnik w treści niezależnie od tego, kto go dopisze.
-- **Kolorystyka niesie stałe znaczenie w całej apce** — trzy kolory mają dziś
+- **Kolorystyka niesie stałe znaczenie w całej apce** — kolory mają dziś
   zarezerwowane, wyłączne odczytanie, żeby budować podświadome skojarzenie:
-  - **Różowy (`pink-*`)** — zawsze i wyłącznie odniesienie do wiadomości: plakietka
-    z liczbą nieprzeczytanych na zakładce Rozmowy w dolnej nawigacji i na zakładce
-    Rozmowa/Tablica, ikona wiadomości na karcie meczu/ekipy, chmurka na ikonie ekipy
-    (karta na `/grupy`), plakietka na ikonie wiadomości obok dzwonka w nagłówku
-    (`NotificationBell.tsx` — dzwonek jest dziś DWA: chmurka dla wiadomości, dzwonek
-    dla reszty, migracja `119`). Nigdy nic innego.
+  - **Liczniki wiadomości i powiadomień są BURSZTYNOWE (`accent-500`, tekst
+    `#1a1205`) — od 2026-12-05, decyzja właściciela.** Wcześniej wiadomości były
+    różowe, a dzwonek czerwony; w ciemnym motywie oba gryzły się z bursztynowym
+    przyciskiem głównym i czerwień czytała się jak błąd. Dziś jeden kolor dla
+    „masz coś do przeczytania": liczba na dzwonku (`NotificationBell.tsx`), na
+    chmurce obok niego (`PrzyciskRozmow.tsx`), na karcie meczu, karcie ekipy
+    (`/grupy`), zakładce Rozmowa/Tablica i liście `/rozmowy`. Zawsze LICZBA, nigdy
+    sama chmurka ani kropka.
 
-    **Kształt zależy od tego, czy da się to policzyć — od 2026-08-23.** Wcześniej
-    stało tu, że wiadomości mają zawsze KSZTAŁT chmurki, nie kropki; powodem było
-    to, że kropka mówi tylko „coś tu jest" i wymaga zapamiętania koloru. Ten powód
-    dalej obowiązuje wobec KROPKI, ale nie wobec liczby:
-
-    - **Liczba (plakietka)** tam, gdzie policzalność coś znaczy — zakładka Rozmowy
-      w dolnej nawigacji, karty meczu i ekipy. Nad ikoną podpisaną „Rozmowy" chmurka
-      powtarzała słowo stojące obok; liczba odpowiada na pytanie, które człowiek
-      naprawdę zadaje przed dotknięciem: ILE tego jest (zgłoszone wprost).
-      Geometria plakietki jest ta sama co zielonej z liczbą meczów — kształt mówi
-      „policzalna rzecz", kolor mówi jaka.
-    - **Chmurka** tam, gdzie liczby nie ma albo nie niesie nic — ikona ekipy na
-      `/grupy`, ikona wiadomości w nagłówku.
-    - **Kropka** zostaje dla niebieskiego i pomarańczowego, czyli dla rzeczy
-      z natury niepoliczalnych („coś nowego jest w pobliżu" nie ma sensownej liczby).
+    **Kropek nie ma — od 2026-12-05.** Niebieska („prośba o dołączenie") na
+    „Mecze", pomarańczowe („nowy mecz w ekipie", „nowy mecz w pobliżu") na „Ekipy"
+    i „Szukaj", pomarańczowa na karcie meczu i ekipy oraz dymki, które je
+    tłumaczyły (w tym „Przytrzymaj Ekipy"), zostały usunięte: dymki zasłaniały
+    menu i wyglądały na błąd, a kropka wymagała zapamiętania koloru. Prośby
+    o dołączenie trafiają do dzwonka. Nie przywracaj kropek; nowa informacja
+    o zdarzeniu idzie jako powiadomienie, czyli liczba na dzwonku.
+    Funkcje `lib/` liczące „nowość" (`kluczGrupyWidziano`,
+    `KLUCZ_WYDARZENIA_WIDZIANO`) zostają, bo karmią oznaczenia „nowe" w listach.
   - **Niebieski (`blue-*`)** — „wymaga akceptacji uczestnictwa": prośba o dołączenie,
     oferta zwolnionego miejsca z rezerwy, pytanie o udział (`WYMAGA_AKCJI`
     w `lib/notifications.ts`), plakietka „Wymaga akceptacji" na karcie meczu.
@@ -832,18 +830,9 @@ ponownie i zacommituj wynik.
     Te dwa znaczenia są rozłączne — jedno to prośba o decyzję, drugie stan pojemności —
     ale **jeśli kiedykolwiek staną obok siebie na jednej karcie, trzeba to rozstrzygnąć
     na nowo.** Trzeciego znaczenia nie dokładamy.
-  - **Pomarańczowy (`orange-*`)** — zawsze i wyłącznie „nowość, o której jeszcze nie
-    wiesz" (bez konkretnej wiadomości do przeczytania ani decyzji do podjęcia): kropka
-    na ikonie ekipy, gdy pojawił się nowy mecz od ostatniej wizyty na `/grupy/[id]`
-    (`kluczGrupyWidziano` w `lib/groups.ts`), kropka przy „Szukaj" na dolnej
-    nawigacji, gdy w promieniu 5 km pojawiło się nowe wydarzenie
-    (`KLUCZ_WYDARZENIA_WIDZIANO` w `lib/events.ts`). Nigdy nic innego.
-
   **Liczba nadchodzących meczów** na ikonie „Mecze" (pierwsza pozycja dolnej nawigacji) jest celowo
-  ZIELONA (`primary-700`), poza tą trójką: nie znaczy ani „przeczytaj", ani
-  „zdecyduj", ani „nowość" — to stan, nie zdarzenie. Niebieska kropka „prośba
-  o dołączenie" schodzi wtedy do dolnego rogu ikony: akcja do wykonania nie może
-  zniknąć pod informacją.
+  ZIELONA (`primary-700`): nie znaczy ani „przeczytaj", ani „zdecyduj" — to stan,
+  nie zdarzenie.
 
   **Szary (`slate-*`) — „ta droga jest zamknięta, nic się nie zepsuło".** Dziś
   jedno zastosowanie: plakietka i pasek „Zapisy zamknięte" (`lib/stanZapisow.ts`,
@@ -856,8 +845,8 @@ ponownie i zacommituj wynik.
   zachodzą naraz, **zamknięcie wygrywa** — czytający kartę pyta „czy mogę
   wejść", a wtedy komplet nie wnosi już nic.
 
-  Nowy wskaźnik/plakietka w UI ma sprawdzić, czy mieści się w jednym z tych trzech
-  znaczeń, zanim sięgnie po `pink-*`/`blue-*`/`orange-*` — i **nie** używać ich do
+  Nowy wskaźnik/plakietka w UI ma sprawdzić, czy mieści się w jednym z tych
+  znaczeń, zanim sięgnie po bursztyn/`blue-*` — i **nie** używać ich do
   niczego innego (inny kolor niż zwykle też jest sygnałem). Przy dodawaniu nowego
   typu wskaźnika warto od razu rozważyć, czy zasługuje na własny, konsekwentnie
   używany kolor w całej apce, zamiast doraźnego wyboru per ekran.

@@ -4,7 +4,8 @@ import { test, expect, type Page } from '@playwright/test';
  * ZAKŁADKA „WIĘCEJ” NA STRONIE TURNIEJU (2026-12-03).
  *
  * Gość, który wszedł z linku do turnieju, dostaje w ostatniej zakładce
- * animację i przyciski ze strony głównej. Sprawdzamy, że zakładka istnieje,
+ * animację turnieju (trzy perspektywy) i przyciski „Zorganizuj turniej” oraz
+ * „Zorganizuj mecz”. Sprawdzamy, że zakładka istnieje,
  * że telefon z animacją ma realny rozmiar (poza `.ha-kolumna` strony głównej
  * `.ha-slot` od 768 px tracił szerokość) i że „Zorganizuj mecz” da się kliknąć.
  *
@@ -90,6 +91,13 @@ test.describe('turniej — zakładka „Więcej” dla gościa', () => {
     const box = await telefon.boundingBox();
     expect(box?.width ?? 0).toBeGreaterThan(150);
     expect(box?.height ?? 0).toBeGreaterThan(300);
+
+    // Animacja turnieju (2026-12-05): przełącznik perspektywy przeskakuje
+    // do pierwszego rozdziału kapitana i zaznacza się jako wciśnięty.
+    const kapitan = page.getByRole('button', { name: 'Kapitan', exact: true });
+    await kapitan.click();
+    await expect(kapitan).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#t-k1')).toHaveClass(/\bon\b/);
 
     await page.getByRole('link', { name: 'Zorganizuj mecz' }).click();
     await expect(page).toHaveURL(/\/wydarzenia\/nowe|\/logowanie/, { timeout: 20_000 });

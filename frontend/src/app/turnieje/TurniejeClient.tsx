@@ -2,14 +2,23 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Trophy, Plus } from 'lucide-react';
+import { Trophy } from 'lucide-react';
+import PrzyciskNowego from '@/components/ui/PrzyciskNowego';
 import Header from '@/components/layout/Header';
+import TytulEkranu from '@/components/layout/TytulEkranu';
+import MobileIdentityRow from '@/components/layout/MobileIdentityRow';
 import Button from '@/components/ui/Button';
 import { useAuth } from '@/lib/auth';
 import { getTurniejePubliczne, getMojeTurniejeZRola, getWszystkieTurnieje, turniejeNadchodzace, type RolaWTurnieju } from '@/lib/turnieje';
 import KartaTurnieju from '@/components/turnieje/KartaTurnieju';
-import { useAdmin } from '@/lib/admin';
+import { terminMinal } from '@/lib/turniejEtykiety';
+import TurniejTelefon from '@/components/turnieje/animacja/TurniejTelefon';
+import { TURNIEJ_ANIMACJA } from '@/content/turniejAnimacja';
+import { ORGANIZUJ_TURNIEJ } from '@/content/organizujTurniej';
+import { useAdminStan } from '@/lib/admin';
+import { czytajPamiec, zapiszPamiec, uidZSesji, usePrzedMalowaniem } from '@/lib/pamiecEkranu';
 import type { Turniej } from '@/types';
+import EkranLadowania from '@/components/ui/EkranLadowania';
 
 // „Wszystkie” tylko dla admina (2026-11-22, prośba właściciela): także
 // szkice, prywatne, odwołane i próby, czyli turnieje, których nie ma na
@@ -40,11 +49,20 @@ const AKCJA_PUSTEGO: Partial<Record<Karta, { tekst: string; href: string }>> = {
   nadchodzace: { tekst: 'Utwórz własny turniej', href: '/turnieje/nowe' },
 };
 
+// Cached shape: a Map is not JSON, so roles travel as pairs.
+type ZapisTurniejow = { publiczne: Turniej[]; moje: Turniej[]; role: [string, RolaWTurnieju][] };
+
 export default function TurniejeClient() {
-  const { user } = useAuth();
-  const jestAdmin = useAdmin();
+  const { user, loading: authLoading } = useAuth();
+  // Admin sees one more tab ("Wszystkie"), chosen by default. Both the role
+  // and that list are waited for under the loading screen: they used to land
+  // after the screen was drawn, add the tab and switch the selection
+  // (owner's recording 2026-12-07).
+  const adminStan = useAdminStan();
+  const jestAdmin = adminStan ?? false;
   const [publiczne, setPubliczne] = useState<Turniej[]>([]);
-  const [wszystkie, setWszystkie] = useState<Turniej[]>([]);
+  const [wszystkieStan, setWszystkie] = useState<Turniej[] | null>(null);
+  const wszystkie = wszystkieStan ?? [];
   const [moje, setMoje] = useState<Turniej[]>([]);
   const [role, setRole] = useState<Map<string, RolaWTurnieju>>(new Map());
   const [ladowanie, setLadowanie] = useState(true);
@@ -53,39 +71,67 @@ export default function TurniejeClient() {
   // kto w niczym nie gra — czyli większości wchodzących.
   const [wybrana, setWybrana] = useState<Karta | null>(null);
 
+  // Last list first, fresh one in the background (`lib/pamiecEkranu.ts`).
+  // While auth is settling the id comes from storage, so a reload neither
+  // waits for `getSession()` nor fetches twice (guest first, then signed in).
+  const uid = user?.id ?? (authLoading ? uidZSesji() : null);
+  const klucz = `turnieje:${uid ?? 'gosc'}`;
+  usePrzedMalowaniem(() => {
+    const zapis = czytajPamiec<ZapisTurniejow>(klucz);
+    if (!zapis) return;
+    setPubliczne(zapis.publiczne);
+    setMoje(zapis.moje);
+    setRole(new Map(zapis.role));
+    setLadowanie(false);
+  }, [klucz]);
+
   useEffect(() => {
     let aktualne = true;
     Promise.all([
       getTurniejePubliczne(),
-      user ? getMojeTurniejeZRola(user.id) : Promise.resolve([]),
+      uid ? getMojeTurniejeZRola(uid) : Promise.resolve([]),
     ])
       .then(([pub, mine]) => {
         if (!aktualne) return;
-        setPubliczne(pub);
-        setMoje(mine.map((m) => m.turniej));
-        setRole(new Map(mine.map((m) => [m.turniej.id, m.rola])));
+        const zapis: ZapisTurniejow = {
+          publiczne: pub,
+          moje: mine.map((m) => m.turniej),
+          role: mine.map((m) => [m.turniej.id, m.rola]),
+        };
+        setPubliczne(zapis.publiczne);
+        setMoje(zapis.moje);
+        setRole(new Map(zapis.role));
+        zapiszPamiec(klucz, zapis);
       })
       .catch(() => { if (aktualne) { setPubliczne([]); setMoje([]); } })
       .finally(() => { if (aktualne) setLadowanie(false); });
     return () => { aktualne = false; };
-  }, [user]);
+  }, [uid, klucz]);
 
+  usePrzedMalowaniem(() => {
+    if (!jestAdmin || !uid) return;
+    const zapis = czytajPamiec<Turniej[]>(`turnieje-wszystkie:${uid}`);
+    if (zapis) setWszystkie(zapis);
+  }, [jestAdmin, uid]);
   useEffect(() => {
-    if (!jestAdmin) { setWszystkie([]); return; }
+    if (!jestAdmin) { setWszystkie(null); return; }
     let aktualne = true;
     getWszystkieTurnieje()
-      .then((lista) => { if (aktualne) setWszystkie(lista); })
-      .catch(() => { if (aktualne) setWszystkie([]); });
+      .then((lista) => { if (!aktualne) return; setWszystkie(lista); if (uid) zapiszPamiec(`turnieje-wszystkie:${uid}`, lista); })
+      .catch(() => { if (aktualne) setWszystkie((p) => p ?? []); });
     return () => { aktualne = false; };
-  }, [jestAdmin]);
+  }, [jestAdmin, uid]);
 
   // „Nadchodzące”: otwarte zapisy na górze, potem od najbliższego terminu
-  // (`turniejeNadchodzace()`).
+  // (`turniejeNadchodzace()`). Turniej, którego dzień startu minął, a kolumna
+  // dalej mówi „zapisy” (`terminMinal`), idzie do zakończonych, nie wisi jako
+  // otwarty (przegląd właściciela 2026-12-05).
+  const jestOrganizatorem = Array.from(role.values()).some((r) => r === 'organizujesz' || r === 'wspolorganizujesz' || r === 'prowadzisz');
   const zawartosc: Record<Karta, Turniej[]> = {
     wszystkie,
     moje,
-    nadchodzace: turniejeNadchodzace(publiczne),
-    zakonczone: publiczne.filter((t) => t.status === 'zakonczony'),
+    nadchodzace: turniejeNadchodzace(publiczne.filter((t) => !terminMinal(t))),
+    zakonczone: publiczne.filter((t) => t.status === 'zakonczony' || terminMinal(t)),
   };
 
   // Kolejność kart jest kolejnością pytań, z którymi się tu wchodzi: najpierw
@@ -100,20 +146,16 @@ export default function TurniejeClient() {
 
   return (
     <div className="flex min-h-screen flex-col bg-canvas">
-      <Header showMobileWordmark />
-      <main className="mx-auto w-full max-w-2xl flex-1 space-y-5 px-4 py-8">
-        <div className="flex items-center justify-between gap-3">
-          <h1 className="font-display text-2xl font-bold text-ink">Turnieje</h1>
-          {/* Widoczny TAKŻE bez konta — kliknięcie prowadzi przez logowanie.
-              Przegląd złapał listę bez ani jednego przycisku, bo cały kreator
-              wisiał za `user`: funkcja nie miała wejścia dla nikogo z ulicy. */}
-          <Link prefetch={false} href={user ? '/turnieje/nowe' : '/logowanie?next=%2Fturnieje%2Fnowe'}>
-            <Button size="sm" className="inline-flex items-center gap-1.5"><Plus className="h-4 w-4" /> Utwórz turniej</Button>
-          </Link>
-        </div>
+      <Header />
+      <main className="mx-auto w-full max-w-2xl flex-1 space-y-5 px-4 pb-28 pt-8">
+        <TytulEkranu
+          tytul="Turnieje"
+          className="-mt-6"
+          prawo={<span className="md:hidden"><MobileIdentityRow /></span>}
+        />
 
-        {ladowanie ? (
-          <div className="py-16 text-center text-sm text-slate-400">Ładuję…</div>
+        {ladowanie || (uid && adminStan === undefined) || (jestAdmin && wszystkieStan === null) ? (
+          <EkranLadowania />
         ) : pustoWszedzie ? (
           <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-slate-200 dark:border-slate-700 py-16 text-center">
             <Trophy className="h-8 w-8 text-slate-300" />
@@ -126,26 +168,29 @@ export default function TurniejeClient() {
                 <Link prefetch={false} href="/turnieje/nowe" className="mt-1"><Button size="sm">Utwórz turniej</Button></Link>
               </>
             ) : (
-              <p className="max-w-xs text-sm text-slate-500 dark:text-slate-400">
-                Zaloguj się, żeby założyć własny turniej.
-              </p>
+              <>
+                <p className="max-w-xs text-sm text-slate-500 dark:text-slate-400">
+                  Organizujesz turniej? Bojo poprowadzi zapisy drużyn, terminarz i wyniki na żywo.
+                </p>
+                <Link prefetch={false} href="/logowanie?next=%2Fturnieje%2Fnowe" className="mt-1"><Button size="sm">Utwórz turniej</Button></Link>
+              </>
             )}
           </div>
         ) : (
           <>
-            <div className="flex gap-1 overflow-x-auto pb-1 scrollbar-hide">
+            <div className="-mx-4 flex gap-1 overflow-x-auto px-4 pb-1 scrollbar-hide">
               {karty.map((k) => (
                 <button
                   key={k}
                   onClick={() => setWybrana(k)}
                   className={[
-                    'shrink-0 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors',
-                    aktywna === k ? 'bg-primary-100 text-primary-700' : 'text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800',
+                    'shrink-0 whitespace-nowrap rounded-full px-2.5 py-2 text-[13px] transition-colors sm:px-3.5 sm:text-sm',
+                    aktywna === k ? 'bg-accent-500 font-bold text-[#1a1205]' : 'border border-slate-700 font-semibold text-slate-200 hover:text-white',
                   ].join(' ')}
                 >
                   {ETYKIETY[k]}
                   {zawartosc[k].length > 0 && (
-                    <span className={aktywna === k ? 'ml-1.5 text-primary-600' : 'ml-1.5 text-slate-400'}>
+                    <span className={aktywna === k ? 'ml-1 opacity-70' : 'ml-1 text-slate-400'}>
                       {zawartosc[k].length}
                     </span>
                   )}
@@ -169,7 +214,45 @@ export default function TurniejeClient() {
             )}
           </>
         )}
+
+        {/* How a tournament looks from three sides (2026-12-05). Below the
+            list, so it never pushes the tournaments themselves down. */}
+        {/* Someone who already runs a tournament knows what it looks like: one
+            row to the organisers' page instead of the whole phone (2026-12-05). */}
+        {!ladowanie && jestOrganizatorem && (
+          <Link
+            prefetch={false}
+            href={ORGANIZUJ_TURNIEJ.sciezka}
+            className="flex items-center justify-between gap-3 rounded-[20px] border border-slate-700 bg-slate-800 px-5 py-4 text-sm font-semibold text-slate-200 hover:border-[#2c6a49]"
+          >
+            <span>{TURNIEJ_ANIMACJA.naglowek}</span>
+            <span className="shrink-0 text-accent-500">Zobacz →</span>
+          </Link>
+        )}
+        {!ladowanie && !jestOrganizatorem && (
+          <section aria-labelledby="jak-wyglada-turniej" className="rounded-[20px] border border-slate-700 bg-slate-800 px-5 py-6 sm:px-8">
+            <h2 id="jak-wyglada-turniej" className="font-display text-xl font-bold leading-tight text-ink">
+              {TURNIEJ_ANIMACJA.naglowek}
+            </h2>
+            <p className="mt-1 text-sm text-slate-200">
+              {TURNIEJ_ANIMACJA.opis}{' '}
+              <Link prefetch={false} href={ORGANIZUJ_TURNIEJ.sciezka} className="font-semibold text-accent-500 hover:underline">
+                {TURNIEJ_ANIMACJA.wiecej}
+              </Link>
+            </p>
+            <div className="mt-5" style={{ ['--ha-h' as string]: '520px' }}>
+              <TurniejTelefon className="mx-auto w-full" />
+            </div>
+          </section>
+        )}
       </main>
+      {/* Visible ALSO without an account: the tap goes through login.
+          Not over the empty state (owner, 2026-12-08): "Utwórz turniej" is
+          right there, a second amber button only doubles it. */}
+      {!(!ladowanie && pustoWszedzie) && <PrzyciskNowego
+        href={user ? '/turnieje/nowe' : '/logowanie?next=%2Fturnieje%2Fnowe'}
+        etykieta="Nowy turniej"
+      />}
     </div>
   );
 }

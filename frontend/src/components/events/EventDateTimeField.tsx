@@ -1,7 +1,8 @@
 'use client';
 
+import PoleDaty from '@/components/ui/PoleDaty';
 import TimeSelect from '@/components/ui/TimeSelect';
-import { opisDaty, dzisLokalnie } from '@/lib/eventDates';
+import { dzisLokalnie } from '@/lib/eventDates';
 
 const CZASY_GRY = [30, 45, 60, 75, 90, 105, 120, 150, 180];
 
@@ -56,11 +57,11 @@ export default function EventDateTimeField({
           z pełnego zrzutu kroku. */}
       <div data-pole-daty className="col-span-2 sm:col-span-1">
         <label className="block text-sm font-medium text-slate-700 mb-1">Data</label>
-        <input
-          type="date"
+        <PoleDaty
           value={date}
           min={dzisLokalnie()}
           onChange={(e) => setDate(e.target.value)}
+          aria-label="Data"
           // iOS Safari: natywne pole daty ma własną minimalną szerokość
           // i ignoruje `w-full`, więc wystawało poza ekran (zgłoszone ze
           // zrzutem 2026-12-04). `appearance-none` + `min-w-0` + `block`
@@ -68,7 +69,7 @@ export default function EventDateTimeField({
           // jak w pozostałych polach (Safari domyślnie ją centruje).
           className={[
             inputCls,
-            'block min-w-0 max-w-full appearance-none min-h-[2.5rem] text-left [&::-webkit-date-and-time-value]:text-left',
+            'min-h-[2.5rem]',
             dateError ? 'border-red-400 ring-1 ring-red-400' : '',
           ].join(' ')}
         />
@@ -82,9 +83,10 @@ export default function EventDateTimeField({
           <p data-field-error className="mt-1 text-xs font-medium text-red-600 flex items-center gap-1">
             <span aria-hidden>⚠</span> {dateError}
           </p>
-        ) : opisDaty(date) ? (
-          <p className="mt-1 text-xs text-slate-500">{opisDaty(date)}</p>
-        ) : null}
+) : null}
+        {/* The weekday line under the field is gone (owner, 2026-12-08): the
+            field itself now reads „śr., 9 grudnia 2026” (`PoleDaty`), so the
+            line only said the date a second time. */}
       </div>
       <div>
         <label className="block text-sm font-medium text-slate-700 mb-1">Rozpoczęcie</label>

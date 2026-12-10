@@ -121,9 +121,21 @@ export default function TeamProposals({
     setEditing(false);
   };
 
+  // Nothing to show and nothing to do: no card at all (owner's call,
+  // 2026-12-08). A player who may propose keeps just the button.
+  if (!editing && proposals.length === 0 && !canPropose) return null;
+
   return (
     <div className="space-y-3">
-      {editing ? (
+      {!editing && proposals.length === 0 ? (
+        <button
+          type="button"
+          onClick={() => setEditing(true)}
+          className="inline-flex items-center gap-1.5 text-sm font-medium text-primary-700 hover:text-primary-800"
+        >
+          <Users className="w-4 h-4" /> Zaproponuj podział na drużyny
+        </button>
+      ) : editing ? (
         <div className="space-y-3">
           <TeamsPanel
             variant="propose"

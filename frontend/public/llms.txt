@@ -19,6 +19,8 @@
 
 - [Jak działa Bojo](/jak-dziala-bojo): kreator meczu, wysyłanie linku, zapis gracza bez
   konta, skład i rezerwa, rozliczenie po meczu
+- [Zorganizuj turniej](/organizuj-turniej): turniej amatorski w Bojo oczami organizatora,
+  kapitana i zawodnika: zapisy drużyn, skład z linku, terminarz, wyniki i tabela na żywo
 - [Dlaczego Bojo](/dlaczego-bojo): różnice wobec grupy na Facebooku i ankiety na WhatsAppie
 - [Kto robi Bojo i po co](/o-bojo): misja, dlaczego Bojo zaczyna od organizatorów, co
   działa dziś, a czego jeszcze nie ma
@@ -26,17 +28,18 @@
 
 ## Dla graczy
 
-- [Strona główna](/): jak zorganizować mecz gdziekolwiek w Polsce, otwarte gry, FAQ
+- [Strona główna](/): jak zorganizować mecz gdziekolwiek w Polsce, otwarte mecze, FAQ
 - [Mapa boisk i meczów](/mapa): filtry po sporcie, nawierzchni, dzielnicy
 - [Lista meczów](/wydarzenia): publiczne mecze, sortowanie po odległości
 - [Nowy mecz](/wydarzenia/nowe): sport, miejsce, termin, liczba graczy, widoczność
-- [Moje gry](/moje-gry): mecze organizowane, te na które jesteś zapisany i zaproszenia na mecz
+- [Moje mecze](/moje-gry): mecze organizowane, te na które jesteś zapisany i zaproszenia na mecz
 - [Rozmowy](/rozmowy): wszystkie rozmowy (mecze, ekipy i wiadomości prywatne) w jednym miejscu, od najnowszej
 - [Grupy](/grupy): stałe ekipy: mecze, rozmowa, statystyki i uprawnienia
   współorganizatorów w jednym miejscu; dołączanie wyłącznie kodem zaproszenia
 - [Turnieje](/turnieje): turnieje amatorskie: zapisy drużyn, terminarz, wyniki
   na żywo, tabela i statystyki graczy
 - [Profil](/profil): imię, awatar, telefon, usunięcie konta
+- [Historia meczów](/profil/historia): rozegrane i odwołane mecze zalogowanego gracza
 
 ## Boiska
 

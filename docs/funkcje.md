@@ -57,6 +57,10 @@ przez `frontend/src/app/**` niż w tabeli, która by się zestarzała. Ludzki op
 z trasami: [PRZEWODNIK.md](../PRZEWODNIK.md). Admin = `profiles.is_admin = true`,
 panel pod `/admin/*` (CRM kontaktu z obiektami: `/admin/outreach`, logika `lib/outreach.ts`).
 
+`/makiety` to **nie funkcja**, tylko statyczne makiety nowego wyglądu (kierunek A,
+„tablica wyników”), oglądane na podglądzie Vercela. Na produkcji 404, poza indeksem.
+Szczegóły → [makiety.md](./makiety.md).
+
 ---
 
 ## Funkcje meczu (opcje zaawansowane)
@@ -483,7 +487,30 @@ wydłużał dokument o 64 px — po dojechaniu do dołu każda strona dla zalogo
 kończyła się pustym pasem tła. Wartość `--bottom-nav-h` (`3.5rem` + `env(safe-area-inset-bottom)`)
 musi się zgadzać z rzeczywistą wysokością paska (`h-14` w `BottomNav.tsx`).
 
-**Kropki na „Mecze", „Ekipy" i „Szukaj".** Niebieska na „Mecze" (dolny róg, pod
+**Profil i `/turnieje` po przeglądzie 2026-12-05.** Na profilu „Edytuj” jest przyciskiem
+z obramowaniem (wcześniej sam bursztynowy napis, mylony z nagłówkiem), a sekcja linków
+nazywa się „Aktywność” (było „Twoje miejsca”). Na `/turnieje` ktoś, kto organizuje,
+współorganizuje albo prowadzi turniej, widzi zamiast animacji jeden wiersz „Tak wygląda
+turniej w Bojo · Zobacz →” do `/organizuj-turniej`; gość i zawodnik dalej widzą telefon.
+
+**Komputer mówi tymi samymi słowami co telefon — od 2026-12-05.** Górny pasek na
+komputerze: znak „b” zamiast napisu „bojo” (`LogoIcon`, ten sam co w tytułach ekranów
+na telefonie), „Mecze”, „Turnieje” (gdy `SHOW_TURNIEJE`), „Ekipy” (było „Grupy”)
+i bursztynowy „+ Nowy mecz” (było zielone „+ Wydarzenie”). Nowa osoba nie musi się
+uczyć dwóch nazw tej samej rzeczy.
+
+**Bez kropek i dymków — od 2026-12-05 (decyzja właściciela).** Dolna nawigacja nie ma
+już żadnych kropek ani dymków; zniknęły też pomarańczowa kropka „nowe” na karcie meczu
+(`EventBrowseCard`) i na karcie ekipy (`/grupy`) oraz dymek „Przytrzymaj Ekipy” (gest
+przytrzymania zostaje). Powody: dymki zasłaniały menu i wyglądały na błąd, a kropka mówiła
+tylko „coś tu jest” i wymagała zapamiętania koloru. Zostały liczby: zielona liczba
+nadchodzących meczów na „Mecze” oraz **bursztynowe** liczniki na dzwonku i chmurce
+rozmów w nagłówku (wcześniej czerwony i różowy). Bursztynowe są też liczby
+nieprzeczytanych na karcie meczu, karcie ekipy, zakładce Rozmowa/Tablica i liście
+`/rozmowy`. Prośby o dołączenie widać w dzwonku. Akapity niżej o kropkach i dymkach
+opisują stan sprzed tej zmiany i zostają jako historia decyzji.
+
+**Kropki na „Mecze", „Ekipy" i „Szukaj".** *(historia, usunięte 2026-12-05)* Niebieska na „Mecze" (dolny róg, pod
 zieloną plakietką) — oczekujące prośby o dołączenie (`hasPendingApprovalRequests()`,
 `lib/events.ts`). Pomarańczowa na „Ekipy" (prawy górny róg) — nowy mecz w którejkolwiek
 mojej ekipie od ostatniej wizyty na jej stronie (`hasNewGroupEvents()` w `lib/groups.ts`,
@@ -574,7 +601,7 @@ Niebieska kropka „prośba o dołączenie" schodzi przez to do dolnego rogu iko
 
 **Chmurka wiadomości to własny kształt, nie ikona z biblioteki.** `MessageCircle` z lucide
 w rozmiarze 12 px zlewał się w plamę (okrąg z detalami w środku; wypełniony traci wszystko
-poza obrysem). `components/layout/IkonaWiadomosci.tsx` rysuje prostokąt z zaokrąglonymi
+poza obrysem). dawny `IkonaWiadomosci.tsx` (usunięty 2026-12-05) rysował prostokąt z zaokrąglonymi
 rogami i ogonkiem, bez detali w środku, z białą obwódką wpisaną w kształt
 (`paint-order: stroke` — ring z Tailwinda rysowałby prostokąt wokół pola ikony).
 
@@ -616,6 +643,53 @@ wyśrodkowany nad wąską kolumną blisko krawędzi, ciągnął się poza jej br
 ze zrzutem). `NavLink` dostaje prop `dymekAlign` (`'left' | 'center' | 'right'`) — skrajne
 kolumny w `BottomNav.tsx` przypinają dymek do swojej wewnętrznej krawędzi zamiast centrować
 go nad ikoną, środkowe trzy kolumny zostają wyśrodkowane jak dotąd.
+
+**Zakładka Info turnieju w układzie „bilet” (2026-12-05, wybór właściciela z trzech makiet).**
+Na górze karta z plakietką stanu, sportem i „Udostępnij”, pod nią DUŻA data i godzina
+(bursztynowa), niżej miejsce z „Nawiguj” (albo „Miejsce jeszcze nieustalone…”). W zapisach
+druga karta: „Zostały N miejsca” obok licznika „7/10 drużyn” nad paskiem, wpisowe, skład,
+termin zapisów i bursztynowy „Zgłoś drużynę” w środku karty (na pozostałych zakładkach
+przycisk zostaje osobno). Dalej karta „Jak gramy” (format, skład, czas meczu, wpisowe
+poza zapisami), „O turnieju” (opis organizatora), przerwy, regulamin, organizator,
+galeria i sponsorzy. Data i liczba drużyn nie powtarzają się już w dwóch miejscach.
+„Obserwuj turniej” jest schowane (`POKAZ_OBSERWUJ = false` w `TurniejClient.tsx`);
+`obserwujTurniej()` i tabela zostają.
+
+**Karta meczu: dzień pod godziną, miejsce od miejscowości (2026-12-05).** Lewa kolumna
+`EventBrowseCard` to „kiedy”: godzina, pod nią dzień („Dzisiaj”, „czw. 7 sty”), sport
+i odliczanie. Środkowy wiersz zostaje dla miejsca w dwóch liniach i zaczyna się od
+miejscowości: `miejsceZMiastem()` (`lib/utils.ts`) skleja „Poznań · Ośrodek…”, miasto
+bierze z `fields.city` (dociągane w `getPublicEvents()`, `getMyGroupEvents()`,
+`getMyParticipatedEvents()`, `getEventsByGroup()` i `getMyInvites()`; `toEvent()` czyta
+zagnieżdżone `fields(...)` sam), a bez niego z ostatniego członu adresu (`miastoMeczu()`).
+Uwaga: `fields.city` wypełnia `scraper/backfill_lokalizacja.py` najbliższym miejscem z OSM,
+więc w dużym mieście bywa tam osiedle („Łęgi Dębińskie” zamiast „Poznań”). Miasta zawartego w nazwie nie powtarza.
+Na `/turnieje` nadtytuł karty ma krótki termin („27 wrz, 10:00”, `etykietaTerminuKrotka()`),
+a pigułki filtrów mieszczą się w jednym wierszu na 390 px. Górny wiersz Szukaj ma ten sam
+układ co na innych zakładkach: tytuł „Szukaj” (`TytulEkranu`) z dzwonkiem, chmurką
+i awatarem, pod nim przełączniki Mecze | Obiekty i Lista | Mapa, a niżej pole
+„Nazwa, miasto, adres…” z przyciskiem filtrów obok (`PrzyciskFiltrow`). Na mapie ten
+sam nagłówek stoi na pełnym tle, więc przełączenie lista ↔ mapa niczego nie przesuwa.
+Szukanie meczów (`filtrujGryMapy()`) bierze tytuł, obiekt, dzielnicę, miasto i adres,
+bez ogonków. W wierszu tożsamości kolejność to dzwonek, chmurka rozmów, awatar.
+
+**Pasek i dzwonek nie pobierają wszystkiego przy każdej zmianie trasy (2026-12-05).**
+Każde przejście między zakładkami wysyłało 26–52 zapytań, z czego ~16 to liczniki
+`BottomNav` i dwa razy 50 powiadomień (dzwonek montuje się z każdą stroną, często
+w dwóch kopiach). Dziś `useKluczOdswiezania()` w `BottomNav.tsx` przelicza liczniki
+najwyżej co 30 s, z wyjątkiem wyjścia z rozmowy, meczu, ekipy albo powiadomień (licznik
+ma spaść od razu po przeczytaniu) i powrotu na kartę. Dzwonek trzyma listę we wspólnej
+pamięci modułu przez 60 s (`powiadomieniaZPamieci()`), a zmiany na żywo dalej przychodzą
+kanałem realtime. Zmierzone lokalnie: przejście na Turnieje 28 → 12 zapytań.
+
+**„Moje mecze” nie pobierają całej historii (2026-12-05).** `getMyParticipatedEvents()`
+ściągało KAŻDY mecz, w którym człowiek kiedykolwiek był (pełne wiersze ze składami), żeby
+pokazać kilka nadchodzących; plakietki nieprzeczytanych czytały do tego komentarze
+wszystkich minionych meczów. Dziś funkcja przyjmuje okno dat (`{ od, doDnia }`):
+`/moje-gry` bierze od `OKNO_ROZLICZEN_DNI` (60) dni wstecz, bo tyle obejmuje „Do
+rozliczenia”, a `/profil/historia` tylko do dziś. Plakietki liczą się z już
+pobranych meczów, bez `getMyActiveEventIds()`. Starsze nierozliczone mecze są w historii.
+Przełącznik Lista | Mapa w Szukaj ma podpisy obok ikon (`SegmentedToggle` z `podpisy`).
 
 **Plakietka „💬 N" na karcie meczu prowadzi prosto do Rozmowy, nie do zakładki Mecz.**
 Cała karta (`EventBrowseCard.tsx`) to jeden `<Link>` na `/wydarzenia/[id]`; plakietka
@@ -789,7 +863,153 @@ panel admina, profil, motyw, Wyloguj), już jest dostępne w dolnym panelu nawig
 Skutek uboczny: dzwonek powiadomień, wcześniej wyłącznie w bloku `hidden md:flex`, jest
 teraz dostępny na telefonie.
 
-### Pasek znika całkiem na `/`, `/wydarzenia`, `/mapa`
+### Kierunek A 1:1 z makietami, tylko ciemny motyw (od 2026-12-04)
+
+**Stan dzisiejszy, ważniejszy niż opis historyczny poniżej.** Decyzja właściciela
+przy przejściu na kierunek wizualny A („tablica wyników”, makiety pod `/makiety`,
+[makiety.md](./makiety.md)), doprecyzowana tego samego dnia: „ma być 1:1 jak na
+makietach”. Makiety (`components/makiety/`) są wzorcem; ekrany aplikacji odtwarzają
+ich układ, nie tylko kolory.
+
+- **Zalogowany na telefonie NIE ma paska z logo.** Każdy ekran główny ma duży tytuł
+  (`components/layout/TytulEkranu.tsx`: „Znajdź mecz”, „Moje mecze”, „Rozmowy”,
+  „Turnieje”, „Profil”) z dzwonkiem i awatarem po prawej (`MobileIdentityRow`).
+  `Header` ukrywa się na telefonie dla każdego zalogowanego (`suppressMobileBar`);
+  logo zostaje na stronie głównej, przy logowaniu i na komputerze. Od 2026-12-04
+  (wieczór) zalogowany widzi na telefonie sam znak „b” (`LogoIcon`, 44 px, link do `/`)
+  po lewej od tytułu ekranu, w `TytulEkranu`; niezalogowany go nie dostaje, bo ma
+  pasek z pełnym logo. Pierwsza wersja
+  tego dnia (logo na każdym ekranie) została wycofana, bo odbiegała od makiet.
+- **Aplikacja jest wyłącznie ciemna.** `layout.tsx` wymusza `forcedTheme="dark"`,
+  przełączniki motywu zniknęły z nagłówka i z `/profil` (sekcja „Wygląd”).
+- **Skala `slate` w `tailwind.config.ts` jest zielona** (tła `#061d12`/`#0b2a1a`,
+  ramki `#1d4a32`), więc istniejące klasy `dark:bg-slate-800` dają zielone karty bez
+  przepisywania komponentów. Neutralna szarość (stan „Zapisy zamknięte”) to od tej
+  pory `zinc-*` (`lib/stanZapisow.ts`), nie `slate-*`. `globals.css` podmienia
+  `bg-white` na kolor karty, więc element, który MUSI być biały (przycisk Google,
+  kod QR turnieju), używa `bg-[#ffffff]`.
+- **Znajdź mecz** (`EventsListView`): tytuł ze znakiem „b”, pod nim pole szukania z kwadratowymi przyciskami mapy i filtrów obok (w wierszu tytułu tytuł zawijał się na 390 px),
+  nagłówki dni (rząd szybkich chipów Dziś / 3 dni / Tydzień / sporty usunięty
+  2026-12-08 na prośbę właściciela; te same zakresy są w oknie filtrów), „Dziś · środa”. Karta meczu
+  (`EventBrowseCard`): godzina i sport po lewej, pod nimi odliczanie „za 43 min”
+  (bursztyn, tylko w ciągu doby), licznik `X/Y` jak tablica wyników po prawej
+  w kolorze stanu: biały wolne, bursztyn 1-2 miejsca, błękit komplet, szarość
+  zamknięte. Pusta lista to „0 / 0” i „Na razie cisza na boiskach w okolicy.”
+  z bursztynowym „Zorganizuj mecz” i „Powiadom mnie, gdy się pojawi” pod nim, na
+  `/wydarzenia` i na liście meczów w `/mapa` (`VenueExplorer`) tak samo. Przy pustej
+  liście alert jest przyciskiem W TREŚCI (szary, pełna szerokość, jak na makiecie);
+  pływająca pastylka „Powiadom o nowych meczach” i dymek „Brak meczów dla tych
+  filtrów” pokazują się tylko nad niepustą listą. Zdanie z makiety „daj znać, że
+  czekasz” NIE weszło, bo takiej funkcji nie ma (pomysł w BACKLOG.md, §8).
+- **Dolna nawigacja: Mecze · Szukaj · ＋ · Turnieje · Ekipy** (decyzja właściciela
+  2026-12-05, po rozmowie z Jachem). Turnieje robią dziś najwięcej ruchu, a rozmów
+  używa jedna ekipa, więc zakładka Rozmowy oddała miejsce Turniejom. Pływający
+  „+ Nowy mecz” i zakładka Turnieje z „wariantu 3” (2026-12-04) przeżyły jeden dzień;
+  środkowy „+” wrócił.
+  - **Rozmowy to chmurka obok dzwonka** (`components/layout/PrzyciskRozmow.tsx`),
+    w wierszu tytułu ekranu (`MobileIdentityRow`) i w nagłówku (`Header`, także na
+    komputerze). Rozmiar, odstęp i geometria plakietki jak w dzwonku, plakietka
+    RÓŻOWA z liczbą nieprzeczytanych. Liczbę liczy dalej `BottomNav` (te same
+    `pobierzRozmowy()`/`policzNieprzeczytane()`) i podaje przez `lib/licznikRozmow.ts`,
+    więc nie ma drugiego zapytania na każdym ekranie. Przy `SHOW_TURNIEJE = false`
+    chmurki nie ma, a Rozmowy wracają do paska.
+  - **Szukaj ma dwa tryby: Mecze · Obiekty.** Tryb „Turnieje” w Szukaj
+    (`?gry=turnieje`, 2026-12-05 rano) wycofany razem z samoczynnym przełączaniem,
+    kiedy Turnieje dostały własną zakładkę. `SegmentedToggle` przyjmuje dalej N opcji.
+  - **Karta turnieju na górze „Moich meczów”** (`components/turnieje/KartaTurniejuNaZywo.tsx`):
+    w dniu turnieju albo w trakcie stoi nad najbliższym meczem. Te same dane i słowa co
+    baner w nagłówku (`pasek_turniejow()`, migracja `199`): drużyna gracza i jej następny
+    mecz albo wynik na żywo, „Grasz? Znajdź swoją drużynę”, „+N inne turnieje” (prowadzi
+    do `/turnieje`). Na tym ekranie zastępuje baner: na telefonie zalogowany nie widzi
+    nagłówka, więc baner się tam nigdy nie pokazywał.
+  - **Przełącznik „Mecz | Turniej” na początku kreatora**
+    (`components/events/PrzelacznikTworzenia.tsx`): w kroku 1 `/wydarzenia/nowe`
+    (domyślnie Mecz; nie przy kreatorze z przypiętą ekipą) i nad `/turnieje/nowe`.
+  - **Ekipy**: tytuł „Ekipy” (było „Twoje ekipy”, nie mieściło się obok czterech
+    ikon). Nowa ekipa to pływający przycisk „+ Nowa ekipa” (niżej).
+- **„Mecz”, nie „gra”** (decyzja właściciela 2026-12-04, „mamy pomieszane pojęcia”):
+  rzeczownik w treści widocznej dla gracza to zawsze mecz („Znajdź mecz”, „Moje
+  mecze”, „Mecze dziś”, przełącznik „Mecze / Obiekty”, „Nowy mecz w promieniu 5 km”).
+  Czasownik zostaje („kto gra”, „grasz”), tak samo terminy turniejowe („czas gry”,
+  „zasady gry”, „awans bez gry”). Adresy bez zmian: `/moje-gry`, `?gry=0`. Reguła
+  zakazanych fraz (`ZAKAZANE_W_TSX`) łapie też „otwarte mecze … w okolicy”.
+- **Nagłówek dla niezalogowanego**: jeden przycisk „Zaloguj się” (wcześniej
+  „Dołącz” i ikona konta); zakładanie konta jest na ekranie logowania („Załóż je”).
+  Tło strony głównej i logowania to linie boiska z kołem środkowym i łukami przed
+  polami karnymi (`components/home/landing/LinieBoiska.tsx`).
+- **Strona meczu**: nadtytuł z datą, tytuł 32 px, licznik 96 px z ceną i rzędem
+  slotów, zielony pasek „Grasz. Masz miejsce nr N.”, zakładki **Skład / Rozmowa /
+  Info** (termin, miejsce, cechy meczu i organizator przeszły do zakładki „Info”),
+  ponumerowany skład, ciemny pasek zapisu z ceną po lewej (cena tylko dla
+  zalogowanego; niezalogowany ma w pasku same przyciski). **Przyklejonego paska
+  „Jesteś w składzie / Wypisz się” już nie ma**: status mówi karta „Grasz” na
+  górze, a „Wypisz się z meczu/rezerwy” to obrysowany czerwony przycisk na samym
+  dole zakładki Skład. „Zaproś”, „Udostępnij” i „Kopiuj” stoją w jednym wierszu.
+- **Moje mecze**: od 2026-12-05 ta sama karta co w Szukaj (`EventBrowseCard`) dla
+  każdego meczu, z rolą na karcie (Grasz ✓, Organizujesz, Rezerwa, Obserwujesz,
+  Zaproszenie); duża karta „najbliższego meczu” i wiersze „Dalej w kalendarzu” zniknęły.
+  Zaproszenie ma bursztynową ramkę i nadtytuł „Zaproszenie”, żeby nie czytało się jak
+  „biorę udział”. Turnieje pod meczami.
+- **Rozmowy**: kafelek z inicjałami (mecz bursztynowe na ciemnym, ekipa zielony,
+  prywatna okrągły awatar), dopisek rodzaju „MECZ · / EKIPA · / PRYWATNA ·” przed
+  zajawką, różowa plakietka z liczbą.
+- **Profil**: awatar, nazwa i „Edytuj” w jednym wierszu, trzy kafelki (mecze, gole,
+  obecność), „Zobacz, jak widzą Cię inni →”, ustawienia jako rozwijane wiersze
+  (Powiadomienia, Alerty o nowych meczach, Numer telefonu, Zgłoś błąd, Wyloguj się).
+  Kotwica `/profil#powiadomienia` sama rozwija wiersz powiadomień.
+- **Profil gracza** (`/gracz/[id]`): nagłówek bez karty, plakietki „Organizator · N”
+  i „Niezawodny”, te same trzy kafelki, płaska lista „Ostatnie mecze”.
+- **Obiekt** (`/boisko/[id]`): duży tytuł, chipy obrysowane, „Nadchodzące mecze tutaj”
+  jako wiersze z licznikiem, para przycisków „Zorganizuj tutaj” (bursztyn) i „Dojazd”.
+- **Turnieje**: tytuł bez przycisków (poza dzwonkiem i awatarem), nowy turniej przez
+  pływający przycisk „+ Nowy turniej” (niżej), filtry jako chipy jak na liście meczów.
+- **Pływający przycisk z napisem na Turniejach i Ekipach** (opcja 3 z propozycji,
+  decyzja właściciela 2026-12-05): bursztynowa pigułka „+ Nowy turniej” / „+ Nowa ekipa”
+  w prawym dolnym rogu, nad dolną nawigacją (`components/ui/PrzyciskNowego.tsx`,
+  odstęp z `--dol-bezpieczny`, warstwa `WARSTWA.przyciskPlywajacy`). Przy przewijaniu
+  w dół zwija się do kółka z plusem, przy przewijaniu w górę wraca napis. Zastąpił
+  kwadratowy „+” w nagłówku ekranu (daleko od kciuka, nie mówił, co tworzy). Mecze
+  zostają przy środkowym „+” w dolnej nawigacji. Niezalogowanego na Turniejach
+  przycisk prowadzi przez logowanie. Przy pustym stanie (zero turniejów, zero ekip)
+  przycisku NIE ma (decyzja właściciela 2026-12-08): „Utwórz turniej” / „Załóż ekipę”
+  stoją w samym pustym stanie, drugi bursztynowy przycisk tylko je dublował; pusty stan
+  turniejów ma ten przycisk także dla niezalogowanego (przez logowanie). Tak samo
+  „Szukaj” nie pokazuje paska „0 meczów” / „0 boisk” nad pustym stanem.
+  Strona turnieju: nazwa 26 px, zakładki-pigułki.
+- **Kreator meczu**: trzy paski postępu z „n z 3”, duży tytuł kroku („W co i kiedy
+  gracie?”, „Gdzie gracie?”, „Dla kogo jest mecz?”), sporty jako duże kafelki,
+  liczba miejsc jako licznik 56 px między przyciskami, „Dalej” bursztynowe.
+- **Logowanie** (`/logowanie`): osobny ekran na tle linii boiska, bez listy meczów
+  pod spodem (znak „b” zamiast pełnego logo, „Wbijaj na bojo!”, biały przycisk Google, „albo e-mailem”, hasło
+  i link bez hasła jak dotąd). `LoginBackdrop` usunięty.
+- **Strona główna**: pierwszy ekran „Zorganizuj mecz w dwie minuty.” z tablicą meczu
+  (`TablicaHero`; od 2026-12-05, przez dzień stało tu „Skład zbiera się sam.”, wycofane
+  decyzją właściciela, bo skład zbiera organizator linkiem, a Bojo tylko liczy), pod nim
+  sekcja „Tak wygląda mecz w Bojo” z animacją telefonu
+  (`LandingPokaz`), a dopiero potem „Koniec liczenia w wątku.” (wątek z komunikatora obok
+  karty Bojo, `LandingWatek`); kolejność od 2026-12-05, wcześniej wątek stał wyżej.
+  **Tablica jest klikalna od 2026-12-05**: gdy istnieje otwarty mecz publiczny, pokazuje
+  najpełniejszy z nich (`meczNaTablice()` w `landing/otwarteMecze.ts`, sloty bez inicjałów)
+  i prowadzi do niego; bez otwartych meczów zostaje przykład „Orlik przy Szkolnej”
+  z odnośnikiem do `/wydarzenia`. Tablica i „Możesz dołączyć już dziś” czytają jedną
+  listę (`pobierzOtwarteMecze()`, `cache` Reacta: jedno zapytanie na stronę). „Trzy kroki do składu” z dużymi bursztynowymi
+  numerami. Copy w `landing/content.ts` (`LANDING_HERO`, `LANDING_TABLICA`,
+  `LANDING_WATEK`, `LANDING_POKAZ`).
+  **Jedna całość od 2026-12-05** (zgłoszone przez właściciela: „na kompie boisko się
+  rozciąga, kolory sekcji niespójne”). Cała strona stoi na jednym tle (`bg-slate-950`);
+  sekcje różnią się odstępem, cienkimi liniami i kartami, nie pasami innej zieleni
+  (zniknęły `bg-[#0a2418]`, pasy koszenia `.hero-surface-deep`, jasne sekcje
+  `bg-white`/`bg-canvas` i zielony pas `bg-primary-700` na końcu). Każda sekcja pod
+  pierwszym ekranem ma ten sam nagłówek (`NaglowekSekcji`: nadtytuł + tytuł 40/56 px,
+  do lewej) i tę samą kartę (`KARTA`, jak tablica w hero). Zaproszenie na końcu to
+  karta NA BOISKU: strona zaczyna się i kończy liniami boiska.
+  Linie boiska (`LinieBoiska`) mają **prawdziwe proporcje 105 × 68 m**: na telefonie
+  boisko stoi pionowo i wypełnia sekcję (`slice`), od `md` leży poziomo, całe
+  i wyśrodkowane (`meet`). Wcześniej jeden pionowy rysunek z
+  `preserveAspectRatio="none"` rozjeżdżał się na szerokim ekranie w płaski pas
+  z owalnym kołem środkowym.
+
+### Pasek znika całkiem na `/`, `/wydarzenia`, `/mapa` (historyczne, do 2026-12-04)
 
 Na tych trzech trasach zalogowany na mobile **w ogóle nie widzi paska Header** — dzwonek
 i awatar wędrują do własnego wiersza strony, wzorem tego, jak od dawna robi to pulpit
@@ -849,7 +1069,6 @@ obiekty, robi to na `/profil` (`app/profil/page.tsx`), nie w nagłówku:
 |---|---|---|
 | Moje statystyki | zawsze | link do `/gracz/[id]` |
 | Moje obiekty | `hasManagedVenue(userId)` (`lib/api.ts`) | zarządza ≥1 obiektem |
-| Wygląd (jasny/ciemny) | `next-themes` załadowany | `useTheme()`, ten sam wzorzec co w `Header.tsx` |
 | Panel administratora | `useAdmin()` | lista z `lib/adminLinks.ts` — ta sama, co w `AdminMenu` na desktopie |
 | Wyloguj się | zawsze | istniało już wcześniej |
 
@@ -1300,6 +1519,14 @@ tygodnia i odległość w czasie** („sobota, 30 sierpnia · za 3 dni", `opisDa
 w `lib/eventDates.ts`). Natywne `<input type="date">` nie mówi, jaki to dzień, a
 organizator rezerwuje boisko „na czwartek", nie „na 13.08".
 
+**Pole daty zawsze po polsku — od 2026-12-05.** Natywne `<input type="date">` pisze datę
+w formacie języka telefonu, więc przy angielskim systemie organizator widział „12/06/2026”.
+`components/ui/PoleDaty.tsx` zostawia natywne pole (systemowy kalendarz), ale
+przezroczyste, nad ramką, która pisze „niedz., 6 grudnia 2026” (`formatujDatePolsko()`
+w `lib/eventDates.ts`). Używane w kreatorze i edycji meczu, „Zmień termin”, „Powtórz mecz”,
+kreatorze turnieju i panelu turnieju. W kreatorze lista sportów wygasa przy prawej krawędzi,
+żeby było widać, że przewija się dalej.
+
 **`min={...}` tych pól liczy „dziś" i „jutro" LOKALNIE, nie w UTC (F-8).**
 `new Date().toISOString().slice(0, 10)` liczy datę w UTC — między północą a 1–2 w nocy
 czasu polskiego cofa się o dzień, więc pole potrafiło odmówić wybrania dzisiejszej daty
@@ -1334,12 +1561,18 @@ typu nie wstawi.
 
 ## Układ `/moje-gry`
 
-Cztery zakładki w URL (`?tab=`): **Nadchodzące** (`nadchodzace`) / **Historia**
-(`historia`) / **Zaproszenia** (`zaproszenia`) / **Obserwowane** (`obserwowane`).
-`SLUG_TO_TAB`/`TAB_TO_SLUG` w `app/moje-gry/page.tsx` — nieznany `?tab=` cicho wraca do
-„Nadchodzące", nie rzuca błędem. Pasek zakładek scrolluje się w bok (`overflow-x-auto`
-z ukrytym scrollbarem, `shrink-0` na każdym przycisku) — cztery zakładki + dwie plakietki
-liczników nie mieściły się zawsze na 360px.
+**Bez zakładek od 2026-12-05** (decyzja właściciela: „będzie czyściej”). Jedna lista,
+każda sekcja tylko wtedy, gdy ma treść, w tej kolejności: karta trwającego turnieju
+(`KartaTurniejuNaZywo`), wszystkie zaproszenia na mecz (`InvitesSection`, `limit={0}` = bez
+limitu) i do drużyny turniejowej, „Do rozliczenia” (zaległe wpłaty organizatora: to zadanie,
+nie historia), najbliższy mecz i „Dalej w kalendarzu”, **„Obserwujesz”** (mecze obserwowane,
+osobno, bo obok zapisów czytałyby się jak „gram”), mecze ekipy bez mnie, moje turnieje
+(same karty, bez odnośnika „🏆 Turnieje”: w dolnym pasku jest zakładka Turnieje).
+**Historia meczów jest w profilu**: wiersz „Historia meczów” w „Twoje miejsca” na `/profil`
+prowadzi do `/profil/historia` (rozegrane i odwołane, od najnowszego, `splitMyEvents()`).
+Stare adresy działają: `/moje-gry?tab=historia` przekierowuje do `/profil/historia`,
+pozostałe `?tab=` na samo `/moje-gry`. Wcześniej cztery zakładki
+(Najbliższe / Historia / Zaproszenia / Obserwuję) z przesuwaniem palcem.
 
 ### Zamknięcie zapisów — trzecia możliwość obok zmniejszania miejsc i odwołania
 
@@ -1546,12 +1779,14 @@ samej stronie. Sam komponent `ObservingSection` zniknął razem z pulpitem na `/
 pozostałością po skróconym wariancie z dawnego pulpitu na `/`; zostają, bo `/grupy/[id]`
 nadal korzysta ze skracania.)
 
-Pusty stan „Nadchodzące" to `PustyStanMeczow` („Nie masz zaplanowanych gier" +
-„Stwórz mecz" / „Znajdź grę"), renderowany, gdy `playing` jest puste. Odpowiada na inne
+Pusty stan „Nadchodzące" to `PustyStanMeczow` („Nie masz zaplanowanych meczów" +
+„Stwórz mecz" / „Znajdź mecz"), renderowany, gdy `playing` jest puste. Odpowiada na inne
 pytanie niż lista — „nie mam nic, co teraz?" — i daje dwie drogi wyjścia zamiast pustki.
 
 Nagłówek „Twoje mecze" i przycisk „+ Nowy mecz" zniknęły ze strony — mecz tworzy się
-z FAB-a (`+`) w dolnej nawigacji, dostępnego z każdego ekranu na mobile.
+środkowym `+` w dolnej nawigacji (2026-12-04 przez jeden dzień był to pływający przycisk
+nad paskiem; wycofany 2026-12-05). Na górze stoi karta turnieju (`KartaTurniejuNaZywo`),
+gdy jakiś turniej trwa albo zaczyna się dziś.
 
 **Zakładka „Historia" ma na górze sekcję „Do rozliczenia"** (`DoRozliczeniaSection`,
 `components/home/dashboard/DashboardSections.tsx`) — rozegrane, płatne mecze organizatora,
@@ -2008,6 +2243,52 @@ tydzień (`revalidate`). Indeks całego katalogu zostaje wyłącznie dla adresó
 historycznych (sama nazwa). Obiekt przemianowany (końcówka pasuje, nazwa nie)
 przekierowuje na nowy adres kanoniczny zamiast dawać 404. `resolveField` jest
 opakowane w `cache()` Reacta: `generateMetadata` i komponent nie pytają dwa razy.
+
+**Mecze, Turnieje i Ekipy rysują ostatnią listę od razu — „Moje mecze” od 2026-12-05,
+pozostałe dwie od 2026-12-07.** Wspólny pomocnik `lib/pamiecEkranu.ts` trzyma ostatnią
+odpowiedź w pamięci i w `sessionStorage` (`bojo:ekran:<ekran>:<id użytkownika>`), a ekran
+wczytuje ją PRZED pierwszym malowaniem (efekt układu, nie `useState`: czytanie w
+`useState` rozjechałoby HTML z serwera i wywołało błąd hydracji). Zapytanie i tak idzie
+i podmienia listę w tle. Ekran ładowania widać tylko przy pierwszym wejściu w danej karcie
+przeglądarki. Trzy szczegóły, które robią różnicę:
+
+- **Nie czekamy na `getSession()`.** Póki logowanie się ustala, id użytkownika bierze
+  `uidZSesji()` z zapisu supabase-js w `localStorage`. Bez tego przeładowanie strony
+  czekało na sesję, zanim w ogóle ruszyło zapytanie, a `/turnieje` pytało DWA razy
+  (najpierw jako gość, potem jako zalogowany).
+- **Efekty zależą od id (napisu), nie od obiektu `user`.** Odświeżenie tokenu podmienia
+  obiekt i wcześniej ponawiało wszystkie zapytania ekranu.
+- **Rzeczy poboczne czekają na główną listę.** Mecze ekip na „Moje mecze” ruszają
+  dopiero, gdy lista meczów jest na ekranie; liczniki nieprzeczytanych idą po liście.
+
+**Jeden ekran ładowania, ekran pokazuje się W CAŁOŚCI — od 2026-12-07** (właściciel:
+„nie wyświetlaj, że 0, a potem że jednak jest”). Wcześniej każdy ekran miał własne
+czekanie (szare prostokąty, napis „Ładuję…”, kropki zamiast liczb), a po pokazaniu
+dociągał kolejne kawałki i przesuwał układ: karta turnieju wskakiwała nad gotową listę
+meczów, statystyki profilu zmieniały się z „·” w liczby, wiersz organizatora i król
+strzelców spychały stronę turnieju w dół, plakietki nieprzeczytanych dochodziły na
+karty ekip. Dziś wszędzie stoi `components/ui/EkranLadowania.tsx` (linie boiska
+i kółko, jak po zalogowaniu na `/logowanie`), dopóki ekran nie ma kompletu:
+
+| Ekran | Na co czeka pod ekranem ładowania |
+|---|---|
+| Moje mecze | lista meczów, zaproszenia, turnieje do karty (`useTurniejeNaPasek()` w `KartaTurniejuNaZywo.tsx`) |
+| Profil | statystyki i „czy zarządzam obiektem” (wiersz „Moje obiekty”) |
+| Ekipy | lista ekip i wpisy do plakietek nieprzeczytanych |
+| Strona turnieju | etap 1 + organizator (nazwa, twarz, liczba turniejów); przy zakończonym także składy i gole (król strzelców, wyróżnienia na podium) |
+| Szukaj (`/mapa`, tryb gier) i `/wydarzenia` | lista otwartych meczów i MOJA relacja do nich (`useMyInvites().loading`): bez niej karta wychodziła z „Wolne 13”, a chwilę później zmieniała się w „Grasz ✓” z obwódką i łamała adres inaczej; wcześniej przed odpowiedzią stało „0 / 0, cisza na boiskach” |
+| Lista turniejów | dla admina także rola (`useAdminStan()`, `undefined` = jeszcze nie wiadomo) i lista „Wszystkie”: przychodziły po pokazaniu ekranu, dokładały kartę i przestawiały wybraną z „Nadchodzące” na „Wszystkie” |
+| Panel, drużyna, mecz, zgłoszenie, `/t/…`, `/k/…`, moduł mapy | to, co czekały dotąd; zmienił się tylko wygląd (moduł mapy miał jasnoszary blok „Ładowanie mapy…”) |
+
+Każda z tych rzeczy trafia do `lib/pamiecEkranu.ts` (organizator turnieju do
+`lib/turniejPamiec.ts`), więc powrót na zakładkę nie czeka wcale. Błąd zapytania
+pobocznego NIGDY nie trzyma ekranu: kończy się „brakiem” (bez karty, bez plakietek,
+„·” w statystykach). Bez zmian zostają: zakładki panelu organizatora, ekran
+telewizora i plakietki dolnego paska (pasek stoi na każdym ekranie, więc dochodzi
+raz, przy pierwszym wejściu).
+
+Wylogowanie (`signOut` w `lib/auth.tsx`) czyści te zapisy, żeby na wspólnym telefonie
+nie została cudza lista.
 
 ### Faza 1 — fact-dense opis obiektu
 
@@ -2928,9 +3209,9 @@ statusem uczestnictwa) — **bez karty „Zaproś" pod spodem, zdjęta 2026-09-1
 ma historię, przycisk „Powtórz na {dzień} {data}" tworzy nowy termin jednym kliknięciem
 (`repeatEvent()` + `domyslnyTerminPowtorki()`, ta sama data i godzina co poprzednio —
 całą ekipę powiadamia trigger `powiadom_o_nowym_meczu_w_grupie`, migracja `072`/`093`);
-gdy grupa nie miała jeszcze żadnego meczu, link prosto do kreatora. Środkowy FAB dolnej
-nawigacji na trasie `/grupy/<id>` sam prowadzi do `/wydarzenia/nowe?group=<id>`
-(`BottomNav.tsx`) — to samo działanie na desktopie robi tekstowy „+ Nowy termin"
+gdy grupa nie miała jeszcze żadnego meczu, link prosto do kreatora. Środkowy `+`
+w dolnej nawigacji na trasie `/grupy/<id>` sam prowadzi do `/wydarzenia/nowe?group=<id>`
+(`nowyHref` w `BottomNav.tsx`) — to samo działanie na desktopie robi tekstowy „+ Nowy termin"
 w zakładce Mecze.
 
 **Karta „Zaproś" pod najbliższym meczem — usunięta 2026-09-13, zgłoszone wprost.**
@@ -3098,6 +3379,107 @@ widoczności zakładek (patrz niżej) w bezpiecznej dla `event === null` wersji 
 czekać na konsty liczone dopiero po tych early returnach; komentarz w kodzie łączy oba
 miejsca. Podział na drużyny (własny swipe + `@dnd-kit`) i pole tekstowe rozmowy
 wyłączają gest przez `data-bez-swipe`.
+
+**Kolejność zakładek meczu i panelu Ustawienia — od 2026-12-07 (właściciel).**
+Zakładki: Skład, (Taktyka), **Info, Rozmowa**, Wynik, Rozliczenia, Ustawienia; Info przed
+Rozmową, bo „kiedy i gdzie” jest ważniejsze od czatu dla wchodzącego z linku. Ustawienia nie
+mają już zwijanego nagłówka „Zarządzaj wydarzeniem” (w osobnej zakładce chował to, po co
+się do niej weszło), a kolejność idzie od najczęstszych: Edytuj szczegóły, Zamknij zapisy,
+Uprawnienia, przełączniki (widoczność, goście), Powtórz mecz, Odwołaj, Usuń na stałe.
+Na meczu odwołanym znikają akcje przy graczach, „Dopisz osobę bez konta” i podział na
+drużyny. Rząd kółek pod licznikiem ma zawsze 10 kolumn (przy 3 miejscach rysował trzy
+wielkie koła). Ciemny motyw mapuje też odcienie statusów (`bg-red-50`, `bg-blue-50`…)
+i półprzezroczyste jasne tła (`bg-slate-50/60`, `bg-white/90`) w `app/globals.css`;
+wcześniej malowały pastelowe, „prześwietlone” prostokąty.
+
+**Strona meczu po audycie Lovable — 2026-12-07.** Ustawienia nie są już zakładką: otwiera
+je zębatka obok „Udostępnij” w górnym pasku (`data-ustawienia-meczu`, tylko
+`canManageEvent`); pasek zakładek i gest przesunięcia korzystają z `zakladkiPaska`, czyli
+listy bez Ustawień. Duża zielona karta „Grasz. Masz miejsce nr N” ustąpiła jednej linii
+statusu nad licznikiem (`data-status-meczu`): „Organizujesz i grasz: miejsce nr N z M”,
+„Grasz. Miejsce nr N z M” (od 2026-12-08 bez numeru, patrz niżej), „Rezerwa: jesteś N. w kolejce”, „Czekasz na akceptację
+organizatora”, „Organizujesz, nie grasz w składzie”. Pod tytułem kto nie organizuje widzi
+„Organizuje X”. Baner „Mecz odwołany” i panel „Mecz gotowy” (z bursztynowym „Wyślij na
+grupę”) stoją w nagłówku nad licznikiem, nie pod zakładkami. Linia „Zostało N wolnych
+miejsc” pojawia się tylko, gdy mówi coś ponad kółka: komplet, najwyżej 2 miejsca albo
+kolejka rezerwowa; gdy wolne są wyłącznie miejsca bramkarzy, zamiast niej stoi bursztynowe
+„Wolne tylko N miejsca dla bramkarzy” (`tylkoBramkarze`). Rząd „Do kalendarza / Nawiguj”
+pod licznikiem zniknął (te same akcje są ikonami na karcie w Info). „Co Bojo zrobi za
+Ciebie” przeszło ze Składu do Info. Rozliczenia widzi tylko ktoś w meczu (organizator,
+delegat, uczestnik). Przycisk podziału składu to „Podziel na drużyny”. W Ustawieniach
+„Odwołaj mecz” (czerwone) i „Usuń na stałe” są oddzielone kreską od zwykłych ustawień.
+Świadomie NIE wdrożone: „Wypisz się z meczu” zostaje wyraźnym przyciskiem (decyzja
+właściciela 2026-12-04). Akcje przy graczu zostawały wtedy widoczne (D-6); zmienione
+dzień później, patrz niżej.
+
+**Przegląd ekranów przez właściciela — 2026-12-08.** Uwagi spisane ekran po ekranie:
+- **Zakładka startowa:** ktoś spoza meczu (bez wpisu, bez tokenu gościa, nie organizator
+  ani delegat z edycją, bez `?tab=`) ląduje na **Info**: po zaproszeniu pierwsze pytanie
+  to kiedy i gdzie. Po dołączeniu strona raz przechodzi na Skład (`zakladkaUstalona`,
+  `infoZDomyslu`). Scenariusze, które sprawdzają skład z konta obcego, otwierają
+  `?tab=sklad`.
+- **Linia statusu bez numeru miejsca:** „Organizujesz i grasz” / „Grasz w tym meczu”.
+- **Akcje przy graczu za czerwonym krzyżykiem** (zastępuje D-6): `akcjeGracza` trzyma
+  otwarty wiersz, w nim „Usuń z meczu” i „Na rezerwę” (`data-akcje-gracza`).
+- **Prośba o dołączenie u gracza** to karta w nagłówku (`border-blue-400/40
+  bg-blue-500/10`) z „Anuluj”; stare pole na dole Składu usunięte. Karta próśb
+  u organizatora jest ciemna z niebieską ramką, nie jasna. Tekst kończy się na „dostaniesz
+  powiadomienie” (bez „pod dzwonkiem”, druga runda).
+- **Rękawice w rzędzie kółek:** wolne miejsca bramkarzy (przy podziale miejsc) mają ikonę
+  jednej rękawicy (`components/ui/IkonaRekawicy.tsx`), zajęte przez bramkarza dostają ją
+  w rogu. Nie emoji 🧤: to para rękawic, na Androidzie rysowana jako dwie osobne.
+- **Karta Info:** podpisane przyciski „Do kalendarza” / „Nawiguj” cofnięte w drugiej
+  rundzie, wróciły ikony przy wierszach. Termin w jednym wierszu („Piątek, 11 grudnia ·
+  18:00–19:30”), bez czasu trwania; godziny są `nowrap`, więc nie rozjeżdżają się.
+- **Drużyny:** na Składzie sam przycisk „Podziel na drużyny”, bez napisu „Niebiescy vs
+  Czerwoni” (druga runda; w pierwszej przeniesiony do Ustawień, stamtąd zdjęty).
+  „Zaproś z grupy” zdjęte z panelu zapraszania.
+- **„Wypisali się”** tylko dla `canManageEvent`.
+- **Wynik:** wpisanie wyniku także bez `trackResults`, gdy w składzie są co najmniej 2 osoby.
+- **Lista meczów:** bez rzędu chipów, „Pokaż najbliżej Ciebie”.
+- **Kreator meczu:** „Lista rezerwowa” i „Bramkarze osobno” (z wyborem roli organizatora)
+  w zwijanej sekcji „Więcej ustawień” na końcu OSTATNIEGO kroku (druga runda; w pierwszej
+  był to koniec kroku 1). `KROK_KREATORA.bramkarze = 3`. Stan `wiecejUstawien`; sekcja
+  rozwija się sama, gdy któraś opcja jest włączona albo pole bramkarzy ma błąd.
+- **Kreator turnieju:** wpisowe przed „Zasadami gry”; formuła „Inna” z opisem słownym
+  zapisuje turniej jako `grupy_puchar` i wysyła opis przez `zglosZyczenieWygladu()`
+  (rodzaj `turniej_wyglad`, trafia do `/admin/bledy`). Mail i SMS do zespołu: jeszcze nie.
+- **Kafelki turniejów** (`KartaTurnieju`): stała szerokość (`w-full min-w-0`), jedna
+  czcionka (22 px) dla każdej nazwy, nazwa zawsze zajmuje wysokość dwóch linii
+  (`min-h-[2.5em] line-clamp-2`), linia z miejscem `truncate`, więc kafelki mają równą
+  wysokość.
+- **Profil:** „Usuń konto” małym szarym tekstem na samym dole, bez czerwieni i ikony.
+
+**Trzecia runda tego samego przeglądu (2026-12-08):**
+- **Nagłówek meczu na Info bez terminu i miejsca:** stoją w karcie Info pod spodem, więc
+  w nagłówku były drugi raz. Na Składzie i Rozmowie nagłówek dalej je pokazuje, bo tam
+  nie ma ich nigdzie indziej. Oba „Zaloguj się” (u góry i w karcie) zostają.
+- **Rezerwa:** niebieska plakietka mówi pod spodem „Dostaniesz powiadomienie, gdy
+  zwolni się miejsce.” Auto-awansu dalej nie ma (oferta miejsca, patrz domena).
+- **Zgłoszenie drużyny do turnieju** (`/turnieje/[id]/zglos`): imię kontaktu wypełnia się
+  z profilu (`imieZProfilu()` w `lib/turniejDruzyny.ts`), pola e-mail nie ma, bo
+  zgłasza zalogowany, a jego konto ma adres.
+- **Kreator, krok 1:** pod polem daty nie ma już drugiej linijki z dniem tygodnia; samo
+  pole pokazuje „niedz., 30 sierpnia”. Błąd daty dalej stoi pod polem.
+- **Kreator, krok 2:** bez etykiety „Lokalizacja” (tytuł kroku to „Gdzie gracie?”).
+  „Dalej” jest przygaszone (`opacity-50`, `data-czeka-na-miejsce`), dopóki nie ma
+  miejsca, ale klikalne: kliknięcie pokazuje, czego brakuje.
+- **Górny pasek na komputerze = dolny pasek telefonu:** jedno menu Mecze · Szukaj ·
+  Turnieje · Ekipy (`NAV_LINKS` w `Header.tsx`). Zniknął podział na „Znajdź mecz /
+  Mapa boisk” po lewej i „Mecze / Turnieje / Ekipy” po prawej. Niezalogowany widzi
+  Szukaj i Turnieje. „Szukaj” prowadzi na `/mapa?gry=1` i świeci się też na `/wydarzenia`.
+- **Edycja meczu chowa dolny pasek** (`<HideBottomNav />`, jak kreator). Przegląd Lovable
+  zgłosił, że „Zapisz zmiany” nic nie robi, a pasek zasłania „Anuluj” i „Zapisz”;
+  lokalnie zapis przechodzi (okno potwierdzenia, PATCH, powrót na mecz), więc
+  podejrzanym jest dotknięcie trafiające w pasek. Do potwierdzenia na telefonie.
+- **Panel drużyn:** „Wyłącz skład” to krzyżyk w prawym górnym rogu karty „Składy” (`TeamsPanel`), z oknem
+  potwierdzenia, bo podział znika bezpowrotnie. Karta „Propozycje składów” (`TeamProposals`) nie
+  pokazuje się, gdy propozycji nie ma; gracz, który może zaproponować, widzi wtedy sam link
+  „Zaproponuj podział na drużyny”.
+- **Gość bez konta podaje dalej e-mail** (świadomie bez zmian): „e-mail albo telefon”
+  wymaga migracji (`dolacz_do_meczu_jako_goscie` żąda e-maila i po nim wykrywa
+  duplikaty), a SMS-y są wyłączone (`SHOW_SMS_FEATURES`), więc gość z samym telefonem
+  nie dostałby żadnego powiadomienia.
 
 **Zakładka „Ustawienia" znika z paska dla kogokolwiek bez `canManageEvent`** — treść
 panelu zawsze była gated (`tab === 'ustawienia' && canManageEvent`), ale sam **przycisk
@@ -4562,6 +4944,12 @@ pyta się kogoś innego i w innym kontekście.
 
 ## Plakietka „Wczesny etap" na landingu
 
+**Usunięta 2026-12-05 (decyzja właściciela, przegląd „gość z linku”).** Plakietka,
+wyciszone karty i zdanie „Bojo dopiero się rozkręca” w pustym stanie meczów mówiły
+nowej osobie „nie ufaj nam”, zanim zobaczyła cokolwiek. Uczciwość zostaje w treści
+kart (np. „Szczegóły uzupełniamy obiekt po obiekcie”), bez osobnego znacznika.
+Komponent `WczesnyEtapBadge` usunięty. Opis niżej to historia decyzji.
+
 Pozycje w `components/home/landing/content.ts` mogą mieć opcjonalne pole
 `wczesnyEtap: true`. Karta renderuje się wtedy wyciszona (`opacity-80`, ikona
 `bg-slate-100 text-slate-400`) i dostaje plakietkę `WczesnyEtapBadge` pod tytułem.
@@ -4847,16 +5235,45 @@ Tabela. Funkcję usunięto razem z testami: kto wchodzi, najpierw widzi, co to z
 a Mecze i Tabela są jedno dotknięcie dalej. Adres (`?tab=mecze` itd.) nadal bije
 domyślną, więc „wstecz” z meczu turniejowego wraca na Mecze.
 
-**Zakładka „Więcej” dla gościa i gracza (2026-12-03, decyzja właściciela).** Ostatnia
-zakładka w `RamkaTurnieju` (`?tab=wiecej`), widoczna tylko dla kogoś, kto NIE zarządza
-turniejem (zarządzający mają w tym miejscu „Prowadź”/„Ustawienia”). Treść to
-`components/turnieje/TurniejWiecej.tsx`: jasna karta (pierwsza wersja z ciemnym tłem
-strony głównej wyglądała „za bardzo jak strona główna”), nagłówek „Ten turniej organizuje
-Bojo. Zwykłe mecze też.”, zdanie o dobieraniu graczy i otwartych grach, dwa małe przyciski
-i pod nimi animacja tworzenia meczu (`HeroTelefon jasny`: podpis i paski w szarości).
-Tekst żyje w `content/turniejWiecej.ts`. Telefon stoi poza `.ha-kolumna` strony głównej,
-więc `--ha-h` ustawia komponent sam; bez tego `.ha-slot` od 768 px nie ma szerokości.
-Pilnuje `e2e/turniej-wiecej.klikalnosc.spec.ts`.
+**Zakładka „Więcej” dla gościa i gracza (2026-12-03, decyzja właściciela; animacja
+turnieju od 2026-12-05).** Ostatnia zakładka w `RamkaTurnieju` (`?tab=wiecej`), widoczna
+tylko dla kogoś, kto NIE zarządza turniejem (zarządzający mają w tym miejscu
+„Prowadź”/„Ustawienia”). Treść to `components/turnieje/TurniejWiecej.tsx`: karta
+z nagłówkiem „Ten turniej organizuje Bojo. Twój też może.”, zdaniem o zapisach,
+terminarzu i wynikach, przyciskami „Zorganizuj turniej” (bursztynowy) i „Zorganizuj mecz”
+oraz animacją turnieju (`TurniejTelefon`, niżej). Do 2026-12-05 stała tu animacja
+tworzenia meczu ze strony głównej (`HeroTelefon jasny`). Tekst żyje
+w `content/turniejWiecej.ts`. Telefon stoi poza `.ha-kolumna` strony głównej, więc
+`--ha-h` ustawia komponent sam; bez tego `.ha-slot` od 768 px nie ma szerokości.
+Pilnuje `e2e/turniej-wiecej.klikalnosc.spec.ts` (także przełącznik perspektywy).
+
+**Animacja turnieju z trzech perspektyw (2026-12-05).** `components/turnieje/animacja/`:
+ten sam telefon i te same style co animacja meczu (`hero.css`), plus
+`turniej-animacja.css` (tabela grupy, terminarz, wynik na żywo). Przełącznik
+„Organizator | Kapitan | Zawodnik” nad telefonem, pod nim nazwa rozdziału, podpis i trzy
+paski rozdziałów bieżącej perspektywy. Pętla idzie przez wszystkie 9 rozdziałów po kolei
+(organizator: zakładasz turniej, drużyny się zgłaszają, terminarz i wyniki; kapitan:
+zgłaszasz drużynę, zbierasz skład, dzień turnieju; zawodnik: dołączasz z linku, twój
+terminarz, wyniki na żywo); klik w perspektywę albo pasek przeskakuje na początek. Silnik
+(`turniejSilnik.ts`) powtarza wzorzec `heroSilnik.ts` ze świadomie skopiowanymi
+pomocnikami (animacji meczu nie ruszamy), startuje przy 50% widoczności i pauzuje na
+ukrytej karcie; `prefers-reduced-motion` świadomie pomijane jak w animacji meczu. Napisy
+poza telefonem w `content/turniejAnimacja.ts` (`turniejAnimacja.test.ts`: podpisy do 40
+znaków, bez długiego myślnika i zakazanych fraz, każdy podpis użyty w silniku). Stoi
+w zakładce „Więcej” i na dole listy `/turnieje` (sekcja „Tak wygląda turniej w Bojo”,
+pod listą, żeby nie spychała turniejów, z odnośnikiem „Co Bojo robi za organizatora →”).
+W rozdziale „Terminarz i wyniki” organizatora po każdym golu wysuwa się okno „Gol
+zapisany. Kto strzelił?” ze składem drużyny w dwóch kolumnach i „Zapisz bez strzelca”,
+czyli ten sam krok co `ArkuszSkladu` w konsoli meczu.
+
+**Strona `/organizuj-turniej` (2026-12-05, prośba właściciela).** Adres do wysyłania
+organizatorom turniejów (`app/organizuj-turniej/page.tsx`, treść
+w `content/organizujTurniej.ts`). Nadtytuł „Dla organizatorów turniejów”, H1 „Turniej
+w jednym linku.”, przyciski „Zorganizuj turniej” (do `/turnieje/nowe`, kreator sam odsyła
+niezalogowanego do logowania) i „Zobacz turnieje”, animacja turnieju i cztery kafelki
+„Co Bojo robi za organizatora”. Na telefonie kolejność: tekst z przyciskami, animacja,
+kafelki; od 768 px animacja jest kolumną po prawej. W `sitemap.ts`, `llms.txt`
+i w `TRASY` (`e2e/wspolne.ts`).
 
 **Animacja tworzenia meczu ignoruje `prefers-reduced-motion` (2026-12-03, decyzja
 właściciela).** Wcześniej przy tym ustawieniu silnik (`heroSilnik.ts`) pokazywał stałą
@@ -4899,6 +5316,55 @@ drużyn — organizator wypełniał pole, które nic nie robiło. Dziś pole jes
 i w panelu (Ustawienia), a w zapisach nad zakładkami stoi plakat: pasek zapełnienia,
 „Zostały 2 miejsca", „Zapisy do czwartku 16 października" i warunki wpisowego
 (`stanZapisowTurnieju()` w `lib/turniejEtykiety.ts`).
+
+**Termin minął (2026-12-05, przegląd właściciela).** Turniej z dniem startu w przeszłości,
+którego status dalej brzmi `zapisy` (organizator go nie przesunął ani nie odwołał), wisiał
+na liście jako „Trwają zapisy” i przyjmował zgłoszenia. Dziś `terminMinal()`
+(`lib/turniejEtykiety.ts`, dzień liczony w Polsce) daje plakietkę „Termin minął” w szarym
+kolorze zamkniętej drogi, `przyjmujeZgloszenia()` odmawia, lista `/turnieje` przenosi
+taki turniej z filtra „Zapisy” do „Zakończone”, a strona turnieju zamiast plakatu zapisów
+pokazuje „Termin turnieju minął”: organizatorowi z podpowiedzią i przyciskiem „Otwórz
+ustawienia” (przesunięcie albo odwołanie), reszcie zdanie, że turniej nie przyjmuje już
+drużyn. Wyjątek: gdy w terminarzu jest choć jeden mecz rozegrany albo w toku, turniej się
+odbył i stan liczy się z terminarza.
+
+**Gość z linku do turnieju (2026-12-06, ocena wariantów 1B, 2A, 3A, 4B, 5A).** Pięć
+zmian z raportu „gość z linku do turnieju”, wybranych z makiet po ocenie:
+
+- **Podpis przy logo (1B).** Niezalogowany gość ma w nagłówku (`Header.tsx`) znak „b”,
+  nazwę „bojo” i podpis „turnieje i mecze ze znajomymi”, poza stroną główną
+  (`transparentOverHero`), która mówi to w całości. Na telefonie poniżej `sm` znika
+  wtedy ikona mapy, bo podpis zajmuje jej miejsce.
+- **Organizator z twarzą (2A).** Zakładka „Info” zaczyna się od wiersza „Organizuje …”
+  z awatarem albo inicjałami; od drugiego turnieju dochodzi „N turniejów w Bojo”
+  (liczone bez szkiców). Wiersz prowadzi do `/gracz/[id]`. Dawna linia „Organizuje”
+  na dole karty szczegółów zniknęła, żeby nie mówić tego dwa razy.
+- **Uczciwy ekran po zgłoszeniu (3A).** `zglos/page.tsx` po wysłaniu formularza
+  pobiera drużyny jeszcze raz i czyta prawdziwy `status`: niebieska ikona zegara
+  i „czeka na akceptację organizatora” (`zgloszona`), „jest na liście rezerwowej”
+  (`rezerwa`) albo zielony ptaszek i „Jesteście w turnieju” (`przyjeta`). Główny
+  przycisk to „Wyślij link drużynie” (systemowe udostępnianie, na komputerze schowek),
+  „Uzupełnij skład ręcznie” i „Kopiuj link drużyny” są drugie. Wcześniej lista drużyn
+  nie miała świeżo zgłoszonej, więc „Kopiuj link drużyny” po cichu nic nie robił.
+  „Dodaj do kalendarza” (od 2026-12-07) pobiera plik `.ics` z `turniejDoKalendarza()`
+  (`lib/turniejKalendarz.ts`): koniec wpisu to koniec ostatniego meczu (start + czas
+  gry z `czasGryMeczu()`) albo ostatniej przerwy, w czasie polskim, także na drugi
+  dzień turnieju. Bez terminarza albo bez godziny startu wpis jest CAŁODNIOWY: turniej
+  nie ma własnej godziny końca, a wymyślona długość byłaby nieprawdą. UID
+  `bojo-turniej-<id>` jest stały, więc pobranie po ogłoszeniu terminarza aktualizuje
+  wpis zamiast go dublować. Mecze i przerwy ładują się razem z formularzem, bo
+  pobranie pliku po `await` traci na iOS gest użytkownika.
+- **Po turnieju (4B).** Pod podium i „Udostępnij wyniki” osoba, która turnieju nie
+  prowadzi, widzi spokojną kartę „Podobało się? Zagraj znowu.” z dwoma równymi
+  przyciskami „Zwykły mecz” (`/wydarzenia/nowe`) i „Własny turniej” (`/turnieje/nowe`).
+  Zastąpiła link „Organizujesz podobny? Zrób go w Bojo”. Pływający pasek „Twój mecz
+  też w Bojo?” (`PasekZorganizujMecz`) chowa się po zakończeniu turnieju (status
+  `zakonczony` albo podium), decyzja właściciela z 2026-12-07: gość nie dostaje trzech
+  zaproszeń naraz. Grafika z podium (4A) czeka.
+- **Podgląd zaproszenia (5A).** Panel „Mecz gotowy” (`?utworzono=1`) pokazuje treść
+  z `eventShareText()` w polu do poprawienia, kartę linku i przyciski „Wyślij na
+  grupę” oraz „Kopiuj”. Poprawiony tekst idzie przez `shareEvent(…, tekstWlasny)`;
+  pusty wraca do wygenerowanego.
 
 **„Nasze mecze".** Na zakładce Mecze gracz z drużyny dostaje filtr Nasze/Wszystkie,
 domyślnie „Nasze" — uczestnik szuka trzech swoich meczów, nie czterdziestu dwóch
@@ -5707,12 +6173,11 @@ wyliczona jako szary pas z ikoną; legenda awansu nad tabelami; nagłówek stron
   organizatora. Od 2026-11-28 same karty, bez nagłówka „Twoje turnieje” (rola stoi na karcie),
   a „🏆 Wszystkie turnieje” pod nimi tylko wtedy, gdy jest jakiś inny publiczny turniej
   (`getTurniejePubliczne()`); bez moich turniejów zostaje wejście „🏆 Turnieje”. **Od
-  2026-12-05 sekcja stoi POD meczami (tylko na zakładce Najbliższe) i pokazuje JEDNĄ kartę**
-  (`turniejNaMojeMecze()`: najbliższy od dziś, a gdy wszystkie już były, najświeższy
-  zakończony), a pozostałe są pod „🏆 Więcej turniejów” (`/turnieje`). Powód: organizator
-  trzech turniejów miał trzy duże karty nad meczami i zakładki lądowały pod zgięciem. Zakładki
-  Najbliższe / Historia / Zaproszenia / Obserwuję znikają, gdy historia, zaproszenia i obserwowane
-  są puste (i adres nie wskazuje innej zakładki). Na zakładce Info turnieju „Obserwuj turniej”
+  2026-12-05 sekcja stoi POD meczami i pokazuje JEDNĄ kartę** (`turniejNaMojeMecze()`:
+  najbliższy od dziś, a gdy wszystkie już były, najświeższy zakończony). Powód: organizator
+  trzech turniejów miał trzy duże karty nad meczami. Tego samego dnia zniknęły odnośnik
+  „🏆 Więcej turniejów” i zakładki (pozostałe turnieje są pod „Turnieje” w dolnej nawigacji,
+  patrz „Układ `/moje-gry`”). Na zakładce Info turnieju „Obserwuj turniej”
   / „Obserwujesz turniej” (`obserwujTurniej()`) dla każdego, kto nie gra i nie prowadzi;
   niezalogowany idzie przez `/logowanie?next=`. Karta `/turnieje` „Biorę udział” nazywa się
   teraz „Moje” i obejmuje obserwowane. Wspólna karta: `components/turnieje/KartaTurnieju.tsx`.

@@ -4,7 +4,7 @@
 // starym modułem — to jest ich duchowy następca, inny kształt danych).
 
 import { plural, withCount } from './plural';
-import { chwilaWPolsce } from '@/lib/czasPolski';
+import { chwilaWPolsce, terazWPolsce } from '@/lib/czasPolski';
 import type { DruzynaStatus, MeczFaza, MeczStatus, TurniejFormat, TurniejStatus, Turniej, TurniejMecz, TurniejGrupa, TurniejPrzerwa, TurniejZdarzenie } from '@/types';
 
 export const STATUS_TURNIEJU: Record<TurniejStatus, { label: string; ton: string }> = {
@@ -259,6 +259,23 @@ export function terminMeczuNaKarcie(iso: string, dzisiaj: Date = new Date()): { 
   return { dzien: dzienTekst, godzina: bezSekund(godzina) };
 }
 
+/** Short term for a card overline: "Dziś, 10:00", "27 wrz, 10:00". The full
+ *  "niedz. 27 września, 10:00" did not fit one line next to the status on a
+ *  phone (owner, 2026-12-05); the weekday is on the tournament page. */
+export function etykietaTerminuKrotka(data: string, godzina?: string, dzisiaj: Date = new Date()): string {
+  const dzien = new Date(`${data}T00:00:00`);
+  if (Number.isNaN(dzien.getTime())) return etykietaTerminu(data, godzina, dzisiaj);
+  const doPolnocy = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const roznicaDni = Math.round((doPolnocy(dzien) - doPolnocy(dzisiaj)) / 86_400_000);
+  const miesiace = ['sty', 'lut', 'mar', 'kwi', 'maj', 'cze', 'lip', 'sie', 'wrz', 'paź', 'lis', 'gru'];
+  const dataTekst =
+    roznicaDni === 0 ? 'Dziś'
+      : roznicaDni === 1 ? 'Jutro'
+      : roznicaDni === -1 ? 'Wczoraj'
+      : `${dzien.getDate()} ${miesiace[dzien.getMonth()]}`;
+  return godzina ? `${dataTekst}, ${bezSekund(godzina)}` : dataTekst;
+}
+
 export function etykietaTerminu(
   data: string,
   godzina?: string,
@@ -280,6 +297,20 @@ export function etykietaTerminu(
       : `${nazwaDnia} ${dzien.getDate()} ${miesiace[dzien.getMonth()]}`;
 
   return godzina ? `${dataTekst}, ${bezSekund(godzina)}` : dataTekst;
+}
+
+/**
+ * Dzień startu minął, a kolumna dalej mówi `zapisy` (2026-12-05, przegląd
+ * właściciela: turniej z 27 września wisiał na liście jako „Trwają zapisy”).
+ * Kolumnę zmienia organizator ręcznie, więc turniej, którego nikt nie
+ * przesunął ani nie odwołał, zostawał otwarty na zawsze. Dzień liczony
+ * w Polsce, bo serwer renderuje w UTC.
+ */
+export function terminMinal(
+  t: Pick<Turniej, 'status'> & { dataStartu?: string },
+  teraz: Date = new Date(),
+): boolean {
+  return t.status === 'zapisy' && !!t.dataStartu && t.dataStartu < terazWPolsce(teraz).data;
 }
 
 export interface StanTurnieju {
@@ -306,6 +337,16 @@ export function stanTurnieju(
 ): StanTurnieju {
   if (t.status === 'odwolany') return { label: 'Odwołany', ton: 'bg-red-50 text-red-600' };
   if (t.status === 'szkic') return { label: 'W przygotowaniu', ton: 'bg-slate-100 text-slate-600' };
+  // Before the `zapisyDo` rule: a past start says more than a past deadline.
+  // Only without any played or live match: then the event did take place and
+  // the rest of this function tells its real state.
+  if (terminMinal(t, dzisiaj) && !mecze.some((m) => m.status !== 'zaplanowany')) {
+    return {
+      label: 'Termin minął',
+      ton: 'bg-slate-100 text-slate-600',
+      szczegol: `Start był ${etykietaTerminu(t.dataStartu, undefined, dzisiaj).toLowerCase()}`,
+    };
+  }
   // PO TERMINIE ZAPISÓW zapisy są zamknięte, choć kolumna dalej mówi
   // `zapisy` (organizator nic nie kliknął, termin minął sam). Do 2026-11-11
   // strona pokazywała wtedy naraz „Trwają zapisy", „Zostało 1 miejsce"

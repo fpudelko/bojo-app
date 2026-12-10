@@ -121,7 +121,7 @@ export default function Image() {
               color: '#1A1D21',
             }}
           >
-            Znajdź grę →
+            Znajdź mecz →
           </div>
           <div
             style={{

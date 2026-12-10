@@ -66,6 +66,8 @@ const DISALLOW = [
   '/obiekt',
   '/rezerwacje',
   '/gracz/',
+  // Design mockups, previews only (404 on production anyway).
+  '/makiety',
 ];
 
 // Spelled out rather than left to the wildcard so the stance towards AI

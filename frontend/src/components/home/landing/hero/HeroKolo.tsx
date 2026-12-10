@@ -1,6 +1,6 @@
 /**
- * Koło środkowe boiska za telefonem: jedyna „linia boiska” w tle pierwszego
- * ekranu (pasy koszenia siedzą w `.hero-surface-deep`, globals.css).
+ * Koło środkowe boiska za telefonem w sekcji pokazu (`LandingPokaz`). Pasy
+ * koszenia (`.hero-surface-deep`) zniknęły 2026-12-05: cała strona ma jedno tło.
  *
  * Rysunek jest wyśrodkowany na kolumnie telefonu, a jego średnica (ok. 78%
  * boku SVG) mieści się w szerokości tej kolumny, więc koło nie wchodzi pod

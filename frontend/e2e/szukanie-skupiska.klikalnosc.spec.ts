@@ -68,7 +68,7 @@ test('wpisanie miasta zdejmuje kółka skupisk sprzed szukania', async ({ page }
   const skupisko = page.locator('.leaflet-marker-icon').getByText(String(ILE_W_SKUPISKU));
   await expect(skupisko).toBeVisible({ timeout: 15_000 });
 
-  await page.getByPlaceholder('Nazwa boiska albo adres').filter({ visible: true }).first()
+  await page.getByPlaceholder('Nazwa, miasto, adres…').filter({ visible: true }).first()
     .fill('poznan');
 
   // Kółko sprzed szukania MUSI zniknąć: leżało na wynikach i przy kliknięciu

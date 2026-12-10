@@ -29,7 +29,7 @@ import {
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
-  themeColor: '#15663E',
+  themeColor: '#061d12',
   // BEZ TEGO `env(safe-area-inset-*)` ZWRACA ZERO — a repo liczy na te wartości
   // w kilku miejscach (dolna nawigacja, `--bottom-nav-h`, karty na mapie).
   // W karcie przeglądarki nie było tego widać, bo miejsce na pasek gestów
@@ -121,7 +121,7 @@ export const metadata: Metadata = {
   appleWebApp: {
     capable: true,
     title: 'Bojo',
-    statusBarStyle: 'default',
+    statusBarStyle: 'black',
   },
 };
 
@@ -135,7 +135,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="pl" suppressHydrationWarning>
+    <html lang="pl" className="dark" suppressHydrationWarning>
       <head>
         {/* Podzbiór latin od razu: bez niego tekst renderował się systemowym
             krojem i przeskakiwał, gdy font dojechał. latin-ext (ą, ę, ł…)
@@ -154,7 +154,7 @@ export default function RootLayout({
         />
       </head>
       <body className="min-h-screen bg-canvas font-sans antialiased text-ink">
-        <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
+        <ThemeProvider attribute="class" forcedTheme="dark" defaultTheme="dark" enableSystem={false} disableTransitionOnChange>
           <AuthProvider>
             <ToastProvider>
               <BottomNavVisibilityProvider>

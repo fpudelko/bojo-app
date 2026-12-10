@@ -36,14 +36,14 @@ describe('EventDateTimeField', () => {
     );
     const opakowanie = container.querySelector('[data-pole-daty]');
     expect(opakowanie, 'brak `data-pole-daty` — maska w scenariuszu przestanie cokolwiek zasłaniać').not.toBeNull();
-    // Maska ma zakryć OBIE ruchome wartości: samo pole i zdanie pod nim.
     expect(opakowanie!.querySelector('input[type="date"]')).not.toBeNull();
-    expect(opakowanie!.textContent).toContain('niedziela, 30 sierpnia');
+    expect(opakowanie!.textContent).toContain('30 sierpnia');
   });
 
-  it('pod datą stoi dzień tygodnia — to jest cała wartość tej linijki', () => {
-    render(<EventDateTimeField {...bazowe} date="2099-08-30" setDate={() => {}} />);
-    expect(screen.getByText(/niedziela, 30 sierpnia/)).toBeTruthy();
+  it('data stoi raz: pole samo mówi dzień tygodnia, bez drugiej linijki pod spodem (2026-12-08)', () => {
+    const { container } = render(<EventDateTimeField {...bazowe} date="2099-08-30" setDate={() => {}} />);
+    expect(screen.queryByText(/niedziela, 30 sierpnia/)).toBeNull();
+    expect(container.querySelector('[data-pole-daty]')!.textContent).toMatch(/niedz\.?,? 30 sierpnia/);
   });
 
   it('komunikat błędu wypiera opis daty — dwie linijki pod jednym polem to szum', () => {

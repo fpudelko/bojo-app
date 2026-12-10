@@ -14,6 +14,9 @@
 export const WARSTWA = {
   /** Pływające elementy wewnątrz mapy (karty obiektów, pigułki filtrów). */
   nakladkaMapy: 'z-[1100]',
+  /** Pływający przycisk „+ Nowy turniej” / „+ Nowa ekipa” nad dolną
+   *  nawigacją: nad treścią i mapą, pod paskiem i modalami. */
+  przyciskPlywajacy: 'z-[1150]',
   /** Dolna nawigacja na telefonie. */
   nawigacjaDolna: 'z-[1200]',
   /** Tło modala — przykrywa wszystko łącznie z nawigacją. */

@@ -8,9 +8,10 @@ import { useAdres, useAdresWPasku } from '@/lib/useAdres';
 import { useEffect, useRef, useState } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { CalendarDays, MapPin, Users, Navigation, Share2, ChevronDown, ChevronRight, Trophy, Wallet, UserRound, Bell, BellRing, HeartHandshake, ExternalLink } from 'lucide-react';
+import { MapPin, Users, Navigation, Share2, ChevronDown, ChevronRight, Trophy, Wallet, Bell, BellRing, HeartHandshake, ExternalLink } from 'lucide-react';
 import { zbiorkaTurnieju, adresDoPodpisu } from '@/lib/ekranTurnieju';
 import Header from '@/components/layout/Header';
+import EkranLadowania from '@/components/ui/EkranLadowania';
 import Button from '@/components/ui/Button';
 import { useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
@@ -25,7 +26,7 @@ import { getMecze, getAreny, getGrupy, getZdarzeniaTurnieju, getPrzerwy, zapiszP
 import PrzesunTerminarz from '@/components/turnieje/PrzesunTerminarz';
 import WierszPrzerwy from '@/components/turnieje/WierszPrzerwy';
 import { chwilaWPolsce } from '@/lib/czasPolski';
-import { FAZA_LABEL, FORMAT_LABEL, opisFormatu, etykietaTerminu, stanTurnieju, stanZapisowTurnieju, liczDruzynyWTurnieju, liczCzekajaceZgloszenia, etykietaZdobyczy, maBramkarza, etykietaTerminuMeczu, porownajTermin, terminarzZPrzerwami, meczPrzed, zawezDoMeczow, nazwaGrupyPelna, tytulGrupy, miejsceTurnieju } from '@/lib/turniejEtykiety';
+import { FAZA_LABEL, FORMAT_LABEL, opisFormatu, etykietaTerminu, stanTurnieju, stanZapisowTurnieju, liczDruzynyWTurnieju, liczCzekajaceZgloszenia, etykietaZdobyczy, maBramkarza, etykietaTerminuMeczu, porownajTermin, terminarzZPrzerwami, meczPrzed, zawezDoMeczow, nazwaGrupyPelna, tytulGrupy, terminMinal, miejsceTurnieju } from '@/lib/turniejEtykiety';
 import { najpierwMoje, opisAwansu, tabeleTurnieju } from '@/lib/turniejTabela';
 import { obliczKlasyfikacje, posortujKlasyfikacje } from '@/lib/turniejStatystyki';
 import { linkDoTurnieju, udostepnijTurniej } from '@/lib/turniejShare';
@@ -33,7 +34,7 @@ import { getZdjecia, getSponsorzy } from '@/lib/turniejGaleria';
 import { podiumTurnieju, tabelaPodiumGrupFinalowych, tekstPodium, medal, imieZDruzyna, type Wyroznienie } from '@/lib/turniejPodium';
 import { linkDojazdu } from '@/lib/utils';
 import { withCount } from '@/lib/plural';
-import { sportEmoji } from '@/lib/sports';
+import { sportEmoji, sportLabel } from '@/lib/sports';
 import TabelaGrupy from '@/components/turnieje/TabelaGrupy';
 import Drabinka from '@/components/turnieje/Drabinka';
 import Klasyfikacja from '@/components/turnieje/Klasyfikacja';
@@ -108,6 +109,12 @@ function MeczeGrupy({ mecze, wiersz }: {
   );
 }
 
+/** "Obserwuj turniej" hidden for now (owner, 2026-12-05). The logic and
+ *  `obserwujTurniej()` stay; flip to bring the button back. */
+const POKAZ_OBSERWUJ = false;
+
+const wielkaLitera = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+
 export default function TurniejClient() {
   const { id } = useParams<{ id: string }>();
   const jestAdmin = useAdmin();
@@ -152,7 +159,12 @@ export default function TurniejClient() {
   // `null` = użytkownik jeszcze nie wybrał, więc obowiązuje domyślne „nasze"
   // dla kogoś, kto w turnieju gra.
   const [tylkoNaszeReczne, setTylkoNaszeReczne] = useState<boolean | null>(null);
-  const [organizator, setOrganizator] = useState<string | null>(() => zPamieci<string | null>(K.organizator(id)) ?? null);
+  const [organizator, setOrganizator] = useState<string | null>(() => zPamieci<OrganizatorTurnieju>(K.organizator(id))?.nazwa ?? null);
+  // 2A (2026-12-06): the organiser with a face, right under the name. A guest
+  // from a link trusts a person more than an app; the count of their
+  // tournaments shows only from the second one (a "1" says nothing).
+  const [organizatorAvatar, setOrganizatorAvatar] = useState<string | null>(() => zPamieci<OrganizatorTurnieju>(K.organizator(id))?.avatar ?? null);
+  const [turniejeOrganizatora, setTurniejeOrganizatora] = useState(() => zPamieci<OrganizatorTurnieju>(K.organizator(id))?.ile ?? 0);
   // OBSERWOWANIE (184, 2026-11-22): kibic albo zawodnik bez drużyny ma
   // turniej na koncie („Moje mecze”, „/turnieje” → Moje) bez szukania linku.
   const [obserwuje, setObserwuje] = useState(false);
@@ -290,9 +302,27 @@ export default function TurniejClient() {
         user ? getMojaDruzyne(id, user.id) : Promise.resolve(null),
       ]),
     ])
-      .then(([t, [d, m, g, o, mj]]) => {
+      .then(async ([t, [d, m, g, o, mj]]) => {
         if (!aktualne) return;
         if (!t) { setNotFound(true); return; }
+        // PAGE DRAWN WHOLE (2026-12-07, owner: "nie 0, a potem że jednak
+        // jest"). Two things used to land after the page was up and push it
+        // down: the organiser row above the date card, and on a finished
+        // tournament the top scorer and awards inside the podium card (they
+        // need squads and goals). They are waited for here, under the loading
+        // screen; the rest of stage 2 stays in the background.
+        const zakonczony = t.status === 'zakonczony';
+        const [org, podium] = await Promise.all([
+          pobierzOrganizatora(t.organizatorId),
+          zakonczony
+            ? Promise.allSettled([user ? getDruzynyZeSkladem(id) : Promise.resolve(null), getZdarzeniaTurnieju(id)])
+            : Promise.resolve(null),
+        ]);
+        if (!aktualne) return;
+        zapamietaj(K.organizator(id), org);
+        setOrganizator(org.nazwa);
+        setOrganizatorAvatar(org.avatar);
+        setTurniejeOrganizatora(org.ile);
         wczytanyId.current = id;
         setTurniej(t);
         // Lekka lista (bez składów) nie może zgasić składów, które ekran już
@@ -311,13 +341,19 @@ export default function TurniejClient() {
         setGrupy(wynik(g, []));
         setOsoba(wynik(o, null));
         setMojaDruzyna(wynik(mj, null));
+        if (podium) {
+          const zeSkladem = wynik(podium[0], null);
+          if (zeSkladem) setDruzyny(zeSkladem);
+          setZdarzenia(wynik(podium[1], []));
+        }
         setLadowanie(false);
 
         // ── Etap 2: w tle ──────────────────────────────────────────────────
+        // Squads and goals of a finished tournament came with stage 1.
         void Promise.allSettled([
-          user ? getDruzynyZeSkladem(id) : Promise.resolve(null),
+          user && !podium ? getDruzynyZeSkladem(id) : Promise.resolve(null),
           getAreny(id),
-          getZdarzeniaTurnieju(id),
+          podium ? Promise.resolve(null) : getZdarzeniaTurnieju(id),
           getOgloszenia(id),
           getZdjecia(id),
           getSponsorzy(id),
@@ -332,7 +368,8 @@ export default function TurniejClient() {
           const zeSkladem = wynik(sklady, null);
           if (zeSkladem) setDruzyny(zeSkladem);
           setAreny(wynik(a, []));
-          setZdarzenia(wynik(z, []));
+          const noweZdarzenia = wynik(z, null);
+          if (noweZdarzenia) setZdarzenia(noweZdarzenia);
           setOgloszenia(wynik(og, []));
           setOgloszeniaBlad(og.status === 'rejected');
           // Galeria, sponsorzy (159) i przerwy (176): bez migracji sekcje
@@ -341,14 +378,6 @@ export default function TurniejClient() {
           setSponsorzy(wynik(sp, []));
           setPrzerwy(wynik(pr, []));
         });
-        // Nazwa organizatora osobnym zapytaniem: `turnieje.organizator_id`
-        // wskazuje na `auth.users`, nie na `profiles` — PostgREST nie zbuduje
-        // joinu (patrz docs/baza-danych.md).
-        supabase.from('profiles').select('display_name').eq('id', t.organizatorId).maybeSingle()
-          .then(({ data: p }) => {
-            const nazwa = zapamietaj(K.organizator(id), (p?.display_name as string | undefined) ?? null);
-            if (aktualne || biezacyId.current === id) setOrganizator(nazwa);
-          });
         // BLIK: tylko zarządzający i kapitanowie mają RLS-owe prawo do wiersza,
         // reszta nie dostanie nic, więc wołanie jest bezpieczne bez roli.
         if (maWpisowe(t) && user) {
@@ -365,8 +394,8 @@ export default function TurniejClient() {
   if (ladowanie) {
     return (
       <div className="flex min-h-screen flex-col bg-canvas">
-        <Header showMobileWordmark />
-        <div className="flex-1 py-24 text-center text-sm text-slate-400">Ładuję…</div>
+        <Header />
+        <EkranLadowania />
       </div>
     );
   }
@@ -374,7 +403,7 @@ export default function TurniejClient() {
   if (bladWczytania && !turniej) {
     return (
       <div className="flex min-h-screen flex-col bg-canvas">
-        <Header showMobileWordmark />
+        <Header />
         <div className="flex-1 py-24 text-center">
           <p className="font-medium text-ink">Nie udało się wczytać turnieju</p>
           <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Sprawdź połączenie i spróbuj ponownie.</p>
@@ -392,7 +421,7 @@ export default function TurniejClient() {
   if (notFound || !turniej) {
     return (
       <div className="flex min-h-screen flex-col bg-canvas">
-        <Header showMobileWordmark />
+        <Header />
         <div className="flex-1 py-24 text-center">
           <p className="font-medium text-ink">Nie znaleziono turnieju</p>
           <Link prefetch={false} href="/turnieje" className="mt-2 inline-block text-sm text-primary-600">Wróć do listy turniejów</Link>
@@ -647,7 +676,7 @@ export default function TurniejClient() {
 
   return (
     <div className="flex min-h-screen flex-col bg-canvas">
-      <Header showMobileWordmark />
+      <Header />
       {/* STAŁA RAMKA (2026-11-25): ten sam nagłówek i zakładki na stronie
           turnieju, w panelu, na meczu i na drużynie. Dawny przycisk „Panel”
           to dziś zakładki „Prowadź” i „Edytuj” w tym samym rzędzie. */}
@@ -699,31 +728,75 @@ export default function TurniejClient() {
         {/* Od 2026-11-20 tylko na Info (uwaga właściciela): na „Mecze”,
             „Tabele” i „Drużyny” kafelek powtarzał „Zapisy zamknięte” nad
             każdą listą, a tam nikt już o zapisy nie pyta. */}
-        {aktywna === 'info' && (
-        <div className="flex items-center gap-2.5 rounded-2xl border border-slate-100 dark:border-slate-700 bg-white dark:bg-slate-800 px-4 py-3 shadow-sm">
-          <span className="shrink-0 text-xl">{sportEmoji(turniej.sport)}</span>
-          <div className="min-w-0 flex-1 text-sm text-slate-600 dark:text-slate-300">
-            {/* `liczbaWTurnieju`, nie `druzyny.length`. Surowa długość tablicy
-                liczyła także zgłoszenia czekające na decyzję, więc ten wiersz
-                mówił „1/8 drużyn" w tej samej chwili, gdy pulpit organizatora
-                mówił „0 z 8". Reguła zmieniła się w #411, ale to miejsce
-                zostało pominięte, bo renderuje liczbę wprost, zamiast wołać
-                `liczDruzynyWTurnieju()`. Kapitan i organizator patrzyli na
-                dwie różne liczby o tym samym. */}
-            <span className={`mr-1.5 rounded-full px-1.5 py-0.5 text-xs font-medium ${stan.ton}`}>{stan.label}</span>
-            {/* Licznik w DRUGIEJ linii, nie sklejony z datą. Przy 360 px cały
-                wiersz szedł przez `truncate`, więc data słowna („sob. 24
-                października") zjadała miejsce i „· 1 z 8 drużyn" znikało za
-                wielokropkiem — a to pierwsza liczba, jakiej szuka kapitan.
-                Data zostaje w jednej linii, licznik dostaje własną. */}
-            <span className="block truncate">{etykietaTerminu(turniej.dataStartu, turniej.godzinaStartu)}</span>
-            <span className="block text-xs text-slate-500 dark:text-slate-400">
-              {withCount(liczbaWTurnieju, 'drużyna', 'drużyny', 'drużyn')} z {turniej.maxDruzyn}
+        {/* DIRECTION A, "bilet" (owner's pick, 2026-12-05): status and sport
+            on top, the date once and big, the place with "Nawiguj" under it.
+            The team count moved next to the progress bar (zapisy card below);
+            date and place left the details card, so nothing says it twice. */}
+        {aktywna === 'info' && organizator && (
+          <Link
+            prefetch={false}
+            href={`/gracz/${turniej.organizatorId}`}
+            className="flex items-center gap-3 rounded-[16px] border border-slate-700 bg-slate-800 px-3.5 py-2.5"
+            data-organizator-turnieju
+          >
+            {organizatorAvatar ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={organizatorAvatar} alt="" onError={() => setOrganizatorAvatar(null)} className="h-10 w-10 shrink-0 rounded-full object-cover" />
+            ) : (
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary-700 text-sm font-bold text-white" aria-hidden>
+                {organizator.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase()}
+              </span>
+            )}
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-[15px] font-semibold text-white">Organizuje {organizator}</span>
+              {turniejeOrganizatora >= 2 && (
+                <span className="block text-[13px] text-slate-400">
+                  {withCount(turniejeOrganizatora, 'turniej', 'turnieje', 'turniejów')} w Bojo
+                </span>
+              )}
             </span>
+            <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" aria-hidden />
+          </Link>
+        )}
+        {aktywna === 'info' && (
+        <div className="rounded-[20px] border border-slate-700 bg-slate-800 p-4">
+          <div className="flex items-center gap-2">
+            {/* `liczbaWTurnieju` (not `druzyny.length`) is used by the zapisy
+                card: pending entries do not count, see #411. */}
+            <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${stan.ton}`}>{stan.label}</span>
+            <span className="min-w-0 flex-1 truncate text-xs font-semibold text-slate-400">
+              {sportEmoji(turniej.sport)} {sportLabel(turniej.sport)}
+            </span>
+            <button onClick={udostepnij} aria-label="Udostępnij" className="-mr-1.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-slate-700 text-primary-600">
+              <Share2 className="h-4 w-4" />
+            </button>
           </div>
-          <button onClick={udostepnij} aria-label="Udostępnij" className="-mr-2 flex h-11 w-11 shrink-0 items-center justify-center text-primary-600">
-            <Share2 className="h-5 w-5" />
-          </button>
+          <p className="mt-2 font-display text-[26px] font-extrabold leading-tight tracking-[-0.02em] text-white">
+            {wielkaLitera(etykietaTerminu(turniej.dataStartu))}
+          </p>
+          {turniej.godzinaStartu && (
+            <p className="font-display text-xl font-bold text-accent-500">{turniej.godzinaStartu.slice(0, 5)}</p>
+          )}
+          <div className="mt-3 flex items-start gap-2.5 border-t border-slate-700 pt-3 text-sm">
+            <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
+            {(turniej.miejsceNazwa || turniej.miasto || turniej.miejsceAdres) ? (
+              <div className="min-w-0 flex-1">
+                {miejsceTurnieju(turniej) && <div className="font-semibold text-white">{miejsceTurnieju(turniej)}</div>}
+                {turniej.miejsceAdres && <div className="text-xs text-slate-400">{turniej.miejsceAdres}</div>}
+                {dojazd && (
+                  <a href={dojazd} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[40px] items-center gap-1.5 text-sm font-semibold text-primary-600">
+                    <Navigation className="h-4 w-4" /> Nawiguj
+                  </a>
+                )}
+              </div>
+            ) : (
+              // No place yet is still said out loud: silence here reads like a
+              // test tournament, not "the organiser is still booking".
+              <div className="min-w-0 flex-1 text-slate-400">
+                Miejsce jeszcze nieustalone. Organizator dopisze je przed startem.
+              </div>
+            )}
+          </div>
         </div>
         )}
 
@@ -808,12 +881,30 @@ export default function TurniejClient() {
                 </span>
               </Link>
             )}
-            <Link prefetch={false}
-              href={user ? '/turnieje/nowe' : '/logowanie?next=%2Fturnieje%2Fnowe'}
-              className="mt-2 inline-block text-sm font-medium text-primary-600"
-            >
-              Organizujesz podobny? Zrób go w Bojo →
-            </Link>
+            {/* 4B (2026-12-06): a calm way to your own game under the results,
+                for everyone who is not running this tournament. Two equal
+                choices, because most people leaving a tournament want a
+                weekly match, not a tournament of their own. */}
+            {!uprawnienia.mozeEdytowac && (
+              <div className="mt-4 rounded-[16px] border border-slate-700 p-4 text-left" data-zrob-wlasny>
+                <p className="font-display text-lg font-bold text-white">Podobało się? Zagraj znowu.</p>
+                <p className="mt-1 text-sm text-slate-400">Zapisy, skład i przypomnienia zrobią się same, Ty wysyłasz jeden link.</p>
+                <div className="mt-3 grid grid-cols-2 gap-2">
+                  <Link prefetch={false}
+                    href={user ? '/wydarzenia/nowe' : '/logowanie?next=%2Fwydarzenia%2Fnowe'}
+                    className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-slate-600 px-3 text-sm font-semibold text-white hover:bg-slate-700"
+                  >
+                    Zwykły mecz
+                  </Link>
+                  <Link prefetch={false}
+                    href={user ? '/turnieje/nowe' : '/logowanie?next=%2Fturnieje%2Fnowe'}
+                    className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-slate-600 px-3 text-sm font-semibold text-white hover:bg-slate-700"
+                  >
+                    Własny turniej
+                  </Link>
+                </div>
+              </div>
+            )}
           </div>
         )}
 
@@ -858,38 +949,60 @@ export default function TurniejClient() {
             sama różnica, którą moduł meczowy rozstrzygnął dawno licznikiem
             miejsc i oknem zapisu. Pokazuje się wyłącznie w zapisach — po ich
             zamknięciu nie niesie już nic. */}
-        {turniej.status === 'zapisy' && (
-          <div className="rounded-2xl border border-slate-100 dark:border-slate-700 bg-white dark:bg-slate-800 p-4 space-y-2.5 shadow-sm">
-            <div>
-              <div className="h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-700">
-                <div
-                  className="h-full rounded-full bg-primary-600 transition-all"
-                  style={{ width: `${zapisy.procent}%` }}
-                />
-              </div>
-              <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-sm">
-                <span className="font-medium text-ink">{zapisy.miejscaLabel}</span>
-                {zapisy.terminLabel && (
-                  <span className="text-slate-500 dark:text-slate-400">⏳ {zapisy.terminLabel}</span>
-                )}
-              </div>
-              {/* Licznik wyżej mówi o PRZYJĘTYCH. Bez tego wiersza kapitan nie
-                  odróżniłby turnieju, w którym zostały dwa miejsca, od takiego,
-                  w którym o te dwa miejsca bije się pięć czekających drużyn. */}
-              {czekajace > 0 && (
-                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                  {czekajace === 1
-                    ? 'Dodatkowo 1 zgłoszenie czeka na decyzję organizatora.'
-                    : `Dodatkowo ${czekajace} zgłoszenia czekają na decyzję organizatora.`}
+        {/* PAST START DATE with registration still open (owner review
+            2026-12-05): instead of the sign-up poster, say what happened and,
+            to the organizer, what to do about it. */}
+        {terminMinal(turniej) && (
+          <div className="space-y-2 rounded-[20px] border border-slate-700 bg-slate-800 p-4">
+            <p className="font-semibold text-white">Termin turnieju minął</p>
+            {uprawnienia.mozeEdytowac ? (
+              <>
+                <p className="text-sm text-slate-200">
+                  Zapisy są wciąż otwarte, ale dzień startu jest już za nami. Przesuń termin albo odwołaj turniej, żeby nie wisiał na liście.
                 </p>
-              )}
+                <Link prefetch={false} href={`/turnieje/${id}/panel?tab=ustawienia`} className="inline-flex min-h-[44px] items-center rounded-xl bg-accent-500 px-4 text-sm font-bold text-[#1a1205]">
+                  Otwórz ustawienia
+                </Link>
+              </>
+            ) : (
+              <p className="text-sm text-slate-200">Ten turniej nie przyjmuje już zgłoszeń drużyn.</p>
+            )}
+          </div>
+        )}
+
+        {turniej.status === 'zapisy' && !terminMinal(turniej) && (
+          <div className="space-y-2.5 rounded-[20px] border border-slate-700 bg-slate-800 p-4">
+            {/* Count sits by the bar it describes (owner, 2026-12-05). */}
+            <div className="flex items-baseline justify-between gap-3">
+              <span className="font-semibold text-white">{zapisy.miejscaLabel}</span>
+              <span className="shrink-0 font-display text-lg font-extrabold tabular-nums text-white">
+                {liczbaWTurnieju}<span className="font-semibold text-slate-400">/{turniej.maxDruzyn} drużyn</span>
+              </span>
             </div>
-            <p className="text-sm text-slate-600 dark:text-slate-300">
+            <div className="h-2 overflow-hidden rounded-full bg-slate-700">
+              <div className="h-full rounded-full bg-primary-600 transition-all" style={{ width: `${zapisy.procent}%` }} />
+            </div>
+            <p className="text-sm text-slate-400">
               {kwotaWpisowego(turniej)
                 ? `${kwotaWpisowego(turniej)} od drużyny · `
                 : `${etykietaWpisowego(turniej)} · `}
               skład do {turniej.maxZawodnikow} osób
+              {zapisy.terminLabel && <> · ⏳ {zapisy.terminLabel}</>}
             </p>
+            {/* The counter is about ACCEPTED teams; without this line a captain
+                can't tell two free places from two places five teams fight for. */}
+            {czekajace > 0 && (
+              <p className="text-xs text-slate-400">
+                {czekajace === 1
+                  ? 'Dodatkowo 1 zgłoszenie czeka na decyzję organizatora.'
+                  : `Dodatkowo ${czekajace} zgłoszenia czekają na decyzję organizatora.`}
+              </p>
+            )}
+            {przyjmujeZgloszenia(turniej, liczbaWTurnieju) && !mojaDruzyna && (
+              <Link prefetch={false} href={`/turnieje/${id}/zglos`} className="block pt-1">
+                <span className="flex min-h-[48px] items-center justify-center rounded-2xl bg-accent-500 text-base font-bold text-[#1a1205]">Zgłoś drużynę</span>
+              </Link>
+            )}
           </div>
         )}
 
@@ -960,7 +1073,7 @@ export default function TurniejClient() {
             niezalogowanego — przegląd złapał stronę bez żadnego przycisku,
             bo „Zgłoś drużynę" wisiało wyłącznie na zakładce Info, a „Utwórz
             turniej" tylko dla zalogowanych. */}
-        {przyjmujeZgloszenia(turniej, liczbaWTurnieju) && !mojaDruzyna && (
+        {przyjmujeZgloszenia(turniej, liczbaWTurnieju) && !mojaDruzyna && turniej.status !== 'zapisy' && (
           <Link prefetch={false} href={`/turnieje/${id}/zglos`}>
             <Button className="w-full">Zgłoś drużynę</Button>
           </Link>
@@ -969,7 +1082,7 @@ export default function TurniejClient() {
         {/* Obserwuj: dla każdego, kto nie ma turnieju na koncie z innego
             powodu (nie gra, nie organizuje). Niezalogowany idzie przez
             logowanie i wraca tutaj. */}
-        {aktywna === 'info' && !mojaDruzyna && !uprawnienia.mozeEdytowac && !czyTurniejProbny(turniej) && (
+        {POKAZ_OBSERWUJ && aktywna === 'info' && !mojaDruzyna && !uprawnienia.mozeEdytowac && !czyTurniejProbny(turniej) && (
           user ? (
             <Button
               variant={obserwuje ? 'outline' : 'secondary'}
@@ -1010,42 +1123,8 @@ export default function TurniejClient() {
         )}
 
         {aktywna === 'info' && (
-          <div className="rounded-2xl border border-slate-100 dark:border-slate-700 bg-white dark:bg-slate-800 p-4 space-y-3 shadow-sm">
-            <div className="flex items-start gap-2 text-sm text-slate-600 dark:text-slate-300">
-              <CalendarDays className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
-              <span>{etykietaTerminu(turniej.dataStartu, turniej.godzinaStartu)}</span>
-            </div>
-
-            {(turniej.miejsceNazwa || turniej.miasto || turniej.miejsceAdres) && (
-              <div className="flex items-start gap-2 text-sm text-slate-600 dark:text-slate-300">
-                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
-                <div className="min-w-0 flex-1">
-                  {miejsceTurnieju(turniej) && <div className="font-medium text-ink">{miejsceTurnieju(turniej)}</div>}
-                  {turniej.miejsceAdres && <div className="text-xs text-slate-500 dark:text-slate-300">{turniej.miejsceAdres}</div>}
-                  {dojazd && (
-                    <a href={dojazd} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-medium text-primary-600">
-                      <Navigation className="h-4 w-4" /> Nawiguj
-                    </a>
-                  )}
-                </div>
-              </div>
-            )}
-
-            {/* Brak miejsca to nie jest powód, żeby o miejscu nie mówić.
-                Wiersz po prostu znikał, a kapitan, który ma zapłacić wpisowe,
-                szuka właśnie lokalizacji: cisza w tym miejscu czyta się jak
-                turniej wymyślony na próbę, nie jak „organizator jeszcze
-                rezerwuje". Szary, bo to dokładnie znaczenie zarezerwowane dla
-                „ta droga jest na razie zamknięta, nic się nie zepsuło". */}
-            {!turniej.miejsceNazwa && !turniej.miasto && !turniej.miejsceAdres && (
-              <div className="flex items-start gap-2 text-sm">
-                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-slate-300" />
-                <div className="min-w-0 flex-1 text-slate-500 dark:text-slate-400">
-                  Miejsce jeszcze nieustalone. Organizator dopisze je przed startem.
-                </div>
-              </div>
-            )}
-
+          <div className="space-y-3 rounded-[20px] border border-slate-700 bg-slate-800 p-4">
+            <h2 className="font-display text-[17px] font-bold text-white">Jak gramy</h2>
             <div className="flex items-start gap-2 text-sm text-slate-600 dark:text-slate-300">
               <Trophy className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
               <div className="min-w-0">
@@ -1061,7 +1140,7 @@ export default function TurniejClient() {
             <div className="flex items-start gap-2 text-sm text-slate-600 dark:text-slate-300">
               <Users className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
               <div className="min-w-0">
-                <div>{withCount(liczbaWTurnieju, 'drużyna', 'drużyny', 'drużyn')} z {turniej.maxDruzyn} · skład do {turniej.maxZawodnikow} osób</div>
+                <div className="font-medium text-ink">Skład do {turniej.maxZawodnikow} osób{turniej.status !== 'zapisy' && <> · {withCount(liczbaWTurnieju, 'drużyna', 'drużyny', 'drużyn')}</>}</div>
                 <div className="text-xs text-slate-500 dark:text-slate-300">
                   {/* Siatkówka (200): zasady setów mówią więcej niż minuty. */}
                   {jestSportemSetowym(turniej.sport)
@@ -1079,16 +1158,23 @@ export default function TurniejClient() {
             </div>
 
             {/* „50 zł" bez tej jednej informacji jest pytaniem, nie odpowiedzią. */}
+            {turniej.status !== 'zapisy' && (
             <div className="flex items-start gap-2 text-sm text-slate-600 dark:text-slate-300">
               <Wallet className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
               <span>
                 {etykietaWpisowego(turniej)}
               </span>
             </div>
+            )}
 
             {/* 16/24 px i długość wiersza do ~65 znaków: opis organizatora jest
                 tu najważniejszą treścią, a 14 px czytało się jak przypis. */}
-            {turniej.opis && <p className="max-w-prose whitespace-pre-wrap text-base leading-6 text-slate-700 dark:text-slate-200">{turniej.opis}</p>}
+            {turniej.opis && (
+              <div className="border-t border-slate-700 pt-3">
+                <h2 className="mb-1.5 font-display text-[17px] font-bold text-white">O turnieju</h2>
+                <p className="max-w-prose whitespace-pre-wrap text-base leading-6 text-slate-700 dark:text-slate-200">{turniej.opis}</p>
+              </div>
+            )}
             {/* Przerwy z nazwą (176) także na Info: uczestnik z linku czyta
                 tu „konkurs 12:40–13:00, grupa C do 12:25”, zanim otworzy
                 terminarz (audyt 2026-11-18). */}
@@ -1112,15 +1198,7 @@ export default function TurniejClient() {
                 <p className="mt-2 whitespace-pre-wrap text-slate-600 dark:text-slate-300">{turniej.regulamin}</p>
               </details>
             )}
-            {/* Organizator na samym dole karty (2026-11-20): czytający szuka
-                najpierw terminu, miejsca i zasad, a „kto organizuje” jest
-                podpisem pod treścią, nie jej nagłówkiem. */}
-            {organizator && (
-              <div className="flex items-start gap-2 border-t border-slate-100 pt-3 text-sm text-slate-600 dark:border-slate-700 dark:text-slate-300">
-                <UserRound className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
-                <span>Organizuje <Link prefetch={false} href={`/gracz/${turniej.organizatorId}`} className="font-medium text-primary-600">{organizator}</Link></span>
-              </div>
-            )}
+            {/* The organiser line moved to the top of the Info tab (2A, 2026-12-06). */}
 
           </div>
         )}
@@ -1421,10 +1499,35 @@ export default function TurniejClient() {
         {aktywna === 'wiecej' && <TurniejWiecej />}
         {/* Zaproszenie do zwykłych meczów: gość i gracz, nie zarządzający;
             na „Więcej” stoi już w treści. */}
-        {aktywna !== 'wiecej' && !uprawnienia.mozeEdytowac && <PasekZorganizujMecz />}
+        {/* After the tournament the bar hides (owner, 2026-12-07): the calm
+            "Podobało się? Zagraj znowu." card under the results says the same,
+            and a guest should not get three invitations at once. */}
+        {aktywna !== 'wiecej' && !uprawnienia.mozeEdytowac && turniej.status !== 'zakonczony' && turniej.status !== 'zapisy' && podium.length === 0 && <PasekZorganizujMecz />}
         </div>
       </main>
       {oknoPotwierdzenia}
     </div>
   );
+}
+
+/** Organiser row under the tournament name: name, face and how many
+ *  tournaments they ran in Bojo (from the second one on). */
+interface OrganizatorTurnieju { nazwa: string | null; avatar: string | null; ile: number }
+
+/** Separate queries: `turnieje.organizator_id` points at `auth.users`, not at
+ *  `profiles`, so PostgREST will not build the join (docs/baza-danych.md).
+ *  Never rejects: a missing organiser row must not keep the page loading. */
+async function pobierzOrganizatora(organizatorId: string): Promise<OrganizatorTurnieju> {
+  const [profil, ile] = await Promise.allSettled([
+    supabase.from('profiles').select('display_name, avatar_url').eq('id', organizatorId).maybeSingle(),
+    // Drafts do not count: they are not tournaments anyone played.
+    supabase.from('turnieje').select('id', { count: 'exact', head: true })
+      .eq('organizator_id', organizatorId).neq('status', 'szkic'),
+  ]);
+  const p = profil.status === 'fulfilled' ? profil.value.data : null;
+  return {
+    nazwa: (p?.display_name as string | undefined) ?? null,
+    avatar: (p?.avatar_url as string | undefined) ?? null,
+    ile: ile.status === 'fulfilled' ? ile.value.count ?? 0 : 0,
+  };
 }

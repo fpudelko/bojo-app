@@ -1,92 +1,77 @@
 'use client';
 
-import { useState, useEffect, useCallback, Suspense } from 'react';
+import { useState, useEffect, useCallback, useMemo, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { LogIn, Users } from 'lucide-react';
 import Header from '@/components/layout/Header';
 import Button from '@/components/ui/Button';
 import { useAuth } from '@/lib/auth';
-import { getMyParticipatedEvents, getMyActiveEventIds, getMyGroupEvents, type MyEventRelation } from '@/lib/events';
+import { czytajPamiec, zapiszPamiec, uidZSesji, usePrzedMalowaniem } from '@/lib/pamiecEkranu';
+import { getMyParticipatedEvents, getMyGroupEvents, OKNO_ROZLICZEN_DNI, type MyEventRelation } from '@/lib/events';
+import { terazWPolsce } from '@/lib/czasPolski';
 import { isUpcoming } from '@/lib/eventDates';
 import { getCommentsForUnread, policzNieprzeczytanePerWydarzenie, kluczRozmowyWidziano } from '@/lib/comments';
 import { splitMyEvents } from '@/lib/myEvents';
 import { EventBrowseCard } from '@/components/EventBrowseCard';
-import { InviteList } from '@/components/events/InviteList';
-import { DoRozliczeniaSection, GroupGamesSection, InvitesSection, MyMatchesSection } from '@/components/home/dashboard/DashboardSections';
+import { DoRozliczeniaSection, GroupGamesSection, InvitesSection } from '@/components/home/dashboard/DashboardSections';
 import { doRozliczenia } from '@/lib/myEvents';
 import PustyStanMeczow from '@/components/home/dashboard/PustyStanMeczow';
 import { useMyInvites } from '@/lib/useMyInvites';
-import { SHOW_TURNIEJE } from '@/lib/features';
-import { useMamTurnieje } from '@/lib/useMamTurnieje';
 import ZaproszeniaTurniejowe from '@/components/turnieje/ZaproszeniaTurniejowe';
 import MojeTurniejeSekcja from '@/components/turnieje/MojeTurniejeSekcja';
-import { useSwipeZakladek } from '@/lib/useSwipeZakladek';
+import KartaTurniejuNaZywo, { useTurniejeNaPasek } from '@/components/turnieje/KartaTurniejuNaZywo';
+import EkranLadowania from '@/components/ui/EkranLadowania';
+import TytulEkranu from '@/components/layout/TytulEkranu';
+import MobileIdentityRow from '@/components/layout/MobileIdentityRow';
 import type { EventItem } from '@/types';
 
-type Tab = 'upcoming' | 'history' | 'invites' | 'observing';
-
-// URL slugs are Polish (matches the app's URL conventions elsewhere), the
-// internal Tab type stays as it always was. An unrecognised ?tab= falls back
-// to 'upcoming' rather than erroring.
-const SLUG_TO_TAB: Record<string, Tab> = {
-  nadchodzace: 'upcoming', historia: 'history', zaproszenia: 'invites', obserwowane: 'observing',
-};
-const TAB_TO_SLUG: Record<Tab, string> = {
-  upcoming: 'nadchodzace', history: 'historia', invites: 'zaproszenia', observing: 'obserwowane',
-};
-// Kolejność zakładek do swipe'a — ta sama, w jakiej są wypisane w pasku niżej.
-const TABS: Tab[] = ['upcoming', 'history', 'invites', 'observing'];
-
-function tabButtonCls(active: boolean) {
-  // `border-b-2 border-transparent` także dla NIEAKTYWNEJ: bez tego aktywna
-  // zakładka jest o 2 px wyższa i cały rząd podskakuje przy każdym przełączeniu.
-  // `min-h-[44px]` — cel dotykowy, nie estetyka.
-  return `relative flex min-h-[44px] items-center justify-center border-b-2 pb-2 text-[13px] transition-colors ${
-    active
-      ? 'border-primary-700 text-primary-700 font-semibold'
-      : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-ink dark:hover:text-slate-100'
-  }`;
-}
-
-/** Plakietka liczby przy zakładce — ABSOLUTNA, nie w rzędzie z napisem.
- *  W rzędzie poszerzała zakładkę o swoją szerokość, więc dwie zakładki
- *  z liczbami rozpychały czwartą poza ekran. */
-function PlakietkaZakladki({ ile }: { ile: number }) {
-  if (ile <= 0) return null;
-  return (
-    <span className="absolute -top-0.5 right-0 rounded-full bg-primary-700 px-1.5 text-[10px] font-bold leading-[15px] text-white tabular-nums">
-      {ile > 9 ? '9+' : ile}
-    </span>
-  );
-}
-
+// NO TABS since 2026-12-05 (owner: "będzie czyściej"). The screen is one
+// list: invitations, my matches, watched matches, my crew's matches and my
+// tournaments, each section only when it has something. History moved to
+// the profile (`/profil/historia`). Old links with `?tab=` still work:
+// `historia` goes there, the rest land here (everything is on one screen).
 function MojeGryContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { user, loading: authLoading } = useAuth();
-  const mamTurnieje = useMamTurnieje();
   const [items, setItems] = useState<{ event: EventItem; relation: MyEventRelation }[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
 
-  // The URL is the only source of truth for the active tab — no useState
-  // alongside it — so the tab survives a refresh and a link from elsewhere
-  // (the invites badge on /wydarzenia) can point straight at it.
-  const tab: Tab = SLUG_TO_TAB[searchParams.get('tab') ?? ''] ?? 'upcoming';
-  const goToTab = (t: Tab) => router.replace(`/moje-gry?tab=${TAB_TO_SLUG[t]}`, { scroll: false });
-  const gestSwipe = useSwipeZakladek(TABS, tab, goToTab);
+  const staraZakladka = searchParams.get('tab');
+  useEffect(() => {
+    if (staraZakladka === 'historia') router.replace('/profil/historia');
+    else if (staraZakladka) router.replace('/moje-gry', { scroll: false });
+  }, [staraZakladka, router]);
 
   const { open: openInvites, statusFor: inviteStatusFor, loading: invitesLoading } = useMyInvites();
-  const visibleInviteCount = openInvites.length;
+  const turniejeNaPasek = useTurniejeNaPasek();
+
+  // LAST LIST FIRST, FRESH LIST RIGHT AFTER (2026-12-05, "4 seconds of empty
+  // cards"; 2026-12-07 moved to `lib/pamiecEkranu.ts`). The previous answer
+  // is drawn before the first paint (memory, then sessionStorage) and the
+  // query replaces it. The id comes from storage while auth is settling, so
+  // a reload does not wait for `getSession()`, and the effects key on the id
+  // string, not the `user` object, so a token refresh does not refetch.
+  const uid = user?.id ?? (authLoading ? uidZSesji() : null);
+  type Zapis = { event: EventItem; relation: MyEventRelation }[];
+  usePrzedMalowaniem(() => {
+    if (!uid) return;
+    const zapis = czytajPamiec<Zapis>(`moje-mecze:${uid}`);
+    if (zapis) { setItems(zapis); setLoading(false); }
+  }, [uid]);
 
   useEffect(() => {
-    if (!user) { setLoading(false); return; }
+    if (!uid) { if (!authLoading) setLoading(false); return; }
     setLoadError(false);
-    getMyParticipatedEvents(user.id)
-      .then(setItems)
-      .catch(() => setLoadError(true))
-      .finally(() => setLoading(false));
-  }, [user]);
+    const zPamieci = czytajPamiec<Zapis>(`moje-mecze:${uid}`) !== undefined;
+    let aktualne = true;
+    getMyParticipatedEvents(uid, oknoMoichMeczow())
+      .then((v) => { if (!aktualne) return; setItems(v); zapiszPamiec(`moje-mecze:${uid}`, v); })
+      .catch(() => { if (aktualne && !zPamieci) setLoadError(true); })
+      .finally(() => { if (aktualne) setLoading(false); });
+    return () => { aktualne = false; };
+  }, [uid, authLoading]);
 
   // MECZE MOICH EKIP, DO KTÓRYCH JESZCZE NIE DOŁĄCZYŁEM. Przyszło tu razem
   // z likwidacją drugiego pulpitu na „/" — i jako JEDYNA sekcja stamtąd, bo
@@ -99,36 +84,54 @@ function MojeGryContent() {
   // „moja ekipa gra, a mnie jeszcze nie ma" — pozostałe listy tutaj pokazują
   // mecze, w których już jest. To jest pętla, po którą wraca się do aplikacji.
   const [groupEvents, setGroupEvents] = useState<EventItem[]>([]);
+  // Secondary: starts only once the main list is on screen (cached or fresh),
+  // so it never competes with it; its own last answer is shown meanwhile.
+  usePrzedMalowaniem(() => {
+    if (!uid) return;
+    const zapis = czytajPamiec<EventItem[]>(`mecze-ekip:${uid}`);
+    if (zapis) setGroupEvents(zapis.filter(isUpcoming));
+  }, [uid]);
   useEffect(() => {
-    if (!user) { setGroupEvents([]); return; }
+    if (!uid) { if (!authLoading) setGroupEvents([]); return; }
+    if (loading) return;
     let aktualne = true;
-    getMyGroupEvents(user.id)
-      .then((evs) => { if (aktualne) setGroupEvents(evs.filter(isUpcoming)); })
-      .catch(() => { if (aktualne) setGroupEvents([]); });
+    getMyGroupEvents(uid)
+      .then((evs) => { if (!aktualne) return; setGroupEvents(evs.filter(isUpcoming)); zapiszPamiec(`mecze-ekip:${uid}`, evs); })
+      .catch(() => {});
     return () => { aktualne = false; };
-  }, [user]);
+  }, [uid, authLoading, loading]);
 
   // Relacja do meczu ekipy liczona z `items`, bez osobnego zapytania:
   // `getMyParticipatedEvents` bierze WSZYSTKIE moje wiersze z
   // `event_participants` plus mecze, które organizuję, więc brak meczu na tej
   // liście naprawdę znaczy „nie mam z nim nic wspólnego".
   const statusMeczuEkipy = useCallback((event: EventItem): MyEventRelation => ({
-    isOrganizer: event.organizerId === user?.id,
+    isOrganizer: event.organizerId === uid,
     status: items.find((i) => i.event.id === event.id)?.relation.status ?? 'none',
-  }), [items, user?.id]);
+  }), [items, uid]);
 
   // Plakietki „nieprzeczytane" na kartach meczów — jedno zapytanie dla
   // wszystkich naraz (gram/organizuję/rezerwa, patrz `getMyActiveEventIds`).
   const [unreadByEvent, setUnreadByEvent] = useState<Record<string, number>>({});
+  // Ids come from `items` (2026-12-05): the same set `getMyActiveEventIds()`
+  // gives (playing, reserve, organizing), but only within the loaded window.
+  // Before, it re-read every participation ever and every comment of every
+  // past match, to badge a handful of cards.
+  const idsAktywnych = useMemo(() => items
+    .filter(({ relation }) => relation.isOrganizer || relation.status === 'playing' || relation.status === 'reserve')
+    .map(({ event }) => event.id)
+    .sort()
+    .join(','), [items]);
   useEffect(() => {
-    if (!user) { setUnreadByEvent({}); return; }
-    getMyActiveEventIds(user.id)
-      .then((eventIds) => getCommentsForUnread(eventIds))
-      .then((comments) => setUnreadByEvent(
-        policzNieprzeczytanePerWydarzenie(comments, user.id, (eventId) => window.localStorage.getItem(kluczRozmowyWidziano(eventId))),
-      ))
+    if (!uid || !idsAktywnych) { setUnreadByEvent({}); return; }
+    let aktualne = true;
+    getCommentsForUnread(idsAktywnych.split(','))
+      .then((comments) => { if (aktualne) setUnreadByEvent(
+        policzNieprzeczytanePerWydarzenie(comments, uid, (eventId) => window.localStorage.getItem(kluczRozmowyWidziano(eventId))),
+      ); })
       .catch(() => {});
-  }, [user]);
+    return () => { aktualne = false; };
+  }, [uid, idsAktywnych]);
 
   // Cancelled games never count as "upcoming" — they drop into History so the
   // calendar only shows games that are actually happening. Observing is split
@@ -151,11 +154,13 @@ function MojeGryContent() {
   // pod „Organizujesz" jest bez sensu. Pokazuje się tylko wtedy, gdy jest co
   // pokazać — u większości ludzi nie będzie jej nigdy.
   const pozostaleWidoczne = playing.filter((r) => r.relation.status !== 'playing' && !r.relation.isOrganizer);
+  const wszystkieNadchodzace = [...graszWidoczne, ...organizujeszWidoczne, ...pozostaleWidoczne]
+    .sort((a, b) => `${a.event.date} ${a.event.time ?? ''}`.localeCompare(`${b.event.date} ${b.event.time ?? ''}`));
 
   if (!authLoading && !user) {
     return (
       <div className="min-h-screen flex flex-col">
-        <Header showMobileWordmark />
+        <Header />
         <main className="flex-1 flex items-center justify-center px-4">
           <div className="text-center max-w-sm">
             <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary-50">
@@ -172,194 +177,79 @@ function MojeGryContent() {
     );
   }
 
+  const laduje = loading || (invitesLoading && items.length === 0) || turniejeNaPasek === null;
+
   return (
     <div className="min-h-screen flex flex-col bg-canvas">
-      <Header showMobileWordmark banerTurnieju />
-      <main className="flex-1 max-w-2xl mx-auto w-full px-4 py-8 space-y-6" {...gestSwipe}>
+      {/* No header banner here: the tournament stands as a card under the
+          title (`KartaTurniejuNaZywo`), on a phone too. */}
+      <Header />
+      <main className="flex-1 max-w-2xl mx-auto w-full px-4 py-8 space-y-6">
 
         {/* Bez nagłówka "Twoje mecze" i przycisku "+ Nowy mecz" — mecz
             tworzy się z FAB-a w dolnej nawigacji, dostępnego z każdego ekranu. */}
 
-        {/* CZTERY RÓWNE KOLUMNY, ZERO PRZEWIJANIA W BOK.
-            Rząd przewijał się poziomo, więc na 360-pikselowym telefonie
-            „Obserwowane" po prostu nie było widać — a zakładki, w odróżnieniu
-            od filtrów, są całą nawigacją tego ekranu. Siatka mieści wszystkie
-            cztery, bo napisy są krótsze o jedno słowo, a liczby zeszły
-            z rzędu do rogu (`PlakietkaZakladki`). */}
-        {/* Bez zakładek, gdy poza „Najbliższe” wszystko jest puste (2026-11-28,
-            uwaga właściciela): nowy użytkownik widział cztery zakładki, z których
-            trzy prowadziły do pustych list. Pokazujemy je, gdy pojawi się
-            cokolwiek w historii, zaproszeniach albo obserwowanych, albo gdy
-            adres wprost wskazuje inną zakładkę. */}
-        {(loading || invitesLoading || tab !== 'upcoming' || history.length > 0 || visibleInviteCount > 0 || observing.length > 0) && (
-        <div className="border-b border-slate-100 dark:border-slate-700">
-          <div className="grid grid-cols-4">
-            <button onClick={() => goToTab('upcoming')} className={tabButtonCls(tab === 'upcoming')}>
-              Najbliższe
-            </button>
-            <button onClick={() => goToTab('history')} className={tabButtonCls(tab === 'history')}>
-              Historia
-            </button>
-            <button onClick={() => goToTab('invites')} className={tabButtonCls(tab === 'invites')}>
-              Zaproszenia
-              <PlakietkaZakladki ile={visibleInviteCount} />
-            </button>
-            <button onClick={() => goToTab('observing')} className={tabButtonCls(tab === 'observing')}>
-              Obserwuję
-              <PlakietkaZakladki ile={observing.length} />
-            </button>
-          </div>
-        </div>
-        )}
+        <TytulEkranu tytul="Moje mecze" prawo={<span className="md:hidden"><MobileIdentityRow /></span>} className="-mt-6" />
+        {/* ONE LOADING SCREEN (2026-12-07): the screen shows up whole, the
+            tournament card included, instead of filling in piece by piece. */}
+        {laduje ? <EkranLadowania className="min-h-[60vh]" /> : <KartaTurniejuNaZywo lista={turniejeNaPasek} />}
 
-        {/* Tab content */}
-        {tab === 'invites' ? (
-          invitesLoading ? (
-            <div className="space-y-3">
-              {[1, 2, 3].map((i) => (
-                <div key={i} className="h-[76px] bg-white dark:bg-slate-800 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 animate-pulse" />
-              ))}
-            </div>
-          ) : (
-            <section className="space-y-3">
-              <InviteList
-                invites={openInvites}
-                statusFor={inviteStatusFor}
-                emptyMessage={
-                  <div className="py-12 text-center">
-                    <p className="text-4xl">✉️</p>
-                    <p className="mt-3 text-sm text-slate-500 dark:text-slate-400">Brak zaproszeń</p>
-                    <p className="mt-1 text-xs text-slate-400 dark:text-slate-500">
-                      Gdy ktoś zaprosi Cię na mecz, znajdziesz to tutaj.
-                    </p>
-                  </div>
-                }
-              />
-            </section>
-          )
-        ) : loading ? (
-          <div className="space-y-3">
-            {[1, 2, 3].map((i) => (
-              <div key={i} className="h-[76px] bg-white dark:bg-slate-800 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 animate-pulse" />
-            ))}
-          </div>
-        ) : loadError ? (
+        {laduje ? null : loadError ? (
           <div className="flex flex-col items-center justify-center py-16 text-center gap-3">
             <span className="text-4xl">⚠️</span>
             <p className="text-base font-semibold text-ink">Nie udało się załadować meczy</p>
-            <button onClick={() => { setLoading(true); setLoadError(false); getMyParticipatedEvents(user!.id).then(setItems).catch(() => setLoadError(true)).finally(() => setLoading(false)); }} className="text-sm font-semibold text-primary-700 hover:text-primary-800">Spróbuj ponownie</button>
+            <button onClick={() => { setLoading(true); setLoadError(false); getMyParticipatedEvents(user!.id, oknoMoichMeczow()).then(setItems).catch(() => setLoadError(true)).finally(() => setLoading(false)); }} className="text-sm font-semibold text-primary-700 hover:text-primary-800">Spróbuj ponownie</button>
           </div>
-        ) : tab === 'upcoming' ? (
-          // JEDNA LISTA MOICH MECZÓW, OD NAJBLIŻSZEGO — i to jest cała ta
-          // zakładka. Wcześniej stały tu SIEDEM sekcji, z czego trzy kroiły tę
-          // samą listę `upcoming`: „Czekają na Twoją decyzję", „Brakuje
-          // graczy" i właściwa lista. Mecz organizowany, bez kompletu
-          // i z prośbą o dołączenie pokazywał się przez to na jednym ekranie
-          // TRZY RAZY, a zanim dojechało się do własnych meczów, trzeba było
-          // minąć trzy nagłówki.
-          //
-          // Reguła, która to porządkuje: FAKT O MECZU (prośby, brakujący
-          // skład, nieprzeczytane) należy do KARTY meczu, a osobną sekcję
-          // dostaje wyłącznie to, czego na tej liście NIE MA — zaproszenie
-          // (jeszcze nie mój mecz) i mecz ekipy, do którego nie dołączyłem.
+        ) : (
+          // ONE SCREEN, NO TABS (2026-12-05). Reguła sprzed zmiany zostaje:
+          // FAKT O MECZU (prośby, brakujący skład, nieprzeczytane) należy do
+          // KARTY meczu, a osobną sekcję dostaje wyłącznie to, czego na liście
+          // moich meczów NIE MA: zaproszenie (jeszcze nie mój mecz), mecz
+          // obserwowany (nie zajmuję miejsca), mecz ekipy, do którego nie
+          // dołączyłem. Każda z nich znika, gdy jest pusta.
           <div className="space-y-8">
-            <InvitesSection
-              invites={openInvites}
-              statusFor={inviteStatusFor}
-              href="/moje-gry?tab=zaproszenia"
-            />
+            {/* All invitations, not a teaser: there is no tab to link to
+                (`limit={0}` = no limit in `InviteList`). */}
+            <InvitesSection invites={openInvites} statusFor={inviteStatusFor} limit={0} />
             {/* Zaproszenie do drużyny turniejowej (migracja 154) stoi obok
                 zaproszeń na mecz, bo dla czytającego to ta sama rzecz: ktoś
                 czeka na moją odpowiedź. Świadomie POZA flagą SHOW_TURNIEJE —
                 patrz komentarz w samym komponencie. */}
             {user && <ZaproszeniaTurniejowe userId={user.id} />}
-            {/* „Grasz" ma nagłówek NA STAŁE (zgłoszone wprost 2026-08-28) —
-                zamiast znikać przy pustej liście, jak reszta sekcji na tej
-                stronie, pokazuje pusty stan z CTA. To jedyne miejsce, gdzie
-                gracz w ogóle dowiaduje się, że nic nie ma zaplanowane. */}
-            <MyMatchesSection
-              items={graszWidoczne}
-              title="Grasz"
-              limit={null}
-              href={null}
-              unreadByEvent={unreadByEvent}
-              emptyState={<PustyStanMeczow />}
-            />
-            <MyMatchesSection
-              items={organizujeszWidoczne}
-              title="Organizujesz"
-              subtitle="Twoje mecze, w których sam nie grasz"
-              limit={null}
-              href={null}
-              unreadByEvent={unreadByEvent}
-            />
-            <MyMatchesSection
-              items={pozostaleWidoczne}
-              title="Rezerwa i oczekujące"
-              limit={null}
-              href={null}
-              unreadByEvent={unreadByEvent}
-            />
+            {/* Organizer's unpaid shares stay here, not in the profile's
+                history: it is something to do, not something to look back at. */}
+            <DoRozliczeniaSection items={doRozliczenia(history)} />
+            {/* Same card as in Szukaj (owner, 2026-12-05: "niech wygląda tak
+                jak w szukanych"), with the role on it: Grasz / Organizujesz /
+                Rezerwa. Replaced the big scoreboard card + calendar rows. */}
+            {wszystkieNadchodzace.length === 0 ? (
+              <PustyStanMeczow />
+            ) : (
+              <section className="space-y-3" aria-label="Nadchodzące mecze">
+                {wszystkieNadchodzace.map(({ event, relation }) => (
+                  <EventBrowseCard key={event.id} event={event} relation={relation} unreadMessages={unreadByEvent[event.id]} odznakiOrganizatora />
+                ))}
+              </section>
+            )}
+            {/* Watched matches: their own section, because next to real
+                sign-ups they would read as "I'm in". */}
+            {observing.length > 0 && (
+              <section className="space-y-3" aria-label="Obserwujesz">
+                <p className="text-xs font-bold uppercase tracking-[0.1em] text-slate-400">Obserwujesz</p>
+                {observing.map(({ event, relation }) => (
+                  <EventBrowseCard key={event.id} event={event} relation={relation} unreadMessages={unreadByEvent[event.id]} />
+                ))}
+              </section>
+            )}
             {/* Mecze ekipy, w których jeszcze mnie nie ma — POD moimi meczami,
                 bo najpierw odpowiadamy „co mam zaklepane", a dopiero potem
                 „gdzie mógłbym dojść". Sekcja sama się chowa, gdy nie ma czego
                 pokazać (`GroupGamesSection` zwraca null przy pustej liście). */}
             <GroupGamesSection events={groupEvents} statusFor={statusMeczuEkipy} />
+            {/* My tournaments as cards; no "Turnieje" link: the bottom bar has
+                the Turnieje tab since 2026-12-05. */}
+            <MojeTurniejeSekcja userId={user?.id ?? null} />
           </div>
-        ) : tab === 'observing' ? (
-          observing.length === 0 ? (
-            // Ten sam wzorzec co pusty stan „Zaproszeń" wyżej — ikona, tytuł,
-            // jedno zdanie wyjaśnienia. Wcześniej była tu goła linijka tekstu
-            // bez ikony, jedyna taka na tym ekranie. Zgłoszone wprost z sesji
-            // QA jako niespójność między zakładkami.
-            <div className="py-12 text-center">
-              <p className="text-4xl">👀</p>
-              <p className="mt-3 text-sm text-slate-500 dark:text-slate-400">Nie obserwujesz żadnych meczów</p>
-              <p className="mt-1 text-xs text-slate-400 dark:text-slate-500">
-                Obserwuj mecz, żeby widzieć go tutaj bez zajmowania miejsca w składzie.
-              </p>
-            </div>
-          ) : (
-            <div className="space-y-3">
-              {observing.map(({ event, relation }) => (
-                <EventBrowseCard key={event.id} event={event} relation={relation} />
-              ))}
-            </div>
-          )
-        ) : (
-          history.length === 0 ? (
-            <div className="py-12 text-center">
-              <p className="text-4xl">🗓️</p>
-              <p className="mt-3 text-sm text-slate-500 dark:text-slate-400">Brak historii meczów</p>
-              <p className="mt-1 text-xs text-slate-400 dark:text-slate-500">
-                Rozegrane mecze pojawią się tutaj.
-              </p>
-            </div>
-          ) : (
-            <div className="space-y-8">
-              <DoRozliczeniaSection items={doRozliczenia(history)} />
-              {/* „Powtórz ten mecz" tu się nie powtarza — na liście historii
-                  robiło się to na KAŻDEJ karcie. Kto chce powtórzyć mecz,
-                  otwiera go i używa akcji „Powtórz mecz" w zakładce
-                  Ustawienia (`EventDetailClient.tsx`) albo przycisku
-                  „Powtórz" w karcie „Po meczu" (`PoMeczuCard.tsx`). Usunięte
-                  po zgłoszeniu z sesji UX 2026-09-13 (cofa `O-40`). */}
-              <div className="space-y-3">
-                {history.map(({ event, relation }) => (
-                  <EventBrowseCard key={event.id} event={event} relation={relation} unreadMessages={unreadByEvent[event.id]} />
-                ))}
-              </div>
-            </div>
-          )
-        )}
-
-        {/* Turnieje POD meczami (2026-12-05, uwaga właściciela): zakładki
-            i mecze mają być na pierwszym ekranie, a turniej pod nimi. Jedna
-            karta najbliższego „mojego” turnieju plus „Więcej turniejów”;
-            wejście widzi tylko ten, kto ma moduł. Tylko na „Najbliższe”,
-            bo pod historią czy zaproszeniami turniej nie ma czego szukać. */}
-        {tab === 'upcoming' && (
-          <MojeTurniejeSekcja userId={user?.id ?? null} pokazWejscie={SHOW_TURNIEJE || mamTurnieje} />
         )}
 
       </main>
@@ -373,4 +263,12 @@ export default function MojeGryPage() {
       <MojeGryContent />
     </Suspense>
   );
+}
+
+/** Upcoming matches plus the last `OKNO_ROZLICZEN_DNI` days (for "Do
+ *  rozliczenia"); the full history lives at `/profil/historia`. */
+function oknoMoichMeczow(): { od: string } {
+  const d = new Date(`${terazWPolsce().data}T12:00:00`);
+  d.setDate(d.getDate() - OKNO_ROZLICZEN_DNI);
+  return { od: d.toISOString().slice(0, 10) };
 }

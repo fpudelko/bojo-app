@@ -21,7 +21,7 @@ import { KONTAKT_HREF } from '@/content/kontakt';
 // tym fragmentem: nazwa encji na początku, cztery fakty, zero przymiotników.
 export const LANDING_DIRECT_ANSWER =
   'Bojo to darmowa aplikacja webowa do organizowania amatorskich meczów. ' +
-  'Zakładasz grę (sport, boisko z mapy, termin i liczba miejsc) i wysyłasz ' +
+  'Zakładasz mecz (sport, boisko z mapy, termin i liczba miejsc) i wysyłasz ' +
   'jeden link tam, gdzie Twoja grupa już rozmawia. Osoba z linkiem zapisuje ' +
   'się bez zakładania konta, podając imię i e-mail. Bojo liczy zajęte ' +
   'miejsca, prowadzi listę rezerwową z widoczną kolejnością i dzieli koszt ' +
@@ -29,18 +29,68 @@ export const LANDING_DIRECT_ANSWER =
 
 export const LANDING_CTA = {
   primary: { label: 'Zorganizuj mecz', href: '/wydarzenia/nowe' },
-  secondary: { label: 'albo przejrzyj otwarte gry', href: '/wydarzenia' },
+  secondary: { label: 'albo przejrzyj otwarte mecze', href: '/wydarzenia' },
 } as const;
 
 export const LANDING_HERO = {
-  // Plakietka nad nagłówkiem pokazuje nazwy rozdziałów animacji
-  // (LANDING_ANIMACJA.rozdzialy[].nazwa); stałego napisu już nie ma, bo
-  // `prefers-reduced-motion` jest świadomie pomijane (2026-12-03).
-  h1: ['Zorganizuj mecz', 'w dwie minuty'],
+  // 2026-12-05 (decyzja właściciela): z powrotem „Zorganizuj mecz w dwie
+  // minuty”. Przez dzień stało tu „Skład zbiera się sam.” (kierunek A z
+  // makiet), ale to nieprawda: skład zbiera organizator, wysyłając link,
+  // Bojo tylko liczy. Nagłówek obiecuje to, co da się zmierzyć zegarkiem.
+  h1: ['Zorganizuj mecz', 'w dwie minuty.'],
   lead:
-    'Stwórz grę i wyślij ekipie jeden link. Brakuje ludzi do składu? ' +
-    'Otwórz mecz publicznie: trafi na listę otwartych gier w Bojo.',
-  trust: ['Za darmo', 'Google lub e-mail', 'Bez instalacji'],
+    'Wysyłasz ekipie jeden link. Bojo liczy miejsca, prowadzi rezerwę ' +
+    'i dzieli koszt boiska. Ty przychodzisz grać.',
+  trust: ['Za darmo', 'Gracze bez zakładania konta', 'Działa w przeglądarce'],
+} as const;
+
+// Przykładowa tablica meczu obok nagłówka. To ILUSTRACJA (jak dawny telefon),
+// nie dane z bazy: bez nazwisk, same inicjały.
+export const LANDING_TABLICA = {
+  etykieta: 'Przykładowy mecz',
+  kiedy: 'Czwartek · 20:00',
+  sport: 'Piłka 5 na 5',
+  miejsce: 'Orlik przy Szkolnej',
+  ile: 9,
+  z: 10,
+  plakietka: 'Zostało 1 miejsce',
+  sklad: ['KM', 'AW', 'PB', 'TZ', 'MD', 'JK', 'OL', 'RS', 'FP'],
+  rezerwa: 'Rezerwa: 2 osoby w kolejce',
+  cena: '15 zł / os.',
+  // Real open match on the board (2026-12-05): bottom row.
+  otwarty: 'Otwarty mecz',
+  dolacz: 'Dołącz',
+} as const;
+
+// „Przed i po”: wątek na komunikatorze kontra karta meczu w Bojo.
+export const LANDING_WATEK = {
+  h2: 'Koniec liczenia w wątku.',
+  lead:
+    '„Kto w czwartek?”, „+1”, „a Kuba?”. Zamiast tego jeden link: każdy ' +
+    'zapisuje się sam, widzi skład i wie, ile płaci.',
+  przed: 'Przed',
+  wBojo: 'W Bojo',
+  watek: [
+    ['kto w czwartek?', true], ['ja', false], ['+1', false], ['ja chyba też', false],
+    ['ile nas jest??', true], ['Kuba pisał że może', false], ['to gramy czy nie', false],
+    ['kto płaci za orlik', true],
+  ] as ReadonlyArray<readonly [string, boolean]>,
+  karta: {
+    kiedy: 'Czw 20:00',
+    stan: 'Komplet',
+    gracze: ['Kamil M.', 'Ania W.', 'Piotrek B.', 'Tomek Z.'],
+    oplacone: 'Zapłacone',
+    rezerwa: 'Rezerwa: 1. Kuba',
+  },
+} as const;
+
+// Sekcja z animacją telefonu (dawniej pierwszy ekran).
+export const LANDING_POKAZ = {
+  // Do 2026-12-05 „Zorganizuj mecz w dwie minuty”; ta fraza wróciła do H1.
+  h2: 'Tak wygląda mecz w Bojo',
+  lead:
+    'Tak wygląda zakładanie meczu w Bojo i to, co dzieje się potem: ' +
+    'zapisy, skład, rozliczenie.',
 } as const;
 
 // Animacja telefonu na pierwszym ekranie (components/home/landing/hero/).
@@ -103,14 +153,10 @@ export const LANDING_STEPS = [
   },
   {
     icon: 'Users',
-    // Bojo jest na wczesnym etapie: otwartych gier bywa mało, więc obietnica
-    // „społeczność dobierze skład" nie ma jeszcze pokrycia. Karta renderuje
-    // się wyciszona, z plakietką — sprzedaje dalej, ale nie kłamie.
-    wczesnyEtap: true,
     title: 'Brakuje ludzi? Otwórz mecz',
     body:
-      'Ustaw mecz jako publiczny, a trafi na listę otwartych gier: gracze znajdą mecz, ' +
-      'Ty znajdziesz brakujących do składu. Graczy szukających gry wciąż przybywa, na ' +
+      'Ustaw mecz jako publiczny, a trafi na listę otwartych meczów: gracze znajdą mecz, ' +
+      'Ty znajdziesz brakujących do składu. Graczy szukających meczu wciąż przybywa, na ' +
       'razie najpewniejszy skład zbierzesz linkiem do znajomych.',
   },
 ] as const;
@@ -168,10 +214,7 @@ export const LANDING_VALUES = [
   },
   {
     icon: 'MapPin',
-    // Katalog ma lokalizacje kompletne, ale szczegóły nie: nawierzchnia jest
-    // wypełniona w ok. 37% wierszy, typ obiektu w niecałych 2%. Obiecywanie
-    // kompletu opisów spala zaufanie przy pierwszym otwartym boisku.
-    wczesnyEtap: true,
+    // Details are incomplete (surface ~37%, type <2%), so the body says so.
     title: 'Boiska w jednym miejscu',
     body:
       'Dziesiątki tysięcy obiektów na mapie: lokalizacja, dojazd i nadchodzące mecze. ' +
@@ -216,8 +259,8 @@ export const LANDING_MISJA = {
   tytul: 'Bojo robi mały zespół, który sam zbiera składy',
   akapity: [
     'Misja Bojo jest jedna: łączyć ludzi przez najprostszy sposób organizowania ' +
-    'i dołączania do amatorskich gier. Docelowo każdy, kto ma czas i ochotę zagrać, ' +
-    'znajdzie w okolicy otwartą grę, a organizator znajdzie brakujące osoby do składu.',
+    'i dołączania do amatorskich meczów. Docelowo każdy, kto ma czas i ochotę zagrać, ' +
+    'znajdzie w okolicy otwarty mecz, a organizator znajdzie brakujące osoby do składu.',
     'Zaczynamy od organizatorów, bo to oni przyprowadzają resztę. Dziś Bojo zdejmuje ' +
     'z Ciebie liczenie składu, kolejkę chętnych i rozliczenie za obiekt. Im więcej ' +
     'organizatorów wystawia tu mecze, tym bliżej do tego, żeby brakującego gracza dało ' +

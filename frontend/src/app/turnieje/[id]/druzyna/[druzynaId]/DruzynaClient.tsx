@@ -59,6 +59,7 @@ import KartaMeczu from '@/components/turnieje/KartaMeczu';
 import { czyWolnyLos } from '@/lib/turniejWynik';
 import type { Turniej, TurniejArena, TurniejDruzyna, TurniejMecz, TurniejOsoba } from '@/types';
 import { kluczTurnieju as K, zPamieci } from '@/lib/turniejPamiec';
+import EkranLadowania from '@/components/ui/EkranLadowania';
 
 const inputCls =
   'w-full rounded-xl border border-slate-300 dark:border-slate-600 px-3.5 py-2.5 text-sm text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent dark:bg-slate-700 dark:text-slate-100';
@@ -505,8 +506,8 @@ export default function DruzynaClient() {
   if (ladowanie || ladujeSesje) {
     return (
       <div className="flex min-h-screen flex-col bg-canvas">
-        <Header showMobileWordmark />
-        <div className="flex-1 py-24 text-center text-sm text-slate-400">Ładuję…</div>
+        <Header />
+        <EkranLadowania />
       </div>
     );
   }
@@ -514,7 +515,7 @@ export default function DruzynaClient() {
   if (nieZnaleziono || !turniej || !druzyna) {
     return (
       <div className="flex min-h-screen flex-col bg-canvas">
-        <Header showMobileWordmark />
+        <Header />
         <main className="mx-auto w-full max-w-lg flex-1 px-4 py-16 text-center">
           <p className="font-medium text-ink">Nie ma takiej drużyny</p>
           <Link prefetch={false} href={`/turnieje/${id}`} className="mt-3 inline-block text-sm font-medium text-primary-600">
@@ -557,7 +558,7 @@ export default function DruzynaClient() {
 
   return (
     <div className="flex min-h-screen flex-col bg-canvas">
-      <Header showMobileWordmark />
+      <Header />
       {/* STAŁA RAMKA (2026-11-25): ten sam nagłówek i zakładki co na stronie
           turnieju; zaznaczone „Drużyny”, a „‹ Drużyny” wraca do listy. */}
       <RamkaTurnieju

@@ -57,25 +57,26 @@
 .dark {
   color-scheme: dark;
 
-  /* Ink-blue palette — complements brand green without generic slate */
-  --color-canvas: #0D1117;
-  --color-surface: #161C27;
-  --color-surface-raised: #1C2333;
-  --color-surface-overlay: #222B3A;
+  /* "Scoreboard" palette (direction A, docs/makiety.md): deep pitch green.
+     Bojo is dark-only since 2026-12-04, so these are THE colours of the app. */
+  --color-canvas: #061d12;
+  --color-surface: #0b2a1a;
+  --color-surface-raised: #0f3321;
+  --color-surface-overlay: #143b28;
 
   /* Borders — hairlines instead of heavy lines; depth via elevation */
-  --color-border: rgba(255, 255, 255, 0.07);
-  --color-border-strong: rgba(255, 255, 255, 0.12);
+  --color-border: #1d4a32;
+  --color-border-strong: #2a5f43;
 
   /* Typography — warm off-white (not cool blue-gray) */
-  --color-ink: #E8EDF3;
-  --color-ink-muted: #8B949E;
+  --color-ink: #F2F7F4;
+  --color-ink-muted: #9dbfab;
 
   /* Legacy vars */
-  --color-bg: #0D1117;
-  --color-bg-muted: #161C27;
-  --color-text: #E8EDF3;
-  --color-text-muted: #8B949E;
+  --color-bg: #061d12;
+  --color-bg-muted: #0b2a1a;
+  --color-text: #F2F7F4;
+  --color-text-muted: #9dbfab;
 }
 
 /* ── Dark-mode global token mapping ─────────────────────────────────────────
@@ -90,21 +91,29 @@
 .dark .bg-slate-50   { background-color: var(--color-canvas); }        /* page bg / recessed inset */
 .dark .bg-slate-100  { background-color: var(--color-surface-raised); } /* chips, tracks, pills */
 .dark .bg-slate-200  { background-color: var(--color-surface-overlay); }
+/* Translucent light surfaces (`bg-slate-50/60`, `bg-white/90`…) are separate
+   classes, so the lines above never matched them and they painted a washed-out
+   light grey box in dark mode (owner, 2026-12-07: match settings, chat,
+   board, venue schedule, bell, map overlays). Same roles, dark tones. */
+.dark .bg-slate-50\/50, .dark .bg-slate-50\/60, .dark .bg-slate-50\/95 { background-color: var(--color-canvas); }
+.dark .bg-white\/60, .dark .bg-white\/80, .dark .bg-white\/90, .dark .bg-white\/95 {
+  background-color: color-mix(in srgb, var(--color-surface) 94%, transparent);
+}
 
 .dark .hover\:bg-white:hover     { background-color: var(--color-surface-raised); }
 .dark .hover\:bg-slate-50:hover  { background-color: rgba(255, 255, 255, 0.04); }
 .dark .hover\:bg-slate-100:hover { background-color: rgba(255, 255, 255, 0.06); }
 
 /* Text — warm off-white scale */
-.dark .text-slate-900 { color: #E8EDF3; }
-.dark .text-slate-800 { color: #DBE2EA; }
-.dark .text-slate-700 { color: #C4CDD8; }
-.dark .text-slate-600 { color: #AAB4C0; }
-.dark .text-slate-500 { color: #8B95A1; }
-.dark .text-slate-400 { color: #6E7783; }
-.dark .text-slate-300 { color: #525B67; }
-.dark .placeholder\:text-slate-400::placeholder { color: #6E7783; }
-.dark .placeholder\:text-slate-500::placeholder { color: #5B6470; }
+.dark .text-slate-900 { color: #F2F7F4; }
+.dark .text-slate-800 { color: #E2EEE7; }
+.dark .text-slate-700 { color: #cfe3d7; }
+.dark .text-slate-600 { color: #b3cfbf; }
+.dark .text-slate-500 { color: #9dbfab; }
+.dark .text-slate-400 { color: #7fa18e; }
+.dark .text-slate-300 { color: #5b7d6a; }
+.dark .placeholder\:text-slate-400::placeholder { color: #7fa18e; }
+.dark .placeholder\:text-slate-500::placeholder { color: #6f9381; }
 
 /* Borders / rings / dividers — hairlines */
 .dark .border-slate-100 { border-color: var(--color-border); }
@@ -115,6 +124,35 @@
 .dark .divide-slate-50  > :not([hidden]) ~ :not([hidden]) { border-color: var(--color-border); }
 .dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]) { border-color: var(--color-border); }
 .dark .divide-slate-200 > :not([hidden]) ~ :not([hidden]) { border-color: var(--color-border); }
+
+/* Status tints (`bg-red-50`, `bg-blue-50`…) had no dark mapping at all, so
+   „Mecz odwołany”, „Oczekujesz na akceptację” and ~130 other notices drew a
+   pastel box with dark text on the dark page (2026-12-07). Same hue, dark
+   tint, light text. Skipped where the author already wrote a dark: variant. */
+.dark .bg-red-50:not([class*="dark:bg-"]), .dark .bg-red-100:not([class*="dark:bg-"]) { background-color: rgba(248,113,113,0.12); }
+.dark .border-red-100:not([class*="dark:border-"]), .dark .border-red-200:not([class*="dark:border-"]) { border-color: rgba(248,113,113,0.32); }
+.dark .text-red-700:not([class*="dark:text-"]), .dark .text-red-800:not([class*="dark:text-"]), .dark .text-red-900:not([class*="dark:text-"]) { color: #fca5a5; }
+.dark .bg-blue-50:not([class*="dark:bg-"]), .dark .bg-blue-100:not([class*="dark:bg-"]) { background-color: rgba(96,165,250,0.12); }
+.dark .border-blue-100:not([class*="dark:border-"]), .dark .border-blue-200:not([class*="dark:border-"]) { border-color: rgba(96,165,250,0.32); }
+.dark .text-blue-700:not([class*="dark:text-"]), .dark .text-blue-800:not([class*="dark:text-"]), .dark .text-blue-900:not([class*="dark:text-"]) { color: #93c5fd; }
+.dark .bg-amber-50:not([class*="dark:bg-"]), .dark .bg-amber-100:not([class*="dark:bg-"]) { background-color: rgba(251,191,36,0.12); }
+.dark .border-amber-100:not([class*="dark:border-"]), .dark .border-amber-200:not([class*="dark:border-"]) { border-color: rgba(251,191,36,0.32); }
+.dark .text-amber-700:not([class*="dark:text-"]), .dark .text-amber-800:not([class*="dark:text-"]), .dark .text-amber-900:not([class*="dark:text-"]) { color: #fcd34d; }
+.dark .bg-green-50:not([class*="dark:bg-"]), .dark .bg-green-100:not([class*="dark:bg-"]) { background-color: rgba(74,222,128,0.12); }
+.dark .border-green-100:not([class*="dark:border-"]), .dark .border-green-200:not([class*="dark:border-"]) { border-color: rgba(74,222,128,0.32); }
+.dark .text-green-700:not([class*="dark:text-"]), .dark .text-green-800:not([class*="dark:text-"]), .dark .text-green-900:not([class*="dark:text-"]) { color: #86efac; }
+.dark .bg-orange-50:not([class*="dark:bg-"]), .dark .bg-orange-100:not([class*="dark:bg-"]) { background-color: rgba(251,146,60,0.12); }
+.dark .border-orange-100:not([class*="dark:border-"]), .dark .border-orange-200:not([class*="dark:border-"]) { border-color: rgba(251,146,60,0.32); }
+.dark .text-orange-700:not([class*="dark:text-"]), .dark .text-orange-800:not([class*="dark:text-"]), .dark .text-orange-900:not([class*="dark:text-"]) { color: #fdba74; }
+.dark .bg-yellow-50:not([class*="dark:bg-"]), .dark .bg-yellow-100:not([class*="dark:bg-"]) { background-color: rgba(250,204,21,0.12); }
+.dark .border-yellow-100:not([class*="dark:border-"]), .dark .border-yellow-200:not([class*="dark:border-"]) { border-color: rgba(250,204,21,0.32); }
+.dark .text-yellow-700:not([class*="dark:text-"]), .dark .text-yellow-800:not([class*="dark:text-"]), .dark .text-yellow-900:not([class*="dark:text-"]) { color: #fde047; }
+.dark .bg-pink-50:not([class*="dark:bg-"]), .dark .bg-pink-100:not([class*="dark:bg-"]) { background-color: rgba(244,114,182,0.12); }
+.dark .border-pink-100:not([class*="dark:border-"]), .dark .border-pink-200:not([class*="dark:border-"]) { border-color: rgba(244,114,182,0.32); }
+.dark .text-pink-700:not([class*="dark:text-"]), .dark .text-pink-800:not([class*="dark:text-"]), .dark .text-pink-900:not([class*="dark:text-"]) { color: #f9a8d4; }
+.dark .bg-violet-50:not([class*="dark:bg-"]), .dark .bg-violet-100:not([class*="dark:bg-"]) { background-color: rgba(167,139,250,0.12); }
+.dark .border-violet-100:not([class*="dark:border-"]), .dark .border-violet-200:not([class*="dark:border-"]) { border-color: rgba(167,139,250,0.32); }
+.dark .text-violet-700:not([class*="dark:text-"]), .dark .text-violet-800:not([class*="dark:text-"]), .dark .text-violet-900:not([class*="dark:text-"]) { color: #c4b5fd; }
 
 /* Brand green — lift dark greens so they read on dark surfaces */
 .dark .bg-primary-50  { background-color: rgba(34, 163, 97, 0.15); }
@@ -128,11 +166,11 @@
 .dark .dark\:bg-slate-700 { background-color: var(--color-surface-raised); }
 .dark .dark\:bg-slate-950 { background-color: var(--color-canvas); }
 
-.dark .dark\:text-slate-100 { color: #E8EDF3; }
-.dark .dark\:text-slate-200 { color: #D5DCE5; }
-.dark .dark\:text-slate-300 { color: #C4CDD8; }
-.dark .dark\:text-slate-400 { color: #8B95A1; }
-.dark .dark\:text-slate-500 { color: #6E7783; }
+.dark .dark\:text-slate-100 { color: #F2F7F4; }
+.dark .dark\:text-slate-200 { color: #dbe9e1; }
+.dark .dark\:text-slate-300 { color: #cfe3d7; }
+.dark .dark\:text-slate-400 { color: #9dbfab; }
+.dark .dark\:text-slate-500 { color: #7fa18e; }
 
 .dark .dark\:border-slate-700 { border-color: var(--color-border-strong); }
 .dark .dark\:border-slate-600 { border-color: var(--color-border-strong); }
@@ -157,6 +195,13 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
+}
+
+/* Headings in the display face everywhere (direction A, docs/makiety.md).
+   Low specificity on purpose: an explicit font-* utility on a heading wins. */
+:where(h1, h2) {
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
 }
 
 /* ── Dolny pasek nawigacji: miejsce dla niego ─────────────────────────────
@@ -215,8 +260,8 @@ html[data-cookie-baner='1'] body {
   padding-bottom: calc(var(--dol-bezpieczny) + var(--cookie-h, 0px));
 }
 
-/* Kolejność vh → svh jak w .hero-first-screen: svh nie liczy chowającego się
-   paska adresu, więc na telefonie nie zostaje po nim nadmiarowe przewijanie. */
+/* Kolejność vh → svh (svh nie liczy chowającego się
+   paska adresu, więc na telefonie nie zostaje po nim nadmiarowe przewijanie). */
 html[data-bottom-nav='1'] .min-h-screen {
   min-height: calc(100vh - var(--bottom-nav-h));
   min-height: calc(100svh - var(--bottom-nav-h));
@@ -256,65 +301,6 @@ a {
   background-size: 22px 22px;
   mask-image: linear-gradient(to bottom, black, transparent 85%);
   -webkit-mask-image: linear-gradient(to bottom, black, transparent 85%);
-}
-
-/* Landing hero: deep, cool green so the amber CTA is the only warm accent
-   above the fold. The old .hero-surface keeps its amber glow for the
-   logged-in dashboard header, where there is no competing CTA. */
-.hero-surface-deep {
-  background-color: #08301D;
-  background-image:
-    /* Pasy koszenia: co 5rem jaśniejszy, prawie niewidoczny (3,5% bieli). Sama
-       nazwa „boisko” bez żadnej linii, więc neutralne też dla siatkówki
-       i koszykówki. Wyłącznie tło, nic nie wpływa na kontrast tekstu. */
-    repeating-linear-gradient(90deg, transparent 0 5rem, rgba(255, 255, 255, 0.035) 5rem 10rem),
-    radial-gradient(55rem 38rem at 6% 106%, rgba(34, 163, 97, 0.30), transparent 62%),
-    radial-gradient(42rem 34rem at 94% 2%, rgba(21, 102, 62, 0.55), transparent 64%),
-    linear-gradient(168deg, #0F5537 0%, #0B3E28 52%, #07291A 100%);
-}
-
-/* Hero text block on mobile: exactly one screen tall (minus the fixed header
-   and a strip left for the phone to peek), with its content bottom-aligned.
-   That puts the breathing room ABOVE the badge — between the logo and the
-   headline — instead of stranding it under the trust row. Written as a class
-   rather than Tailwind arbitrary values so the vh → svh fallback order is
-   guaranteed; svh keeps Chrome's collapsing address bar from stealing height. */
-.hero-first-screen {
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  min-height: calc(100vh - 8rem);
-  min-height: calc(100svh - 8rem);
-}
-
-/* Ten sam pomysł na komputerze, tylko rozciągnięty w drugą stronę: kolumna
-   tekstu ma wysokość (prawie) jednego ekranu, a wolna przestrzeń rozdziela
-   się na odstępy MIĘDZY elementami zamiast zostawać martwym polem pod rzędem
-   „Za darmo / Google lub e-mail / Bez instalacji".
-
-   `justify-content: space-between` na kolumnie z pięcioma dziećmi (plakietka,
-   h1, lead, CTA, TrustRow) rozdziela nadmiarową wysokość na cztery odstępy
-   RÓWNO — a istniejące `mt-*` w LandingHero.tsx zostają jako podłoga: na
-   niskim oknie (mało miejsca) odstępy nie schodzą poniżej tych wartości,
-   `space-between` po prostu nie ma czego dokładać.
-
-   `padding-top` odtwarza dokładnie ten odstęp, który wcześniej dawało
-   `items-center` na wierszu (kolumna 378 px wyśrodkowana w 656 px telefonu →
-   139 px nad plakietką) — plakietka ma zostać dokładnie tam, gdzie jest, więc
-   ten margines jest stały, nie rozciąga się razem z resztą. Wiersz jest dziś
-   wyrównany do góry (`md:items-start`), bo inaczej rosnąca kolumna
-   przesuwałaby makietę telefonu w dół — telefon też ma zostać na miejscu.
-
-   14.5rem = 4rem nagłówka + 5rem górnego oddechu wiersza + 4rem dolnej
-   wyściółki sekcji + 1.5rem zapasu, więc rząd zaufania ląduje blisko dołu
-   ekranu, ale go nie dotyka. */
-@media (min-width: 768px) {
-  .hero-first-screen {
-    justify-content: space-between;
-    padding-top: 8.6875rem;
-    min-height: calc(100vh - 14.5rem);
-    min-height: calc(100svh - 14.5rem);
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -371,4 +357,11 @@ a {
 }
 .scrollbar-hide::-webkit-scrollbar {
   display: none; /* Chrome/Safari/Edge */
+}
+
+/* Pasek akcji na stronie meczu („Wypisz się", „Dołącz") stoi `fixed bottom-0`,
+   tak jak baner cookies. Bez tego baner (z-50) leżał NA pasku i przycisk
+   „Wypisz się" był nieklikalny, dopóki gracz nie zamknął banera. */
+html[data-cookie-baner='1'] [data-pasek-meczu] {
+  bottom: calc(var(--dol-bezpieczny) + var(--cookie-h, 0px));
 }

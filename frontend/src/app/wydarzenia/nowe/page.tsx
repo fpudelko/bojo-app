@@ -2,11 +2,13 @@
 
 import { useState, useEffect, useRef, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { MapPin, ChevronDown, X, Users, Check } from 'lucide-react';
+import { MapPin, ChevronDown, X, Users } from 'lucide-react';
 import { clsx } from 'clsx';
 import Header from '@/components/layout/Header';
 import AuthForm from '@/components/auth/AuthForm';
 import Link from 'next/link';
+import PrzelacznikTworzenia from '@/components/events/PrzelacznikTworzenia';
+import { SHOW_TURNIEJE } from '@/lib/features';
 import Button from '@/components/ui/Button';
 import UnifiedLocationPicker from '@/components/map/UnifiedLocationPicker';
 import type { LocationResult } from '@/components/map/UnifiedLocationPicker';
@@ -55,6 +57,8 @@ import { zl } from '@/lib/kwota';
 // lokalizacji — mapa, szukanie, katalog — jest najdroższą interakcją w całym
 // kreatorze i stał dotąd na samym wejściu, przed jakimkolwiek rozpędem.
 const STEP_TITLES = ['Kiedy', 'Gdzie', 'Dla kogo'] as const;
+// Big per-step heading (direction A): the question the step answers.
+const TYTULY_KROKOW = ['W co i kiedy gracie?', 'Gdzie gracie?', 'Dla kogo jest mecz?'] as const;
 
 // Który krok pokazać, gdy walidacja na submit znajdzie błąd w polu spoza
 // bieżącego kroku (np. brak lokalizacji albo zły numer BLIK, gdy organizator
@@ -171,6 +175,8 @@ function NewEventForm() {
   // i mapper zostają z `true`: dotyczą meczów ISTNIEJĄCYCH, a tym nic nie
   // wyłączamy po cichu.
   const [reserveEnabled, setReserveEnabled] = useState(false);
+  // „Więcej ustawień” (reserve list, goalkeepers) folded at the end of step 3.
+  const [wiecejUstawien, setWiecejUstawien] = useState(false);
   // Tryb miejsc dla bramkarzy (migracja `077`). Wartość ma znaczenie tylko
   // wtedy, gdy `goalkeepersEnabled` jest włączone.
   const [slotyZarezerwowane, setSlotyZarezerwowane] = useState(true);
@@ -487,7 +493,7 @@ function NewEventForm() {
   if (!loading && !user) {
     return (
       <div className="min-h-screen flex flex-col bg-canvas">
-        <Header showMobileWordmark />
+        <Header />
         <main className="flex-1 max-w-2xl mx-auto w-full px-4 py-8">
           <h1 className="font-display text-2xl sm:text-3xl font-bold text-ink">
             Zorganizuj mecz
@@ -508,7 +514,7 @@ function NewEventForm() {
           <ul className="mt-6 grid gap-2 text-sm text-slate-700">
             <li className="flex items-start gap-2"><span aria-hidden="true">✓</span> Lista zapisów aktualizuje się na żywo</li>
             <li className="flex items-start gap-2"><span aria-hidden="true">✓</span> Skład, rezerwa i podział kosztów liczą się same</li>
-            <li className="flex items-start gap-2"><span aria-hidden="true">✓</span> Mecz publiczny trafia na listę otwartych gier w Bojo</li>
+            <li className="flex items-start gap-2"><span aria-hidden="true">✓</span> Mecz publiczny trafia na listę otwartych meczów w Bojo</li>
           </ul>
 
           {/* Preview kreatora — prawdziwe etykiety i emoji sportów zamiast
@@ -794,46 +800,37 @@ function NewEventForm() {
   return (
     <div className="min-h-screen flex flex-col">
       <HideBottomNav />
-      <Header showMobileWordmark />
+      <Header />
 
       {/* Step indicator — sticky under the header. Numbers are clickable:
           jumping ahead runs the same validation as "Dalej" and stops on the
           first step that blocks. */}
-      {/* top-12 na mobile: Header dla zalogowanych jest tam h-12, nie h-16 —
-          bez tego zostawałaby 16px szpara nad wskaźnikiem kroków. */}
-      <div className="sticky top-12 z-[900] border-b border-slate-200 bg-canvas dark:border-slate-700 md:top-16">
-        <div className="mx-auto flex max-w-2xl items-center gap-2 px-4 py-2.5">
-          {[1, 2, 3].map((n) => {
-            const done = n < step;
-            const current = n === step;
-            return (
-              <button
-                key={n}
-                type="button"
-                onClick={() => attemptGoToStep(n)}
-                aria-current={current ? 'step' : undefined}
-                aria-label={`Krok ${n}: ${STEP_TITLES[n - 1]}`}
-                className={clsx(
-                  'flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-bold transition-all',
-                  'focus:outline-none focus:ring-2 focus:ring-primary-600 focus:ring-offset-2',
-                  (current || done) && 'bg-primary-700 text-white',
-                  current && 'ring-4 ring-primary-100 dark:ring-primary-900',
-                  !current && !done && 'bg-slate-100 text-slate-400 dark:bg-slate-700 dark:text-slate-400',
-                )}
-              >
-                {done ? <Check className="h-4 w-4" strokeWidth={3} /> : n}
-              </button>
-            );
-          })}
-          <span className="ml-1 min-w-0 flex-1 truncate text-sm font-medium text-slate-500 dark:text-slate-400">
-            {STEP_TITLES[step - 1]}
-          </span>
+      {/* top-0 na mobile: od 2026-12-04 zalogowany nie ma tam paska Header
+          (kreator wymaga konta), więc wskaźnik kroków przykleja się do góry. */}
+      <div className="sticky top-0 z-[900] bg-canvas md:top-16">
+        {/* Direction A (2026-12-04): three progress bars and "n z 3", as on
+            the mockup. Each bar stays a button with a 44 px tap target. */}
+        <div className="mx-auto flex max-w-2xl items-center gap-2 px-4">
+          {[1, 2, 3].map((n) => (
+            <button
+              key={n}
+              type="button"
+              onClick={() => attemptGoToStep(n)}
+              aria-current={n === step ? 'step' : undefined}
+              aria-label={`Krok ${n}: ${STEP_TITLES[n - 1]}`}
+              className="flex h-11 flex-1 items-center rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+            >
+              <span className={clsx('h-1 w-full rounded-full transition-colors', n <= step ? 'bg-accent-500' : 'bg-slate-700')} />
+            </button>
+          ))}
+          <span className="ml-2 shrink-0 text-sm font-semibold tabular-nums text-slate-400">{step} z 3</span>
+          {/* Close (from master #533): leaves the wizard the way back. */}
           <button
             type="button"
             onClick={zamknijKreator}
             aria-label="Zamknij tworzenie meczu"
             data-zamknij-kreator
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700 focus:outline-none focus:ring-2 focus:ring-primary-600 dark:text-slate-400 dark:hover:bg-slate-700"
+            className="ml-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-white/10 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
           >
             <X className="h-5 w-5" />
           </button>
@@ -843,7 +840,7 @@ function NewEventForm() {
       {/* pb-0: pasek akcji jest sticky bottom-0 i sam dodaje swój padding
           (linia niżej z env(safe-area-inset-bottom)) — dawny `py-8` zostawiał
           pod nim dodatkowe 32 px pustego tła. */}
-      <main className="flex-1 max-w-2xl mx-auto w-full px-4 pt-8 pb-0">
+      <main className="flex-1 max-w-2xl mx-auto w-full px-4 pt-5 pb-0">
         {/* Pasek z grupą znika na kroku 3 — tam stoi pełny wybór grupy
             („Mecz w ramach grupy" z przyciskiem Zmień), więc pasek mówił
             dokładnie to samo dwa razy, jeden pod drugim. Na krokach 1–2 zostaje:
@@ -880,6 +877,13 @@ function NewEventForm() {
           </div>
         )}
 
+        {/* Mecz | Turniej only on the first step and without a squad picked
+            in advance: a squad's match is never a tournament. */}
+        {SHOW_TURNIEJE && step === 1 && !groupId && <PrzelacznikTworzenia aktywny="mecz" />}
+        <h1 className="mb-6 font-display text-[36px] font-extrabold leading-none tracking-[-0.02em] text-white">
+          {TYTULY_KROKOW[step - 1]}
+        </h1>
+
         <form onSubmit={handleSubmit} onKeyDown={blokujEnter} className="space-y-5">
 
           {/* ── STEP 1 ── */}
@@ -888,17 +892,19 @@ function NewEventForm() {
               {/* Sport — one scrollable row of chips plus a compact dropdown,
                   so "Dalej" stays above the fold on a phone. */}
               <div className="flex items-center gap-2">
-                <div className="flex flex-1 gap-2 overflow-x-auto pb-1 -mb-1 [-webkit-overflow-scrolling:touch] [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                {/* Right edge fades out: a chip cut by a hard edge looked like the end of the
+                    list, so nobody scrolled to the rest of the sports. */}
+                <div className="flex min-w-0 flex-1 gap-2 overflow-x-auto pb-1 -mb-1 pr-6 [mask-image:linear-gradient(to_right,#000_calc(100%-32px),transparent)] [-webkit-overflow-scrolling:touch] [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                   {SPORTS.map((s) => (
                     <button
                       key={s}
                       type="button"
                       onClick={() => selectSport(s)}
                       className={[
-                        'flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border px-3 py-2 text-sm font-medium transition-colors',
+                        'flex min-h-[48px] shrink-0 items-center gap-2 whitespace-nowrap rounded-[14px] border-2 px-4 text-[15px] font-semibold transition-colors',
                         sport === s
-                          ? 'bg-primary-700 text-white border-primary-700'
-                          : 'bg-white text-slate-700 border-slate-200 hover:border-primary-400',
+                          ? 'border-accent-500 bg-slate-800 text-white'
+                          : 'border-slate-700 bg-slate-800 text-slate-200 hover:border-[#2c6a49]',
                       ].join(' ')}
                     >
                       <span>{sportEmoji(s)}</span>
@@ -909,7 +915,7 @@ function NewEventForm() {
                 {/* Native select disguised as a small button — opens the system
                     picker, useful when the wanted sport is scrolled out of view. */}
                 <div className="relative shrink-0">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500">
+                  <div className="flex h-12 w-12 items-center justify-center rounded-[14px] border-2 border-slate-700 bg-slate-800 text-slate-300">
                     <ChevronDown className="h-4 w-4" />
                   </div>
                   <select
@@ -964,18 +970,6 @@ function NewEventForm() {
                   decyzja właściciela) — każdy dokłada zachowanie, które
                   organizator włącza świadomie. */}
               <div className="space-y-3">
-                <OpcjaMeczu
-                  tytul="Lista rezerwowa"
-                  podpis="Przy komplecie kolejni chętni czekają w kolejce i wchodzą, gdy ktoś się wypisze."
-                  wlaczona={reserveEnabled}
-                  naZmiane={setReserveEnabled}
-                >
-                  <UstawieniaRezerwy
-                    reserveClaimMinutes={reserveClaimMinutes}
-                    setReserveClaimMinutes={setReserveClaimMinutes}
-                  />
-                </OpcjaMeczu>
-
                 <OpcjaMeczu
                   tytul="Mecz płatny"
                   podpis="Podziel koszt między graczy."
@@ -1071,27 +1065,6 @@ function NewEventForm() {
                   </div>
                 </OpcjaMeczu>
 
-                {GK_SPORTS.includes(sport) && (
-                  <OpcjaMeczu
-                    tytul="Bramkarze osobno"
-                    // Podpis nie może obiecywać „osobnego limitu": w środku są
-                    // DWA tryby (wspólna pula i rezerwacja miejsc), a osobny
-                    // limit ma tylko drugi z nich.
-                    podpis="Gracze wybierają rolę: bramkarz albo w polu."
-                    wlaczona={goalkeepersEnabled === true}
-                    naZmiane={(v) => setGoalkeepersEnabled(v)}
-                  >
-                    <UstawieniaBramkarzy
-                      sport={sport}
-                      maxPlayers={maxPlayers}
-                      goalkeepersEnabled={goalkeepersEnabled}
-                      setGoalkeepersEnabled={setGoalkeepersEnabled}
-                      slotyZarezerwowane={slotyZarezerwowane}
-                      setSlotyZarezerwowane={setSlotyZarezerwowane}
-                      wPrzelaczniku
-                    />
-                  </OpcjaMeczu>
-                )}
               </div>
 
               {/* Organizer participates — w tej samej delikatnej ramce co
@@ -1115,26 +1088,8 @@ function NewEventForm() {
                     <span className={['pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform', organizerParticipates ? 'translate-x-5' : 'translate-x-0'].join(' ')} />
                   </button>
                 </div>
-                {organizerParticipates && GK_SPORTS.includes(sport) && goalkeepersEnabled && (
-                  <div className="mt-2 flex gap-2">
-                    {([['field', 'Zawodnik z pola'], ['gk', '🧤 Bramkarz']] as const).map(([role, label]) => (
-                      <button
-                        key={role}
-                        type="button"
-                        onClick={() => setOrganizerRole(role)}
-                        className={[
-                          'rounded-xl border px-3 py-2 text-sm font-medium transition-colors',
-                          organizerRole === role
-                            ? 'border-primary-600 bg-primary-50 text-primary-700'
-                            : 'border-slate-200 text-slate-600 hover:bg-slate-50',
-                        ].join(' ')}
-                      >
-                        {label}
-                      </button>
-                    ))}
-                  </div>
-                )}
               </div>
+
 
             </>
           )}
@@ -1143,10 +1098,8 @@ function NewEventForm() {
           {step === 2 && (
             <>
               {/* Unified location picker */}
+              {/* No "Lokalizacja" label: the step title already says it (2026-12-08). */}
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-2">
-                  Lokalizacja
-                </label>
                 {fieldErrors.location && (
                   <p data-field-error className="mb-2 text-xs font-medium text-red-600 flex items-center gap-1">
                     <span aria-hidden>⚠</span> {fieldErrors.location}
@@ -1333,6 +1286,90 @@ function NewEventForm() {
                 </div>
               )}
 
+
+              {/* Reserve list and goalkeepers fold away on the LAST step
+                  (owner, 2026-12-08, second round): most matches need neither,
+                  so the first step asks only what every match needs. Opens by
+                  itself when either is on or the goalkeeper settings have an
+                  error; `KROK_KREATORA.bramkarze` sends that error here. */}
+              {(() => {
+                const otwarte = wiecejUstawien || reserveEnabled || goalkeepersEnabled === true || !!fieldErrors.goalkeepers;
+                return (
+                  <div className="rounded-lg border border-slate-200">
+                    <button
+                      type="button"
+                      onClick={() => setWiecejUstawien((v) => !v)}
+                      aria-expanded={otwarte}
+                      className="flex w-full items-center justify-between gap-2 px-4 py-3 text-left"
+                    >
+                      <span>
+                        <span className="block text-sm font-medium text-slate-900">Więcej ustawień</span>
+                        <span className="block text-xs text-slate-500">
+                          {GK_SPORTS.includes(sport) ? 'Lista rezerwowa, bramkarze' : 'Lista rezerwowa'}
+                        </span>
+                      </span>
+                      <ChevronDown className={`h-4 w-4 shrink-0 text-slate-400 transition-transform ${otwarte ? 'rotate-180' : ''}`} />
+                    </button>
+                    {otwarte && (
+                      <div className="space-y-3 px-3 pb-3">
+                <OpcjaMeczu
+                  tytul="Lista rezerwowa"
+                  podpis="Przy komplecie chętni czekają w kolejce. Gdy ktoś się wypisze, Bojo proponuje miejsce pierwszej osobie."
+                  wlaczona={reserveEnabled}
+                  naZmiane={setReserveEnabled}
+                >
+                  <UstawieniaRezerwy
+                    reserveClaimMinutes={reserveClaimMinutes}
+                    setReserveClaimMinutes={setReserveClaimMinutes}
+                  />
+                </OpcjaMeczu>
+
+                {GK_SPORTS.includes(sport) && (
+                  <OpcjaMeczu
+                    tytul="Bramkarze osobno"
+                    // Podpis nie może obiecywać „osobnego limitu": w środku są
+                    // DWA tryby (wspólna pula i rezerwacja miejsc), a osobny
+                    // limit ma tylko drugi z nich.
+                    podpis="Gracze wybierają rolę: bramkarz albo w polu."
+                    wlaczona={goalkeepersEnabled === true}
+                    naZmiane={(v) => setGoalkeepersEnabled(v)}
+                  >
+                    <UstawieniaBramkarzy
+                      sport={sport}
+                      maxPlayers={maxPlayers}
+                      goalkeepersEnabled={goalkeepersEnabled}
+                      setGoalkeepersEnabled={setGoalkeepersEnabled}
+                      slotyZarezerwowane={slotyZarezerwowane}
+                      setSlotyZarezerwowane={setSlotyZarezerwowane}
+                      wPrzelaczniku
+                    />
+                {/* Organizer's own role sits with the goalkeeper switch it depends on. */}
+                {organizerParticipates && GK_SPORTS.includes(sport) && goalkeepersEnabled && (
+                  <div className="mt-2 flex gap-2">
+                    {([['field', 'Zawodnik z pola'], ['gk', '🧤 Bramkarz']] as const).map(([role, label]) => (
+                      <button
+                        key={role}
+                        type="button"
+                        onClick={() => setOrganizerRole(role)}
+                        className={[
+                          'rounded-xl border px-3 py-2 text-sm font-medium transition-colors',
+                          organizerRole === role
+                            ? 'border-primary-600 bg-primary-50 text-primary-700'
+                            : 'border-slate-200 text-slate-600 hover:bg-slate-50',
+                        ].join(' ')}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                  </OpcjaMeczu>
+                )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
             </>
           )}
 
@@ -1373,13 +1410,24 @@ function NewEventForm() {
                   odbiera przeglądarce powód, żeby cokolwiek wysyłać. Mecz
                   powstaje wyłącznie przez jawne wywołanie `handleSubmit`. */}
               {step < 3 ? (
-                <Button key="dalej" type="button" size="lg" className="flex-1" onClick={() => attemptGoToStep(step + 1)}>
+                <Button
+                  key="dalej"
+                  type="button"
+                  variant="accent"
+                  size="lg"
+                  // Dimmed, not disabled, on step 2 until a place is picked: a
+                  // tap still runs validation and says what is missing.
+                  className={`flex-1 ${step === 2 && Object.keys(validateStep1(location)).length > 0 ? 'opacity-50' : ''}`}
+                  data-czeka-na-miejsce={step === 2 && Object.keys(validateStep1(location)).length > 0 ? '' : undefined}
+                  onClick={() => attemptGoToStep(step + 1)}
+                >
                   Dalej →
                 </Button>
               ) : (
                 <Button
                   key="opublikuj"
                   type="button"
+                  variant="accent"
                   size="lg"
                   className="flex-1"
                   onClick={() => { setPodgladOtwarty(true); track('wizard_summary_open'); }}

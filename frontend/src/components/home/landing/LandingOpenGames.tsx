@@ -1,8 +1,8 @@
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
-import { getPublicEvents } from '@/lib/events';
-import { czyPrzedStartemWPolsce } from '@/lib/czasPolski';
 import { EventBrowseCard } from '@/components/EventBrowseCard';
+import { pobierzOtwarteMecze } from './otwarteMecze';
+import NaglowekSekcji, { KONTENER, LINK_SEKCJI, SEKCJA } from './NaglowekSekcji';
 
 /**
  * Proof, not promise: shows real open games when there are any.
@@ -20,31 +20,23 @@ import { EventBrowseCard } from '@/components/EventBrowseCard';
  * bazie mówiłaby pierwszy raz odwiedzającemu, że produkt jest pusty.
  */
 export default async function LandingOpenGames() {
-  const events = await getPublicEvents().catch(() => []);
-
-  const openEvents = events.filter((e) => {
-    if (e.status === 'cancelled') return false;
-    const taken = e.participantsCount ?? 0;
-    // Czas POLSKI, nie strefa procesu: to jest komponent serwerowy, a serwer
-    // stoi na UTC — `isEventJoinable()` pokazywało tu latem mecz przez dwie
-    // godziny po jego starcie (W-3, docs/faza1-przejscie-e2e-plan.md).
-    return czyPrzedStartemWPolsce(e.date, e.time) && taken < e.maxPlayers;
-  });
+  const openEvents = await pobierzOtwarteMecze();
 
   if (openEvents.length === 0) return null;
 
   return (
-    <section className="bg-white px-4 py-16 sm:py-20">
-      <div className="mx-auto max-w-3xl">
-        <div className="mb-6 flex items-center justify-between">
-          <h2 className="font-display text-xl font-bold tracking-tight text-ink sm:text-2xl">
-            Możesz dołączyć już dziś
-          </h2>
-          <Link href="/wydarzenia" className="inline-flex items-center gap-1 text-sm font-semibold text-primary-700 hover:text-primary-800">
-            Wszystkie <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-          </Link>
-        </div>
-        <div className="space-y-3">
+    <section className={SEKCJA}>
+      <div className={KONTENER}>
+        <NaglowekSekcji
+          nadtytul="Otwarte mecze"
+          tytul="Możesz dołączyć już dziś"
+          prawo={(
+            <Link href="/wydarzenia" className={LINK_SEKCJI}>
+              Wszystkie <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+          )}
+        />
+        <div className="mt-8 max-w-3xl space-y-3">
           {openEvents.slice(0, 3).map((e) => (
             <EventBrowseCard key={e.id} event={e} />
           ))}

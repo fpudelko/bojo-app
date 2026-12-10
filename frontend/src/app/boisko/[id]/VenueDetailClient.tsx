@@ -6,8 +6,8 @@ import { useRouter } from 'next/navigation';
 import { format, parseISO } from 'date-fns';
 import { pl } from 'date-fns/locale';
 import Link from 'next/link';
-import { MapPin, Phone, Globe, ArrowLeft, Mail, Building2, Clock as ClockIcon, Calendar, Clock, Eye, EyeOff, Map as MapIcon, Bell } from 'lucide-react';
-import { sportEmoji, sportColor } from '@/lib/sports';
+import { MapPin, Phone, Globe, ArrowLeft, Mail, Building2, Clock as ClockIcon, Eye, EyeOff, Map as MapIcon, Bell } from 'lucide-react';
+import { sportEmoji } from '@/lib/sports';
 import Header from '@/components/layout/Header';
 import SiteFooter from '@/components/layout/SiteFooter';
 import Button from '@/components/ui/Button';
@@ -82,7 +82,7 @@ function formatDatePl(iso: string): string {
  */
 function NaglowekTop({ nazwa, backHref }: { nazwa: string; backHref: string }) {
   return (
-    <div className="flex items-center gap-3">
+    <div className="space-y-1">
       {/* Back goes where the visitor came from (lib/powrot.ts). Without it,
           arriving from a match page dumped people on /mapa, losing the
           match they were looking at. Only relative paths are honoured,
@@ -90,11 +90,12 @@ function NaglowekTop({ nazwa, backHref }: { nazwa: string; backHref: string }) {
       <Link
         href={backHref}
         aria-label="Wróć"
-        className="p-2 rounded-lg text-slate-500 hover:bg-slate-100 transition-colors"
+        className="-ml-2 -mt-4 flex h-11 w-11 items-center justify-center rounded-full text-white transition-colors hover:bg-white/5"
       >
-        <ArrowLeft className="w-4 h-4" />
+        <ArrowLeft className="h-6 w-6" />
       </Link>
-      <h1 className="text-xl font-bold text-slate-900 truncate">{nazwa}</h1>
+      {/* Direction A (2026-12-04): the venue name as a big display title. */}
+      <h1 className="font-display text-[32px] font-extrabold leading-[1.02] tracking-[-0.02em] text-white">{nazwa}</h1>
     </div>
   );
 }
@@ -498,25 +499,24 @@ export default function VenueDetailClient({
 
         <NaglowekTop nazwa={field.name} backHref={backHref} />
 
-        {/* Field info card */}
-        <div className="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+        {/* Field info: flat under the title (direction A), photo first. */}
+        <div className="overflow-hidden">
           {thumbnail && (
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={thumbnail}
               alt={field.name}
-              className="w-full h-48 object-cover"
+              className="mb-4 h-48 w-full rounded-[20px] object-cover"
             />
           )}
 
-          <div className="p-6 space-y-4">
+          <div className="space-y-4">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <h2 className="text-lg font-bold text-slate-900">{field.name}</h2>
                 {field.district && (
-                  <p className="text-xs font-medium text-primary-700 mt-0.5">{field.district}</p>
+                  <p className="text-xs font-bold uppercase tracking-[0.1em] text-accent-500">{field.district}</p>
                 )}
-                <p className="text-sm text-slate-500 mt-0.5 flex items-center gap-1.5">
+                <p className="mt-0.5 flex items-center gap-1.5 text-[15px] text-slate-300">
                   <MapPin className="w-3.5 h-3.5 shrink-0" />
                   {field.address}
                 </p>
@@ -542,15 +542,14 @@ export default function VenueDetailClient({
               {field.sport.map((s) => (
                   <span
                     key={s}
-                    style={{ background: sportColor(s) + '18', color: sportColor(s) }}
-                    className="inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full font-medium"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-slate-700 px-3 py-1.5 text-sm text-slate-200"
                   >
                     <span role="img" aria-hidden>{sportEmoji(s)}</span>
                     {s}
                   </span>
               ))}
               {field.surface && (
-                <span className="text-xs px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">
+                <span className="rounded-full border border-slate-700 px-3 py-1.5 text-sm text-slate-200">
                   {surfaceLabel(field.surface)}
                 </span>
               )}
@@ -629,15 +628,6 @@ export default function VenueDetailClient({
                   Strona www
                 </a>
               )}
-              <a
-                href={mapsUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 text-sm text-primary-600 hover:text-primary-700 font-medium transition-colors ml-auto"
-              >
-                <MapPin className="w-4 h-4" />
-                Prowadź →
-              </a>
             </div>
           </div>
         </div>
@@ -873,32 +863,26 @@ export default function VenueDetailClient({
           </div>
         )}
 
-        {/* Upcoming events */}
-        <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="font-semibold text-slate-900 flex items-center gap-2">
-              <Calendar className="w-4 h-4" /> Nadchodzące mecze
-            </h2>
-          </div>
+        {/* Upcoming events, direction A: scoreboard rows with the counter,
+            then the two actions (organise here / directions). */}
+        <div>
+          <h2 className="mb-2 text-xs font-bold uppercase tracking-[0.1em] text-slate-400">Nadchodzące mecze tutaj</h2>
           {upcomingEventsAktualne.length > 0 ? (
-            <ul className="divide-y divide-slate-100">
+            <ul className="space-y-2.5">
               {upcomingEventsAktualne.map((ev) => {
                 let dateStr = ev.date;
-                try { dateStr = format(parseISO(ev.date), 'd MMM yyyy', { locale: pl }); } catch {}
-                const spotsLeft = ev.maxPlayers - ev.currentCount;
+                try { dateStr = format(parseISO(ev.date), 'EEE d MMM', { locale: pl }).replace('.', ''); } catch {}
+                const pelny = ev.currentCount >= ev.maxPlayers;
                 return (
-                  <li key={ev.id} className="py-3">
-                    <Link href={`/wydarzenia/${ev.id}`} className="flex items-center justify-between gap-3 hover:opacity-80 transition-opacity">
-                      <div className="flex items-center gap-3 text-sm">
-                        <div className="flex flex-col">
-                          <span className="font-medium text-slate-800 capitalize">{ev.sport}</span>
-                          <span className="text-xs text-slate-500 flex items-center gap-1">
-                            <Clock className="w-3 h-3" /> {dateStr} · {ev.time}
-                          </span>
-                        </div>
-                      </div>
-                      <span className={`text-xs px-2.5 py-1 rounded-full font-medium shrink-0 ${spotsLeft <= 0 ? 'bg-red-100 text-red-700' : spotsLeft <= 3 ? 'bg-amber-100 text-amber-700' : 'bg-green-100 text-green-700'}`}>
-                        {spotsLeft <= 0 ? 'Pełne' : `+${spotsLeft} miejsc`}
+                  <li key={ev.id}>
+                    <Link href={`/wydarzenia/${ev.id}`} className="flex items-center gap-3 rounded-[18px] border border-slate-700 bg-slate-800 px-4 py-3.5 transition-colors hover:border-[#2c6a49]">
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-xs font-bold uppercase tracking-[0.1em] text-accent-500">{dateStr} · {ev.time?.slice(0, 5)}</span>
+                        <span className="mt-0.5 block truncate font-semibold capitalize text-white">{ev.sport}</span>
+                      </span>
+                      <span className="flex shrink-0 items-baseline gap-1 font-display tabular-nums">
+                        <span className={`text-[32px] font-extrabold leading-none ${pelny ? 'text-blue-300' : 'text-white'}`}>{ev.currentCount}</span>
+                        <span className="text-lg font-semibold text-[#4f7a62]">/ {ev.maxPlayers}</span>
                       </span>
                     </Link>
                   </li>
@@ -917,29 +901,39 @@ export default function VenueDetailClient({
             </div>
           )}
 
-          <div className="mt-5 space-y-2 pt-4 border-t border-slate-100">
-            <Link href={`/wydarzenia/nowe?fieldId=${field.id}`} onClick={zorganizujTutaj}>
-              <Button className="w-full">Zorganizuj tutaj</Button>
-            </Link>
+          <div className="mt-5 space-y-2">
+            <div className="grid grid-cols-2 gap-2.5">
+              <Link
+                href={`/wydarzenia/nowe?fieldId=${field.id}`}
+                onClick={zorganizujTutaj}
+                className="flex min-h-[56px] items-center justify-center rounded-[14px] bg-accent-500 px-3 text-[17px] font-bold text-[#1a1205] transition-colors hover:bg-accent-400"
+              >
+                Zorganizuj tutaj
+              </Link>
+              <a
+                href={mapsUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex min-h-[56px] items-center justify-center gap-2 rounded-[14px] bg-slate-800 px-3 text-[15px] font-bold text-white transition-colors hover:bg-slate-700"
+              >
+                <MapPin className="h-4 w-4" /> Dojazd
+              </a>
+            </div>
             {/* Zdanie pod przyciskiem, nie w nagłówku: człowiek z wyszukiwarki
                 trafia tu z zapytania o NAZWĘ BOISKA i nie wie, czym jest Bojo
                 ani co się stanie po kliknięciu. „Zorganizuj tutaj" samo w sobie
                 brzmi jak zobowiązanie do wynajęcia obiektu. Obie obietnice mają
                 pokrycie w kodzie: mecz zakłada `createEvent`, a zapis bez konta
                 RPC `dolacz_do_meczu_jako_goscie()` (migracje 082-088). */}
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-slate-400">
               Zakładasz mecz na tym boisku i wysyłasz ekipie jeden link. Gracze
               zapisują się bez zakładania konta.
             </p>
-            {/* Powrót na mapę wycelowaną w TEN obiekt. Bez tego jedyną drogą
-                z opisu boiska do jego okolicy było wejście na mapę i szukanie
-                go od nowa — a mapa otwiera się na widoku całego kraju.
-                Parametr `boisko` obsługuje VenueExplorer. */}
-            <Link href={`/mapa?boisko=${field.id}`}>
-              <Button variant="outline" className="w-full">
-                <MapIcon className="h-4 w-4" />
-                Zobacz na mapie
-              </Button>
+            {/* Powrót na mapę wycelowaną w TEN obiekt. Parametr `boisko`
+                obsługuje VenueExplorer. */}
+            <Link href={`/mapa?boisko=${field.id}`} className="flex min-h-[44px] items-center justify-center gap-2 text-sm font-semibold text-slate-200 hover:text-white">
+              <MapIcon className="h-4 w-4" />
+              Zobacz na mapie
             </Link>
           </div>
         </div>

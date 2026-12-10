@@ -387,9 +387,23 @@ export default function TeamsPanel({
   return (
     // `data-bez-swipe`: cały panel to przeciąganie graczy między drużynami
     // (@dnd-kit) — swipe przełączający zakładki zabrałby to gestowi.
-    <div data-bez-swipe className="bg-white rounded-2xl shadow-sm border border-slate-100 p-5">
+    <div data-bez-swipe className="relative bg-white rounded-2xl shadow-sm border border-slate-100 p-5">
+      {/* Turning the split off is a corner cross, not a third button next to
+          "Losuj" and "Wyczyść" (owner's call, 2026-12-08). */}
+      {isOrganizer && onDisableTeams && (
+        <button
+          type="button"
+          onClick={onDisableTeams}
+          disabled={busy}
+          aria-label="Wyłącz podział na drużyny"
+          title="Wyłącz podział na drużyny"
+          className="absolute right-3 top-3 rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-red-600 disabled:opacity-50"
+        >
+          <X className="w-4 h-4" />
+        </button>
+      )}
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+      <div className={`flex flex-wrap items-center justify-between gap-3 mb-4 ${isOrganizer && onDisableTeams ? 'pr-8' : ''}`}>
         <div className="flex items-center gap-2.5">
           <Shuffle className="w-4 h-4 text-slate-500" />
           <h2 className="font-semibold text-slate-900">{variant === 'propose' ? 'Twoja propozycja' : 'Składy'}</h2>
@@ -446,11 +460,6 @@ export default function TeamsPanel({
           {hasTeams && (
             <Button variant="outline" size="sm" onClick={onClearTeams} disabled={busy}>
               <X className="w-3.5 h-3.5" /> Wyczyść
-            </Button>
-          )}
-          {onDisableTeams && (
-            <Button variant="outline" size="sm" onClick={onDisableTeams} disabled={busy}>
-              <X className="w-3.5 h-3.5" /> Wyłącz skład
             </Button>
           )}
         </div>

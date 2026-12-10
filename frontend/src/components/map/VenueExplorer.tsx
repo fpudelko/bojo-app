@@ -20,6 +20,7 @@ import FilterSheet from '@/components/ui/FilterSheet';
 import Stepper from '@/components/ui/Stepper';
 import WyborKiedy from '@/components/ui/WyborKiedy';
 import MobileIdentityRow from '@/components/layout/MobileIdentityRow';
+import TytulEkranu from '@/components/layout/TytulEkranu';
 import { EventBrowseCard } from '@/components/EventBrowseCard';
 import { useMyInvites } from '@/lib/useMyInvites';
 import type { Field, EventItem } from '@/types';
@@ -30,6 +31,8 @@ import {
 } from '@/lib/api';
 import PustaListaObiektow from './PustaListaObiektow';
 import { getPublicEvents } from '@/lib/events';
+import { czytajPamiec, zapiszPamiec, usePrzedMalowaniem } from '@/lib/pamiecEkranu';
+import EkranLadowania from '@/components/ui/EkranLadowania';
 import { zapiszPowrot } from '@/lib/powrot';
 import { isEventJoinable } from '@/lib/eventDates';
 import { fieldPhotoUrl, surfaceLabel } from '@/lib/labels';
@@ -120,10 +123,10 @@ function boiskoSlowo(n: number): string {
 }
 
 function gamesWord(n: number): string {
-  if (n === 1) return 'gra';
+  if (n === 1) return 'mecz';
   const m10 = n % 10, m100 = n % 100;
-  if (m10 >= 2 && m10 <= 4 && (m100 < 10 || m100 >= 20)) return 'gry';
-  return 'gier';
+  if (m10 >= 2 && m10 <= 4 && (m100 < 10 || m100 >= 20)) return 'mecze';
+  return 'meczów';
 }
 
 /**
@@ -507,15 +510,12 @@ function VenueCard({ field, games, hasGameToday, selected, backTo }: {
 function SearchToolbar({
   showGames, onToggleShowGames,
   widok, setWidok,
-  liczbaFiltrow, onOpenFilters,
   wrap,
 }: {
   showGames: boolean;
   onToggleShowGames: () => void;
   widok: 'lista' | 'mapa';
   setWidok: (v: 'lista' | 'mapa') => void;
-  liczbaFiltrow: number;
-  onOpenFilters: () => void;
   wrap?: boolean;
 }) {
   return (
@@ -527,12 +527,13 @@ function SearchToolbar({
         ariaLabel="Co pokazać"
         value={showGames ? 'gry' : 'obiekty'}
         onChange={(v) => { if ((v === 'gry') !== showGames) onToggleShowGames(); }}
-        options={[{ value: 'gry', label: 'Gry' }, { value: 'obiekty', label: 'Obiekty' }] as const}
+        options={[{ value: 'gry', label: 'Mecze' }, { value: 'obiekty', label: 'Obiekty' }] as const}
       />
 
       <div className="ml-auto flex items-center gap-2">
         <SegmentedToggle
           ariaLabel="Jak pokazać"
+          podpisy
           value={widok}
           onChange={setWidok}
           options={[
@@ -548,27 +549,34 @@ function SearchToolbar({
             innego. Wejście do alertu jest teraz PODPISANYM przyciskiem nad listą
             meczów — patrz `przyciskAlertu` niżej. */}
 
-        <button
-          type="button"
-          onClick={onOpenFilters}
-          aria-haspopup="dialog"
-          aria-label={liczbaFiltrow > 0 ? `Filtry: ${liczbaFiltrow} aktywne` : 'Filtry'}
-          className={clsx(
-            // 44×44, nie 36×36: minimalny rozmiar celu dotyku (WCAG 2.5.5).
-            // Ten sam rozmiar co `LocateMeButton` obok na mapie.
-            'relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full border bg-white shadow-md transition-colors',
-            liczbaFiltrow > 0 ? 'border-primary-700 bg-primary-50 text-primary-700' : 'border-slate-200 text-ink',
-          )}
-        >
-          <SlidersHorizontal className="h-4 w-4" />
-          {liczbaFiltrow > 0 && (
-            <span className="absolute -right-1 -top-1 flex h-[17px] min-w-[17px] items-center justify-center rounded-full bg-accent-500 px-1 text-[10px] font-extrabold leading-none text-primary-950 ring-2 ring-white">
-              {liczbaFiltrow}
-            </span>
-          )}
-        </button>
       </div>
     </div>
+  );
+}
+
+/** Filters button. Since 2026-12-05 it sits next to the search field, under
+ *  the toggles (owner: title like on the other tabs, search below). */
+function PrzyciskFiltrow({ liczbaFiltrow, onOpenFilters }: { liczbaFiltrow: number; onOpenFilters: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onOpenFilters}
+      aria-haspopup="dialog"
+      aria-label={liczbaFiltrow > 0 ? `Filtry: ${liczbaFiltrow} aktywne` : 'Filtry'}
+      className={clsx(
+        // 44×44, nie 36×36: minimalny rozmiar celu dotyku (WCAG 2.5.5).
+        // Ten sam rozmiar co `LocateMeButton` obok na mapie.
+        'relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full border bg-white shadow-md transition-colors',
+        liczbaFiltrow > 0 ? 'border-primary-700 bg-primary-50 text-primary-700' : 'border-slate-200 text-ink',
+      )}
+    >
+      <SlidersHorizontal className="h-4 w-4" />
+      {liczbaFiltrow > 0 && (
+        <span className="absolute -right-1 -top-1 flex h-[17px] min-w-[17px] items-center justify-center rounded-full bg-accent-500 px-1 text-[10px] font-extrabold leading-none text-primary-950 ring-2 ring-white">
+          {liczbaFiltrow}
+        </span>
+      )}
+    </button>
   );
 }
 
@@ -587,10 +595,19 @@ export default function VenueExplorer({
 } = {}) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { statusFor } = useMyInvites();
+  const { statusFor, loading: relacjeLaduja } = useMyInvites();
 
   const [allFields, setAllFields] = useState<Field[]>(initialFields ?? []);
   const [events,    setEvents]    = useState<EventItem[]>(initialEvents ?? []);
+  // Until the first answer the games list shows the loading screen, not the
+  // "0 / 0" empty state (owner's recording 2026-12-07). The last answer is
+  // kept in `lib/pamiecEkranu.ts`, so coming back to "Szukaj" does not wait.
+  const [meczeWczytane, setMeczeWczytane] = useState(!!initialEvents);
+  usePrzedMalowaniem(() => {
+    if (initialEvents) return;
+    const zapis = czytajPamiec<EventItem[]>('mecze-publiczne');
+    if (zapis) { setEvents(zapis); setMeczeWczytane(true); }
+  }, []);
   const [search,    setSearch]    = useState('');
   // Render only a window of cards to keep the list/carousel snappy (katalog: ponad 30 000 obiektów w całej Polsce).
   const PAGE = 60;
@@ -952,8 +969,14 @@ export default function VenueExplorer({
     if (initialFields || initialEvents) return;
     let cancelled = false;
     getPublicEvents()
-      .then((evs) => { if (!cancelled) setEvents(evs.filter((e) => e.status !== 'cancelled')); })
-      .catch(() => {});
+      .then((evs) => {
+        if (cancelled) return;
+        const aktywne = evs.filter((e) => e.status !== 'cancelled');
+        setEvents(aktywne);
+        zapiszPamiec('mecze-publiczne', aktywne);
+      })
+      .catch(() => {})
+      .finally(() => { if (!cancelled) setMeczeWczytane(true); });
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -1506,7 +1529,7 @@ export default function VenueExplorer({
     if (miejscowosc) return `w promieniu ${promienKm} km od: ${miejscowosc.nazwa}`;
     // Obiekty z grą dziś zbierają się z całego kraju, nie z kadru — dopisek
     // musi to powiedzieć, inaczej licznik wygląda na zawartość widoku.
-    if (graDzisWszedzie) return 'z grą dziś w całej Polsce';
+    if (graDzisWszedzie) return 'z meczem dziś w całej Polsce';
     // Ta sama gałąź co w `fields` — przy oddalonej mapie lista pokazuje
     // okolicę dobraną na starcie, nie zawartość kadru.
     if (trybSkupiskTeraz && allFields.length === 0) return `w Twojej okolicy (${PROMIEN_LISTY_KM} km)`;
@@ -1670,7 +1693,7 @@ export default function VenueExplorer({
       if (draftOnlyGamesToday) return `w Twojej okolicy (${PROMIEN_LISTY_KM} km), nie w całym katalogu`;
       return previewSkupiskCount != null ? 'w tym widoku mapy' : `w Twojej okolicy (${PROMIEN_LISTY_KM} km), nie w całym katalogu`;
     }
-    if (graDzisWszedzie) return 'z grą dziś w całej Polsce';
+    if (graDzisWszedzie) return 'z meczem dziś w całej Polsce';
     return 'w tym kadrze mapy';
   }, [draftMiejscowosc, draftPromienKm, searchResults, search, trybSkupisk, draftOnlyGamesToday,
       previewSkupiskCount, graDzisWszedzie]);
@@ -1901,7 +1924,7 @@ export default function VenueExplorer({
         </section>
 
         <section>
-          <TogglePill label="Gry dziś" icon={<CalendarCheck className="h-3.5 w-3.5 shrink-0" />}
+          <TogglePill label="Mecze dziś" icon={<CalendarCheck className="h-3.5 w-3.5 shrink-0" />}
             active={draftOnlyGamesToday} onClick={() => setDraftOnlyGamesToday((v) => !v)} />
         </section>
 
@@ -1948,8 +1971,8 @@ export default function VenueExplorer({
         value={search}
         onChange={(e) => setSearch(e.target.value)}
         aria-label={showGames ? 'Szukaj meczu' : 'Szukaj boiska'}
-        placeholder={showGames ? 'Nazwa albo boisko' : 'Nazwa boiska albo adres'}
-        className="w-full rounded-2xl border border-slate-200 bg-white py-2.5 pl-10 pr-9 text-sm text-slate-800 shadow-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary-600"
+        placeholder="Nazwa, miasto, adres…"
+        className="h-11 w-full rounded-2xl border border-slate-200 bg-white pl-10 pr-9 text-sm text-slate-800 shadow-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary-600"
       />
       {search && (
         <button
@@ -1994,17 +2017,20 @@ export default function VenueExplorer({
             jedynym miejscem, gdzie widok „Lista" pokazuje tożsamość — mapa ma
             swoją WŁASNĄ kopię niżej (nakładka nad canvasem), bo canvas nie
             może być rodzicem elementów DOM w tym samym miejscu co lista. */}
-        <div className="px-3 pt-3 pb-3 border-b border-slate-100 space-y-3">
-          <div className="flex items-center gap-2">
-            <div className="min-w-0 flex-1">{searchBox}</div>
-            <div className="md:hidden"><MobileIdentityRow /></div>
-          </div>
+        {/* Top row = the same 64 px row at 12 px from the top as `TytulEkranu`
+            on the other tabs (2026-12-05: the avatar sat 11 px higher here and
+            jumped when switching tabs). */}
+        <div className="px-4 pt-2 pb-3 md:pt-3 border-b border-slate-100 space-y-3">
+          <TytulEkranu tytul="Szukaj" prawo={<MobileIdentityRow />} className="md:hidden" />
           <SearchToolbar
             showGames={showGames} onToggleShowGames={toggleShowGames}
             widok={widok} setWidok={setWidok}
-            liczbaFiltrow={liczbaFiltrow} onOpenFilters={openSheet}
             wrap
           />
+          <div className="flex items-center gap-2">
+            <div className="min-w-0 flex-1">{searchBox}</div>
+            <PrzyciskFiltrow liczbaFiltrow={liczbaFiltrow} onOpenFilters={openSheet} />
+          </div>
           {showGames && gamesGeoError && (
             <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">{gamesGeoError}</p>
           )}
@@ -2023,11 +2049,17 @@ export default function VenueExplorer({
             `wKadrze` zostaje — używa go WYŁĄCZNIE nakładka nad samą mapą
             („N boisk w tym widoku"), gdzie „w tym widoku" naprawdę znaczy
             kadr Leafleta, nie listę obok. */}
-        <div className="px-4 py-2 text-xs text-slate-400 border-b border-slate-50">
-          {showGames
-            ? `${gamesRows.length} ${plural(gamesRows.length, 'mecz', 'mecze', 'meczów')}`
-            : `${fields.length.toLocaleString('pl-PL')} ${boiskoSlowo(fields.length)} ${zakresListy}`}
-        </div>
+        {/* Hidden at zero (owner, 2026-12-08): "0 meczów" over the empty
+            state says nothing the empty state does not say louder. The line
+            under it was `border-slate-50`, a bright white rule on the dark
+            theme; it now matches the header's hairline. */}
+        {(showGames ? (meczeWczytane && !relacjeLaduja ? gamesRows.length : 0) : fields.length) > 0 && (
+          <div className="border-b border-white/[0.07] px-4 py-2 text-xs text-slate-400">
+            {showGames
+              ? `${gamesRows.length} ${plural(gamesRows.length, 'mecz', 'mecze', 'meczów')}`
+              : `${fields.length.toLocaleString('pl-PL')} ${boiskoSlowo(fields.length)} ${zakresListy}`}
+          </div>
+        )}
 
         {/* Scrollable list */}
         {showGames ? (
@@ -2040,6 +2072,9 @@ export default function VenueExplorer({
               className="h-full overflow-y-auto p-3 space-y-2.5"
               style={{ paddingBottom: 'calc(var(--bottom-nav-h) + 4.5rem)' }}
             >
+            {/* Cards wait for the player's own relation too ("Grasz ✓",
+                the frame): drawn without it they redrew a moment later. */}
+            {(!meczeWczytane || relacjeLaduja) ? <EkranLadowania className="min-h-[50vh]" /> : <>
             {gamesRows.map(({ event, distance }) => (
               <div key={event.id} onClick={() => setSelectedEventId(event.id)} className="cursor-pointer">
                 <EventBrowseCard event={event} distance={distance} relation={statusFor(event)} isNew={jestNowe(event)} />
@@ -2054,55 +2089,71 @@ export default function VenueExplorer({
                 zdjęcia) kontra brak meczów w ogóle (nie ma czego zdejmować) —
                 i w obu wypadkach dajemy wyjście dalej. */}
             {gamesRows.length === 0 && (
-              <div className="pt-10 text-center">
-                <p className="text-sm text-slate-500 dark:text-slate-400">
+              // Direction A empty scoreboard, as on the mockup: "0 / 0", one
+              // headline, amber "Zorganizuj mecz" and the alert as a full-width
+              // secondary button IN the screen (the floating pill is hidden
+              // while the list is empty, see below).
+              // Sized to fit a phone screen without scrolling (owner, 2026-12-05:
+              // "po co scroll, skoro można zmieścić całość").
+              <div className="mx-auto flex max-w-sm flex-col items-center gap-4 px-5 pb-4 pt-6 text-center">
+                <div aria-hidden="true" className="flex items-baseline gap-2 font-display">
+                  <span className="text-[72px] font-extrabold leading-[0.8] text-[#4f7a62]">0</span>
+                  <span className="text-3xl font-semibold text-[#1d4a32]">/ 0</span>
+                </div>
+                <h2 className="font-display text-[24px] font-extrabold leading-tight text-white">
                   {ukryteKomplety > 0
-                    ? `${ukryteKomplety === 1 ? 'Jedyny mecz w okolicy ma' : 'Wszystkie mecze w okolicy mają'} komplet`
-                    : liczbaFiltrow > 0 ? 'Żaden mecz nie pasuje do filtrów' : 'Nie ma teraz otwartych meczów'}
-                </p>
-                <p className="mx-auto mt-1 max-w-[15rem] text-xs text-slate-400">
+                    ? `${ukryteKomplety === 1 ? 'Jedyny mecz w okolicy ma' : 'Wszystkie mecze w okolicy mają'} komplet.`
+                    : liczbaFiltrow > 0 ? 'Nic nie pasuje do filtrów.' : 'Na razie cisza na boiskach w okolicy.'}
+                </h2>
+                <p className="text-[15px] leading-snug text-slate-200">
                   {ukryteKomplety > 0
                     ? 'Możesz je obejrzeć i zapisać się na listę rezerwową.'
                     : liczbaFiltrow > 0
                       ? 'Poluzuj filtry albo zorganizuj własny mecz.'
-                      : 'Zorganizuj własny, zajmie minutę i pokaże się tu innym.'}
+                      : SHOW_GAME_ALERTS
+                        ? 'Załóż mecz jako pierwszy albo włącz powiadomienie: damy znać, gdy ktoś wystawi mecz w okolicy.'
+                        : 'Załóż mecz jako pierwszy, zajmie minutę.'}
                 </p>
-                <div className="mt-4 flex flex-col items-center gap-2">
-                  <Link
-                    href="/wydarzenia/nowe"
-                    className="rounded-xl bg-primary-700 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-primary-800"
-                  >
-                    Zorganizuj mecz
-                  </Link>
-                  {/* DOMYŚLNE „co najmniej 1 wolne miejsce" UMIE SCHOWAĆ CAŁĄ
-                      LISTĘ (komplety), a nic na ekranie by tego nie zdradziło —
-                      plakietka filtrów milczy, bo to stan domyślny, nie wybór
-                      człowieka. Dlatego pusta lista mówi o tym wprost i daje
-                      jedno dotknięcie, żeby to cofnąć. Bez tego byłaby to
-                      dokładnie ta cisza, przed którą ostrzega AGENTS.md przy
-                      filtrach, które „po cichu nic nie robią" — tylko w drugą
-                      stronę: filtr działa, a nie widać, że istnieje. */}
-                  {ukryteKomplety > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => { setGamesMinFreeSpots(0); setDraftGamesMinFreeSpots(0); }}
-                      className="text-sm font-semibold text-primary-700 underline underline-offset-2 hover:text-primary-800"
-                    >
-                      Zobacz też mecze z kompletem
-                    </button>
-                  )}
+                <Link
+                  href="/wydarzenia/nowe"
+                  className="flex min-h-[52px] w-full items-center justify-center rounded-[14px] bg-accent-500 px-6 text-[17px] font-bold text-[#1a1205]"
+                >
+                  Zorganizuj mecz
+                </Link>
+                {SHOW_GAME_ALERTS && (
                   <button
                     type="button"
-                    onClick={toggleShowGames}
-                    className="text-sm font-semibold text-primary-700 underline underline-offset-2 hover:text-primary-800"
+                    onClick={otworzAlert}
+                    className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-[12px] bg-white/10 px-5 text-[15px] font-semibold text-white transition hover:bg-white/15"
                   >
-                    Zobacz boiska w okolicy
+                    <Bell className="h-[18px] w-[18px] shrink-0" aria-hidden />
+                    {liczbaFiltrow > 0 ? 'Powiadom o takich meczach' : 'Powiadom mnie, gdy się pojawi'}
                   </button>
-                </div>
+                )}
+                {/* The default "at least 1 free spot" can hide the whole list
+                    (full games) without any filter badge showing it, so the
+                    empty list says so and offers one tap to undo it. */}
+                {ukryteKomplety > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => { setGamesMinFreeSpots(0); setDraftGamesMinFreeSpots(0); }}
+                    className="text-sm font-semibold text-primary-300 underline underline-offset-4"
+                  >
+                    Zobacz też mecze z kompletem
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={toggleShowGames}
+                  className="text-sm font-semibold text-primary-300 underline underline-offset-4"
+                >
+                  Zobacz boiska w okolicy
+                </button>
               </div>
             )}
+            </>}
             </div>
-            {przyciskAlertu}
+            {meczeWczytane && !relacjeLaduja && gamesRows.length > 0 && przyciskAlertu}
           </div>
         ) : (
           <div ref={sidebarRef} className="flex-1 overflow-y-auto p-3 space-y-2.5">
@@ -2280,20 +2331,23 @@ export default function VenueExplorer({
             (`EventsListView`). Wcześniej było `px-3 pt-3`, czyli pole skakało
             o 8 px w pionie i 4 px w bok przy każdym przejściu między
             zakładkami. */}
-        <div className="md:hidden pointer-events-none absolute inset-x-0 top-0 z-[600] px-4 pt-5 space-y-2">
-          <div className="pointer-events-auto flex items-center gap-2">
-            <div className="min-w-0 flex-1">{searchBox}</div>
-            <MobileIdentityRow />
-          </div>
-          <div className="pointer-events-auto">
+        {/* Same header as the list (title, toggles, search + filters) on a
+            solid background, so switching list ↔ map moves nothing. */}
+        <div className="md:hidden pointer-events-none absolute inset-x-0 top-0 z-[600] space-y-3">
+          <div className="pointer-events-auto space-y-3 border-b border-slate-700 bg-canvas px-4 pt-2 pb-3">
+            <TytulEkranu tytul="Szukaj" prawo={<MobileIdentityRow />} />
             <SearchToolbar
               showGames={showGames} onToggleShowGames={toggleShowGames}
               widok={widok} setWidok={setWidok}
-              liczbaFiltrow={liczbaFiltrow} onOpenFilters={openSheet}
+              wrap
             />
+            <div className="flex items-center gap-2">
+              <div className="min-w-0 flex-1">{searchBox}</div>
+              <PrzyciskFiltrow liczbaFiltrow={liczbaFiltrow} onOpenFilters={openSheet} />
+            </div>
           </div>
           {showGames && gamesGeoError && (
-            <p className="pointer-events-auto rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 shadow-md">
+            <p className="pointer-events-auto mx-4 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 shadow-md">
               {gamesGeoError}
             </p>
           )}
@@ -2443,19 +2497,6 @@ export default function VenueExplorer({
           </div>
         )}
 
-        {showGames && gamesRows.length === 0 && (
-          <div
-            className="md:hidden pointer-events-none fixed inset-x-0 bottom-0 z-[1001] flex justify-center px-3"
-            // Nad paskiem nawigacji, nie pod nim: `absolute bottom-6` mierzyło
-            // od dołu kontenera mapy (`h-[100dvh]`), czyli od dołu ekranu —
-            // dokładnie tam, gdzie stoi pasek `z-[1200]`, który to przykrywał.
-            style={{ paddingBottom: 'calc(var(--bottom-nav-h) + 1.25rem)' }}
-          >
-            <div className="rounded-2xl bg-white px-5 py-3 shadow-xl text-sm text-slate-500">
-              Brak meczów dla tych filtrów
-            </div>
-          </div>
-        )}
       </div>
     </div>
   );

@@ -36,6 +36,7 @@ import {
 } from '@/lib/zegarMeczu';
 import type { Turniej, TurniejMecz, TurniejDruzyna, TurniejArena, TurniejZdarzenie, ZdarzenieTyp, TurniejGrupa } from '@/types';
 import { kluczTurnieju as K, zPamieci } from '@/lib/turniejPamiec';
+import EkranLadowania from '@/components/ui/EkranLadowania';
 
 const TYTUL_ARKUSZA: Record<ZdarzenieTyp, string> = {
   gol: 'Kto strzelił?',
@@ -274,8 +275,8 @@ export default function MeczClient({ osadzony }: {
   if (ladowanie) {
     return (
       <div className="flex min-h-screen flex-col bg-canvas">
-        <Header showMobileWordmark />
-        <div className="flex-1 py-24 text-center text-sm text-slate-400">Ładuję…</div>
+        <Header />
+        <EkranLadowania />
       </div>
     );
   }
@@ -286,7 +287,7 @@ export default function MeczClient({ osadzony }: {
   if (notFound || !mecz) {
     return (
       <div className="flex min-h-screen flex-col bg-canvas">
-        <Header showMobileWordmark />
+        <Header />
         <div className="flex-1 py-24 text-center">
           <p className="font-medium text-ink">Nie znaleziono meczu</p>
           <Link prefetch={false} href={`/turnieje/${id}`} className="mt-2 inline-block text-sm text-primary-600">Wróć do turnieju</Link>
@@ -1506,7 +1507,7 @@ export default function MeczClient({ osadzony }: {
 
   return (
     <div className="flex min-h-screen flex-col bg-canvas">
-      <Header showMobileWordmark />
+      <Header />
       {/* STAŁA RAMKA (2026-11-25): ten sam nagłówek i zakładki co na stronie
           turnieju; zaznaczone „Mecze”, a „‹ Mecze” wraca do listy. */}
       {turniej && (

@@ -174,7 +174,7 @@ describe('wiersz „Koszt"', () => {
 
 describe('wiersz „Kto widzi"', () => {
   it('publiczny mówi, że trafi na listę', () => {
-    expect(w({}, 'widocznosc').wartosc).toBe('Publiczny: trafi na listę otwartych gier');
+    expect(w({}, 'widocznosc').wartosc).toBe('Publiczny: trafi na listę otwartych meczów');
   });
 
   it('prywatny mówi, że wejdą tylko osoby z linkiem', () => {

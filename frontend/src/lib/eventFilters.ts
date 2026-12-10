@@ -1,3 +1,4 @@
+import { foldText, foldedIncludes } from './searchText';
 // Filtrowanie, grupowanie i sortowanie listy publicznych meczów (/wydarzenia).
 //
 // Wydzielone z komponentu tak samo jak lib/eventWizard.ts z kreatora: to jest
@@ -298,12 +299,14 @@ export function filtrujGryMapy(events: EventItem[], zawezenia: {
   if (zawezenia.tylkoZaDarmo) {
     list = list.filter((e) => (e.costGrosze ?? 0) <= 0);
   }
-  const q = zawezenia.szukaj.trim().toLowerCase();
+  // Name, town, street (2026-12-05, placeholder "Nazwa, miasto, adres…"):
+  // the list query brings `fields.city`/`address`, so a town or street
+  // finds the match too. Folded, so "poznan" finds "Poznań".
+  const q = foldText(zawezenia.szukaj.trim());
   if (q) {
     list = list.filter((e) =>
-      e.title?.toLowerCase().includes(q) ||
-      e.fieldName.toLowerCase().includes(q) ||
-      e.district?.toLowerCase().includes(q));
+      [e.title, e.fieldName, e.district, e.fieldCity, e.fieldAddress, e.customLocationName, e.customAddress]
+        .some((pole) => foldedIncludes(pole, q)));
   }
   return list;
 }

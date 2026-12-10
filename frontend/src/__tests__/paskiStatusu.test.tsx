@@ -11,24 +11,26 @@ import { resolve } from 'node:path';
 const stronaMeczu = readFileSync(
   resolve(__dirname, '../app/wydarzenia/[id]/EventDetailClient.tsx'), 'utf8');
 
-describe('pasek stanu przy aktywnej ofercie z rezerwy (X-3)', () => {
-  it('rezerwowy z ofertą dostaje „Wchodzę”, nie „Rezerwa: N. w kolejce · Wypisz się”', () => {
-    // Gałąź `myClaimOffer` MUSI stać PRZED `amIReserve` — inaczej rezerwowy
-    // z aktywną ofertą i tak trafia w tekst i przycisk dla zwykłej rezerwy.
-    expect(stronaMeczu).toMatch(
-      /myClaimOffer\s*\n?\s*\?\s*'Zwolniło się miejsce, jest Twoje'\s*\n?\s*:\s*myPendingRequest/,
-    );
+// Od 2026-12-04 nie ma przyklejonego paska stanu (decyzja właściciela, jak
+// na makiecie): wyjście ze składu to przycisk na dole zakładki Skład, a ofertę
+// z rezerwy niesie karta w treści. Sedno X-3 zostaje: rezerwowy z aktywną
+// ofertą widzi DECYZJĘ („Wchodzę”), a nie opis zwykłej rezerwy.
+describe('oferta miejsca z rezerwy (X-3)', () => {
+  it('karta zwykłej rezerwy NIE renderuje się przy aktywnej ofercie', () => {
+    expect(stronaMeczu).toContain("{tab === 'sklad' && amIReserve && !myClaimOffer && !eventStarted && (");
   });
 
-  it('przycisk „Wchodzę” woła handleAcceptClaim, a nie okno wypisania', () => {
-    expect(stronaMeczu).toMatch(/\{myClaimOffer \? \(/);
+  it('karta oferty ma „Wchodzę” wołające handleAcceptClaim, a nie okno wypisania', () => {
+    expect(stronaMeczu).toContain("{tab === 'sklad' && myClaimOffer && !eventStarted && (");
     expect(stronaMeczu).toMatch(/onClick=\{handleAcceptClaim\}[\s\S]{0,400}Wchodzę/);
   });
 
-  it('podpis paska pokazuje termin oferty, nie „Wejdziesz, gdy ktoś się wypisze”', () => {
-    expect(stronaMeczu).toMatch(
-      /myClaimOffer\s*\n?\s*\?\s*\(claimDeadline \? `Masz czas do \$\{format\(claimDeadline/,
-    );
+  it('karta oferty pokazuje termin, nie „Wejdziesz, gdy ktoś się wypisze”', () => {
+    expect(stronaMeczu).toMatch(/claimDeadline\s*\n?\s*\?\s*<>Masz czas do/);
+  });
+
+  it('przyklejonego paska stanu nie ma', () => {
+    expect(stronaMeczu).not.toContain('statusBarVisible');
   });
 });
 

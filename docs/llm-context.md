@@ -535,6 +535,66 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
 
+### 2026-12-08 — Przegląd ekranów: strona meczu dla zaproszonego, krzyżyk przy graczu, kreator i turniej prościej
+
+PROBLEM: po zmianie wyglądu Bojo właściciel przejrzał każdy ekran i zgłosił, że
+zaproszona osoba widzi najpierw skład zamiast terminu i miejsca, przyciski „Usuń”
+i „Na rezerwę” przy każdym graczu zaśmiecają skład, prośba o dołączenie była za
+jasna, rzadkie ustawienia kreatora meczu zasłaniały najważniejsze, a długie nazwy
+turniejów rozpychały kafelki.
+
+ROZWIĄZANIE BOJO: strona meczu Bojo otwiera się na zakładce Info u kogoś spoza
+meczu (termin w jednym wierszu, miejsce, ikony kalendarza i nawigacji);
+po dołączeniu przechodzi raz na Skład. Gracz w składzie widzi linię „Grasz w tym
+meczu” bez numeru miejsca. Organizator usuwa gracza albo przenosi go na rezerwę
+po dotknięciu czerwonego krzyżyka przy jego nazwisku. Prośba o dołączenie u gracza
+jest niebieską kartą w nagłówku z przyciskiem „Anuluj”. Wolne miejsca bramkarzy
+mają w rzędzie kółek ikonę rękawicy. „Wypisali się” widzi tylko organizator.
+Wpisanie wyniku jest dostępne, gdy po meczu jest skład (co najmniej dwie osoby).
+Podział na drużyny włącza przycisk na Składzie. Lista meczów nie ma już
+szybkich filtrów Dziś / 3 dni / Tydzień; przycisk lokalizacji to „Pokaż najbliżej
+Ciebie”. W kreatorze meczu lista rezerwowa i bramkarze osobno są w zwijanej sekcji
+„Więcej ustawień” na ostatnim kroku. W kreatorze turnieju wpisowe stoi
+przed zasadami gry, a formuła ma opcję „Inna”: organizator opisuje ją słowami,
+a zespół Bojo dostaje zgłoszenie. Kafelki turniejów mają stały rozmiar i jedną czcionkę,
+długa nazwa łamie się w dwie linie. „Usuń konto” w profilu jest małym szarym napisem.
+Na komputerze górny pasek Bojo ma to samo menu co telefon: Mecze, Szukaj, Turnieje,
+Ekipy. Na zakładce Info nagłówek meczu nie powtarza terminu i miejsca z karty Info.
+Gracz na rezerwie widzi pod plakietką, że dostanie powiadomienie, gdy zwolni się
+miejsce. W kreatorze meczu „Dalej” na kroku „Gdzie gracie?” jest przygaszone, dopóki
+nie wybrano miejsca. Zgłoszenie drużyny do turnieju bierze imię z profilu i nie pyta
+o e-mail.
+
+MECHANIKA: `app/wydarzenia/[id]/EventDetailClient.tsx` (zakładka startowa,
+`akcjeGracza`), `app/wydarzenia/EventsListView.tsx`, `app/wydarzenia/nowe/page.tsx`,
+`app/turnieje/nowe/page.tsx` (`zglosZyczenieWygladu()` z `lib/bledy.ts`),
+`components/turnieje/KartaTurnieju.tsx`, `app/profil/page.tsx`,
+`components/layout/Header.tsx`, `app/turnieje/[id]/zglos/page.tsx`.
+Szczegóły: [docs/funkcje.md](./funkcje.md).
+
+PYTANIA:
+- Dlaczego link do meczu w Bojo otwiera się na zakładce Info, a nie na składzie?
+- Jak organizator usuwa gracza z meczu albo przenosi go na rezerwę w Bojo?
+- Gdzie w kreatorze meczu Bojo włącza się listę rezerwową i osobne miejsca dla bramkarzy?
+- Co zrobić, gdy formuła turnieju nie pasuje do żadnej z gotowych w Bojo?
+
+### 2026-12-07 (8) — Ekrany Bojo pokazują się w całości, z jednym ekranem ładowania
+
+PROBLEM: ekrany Bojo pokazywały się kawałkami. „Szukaj” pokazywało „0 / 0, cisza na
+boiskach”, zanim przyszły mecze, a karty zmieniały się z „Wolne” w „Grasz” po chwili.
+Statystyki na profilu stały na „·”, zanim przyszły liczby, karta trwającego turnieju wskakiwała nad gotową listę „Moje
+mecze”, a na stronie turnieju wiersz organizatora i król strzelców spychały treść
+w dół. Gracz widział najpierw „nic nie ma”, a chwilę później, że jednak jest.
+
+ROZWIĄZANIE BOJO: jeden ekran ładowania w całej aplikacji (linie boiska i kręcące się
+kółko, ten sam co po zalogowaniu). Bojo trzyma go, dopóki ekran nie ma kompletu danych,
+i dopiero wtedy pokazuje całość. Powrót na odwiedzoną już zakładkę nie czeka, bo Bojo
+pamięta ostatnią odpowiedź.
+
+MECHANIKA: `components/ui/EkranLadowania.tsx`; Moje mecze (`app/moje-gry/page.tsx`,
+`useTurniejeNaPasek()`), Profil, Ekipy (`app/grupy/GroupsClient.tsx`), strona turnieju
+(`TurniejClient.tsx`, `pobierzOrganizatora()`) i podstrony turnieju; pamięć
+w `lib/pamiecEkranu.ts`. Szczegóły: [docs/funkcje.md](./funkcje.md).
 ### 2026-12-08 — Turniej z grupami o miejsca 1-4 i 5-8
 
 PROBLEM: turnieje dzieci często kończą się bez drabinki: po dwóch grupach 1. i 2.
@@ -671,31 +731,3 @@ i ekipą, jeśli przyszedł ze strony boiska albo ekipy.
 MECHANIKA: `LogowanieWKreatorze` w `app/wydarzenia/nowe/page.tsx` osadza
 `components/auth/AuthForm.tsx` z `powod="kreator"`. Szczegóły: [docs/funkcje.md](./funkcje.md).
 
-### 2026-12-05 (5) — Bojo szybciej: strona główna, zakładki turnieju, mapa, strony obiektów
-
-PROBLEM: zgłoszenie „Bojo działa wolno”. Pomiary pokazały, że strona główna czekała
-ok. 1,6 s na zapytania do bazy, zanim pokazała cokolwiek, a każde przełączenie zakładki
-turnieju trwało 0,5–1 s. Część stron obiektów sportowych (boisk) zwracała „Nie
-znaleziono strony” po kliknięciu z listy miasta.
-
-ROZWIĄZANIE BOJO: strona główna Bojo pokazuje nagłówek i animację od razu, a sekcje
-z meczami i boiskami dopływają chwilę później. Zakładki turnieju (Info, Mecze, Tabela,
-Drużyny, Więcej) przełączają się natychmiast. Strona obiektu otwiera się z listy miasta.
-Informacja o cookies pokazuje się po 1,5 s zamiast po 6 s.
-
-MECHANIKA: `Suspense` w `components/home/landing/Landing.tsx`, `history.pushState`
-w `RamkaTurnieju.tsx`, `zakresIdSluga()` w `lib/utils.ts`, pamięć zapytań o skupiska
-w `lib/api.ts`. Szczegóły: [docs/funkcje.md](./funkcje.md).
-
-### 2026-12-05 (4) — Strona turnieju: pasek „Twój mecz też w Bojo?”
-
-PROBLEM: rodzice i zawodnicy spędzają na stronie turnieju w Bojo cały dzień turnieju,
-ale nie dowiadują się, że w Bojo można też zorganizować zwykły mecz ze swoją ekipą.
-
-ROZWIĄZANIE BOJO: na dole strony turnieju (wszystkie zakładki poza „Więcej”) gość i gracz
-widzą ciemnozielony pasek „Twój mecz też w Bojo? Zbierz ekipę w 2 minuty” z przyciskiem
-„Zorganizuj”, który otwiera kreator meczu. Organizator turnieju paska nie widzi. Krzyżyk
-chowa pasek do końca dnia.
-
-MECHANIKA: `components/turnieje/PasekZorganizujMecz.tsx`, treść `TURNIEJ_PASEK`
-w `content/turniejWiecej.ts`. Szczegóły: [docs/funkcje.md](./funkcje.md).

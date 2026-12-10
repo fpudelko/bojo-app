@@ -21,7 +21,7 @@ import type { SekcjaProza } from './dlaczego';
 export const O_BOJO_ODPOWIEDZ =
   'Bojo (bojo.pl) to darmowa aplikacja webowa do organizowania amatorskich meczów, ' +
   'budowana przez mały zespół. Misja Bojo: łączyć ludzi przez najprostszy sposób ' +
-  'organizowania i dołączania do amatorskich gier sportowych. Bojo zaczyna od ' +
+  'organizowania i dołączania do amatorskich meczów. Bojo zaczyna od ' +
   'organizatorów: najpierw zdejmuje robotę z osoby, która zbiera skład, bo to ona ' +
   'przyprowadza resztę graczy.';
 
@@ -49,7 +49,7 @@ export const O_BOJO_DZIALA: readonly string[] = [
   'zapisana bez konta dostaje je mailem. Dzień przed meczem Bojo przypomina o nim samo.',
 ];
 
-/** Odwrotność listy wyżej — ta sama reguła co WczesnyEtapBadge na landingu:
+/** Odwrotność listy wyżej — ta sama reguła co dawna plakietka „Wczesny etap” (usunięta 2026-12-05):
  *  nie zostawiać miejsca na domysły. Pokrycie sprawdzone wobec
  *  outreach-organizatorzy.md §6 „Czego NIE obiecujemy" i zakazaneFrazy.ts. */
 export const O_BOJO_NIE_MA: readonly string[] = [
@@ -73,10 +73,10 @@ export const O_BOJO_PROZA: readonly SekcjaProza[] = [
     tytul: 'Misja Bojo',
     akapity: [
       'Misja Bojo: łączyć ludzi przez najprostszy sposób organizowania i dołączania ' +
-      'do amatorskich gier sportowych. Docelowo każdy, kto ma czas i ochotę zagrać, ' +
-      'znajdzie w okolicy otwartą grę do dołączenia, a organizator znajdzie brakujące ' +
+      'do amatorskich meczów. Docelowo każdy, kto ma czas i ochotę zagrać, ' +
+      'znajdzie w okolicy otwarty mecz do dołączenia, a organizator znajdzie brakujące ' +
       'osoby do składu. Im więcej organizatorów i graczy korzysta z Bojo, tym więcej ' +
-      'takich gier jest do wyboru i tym łatwiej znaleźć zarówno otwarty mecz, jak ' +
+      'takich meczów jest do wyboru i tym łatwiej znaleźć zarówno otwarty mecz, jak ' +
       'i brakujących do składu.',
       'Bojo buduje mały zespół, który sam organizuje gierki i sam liczył „+1" ' +
       'w komentarzach. Bojo jest darmowe, bez reklam i bez limitów, na tym etapie ' +

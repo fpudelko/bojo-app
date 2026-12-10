@@ -1,4 +1,5 @@
 import Header from '@/components/layout/Header';
+import EkranLadowania from '@/components/ui/EkranLadowania';
 
 /**
  * Zasłona ekranów turnieju na czas, gdy klient jeszcze nie wystartował.
@@ -10,8 +11,8 @@ import Header from '@/components/layout/Header';
 export default function LadowanieTurnieju() {
   return (
     <div className="flex min-h-screen flex-col bg-canvas">
-      <Header showMobileWordmark />
-      <div className="flex-1 py-24 text-center text-sm text-slate-400">Ładuję…</div>
+      <Header />
+      <EkranLadowania />
     </div>
   );
 }

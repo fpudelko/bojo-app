@@ -2,6 +2,7 @@
 // omijają tego pliku, żadne zapytanie do `turnieje`/`turniej_osoby` nie żyje
 // bezpośrednio w komponencie. Plan → docs/turnieje-plan-*.md.
 
+import { terminMinal } from '@/lib/turniejEtykiety';
 import { supabase } from './supabase';
 import { validateName, sanitizeDescription } from './validation';
 import { track } from './analytics';
@@ -135,11 +136,13 @@ export function uprawnieniaTurnieju(
 
 /** Czy w tym stanie i przy tej liczbie drużyn wolno jeszcze przyjmować zgłoszenia. */
 export function przyjmujeZgloszenia(
-  t: Pick<Turniej, 'status' | 'maxDruzyn' | 'zapisyDo'>,
+  t: Pick<Turniej, 'status' | 'maxDruzyn' | 'zapisyDo'> & { dataStartu?: string },
   liczbaDruzyn: number,
   teraz: Date = new Date(),
 ): boolean {
   if (t.status !== 'zapisy' || liczbaDruzyn >= t.maxDruzyn) return false;
+  // Day of the start is behind us: no more teams, whatever the column says.
+  if (terminMinal(t, teraz)) return false;
   // `zapisy_do` istniało w bazie od migracji `145` i było IGNOROWANE: kolumna
   // bez skutku to gorzej niż brak kolumny, bo organizator ją wypełnia i wierzy,
   // że działa. Termin graniczny jest też jedynym powodem, dla którego kapitan

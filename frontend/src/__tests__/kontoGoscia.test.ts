@@ -29,6 +29,7 @@ describe('KORZYSCI_KONTA — zgodność z mailem zaloz_konto', () => {
     for (const pozycja of KORZYSCI_KONTA) {
       expect(pozycja).not.toContain('dołączysz do ekipy');
       expect(pozycja).not.toContain('otwarte gry w okolicy');
+      expect(pozycja).not.toContain('otwarte mecze w okolicy');
     }
   });
 });

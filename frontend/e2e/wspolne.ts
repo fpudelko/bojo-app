@@ -76,6 +76,7 @@ export const TRASY: Array<[nazwa: string, adres: string]> = [
   ['grupy-nowe',           '/grupy/nowe'],
   ['grupa-nieznana',       '/grupy/00000000-0000-4000-8000-000000000000'],
   ['profil',               '/profil'],
+  ['profil-historia',      '/profil/historia'],
   ['cykliczne',            '/cykliczne'],
   ['cykliczne-nowe',       '/cykliczne/nowe'],
   ['rezerwacje',           '/rezerwacje'],
@@ -92,7 +93,13 @@ export const TRASY: Array<[nazwa: string, adres: string]> = [
   // „Wyłączam…", raz stan końcowy — czyli meldowałby zmianę wyglądu przy
   // każdym przebiegu, niezależnie od tego, czy ktokolwiek coś zmienił. To ten
   // sam rodzaj gnijącego wzorca co daty z seeda (patrz AGENTS.md).
+  //
+  // `/makiety` i `/makiety/*` TEŻ ŚWIADOMIE TU NIE MA. To statyczne makiety
+  // nowego wyglądu do oglądania na podglądzie Vercela (docs/makiety.md), nie
+  // widok aplikacji: wzorce zrzutów utrwalałyby szkic, który ma się zmieniać
+  // z każdą rundą uwag, a po wdrożeniu kierunku makiety znikają z repo.
   ['turnieje',             '/turnieje'],
+  ['organizuj-turniej',    '/organizuj-turniej'],
   ['tablica-na-telewizor', '/tv'],
   ['turnieje-nowe',        '/turnieje/nowe'],
   ['turniej-nieznany',     '/turnieje/00000000-0000-4000-8000-000000000000'],

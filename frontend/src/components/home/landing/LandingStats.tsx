@@ -1,5 +1,7 @@
 import { LANDING_STATS } from './content';
 
+/** Three numbers in the scoreboard style of the hero (big display digits),
+ *  between two thin rules, on the page background. */
 export default function LandingStats() {
   const stats = [
     { value: LANDING_STATS.sportsValue, label: LANDING_STATS.sportsLabel },
@@ -8,14 +10,16 @@ export default function LandingStats() {
   ];
 
   return (
-    <section className="border-b border-slate-200/70 bg-white">
-      <div className="mx-auto grid max-w-5xl grid-cols-3 divide-x divide-slate-200 px-4 py-6 sm:py-8">
-        {stats.map((s) => (
-          <div key={s.label} className="text-center px-2">
-            <p className="font-display text-2xl font-bold text-ink sm:text-3xl">{s.value}</p>
-            <p className="mt-1 text-[11px] leading-tight text-slate-500 sm:text-xs">{s.label}</p>
-          </div>
-        ))}
+    <section className="bg-slate-950 text-white">
+      <div className="mx-auto max-w-6xl px-5 md:px-12">
+        <div className="grid grid-cols-3 divide-x divide-white/10 border-y border-white/10 py-6 md:py-10">
+          {stats.map((s) => (
+            <div key={s.label} className="px-2 text-center">
+              <p className="font-display text-[32px] font-extrabold leading-none tracking-[-0.02em] md:text-[56px]">{s.value}</p>
+              <p className="mt-2 text-[11px] leading-tight text-slate-400 md:text-sm">{s.label}</p>
+            </div>
+          ))}
+        </div>
       </div>
     </section>
   );
