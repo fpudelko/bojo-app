@@ -11,7 +11,7 @@
 // (`localStorage`, wspólny dla wszystkich turniejów). Stawiany na końcu
 // treści: oprócz paska wstawia pusty odstęp jego wysokości, żeby pasek
 // nie zasłaniał ostatnich meczów.
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { X } from 'lucide-react';
 import { useCookieBannerVisible } from '@/lib/cookieConsent';
@@ -35,8 +35,22 @@ export default function PasekZorganizujMecz() {
     try { setUkryty(!!localStorage.getItem(kluczDniaPaska())); } catch { setUkryty(false); }
   }, []);
 
+  // Only once the reader reached the end of the list (second review
+  // 2026-12-10): shown at once, it covered the bottom row of the schedule
+  // before anyone had read it.
+  const koniec = useRef<HTMLDivElement>(null);
+  const [doszedl, setDoszedl] = useState(false);
+  useEffect(() => {
+    const el = koniec.current;
+    if (!el || doszedl || typeof IntersectionObserver === 'undefined') return;
+    const obs = new IntersectionObserver(([w]) => { if (w.isIntersecting) setDoszedl(true); });
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, [doszedl, ukryty]);
+
   const widoczny = !ukryty && !cookies && !jestWidget;
   if (!widoczny) return null;
+  if (!doszedl) return <div ref={koniec} aria-hidden className="h-px" />;
 
   const zamknij = () => {
     try { localStorage.setItem(kluczDniaPaska(), '1'); } catch { /* tryb prywatny: zamknie się do odświeżenia */ }

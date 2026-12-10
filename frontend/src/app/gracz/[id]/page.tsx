@@ -128,7 +128,7 @@ export default function PublicPlayerPage() {
                 <div className="mt-1.5 flex flex-wrap gap-1.5">
                   {stats && stats.eventsOrganized > 0 && (
                     <span className="rounded-full bg-primary-700 px-2.5 py-1 text-xs font-bold text-white">
-                      Organizator · {stats.eventsOrganized}
+                      Organizator
                     </span>
                   )}
                   {reliablePlayer && (

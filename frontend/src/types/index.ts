@@ -663,6 +663,12 @@ export interface Turniej {
   wpisoweGrosze: number; // kolumna: wpisowe_grosz (bez „e") — jak cost_grosz
   /** Wpisowe jest, ale bez publicznej kwoty (204), patrz lib/turniejWpisowe.ts. */
   wpisoweBezKwoty: boolean;
+  /** Who runs the tournament, as typed by the organiser (209): a club or a
+   *  person. Shown as "Organizuje: …" instead of the account owner's name,
+   *  which is wrong for tournaments set up on someone's behalf. */
+  organizatorNazwa?: string;
+  /** Phone or e-mail, only when the organiser chose to give it (209). */
+  organizatorKontakt?: string;
   regulamin?: string;
   opis?: string;
   okladkaUrl?: string;
@@ -737,6 +743,8 @@ export interface TurniejCreate {
   karnePrzyRemisie?: boolean;
   wpisoweGrosze?: number;
   wpisoweBezKwoty?: boolean;
+  organizatorNazwa?: string;
+  organizatorKontakt?: string;
   regulamin?: string;
   opis?: string;
   wymagaAkceptacji?: boolean;

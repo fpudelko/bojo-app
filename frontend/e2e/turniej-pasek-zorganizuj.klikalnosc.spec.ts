@@ -77,6 +77,9 @@ test.describe('turniej: pasek „Zorganizuj mecz” dla gościa', () => {
     await expect(pasek).toHaveCount(0);
 
     await page.goto(`/turnieje/${ID}?tab=mecze`);
+    // The bar waits until the reader reaches the end of the list (second review).
+    await expect(page.getByRole('navigation', { name: 'Zakładki turnieju' })).toBeVisible({ timeout: 20_000 });
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
     await expect(pasek).toBeVisible({ timeout: 20_000 });
 
     const przycisk = pasek.getByRole('link', { name: 'Zorganizuj' });
@@ -88,6 +91,9 @@ test.describe('turniej: pasek „Zorganizuj mecz” dla gościa', () => {
     await expect(pasek).toHaveCount(0);
 
     await page.goto(`/turnieje/${ID}?tab=mecze`);
+    // The bar waits until the reader reaches the end of the list (second review).
+    await expect(page.getByRole('navigation', { name: 'Zakładki turnieju' })).toBeVisible({ timeout: 20_000 });
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
     await expect(pasek).toBeVisible({ timeout: 20_000 });
     await pasek.getByRole('button', { name: /Zamknij zaproszenie/ }).click();
     await expect(pasek).toHaveCount(0);

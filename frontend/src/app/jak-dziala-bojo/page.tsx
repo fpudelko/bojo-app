@@ -47,6 +47,15 @@ export default function JakDzialaBojoPage() {
       <ol className="grid gap-5 sm:grid-cols-3" data-kroki-jak-dziala>
         {JAK_DZIALA_KROKI.map((k, i) => (
           <li key={k.tytul} className="flex flex-col gap-3">
+            {/* Number and title ABOVE the picture (second review 2026-12-10):
+                below it, the first picture looked like it had no caption. */}
+            <div className="flex gap-3">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent-500 font-display text-sm font-extrabold text-[#1a1205]">{i + 1}</span>
+              <div>
+                <h2 className="font-display text-lg font-bold text-ink">{k.tytul}</h2>
+                <p className="mt-1 text-sm leading-relaxed text-slate-600 dark:text-slate-400">{k.opis}</p>
+              </div>
+            </div>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={k.obraz}
@@ -56,13 +65,6 @@ export default function JakDzialaBojoPage() {
               loading={i === 0 ? 'eager' : 'lazy'}
               className="aspect-[390/560] w-full rounded-[20px] border border-slate-700 object-cover object-top"
             />
-            <div className="flex gap-3">
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent-500 font-display text-sm font-extrabold text-[#1a1205]">{i + 1}</span>
-              <div>
-                <h2 className="font-display text-lg font-bold text-ink">{k.tytul}</h2>
-                <p className="mt-1 text-sm leading-relaxed text-slate-600 dark:text-slate-400">{k.opis}</p>
-              </div>
-            </div>
           </li>
         ))}
       </ol>

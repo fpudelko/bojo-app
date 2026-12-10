@@ -7,7 +7,7 @@ import Link from 'next/link';
 import { Lock } from 'lucide-react';
 import Button from '@/components/ui/Button';
 
-export default function SciankaLogowania({ tytul }: { tytul: string }) {
+export default function SciankaLogowania({ tytul, powod }: { tytul: string; powod?: string }) {
   // `window.location` po montażu, nie `useSearchParams()` — ten hook wywraca
   // build produkcyjny na trasach prerenderowanych (patrz AGENTS.md).
   const next = typeof window !== 'undefined' ? window.location.pathname + window.location.search : '';
@@ -19,10 +19,10 @@ export default function SciankaLogowania({ tytul }: { tytul: string }) {
           i statystyki widzą zalogowani gracze" opisywało regułę dostępu
           i zostawiało czytającego bez powodu, żeby kliknąć. */}
       <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-        Zaloguj się, żeby zobaczyć składy drużyn i swoje statystyki z turniejów.
+        {powod ?? 'Zaloguj się, żeby zobaczyć składy drużyn i swoje statystyki z turniejów.'}
       </p>
       <div className="mt-3 flex flex-col gap-2">
-        <Link prefetch={false} href={`/logowanie?next=${encodeURIComponent(next)}`}>
+        <Link prefetch={false} href={`/logowanie?powod=sklad&next=${encodeURIComponent(next)}`}>
           <Button size="sm" className="w-full">Zaloguj się</Button>
         </Link>
       </div>

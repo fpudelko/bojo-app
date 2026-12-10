@@ -27,9 +27,10 @@ function LoginInner() {
   const next = (bezpiecznyCel(nextZAdresu) ? nextZAdresu : null) ?? zapamietany ?? undefined;
   // ?mode=rejestracja przychodzi z przycisku „Dołącz" w nagłówku — otwiera
   // od razu zakładanie konta zamiast logowania.
-  const initialMode = params.get('mode') === 'rejestracja' ? 'signup' : 'signin';
   // ?powod=… mówi, po co ktoś tu trafił — patrz `POWODY` w `AuthForm`.
   const powod = params.get('powod') ?? undefined;
+  // Someone creating a tournament usually has no account yet: open signup.
+  const initialMode = params.get('mode') === 'rejestracja' || powod === 'turniej' ? 'signup' : 'signin';
   const { user, loading } = useAuth();
   // A way back (2026-12-10): someone sent here from "Zgłoś drużynę" had only
   // the logo, which leads to the home page, not to the tournament. Without

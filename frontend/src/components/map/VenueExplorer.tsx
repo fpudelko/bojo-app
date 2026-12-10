@@ -46,7 +46,7 @@ import AlertSetupDialog from '@/components/home/AlertSetupDialog';
 import {
   domyslneZFiltrow, getMojeAlerty, maAktywnyAlert, logowanieDlaAlertu, zamiarAlertuZAdresu,
 } from '@/lib/alerts';
-import { SHOW_GAME_ALERTS } from '@/lib/features';
+import { SHOW_GAME_ALERTS, SHOW_TURNIEJE } from '@/lib/features';
 import { useAuth } from '@/lib/auth';
 import {
   filterByMinFreeSpots, filterByRadius, filtrujGryMapy, matchesDateFilter,
@@ -2080,6 +2080,23 @@ export default function VenueExplorer({
                 <EventBrowseCard event={event} distance={distance} relation={statusFor(event)} isNew={jestNowe(event)} />
               </div>
             ))}
+            {/* A short list looked empty (second review 2026-12-10): under one
+                or two matches, a way on: organise one nearby, or tournaments. */}
+            {gamesRows.length > 0 && gamesRows.length < 3 && (
+              <div className="rounded-[16px] border border-slate-700 p-4 text-center" data-krotka-lista>
+                <p className="text-[15px] font-semibold text-white">Nie ma meczu w Twojej okolicy?</p>
+                <div className="mt-3 flex flex-col gap-2">
+                  <Link href="/wydarzenia/nowe" className="flex min-h-[48px] items-center justify-center rounded-[12px] bg-accent-500 px-5 text-[15px] font-bold text-[#1a1205]">
+                    Zorganizuj pierwszy
+                  </Link>
+                  {SHOW_TURNIEJE && (
+                    <Link href="/turnieje" className="flex min-h-[44px] items-center justify-center text-sm font-semibold text-primary-300 underline underline-offset-4">
+                      Zobacz turnieje z wolnymi miejscami
+                    </Link>
+                  )}
+                </div>
+              </div>
+            )}
             {/* PUSTA LISTA GIER JEST TERAZ EKRANEM POWITALNYM, nie skrajnym
                 przypadkiem: „Szukaj" wchodzi wprost tutaj, więc ktoś bez
                 otwartych meczów w okolicy zobaczy to jako PIERWSZĄ rzecz

@@ -56,6 +56,9 @@ export function toTurniej(row: any): Turniej {
     // `?? false`: przed migracją 204 kolumny nie ma.
     wpisoweBezKwoty: row.wpisowe_bez_kwoty ?? false,
     regulamin: row.regulamin ?? undefined,
+    // Before migration 209 the columns do not exist: undefined.
+    organizatorNazwa: row.organizator_nazwa ?? undefined,
+    organizatorKontakt: row.organizator_kontakt ?? undefined,
     opis: row.opis ?? undefined,
     okladkaUrl: row.okladka_url ?? undefined,
     ekranKomunikat: row.ekran_komunikat ?? undefined,
@@ -197,6 +200,8 @@ function toRow(dane: Partial<TurniejCreate>): Record<string, any> {
   if (dane.wpisoweGrosze !== undefined) row.wpisowe_grosz = dane.wpisoweGrosze;
   if (dane.wpisoweBezKwoty !== undefined) row.wpisowe_bez_kwoty = dane.wpisoweBezKwoty;
   if (dane.regulamin !== undefined) row.regulamin = dane.regulamin?.trim() || null;
+  if (dane.organizatorNazwa !== undefined) row.organizator_nazwa = dane.organizatorNazwa?.trim() || null;
+  if (dane.organizatorKontakt !== undefined) row.organizator_kontakt = dane.organizatorKontakt?.trim() || null;
   if (dane.opis !== undefined) row.opis = dane.opis ? sanitizeDescription(dane.opis) : null;
   if (dane.wymagaAkceptacji !== undefined) row.wymaga_akceptacji = dane.wymagaAkceptacji;
   if (dane.ekranKomunikat !== undefined) row.ekran_komunikat = dane.ekranKomunikat?.trim() || null;

@@ -8,7 +8,7 @@
 > Nazwa Bojo pokrywa się z potocznym polskim słowem oznaczającym boisko; ten
 > dokument dotyczy aplikacji bojo.pl.
 
-**Stan na:** 2026-12-10 · migracja `208` · 65 tabel
+**Stan na:** 2026-12-10 · migracja `209` · 65 tabel
 
 ---
 
@@ -535,6 +535,33 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
 
+### 2026-12-10 — Turniej dla kibica i zawodnika bez konta, liczby na stronie głównej
+
+PROBLEM: w Bojo kafel „Kibicuję” na stronie turnieju prowadził do zdania „Terminarz jeszcze
+nie jest gotowy.”, a „Gram w drużynie” do kłódki bez wyjaśnienia. Strona główna Bojo
+pokazywała turnieje dopiero na siódmym ekranie telefonu. Terminarz ucinał nazwy drużyn,
+a strona turnieju nie mówiła, kto go organizuje.
+
+ROZWIĄZANIE BOJO: turniej w Bojo bez terminarza pokazuje gościowi datę startu, „Dodaj do
+kalendarza”, „Wyślij link” i listę zgłoszonych drużyn. Składy drużyn widzą tylko zalogowani
+(nazwiska zawodników), a kłódka mówi to wprost. Terminarz pokazuje pełne nazwy drużyn jedna
+pod drugą, a gość może wybrać „Moja drużyna”, żeby wyróżnić jej mecze, bez konta. Strona
+główna Bojo ma pod przyciskiem „Zorganizuj mecz” dwa kafle z liczbami (turnieje, otwarte
+mecze) i najbliższy turniej. Organizator turnieju może wpisać w panelu, kto organizuje
+(klub albo osoba) i kontakt; Bojo pokazuje to w karcie z terminem i miejscem.
+
+MECHANIKA: `components/turnieje/TerminarzWkrotce.tsx`, `WierszMeczu.tsx` (prop
+`przygasInne`), `components/home/landing/KafleBojo.tsx`, `liczbyBojo.ts`,
+`PrzyciskNowego.tsx` (czeka na baner cookies), `AuthForm.tsx` (`POWODY.turniej`,
+`POWODY.sklad`), migracja `209` (`turnieje.organizator_nazwa`, `organizator_kontakt`).
+Szczegóły: [funkcje.md](./funkcje.md#trzecia-tura-drugi-przegląd-pierwszej-wizyty-2026-12-10).
+
+PYTANIA:
+- Czy w Bojo widać terminarz turnieju, zanim organizator go ułoży?
+- Czy niezalogowany widzi skład drużyny w turnieju w Bojo?
+- Jak w Bojo znaleźć mecze swojej drużyny w terminarzu turnieju bez konta?
+- Skąd wiadomo, kto organizuje turniej w Bojo i jak się z nim skontaktować?
+
 ### 2026-12-10 — Pierwsza wizyta: profil organizatora z imieniem, uczciwe „Zgłoś drużynę”, turnieje w stopce
 
 PROBLEM: gość, który w Bojo dotknął organizatora meczu, widział profil „Gracz” z trzema
@@ -737,20 +764,4 @@ rozegraniu wszystkich meczów „Prowadź” pokazuje przycisk „Zorganizuj kol
 
 MECHANIKA: `components/turnieje/OknoKodowTurnieju.tsx`, `kodQrZLogo()` w `lib/kodQr.ts`,
 `components/ui/KodQr.tsx`, `CentrumTurnieju.tsx`. Szczegóły: [docs/funkcje.md](./funkcje.md).
-
-### 2026-12-07 — Turniej: wpisowe bez podawania kwoty
-
-PROBLEM: organizator turnieju w Bojo pobiera wpisowe, ale nie chce publikować kwoty
-(III Mikołajkowy Turniej Siatkówki MIX w Lipnicy Wielkiej). Do tej pory Bojo znało
-tylko dwa stany: kwota widoczna wszędzie albo „Bez wpisowego”.
-
-ROZWIĄZANIE BOJO: w kreatorze turnieju i w panelu (Ustawienia → Ogólne) organizator
-zaznacza „Wpisowe jest, ale nie podawaj kwoty”. Strona turnieju, podgląd linku,
-obrazek do udostępnienia i tekst udostępnienia mówią wtedy „Wpisowe od drużyny”
-bez ceny. Kapitan nadal widzi, czy wpisowe jest opłacone, i numer BLIK; organizator
-nadal odhacza „Opłacone”.
-
-MECHANIKA: kolumna `turnieje.wpisowe_bez_kwoty` (migracja `204`), reguły wyświetlania
-w `lib/turniejWpisowe.ts` (`maWpisowe()`, `kwotaWpisowego()`, `etykietaWpisowego()`).
-Szczegóły w [docs/domena.md](./domena.md).
 

@@ -1,3 +1,4 @@
+import { eventDisplayTitle } from './eventTitle';
 import { supabase } from './supabase';
 import type { PlayerAggregateStats, PlayerHistoryItem } from '@/types';
 
@@ -135,9 +136,11 @@ export async function getMeczPowrotu(eventId: string): Promise<MeczPowrotu | nul
   if (!/^[0-9a-f-]{36}$/i.test(eventId)) return null;
   const { data, error } = await supabase
     .from('events')
-    .select('id, sport, title, field_name, event_date')
+    .select('id, sport, title, max_players, event_date')
     .eq('id', eventId)
     .maybeSingle();
   if (error || !data) return null;
-  return { id: data.id, tytul: data.title || data.field_name, data: data.event_date, sport: data.sport };
+  // Same title as the match page shows (second review 2026-12-10: the pitch
+  // name read as a different place, not as the match one came from).
+  return { id: data.id, tytul: eventDisplayTitle({ title: data.title, sport: data.sport, maxPlayers: data.max_players ?? 0 }), data: data.event_date, sport: data.sport };
 }

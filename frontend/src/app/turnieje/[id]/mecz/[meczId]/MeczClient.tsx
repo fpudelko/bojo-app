@@ -848,23 +848,27 @@ export default function MeczClient({ osadzony }: {
   const konsola = (
         <div className="space-y-3 lg:w-full lg:max-w-2xl">
         <div className="rounded-2xl border border-slate-100 dark:border-slate-700 bg-white dark:bg-slate-800 p-3 space-y-2 shadow-sm">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex min-w-0 items-center gap-2">
-              <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${status.ton}`}>{status.label}</span>
-              <h1 className="truncate text-sm font-semibold text-ink">
-                M{mecz.numer} · {etykietaFazyMeczu(mecz, grupyPoId)}
-              </h1>
-            </div>
-            {(mecz.zaplanowanyAt || arena) && (
-              <div className="flex shrink-0 items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
-                {/* Termin obok boiska: przed startem było widać samo „Boisko 1"
-                    (audyt 5, N9). */}
-                {mecz.zaplanowanyAt && mecz.status === 'zaplanowany' && (
-                  <span>{etykietaTerminuMeczu(mecz.zaplanowanyAt)}</span>
-                )}
-                {arena && <span className="inline-flex items-center gap-1"><MapPin className="h-3 w-3" /> {arena.nazwa}</span>}
+          <div className="flex items-start justify-between gap-2">
+            {/* Title on its own line, in full (second review 2026-12-10): next
+                to the date and the pitch it was cut to "M." on a phone. */}
+            <div className="min-w-0 space-y-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${status.ton}`}>{status.label}</span>
+                <h1 className="text-sm font-semibold text-ink">
+                  {etykietaFazyMeczu(mecz, grupyPoId)}, mecz {mecz.numer}
+                </h1>
               </div>
-            )}
+              {(mecz.zaplanowanyAt || arena) && (
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600 dark:text-slate-300">
+                  {/* Termin obok boiska: przed startem było widać samo „Boisko 1"
+                      (audyt 5, N9). */}
+                  {mecz.zaplanowanyAt && mecz.status === 'zaplanowany' && (
+                    <span>{etykietaTerminuMeczu(mecz.zaplanowanyAt)}</span>
+                  )}
+                  {arena && <span className="inline-flex items-center gap-1"><MapPin className="h-3 w-3" /> {arena.nazwa}</span>}
+                </div>
+              )}
+            </div>
             {/* Osadzony w „Prowadź” nie ma ramki turnieju, w której stoi „⋯”. */}
             {osadzony && menuWalkowera}
           </div>
@@ -912,11 +916,11 @@ export default function MeczClient({ osadzony }: {
             {/* Nazwy drużyn prowadzą do ich kart (skład, wyniki), także
                 w trakcie prowadzenia meczu (prośba właściciela 2026-11-27). */}
             {druzynaA ? (
-              <Link prefetch={false} href={`/turnieje/${id}/druzyna/${druzynaA.id}`} className="min-w-0 flex-1 line-clamp-2 break-words text-lg font-semibold leading-6 text-ink underline-offset-2 hover:underline sm:text-2xl">
+              <Link prefetch={false} href={`/turnieje/${id}/druzyna/${druzynaA.id}`} className="min-w-0 flex-1 line-clamp-3 break-words text-lg font-semibold leading-6 text-ink underline-offset-2 hover:underline sm:text-2xl">
                 {druzynaA.nazwa}
               </Link>
             ) : (
-              <span className="min-w-0 flex-1 line-clamp-2 break-words text-lg font-semibold leading-6 text-ink sm:text-2xl">{slotZGrupy('a')}</span>
+              <span className="min-w-0 flex-1 line-clamp-3 break-words text-lg font-semibold leading-6 text-ink sm:text-2xl">{slotZGrupy('a')}</span>
             )}
             {/* Przed pierwszym gwizdkiem „0:0" wyglądało jak wynik (audyt 6). */}
             {mecz.status === 'zaplanowany' || bezWynikow ? (
@@ -925,11 +929,11 @@ export default function MeczClient({ osadzony }: {
               <span className="shrink-0 font-mono text-3xl font-bold text-ink">{mecz.wynikA}:{mecz.wynikB}</span>
             )}
             {druzynaB ? (
-              <Link prefetch={false} href={`/turnieje/${id}/druzyna/${druzynaB.id}`} className="min-w-0 flex-1 line-clamp-2 break-words text-right text-lg font-semibold leading-6 text-ink underline-offset-2 hover:underline sm:text-2xl">
+              <Link prefetch={false} href={`/turnieje/${id}/druzyna/${druzynaB.id}`} className="min-w-0 flex-1 line-clamp-3 break-words text-right text-lg font-semibold leading-6 text-ink underline-offset-2 hover:underline sm:text-2xl">
                 {druzynaB.nazwa}
               </Link>
             ) : (
-              <span className="min-w-0 flex-1 line-clamp-2 break-words text-right text-lg font-semibold leading-6 text-ink sm:text-2xl">{slotZGrupy('b')}</span>
+              <span className="min-w-0 flex-1 line-clamp-3 break-words text-right text-lg font-semibold leading-6 text-ink sm:text-2xl">{slotZGrupy('b')}</span>
             )}
           </div>
           {/* PRZYCISKI ZEGARA pod wynikiem: koniec połowy/meczu i start

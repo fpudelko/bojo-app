@@ -79,6 +79,16 @@ export default function NowyTurniejPage() {
   const zasadyOk = Object.values(zasady).every((v) => typeof v === 'boolean' || typeof v === 'string' || Number.isFinite(v));
   const formulaOk = !innaFormula || opisFormuly.trim().length > 0;
   const gotowe = nazwaOk && dataOk && zapisyOk && skladOk && zasadyOk && formulaOk && maxDruzyn >= 2;
+  // Why the button is grey (second review 2026-12-10): the first missing
+  // thing, in the order of the form.
+  const brakuje = !nazwaOk && !dataOk ? 'Podaj nazwę i datę, żeby utworzyć turniej.'
+    : !nazwaOk ? 'Podaj nazwę turnieju (co najmniej 3 znaki).'
+    : !dataOk ? 'Podaj datę turnieju.'
+    : !formulaOk ? 'Opisz własny format turnieju.'
+    : maxDruzyn < 2 ? 'Turniej potrzebuje co najmniej 2 drużyn.'
+    : !zapisyOk ? 'Koniec zapisów musi wypaść przed dniem turnieju.'
+    : !skladOk ? 'Podaj liczbę zawodników w drużynie.'
+    : null;
 
   const handleSubmit = async () => {
     if (!user || !gotowe) return;
@@ -228,7 +238,7 @@ export default function NowyTurniejPage() {
   }
 
   if (!loading && !user) {
-    if (typeof window !== 'undefined') window.location.href = `/logowanie?next=${encodeURIComponent('/turnieje/nowe')}`;
+    if (typeof window !== 'undefined') window.location.href = `/logowanie?powod=turniej&next=${encodeURIComponent('/turnieje/nowe')}`;
     return null;
   }
 
@@ -509,6 +519,9 @@ export default function NowyTurniejPage() {
           <Button onClick={handleSubmit} disabled={!gotowe || submitting} className="w-full min-h-[48px] inline-flex items-center justify-center gap-2">
             {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Utwórz turniej'}
           </Button>
+          {!gotowe && brakuje && (
+            <p className="text-center text-sm text-slate-500 dark:text-slate-400" data-brakuje>{brakuje}</p>
+          )}
         </div>
       </main>
     </div>

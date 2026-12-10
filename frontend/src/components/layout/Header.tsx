@@ -165,7 +165,9 @@ export default function Header({
             )}
 
             <nav className="hidden md:flex items-center gap-1" aria-label="Nawigacja główna">
-              {NAV_LINKS.filter((link) => !link.dlaZalogowanych || (!loading && !!user)).map((link) => (
+              {/* Guest on a computer gets the same three words as on a phone (second
+                  review 2026-12-10: "Szukaj, Turnieje" there vs "Mecze, Turnieje, Boiska"). */}
+              {(!loading && !user ? MENU_GOSCIA : NAV_LINKS.filter((link) => !link.dlaZalogowanych || (!loading && !!user))).map((link) => (
                 <Link
                   key={link.href}
                   href={link.href}

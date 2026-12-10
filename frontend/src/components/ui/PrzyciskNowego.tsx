@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Plus } from 'lucide-react';
 import { WARSTWA } from '@/lib/warstwy';
+import { useCookieBannerVisible } from '@/lib/cookieConsent';
 
 /**
  * Pływający przycisk „+ Nowy turniej” / „+ Nowa ekipa” w prawym dolnym rogu,
@@ -22,6 +23,9 @@ import { WARSTWA } from '@/lib/warstwy';
  */
 export default function PrzyciskNowego({ href, etykieta }: { href: string; etykieta: string }) {
   const [zwiniety, setZwiniety] = useState(false);
+  // Second review 2026-12-10: over the cookie banner the button covered
+  // "OK, rozumiem". It waits until the banner is closed.
+  const cookies = useCookieBannerVisible();
 
   useEffect(() => {
     let ostatni = window.scrollY;
@@ -36,7 +40,11 @@ export default function PrzyciskNowego({ href, etykieta }: { href: string; etyki
   }, []);
 
   return (
-    <Link
+    <>
+    {/* Room under the last card: without it the button covered the last
+        tile on the list and nothing could scroll it free (second review). */}
+    <div aria-hidden className="h-24" />
+    {!cookies && <Link
       href={href}
       prefetch={false}
       aria-label={etykieta}
@@ -48,6 +56,7 @@ export default function PrzyciskNowego({ href, etykieta }: { href: string; etyki
     >
       <Plus className="h-6 w-6 shrink-0" strokeWidth={2.5} aria-hidden="true" />
       <span className={zwiniety ? 'sr-only' : 'whitespace-nowrap text-base'}>{etykieta}</span>
-    </Link>
+    </Link>}
+    </>
   );
 }

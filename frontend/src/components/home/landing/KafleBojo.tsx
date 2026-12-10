@@ -1,49 +1,68 @@
 import Link from 'next/link';
+import { ChevronRight } from 'lucide-react';
 import { LANDING_KAFLE } from './content';
 import type { LiczbyBojo } from './liczbyBojo';
-
-/** Big number in the scoreboard style, compact for thousands ("34 tys."). */
-function liczba(n: number): string {
-  return n >= 10000 ? `${Math.floor(n / 1000)} tys.` : String(n);
-}
+import { format, parseISO } from 'date-fns';
+import { pl } from 'date-fns/locale';
 
 /**
- * Three tiles under the hero button (audit 2026-12-10, proposal A): what is
- * alive in Bojo right now, for someone who came to play or watch, not to
- * organise. Each tile is a way in.
+ * What lives in Bojo today, right under the hero button (audit 2026-12-10,
+ * proposal A; second review the same day: two tiles plus the nearest
+ * tournament, held by the owner until then). Replaces the lone link "albo
+ * przejrzyj otwarte mecze", which led to a list with one match.
+ *
+ * Small numbers: with zero open matches the tile does not show a zero, it
+ * invites to organise the first one nearby.
  */
 export default function KafleBojo({ liczby }: { liczby: LiczbyBojo }) {
+  const k = LANDING_KAFLE;
+  const najblizszy = liczby.wolneTurnieje[0];
   const kafle = [
     {
-      ...LANDING_KAFLE.turnieje,
-      n: liczby.turnieje,
-      podpis: liczby.turniejeZMiejscami > 0 ? `${liczby.turniejeZMiejscami} z wolnymi miejscami` : 'terminarze i wyniki',
+      href: k.turnieje.href,
+      n: liczby.turnieje > 0 ? String(liczby.turnieje) : null,
+      label: liczby.turnieje > 0 ? k.turnieje.label : k.turnieje.labelZero,
+      podpis: liczby.turniejeZMiejscami > 0 ? `${liczby.turniejeZMiejscami} z wolnymi miejscami` : k.turnieje.podpis,
     },
-    {
-      href: LANDING_KAFLE.otwarte.href,
-      label: liczby.otwarteMecze === 1 ? LANDING_KAFLE.otwarte.label : LANDING_KAFLE.otwarte.labelWiele,
-      n: liczby.otwarteMecze,
-      podpis: liczby.najblizszyMecz ?? 'dołącz z linku',
-    },
-    { ...LANDING_KAFLE.mecze, n: liczby.mecze },
+    liczby.otwarteMecze > 0
+      ? {
+          href: k.otwarte.href,
+          n: String(liczby.otwarteMecze),
+          label: liczby.otwarteMecze === 1 ? k.otwarte.label : k.otwarte.labelWiele,
+          podpis: liczby.najblizszyMecz ?? k.otwarte.podpis,
+        }
+      : { href: k.otwarte.hrefZero, n: null, label: k.otwarte.labelZero, podpis: k.otwarte.podpisZero },
   ];
   return (
-    <section aria-label={LANDING_KAFLE.naglowek} className="flex flex-col gap-3">
-      <p className="text-xs font-bold uppercase tracking-[0.1em] text-slate-400">{LANDING_KAFLE.naglowek}</p>
-      <div className="grid grid-cols-3 gap-2.5">
-        {kafle.map((k) => (
+    <section aria-label={k.naglowek} className="flex flex-col gap-2.5" data-kafle-bojo>
+      <p className="text-xs font-bold uppercase tracking-[0.1em] text-slate-400">{k.naglowek}</p>
+      <div className="grid grid-cols-2 gap-2.5">
+        {kafle.map((x) => (
           <Link
-            key={k.label}
-            href={k.href}
-            aria-label={`${k.label}: ${k.n}, ${k.podpis}`}
+            key={x.label}
+            href={x.href}
+            aria-label={`${x.n ? `${x.n} ` : ''}${x.label}: ${x.podpis}`}
             className="flex flex-col rounded-[16px] border border-slate-700 bg-slate-800/70 p-3 transition-colors hover:border-accent-500/60"
           >
-            <span className="font-display text-[26px] font-extrabold leading-none tracking-[-0.02em] text-accent-500 tabular-nums">{liczba(k.n)}</span>
-            <span className="mt-2 text-[15px] font-bold leading-tight text-white">{k.label}</span>
-            <span className="mt-1 text-xs leading-snug text-slate-400">{k.podpis}</span>
+            {x.n && <span className="font-display text-[26px] font-extrabold leading-none tracking-[-0.02em] text-accent-500 tabular-nums">{x.n}</span>}
+            <span className={`${x.n ? 'mt-1.5' : ''} text-[15px] font-bold leading-tight text-white`}>{x.label}</span>
+            <span className="mt-1 text-xs leading-snug text-slate-400">{x.podpis}</span>
           </Link>
         ))}
       </div>
+      {najblizszy && (
+        <Link
+          href={`/turnieje/${najblizszy.id}`}
+          className="flex items-center gap-3 rounded-[16px] border border-slate-700 px-3.5 py-3 transition-colors hover:border-accent-500/60"
+          data-najblizszy-turniej
+        >
+          <span className="min-w-0 flex-1">
+            <span className="block text-xs text-slate-400">{k.najblizszy}, {/* Absolute date: the page is cached, "Jutro" would go stale. */}{format(parseISO(najblizszy.dataStartu), 'd MMMM', { locale: pl })}</span>
+            <span className="block truncate text-[15px] font-bold text-white">{najblizszy.nazwa}</span>
+          </span>
+          <ChevronRight className="h-5 w-5 shrink-0 text-slate-400" aria-hidden="true" />
+        </Link>
+      )}
     </section>
   );
 }

@@ -131,7 +131,7 @@ export default function KartaMeczu({ mecz, druzynyPoId, meczePoId, arenyPoId, gr
       <div className="mt-2 flex items-center justify-between gap-3">
         {/* Dwie linie zamiast wielokropka: „Unilink Szamotuły & MedKomplex”
             ucięte do „Unilink Sza…” nie da się rozpoznać przy boisku (F4). */}
-        <span className={`min-w-0 flex-1 line-clamp-2 break-words text-base leading-snug ${tonDruzyny('a')}`}>{nazwaA}</span>
+        <span className={`min-w-0 flex-1 line-clamp-3 break-words text-[15px] leading-snug ${tonDruzyny('a')}`}>{nazwaA}</span>
         {rozegrany ? (
           <span className="shrink-0 text-center">
             <span className="block font-mono text-base font-semibold text-ink">{mecz.wynikA}:{mecz.wynikB}</span>
@@ -140,7 +140,7 @@ export default function KartaMeczu({ mecz, druzynyPoId, meczePoId, arenyPoId, gr
         ) : wolnyLos ? null : (
           <span className="shrink-0 text-xs text-slate-500 dark:text-slate-300">vs</span>
         )}
-        <span className={`min-w-0 flex-1 line-clamp-2 break-words text-right text-base leading-snug ${tonDruzyny('b')}`}>{nazwaB}</span>
+        <span className={`min-w-0 flex-1 line-clamp-3 break-words text-right text-[15px] leading-snug ${tonDruzyny('b')}`}>{nazwaB}</span>
       </div>
     </Wrapper>
   );

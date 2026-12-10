@@ -85,6 +85,19 @@ export default function OBojoPage() {
             {KONTAKT_HREF.replace('mailto:', '')}
           </a>
         </p>
+        {/* Moved from the footer (second review 2026-12-10): on every page it
+            weakened a newcomer's trust; here it is context about the team.
+            Launch profile, not the PH home page, so it counts as a citation. */}
+        <p>
+          <a
+            href="https://www.producthunt.com/products/bojo-bojo-pl?launch=bojo-bojo-pl"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-semibold text-primary-700 underline underline-offset-2 dark:text-primary-400"
+          >
+            Bojo na Product Hunt
+          </a>
+        </p>
       </SekcjaTresci>
 
       <section id="pytania-podstawowe" className="scroll-mt-20">

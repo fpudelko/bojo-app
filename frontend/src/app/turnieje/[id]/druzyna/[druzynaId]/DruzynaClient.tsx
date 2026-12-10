@@ -620,7 +620,12 @@ export default function DruzynaClient() {
           </h2>
 
           {!user ? (
-            <SciankaLogowania tytul={`Skład drużyny ${druzyna.nazwa}`} />
+            <SciankaLogowania
+              tytul={`Skład drużyny ${druzyna.nazwa}`}
+              // Second review: the lock gave no reason. Names of players are
+              // shown only to signed-in users (migration 145, GDPR).
+              powod="Nazwiska zawodników widzą tylko zalogowani. Zaloguj się, żeby zobaczyć skład i swoje mecze."
+            />
           ) : zawodnicy.length === 0 ? (
             <p className="py-4 text-center text-sm text-slate-400">
               {prowadziSklad

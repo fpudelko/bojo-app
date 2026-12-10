@@ -6624,8 +6624,9 @@ Właściciel przeszedł propozycje audytu jedna po drugiej (strona decyzji z kar
 - **Nagłówek gościa na telefonie**: zamiast podpisu „turnieje i mecze ze znajomymi” (dwie
   linie) trzy słowa: Mecze (`/mapa?gry=1`), Turnieje, Boiska (`/mapa?gry=0`),
   `MENU_GOSCIA` w `components/layout/Header.tsx`. Ikona mapy zniknęła.
-- **Kafle z liczbami na pierwszym ekranie strony głównej: zbudowane, WSTRZYMANE** (decyzja
-  właściciela 2026-12-10, „muszę to przemyśleć”). `KafleBojo.tsx` i `LANDING_KAFLE` nie są
+- **Kafle z liczbami na pierwszym ekranie strony głównej: zbudowane, wstrzymane, a po drugim
+  przeglądzie WŁĄCZONE w skromniejszej wersji** (patrz „Trzecia tura” niżej). Pierwotnie (decyzja
+  właściciela 2026-12-10, „muszę to przemyśleć”): `KafleBojo.tsx` i `LANDING_KAFLE` nie są
   renderowane; pierwszy ekran jest bez zmian. Kafle pokazywały turnieje (ile z wolnymi
   miejscami), otwarte mecze (tylko zwykłe) i wszystkie mecze w Bojo (z turniejowymi, podpis
   „w Bojo”). Włączenie: `<KafleBojo liczby={await pobierzLiczbyBojo()} />` w `LandingHero.tsx`.
@@ -6661,3 +6662,47 @@ Właściciel przeszedł propozycje audytu jedna po drugiej (strona decyzji z kar
 - **Jedno „Szukaj”**: menu gościa, stopka i „Wszystkie” przy otwartych
   meczach prowadzą do `/mapa`. **`/wydarzenia` jeszcze istnieje** jako osobna lista (adres
   z Google i z udostępnień); przekierowanie jej na `/mapa?gry=1` to osobny krok.
+
+### Trzecia tura: drugi przegląd pierwszej wizyty (2026-12-10)
+
+Drugi przegląd bojo.pl po PR #564. Właściciel: „od razu rób”. Zrobione:
+
+- **„Kibicuję” nie prowadzi już do pustej zakładki.** Turniej bez terminarza pokazuje gościowi
+  na Mecze i Tabela `TerminarzWkrotce.tsx`: kiedy start, „Dodaj do kalendarza” (`.ics` z
+  `turniejDoKalendarza()`), „Wyślij link” i listę zgłoszonych drużyn. Kafel „Kibicuję” bez
+  terminarza mówi „start 9 sty, 10:00”. Organizator widzi dawne „Terminarz jeszcze nie jest
+  wygenerowany.”
+- **„Gram w drużynie: znajdź swoją drużynę”** znika przy zerze drużyn. Składy zostają za
+  logowaniem (RLS z `145`, RODO), ale kłódka mówi powód: „Nazwiska zawodników widzą tylko
+  zalogowani”, a logowanie dostaje `?powod=sklad`.
+- **Strona główna: kafle pod „Zorganizuj mecz”** zamiast linku „albo przejrzyj otwarte mecze”
+  (`KafleBojo.tsx`): Turnieje (liczba, ile z wolnymi miejscami) i Otwarte mecze (liczba,
+  najbliższy). Przy zerze otwartych meczów kafel nie pokazuje zera, tylko „Mecze: zorganizuj
+  pierwszy w okolicy”. Pod spodem najbliższy turniej przyjmujący zgłoszenia (data bezwzględna,
+  bo strona jest buforowana).
+- **„Nowy turniej” i „Nowa ekipa”** (`PrzyciskNowego.tsx`) czekają, aż zniknie baner cookies,
+  i dokładają pod listą odstęp wysokości przycisku.
+- **Terminarz turnieju**: nazwy drużyn jedna pod drugą w pełnym brzmieniu, wynik przy każdej
+  (`WierszMeczu.tsx`). Gość bez drużyny wybiera „Moja drużyna” (lista nad terminarzem,
+  zapamiętana w przeglądarce per turniej): jej mecze są wyróżnione, reszta przygaszona.
+  Pasek „Twój mecz też w Bojo?” pokazuje się dopiero po dojściu do końca listy.
+- **Strona meczu turnieju**: tytuł „Grupa A, mecz 1” w osobnym wierszu, termin i boisko pod nim.
+- **„Organizuje” na stronie turnieju**: pole tekstowe w panelu (Wygląd → „Organizator (klub
+  albo osoba)” i opcjonalny kontakt), migracja `209`. Wpisane pokazuje się wierszem w karcie
+  z terminem i miejscem; kontakt jest linkiem `tel:` albo `mailto:`. Bez wpisu zostaje dawny
+  wiersz z konta na dole (ukryty dla turniejów właściciela Bojo).
+- **Logowanie z powodem**: `?powod=turniej` („Nowy turniej”, otwiera od razu zakładanie konta)
+  i `?powod=sklad` (kłódka składu), `POWODY` w `AuthForm.tsx`.
+- **Menu gościa na komputerze** to te same trzy słowa co na telefonie (`MENU_GOSCIA`).
+- **Krótka lista meczów w „Szukaj”** (1-2 mecze): pod spodem „Nie ma meczu w Twojej okolicy?”
+  z „Zorganizuj pierwszy” i linkiem do turniejów.
+- **Katalog `/boiska/[sport]`**: przycisk „Szukaj w swoim mieście” (`/mapa?gry=0`) nad listą;
+  wstęp mówi „obiektów do piłki nożnej” zamiast „do gry w piłki nożnej”.
+- **Drobiazgi**: profil ma znaczek „Organizator” bez liczby; strzałka „wstecz” na profilu nosi
+  tytuł meczu (`eventDisplayTitle()`, np. „Piłka nożna 7v7”), nie nazwę boiska; wyjaśnienie na
+  „Rozmowie” ma boczne marginesy; pod szarym „Utwórz turniej” stoi, czego brakuje; „Jak działa”
+  ma numer i tytuł kroku nad obrazkiem; link do Product Hunt przeszedł ze stopki na `/o-bojo`.
+
+Odłożone: kreator meczu bez konta (duży, osobny PR), przekierowanie `/wydarzenia`
+(adres w Google i kilkanaście testów), ulica przy powtarzających się nazwach boisk, adres
+e-mail w domenie bojo.pl (do założenia przez właściciela).

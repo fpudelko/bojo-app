@@ -250,7 +250,7 @@ export default function TurniejeClient() {
           Not over the empty state (owner, 2026-12-08): "Utwórz turniej" is
           right there, a second amber button only doubles it. */}
       {!(!ladowanie && pustoWszedzie) && <PrzyciskNowego
-        href={user ? '/turnieje/nowe' : '/logowanie?next=%2Fturnieje%2Fnowe'}
+        href={user ? '/turnieje/nowe' : '/logowanie?powod=turniej&next=%2Fturnieje%2Fnowe'}
         etykieta="Nowy turniej"
       />}
     </div>

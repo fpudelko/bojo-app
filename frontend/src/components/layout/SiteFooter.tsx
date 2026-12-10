@@ -35,16 +35,6 @@ export default function SiteFooter() {
         <div className="flex flex-col gap-3">
           <p className="text-sm font-semibold text-white">Bojo · mecze i boiska w całej Polsce</p>
           <p className="max-w-xs text-xs leading-relaxed text-slate-400">{BOJO_W_JEDNYM_ZDANIU}</p>
-          {/* Link na profil launchu Bojo, nie na stronę główną PH, żeby
-              liczył się jako cytacja konkretnego wpisu, nie ogólna wzmianka. */}
-          <a
-            href="https://www.producthunt.com/products/bojo-bojo-pl?launch=bojo-bojo-pl"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex w-fit items-center gap-1.5 text-xs text-slate-400 transition-colors hover:text-white"
-          >
-            Bojo na Product Hunt →
-          </a>
         </div>
 
         <div className="flex flex-col gap-6 sm:flex-row sm:gap-10">

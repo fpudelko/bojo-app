@@ -2150,6 +2150,25 @@ export default function PanelClient() {
                 rows={3}
                 className={inputCls}
               />
+              {/* Second review 2026-12-10: the tournament page said nothing
+                  about who runs it. Typed here, not taken from the account,
+                  because tournaments are often set up on someone's behalf. */}
+              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300">Organizator (klub albo osoba)</label>
+              <input
+                defaultValue={szkic.organizatorNazwa ?? turniej.organizatorNazwa ?? ''}
+                onChange={(e) => ustawWSzkicu('organizatorNazwa', e.target.value, turniej.organizatorNazwa ?? '')}
+                placeholder="np. OSiR Rataje"
+                maxLength={80}
+                className={inputCls}
+              />
+              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300">Kontakt do organizatora, opcjonalnie</label>
+              <input
+                defaultValue={szkic.organizatorKontakt ?? turniej.organizatorKontakt ?? ''}
+                onChange={(e) => ustawWSzkicu('organizatorKontakt', e.target.value, turniej.organizatorKontakt ?? '')}
+                placeholder="telefon albo e-mail, widoczny dla wszystkich"
+                maxLength={120}
+                className={inputCls}
+              />
             </div>
 
             {sekcjeMediow}

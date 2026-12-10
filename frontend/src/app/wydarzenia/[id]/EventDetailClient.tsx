@@ -5192,7 +5192,7 @@ export default function EventDetailClient() {
             </div>
           </>
         ) : (
-          <p className="py-10 text-center text-sm text-slate-400">
+          <p className="px-4 py-10 text-center text-sm text-slate-400">
             Rozmowę widzą uczestnicy meczu, organizator i (jeśli mecz należy do
             ekipy) jej członkowie. Dołącz, żeby pisać z ekipą.
           </p>

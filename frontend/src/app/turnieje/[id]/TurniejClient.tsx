@@ -8,7 +8,7 @@ import { useAdres, useAdresWPasku } from '@/lib/useAdres';
 import { useEffect, useRef, useState } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { MapPin, Users, Navigation, Share2, ChevronDown, ChevronRight, Trophy, Wallet, Bell, BellRing, HeartHandshake, ExternalLink } from 'lucide-react';
+import { MapPin, Users, Navigation, Share2, ChevronDown, ChevronRight, Trophy, Wallet, Bell, BellRing, HeartHandshake, ExternalLink, UserRound } from 'lucide-react';
 import { zbiorkaTurnieju, adresDoPodpisu } from '@/lib/ekranTurnieju';
 import Header from '@/components/layout/Header';
 import EkranLadowania from '@/components/ui/EkranLadowania';
@@ -26,7 +26,7 @@ import { getMecze, getAreny, getGrupy, getZdarzeniaTurnieju, getPrzerwy, zapiszP
 import PrzesunTerminarz from '@/components/turnieje/PrzesunTerminarz';
 import WierszPrzerwy from '@/components/turnieje/WierszPrzerwy';
 import { chwilaWPolsce } from '@/lib/czasPolski';
-import { FAZA_LABEL, FORMAT_LABEL, opisFormatu, etykietaTerminu, stanTurnieju, stanZapisowTurnieju, liczDruzynyWTurnieju, liczCzekajaceZgloszenia, etykietaZdobyczy, maBramkarza, etykietaTerminuMeczu, porownajTermin, terminarzZPrzerwami, meczPrzed, zawezDoMeczow, nazwaGrupyPelna, tytulGrupy, terminMinal, miejsceTurnieju } from '@/lib/turniejEtykiety';
+import { FAZA_LABEL, FORMAT_LABEL, opisFormatu, etykietaTerminu, stanTurnieju, stanZapisowTurnieju, liczDruzynyWTurnieju, liczCzekajaceZgloszenia, etykietaZdobyczy, maBramkarza, etykietaTerminuMeczu, porownajTermin, terminarzZPrzerwami, meczPrzed, zawezDoMeczow, nazwaGrupyPelna, tytulGrupy, terminMinal, miejsceTurnieju, etykietaTerminuKrotka, zajmujeMiejsce } from '@/lib/turniejEtykiety';
 import { najpierwMoje, opisAwansu, tabeleTurnieju } from '@/lib/turniejTabela';
 import { obliczKlasyfikacje, posortujKlasyfikacje } from '@/lib/turniejStatystyki';
 import { linkDoTurnieju, udostepnijTurniej } from '@/lib/turniejShare';
@@ -48,6 +48,7 @@ import RamkaTurnieju, { SZEROKOSC_TURNIEJU } from '@/components/turnieje/RamkaTu
 import TurniejWiecej from '@/components/turnieje/TurniejWiecej';
 import PasekZorganizujMecz from '@/components/turnieje/PasekZorganizujMecz';
 import UdostepnijTurniej from '@/components/turnieje/UdostepnijTurniej';
+import TerminarzWkrotce from '@/components/turnieje/TerminarzWkrotce';
 import KartaDruzyny from '@/components/turnieje/KartaDruzyny';
 import { nazwaSlotu } from '@/components/turnieje/KartaMeczu';
 import SciankaLogowania from '@/components/turnieje/SciankaLogowania';
@@ -162,6 +163,18 @@ export default function TurniejClient() {
   // `null` = użytkownik jeszcze nie wybrał, więc obowiązuje domyślne „nasze"
   // dla kogoś, kto w turnieju gra.
   const [tylkoNaszeReczne, setTylkoNaszeReczne] = useState<boolean | null>(null);
+  // "MOJA DRUŻYNA" without an account (second review 2026-12-10): a player
+  // or a parent picks a team on the schedule; its matches stand out, the
+  // rest fade. Remembered in this browser only, per tournament.
+  const kluczWybranej = `bojo:turniej-wybrana-druzyna:${id}`;
+  const [wybranaDruzyna, setWybranaDruzyna] = useState<string>('');
+  useEffect(() => {
+    try { setWybranaDruzyna(localStorage.getItem(kluczWybranej) ?? ''); } catch { /* private mode */ }
+  }, [kluczWybranej]);
+  const wybierzDruzyne = (dId: string) => {
+    setWybranaDruzyna(dId);
+    try { if (dId) localStorage.setItem(kluczWybranej, dId); else localStorage.removeItem(kluczWybranej); } catch { /* private mode */ }
+  };
   const [organizator, setOrganizator] = useState<string | null>(() => zPamieci<OrganizatorTurnieju>(K.organizator(id))?.nazwa ?? null);
   // 2A (2026-12-06): the organiser with a face, right under the name. A guest
   // from a link trusts a person more than an app; the count of their
@@ -549,7 +562,8 @@ export default function TurniejClient() {
       arenyPoId={arenyPoId}
       grupyPoId={grupyPoId}
       pokazBoisko={areny.length > 1}
-      mojaDruzynaId={mojaDruzyna?.id}
+      mojaDruzynaId={mojaDruzyna?.id ?? (wybranaDruzyna || undefined)}
+      przygasInne={!mojaDruzyna && !!wybranaDruzyna}
       bezWyniku={bezWynikow}
     />
   );
@@ -778,6 +792,21 @@ export default function TurniejClient() {
               </div>
             )}
           </div>
+          {/* "Organizuje" as typed in the panel (209, second review
+              2026-12-10), one modest row in the facts card. */}
+          {turniej.organizatorNazwa && (
+            <div className="mt-3 flex items-start gap-2.5 border-t border-slate-700 pt-3 text-sm" data-organizuje>
+              <UserRound className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
+              <div className="min-w-0 flex-1">
+                <div className="text-slate-300">Organizuje <span className="font-semibold text-white">{turniej.organizatorNazwa}</span></div>
+                {turniej.organizatorKontakt && (
+                  <a href={linkKontaktu(turniej.organizatorKontakt)} className="inline-flex min-h-[40px] items-center text-sm font-semibold text-primary-600 break-all">
+                    {turniej.organizatorKontakt}
+                  </a>
+                )}
+              </div>
+            </div>
+          )}
         </div>
         )}
 
@@ -878,7 +907,7 @@ export default function TurniejClient() {
                     Zwykły mecz
                   </Link>
                   <Link prefetch={false}
-                    href={user ? '/turnieje/nowe' : '/logowanie?next=%2Fturnieje%2Fnowe'}
+                    href={user ? '/turnieje/nowe' : '/logowanie?powod=turniej&next=%2Fturnieje%2Fnowe'}
                     className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-slate-600 px-3 text-sm font-semibold text-white hover:bg-slate-700"
                   >
                     Własny turniej
@@ -998,11 +1027,13 @@ export default function TurniejClient() {
             team, the other for the schedule. The details stay below. */}
         {aktywna === 'info' && !mojaDruzyna && !uprawnienia.mozeEdytowac
           && turniej.status !== 'szkic' && turniej.status !== 'zakonczony' && (
-          <div className="grid grid-cols-2 gap-2.5" data-wejscia-gosc>
+          <div className={`grid gap-2.5 ${liczbaWTurnieju > 0 ? 'grid-cols-2' : 'grid-cols-1'}`} data-wejscia-gosc>
+            {/* No teams yet: "Gram w drużynie" would open "Nikt się jeszcze
+                nie zgłosił." (second review), so only the fan tile stays. */}
             {([
-              ['druzyny', 'Gram w drużynie:', 'znajdź swój skład'],
-              ['mecze', 'Kibicuję:', 'terminarz i wyniki'],
-            ] as const).map(([tab, a, b]) => (
+              ...(liczbaWTurnieju > 0 ? [['druzyny', 'Gram w drużynie:', 'znajdź swoją drużynę'] as const] : []),
+              ['mecze', 'Kibicuję:', mecze.length > 0 ? 'terminarz i wyniki' : `start ${etykietaTerminuKrotka(turniej.dataStartu, turniej.godzinaStartu)}`] as const,
+            ]).map(([tab, a, b]) => (
               <a
                 key={tab}
                 href={`/turnieje/${adresTurnieju ?? id}?tab=${tab}`}
@@ -1236,7 +1267,7 @@ export default function TurniejClient() {
         {/* Organizer at the BOTTOM, small (owner, 2026-12-10): at the top it
             took the first screen, and the "N turniejów w Bojo" count was 0
             for almost everyone, so it is gone. */}
-        {aktywna === 'info' && organizator && !czyUkrycOrganizatora(organizator) && (
+        {aktywna === 'info' && !turniej.organizatorNazwa && organizator && !czyUkrycOrganizatora(organizator) && (
           <Link
             prefetch={false}
             href={`/gracz/${turniej.organizatorId}`}
@@ -1327,6 +1358,22 @@ export default function TurniejClient() {
                 />
               </div>
             )}
+            {!mojaDruzyna && mecze.length > 0 && druzyny.filter((d) => zajmujeMiejsce(d.status)).length > 1 && (
+              <label className="flex items-center gap-2 text-sm">
+                <span className="shrink-0 font-medium text-slate-500 dark:text-slate-400">Moja drużyna</span>
+                <select
+                  value={wybranaDruzyna}
+                  onChange={(e) => wybierzDruzyne(e.target.value)}
+                  className="min-h-[44px] min-w-0 flex-1 rounded-xl border border-slate-300 bg-white px-3 text-sm text-ink dark:border-slate-600 dark:bg-slate-800"
+                  data-wybor-druzyny
+                >
+                  <option value="">Wszystkie mecze</option>
+                  {druzyny.filter((d) => zajmujeMiejsce(d.status)).sort((a, b) => a.nazwa.localeCompare(b.nazwa, 'pl')).map((d) => (
+                    <option key={d.id} value={d.id}>{d.nazwa}</option>
+                  ))}
+                </select>
+              </label>
+            )}
             {mojaDruzyna && naszychMeczow > 0 && (
               <div className="flex gap-1 rounded-xl bg-slate-100 dark:bg-slate-800 p-1">
                 {([true, false] as const).map((nasze) => (
@@ -1363,7 +1410,9 @@ export default function TurniejClient() {
               </div>
             )}
 
-            {listaMeczow.length === 0 ? (
+            {mecze.length === 0 && !uprawnienia.mozeEdytowac ? (
+              <TerminarzWkrotce turniej={turniej} adres={adresTurnieju ?? id} druzyny={druzyny} tryb="mecze" onWyslijLink={() => void udostepnij()} hrefDruzyny={(dId) => `/turnieje/${adresTurnieju ?? id}/druzyna/${dId}`} />
+            ) : listaMeczow.length === 0 ? (
               <p className="py-10 text-center text-sm text-slate-400">
                 {mecze.length > 0 && tylkoNasze
                   ? (widokMeczow === 'najblizsze'
@@ -1528,11 +1577,13 @@ export default function TurniejClient() {
               </div>
             )}
 
-            {!tabelaMaTresc && (
+            {!tabelaMaTresc && (mecze.length === 0 && !uprawnienia.mozeEdytowac ? (
+              <TerminarzWkrotce turniej={turniej} adres={adresTurnieju ?? id} druzyny={druzyny} tryb="tabela" onWyslijLink={() => void udostepnij()} hrefDruzyny={(dId) => `/turnieje/${adresTurnieju ?? id}/druzyna/${dId}`} />
+            ) : (
               <p className="py-10 text-center text-sm text-slate-400">
                 Tabela pojawi się po pierwszym rozegranym meczu.
               </p>
-            )}
+            ))}
           </div>
         )}
         {aktywna === 'wiecej' && <TurniejWiecej />}
@@ -1566,4 +1617,10 @@ async function pobierzOrganizatora(organizatorId: string): Promise<OrganizatorTu
     nazwa: (p?.display_name as string | undefined) ?? null,
     avatar: (p?.avatar_url as string | undefined) ?? null,
   };
+}
+
+/** A typed contact as a link: e-mail, otherwise phone. */
+function linkKontaktu(kontakt: string): string {
+  if (kontakt.includes('@')) return `mailto:${kontakt.trim()}`;
+  return `tel:${kontakt.replace(/[^\d+]/g, '')}`;
 }

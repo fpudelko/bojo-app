@@ -149,6 +149,17 @@ export default async function SportCategoryPage(
           </p>
         )}
 
+        {/* A person, not a crawler, wants their own town (second review
+            2026-12-10): 17 thousand entries A-Z are for search engines. The
+            list stays; this is the way out to the real search. */}
+        <Link
+          href="/mapa?gry=0"
+          className="mb-6 flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-primary-700 px-5 text-sm font-bold text-white hover:bg-primary-800 sm:w-fit"
+          data-szukaj-w-miescie
+        >
+          <MapPin className="h-4 w-4" /> Szukaj w swoim mieście
+        </Link>
+
         {/* `data-zrzut-maskuj` zasłania SAMĄ LICZBĘ na zrzucie regresji
             wizualnej (`e2e/wizualne.spec.ts`, przemiał po trasach). Liczba
             rośnie z każdym importem katalogu, a zdanie wokół niej ma zostać

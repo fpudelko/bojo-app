@@ -119,6 +119,10 @@ const POWODY: Record<string, string> = {
   kapitan: 'Po zalogowaniu wrócisz do przejęcia drużyny.',
   druzyna: 'Po zalogowaniu wrócisz do dołączenia do drużyny.',
   zgloszenie: 'Drużynę zgłasza kapitan z kontem, żeby potem móc zmieniać skład. Po zalogowaniu wrócisz do formularza zgłoszenia.',
+  // Second review 2026-12-10: "Nowy turniej" and the roster lock showed the
+  // general text about matches.
+  turniej: 'Po zalogowaniu wrócisz do formularza nowego turnieju.',
+  sklad: 'Po zalogowaniu wrócisz do składu drużyny.',
 };
 
 /**
@@ -134,6 +138,8 @@ const POWODY_REJESTRACJI: Record<string, string> = {
   kapitan: 'Pierwszy raz w Bojo? Załóż konto, a wrócisz prosto do przejęcia drużyny.',
   druzyna: 'Pierwszy raz w Bojo? Załóż konto, a wrócisz prosto do dołączenia do drużyny.',
   zgloszenie: 'Drużynę zgłasza kapitan z kontem, żeby potem móc zmieniać skład. Załóż je, a wrócisz prosto do formularza zgłoszenia.',
+  turniej: 'Załóż konto, żeby utworzyć turniej. Wrócisz prosto do formularza.',
+  sklad: 'Załóż konto, żeby zobaczyć skład drużyny i swoje mecze.',
 };
 
 export default function AuthForm({ next, onSuccess, initialMode, powod, duzyTytul = false }: Props) {
