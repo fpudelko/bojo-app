@@ -6615,3 +6615,45 @@ Poprawione od razu, bo nie wymagały decyzji produktowej:
   „Dołącz, żeby pisać z ekipą.”.
 - Drobne: przykładowy e-mail wszędzie „twoj@email.pl”, nagłówek katalogu boisk bez
   Wielkich Liter W Każdym Słowie, „Jak działa” bez znaków z notatek w adresie meczu.
+
+### Druga tura: decyzje właściciela po przeglądzie (2026-12-10)
+
+Właściciel przeszedł propozycje audytu jedna po drugiej (strona decyzji z kartami
+„OK / później / komentarz”). Zrobione:
+
+- **Nagłówek gościa na telefonie**: zamiast podpisu „turnieje i mecze ze znajomymi” (dwie
+  linie) trzy słowa: Mecze (`/mapa?gry=1`), Turnieje, Boiska (`/mapa?gry=0`),
+  `MENU_GOSCIA` w `components/layout/Header.tsx`. Ikona mapy zniknęła.
+- **Strona główna, pierwszy ekran**: pod przyciskiem jedna linia „Za darmo · gracze dołączają
+  bez konta” i trzy kafle z liczbami z bazy (`KafleBojo.tsx`, `liczbyBojo.ts`): turnieje
+  (ile z wolnymi miejscami), otwarte mecze (miasto i dzień najbliższego) oraz wszystkie mecze
+  w Bojo **razem z turniejowymi** (uwaga właściciela: „zamiast ile boisk napisz ile meczów”).
+  Liczby liczy jedno `cache()` na render; błąd zapytania daje 0, nie wywraca strony.
+- **Sekcja otwartych meczów**: przy mniej niż trzech meczach dokłada turnieje, które przyjmują
+  zgłoszenia (`LandingOpenGames.tsx`), z tytułem „Gdzie można dołączyć”.
+- **Strona turnieju**: tytuł do trzech linii, mniejszy na telefonie; kod QR przy nazwie widzą
+  tylko prowadzący turniej, gość ma go w „Udostępnij” (`UdostepnijTurniej.tsx`: „Wyślij link”
+  i „Pokaż kod QR”). Pod kartą zapisów dwa kafle dla gościa: „Gram w drużynie: znajdź swój
+  skład” (zakładka Drużyny) i „Kibicuję: terminarz i wyniki” (Mecze); szczegóły zostają niżej.
+  Organizatora nie ruszaliśmy (decyzja: wstrzymane).
+- **Pasek „Twój mecz też w Bojo?”** stoi tylko na zakładkach Mecze i Tabela, nie na Info:
+  gość z linku dostawał zaproszenie, zanim zobaczył turniej.
+- **Tabela grupy przed pierwszym wynikiem** to sama lista drużyn z dopiskiem „Tabela pojawi się
+  po pierwszym wyniku.” (`TabelaGrupy.tsx`), zamiast siatki zer.
+- **Ekran konta po „Zgłoś drużynę”** pokazuje kartę „Zgłaszasz drużynę na” z nazwą i datą
+  turnieju (`components/auth/TurniejZgloszenia.tsx`, id z `next`).
+- **Profil organizatora otwarty ze strony meczu** (`/gracz/[id]?z=<id meczu>`) ma kartę
+  „Wróć do meczu” z nazwą i dniem meczu (`getMeczPowrotu()` w `lib/players.ts`).
+- **`/grupy` dla gościa** mówi, czym jest ekipa (trzy punkty), zanim poprosi o logowanie.
+- **Strona turnieju ma `pb-28` na telefonie**: okrągły „Nowy” z dolnego menu zasłaniał koniec opisu.
+- **Formularz „Nowy turniej”**: na wierzchu podstawy (nazwa, sport, data, godzina, miejsce,
+  format, liczba drużyn), reszta w zwiniętym „Zasady, opcjonalnie” (zapisy do, skład, wpisowe,
+  zasady gry, widoczność, akceptacja, regulamin, opis).
+- **Nazwy obiektów bez „ — ”**: migracja `208` zamienia je raz w bazie na przecinek.
+- **Jeden „Jak działa”**: `/jak-dziala-bojo` zaczyna się od trzech kroków ze zrzutami
+  (`JAK_DZIALA_KROKI`, obrazy w `public/jak-dziala/`), sekcje tekstu są rozwijanymi pytaniami.
+  Stopka linkuje tylko „Jak działa”; `/dlaczego-bojo` i `/faq` zostają pod swoimi adresami
+  (wyszukiwarka, stare linki).
+- **Jedno „Szukaj”**: menu gościa, kafle strony głównej, stopka i „Wszystkie” przy otwartych
+  meczach prowadzą do `/mapa`. **`/wydarzenia` jeszcze istnieje** jako osobna lista (adres
+  z Google i z udostępnień); przekierowanie jej na `/mapa?gry=1` to osobny krok.

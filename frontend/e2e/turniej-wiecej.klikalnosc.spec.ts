@@ -103,9 +103,13 @@ test.describe('turniej — zakładka „Więcej” dla gościa', () => {
     await expect(page).toHaveURL(/\/wydarzenia\/nowe|\/logowanie/, { timeout: 20_000 });
   });
 
-  test('kod QR przy nazwie powiększa się, prowadzi do turnieju i przesuwa się do zbiórki', async ({ page }) => {
+  // Since the audit of 2026-12-10 a guest has the QR under "Udostępnij", not
+  // next to the name (that stays for those running the tournament).
+  test('kod QR z „Udostępnij” powiększa się, prowadzi do turnieju i przesuwa się do zbiórki', async ({ page }) => {
     await page.goto(`/turnieje/${ID}?tab=info`);
-    await page.getByRole('button', { name: 'Pokaż kody QR turnieju' }).click();
+    await expect(page.getByRole('button', { name: 'Pokaż kody QR turnieju' })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Udostępnij' }).click();
+    await page.getByRole('menuitem', { name: 'Pokaż kod QR' }).click();
     const okno = page.getByRole('dialog', { name: `Kody QR: ${TURNIEJ.nazwa}` });
     await expect(okno).toBeVisible();
     await expect(okno.getByRole('img', { name: /Kod QR/ }).first()).toBeVisible();

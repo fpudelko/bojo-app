@@ -21,6 +21,33 @@ export const JAK_DZIALA_ODPOWIEDZ =
   'i e-mail. Bojo liczy skład, ustawia chętnych ponad limit w kolejce rezerwowej ' +
   'i dzieli koszt obiektu na liczbę miejsc, uwzględniając zniżki z kart sportowych.';
 
+/**
+ * Trzy kroki ze zrzutami na górze strony (audyt pierwszej wizyty 2026-12-10,
+ * 8.1): nowa osoba chciała trzech kroków i obrazka, nie eseju. Reszta strony
+ * to rozwijane pytania (sekcje `JAK_DZIALA` niżej, bez zmiany treści).
+ * Zrzuty: `public/jak-dziala/krok-<n>.jpg`, prawdziwe ekrany aplikacji.
+ */
+export const JAK_DZIALA_KROKI: readonly { tytul: string; opis: string; obraz: string; alt: string }[] = [
+  {
+    tytul: 'Zakładasz mecz',
+    opis: 'Sport, boisko z mapy, termin i liczba miejsc. Trzy krótkie kroki, około dwóch minut.',
+    obraz: '/jak-dziala/krok-1.jpg',
+    alt: 'Kreator meczu w Bojo: wybór sportu i boiska',
+  },
+  {
+    tytul: 'Wysyłasz jeden link',
+    opis: 'Tam, gdzie ekipa już rozmawia: WhatsApp, Messenger, e-mail. Bojo dokłada gotowy tekst z terminem, miejscem i ceną.',
+    obraz: '/jak-dziala/krok-2.jpg',
+    alt: 'Strona meczu w Bojo z przyciskiem udostępniania',
+  },
+  {
+    tytul: 'Skład zbiera się na jednej liście',
+    opis: 'Gracze dołączają bez zakładania konta. Bojo liczy miejsca, prowadzi rezerwę i dzieli koszt boiska.',
+    obraz: '/jak-dziala/krok-3.jpg',
+    alt: 'Lista składu meczu w Bojo z rezerwą',
+  },
+];
+
 export const JAK_DZIALA: readonly SekcjaJakDziala[] = [
   {
     id: 'w-skrocie',

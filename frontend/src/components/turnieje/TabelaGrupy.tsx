@@ -42,6 +42,26 @@ export default function TabelaGrupy({ wiersze, awansujeZGrupy, kompakt, komentar
     return <p className="py-6 text-center text-sm text-slate-400">Jeszcze żaden mecz nie został rozegrany.</p>;
   }
 
+  // BEFORE THE FIRST RESULT (audit 2026-12-10): a grid of zeros with
+  // M/Z/R/P/B/Pkt looked like a broken table to someone who does not read
+  // tables, and the positions 1-4 ranked nothing. Until a match counts, the
+  // group is just its teams.
+  if (wiersze.every((w) => w.mecze === 0)) {
+    return (
+      <div className="space-y-1.5" data-tabela-przed-startem>
+        <ul className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-100 bg-white text-sm dark:divide-slate-700 dark:border-slate-700 dark:bg-slate-800">
+          {wiersze.map((w) => (
+            <li key={w.druzynaId} className={`px-3 py-2.5 ${w.druzynaId === mojaDruzynaId ? 'font-bold text-primary-600' : 'font-medium text-ink'}`}>
+              {hrefDruzyny ? <Link href={hrefDruzyny(w.druzynaId)} className="hover:underline">{w.nazwa}</Link> : w.nazwa}
+            </li>
+          ))}
+        </ul>
+        <p className="text-xs text-slate-500 dark:text-slate-400">Tabela pojawi się po pierwszym wyniku.</p>
+        {komentarz && <p className="text-xs text-slate-500 dark:text-slate-400">{komentarz}</p>}
+      </div>
+    );
+  }
+
   // Znacznik ma sens tylko wtedy, gdy KTOŚ ODPADA. Przy grupie trzyosobowej,
   // z której awansuje trójka, podświetlenie całej tabeli nie niesie informacji.
   const miejscaAwansu = awansujeZGrupy && awansujeZGrupy < wiersze.length ? awansujeZGrupy : 0;

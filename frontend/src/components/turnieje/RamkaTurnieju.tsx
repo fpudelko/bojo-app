@@ -81,7 +81,11 @@ export default function RamkaTurnieju({
   // (inaczej HTML z serwera różniłby się od pierwszego renderu).
   const poMontazu = usePoMontazu();
   const [qrOtwarty, setQrOtwarty] = useState(false);
-  const linkQr = poMontazu ? linkDoTurnieju(adres) : null;
+  // Since the audit of 2026-12-10 only for those running the tournament: a
+  // guest from a link has nobody to show it to, and the code took a third of
+  // the header. Everyone else finds it under "Udostępnij" (UdostepnijTurniej).
+  const qrPrzyNazwie = u.mozeEdytowac || u.mozeProwadzic || u.mozeZarzadzacDruzynami;
+  const linkQr = poMontazu && qrPrzyNazwie ? linkDoTurnieju(adres) : null;
   // Na telefonie rząd zakładek jest szerszy niż ekran: „Prowadź” i „Edytuj”
   // stoją za krawędzią. Aktywna zakładka zawsze wjeżdża w widok.
   const pasek = useRef<HTMLElement>(null);
@@ -136,13 +140,15 @@ export default function RamkaTurnieju({
 
   return (
     <div className={`${przyklejona ? 'sticky top-0' : 'relative'} z-20 border-b border-slate-100 bg-canvas dark:border-slate-700`}>
-      <div className={`mx-auto flex items-start gap-3 px-4 pb-1 pt-3 ${szerokosc}`}>
-        {/* Dwie linie zamiast ucięcia: na 360 px nazwa turnieju bywa jedyną
-            nazwą wydarzenia na ekranie (audyt 7). */}
+      <div className={`mx-auto flex items-start gap-3 px-4 pb-1 pt-2.5 ${szerokosc}`}>
+        {/* Up to three lines, never cut (audit 2026-12-10): the name is the
+            one thing a guest knows from the invitation, and "XIV Mikołajkowy
+            Turniej o Puchar…" was cut at two. A size smaller on the phone,
+            so the whole header stays low. */}
         {(() => {
           const Tytul = naglowek ? 'h1' : 'p';
           return (
-            <Tytul className="line-clamp-2 min-w-0 flex-1 font-display text-[26px] font-extrabold leading-[1.05] tracking-[-0.02em] text-white sm:text-3xl">
+            <Tytul className="line-clamp-3 min-w-0 flex-1 font-display text-[23px] font-extrabold leading-[1.08] tracking-[-0.02em] text-white sm:text-3xl">
               <Link href={`/turnieje/${adres}?tab=info`}>{turniej.nazwa}</Link>
             </Tytul>
           );

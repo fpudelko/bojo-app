@@ -2,6 +2,8 @@ import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import { EventBrowseCard } from '@/components/EventBrowseCard';
 import { pobierzOtwarteMecze } from './otwarteMecze';
+import { pobierzLiczbyBojo } from './liczbyBojo';
+import KartaTurnieju from '@/components/turnieje/KartaTurnieju';
 import NaglowekSekcji, { KONTENER, LINK_SEKCJI, SEKCJA } from './NaglowekSekcji';
 
 /**
@@ -20,25 +22,36 @@ import NaglowekSekcji, { KONTENER, LINK_SEKCJI, SEKCJA } from './NaglowekSekcji'
  * bazie mówiłaby pierwszy raz odwiedzającemu, że produkt jest pusty.
  */
 export default async function LandingOpenGames() {
-  const openEvents = await pobierzOtwarteMecze();
+  const [openEvents, liczby] = await Promise.all([pobierzOtwarteMecze(), pobierzLiczbyBojo()]);
+  const mecze = openEvents.slice(0, 3);
+  // Fewer than three open matches (audit 2026-12-10): the section looked
+  // dead with one card, while tournaments next door were taking teams.
+  const turnieje = liczby.wolneTurnieje.slice(0, 3 - mecze.length);
 
-  if (openEvents.length === 0) return null;
+  if (mecze.length === 0 && turnieje.length === 0) return null;
+
+  const tytul = turnieje.length === 0
+    ? (mecze.length === 1 ? 'Najbliższy otwarty mecz' : 'Najbliższe otwarte mecze')
+    : mecze.length === 0 ? 'Turnieje z wolnymi miejscami' : 'Gdzie można dołączyć';
 
   return (
     <section className={SEKCJA}>
       <div className={KONTENER}>
         <NaglowekSekcji
-          nadtytul="Otwarte mecze"
-          tytul={openEvents.length === 1 ? 'Najbliższy otwarty mecz' : 'Najbliższe otwarte mecze'}
+          nadtytul={turnieje.length === 0 ? 'Otwarte mecze' : 'Otwarte zapisy'}
+          tytul={tytul}
           prawo={(
-            <Link href="/wydarzenia" className={LINK_SEKCJI}>
+            <Link href={mecze.length === 0 ? '/turnieje' : '/mapa?gry=1'} className={LINK_SEKCJI}>
               Wszystkie <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
           )}
         />
         <div className="mt-8 max-w-3xl space-y-3">
-          {openEvents.slice(0, 3).map((e) => (
+          {mecze.map((e) => (
             <EventBrowseCard key={e.id} event={e} />
+          ))}
+          {turnieje.map((t) => (
+            <KartaTurnieju key={t.id} t={t} />
           ))}
         </div>
       </div>

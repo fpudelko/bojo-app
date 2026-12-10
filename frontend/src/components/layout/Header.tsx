@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { Plus, LogOut, User, Map, Settings } from 'lucide-react';
+import { Plus, LogOut, User, Settings } from 'lucide-react';
 import { clsx } from 'clsx';
 import { useAuth, displayName, avatarUrl } from '@/lib/auth';
 import { useAdmin } from '@/lib/admin';
@@ -26,6 +26,14 @@ const NAV_LINKS: readonly PozycjaMenu[] = [
   { href: '/mapa?gry=1', label: 'Szukaj', aktywne: ['/mapa', '/wydarzenia', '/szukaj'] },
   ...(SHOW_TURNIEJE ? [{ href: '/turnieje', label: 'Turnieje', aktywne: ['/turnieje'] }] : []),
   { href: '/grupy', label: 'Ekipy', aktywne: ['/grupy'], dlaZalogowanych: true },
+];
+
+// Guest phone bar (audit 2026-12-10): one word per place. "Mecze" and
+// "Boiska" are the two modes of the same search screen.
+const MENU_GOSCIA: readonly PozycjaMenu[] = [
+  { href: '/mapa?gry=1', label: 'Mecze', aktywne: ['/wydarzenia'] },
+  ...(SHOW_TURNIEJE ? [{ href: '/turnieje', label: 'Turnieje', aktywne: ['/turnieje'] }] : []),
+  { href: '/mapa?gry=0', label: 'Boiska', aktywne: ['/boiska', '/boisko'] },
 ];
 
 function czyAktywne(pathname: string, pozycja: PozycjaMenu): boolean {
@@ -139,21 +147,9 @@ export default function Header({
             >
               {/* The "b" mark everywhere (phone screen titles, desktop, icon):
                   one sign to recognise, decided 2026-12-05. */}
-              {/* 1B (2026-12-06): a guest from a tournament link does not know
-                  what Bojo is. A short caption names the category next to the
-                  mark, without pulling them away from the sign-up button. Not on
-                  the landing hero, which says it in full. */}
-              {!loading && !user && !transparentOverHero ? (
-                <span className="flex items-center gap-2.5">
-                  <LogoIcon size={40} className="rounded-[10px]" />
-                  <span className="flex flex-col leading-tight">
-                    <span className="font-display text-lg font-extrabold tracking-tight text-ink">bojo</span>
-                    <span className="max-w-[9.5rem] text-[13px] text-slate-500 dark:text-slate-400 sm:max-w-none">turnieje i mecze ze znajomymi</span>
-                  </span>
-                </span>
-              ) : (
-                <LogoIcon size={40} className="rounded-[10px]" />
-              )}
+              {/* The guest caption (1B, 2026-12-06) took two lines on a phone;
+                  since the audit of 2026-12-10 the guest gets a menu instead. */}
+              <LogoIcon size={40} className="rounded-[10px]" />
             </Link>
             {/* Kompaktowy wordmark dla stron, które zostawiają pasek Header na
                 mobile (nie ma tam MobileIdentityRow) — ten sam pusty slot, zero
@@ -263,19 +259,27 @@ export default function Header({
             <div className="ml-auto flex items-center gap-1 md:hidden">
               {!loading && !user && (
                 <>
-                  {/* With the guest caption (1B) next to the mark there is no
-                      room for the map icon on a small phone; it comes back from sm. */}
-                  <Link
-                    href="/mapa?gry=0"
-                    aria-label="Mapa boisk"
-                    className={clsx(
-                      'p-2 rounded-lg transition-colors',
-                      !transparentOverHero && 'hidden sm:block',
-                      overlay ? 'text-white hover:bg-white/10' : 'text-slate-600 hover:bg-slate-100',
-                    )}
-                  >
-                    <Map className="w-5 h-5" />
-                  </Link>
+                  {/* Audit 2026-12-10: a guest on a phone had no way to the
+                      tournaments or matches except the footer. Three plain
+                      words, the same places as the desktop bar. */}
+                  <nav aria-label="Menu" className="mr-1 flex items-center">
+                    {MENU_GOSCIA.map((m) => (
+                      <Link
+                        key={m.href}
+                        href={m.href}
+                        className={clsx(
+                          'px-2 py-2 text-[14px] font-semibold transition-colors',
+                          overlay
+                            ? 'text-white/85 hover:text-white'
+                            : czyAktywne(pathname, m)
+                              ? 'text-primary-700 dark:text-primary-400'
+                              : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white',
+                        )}
+                      >
+                        {m.label}
+                      </Link>
+                    ))}
+                  </nav>
                   <Link
                     href={loginHref}
                     className="inline-flex min-h-[40px] items-center whitespace-nowrap rounded-[12px] bg-white/10 px-4 text-sm font-semibold text-white transition-colors hover:bg-white/15"

@@ -283,29 +283,6 @@ export default function NowyTurniejPage() {
             <PoleDaty value={dataStartu} onChange={(e) => setDataStartu(e.target.value)} aria-label="Data startu" className={inputCls} />
           </div>
 
-          {/* TERMIN GRANICZNY ZAPISÓW. Kolumna `zapisy_do` istniała w bazie od
-              migracji `145` i nie miała ani pola w kreatorze, ani skutku
-              w kodzie. Bez niej organizator, który zapomni ręcznie zamknąć
-              zapisy, przyjmuje zgłoszenie w piątek wieczorem po ułożonym
-              terminarzu — a kapitan nie ma żadnego powodu, żeby zgłosić się
-              dziś, a nie „kiedyś". */}
-          <div>
-            <label className={labelCls}>Zapisy do</label>
-            <PoleDaty
-              value={zapisyDo}
-              onChange={(e) => setZapisyDo(e.target.value)}
-              max={dataStartu || undefined}
-              aria-label="Zapisy do"
-              className={inputCls}
-            />
-            <p className="mt-1 text-xs text-slate-400">
-              Po tym dniu nikt nie zgłosi drużyny. Puste = zapisy zamykasz ręcznie.
-            </p>
-            {!zapisyOk && (
-              <p className="mt-1 text-xs text-red-600">Zapisy muszą się kończyć najpóźniej w dniu startu.</p>
-            )}
-          </div>
-
           <div>
             <label className={labelCls}>Godzina startu</label>
             <TimeSelect value={godzinaStartu} onChange={setGodzinaStartu} />
@@ -381,20 +358,52 @@ export default function NowyTurniejPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 items-start gap-3">
-            {/* Labels share a two-line slot so both inputs sit on one line
-                even when the longer label wraps (2026-12-07). */}
-            <div className="min-w-0">
-              <label className={`${labelCls} flex min-h-[2.75rem] items-end sm:min-h-0`}>Maks. drużyn</label>
+          <div>
+              <label className={labelCls}>Liczba drużyn (najwyżej)</label>
               <input
                 type="number" min={2} max={64} value={maxDruzyn || ''}
                 onChange={(e) => setMaxDruzyn(e.target.value === '' ? 0 : Number(e.target.value))}
                 onBlur={() => setMaxDruzyn((v) => Math.min(64, Math.max(2, v || 2)))}
                 className={inputCls}
               />
-            </div>
-            <div className="min-w-0">
-              <label className={`${labelCls} flex min-h-[2.75rem] items-end sm:min-h-0`}>Maks. zawodników w drużynie</label>
+          </div>
+
+          {/* BASICS FIRST, THE REST FOLDED (audit 2026-12-10): the whole form
+              was over four phone screens, so the first tournament looked like
+              a lot of work before anything was visible. Name, date, place,
+              teams and format make a working tournament; everything below
+              has a sane default and lives in the panel too. */}
+          <details className="group rounded-xl border border-slate-100 dark:border-slate-700" data-zasady-opcjonalne>
+            <summary className="flex min-h-[48px] cursor-pointer list-none items-center justify-between gap-2 px-3.5 text-sm font-semibold text-ink">
+              <span>Zasady, opcjonalnie</span>
+              <span className="text-xs font-normal text-slate-400 group-open:hidden">zapisy, wpisowe, czas meczu, regulamin</span>
+            </summary>
+            <div className="space-y-6 border-t border-slate-100 p-3.5 dark:border-slate-700">
+          {/* TERMIN GRANICZNY ZAPISÓW. Kolumna `zapisy_do` istniała w bazie od
+              migracji `145` i nie miała ani pola w kreatorze, ani skutku
+              w kodzie. Bez niej organizator, który zapomni ręcznie zamknąć
+              zapisy, przyjmuje zgłoszenie w piątek wieczorem po ułożonym
+              terminarzu — a kapitan nie ma żadnego powodu, żeby zgłosić się
+              dziś, a nie „kiedyś". */}
+          <div>
+            <label className={labelCls}>Zapisy do</label>
+            <PoleDaty
+              value={zapisyDo}
+              onChange={(e) => setZapisyDo(e.target.value)}
+              max={dataStartu || undefined}
+              aria-label="Zapisy do"
+              className={inputCls}
+            />
+            <p className="mt-1 text-xs text-slate-400">
+              Po tym dniu nikt nie zgłosi drużyny. Puste = zapisy zamykasz ręcznie.
+            </p>
+            {!zapisyOk && (
+              <p className="mt-1 text-xs text-red-600">Zapisy muszą się kończyć najpóźniej w dniu startu.</p>
+            )}
+          </div>
+
+          <div>
+              <label className={labelCls}>Maks. zawodników w drużynie</label>
               <input
                 type="number" min={1} max={40} value={maxZawodnikow || ''}
                 onChange={(e) => setMaxZawodnikow(e.target.value === '' ? 0 : Number(e.target.value))}
@@ -403,7 +412,6 @@ export default function NowyTurniejPage() {
               />
               <p className="mt-1 text-xs text-slate-400">Najwyżej, razem z rezerwowymi.</p>
             </div>
-          </div>
 
           {/* Entry fee right after the team limits (owner, 2026-12-08): it
               decides whether captains sign up, so it is not an afterthought. */}
@@ -480,6 +488,9 @@ export default function NowyTurniejPage() {
             <label className={labelCls}>Opis (opcjonalnie)</label>
             <textarea value={opis} onChange={(e) => setOpis(e.target.value)} rows={3} maxLength={1000} className={inputCls} placeholder="Kilka słów o turnieju…" />
           </div>
+
+            </div>
+          </details>
 
           {blad && <p className="text-sm text-red-600">{blad}</p>}
 

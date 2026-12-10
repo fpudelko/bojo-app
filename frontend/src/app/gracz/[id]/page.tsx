@@ -9,7 +9,7 @@ import { format, parseISO } from 'date-fns';
 import { pl } from 'date-fns/locale';
 import Header from '@/components/layout/Header';
 import { useAuth } from '@/lib/auth';
-import { getPublicPlayer, getPlayerStats, getPlayerHistory, type PublicPlayer } from '@/lib/players';
+import { getPublicPlayer, getPlayerStats, getPlayerHistory, getMeczPowrotu, type PublicPlayer, type MeczPowrotu } from '@/lib/players';
 import { sportEmoji } from '@/lib/sports';
 import type { PlayerAggregateStats, PlayerHistoryItem } from '@/types';
 import { plural, withCount } from '@/lib/plural';
@@ -29,6 +29,13 @@ export default function PublicPlayerPage() {
   const [history, setHistory] = useState<PlayerHistoryItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
+  // `?z=<eventId>` read after mount, not with useSearchParams (see AGENTS.md:
+  // the hook breaks the production build on prerendered routes).
+  const [meczPowrotu, setMeczPowrotu] = useState<MeczPowrotu | null>(null);
+  useEffect(() => {
+    const z = new URLSearchParams(window.location.search).get('z');
+    if (z) getMeczPowrotu(z).then(setMeczPowrotu, () => undefined);
+  }, []);
 
   useEffect(() => {
     async function load() {
@@ -111,7 +118,7 @@ export default function PublicPlayerPage() {
               <div className="min-w-0">
                 <h1 className="truncate font-display text-[28px] font-extrabold leading-tight tracking-[-0.02em] text-white">{profile.displayName}</h1>
                 <p className="text-sm text-slate-400">
-                  W Bojo od {new Date(profile.createdAt).toLocaleDateString('pl-PL', { month: 'long', year: 'numeric' })}
+                  W Bojo od {format(new Date(profile.createdAt), 'MMMM yyyy', { locale: pl })}
                 </p>
                 <div className="mt-1.5 flex flex-wrap gap-1.5">
                   {stats && stats.eventsOrganized > 0 && (
@@ -130,6 +137,27 @@ export default function PublicPlayerPage() {
                 </div>
               </div>
             </div>
+
+            {/* THE MATCH YOU CAME FROM (audit 2026-12-10, proposal D): a guest
+                who tapped the organizer on a match page needs the way back
+                and a reason to be here, not only the stranger's stats. */}
+            {meczPowrotu && (
+              <Link
+                href={`/wydarzenia/${meczPowrotu.id}`}
+                className="flex min-h-[56px] items-center gap-3 rounded-[18px] border border-slate-700 bg-slate-800 px-4 py-3 hover:border-primary-600"
+                data-mecz-powrotu
+              >
+                <span aria-hidden="true" className="text-xl">{sportEmoji(meczPowrotu.sport)}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-xs font-semibold uppercase tracking-[0.08em] text-slate-400">Wróć do meczu</span>
+                  <span className="block truncate font-semibold text-white">{meczPowrotu.tytul}</span>
+                  <span className="block text-sm text-slate-400">
+                    {(() => { try { return format(parseISO(meczPowrotu.data), 'EEEE d MMMM', { locale: pl }); } catch { return meczPowrotu.data; } })()}
+                  </span>
+                </span>
+                <ChevronLeft className="h-5 w-5 rotate-180 text-slate-400" aria-hidden />
+              </Link>
+            )}
 
             {/* All zeros told a guest nothing and looked like an empty
                 account; one sentence says the same honestly. */}

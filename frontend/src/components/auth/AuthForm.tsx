@@ -6,6 +6,7 @@ import { Loader2, Mail, Lock, User as UserIcon, ArrowLeft, CheckCircle2, Copy, C
 import { useAuth, BLAD_ZLE_DANE, BLAD_KONTO_ISTNIEJE } from '@/lib/auth';
 import { isPelneImie } from '@/lib/profileName';
 import { odbierzPowrot } from '@/lib/powrotPoLogowaniu';
+import TurniejZgloszenia, { turniejZNext } from './TurniejZgloszenia';
 
 function GoogleIcon() {
   return (
@@ -230,8 +231,10 @@ export default function AuthForm({ next, onSuccess, initialMode, powod, duzyTytu
     );
   }
 
+  const turniejZgloszenia = powod === 'zgloszenie' ? turniejZNext(next) : null;
   return (
     <div>
+      {turniejZgloszenia && <TurniejZgloszenia turniejId={turniejZgloszenia} />}
       {duzyTytul ? (
         <h1 className="font-display text-[44px] font-extrabold leading-[0.98] tracking-[-0.03em] text-white">{mode === 'signin' && !(powod && POWODY[powod]) ? 'Wbijaj na bojo!' : TITLES[mode]}</h1>
       ) : (

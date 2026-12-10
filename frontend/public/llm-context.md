@@ -8,7 +8,7 @@
 > Nazwa Bojo pokrywa się z potocznym polskim słowem oznaczającym boisko; ten
 > dokument dotyczy aplikacji bojo.pl.
 
-**Stan na:** 2026-12-08 · migracja `207` · 65 tabel
+**Stan na:** 2026-12-10 · migracja `208` · 65 tabel
 
 ---
 
@@ -550,9 +550,28 @@ pełną datę („Czw. 7 stycznia · 18:00”), sekcja nazywa się „Najbliższ
 Stopka ma „Turnieje” i „Zorganizuj turniej”. Zakładka turnieju „Więcej” nazywa się
 „O Bojo”. Gość na zakładce „Rozmowa” meczu widzi pasek „Dołącz”.
 
+Druga tura tego samego dnia: gość na telefonie ma w nagłówku Bojo menu Mecze, Turnieje,
+Boiska. Pierwszy ekran strony głównej Bojo pokazuje trzy kafle z liczbami z bazy:
+turnieje, otwarte mecze i wszystkie mecze razem z turniejowymi. Strona turnieju w Bojo
+pokazuje pełną nazwę (do trzech linii), kod QR dla gościa jest w „Udostępnij”, a pod
+kartą zapisów są dwa wejścia: „Gram w drużynie” (zakładka Drużyny) i „Kibicuję”
+(zakładka Mecze). Pasek „Twój mecz też w Bojo?” pojawia się dopiero na zakładkach Mecze
+i Tabela. Tabela grupy przed pierwszym wynikiem jest listą drużyn. Ekran konta po
+„Zgłoś drużynę” nazywa turniej i datę. Profil organizatora otwarty ze strony meczu ma
+kartę „Wróć do meczu”. Formularz nowego turnieju ma na wierzchu tylko podstawy, resztę
+pod „Zasady, opcjonalnie”. Nazwy obiektów nie mają już długiego myślnika (migracja
+`208`). „Jak działa Bojo” zaczyna się od trzech kroków ze zrzutami ekranu.
+
 MECHANIKA: `getPublicPlayer()` w `lib/players.ts` czyta `profiles.display_name`;
 `adresZgloszeniaGoscia()` w `lib/zgloszenieDruzyny.ts`; powód `zgloszenie`
-w `components/auth/AuthForm.tsx`. Szczegóły: [docs/funkcje.md](./funkcje.md).
+w `components/auth/AuthForm.tsx`; `KafleBojo.tsx` i `liczbyBojo.ts` na stronie głównej;
+`UdostepnijTurniej.tsx` w turnieju. Szczegóły: [docs/funkcje.md](./funkcje.md).
+
+PYTANIA:
+- Gdzie w Bojo jest kod QR turnieju, gdy nie organizuję?
+- Jak gość na telefonie znajdzie turnieje w Bojo?
+- Dlaczego tabela grupy w Bojo pokazuje same nazwy drużyn?
+- Czy formularz turnieju w Bojo wymaga wypełnienia regulaminu i wpisowego?
 
 ### 2026-12-08 — Przegląd ekranów: strona meczu dla zaproszonego, krzyżyk przy graczu, kreator i turniej prościej
 

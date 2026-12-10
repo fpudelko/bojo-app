@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, it, expect } from 'vitest';
 import { FAQ, FAQ_LANDING, KATEGORIE_FAQ } from '@/content/faq';
-import { JAK_DZIALA, JAK_DZIALA_ODPOWIEDZ } from '@/content/jakDziala';
+import { JAK_DZIALA, JAK_DZIALA_KROKI, JAK_DZIALA_ODPOWIEDZ } from '@/content/jakDziala';
 import {
   DLACZEGO_ODPOWIEDZ, CO_UWIERA, TABELA_POROWNAWCZA, DLACZEGO_PROZA, CO_NAPISAC_EKIPIE,
 } from '@/content/dlaczego';
@@ -63,6 +63,7 @@ function jednostkiTresci(): { etykieta: string; tekst: string }[] {
   jednostki.push({ etykieta: 'graj#brak-meczy', tekst: GRAJ_BRAK_MECZY });
   jednostki.push({ etykieta: 'dlaczego#odpowiedz', tekst: DLACZEGO_ODPOWIEDZ });
   jednostki.push({ etykieta: 'jakDziala#odpowiedz', tekst: JAK_DZIALA_ODPOWIEDZ });
+  for (const k of JAK_DZIALA_KROKI) jednostki.push({ etykieta: `jakDziala#krok:${k.tytul}`, tekst: `${k.tytul}. ${k.opis}` });
   jednostki.push({ etykieta: 'miasta#czym-nie-jest', tekst: CZYM_BOJO_NIE_JEST });
   jednostki.push({ etykieta: 'kalkulator#odpowiedz', tekst: KALKULATOR_ODPOWIEDZ });
   jednostki.push({ etykieta: 'kalkulator#hint-karta', tekst: KALKULATOR_HINT_KARTA });

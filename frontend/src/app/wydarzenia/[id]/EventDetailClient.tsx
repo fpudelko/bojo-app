@@ -5162,7 +5162,7 @@ export default function EventDetailClient() {
             <div className="px-4">
               {event.organizerId ? (
                 <Link
-                  href={`/gracz/${event.organizerId}`}
+                  href={`/gracz/${event.organizerId}?z=${event.id}`}
                   className="flex items-center gap-3 rounded-2xl bg-white dark:bg-slate-800 p-4 shadow-sm border border-slate-100 dark:border-slate-700 hover:border-primary-200 dark:hover:border-primary-800 transition-colors"
                 >
                   {inner}

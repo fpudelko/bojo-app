@@ -1,7 +1,7 @@
 -- ============================================================================
 -- BOJO — migracje, część 3 z 3
 -- ============================================================================
--- Zawiera 163 migracji: 041_join_code.sql → 206_nieprzeczytane_rozmowy.sql
+-- Zawiera 165 migracji: 041_join_code.sql → 208_nazwy_obiektow_bez_dlugiego_myslnika.sql
 -- 
 -- Wklej CAŁOŚĆ do Supabase → SQL Editor → Run.
 -- Uruchamiaj części PO KOLEI — późniejsze migracje zakładają wcześniejsze.
@@ -20764,3 +20764,55 @@ COMMENT ON FUNCTION public.nieprzeczytane_rozmowy(jsonb) IS
 
 REVOKE ALL ON FUNCTION public.nieprzeczytane_rozmowy(jsonb) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.nieprzeczytane_rozmowy(jsonb) TO authenticated;
+
+
+-- ─────────────────────────────────────────────────────────────────────────
+-- 207_lipnica_publiczna.sql
+-- ─────────────────────────────────────────────────────────────────────────
+-- 207: III Mikołajkowy Turniej Siatkówki MIX (Lipnica Wielka, 19.12.2026)
+-- widoczny dla wszystkich.
+--
+-- DLACZEGO: skrypt `supabase/turniej_mikolajkowy_lipnica.sql` zakładał go jako
+-- „Tylko z linku” (`na_link`) do czasu zgody organizatora, więc nie było go
+-- na liście turniejów. Decyzja właściciela 2026-12-07: domyślnie wszystko
+-- jest widoczne, ukrywa się tylko celowo (panel → Ustawienia → Widoczność).
+-- Ta sama reguła co kreator (`publiczny`) i domyślna kolumny (145).
+--
+-- Dotyka WYŁĄCZNIE tego turnieju (stały identyfikator ze skryptu) i tylko
+-- wtedy, gdy nadal jest `na_link`: jeśli ktoś w międzyczasie ustawił inną
+-- widoczność świadomie (np. `prywatny`), migracja jej nie nadpisze. Gdy
+-- turnieju nie ma (świeża baza), nic się nie dzieje. Daje się puścić drugi raz.
+
+UPDATE turnieje
+   SET widocznosc = 'publiczny'
+ WHERE id = md5('bojo-mikolajkowy-lipnica-2026')::uuid
+   AND widocznosc = 'na_link';
+
+
+-- ─────────────────────────────────────────────────────────────────────────
+-- 208_nazwy_obiektow_bez_dlugiego_myslnika.sql
+-- ─────────────────────────────────────────────────────────────────────────
+-- 208: nazwy obiektów bez długiego myślnika (audyt pierwszej wizyty 2026-12-10, 7.3)
+--
+-- DLACZEGO. Import z OSM składał nazwę obiektu z dwóch części długim
+-- myślnikiem: „Ośrodek Przywodny Rataje — boisko piłkarskie”. Taka nazwa stała
+-- na karcie meczu na samej górze strony głównej, a zasada repo (AGENTS.md)
+-- zakazuje „—” w treści widocznej dla użytkownika. Właściciel wybrał poprawkę
+-- RAZ, w bazie, zamiast zamiany przy każdym wyświetleniu w kilkunastu miejscach.
+--
+-- Zamiana: „A — b” → „A, b”. Ta sama zamiana w `events.field_name`, bo mecz
+-- trzyma kopię nazwy obiektu z chwili założenia i to ona jest na karcie.
+--
+-- Adresy stron obiektów się nie zmieniają: slug (`slugBoiska()`) kończy się
+-- fragmentem identyfikatora, a myślnik i przecinek `slugify()` i tak zjada.
+-- `fields.szukaj_norm` jest kolumną generowaną, przelicza się sama.
+--
+-- DA SIĘ PUŚCIĆ DRUGI RAZ: drugi przebieg nie znajduje już żadnego „—”.
+
+UPDATE fields
+SET name = btrim(regexp_replace(name, '\s*—\s*', ', ', 'g'), ', ')
+WHERE name LIKE '%—%';
+
+UPDATE events
+SET field_name = btrim(regexp_replace(field_name, '\s*—\s*', ', ', 'g'), ', ')
+WHERE field_name LIKE '%—%';

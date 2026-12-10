@@ -47,6 +47,7 @@ import ProsbyDoRozpatrzenia from '@/components/turnieje/ProsbyDoRozpatrzenia';
 import RamkaTurnieju, { SZEROKOSC_TURNIEJU } from '@/components/turnieje/RamkaTurnieju';
 import TurniejWiecej from '@/components/turnieje/TurniejWiecej';
 import PasekZorganizujMecz from '@/components/turnieje/PasekZorganizujMecz';
+import UdostepnijTurniej from '@/components/turnieje/UdostepnijTurniej';
 import KartaDruzyny from '@/components/turnieje/KartaDruzyny';
 import { nazwaSlotu } from '@/components/turnieje/KartaMeczu';
 import SciankaLogowania from '@/components/turnieje/SciankaLogowania';
@@ -682,7 +683,9 @@ export default function TurniejClient() {
           to dziś zakładki „Prowadź” i „Edytuj” w tym samym rzędzie. */}
       <RamkaTurnieju naglowek turniej={turniej} adres={adresTurnieju ?? id} aktywna={aktywna} liczbaDruzyn={liczbaWTurnieju} />
 
-      <main className={`mx-auto w-full ${szerokosc} flex-1 space-y-4 px-4 py-5`}>
+      {/* pb-28 on the phone: the round "Nowy" button rises above the bottom
+          bar and covered the end of the description (audit 2026-12-10). */}
+      <main className={`mx-auto w-full ${szerokosc} flex-1 space-y-4 px-4 pb-28 pt-5 md:pb-8`}>
         <div className={`space-y-4 ${kolumna}`}>
         {turniej.status === 'szkic' && uprawnienia.mozeEdytowac && (
           <div className="rounded-xl border border-amber-200 bg-amber-50 dark:bg-amber-950/40 p-3.5 text-sm text-amber-800 dark:text-amber-300">
@@ -741,9 +744,13 @@ export default function TurniejClient() {
             <span className="min-w-0 flex-1 truncate text-xs font-semibold text-slate-400">
               {sportEmoji(turniej.sport)} {sportLabel(turniej.sport)}
             </span>
-            <button onClick={udostepnij} aria-label="Udostępnij" className="-mr-1.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-slate-700 text-primary-600">
-              <Share2 className="h-4 w-4" />
-            </button>
+            <UdostepnijTurniej
+              turniej={turniej}
+              adres={adresTurnieju ?? id}
+              userId={user?.id}
+              zarzadzaDruzynami={uprawnienia.mozeZarzadzacDruzynami}
+              onWyslijLink={() => void udostepnij()}
+            />
           </div>
           <p className="mt-2 font-display text-[26px] font-extrabold leading-tight tracking-[-0.02em] text-white">
             {wielkaLitera(etykietaTerminu(turniej.dataStartu))}
@@ -982,6 +989,34 @@ export default function TurniejClient() {
                 {!user && <p className="text-center text-xs text-slate-400">Drużynę zgłasza kapitan. Potrzebne będzie konto.</p>}
               </>
             )}
+          </div>
+        )}
+
+        {/* TWO WAYS IN FOR A PLAYER AND A FAN (audit 2026-12-10, owner: "te
+            2 kafelki są super, ale poniżej musi być info"). Most people who
+            open a tournament link are not captains: one looks for their own
+            team, the other for the schedule. The details stay below. */}
+        {aktywna === 'info' && !mojaDruzyna && !uprawnienia.mozeEdytowac
+          && turniej.status !== 'szkic' && turniej.status !== 'zakonczony' && (
+          <div className="grid grid-cols-2 gap-2.5" data-wejscia-gosc>
+            {([
+              ['druzyny', 'Gram w drużynie:', 'znajdź swój skład'],
+              ['mecze', 'Kibicuję:', 'terminarz i wyniki'],
+            ] as const).map(([tab, a, b]) => (
+              <a
+                key={tab}
+                href={`/turnieje/${adresTurnieju ?? id}?tab=${tab}`}
+                onClick={(e) => {
+                  if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                  e.preventDefault();
+                  naZakladke(tab);
+                }}
+                className="flex min-h-[64px] flex-col items-center justify-center rounded-[16px] border border-slate-700 px-3 py-2.5 text-center text-sm font-bold leading-snug text-white transition-colors hover:bg-slate-800"
+              >
+                <span>{a}</span>
+                <span>{b}</span>
+              </a>
+            ))}
           </div>
         )}
 
@@ -1506,7 +1541,11 @@ export default function TurniejClient() {
         {/* After the tournament the bar hides (owner, 2026-12-07): the calm
             "Podobało się? Zagraj znowu." card under the results says the same,
             and a guest should not get three invitations at once. */}
-        {aktywna !== 'wiecej' && !uprawnienia.mozeEdytowac && turniej.status !== 'zakonczony' && turniej.status !== 'zapisy' && podium.length === 0 && <PasekZorganizujMecz />}
+        {/* Not on the first screen any more (audit 2026-12-10): a guest who
+            has just opened the link was invited to organise before knowing
+            what the tournament is. It waits until they look at the schedule
+            or the table. */}
+        {(aktywna === 'mecze' || aktywna === 'tabela') && !uprawnienia.mozeEdytowac && turniej.status !== 'zakonczony' && turniej.status !== 'zapisy' && podium.length === 0 && <PasekZorganizujMecz />}
         </div>
       </main>
       {oknoPotwierdzenia}

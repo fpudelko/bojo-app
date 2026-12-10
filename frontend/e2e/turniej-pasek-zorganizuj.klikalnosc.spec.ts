@@ -66,11 +66,17 @@ test.describe('turniej: pasek „Zorganizuj mecz” dla gościa', () => {
     await atrapaTurnieju(page);
   });
 
-  test('pasek jest na zakładce Info, nie ma go na Więcej, krzyżyk chowa go na dziś', async ({ page }) => {
-    // Cztery wejścia na stronę, każde czeka na metadane z serwera bez bazy.
-    test.setTimeout(120_000);
+  // Since the audit of 2026-12-10 the bar waits for the schedule: not on the
+  // first screen (Info), where the guest does not know the tournament yet.
+  test('pasek jest przy terminarzu, nie ma go na Info ani na Więcej, krzyżyk chowa go na dziś', async ({ page }) => {
+    // Pięć wejść na stronę, każde czeka na metadane z serwera bez bazy.
+    test.setTimeout(150_000);
     await page.goto(`/turnieje/${ID}?tab=info`);
     const pasek = page.locator('[data-pasek-zorganizuj]');
+    await expect(page.getByRole('navigation', { name: 'Zakładki turnieju' })).toBeVisible({ timeout: 20_000 });
+    await expect(pasek).toHaveCount(0);
+
+    await page.goto(`/turnieje/${ID}?tab=mecze`);
     await expect(pasek).toBeVisible({ timeout: 20_000 });
 
     const przycisk = pasek.getByRole('link', { name: 'Zorganizuj' });
@@ -81,7 +87,7 @@ test.describe('turniej: pasek „Zorganizuj mecz” dla gościa', () => {
     await expect(page.getByRole('heading', { name: /Ten turniej działa na Bojo/ })).toBeVisible({ timeout: 20_000 });
     await expect(pasek).toHaveCount(0);
 
-    await page.goto(`/turnieje/${ID}?tab=info`);
+    await page.goto(`/turnieje/${ID}?tab=mecze`);
     await expect(pasek).toBeVisible({ timeout: 20_000 });
     await pasek.getByRole('button', { name: /Zamknij zaproszenie/ }).click();
     await expect(pasek).toHaveCount(0);

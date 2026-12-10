@@ -4,6 +4,8 @@ import { LANDING_CTA, LANDING_HERO } from './content';
 import TablicaHero from './TablicaHero';
 import { meczNaTablice, pobierzOtwarteMecze } from './otwarteMecze';
 import LinieBoiska from './LinieBoiska';
+import KafleBojo from './KafleBojo';
+import { pobierzLiczbyBojo } from './liczbyBojo';
 
 /**
  * First screen, direction A (owner decision 2026-12-04, "1:1 like the
@@ -11,7 +13,8 @@ import LinieBoiska from './LinieBoiska';
  * scoreboard. The phone animation moved one section down (`LandingPokaz`).
  */
 export default async function LandingHero() {
-  const mecz = meczNaTablice(await pobierzOtwarteMecze());
+  const [otwarte, liczby] = await Promise.all([pobierzOtwarteMecze(), pobierzLiczbyBojo()]);
+  const mecz = meczNaTablice(otwarte);
   return (
     // pt-24 on the phone: the fixed header plus the live-tournament banner
     // (`BanerTurniejuNaZywo`) must not cover the headline.
@@ -25,27 +28,16 @@ export default async function LandingHero() {
             {LANDING_HERO.h1.map((wers, i) => <span key={i} className="block">{i > 0 && ' '}{wers}</span>)}
           </h1>
           <p className="max-w-md text-[17px] leading-relaxed text-slate-200 md:text-[19px]">{LANDING_HERO.lead}</p>
-          <div className="flex flex-col gap-4 md:flex-row md:items-center md:gap-6">
+          <div className="flex flex-col gap-3">
             <Link
               href={LANDING_CTA.primary.href}
-              className="flex min-h-[56px] items-center justify-center gap-2 rounded-[14px] bg-accent-500 px-6 text-[17px] font-bold text-[#1a1205] transition-colors hover:bg-accent-400 active:scale-[0.98]"
+              className="flex min-h-[56px] items-center justify-center gap-2 rounded-[14px] bg-accent-500 px-6 text-[17px] font-bold text-[#1a1205] transition-colors hover:bg-accent-400 active:scale-[0.98] md:self-start"
             >
               {LANDING_CTA.primary.label} <ArrowRight className="h-[18px] w-[18px]" aria-hidden="true" />
             </Link>
-            <Link href={LANDING_CTA.secondary.href} className="text-center font-semibold text-white underline underline-offset-4 hover:text-primary-200">
-              {LANDING_CTA.secondary.label}
-            </Link>
+            <p className="text-center text-sm text-slate-400 md:text-left">{LANDING_HERO.trust.join(' · ')}</p>
           </div>
-          {/* Dot before each item, not between: when the row wraps on a phone,
-              a separator would otherwise start the second line. */}
-          <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-slate-400">
-            {LANDING_HERO.trust.map((t) => (
-              <li key={t} className="flex items-center gap-2">
-                <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-accent-500" />
-                <span>{t}</span>
-              </li>
-            ))}
-          </ul>
+          <KafleBojo liczby={liczby} />
         </div>
         <TablicaHero mecz={mecz} />
       </div>

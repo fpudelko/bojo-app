@@ -44,8 +44,10 @@ test.describe('hero: stałe elementy', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'Zorganizuj mecz w dwie minuty.' })).toBeVisible();
     await expect(page.getByRole('heading', { level: 2, name: LANDING_POKAZ.h2 })).toBeAttached();
     await expect(page.getByRole('link', { name: 'Zorganizuj mecz' }).first()).toHaveAttribute('href', '/wydarzenia/nowe');
-    await expect(page.getByRole('link', { name: /albo przejrzyj otwarte mecze/ })).toHaveAttribute('href', '/wydarzenia');
-    for (const t of LANDING_HERO.trust) await expect(page.getByText(t, { exact: true }).first()).toBeVisible();
+    // Since the audit of 2026-12-10 the way to open matches is a tile with a
+    // live number, and the trust items are one line under the button.
+    await expect(page.getByRole('link', { name: /^Otwart(y|e) mecz/ })).toHaveAttribute('href', '/mapa?gry=1');
+    await expect(page.getByText(LANDING_HERO.trust.join(' · '), { exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: /pauza|od początku|wznów/i })).toHaveCount(0);
   });
 

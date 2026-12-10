@@ -125,3 +125,19 @@ export async function getPlayerHistory(
     hasResult: hasResult.has(e.id),
   }));
 }
+
+/** The match a visitor came from to a profile (`/gracz/[id]?z=<eventId>`,
+ *  audit 2026-12-10): the profile of a stranger organizer told a guest nothing
+ *  about why they were there, and the way back was only the browser gesture. */
+export interface MeczPowrotu { id: string; tytul: string; data: string; sport: string }
+
+export async function getMeczPowrotu(eventId: string): Promise<MeczPowrotu | null> {
+  if (!/^[0-9a-f-]{36}$/i.test(eventId)) return null;
+  const { data, error } = await supabase
+    .from('events')
+    .select('id, sport, title, field_name, event_date')
+    .eq('id', eventId)
+    .maybeSingle();
+  if (error || !data) return null;
+  return { id: data.id, tytul: data.title || data.field_name, data: data.event_date, sport: data.sport };
+}
