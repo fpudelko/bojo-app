@@ -6624,12 +6624,12 @@ Właściciel przeszedł propozycje audytu jedna po drugiej (strona decyzji z kar
 - **Nagłówek gościa na telefonie**: zamiast podpisu „turnieje i mecze ze znajomymi” (dwie
   linie) trzy słowa: Mecze (`/mapa?gry=1`), Turnieje, Boiska (`/mapa?gry=0`),
   `MENU_GOSCIA` w `components/layout/Header.tsx`. Ikona mapy zniknęła.
-- **Strona główna, pierwszy ekran**: pod przyciskiem jedna linia „Za darmo · gracze dołączają
-  bez konta” i trzy kafle z liczbami z bazy (`KafleBojo.tsx`, `liczbyBojo.ts`): turnieje
-  (ile z wolnymi miejscami), otwarte mecze (tylko zwykłe mecze, bez turniejowych; miasto i dzień
-  najbliższego) oraz wszystkie mecze w Bojo. Ten ostatni liczy też mecze turniejowe (uwaga
-  właściciela: „zamiast ile boisk napisz ile meczów”), ale podpis mówi samo „w Bojo”.
-  Liczby liczy jedno `cache()` na render; błąd zapytania daje 0, nie wywraca strony.
+- **Kafle z liczbami na pierwszym ekranie strony głównej: zbudowane, WSTRZYMANE** (decyzja
+  właściciela 2026-12-10, „muszę to przemyśleć”). `KafleBojo.tsx` i `LANDING_KAFLE` nie są
+  renderowane; pierwszy ekran jest bez zmian. Kafle pokazywały turnieje (ile z wolnymi
+  miejscami), otwarte mecze (tylko zwykłe) i wszystkie mecze w Bojo (z turniejowymi, podpis
+  „w Bojo”). Włączenie: `<KafleBojo liczby={await pobierzLiczbyBojo()} />` w `LandingHero.tsx`.
+  `liczbyBojo.ts` jest używany już dziś przez sekcję otwartych meczów (lista turniejów).
 - **Sekcja otwartych meczów**: przy mniej niż trzech meczach dokłada turnieje, które przyjmują
   zgłoszenia (`LandingOpenGames.tsx`), z tytułem „Gdzie można dołączyć”.
 - **Strona turnieju**: tytuł do trzech linii, mniejszy na telefonie; kod QR przy nazwie widzą
@@ -6658,6 +6658,6 @@ Właściciel przeszedł propozycje audytu jedna po drugiej (strona decyzji z kar
   (`JAK_DZIALA_KROKI`, obrazy w `public/jak-dziala/`), sekcje tekstu są rozwijanymi pytaniami.
   Stopka linkuje tylko „Jak działa”; `/dlaczego-bojo` i `/faq` zostają pod swoimi adresami
   (wyszukiwarka, stare linki).
-- **Jedno „Szukaj”**: menu gościa, kafle strony głównej, stopka i „Wszystkie” przy otwartych
+- **Jedno „Szukaj”**: menu gościa, stopka i „Wszystkie” przy otwartych
   meczach prowadzą do `/mapa`. **`/wydarzenia` jeszcze istnieje** jako osobna lista (adres
   z Google i z udostępnień); przekierowanie jej na `/mapa?gry=1` to osobny krok.

@@ -551,8 +551,7 @@ Stopka ma „Turnieje” i „Zorganizuj turniej”. Zakładka turnieju „Więc
 „O Bojo”. Gość na zakładce „Rozmowa” meczu widzi pasek „Dołącz”.
 
 Druga tura tego samego dnia: gość na telefonie ma w nagłówku Bojo menu Mecze, Turnieje,
-Boiska. Pierwszy ekran strony głównej Bojo pokazuje trzy kafle z liczbami z bazy:
-turnieje, otwarte mecze i wszystkie mecze razem z turniejowymi. Strona turnieju w Bojo
+Boiska. Strona turnieju w Bojo
 pokazuje pełną nazwę (do trzech linii), kod QR dla gościa jest w „Udostępnij”, a pod
 kartą zapisów są dwa wejścia: „Gram w drużynie” (zakładka Drużyny) i „Kibicuję”
 (zakładka Mecze). Pasek „Twój mecz też w Bojo?” pojawia się dopiero na zakładkach Mecze
@@ -564,7 +563,7 @@ pod „Zasady, opcjonalnie”. Nazwy obiektów nie mają już długiego myślnik
 
 MECHANIKA: `getPublicPlayer()` w `lib/players.ts` czyta `profiles.display_name`;
 `adresZgloszeniaGoscia()` w `lib/zgloszenieDruzyny.ts`; powód `zgloszenie`
-w `components/auth/AuthForm.tsx`; `KafleBojo.tsx` i `liczbyBojo.ts` na stronie głównej;
+w `components/auth/AuthForm.tsx`; `liczbyBojo.ts` (turnieje w sekcji otwartych meczów);
 `UdostepnijTurniej.tsx` w turnieju. Szczegóły: [docs/funkcje.md](./funkcje.md).
 
 PYTANIA:
