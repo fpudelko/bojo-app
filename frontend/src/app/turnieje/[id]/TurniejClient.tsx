@@ -34,6 +34,7 @@ import { getZdjecia, getSponsorzy } from '@/lib/turniejGaleria';
 import { podiumTurnieju, tabelaPodiumGrupFinalowych, tekstPodium, medal, imieZDruzyna, type Wyroznienie } from '@/lib/turniejPodium';
 import { linkDojazdu } from '@/lib/utils';
 import { withCount } from '@/lib/plural';
+import { czyUkrycOrganizatora } from '@/lib/organizatorTurnieju';
 import { sportEmoji, sportLabel } from '@/lib/sports';
 import TabelaGrupy from '@/components/turnieje/TabelaGrupy';
 import Drabinka from '@/components/turnieje/Drabinka';
@@ -1194,7 +1195,7 @@ export default function TurniejClient() {
         {/* Organizer at the BOTTOM, small (owner, 2026-12-10): at the top it
             took the first screen, and the "N turniejów w Bojo" count was 0
             for almost everyone, so it is gone. */}
-        {aktywna === 'info' && organizator && (
+        {aktywna === 'info' && organizator && !czyUkrycOrganizatora(organizator) && (
           <Link
             prefetch={false}
             href={`/gracz/${turniej.organizatorId}`}

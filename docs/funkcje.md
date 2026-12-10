@@ -5339,6 +5339,9 @@ zmian z raportu „gość z linku do turnieju”, wybranych z makiet po ocenie:
   prowadzi do `/gracz/[id]`. Od 2026-12-10 stoi MAŁY na samym dole zakładki „Info”
   (pod galerią i sponsorami), bez licznika „N turniejów w Bojo”: na górze zajmował
   pierwszy ekran, a licznik prawie każdemu pokazywałby 0 albo 1.
+  Wiersza nie ma wcale, gdy turniej założył właściciel Bojo w imieniu organizatora,
+  którego jeszcze nie ma w Bojo (`czyUkrycOrganizatora()` w `lib/organizatorTurnieju.ts`,
+  po nazwisku): jego nazwisko jako organizatora byłoby nieprawdą.
 - **Uczciwy ekran po zgłoszeniu (3A).** `zglos/page.tsx` po wysłaniu formularza
   pobiera drużyny jeszcze raz i czyta prawdziwy `status`: niebieska ikona zegara
   i „czeka na akceptację organizatora” (`zgloszona`), „jest na liście rezerwowej”
