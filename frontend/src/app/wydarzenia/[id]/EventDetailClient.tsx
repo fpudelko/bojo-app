@@ -187,7 +187,10 @@ function PlayerAvatar({ p }: { p: EventParticipant }) {
 }
 
 function inicjalyGracza(name: string) {
-  return (name || '?').split(/\s+/).filter(Boolean).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
+  // Only words that start with a letter: "Szymon (gość Marka)" must give "S",
+  // not "S(".
+  const litery = (name || '').replace(/\([^)]*\)/g, ' ').split(/\s+/).filter((w) => w && w[0].toLowerCase() !== w[0].toUpperCase()).map((w) => w[0]);
+  return (litery.join('').slice(0, 2) || '?').toUpperCase();
 }
 
 /** Wraps a participant row in a link to their public profile — but only for
@@ -2522,7 +2525,9 @@ export default function EventDetailClient() {
 
   /** Helper — initials from "Imię N." */
   function initials(name: string) {
-    const parts = name.trim().split(' ');
+    // Skip "(gość Marka)" and similar: only words that start with a letter.
+    const parts = name.replace(/\([^)]*\)/g, ' ').trim().split(/\s+/).filter((w) => w && w[0].toLowerCase() !== w[0].toUpperCase());
+    if (parts.length === 0) return '?';
     if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
     return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
   }
@@ -3153,7 +3158,7 @@ export default function EventDetailClient() {
                               jedyną odpowiedzią było wchodzenie i sprawdzanie. */}
                           <p className="mt-0.5 text-xs leading-snug text-slate-300">
                             Gdy organizator zatwierdzi prośbę, dostaniesz
-                            powiadomienie.
+                            powiadomienie w Bojo.
                           </p>
                         </div>
                         <button
