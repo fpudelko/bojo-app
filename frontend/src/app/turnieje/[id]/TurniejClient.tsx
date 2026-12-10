@@ -34,6 +34,7 @@ import { getZdjecia, getSponsorzy } from '@/lib/turniejGaleria';
 import { podiumTurnieju, tabelaPodiumGrupFinalowych, tekstPodium, medal, imieZDruzyna, type Wyroznienie } from '@/lib/turniejPodium';
 import { linkDojazdu } from '@/lib/utils';
 import { withCount } from '@/lib/plural';
+import { czyUkrycOrganizatora } from '@/lib/organizatorTurnieju';
 import { sportEmoji, sportLabel } from '@/lib/sports';
 import TabelaGrupy from '@/components/turnieje/TabelaGrupy';
 import Drabinka from '@/components/turnieje/Drabinka';
@@ -164,7 +165,6 @@ export default function TurniejClient() {
   // from a link trusts a person more than an app; the count of their
   // tournaments shows only from the second one (a "1" says nothing).
   const [organizatorAvatar, setOrganizatorAvatar] = useState<string | null>(() => zPamieci<OrganizatorTurnieju>(K.organizator(id))?.avatar ?? null);
-  const [turniejeOrganizatora, setTurniejeOrganizatora] = useState(() => zPamieci<OrganizatorTurnieju>(K.organizator(id))?.ile ?? 0);
   // OBSERWOWANIE (184, 2026-11-22): kibic albo zawodnik bez drużyny ma
   // turniej na koncie („Moje mecze”, „/turnieje” → Moje) bez szukania linku.
   const [obserwuje, setObserwuje] = useState(false);
@@ -322,7 +322,6 @@ export default function TurniejClient() {
         zapamietaj(K.organizator(id), org);
         setOrganizator(org.nazwa);
         setOrganizatorAvatar(org.avatar);
-        setTurniejeOrganizatora(org.ile);
         wczytanyId.current = id;
         setTurniej(t);
         // Lekka lista (bez składów) nie może zgasić składów, które ekran już
@@ -732,32 +731,6 @@ export default function TurniejClient() {
             on top, the date once and big, the place with "Nawiguj" under it.
             The team count moved next to the progress bar (zapisy card below);
             date and place left the details card, so nothing says it twice. */}
-        {aktywna === 'info' && organizator && (
-          <Link
-            prefetch={false}
-            href={`/gracz/${turniej.organizatorId}`}
-            className="flex items-center gap-3 rounded-[16px] border border-slate-700 bg-slate-800 px-3.5 py-2.5"
-            data-organizator-turnieju
-          >
-            {organizatorAvatar ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={organizatorAvatar} alt="" onError={() => setOrganizatorAvatar(null)} className="h-10 w-10 shrink-0 rounded-full object-cover" />
-            ) : (
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary-700 text-sm font-bold text-white" aria-hidden>
-                {organizator.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase()}
-              </span>
-            )}
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-[15px] font-semibold text-white">Organizuje {organizator}</span>
-              {turniejeOrganizatora >= 2 && (
-                <span className="block text-[13px] text-slate-400">
-                  {withCount(turniejeOrganizatora, 'turniej', 'turnieje', 'turniejów')} w Bojo
-                </span>
-              )}
-            </span>
-            <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" aria-hidden />
-          </Link>
-        )}
         {aktywna === 'info' && (
         <div className="rounded-[20px] border border-slate-700 bg-slate-800 p-4">
           <div className="flex items-center gap-2">
@@ -1219,6 +1192,31 @@ export default function TurniejClient() {
           </>
         )}
 
+        {/* Organizer at the BOTTOM, small (owner, 2026-12-10): at the top it
+            took the first screen, and the "N turniejów w Bojo" count was 0
+            for almost everyone, so it is gone. */}
+        {aktywna === 'info' && organizator && !czyUkrycOrganizatora(organizator) && (
+          <Link
+            prefetch={false}
+            href={`/gracz/${turniej.organizatorId}`}
+            className="flex items-center gap-2.5 rounded-xl px-1 py-2 text-sm text-slate-400"
+            data-organizator-turnieju
+          >
+            {organizatorAvatar ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={organizatorAvatar} alt="" onError={() => setOrganizatorAvatar(null)} className="h-7 w-7 shrink-0 rounded-full object-cover" />
+            ) : (
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary-700 text-[11px] font-bold text-white" aria-hidden>
+                {organizator.split(/\s+/).filter(Boolean).map((w) => w[0]).join('').slice(0, 2).toUpperCase()}
+              </span>
+            )}
+            <span className="min-w-0 flex-1 truncate">
+              Organizuje <span className="font-semibold text-slate-200">{organizator}</span>
+            </span>
+            <ChevronRight className="h-4 w-4 shrink-0 text-slate-500" aria-hidden />
+          </Link>
+        )}
+
         {aktywna === 'druzyny' && (
           <div className="space-y-5">
             {/* Licznik drużyn stoi już w pasku nad zakładkami; tu zostaje tylko
@@ -1512,22 +1510,15 @@ export default function TurniejClient() {
 
 /** Organiser row under the tournament name: name, face and how many
  *  tournaments they ran in Bojo (from the second one on). */
-interface OrganizatorTurnieju { nazwa: string | null; avatar: string | null; ile: number }
+interface OrganizatorTurnieju { nazwa: string | null; avatar: string | null }
 
 /** Separate queries: `turnieje.organizator_id` points at `auth.users`, not at
  *  `profiles`, so PostgREST will not build the join (docs/baza-danych.md).
  *  Never rejects: a missing organiser row must not keep the page loading. */
 async function pobierzOrganizatora(organizatorId: string): Promise<OrganizatorTurnieju> {
-  const [profil, ile] = await Promise.allSettled([
-    supabase.from('profiles').select('display_name, avatar_url').eq('id', organizatorId).maybeSingle(),
-    // Drafts do not count: they are not tournaments anyone played.
-    supabase.from('turnieje').select('id', { count: 'exact', head: true })
-      .eq('organizator_id', organizatorId).neq('status', 'szkic'),
-  ]);
-  const p = profil.status === 'fulfilled' ? profil.value.data : null;
+  const { data: p } = await supabase.from('profiles').select('display_name, avatar_url').eq('id', organizatorId).maybeSingle();
   return {
     nazwa: (p?.display_name as string | undefined) ?? null,
     avatar: (p?.avatar_url as string | undefined) ?? null,
-    ile: ile.status === 'fulfilled' ? ile.value.count ?? 0 : 0,
   };
 }
