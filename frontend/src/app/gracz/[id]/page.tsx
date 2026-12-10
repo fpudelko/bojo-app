@@ -12,7 +12,7 @@ import { useAuth } from '@/lib/auth';
 import { getPublicPlayer, getPlayerStats, getPlayerHistory, type PublicPlayer } from '@/lib/players';
 import { sportEmoji } from '@/lib/sports';
 import type { PlayerAggregateStats, PlayerHistoryItem } from '@/types';
-import { withCount } from '@/lib/plural';
+import { plural, withCount } from '@/lib/plural';
 import { useWstecz } from '@/lib/historia';
 import PodgladZdjecia from '@/components/ui/PodgladZdjecia';
 
@@ -131,11 +131,20 @@ export default function PublicPlayerPage() {
               </div>
             </div>
 
-            {stats && (
+            {/* All zeros told a guest nothing and looked like an empty
+                account; one sentence says the same honestly. */}
+            {stats && stats.matchesPlayed === 0 && stats.goalsTotal === 0 && stats.eventsJoined === 0 && history.length === 0 && (
+              <p className="rounded-[18px] border border-slate-700 bg-slate-800 px-4 py-3.5 text-sm text-slate-300">
+                {stats.eventsOrganized > 0
+                  ? `Organizuje mecze w Bojo (${withCount(stats.eventsOrganized, 'mecz', 'mecze', 'meczów')}). Nie ma jeszcze rozegranych meczów jako zawodnik.`
+                  : 'Nie ma jeszcze rozegranych meczów w Bojo.'}
+              </p>
+            )}
+            {stats && !(stats.matchesPlayed === 0 && stats.goalsTotal === 0 && stats.eventsJoined === 0 && history.length === 0) && (
               <div className="grid grid-cols-3 gap-2.5">
                 {([
-                  [String(stats.matchesPlayed), 'meczów'],
-                  [String(stats.goalsTotal), 'gole'],
+                  [String(stats.matchesPlayed), plural(stats.matchesPlayed, 'mecz', 'mecze', 'meczów')],
+                  [String(stats.goalsTotal), plural(stats.goalsTotal, 'gol', 'gole', 'goli')],
                   [stats.eventsJoined > 0 ? `${Math.round(((stats.eventsJoined - stats.noShows) / stats.eventsJoined) * 100)}%` : '–', 'obecności'],
                 ] as const).map(([liczba, podpis]) => (
                   <div key={podpis} className="rounded-[18px] border border-slate-700 bg-slate-800 px-2 py-4 text-center">
@@ -153,6 +162,7 @@ export default function PublicPlayerPage() {
                 Sekcja znika, gdy gracz nie grał w żadnym turnieju. */}
             <SekcjaTurniejeProfilu userId={id} />
 
+            {history.length > 0 && (
             <div>
               <h2 className="mb-1 text-xs font-bold uppercase tracking-[0.1em] text-slate-400">Ostatnie mecze</h2>
               {history.length === 0 ? (
@@ -189,6 +199,7 @@ export default function PublicPlayerPage() {
                 </ul>
               )}
             </div>
+            )}
 
             {/* Wejście do rozmowy prywatnej (migracja 125). Na WŁASNYM profilu
                 przycisku nie ma: rozmowa z samym sobą nie istnieje. */}

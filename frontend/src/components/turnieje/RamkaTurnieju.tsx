@@ -135,7 +135,7 @@ export default function RamkaTurnieju({
   ];
 
   return (
-    <div className={`${przyklejona ? 'sticky top-0' : 'relative'} z-20 border-b border-slate-100 bg-canvas/95 backdrop-blur dark:border-slate-700`}>
+    <div className={`${przyklejona ? 'sticky top-0' : 'relative'} z-20 border-b border-slate-100 bg-canvas dark:border-slate-700`}>
       <div className={`mx-auto flex items-start gap-3 px-4 pb-1 pt-3 ${szerokosc}`}>
         {/* Dwie linie zamiast ucięcia: na 360 px nazwa turnieju bywa jedyną
             nazwą wydarzenia na ekranie (audyt 7). */}
@@ -163,8 +163,9 @@ export default function RamkaTurnieju({
           </div>
         )}
       </div>
-      {/* Portal: `backdrop-blur` ramki tworzy blok zawierający dla `fixed`,
-          więc okno w środku ramki przykleiłoby się do niej, nie do ekranu. */}
+      {/* Portal: the frame is sticky and was blurred until 2026-12-10 (the
+          amber button showed through as a smear); keep the portal anyway,
+          so a modal never ends up positioned against the frame. */}
       {qrOtwarty && linkQr && createPortal(
         <OknoKodowTurnieju
           turniej={turniej}

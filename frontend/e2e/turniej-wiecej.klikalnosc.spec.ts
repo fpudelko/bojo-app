@@ -77,13 +77,13 @@ test.describe('turniej — zakładka „Więcej” dla gościa', () => {
     await page.goto(`/turnieje/${ID}?tab=info`);
 
     const zakladki = page.getByRole('navigation', { name: 'Zakładki turnieju' });
-    const link = zakladki.getByRole('link', { name: 'Więcej' });
+    const link = zakladki.getByRole('link', { name: 'O Bojo' });
     await link.click();
     // Miękkie przejście czeka na metadane z serwera, który na atrapie kluczy
     // nie ma bazy: bywa wolne, stąd dłuższy czas.
     await expect(page).toHaveURL(/tab=wiecej/, { timeout: 20_000 });
 
-    await expect(page.getByRole('heading', { name: /Ten turniej organizuje Bojo/ })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /Ten turniej działa na Bojo/ })).toBeVisible();
 
     const telefon = page.locator('.ha-slot');
     await telefon.scrollIntoViewIfNeeded();

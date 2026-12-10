@@ -57,7 +57,7 @@ export const JAK_DZIALA: readonly SekcjaJakDziala[] = [
     label: 'Jeden link, gotowy tekst',
     tytul: 'Jeden link, gotowy tekst',
     akapity: [
-      'Adres meczu to `bojo.pl/wydarzenia/<id>`. Przycisk „Udostępnij" otwiera systemowy ' +
+      'Każdy mecz ma własny adres w bojo.pl. Przycisk „Udostępnij" otwiera systemowy ' +
       'arkusz udostępniania telefonu z gotowym tekstem: sport i format, dzień i godziny, ' +
       'nazwa obiektu z adresem, liczba miejsc i cena od osoby. Wygląda jak dobrze napisany ' +
       'post organizatora, nie jak reklama aplikacji.',

@@ -73,7 +73,9 @@ export default function TablicaHero({ mecz }: { mecz?: EventItem | null }) {
 
 function daneMeczu(e: EventItem) {
   const ile = e.participantsCount ?? 0;
-  const dzien = format(parseISO(e.date), 'EEEE', { locale: pl });
+  // Full date (2026-12-10): a bare weekday read as "this Thursday" for a
+  // match four weeks away.
+  const dzien = format(parseISO(e.date), 'EEE d MMMM', { locale: pl });
   const wolne = e.maxPlayers - ile;
   return {
     ile,

@@ -535,6 +535,25 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
 
+### 2026-12-10 — Pierwsza wizyta: profil organizatora z imieniem, uczciwe „Zgłoś drużynę”, turnieje w stopce
+
+PROBLEM: gość, który w Bojo dotknął organizatora meczu, widział profil „Gracz” z trzema
+zerami. „Zgłoś drużynę” w turnieju bez zapowiedzi kończyło się ekranem logowania
+o organizowaniu meczów, bez drogi powrotu. Karta meczu na stronie głównej mówiła
+„Czwartek” o meczu za cztery tygodnie, a stopka nie wspominała o turniejach.
+
+ROZWIĄZANIE BOJO: profil gracza w Bojo bierze imię z profilu konta, a gdy gracz nie ma
+jeszcze żadnego meczu, pokazuje jedno zdanie zamiast zer. Pod „Zgłoś drużynę” gość czyta,
+że drużynę zgłasza kapitan z kontem; przycisk otwiera od razu zakładanie konta z tym
+powodem, a ekran konta ma „Wróć” do turnieju. Karta meczu na stronie głównej pokazuje
+pełną datę („Czw. 7 stycznia · 18:00”), sekcja nazywa się „Najbliższy otwarty mecz”.
+Stopka ma „Turnieje” i „Zorganizuj turniej”. Zakładka turnieju „Więcej” nazywa się
+„O Bojo”. Gość na zakładce „Rozmowa” meczu widzi pasek „Dołącz”.
+
+MECHANIKA: `getPublicPlayer()` w `lib/players.ts` czyta `profiles.display_name`;
+`adresZgloszeniaGoscia()` w `lib/zgloszenieDruzyny.ts`; powód `zgloszenie`
+w `components/auth/AuthForm.tsx`. Szczegóły: [docs/funkcje.md](./funkcje.md).
+
 ### 2026-12-08 — Przegląd ekranów: strona meczu dla zaproszonego, krzyżyk przy graczu, kreator i turniej prościej
 
 PROBLEM: po zmianie wyglądu Bojo właściciel przejrzał każdy ekran i zgłosił, że
@@ -716,18 +735,4 @@ nadal odhacza „Opłacone”.
 MECHANIKA: kolumna `turnieje.wpisowe_bez_kwoty` (migracja `204`), reguły wyświetlania
 w `lib/turniejWpisowe.ts` (`maWpisowe()`, `kwotaWpisowego()`, `etykietaWpisowego()`).
 Szczegóły w [docs/domena.md](./domena.md).
-
-### 2026-12-07 — Kreator meczu: logowanie od razu na ekranie „Zorganizuj mecz”
-
-PROBLEM: niezalogowany organizator, który wszedł w „Zorganizuj mecz” w Bojo, widział
-kartę z przyciskiem „Zaloguj się i kontynuuj” i dopiero po jego dotknięciu dostawał
-formularz logowania na osobnej stronie. Jedno dotknięcie i jedno ładowanie więcej.
-
-ROZWIĄZANIE BOJO: ekran „Zorganizuj mecz” w Bojo pokazuje formularz logowania
-(Google, e-mail z hasłem, link bez hasła, zakładanie konta) od razu pod nagłówkiem.
-Po zalogowaniu organizator zostaje w kreatorze meczu, z wybranym wcześniej boiskiem
-i ekipą, jeśli przyszedł ze strony boiska albo ekipy.
-
-MECHANIKA: `LogowanieWKreatorze` w `app/wydarzenia/nowe/page.tsx` osadza
-`components/auth/AuthForm.tsx` z `powod="kreator"`. Szczegóły: [docs/funkcje.md](./funkcje.md).
 

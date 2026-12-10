@@ -241,7 +241,7 @@ export function uruchomHero({ root, daty: d, ui }: Opcje): SilnikHero {
     () => { on('rd-dim', false); on('rd-sheet', false); el('chat').innerHTML = ''; show('s-ready'); },
     () => {
       el('g-big').textContent = '7 / 14'; el('g-bar').style.width = '50%'; el('g-left').textContent = 'Zostało 7 wolnych miejsc';
-      setV(el('g-name'), 'np. Jan Kowalski', true); setV(el('g-mail'), 'twój@email.com', true); el('g-blik').classList.remove('ok');
+      setV(el('g-name'), 'np. Jan Kowalski', true); setV(el('g-mail'), 'twoj@email.pl', true); el('g-blik').classList.remove('ok');
       on('g-dim', false); on('g-dlg', false); on('g-toast', false); el('g-foot').style.display = ''; el('g-foot2').style.display = 'none';
       show('s-guest');
     },

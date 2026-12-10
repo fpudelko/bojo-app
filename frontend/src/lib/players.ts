@@ -12,10 +12,23 @@ export interface PublicPlayer {
 export async function getPublicPlayer(userId: string): Promise<PublicPlayer | null> {
   const { data: profileRow, error } = await supabase
     .from('profiles')
-    .select('id, avatar_url, created_at')
+    .select('id, display_name, avatar_url, created_at')
     .eq('id', userId)
     .maybeSingle();
   if (error || !profileRow) return null;
+
+  // The profile name wins: the match page shows the organizer by it, and an
+  // organizer who never signed up to a match had no participant row at all,
+  // so the profile said "Gracz" next to a match that said "Sławomir Osak".
+  const zProfilu = (profileRow.display_name as string | null)?.trim();
+  if (zProfilu) {
+    return {
+      id: profileRow.id,
+      displayName: zProfilu,
+      avatarUrl: profileRow.avatar_url ?? undefined,
+      createdAt: profileRow.created_at,
+    };
+  }
 
   const { data: nameRow } = await supabase
     .from('event_participants')

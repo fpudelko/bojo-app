@@ -35,6 +35,7 @@ import { podiumTurnieju, tabelaPodiumGrupFinalowych, tekstPodium, medal, imieZDr
 import { linkDojazdu } from '@/lib/utils';
 import { withCount } from '@/lib/plural';
 import { czyUkrycOrganizatora } from '@/lib/organizatorTurnieju';
+import { adresZgloszeniaGoscia } from '@/lib/zgloszenieDruzyny';
 import { sportEmoji, sportLabel } from '@/lib/sports';
 import TabelaGrupy from '@/components/turnieje/TabelaGrupy';
 import Drabinka from '@/components/turnieje/Drabinka';
@@ -972,9 +973,14 @@ export default function TurniejClient() {
               </p>
             )}
             {przyjmujeZgloszenia(turniej, liczbaWTurnieju) && !mojaDruzyna && (
-              <Link prefetch={false} href={`/turnieje/${id}/zglos`} className="block pt-1">
-                <span className="flex min-h-[48px] items-center justify-center rounded-2xl bg-accent-500 text-base font-bold text-[#1a1205]">Zgłoś drużynę</span>
-              </Link>
+              <>
+                <Link prefetch={false} href={user ? `/turnieje/${id}/zglos` : adresZgloszeniaGoscia(id)} className="block pt-1">
+                  <span className="flex min-h-[48px] items-center justify-center rounded-2xl bg-accent-500 text-base font-bold text-[#1a1205]">Zgłoś drużynę</span>
+                </Link>
+                {/* Said BEFORE the tap (2026-12-10): the home page promises
+                    "no account needed", and the account wall came unannounced. */}
+                {!user && <p className="text-center text-xs text-slate-400">Drużynę zgłasza kapitan. Potrzebne będzie konto.</p>}
+              </>
             )}
           </div>
         )}
@@ -1047,7 +1053,7 @@ export default function TurniejClient() {
             bo „Zgłoś drużynę" wisiało wyłącznie na zakładce Info, a „Utwórz
             turniej" tylko dla zalogowanych. */}
         {przyjmujeZgloszenia(turniej, liczbaWTurnieju) && !mojaDruzyna && turniej.status !== 'zapisy' && (
-          <Link prefetch={false} href={`/turnieje/${id}/zglos`}>
+          <Link prefetch={false} href={user ? `/turnieje/${id}/zglos` : adresZgloszeniaGoscia(id)}>
             <Button className="w-full">Zgłoś drużynę</Button>
           </Link>
         )}

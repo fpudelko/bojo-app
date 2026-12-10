@@ -8,6 +8,7 @@ import { ArrowLeft, Loader2, Copy, Check, Clock, Share2, CalendarPlus } from 'lu
 import Header from '@/components/layout/Header';
 import Button from '@/components/ui/Button';
 import { useAuth } from '@/lib/auth';
+import { adresZgloszeniaGoscia } from '@/lib/zgloszenieDruzyny';
 import { useToast } from '@/lib/toast';
 import { useWstecz } from '@/lib/historia';
 import { getTurniej, przyjmujeZgloszenia } from '@/lib/turnieje';
@@ -80,7 +81,9 @@ export default function ZglosDruzynePage() {
   }, [user]);
 
   if (!loading && !user) {
-    if (typeof window !== 'undefined') window.location.href = `/logowanie?next=${encodeURIComponent(`/turnieje/${id}/zglos`)}`;
+    // replace, not href: "Wróć" on the account screen must lead to the
+    // tournament, not back here and straight into this redirect again.
+    if (typeof window !== 'undefined') window.location.replace(adresZgloszeniaGoscia(id));
     return null;
   }
 

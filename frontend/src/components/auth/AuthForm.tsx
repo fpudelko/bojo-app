@@ -117,6 +117,7 @@ const POWODY: Record<string, string> = {
   dolacz: 'Po zalogowaniu wrócisz do meczu z otwartym oknem zapisu.',
   kapitan: 'Po zalogowaniu wrócisz do przejęcia drużyny.',
   druzyna: 'Po zalogowaniu wrócisz do dołączenia do drużyny.',
+  zgloszenie: 'Drużynę zgłasza kapitan z kontem, żeby potem móc zmieniać skład. Po zalogowaniu wrócisz do formularza zgłoszenia.',
 };
 
 /**
@@ -131,6 +132,7 @@ const POWODY: Record<string, string> = {
 const POWODY_REJESTRACJI: Record<string, string> = {
   kapitan: 'Pierwszy raz w Bojo? Załóż konto, a wrócisz prosto do przejęcia drużyny.',
   druzyna: 'Pierwszy raz w Bojo? Załóż konto, a wrócisz prosto do dołączenia do drużyny.',
+  zgloszenie: 'Drużynę zgłasza kapitan z kontem, żeby potem móc zmieniać skład. Załóż je, a wrócisz prosto do formularza zgłoszenia.',
 };
 
 export default function AuthForm({ next, onSuccess, initialMode, powod, duzyTytul = false }: Props) {
@@ -231,7 +233,7 @@ export default function AuthForm({ next, onSuccess, initialMode, powod, duzyTytu
   return (
     <div>
       {duzyTytul ? (
-        <h1 className="font-display text-[44px] font-extrabold leading-[0.98] tracking-[-0.03em] text-white">{mode === 'signin' ? 'Wbijaj na bojo!' : TITLES[mode]}</h1>
+        <h1 className="font-display text-[44px] font-extrabold leading-[0.98] tracking-[-0.03em] text-white">{mode === 'signin' && !(powod && POWODY[powod]) ? 'Wbijaj na bojo!' : TITLES[mode]}</h1>
       ) : (
         <h2 className="font-display text-2xl font-bold tracking-tight text-ink">{TITLES[mode]}</h2>
       )}

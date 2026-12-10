@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { HUBY_KATALOGU_SPORTOWYCH } from '@/lib/sports';
 import { BOJO_W_JEDNYM_ZDANIU } from '@/content/oBojo';
+import { SHOW_TURNIEJE } from '@/lib/features';
 
 // Po co ta grupa w stopce: do 2026-08-23 do żadnego huba w HUBY_KATALOGU_SPORTOWYCH
 // NIE PROWADZIŁ ani jeden link w HTML — ze strony głównej, z nagłówka ani ze
@@ -50,6 +51,10 @@ export default function SiteFooter() {
           <GrupaLinkow tytul="Produkt">
             <Link href="/wydarzenia" className="transition-colors hover:text-white">Znajdź mecz</Link>
             <Link href="/wydarzenia/nowe" className="transition-colors hover:text-white">Zorganizuj mecz</Link>
+            {/* Tournaments (2026-12-10): most of what lives in Bojo today is
+                tournaments, and the footer did not mention them at all. */}
+            {SHOW_TURNIEJE && <Link href="/turnieje" className="transition-colors hover:text-white">Turnieje</Link>}
+            {SHOW_TURNIEJE && <Link href="/organizuj-turniej" className="transition-colors hover:text-white">Zorganizuj turniej</Link>}
             <Link href="/mapa?gry=0" className="transition-colors hover:text-white">Mapa boisk</Link>
             <Link href="/grupy" className="transition-colors hover:text-white">Grupy</Link>
           </GrupaLinkow>

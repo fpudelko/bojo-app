@@ -78,7 +78,7 @@ test.describe('turniej: pasek „Zorganizuj mecz” dla gościa', () => {
     await przycisk.click({ trial: true });
 
     await page.goto(`/turnieje/${ID}?tab=wiecej`);
-    await expect(page.getByRole('heading', { name: /Ten turniej organizuje Bojo/ })).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByRole('heading', { name: /Ten turniej działa na Bojo/ })).toBeVisible({ timeout: 20_000 });
     await expect(pasek).toHaveCount(0);
 
     await page.goto(`/turnieje/${ID}?tab=info`);

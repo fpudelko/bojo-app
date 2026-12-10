@@ -29,7 +29,7 @@ export default async function LandingOpenGames() {
       <div className={KONTENER}>
         <NaglowekSekcji
           nadtytul="Otwarte mecze"
-          tytul="Możesz dołączyć już dziś"
+          tytul={openEvents.length === 1 ? 'Najbliższy otwarty mecz' : 'Najbliższe otwarte mecze'}
           prawo={(
             <Link href="/wydarzenia" className={LINK_SEKCJI}>
               Wszystkie <ArrowRight className="h-4 w-4" aria-hidden="true" />

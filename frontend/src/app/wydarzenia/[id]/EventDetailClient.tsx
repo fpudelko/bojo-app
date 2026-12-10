@@ -4707,8 +4707,11 @@ export default function EventDetailClient() {
           </div>
         )}
 
-        {tab !== 'rozmowa' && joinBarVisible && <HideBottomNav />}
-        {tab !== 'rozmowa' && joinBarVisible && (
+        {/* On "Rozmowa" the composer needs the bottom, but only for someone
+            who sees the chat. Everyone else lost the join bar exactly where
+            the page told them to join (2026-12-10). */}
+        {(tab !== 'rozmowa' || !mozeWidziecRozmowe) && joinBarVisible && <HideBottomNav />}
+        {(tab !== 'rozmowa' || !mozeWidziecRozmowe) && joinBarVisible && (
           <div
             data-pasek-dolny
             data-pasek-meczu className="fixed bottom-0 inset-x-0 z-30 border-t border-slate-700 bg-slate-950 px-5 pb-6 pt-3.5"
@@ -5190,8 +5193,8 @@ export default function EventDetailClient() {
           </>
         ) : (
           <p className="py-10 text-center text-sm text-slate-400">
-            Rozmowa jest widoczna wyłącznie dla uczestników meczu, organizatora
-            i (jeśli mecz należy do ekipy) jej członków.
+            Rozmowę widzą uczestnicy meczu, organizator i (jeśli mecz należy do
+            ekipy) jej członkowie. Dołącz, żeby pisać z ekipą.
           </p>
         ))}
       </main>
@@ -5754,7 +5757,7 @@ export default function EventDetailClient() {
                   type="email"
                   value={guestEmail}
                   onChange={(e) => setGuestEmail(e.target.value)}
-                  placeholder="twój@email.com"
+                  placeholder="twoj@email.pl"
                   className="w-full px-4 py-2.5 border border-slate-300 dark:border-slate-600 rounded-xl bg-white dark:bg-slate-700 text-ink focus:ring-2 focus:ring-primary-500 outline-none"
                   disabled={guestBusy}
                 />
