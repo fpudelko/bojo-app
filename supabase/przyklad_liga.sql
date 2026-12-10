@@ -34,7 +34,7 @@ END $$;
 DO $$
 DECLARE
   t        uuid := md5('bojo-przyklad-liga')::uuid;
-    dzis     date := (now() AT TIME ZONE 'Europe/Warsaw')::date;
+  dzis     date := (now() AT TIME ZONE 'Europe/Warsaw')::date;
   start    date;
   arena    uuid;
   d        uuid[] := '{}';
