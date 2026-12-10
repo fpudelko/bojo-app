@@ -5582,6 +5582,31 @@ Testy: `turniejBezWynikow.test.tsx` (Vitest), `supabase/test/turniej-automat.sql
 (start, koniec, czas z meczu, przegapiony mecz, ręczny start później, brak uprawnień
 dla `anon`/`authenticated`).
 
+### Turniej na kilka dni i liga co tydzień (2026-12-10)
+
+Moduł turniejowy zakładał jeden dzień gry. Liga (format `liga`, `turnieje.data_konca`
+po `data_startu`, mecze co tydzień) wyglądała przez to jak zepsuta.
+
+- **Nagłówki dni w terminarzu.** `terminarzZPrzerwami()` (`lib/turniejEtykiety.ts`),
+  gdy mecze na liście są z więcej niż jednego dnia (w Polsce), wstawia wiersz
+  `{ typ: 'dzien', data }` przed pierwszym meczem każdego dnia, a odstępu między dniami
+  NIE liczy jako przerwy (dawniej „Przerwa 21:55–19:00” przez cały tydzień). Lista
+  jednodniowa wygląda jak dotąd. Działa w obie strony, więc „Rozegrane” (od najnowszych)
+  też są podzielone na dni. `zawezDoMeczow()` zostawia tylko dni z naszym meczem.
+- **Kolejka w nagłówku.** `kolejkaDnia()`: dzień, w którym wszystkie mecze ligi są
+  z jednej kolejki, dostaje „Kolejka N · ”; dzień z zaległym meczem innej kolejki
+  zostaje z samą datą. Komponent `components/turnieje/WierszDnia.tsx` (strona turnieju
+  i terminarz w panelu).
+- **Ekran w hali i „Centrum”** odcinają nagłówki (`bezNaglowkowDni()`): pokazują jeden
+  dzień gry, nagłówek zabierałby wiersz.
+- **Zakres dat** w nagłówku strony (`etykietaTerminuTurnieju()`), na obrazku OG
+  i w opisie linku (`opisTurnieju()`), bez godziny startu.
+- **Liga: zakładka „Tabela”** (jedna tabela), mecz ligi bez plakietki fazy
+  (`znacznikFazy()` zwraca pusty napis, `WierszMeczu` chowa plakietkę).
+
+Przykładowa liga do pokazania zainteresowanym: `supabase/przyklad_liga.sql`
+(„Tylko z linku”, stały adres, daty liczone od dnia uruchomienia).
+
 ### Harmonogram turnieju w Luboniu (2026-11-18, migracja `175`)
 
 Turniej „Gramy dla Marysi” (28.11.2026): 15 drużyn w grupach A, B, C po pięć, jedno

@@ -626,10 +626,13 @@ export function etykietaFazyMeczu(
   return FAZA_LABEL[mecz.faza];
 }
 
-/** Wiersz listy meczów: mecz albo przerwa (z nazwą od organizatora lub wyliczona z odstępu). */
+/** Wiersz listy meczów: mecz, przerwa (z nazwą od organizatora lub wyliczona
+ *  z odstępu) albo nagłówek dnia (`data` w Polsce, RRRR-MM-DD), gdy terminarz
+ *  obejmuje więcej niż jeden dzień. */
 export type WierszTerminarza<M> =
   | { typ: 'mecz'; mecz: M }
-  | { typ: 'przerwa'; od: string; do: string; nazwa?: string; opis?: string; przerwaId?: string };
+  | { typ: 'przerwa'; od: string; do: string; nazwa?: string; opis?: string; przerwaId?: string }
+  | { typ: 'dzien'; data: string };
 
 const godzinaPl = (iso: string) => chwilaWPolsce(iso).godzina.slice(0, 5);
 
@@ -640,6 +643,12 @@ const godzinaPl = (iso: string) => chwilaWPolsce(iso).godzina.slice(0, 5);
  * dostaje już drugiego, gołego „Przerwa”. `mecze` muszą być posortowane
  * `porownajTermin()`. `zPrzerwamiWyliczonymi: false` pokazuje tylko przerwy
  * z nazwą (np. lista „tylko nasze mecze”, gdzie odstępy nic nie znaczą).
+ *
+ * Terminarz na kilka dni (liga co tydzień, turniej dwudniowy) dostaje
+ * nagłówek dnia przed pierwszym meczem każdego dnia, a odstęp MIĘDZY dniami
+ * nie jest przerwą: liga pokazywała „Przerwa 21:55–19:00” między kolejkami
+ * (2026-12-10). Kolejność listy dowolna, liczy się zmiana daty między
+ * sąsiednimi meczami, więc działa też na „Rozegranych” od najnowszych.
  */
 export function terminarzZPrzerwami<M extends Pick<TurniejMecz, 'zaplanowanyAt' | 'numer'>>(
   mecze: readonly M[],
@@ -658,12 +667,22 @@ export function terminarzZPrzerwami<M extends Pick<TurniejMecz, 'zaplanowanyAt' 
   const nazwane = [...przerwy].sort((a, b) => a.odAt.localeCompare(b.odAt));
   const uzyte = new Set<string>();
   const wynik: WierszTerminarza<M>[] = [];
+  const dzienMeczu = (m?: Pick<TurniejMecz, 'zaplanowanyAt'>) =>
+    m?.zaplanowanyAt ? chwilaWPolsce(m.zaplanowanyAt).data : undefined;
+  const wieleDni = new Set(mecze.map((m) => dzienMeczu(m)).filter(Boolean)).size > 1;
+  let ostatniNaglowek: string | undefined;
   const dodajNazwana = (p: TurniejPrzerwa) => {
     uzyte.add(p.id);
     wynik.push({ typ: 'przerwa', od: godzinaPl(p.odAt), do: godzinaPl(p.doAt), nazwa: p.nazwa, opis: p.opis, przerwaId: p.id });
   };
   mecze.forEach((m, i) => {
     let wstawionoNazwana = false;
+    const dzien = dzienMeczu(m);
+    const poprzedni = i === 0 ? opcje.poprzedni : mecze[i - 1];
+    if (wieleDni && dzien && dzien !== ostatniNaglowek) {
+      wynik.push({ typ: 'dzien', data: dzien });
+      ostatniNaglowek = dzien;
+    }
     if (m.zaplanowanyAt) {
       const start = new Date(m.zaplanowanyAt).getTime();
       for (const p of nazwane) {
@@ -674,13 +693,61 @@ export function terminarzZPrzerwami<M extends Pick<TurniejMecz, 'zaplanowanyAt' 
       }
     }
     if (!wstawionoNazwana && opcje.zPrzerwamiWyliczonymi !== false) {
-      const wyliczona = przerwaPrzedMeczem(i === 0 ? opcje.poprzedni : mecze[i - 1], m, opcje);
+      // Inny dzień niż poprzedni mecz: to nie przerwa, tylko następny dzień gry.
+      const tenSamDzien = !dzien || !dzienMeczu(poprzedni) || dzienMeczu(poprzedni) === dzien;
+      const wyliczona = tenSamDzien ? przerwaPrzedMeczem(poprzedni, m, opcje) : null;
       if (wyliczona) wynik.push({ typ: 'przerwa', ...wyliczona });
     }
     wynik.push({ typ: 'mecz', mecz: m });
   });
   for (const p of nazwane) if (!uzyte.has(p.id)) dodajNazwana(p);
   return wynik;
+}
+
+/** Terminarz bez nagłówków dni: ekran w hali i „Centrum” pokazują jeden dzień
+ *  gry, tam nagłówek tylko zabierałby wiersz. */
+export function bezNaglowkowDni<M>(
+  wiersze: readonly WierszTerminarza<M>[],
+): Exclude<WierszTerminarza<M>, { typ: 'dzien' }>[] {
+  return wiersze.filter((w): w is Exclude<WierszTerminarza<M>, { typ: 'dzien' }> => w.typ !== 'dzien');
+}
+
+/** Kolejka ligi grana danego dnia (data w Polsce), gdy cały dzień to jedna
+ *  kolejka. Dzień z meczami dwóch kolejek (zaległy mecz) zostaje bez numeru. */
+export function kolejkaDnia(
+  mecze: readonly Pick<TurniejMecz, 'zaplanowanyAt' | 'kolejka' | 'faza'>[],
+  data: string,
+): number | undefined {
+  const kolejki = new Set(
+    mecze
+      .filter((m) => m.faza === 'liga' && m.zaplanowanyAt && chwilaWPolsce(m.zaplanowanyAt).data === data)
+      .map((m) => m.kolejka),
+  );
+  if (kolejki.size !== 1) return undefined;
+  const [k] = Array.from(kolejki);
+  return typeof k === 'number' && k > 0 ? k : undefined;
+}
+
+/** Nagłówek dnia w terminarzu: „Dziś”, „Jutro”, „Pon. 14 grudnia”. */
+export function etykietaDniaTerminarza(data: string, dzisiaj: Date = new Date()): string {
+  const t = etykietaTerminu(data, undefined, dzisiaj);
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+
+/** Termin turnieju w nagłówku: jeden dzień („Sob. 13 grudnia”) albo okres
+ *  („16 listopada - 28 grudnia”) dla ligi i turnieju na kilka dni. */
+export function etykietaTerminuTurnieju(
+  t: Pick<Turniej, 'dataStartu' | 'dataKonca'>,
+  dzisiaj: Date = new Date(),
+): string {
+  if (!t.dataKonca || t.dataKonca <= t.dataStartu) return etykietaDniaTerminarza(t.dataStartu, dzisiaj);
+  const miesiace = ['stycznia', 'lutego', 'marca', 'kwietnia', 'maja', 'czerwca',
+                    'lipca', 'sierpnia', 'września', 'października', 'listopada', 'grudnia'];
+  const dzien = (d: string) => {
+    const [, m, dd] = d.split('-').map(Number);
+    return `${dd} ${miesiace[m - 1]}`;
+  };
+  return `${dzien(t.dataStartu)} - ${dzien(t.dataKonca)}`;
 }
 
 /**
@@ -740,14 +807,18 @@ export function etykietaZakladkiTurnieju(
   if (z === 'mecze') return 'Mecze';
   if (z === 'druzyny') return liczbaDruzyn !== undefined ? `Drużyny (${liczbaDruzyn})` : 'Drużyny';
   // Bez drabinki w formacie nie obiecujemy drabinki w nazwie zakładki.
-  return format === 'liga' || format === 'grupy_finalowa' ? 'Tabele' : 'Tabela i drabinka';
+  // Liga ma jedną tabelę, więc liczba pojedyncza (2026-12-10, właściciel).
+  if (format === 'liga') return 'Tabela';
+  return format === 'grupy_finalowa' ? 'Tabele' : 'Tabela i drabinka';
 }
 
 /** Krótki znacznik grupy albo fazy na jednowierszowym wyniku (2026-11-21):
- *  „A”, „F” (grupa finałowa), „½”, „Finał”. Pełna nazwa jest w szczegółach. */
+ *  „A”, „F” (grupa finałowa), „½”, „Finał”. Pełna nazwa jest w szczegółach.
+ *  Mecz ligi nie ma znacznika: w lidze KAŻDY mecz jest ligowy, więc „Liga”
+ *  przy każdym wierszu nic nie mówiło (właściciel, 2026-12-10). */
 const ZNACZNIK_FAZY: Record<MeczFaza, string> = {
   grupa: 'Gr.',
-  liga: 'Liga',
+  liga: '',
   '1/32': '1/32',
   '1/16': '1/16',
   '1/8': '1/8',
@@ -820,7 +891,12 @@ export function zawezDoMeczow<M>(
   const wynik: WierszTerminarza<M>[] = [];
   let czekajace: WierszTerminarza<M>[] = [];
   for (const w of wiersze) {
-    if (w.typ === 'przerwa') {
+    if (w.typ === 'dzien') {
+      // Nowy dzień: przerwy wyliczone z poprzedniego dnia już nic nie znaczą,
+      // a nagłówek dnia bez żadnego naszego meczu nie wchodzi.
+      czekajace = czekajace.filter((c) => c.typ === 'przerwa' && !!c.nazwa);
+      czekajace.push(w);
+    } else if (w.typ === 'przerwa') {
       // Ta sama przerwa wyliczona dwa razy pod rząd (dwie areny) wchodzi raz.
       if (!czekajace.some((c) => c.typ === 'przerwa' && c.od === w.od && c.do === w.do)) czekajace.push(w);
     } else if (zostaw(w.mecz)) {

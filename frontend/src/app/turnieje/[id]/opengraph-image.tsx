@@ -23,7 +23,7 @@ const supabasePublic = createClient(
 export default async function Image({ params }: { params: { id: string } }) {
   const { data: t } = await supabasePublic
     .from('turnieje')
-    .select('nazwa, sport, data_startu, godzina_startu, miejsce_nazwa, miasto, max_druzyn, wpisowe_grosz, wpisowe_bez_kwoty')
+    .select('nazwa, sport, data_startu, data_konca, godzina_startu, miejsce_nazwa, miasto, max_druzyn, wpisowe_grosz, wpisowe_bez_kwoty')
     .eq('id', params.id)
     .maybeSingle();
 
@@ -31,11 +31,15 @@ export default async function Image({ params }: { params: { id: string } }) {
     return new ImageResponse(<KartaOgolna />, { ...size });
   }
 
+  // Liga albo turniej na kilka dni: zakres dat bez godziny (2026-12-10).
+  const kilkaDni = !!t.data_konca && t.data_konca > t.data_startu;
   let dzien = t.data_startu;
   try {
-    dzien = format(parseISO(t.data_startu), 'EEEE d MMMM', { locale: pl });
+    dzien = kilkaDni
+      ? `${format(parseISO(t.data_startu), 'd MMMM', { locale: pl })} - ${format(parseISO(t.data_konca), 'd MMMM', { locale: pl })}`
+      : format(parseISO(t.data_startu), 'EEEE d MMMM', { locale: pl });
   } catch { /* zostaje surowa data */ }
-  const godzina = t.godzina_startu ? String(t.godzina_startu).slice(0, 5) : '';
+  const godzina = t.godzina_startu && !kilkaDni ? String(t.godzina_startu).slice(0, 5) : '';
 
   const { count } = await supabasePublic
     .from('turniej_druzyny')

@@ -535,6 +535,32 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
 
+### 2026-12-10 (2) — Liga w Bojo: terminarz po kolejkach, zakres dat, jedna „Tabela”
+
+PROBLEM: liga w Bojo gra co tydzień, a strona turnieju była zrobiona pod turniej
+jednodniowy. Między kolejkami terminarz pokazywał „Przerwa 21:55–19:00” (tydzień jako
+przerwa), nagłówek turnieju mówił tylko o dniu i godzinie startu, zakładka z jedną
+tabelą nazywała się „Tabele”, a każdy mecz miał plakietkę „Liga”.
+
+ROZWIĄZANIE BOJO: terminarz turnieju, który trwa więcej niż jeden dzień (liga, turniej
+dwudniowy), dzieli mecze nagłówkami dni; w lidze nagłówek ma też numer kolejki
+(„Kolejka 5 · Pon. 14 grudnia”). Odstęp między dniami nie jest już przerwą; przerwy
+w obrębie dnia zostają. „Rozegrane” też są podzielone na dni. Nagłówek turnieju na kilka
+dni pokazuje zakres dat („16 listopada - 28 grudnia”) bez godziny; tak samo obrazek
+i opis podglądu linku. Zakładka ligi nazywa się „Tabela”. Mecz ligi nie ma plakietki
+fazy. Ekran w hali i „Centrum” turnieju nie pokazują nagłówków dni.
+
+MECHANIKA: `terminarzZPrzerwami()` w `lib/turniejEtykiety.ts` zwraca wiersze
+`{ typ: 'dzien' }`; `kolejkaDnia()`, `etykietaTerminuTurnieju()`, `bezNaglowkowDni()`;
+komponent `components/turnieje/WierszDnia.tsx`; `opisTurnieju()` w `lib/turniejOpis.ts`
+czyta `turnieje.data_konca`. Szczegóły: [docs/funkcje.md](./funkcje.md).
+
+PYTANIA:
+- Czy w Bojo da się poprowadzić ligę rozgrywaną co tydzień?
+- Jak Bojo pokazuje terminarz ligi z kilkoma kolejkami?
+- Dlaczego turniej w Bojo pokazuje zakres dat zamiast godziny startu?
+- Gdzie w Bojo jest tabela ligi?
+
 ### 2026-12-10 — Pierwsza wizyta: profil organizatora z imieniem, uczciwe „Zgłoś drużynę”, turnieje w stopce
 
 PROBLEM: gość, który w Bojo dotknął organizatora meczu, widział profil „Gracz” z trzema
@@ -737,20 +763,3 @@ rozegraniu wszystkich meczów „Prowadź” pokazuje przycisk „Zorganizuj kol
 
 MECHANIKA: `components/turnieje/OknoKodowTurnieju.tsx`, `kodQrZLogo()` w `lib/kodQr.ts`,
 `components/ui/KodQr.tsx`, `CentrumTurnieju.tsx`. Szczegóły: [docs/funkcje.md](./funkcje.md).
-
-### 2026-12-07 — Turniej: wpisowe bez podawania kwoty
-
-PROBLEM: organizator turnieju w Bojo pobiera wpisowe, ale nie chce publikować kwoty
-(III Mikołajkowy Turniej Siatkówki MIX w Lipnicy Wielkiej). Do tej pory Bojo znało
-tylko dwa stany: kwota widoczna wszędzie albo „Bez wpisowego”.
-
-ROZWIĄZANIE BOJO: w kreatorze turnieju i w panelu (Ustawienia → Ogólne) organizator
-zaznacza „Wpisowe jest, ale nie podawaj kwoty”. Strona turnieju, podgląd linku,
-obrazek do udostępnienia i tekst udostępnienia mówią wtedy „Wpisowe od drużyny”
-bez ceny. Kapitan nadal widzi, czy wpisowe jest opłacone, i numer BLIK; organizator
-nadal odhacza „Opłacone”.
-
-MECHANIKA: kolumna `turnieje.wpisowe_bez_kwoty` (migracja `204`), reguły wyświetlania
-w `lib/turniejWpisowe.ts` (`maWpisowe()`, `kwotaWpisowego()`, `etykietaWpisowego()`).
-Szczegóły w [docs/domena.md](./domena.md).
-
