@@ -8,7 +8,7 @@
 > Nazwa Bojo pokrywa się z potocznym polskim słowem oznaczającym boisko; ten
 > dokument dotyczy aplikacji bojo.pl.
 
-**Stan na:** 2026-12-10 · migracja `208` · 65 tabel
+**Stan na:** 2026-12-10 · migracja `209` · 65 tabel
 
 ---
 
@@ -358,10 +358,10 @@ meczowych (`get_player_turniej_stats()`, migracja `156`) — turniej nie ma zapi
 ani nieobecności, więc mieszanie go z frekwencją z gierek zmieniłoby znaczenie tamtych
 liczb. Sekcja znika u kogoś, kto nie grał w żadnym turnieju.
 
-**Ściana logowania.** Nazwa turnieju, format, terminarz, wynik i tabela są publiczne —
-widzi je każdy, także niezalogowany. Skład drużyny (imiona, numery) i wszystko, co
-wiąże się z konkretnym zawodnikiem (strzelcy, asysty, kartki, MVP), wymaga konta. To
-jednocześnie główna droga zakładania kont w tym module.
+**Co widać bez konta.** Nazwa turnieju, format, terminarz, wynik, tabela i od 2026-12-10
+także skład drużyny (imiona i nazwiska zawodników) są publiczne: widzi je każdy, także
+niezalogowany. Konta wymaga „To ja” (przypięcie się do wpisu w składzie), dołączenie do
+drużyny i statystyki graczy turnieju.
 
 **Mechanika.** Tabele `turnieje`, `turniej_druzyny`, `turniej_zawodnicy`, `turniej_grupy`,
 `turniej_areny`, `turniej_mecze`, `turniej_zdarzenia`, `turniej_ogloszenia`,
@@ -560,6 +560,31 @@ PYTANIA:
 - Jak Bojo pokazuje terminarz ligi z kilkoma kolejkami?
 - Dlaczego turniej w Bojo pokazuje zakres dat zamiast godziny startu?
 - Gdzie w Bojo jest tabela ligi?
+### 2026-12-10 — Skład drużyny turnieju bez konta, pełne nazwy w terminarzu, liczby na stronie głównej
+
+PROBLEM: zawodnik, który z linku do turnieju w Bojo kliknął „Gram w drużynie”, trafiał na
+kłódkę zamiast składu. Terminarz turnieju ucinał nazwy drużyn, a strona meczu turnieju
+pokazywała na telefonie sam znacznik „M.”. Strona główna Bojo nie mówiła, czy w Bojo
+coś się dzieje.
+
+ROZWIĄZANIE BOJO: skład drużyny turnieju w Bojo widzi każdy, z imieniem i nazwiskiem.
+Terminarz pokazuje obie drużyny meczu w dwóch wierszach, pełnymi nazwami. Strona meczu
+turnieju ma tytuł „Grupa A, mecz 1” w osobnym wierszu. Strona główna Bojo ma pod
+przyciskiem „Zorganizuj mecz” dwa kafle z liczbami: turnieje i otwarte mecze, a gdy
+otwartych meczów nie ma, liczbę meczów rozegranych już w Bojo; pod nimi najbliższy
+turniej. Menu „Udostępnij” na stronie turnieju ma „Kopiuj link”. Lista turniejów nie ma
+już pływającego przycisku „Nowy turniej”: turniej zakłada się plusem w dolnym menu.
+
+MECHANIKA: migracja `209` (polityka `Sklad czyta kazdy` na `turniej_zawodnicy`),
+`WierszMeczu.tsx`, `KafleBojo.tsx`, `liczbyBojo.ts` (`rozegrane`),
+`UdostepnijTurniej.tsx`, `PrzyciskNowego.tsx`.
+Szczegóły: [funkcje.md](./funkcje.md#trzecia-tura-wybrane-poprawki-po-drugim-przeglądzie-2026-12-10).
+
+PYTANIA:
+- Czy bez konta w Bojo widać skład drużyny w turnieju?
+- Jak skopiować link do turnieju w Bojo?
+- Jak w Bojo założyć turniej z telefonu?
+- Ile meczów rozegrano w Bojo?
 
 ### 2026-12-10 — Pierwsza wizyta: profil organizatora z imieniem, uczciwe „Zgłoś drużynę”, turnieje w stopce
 
@@ -747,19 +772,3 @@ MECHANIKA: `rodzajGrupyFinalowej()`, `czyMeczFazyKoncowej()`, `naglowekFazyKonco
 w `lib/turniejEtykiety.ts`; `CentrumTurnieju.tsx`, `EkranClient.tsx`. Przykład:
 `supabase/turniej_mikolajkowy_tarnowo_2026_12_13.sql`. Szczegóły:
 [docs/domena.md](./domena.md).
-
-### 2026-12-07 (3) — Turniej: kody QR dla kapitana, graczy i zbiórki w jednym oknie, logo w kodzie
-
-PROBLEM: organizator turnieju w Bojo pokazywał przy stoliku tylko kod do strony turnieju.
-Kod dla kapitana drużyny był schowany w panelu, a kodu dla graczy drużyny i do zbiórki nie
-było pod ręką. Po ostatnim meczu ekran „Prowadź” nie podpowiadał, co dalej.
-
-ROZWIĄZANIE BOJO: kod QR przy nazwie turnieju w Bojo otwiera okno z kartami przesuwanymi
-w bok: „Turniej” (każdy), „Kapitan” i „Gracze” po wybraniu drużyny (organizator i osoby
-zarządzające drużynami), „Gracze” dla zawodnika z kodem jego drużyny, „Zbiórka”, gdy
-organizator ustawił link na ekranie. Kod QR prowadzący do Bojo ma w środku logo Bojo;
-kod do zbiórki (link spoza Bojo) jest bez logo. Po
-rozegraniu wszystkich meczów „Prowadź” pokazuje przycisk „Zorganizuj kolejny turniej”.
-
-MECHANIKA: `components/turnieje/OknoKodowTurnieju.tsx`, `kodQrZLogo()` w `lib/kodQr.ts`,
-`components/ui/KodQr.tsx`, `CentrumTurnieju.tsx`. Szczegóły: [docs/funkcje.md](./funkcje.md).

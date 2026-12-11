@@ -86,16 +86,20 @@ export default function WierszMeczu({
           </>
         ) : null}
       </span>
-      <span className={`min-w-0 flex-1 truncate text-right text-sm ${ton('a')}`}>{nazwaA}</span>
-      {(rozegrany || naZywo) && !bezWyniku ? (
-        <span className="shrink-0 text-center">
-          <span className="block font-mono text-sm font-bold text-ink">{mecz.wynikA}:{mecz.wynikB}</span>
-          {karne && <span className="block font-mono text-[9px] leading-tight text-slate-500">{karne}</span>}
-        </span>
-      ) : (
-        <span className="shrink-0 text-xs text-slate-400">vs</span>
-      )}
-      <span className={`min-w-0 flex-1 truncate text-sm ${ton('b')}`}>{nazwaB}</span>
+      {/* Two full names, one under the other (second review 2026-12-10):
+          side by side they were cut to "Wtorkowi Ama..." on a phone, and on
+          tournament day a player looks for their team by name. */}
+      <span className="min-w-0 flex-1 py-0.5">
+        {(['a', 'b'] as const).map((strona) => (
+          <span key={strona} className="flex items-baseline gap-2">
+            <span className={`min-w-0 flex-1 break-words text-sm leading-snug ${ton(strona)}`}>{strona === 'a' ? nazwaA : nazwaB}</span>
+            {(rozegrany || naZywo) && !bezWyniku && (
+              <span className={`shrink-0 font-mono text-sm font-bold ${ton(strona)}`}>{strona === 'a' ? mecz.wynikA : mecz.wynikB}</span>
+            )}
+          </span>
+        ))}
+        {karne && !bezWyniku && <span className="block text-right font-mono text-[9px] leading-tight text-slate-500">{karne}</span>}
+      </span>
       {boisko && (
         <span className="inline-flex max-w-[4.5rem] shrink-0 items-center gap-0.5 truncate text-[11px] text-slate-500 dark:text-slate-400">
           <MapPin className="h-3 w-3 shrink-0" /><span className="truncate">{boisko}</span>

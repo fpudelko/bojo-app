@@ -50,7 +50,6 @@ import { getZaproszeniaDruzyny } from '@/lib/turniejZaproszenia';
 import { STATUS_DRUZYNY, etykietaTerminu, coTrafiDoProfilu } from '@/lib/turniejEtykiety';
 import { sportEmoji } from '@/lib/sports';
 import ZaprosZEkipyDialog from '@/components/turnieje/ZaprosZEkipyDialog';
-import SciankaLogowania from '@/components/turnieje/SciankaLogowania';
 import ProsbyDoRozpatrzenia from '@/components/turnieje/ProsbyDoRozpatrzenia';
 import { getMojeProsby, zlozProsbe, anulujProsbe, przejmijWpis, odlaczKonto, type ProsbaDoDruzyny, type TypProsby } from '@/lib/turniejProsby';
 import { getMojaDruzyne } from '@/lib/turniejDruzyny';
@@ -616,12 +615,12 @@ export default function DruzynaClient() {
         {/* ── Skład ─────────────────────────────────────────────────────── */}
         <div className="rounded-2xl border border-slate-100 dark:border-slate-700 bg-white dark:bg-slate-800 p-4 shadow-sm">
           <h2 className="mb-2 text-sm font-semibold text-slate-500">
-            Zawodnicy {!user ? '' : `(${zawodnicy.length})`}
+            Zawodnicy ({zawodnicy.length})
           </h2>
 
-          {!user ? (
-            <SciankaLogowania tytul={`Skład drużyny ${druzyna.nazwa}`} />
-          ) : zawodnicy.length === 0 ? (
+          {/* Roster is public since 209 (owner, 2026-12-10): "Gram w drużynie"
+              led a player from a link to a login wall. */}
+          {zawodnicy.length === 0 ? (
             <p className="py-4 text-center text-sm text-slate-400">
               {prowadziSklad
                 ? 'Skład jest jeszcze pusty. Wyślij link zawodnikom albo dopisz ich niżej.'
