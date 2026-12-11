@@ -547,7 +547,7 @@ Terminarz pokazuje obie drużyny meczu w dwóch wierszach, pełnymi nazwami. Str
 turnieju ma tytuł „Grupa A, mecz 1” w osobnym wierszu. Strona główna Bojo ma pod
 przyciskiem „Zorganizuj mecz” dwa kafle z liczbami: turnieje i otwarte mecze, a gdy
 otwartych meczów nie ma, liczbę meczów rozegranych już w Bojo; pod nimi najbliższy
-turniej. Menu „Udostępnij” na stronie turnieju ma „Kopiuj link”. Lista turniejów nie ma
+otwarty mecz i najbliższy turniej. Menu „Udostępnij” na stronie turnieju ma „Kopiuj link”. Lista turniejów nie ma
 już pływającego przycisku „Nowy turniej”: turniej zakłada się plusem w dolnym menu.
 
 MECHANIKA: migracja `209` (polityka `Sklad czyta kazdy` na `turniej_zawodnicy`),
