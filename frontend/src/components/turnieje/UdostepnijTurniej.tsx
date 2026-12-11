@@ -30,7 +30,7 @@ export default function UdostepnijTurniej({ turniej, adres, userId, zarzadzaDruz
   const kopiuj = async () => {
     setMenu(false);
     try {
-      await navigator.clipboard.writeText(linkDoTurnieju(adres));
+      await navigator.clipboard.writeText(linkDoTurnieju(adres, undefined, turniej.format));
       toast('Link skopiowany');
     } catch {
       toast('Nie udało się skopiować', 'error');

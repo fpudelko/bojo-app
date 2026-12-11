@@ -43,10 +43,24 @@ async function zapytaj(sciezka: string): Promise<string | null> {
 
 export async function middleware(req: NextRequest) {
   const segmenty = req.nextUrl.pathname.split('/');
-  // ['', 'turnieje' | 'wydarzenia', <id albo adres>, ...reszta]
-  const [, sekcja, obiekt] = segmenty;
-  if (!obiekt) return NextResponse.next();
+  // ['', 'turnieje' | 'ligi' | 'wydarzenia', <id albo adres>, ...reszta]
+  //
+  // /ligi/... (2026-12-11): a league is a tournament with `format = 'liga'`
+  // and has no routes of its own. Every screen under /ligi is the same screen
+  // under /turnieje, so the section is rewritten first and the rest of this
+  // function does not need to know about leagues. The address bar keeps /ligi.
   let zmienione = false;
+  if (segmenty[1] === 'ligi') {
+    segmenty[1] = 'turnieje';
+    zmienione = true;
+  }
+  const [, sekcja, obiekt] = segmenty;
+  if (!obiekt) {
+    if (!zmienione) return NextResponse.next();
+    const url = req.nextUrl.clone();
+    url.pathname = segmenty.join('/');
+    return NextResponse.rewrite(url);
+  }
 
   if (!UUID.test(obiekt) && !ZAJETE.has(obiekt) && ADRES.test(obiekt)) {
     const id = sekcja === 'turnieje'
@@ -73,5 +87,5 @@ export async function middleware(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/turnieje/:path+', '/wydarzenia/:path+'],
+  matcher: ['/turnieje/:path+', '/ligi/:path+', '/wydarzenia/:path+'],
 };

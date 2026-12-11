@@ -1,6 +1,7 @@
 'use client';
 
-import { useAdres, useAdresWPasku } from '@/lib/useAdres';
+import { slowoTurnieju } from '@/lib/rodzajTurnieju';
+import { useAdres, useAdresTurniejuWPasku, useSekcjaTurnieju } from '@/lib/useAdres';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
@@ -25,7 +26,8 @@ import {
   setOsiagnalProg, meczRozstrzygnietySetami, opisZasadSetow, wynikZSetow, rozdzielSety,
   czyWolnyLos,
 } from '@/lib/turniejWynik';
-import { STATUS_MECZU, etykietaTerminuMeczu, etykietaFazyMeczu, porownajTermin } from '@/lib/turniejEtykiety';
+import { STATUS_MECZU, etykietaTerminuMeczu, etykietaFazyMeczu, porownajTermin, czyBezTerminu } from '@/lib/turniejEtykiety';
+import ZmianaTerminuMeczu from '@/components/turnieje/ZmianaTerminuMeczu';
 import { chwilaWPolsce } from '@/lib/czasPolski';
 import { nazwaMiejscaWGrupie } from '@/lib/turniejFormat';
 import ArkuszSkladu from '@/components/turnieje/ArkuszSkladu';
@@ -96,13 +98,11 @@ export default function MeczClient({ osadzony }: {
     };
   });
   const [turniej, setTurniej] = useState<Turniej | null>(startowe?.t ?? null);
+  const slowo = slowoTurnieju(turniej?.format);
   const [mecz, setMecz] = useState<TurniejMecz | null>(startowe?.m ?? null);
   // Adres z nazwą (177): /turnieje/<nazwa-i-data>/mecz/<numer> w pasku przeglądarki.
-  const adresZNazwa = useAdres('turniej', id);
-  useAdresWPasku(osadzony ? {} : {
-    [id]: adresZNazwa,
-    [meczId]: mecz?.numer !== undefined ? String(mecz.numer) : undefined,
-  });
+  useAdresTurniejuWPasku(id, { [meczId]: mecz?.numer !== undefined ? String(mecz.numer) : undefined }, !!osadzony);
+  const sekcjaUrl = useSekcjaTurnieju(id) ?? 'turnieje';
   const [druzyny, setDruzyny] = useState<TurniejDruzyna[]>(startowe?.d ?? []);
   const [areny, setAreny] = useState<TurniejArena[]>(startowe?.a ?? []);
   const [zdarzenia, setZdarzenia] = useState<TurniejZdarzenie[]>(startowe?.z ?? []);
@@ -290,7 +290,7 @@ export default function MeczClient({ osadzony }: {
         <Header />
         <div className="flex-1 py-24 text-center">
           <p className="font-medium text-ink">Nie znaleziono meczu</p>
-          <Link prefetch={false} href={`/turnieje/${id}`} className="mt-2 inline-block text-sm text-primary-600">Wróć do turnieju</Link>
+          <Link prefetch={false} href={`/${sekcjaUrl}/${id}`} className="mt-2 inline-block text-sm text-primary-600">Wróć do {slowo.dopelniacz}</Link>
         </div>
       </div>
     );
@@ -604,13 +604,13 @@ export default function MeczClient({ osadzony }: {
   const zgodaNaStartTurnieju = async (): Promise<boolean> => {
     if (!turniejPrzedStartem) return true;
     const wynik = await potwierdz({
-      tytul: 'Rozpocząć turniej?',
+      tytul: `Rozpocząć ${slowo.biernik}?`,
       konsekwencje: [
-        'To pierwszy mecz, więc turniej przejdzie w „w trakcie”',
+        `To pierwszy mecz, więc ${slowo.mianownik} ${turniej?.format === 'liga' ? 'przejdzie w „sezon trwa”' : 'przejdzie w „w trakcie”'}`,
         'Zapisy zostaną zamknięte',
         'Zawodnicy z kontami dostaną powiadomienie przed swoim kolejnym meczem',
       ],
-      potwierdzLabel: 'Rozpocznij turniej',
+      potwierdzLabel: `Rozpocznij ${slowo.biernik}`,
     });
     return wynik === 'tak';
   };
@@ -858,15 +858,36 @@ export default function MeczClient({ osadzony }: {
                   {etykietaFazyMeczu(mecz, grupyPoId)}, mecz {mecz.numer}
                 </h1>
               </div>
-              {(mecz.zaplanowanyAt || arena) && (
+              {(mecz.zaplanowanyAt || arena || czyBezTerminu(mecz)) && (
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600 dark:text-slate-300">
                   {/* Termin obok boiska: przed startem było widać samo „Boisko 1"
                       (audyt 5, N9). */}
                   {mecz.zaplanowanyAt && mecz.status === 'zaplanowany' && (
                     <span>{etykietaTerminuMeczu(mecz.zaplanowanyAt)}</span>
                   )}
+                  {czyBezTerminu(mecz) && <span>Termin do ustalenia</span>}
                   {arena && <span className="inline-flex items-center gap-1"><MapPin className="h-3 w-3" /> {arena.nazwa}</span>}
                 </div>
+              )}
+              {/* PRZEŁOŻENIE (2026-12-11): nowy dzień i godzina albo „termin do
+                  ustalenia”. W lidze to cotygodniowa codzienność. */}
+              {prowadzi && !osadzony && mecz.status === 'zaplanowany' && turniej && (
+                <ZmianaTerminuMeczu
+                  mecz={mecz}
+                  areny={areny}
+                  domyslnyDzien={turniej.dataStartu}
+                  onZapisz={async (t) => {
+                    try {
+                      await updateMecz(meczId, t);
+                      toast(t.zaplanowanyAt ? 'Termin zmieniony' : 'Mecz czeka na nowy termin');
+                    } catch (e) {
+                      toast(e instanceof Error ? e.message : 'Nie udało się zmienić terminu', 'error');
+                      throw e;
+                    } finally {
+                      await wczytaj();
+                    }
+                  }}
+                />
               )}
             </div>
             {/* Osadzony w „Prowadź” nie ma ramki turnieju, w której stoi „⋯”. */}
@@ -916,7 +937,7 @@ export default function MeczClient({ osadzony }: {
             {/* Nazwy drużyn prowadzą do ich kart (skład, wyniki), także
                 w trakcie prowadzenia meczu (prośba właściciela 2026-11-27). */}
             {druzynaA ? (
-              <Link prefetch={false} href={`/turnieje/${id}/druzyna/${druzynaA.id}`} className="min-w-0 flex-1 line-clamp-3 break-words text-lg font-semibold leading-6 text-ink underline-offset-2 hover:underline sm:text-2xl">
+              <Link prefetch={false} href={`/${sekcjaUrl}/${id}/druzyna/${druzynaA.id}`} className="min-w-0 flex-1 line-clamp-3 break-words text-lg font-semibold leading-6 text-ink underline-offset-2 hover:underline sm:text-2xl">
                 {druzynaA.nazwa}
               </Link>
             ) : (
@@ -929,7 +950,7 @@ export default function MeczClient({ osadzony }: {
               <span className="shrink-0 font-mono text-3xl font-bold text-ink">{mecz.wynikA}:{mecz.wynikB}</span>
             )}
             {druzynaB ? (
-              <Link prefetch={false} href={`/turnieje/${id}/druzyna/${druzynaB.id}`} className="min-w-0 flex-1 line-clamp-3 break-words text-right text-lg font-semibold leading-6 text-ink underline-offset-2 hover:underline sm:text-2xl">
+              <Link prefetch={false} href={`/${sekcjaUrl}/${id}/druzyna/${druzynaB.id}`} className="min-w-0 flex-1 line-clamp-3 break-words text-right text-lg font-semibold leading-6 text-ink underline-offset-2 hover:underline sm:text-2xl">
                 {druzynaB.nazwa}
               </Link>
             ) : (
@@ -1412,7 +1433,7 @@ export default function MeczClient({ osadzony }: {
             zamienia sześć godzin klikania po terminarzu w kolejkę. */}
         {prowadzi && nastepnyNaArenie && (
           <Link prefetch={false}
-            href={`/turnieje/${id}/mecz/${nastepnyNaArenie.id}`}
+            href={`/${sekcjaUrl}/${id}/mecz/${nastepnyNaArenie.id}`}
             className="flex items-center gap-3 rounded-2xl border border-primary-100 dark:border-primary-900 bg-primary-50/60 dark:bg-primary-950/30 p-4"
           >
             <div className="min-w-0 flex-1">
@@ -1524,7 +1545,7 @@ export default function MeczClient({ osadzony }: {
           // Prowadzący nie dostaje „‹ Prowadź” (2026-11-27): zakładka
           // „Prowadź” jest zaznaczona w ramce tuż nad, a linia zabierała
           // miejsce na ekranie prowadzenia.
-          powrot={prowadzi ? undefined : { etykieta: 'Mecze', href: `/turnieje/${adresTurnieju}?tab=mecze` }}
+          powrot={prowadzi ? undefined : { etykieta: 'Mecze', href: `/${sekcjaUrl}/${adresTurnieju}?tab=mecze` }}
           // Na meczu nagłówek nie jedzie za ekranem: na telefonie zabierał
           // miejsce, w którym prowadzący ma mieć gole, kartki i zegar.
           przyklejona={false}
@@ -1546,7 +1567,7 @@ export default function MeczClient({ osadzony }: {
               {kolejne.map((m) => (
                 <li key={m.id}>
                   <Link prefetch={false}
-                    href={`/turnieje/${id}/mecz/${m.id}`}
+                    href={`/${sekcjaUrl}/${id}/mecz/${m.id}`}
                     className="block rounded-lg px-2.5 py-1.5 hover:bg-white dark:hover:bg-slate-800"
                   >
                     <span className="flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">

@@ -82,7 +82,7 @@ export default function PlakatClient() {
     }
   };
 
-  const link = linkDoTurnieju(adres);
+  const link = linkDoTurnieju(adres, undefined, turniej?.format);
   const miejsce = miejsceNaPlakacie(turniej);
   const tresc = trescPlakatu(turniej);
   const ikony = turniej.bezWynikow ? IKONY_TERMINARZA : rodzajWyniku(turniej.sport) === 'sety' ? IKONY_SIATKOWKI : IKONY;

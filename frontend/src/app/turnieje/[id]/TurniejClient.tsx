@@ -4,7 +4,8 @@ import WierszMeczu from '@/components/turnieje/WierszMeczu';
 import { etykietaWpisowego, kwotaWpisowego, maWpisowe } from '@/lib/turniejWpisowe';
 import { SHOW_TURNIEJ_OGLOSZENIA } from '@/lib/features';
 import { useAdmin } from '@/lib/admin';
-import { useAdres, useAdresWPasku } from '@/lib/useAdres';
+import { useAdresTurniejuWPasku, useSekcjaTurnieju } from '@/lib/useAdres';
+import { slowoTurnieju } from '@/lib/rodzajTurnieju';
 import { useEffect, useRef, useState } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
@@ -26,6 +27,7 @@ import { getMecze, getAreny, getGrupy, getZdarzeniaTurnieju, getPrzerwy, zapiszP
 import PrzesunTerminarz from '@/components/turnieje/PrzesunTerminarz';
 import WierszPrzerwy from '@/components/turnieje/WierszPrzerwy';
 import WierszDnia from '@/components/turnieje/WierszDnia';
+import TerminarzLigi from '@/components/turnieje/TerminarzLigi';
 import { chwilaWPolsce } from '@/lib/czasPolski';
 import { FAZA_LABEL, FORMAT_LABEL, opisFormatu, etykietaTerminuTurnieju, kolejkaDnia, stanTurnieju, stanZapisowTurnieju, liczDruzynyWTurnieju, liczCzekajaceZgloszenia, etykietaZdobyczy, maBramkarza, etykietaTerminuMeczu, porownajTermin, terminarzZPrzerwami, meczPrzed, zawezDoMeczow, nazwaGrupyPelna, tytulGrupy, terminMinal, miejsceTurnieju } from '@/lib/turniejEtykiety';
 import { najpierwMoje, opisAwansu, tabeleTurnieju } from '@/lib/turniejTabela';
@@ -123,8 +125,8 @@ export default function TurniejClient() {
   const { id } = useParams<{ id: string }>();
   const jestAdmin = useAdmin();
   // Adres z nazwą (177): do linków udostępniania i do paska przeglądarki.
-  const adresTurnieju = useAdres('turniej', id);
-  useAdresWPasku({ [id]: adresTurnieju });
+  const adresTurnieju = useAdresTurniejuWPasku(id);
+  const sekcjaUrl = useSekcjaTurnieju(id) ?? 'turnieje';
   const router = useRouter();
   const searchParams = useSearchParams();
   const { user, loading: sesjaSieOdtwarza } = useAuth();
@@ -437,6 +439,9 @@ export default function TurniejClient() {
   // wyjeżdża do osobnych zakładek organizatora, więc nie miał czego chować.
   const uprawnienia = uprawnieniaTurnieju(turniej, osoba, user?.id, jestAdmin);
   const zbiorka = zbiorkaTurnieju(turniej);
+  // Liga mówi „liga”, nie „turniej” (2026-12-11, `lib/rodzajTurnieju.ts`).
+  const slowo = slowoTurnieju(turniej.format);
+  const liga = turniej.format === 'liga';
   const druzynyPoId = new Map(druzyny.map((d) => [d.id, d.nazwa]));
   const meczePoId = new Map(mecze.map((m) => [m.id, m]));
   const arenyPoId = new Map(areny.map((a) => [a.id, a.nazwa]));
@@ -529,6 +534,7 @@ export default function TurniejClient() {
   const naszychMeczow = mecze.filter(czyNasz).length;
   const tylkoNasze = mojaDruzyna ? (tylkoNaszeReczne ?? true) : false;
 
+  const terminarzPoKolejkach = liga && !tylkoNasze && meczeNaLiscie.some((m) => (m.kolejka ?? 0) > 0);
   const listaPoCzasie = widokMeczow === 'najblizsze' ? meczePrzyszle : meczeRozegrane;
   const listaMeczow = tylkoNasze ? listaPoCzasie.filter(czyNasz) : listaPoCzasie;
   // Przerwa, która skończyła się przed ostatnim rozegranym meczem, nie należy
@@ -544,7 +550,7 @@ export default function TurniejClient() {
     <WierszMeczu
       key={m.id}
       mecz={m}
-      href={`/turnieje/${id}/mecz/${m.id}`}
+      href={`/${sekcjaUrl}/${id}/mecz/${m.id}`}
       druzynyPoId={druzynyPoId}
       meczePoId={meczePoId}
       arenyPoId={arenyPoId}
@@ -599,7 +605,7 @@ export default function TurniejClient() {
     : undefined;
 
   const udostepnijWyniki = async () => {
-    const tekst = tekstPodium(turniej.nazwa, podium, linkDoTurnieju(adresTurnieju ?? id), krolStrzelcow, { najlepszyGracz, najlepszyBramkarz });
+    const tekst = tekstPodium(turniej.nazwa, podium, linkDoTurnieju(adresTurnieju ?? id, undefined, turniej.format), krolStrzelcow, { najlepszyGracz, najlepszyBramkarz });
     if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
       try {
         await navigator.share({ title: `Wyniki: ${turniej.nazwa}`, text: tekst });
@@ -617,7 +623,7 @@ export default function TurniejClient() {
   };
 
   const udostepnij = async () => {
-    const wynik = await udostepnijTurniej(turniej, linkDoTurnieju(adresTurnieju ?? id));
+    const wynik = await udostepnijTurniej(turniej, linkDoTurnieju(adresTurnieju ?? id, undefined, turniej.format));
     if (wynik === 'copied') toast('Link skopiowany');
     else if (wynik === 'failed') toast('Nie udało się udostępnić', 'error');
   };
@@ -690,7 +696,7 @@ export default function TurniejClient() {
         <div className={`space-y-4 ${kolumna}`}>
         {turniej.status === 'szkic' && uprawnienia.mozeEdytowac && (
           <div className="rounded-xl border border-amber-200 bg-amber-50 dark:bg-amber-950/40 p-3.5 text-sm text-amber-800 dark:text-amber-300">
-            Ten turniej jest szkicem: nie ma go na liście turniejów, ale każdy, kto ma link, go zobaczy.
+            {slowo.ten} jest szkicem: nie ma {liga ? 'jej' : 'go'} na liście, ale każdy, kto ma link, {liga ? 'ją' : 'go'} zobaczy.
           </div>
         )}
         {/* PROŚBY GRACZY (186): kapitan i organizator widzą je na górze
@@ -856,7 +862,7 @@ export default function TurniejClient() {
                 kliknięcia głębiej, w rozwiniętej karcie drużyny. */}
             {mojaDruzyna && mojaDruzyna.kapitanId === user?.id && (
               <Link prefetch={false}
-                href={`/turnieje/${id}/druzyna/${mojaDruzyna.id}`}
+                href={`/${sekcjaUrl}/${id}/druzyna/${mojaDruzyna.id}`}
                 className="mt-3 block rounded-xl border border-primary-100 dark:border-primary-900 bg-primary-50/60 dark:bg-primary-950/30 p-3 text-left"
               >
                 <span className="text-sm font-semibold text-ink">🔁 Zamień drużynę w ekipę</span>
@@ -905,7 +911,7 @@ export default function TurniejClient() {
               {meczeNaZywo.map((m) => (
                 <button
                   key={m.id}
-                  onClick={() => router.push(`/turnieje/${id}/mecz/${m.id}`)}
+                  onClick={() => router.push(`/${sekcjaUrl}/${id}/mecz/${m.id}`)}
                   className="flex w-full items-center gap-3 rounded-xl bg-white dark:bg-slate-800 px-3 py-2.5 text-left"
                 >
                   <div className="min-w-0 flex-1">
@@ -938,18 +944,18 @@ export default function TurniejClient() {
             to the organizer, what to do about it. */}
         {terminMinal(turniej) && (
           <div className="space-y-2 rounded-[20px] border border-slate-700 bg-slate-800 p-4">
-            <p className="font-semibold text-white">Termin turnieju minął</p>
+            <p className="font-semibold text-white">Termin {slowo.dopelniacz} minął</p>
             {uprawnienia.mozeEdytowac ? (
               <>
                 <p className="text-sm text-slate-200">
-                  Zapisy są wciąż otwarte, ale dzień startu jest już za nami. Przesuń termin albo odwołaj turniej, żeby nie wisiał na liście.
+                  Zapisy są wciąż otwarte, ale dzień startu jest już za nami. Przesuń termin albo odwołaj {slowo.biernik}, żeby nie {liga ? 'wisiała' : 'wisiał'} na liście.
                 </p>
-                <Link prefetch={false} href={`/turnieje/${id}/panel?tab=ustawienia`} className="inline-flex min-h-[44px] items-center rounded-xl bg-accent-500 px-4 text-sm font-bold text-[#1a1205]">
+                <Link prefetch={false} href={`/${sekcjaUrl}/${id}/panel?tab=ustawienia`} className="inline-flex min-h-[44px] items-center rounded-xl bg-accent-500 px-4 text-sm font-bold text-[#1a1205]">
                   Otwórz ustawienia
                 </Link>
               </>
             ) : (
-              <p className="text-sm text-slate-200">Ten turniej nie przyjmuje już zgłoszeń drużyn.</p>
+              <p className="text-sm text-slate-200">{slowo.ten} nie przyjmuje już zgłoszeń drużyn.</p>
             )}
           </div>
         )}
@@ -984,7 +990,7 @@ export default function TurniejClient() {
             )}
             {przyjmujeZgloszenia(turniej, liczbaWTurnieju) && !mojaDruzyna && (
               <>
-                <Link prefetch={false} href={user ? `/turnieje/${id}/zglos` : adresZgloszeniaGoscia(id)} className="block pt-1">
+                <Link prefetch={false} href={user ? `/${sekcjaUrl}/${id}/zglos` : adresZgloszeniaGoscia(id)} className="block pt-1">
                   <span className="flex min-h-[48px] items-center justify-center rounded-2xl bg-accent-500 text-base font-bold text-[#1a1205]">Zgłoś drużynę</span>
                 </Link>
                 {/* Said BEFORE the tap (2026-12-10): the home page promises
@@ -1008,7 +1014,7 @@ export default function TurniejClient() {
             ] as const).map(([tab, a, b]) => (
               <a
                 key={tab}
-                href={`/turnieje/${adresTurnieju ?? id}?tab=${tab}`}
+                href={`/${sekcjaUrl}/${adresTurnieju ?? id}?tab=${tab}`}
                 onClick={(e) => {
                   if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
                   e.preventDefault();
@@ -1033,7 +1039,7 @@ export default function TurniejClient() {
                 donikąd, a link do drużyny kapitan widział jeden raz w życiu,
                 na ekranie potwierdzenia zgłoszenia. */}
             <Link prefetch={false}
-              href={`/turnieje/${id}/druzyna/${mojaDruzyna.id}`}
+              href={`/${sekcjaUrl}/${id}/druzyna/${mojaDruzyna.id}`}
               className="flex items-center gap-1 text-sm font-semibold text-ink"
             >
               <span className="min-w-0 truncate">Twoja drużyna: {mojaDruzyna.nazwa}</span>
@@ -1041,7 +1047,7 @@ export default function TurniejClient() {
             </Link>
             {mojNastepnyMecz ? (
               <button
-                onClick={() => router.push(`/turnieje/${id}/mecz/${mojNastepnyMecz.id}`)}
+                onClick={() => router.push(`/${sekcjaUrl}/${id}/mecz/${mojNastepnyMecz.id}`)}
                 className="text-sm text-primary-700 dark:text-primary-300"
               >
                 Następny mecz: {mojNastepnyMecz.zaplanowanyAt
@@ -1091,7 +1097,7 @@ export default function TurniejClient() {
             bo „Zgłoś drużynę" wisiało wyłącznie na zakładce Info, a „Utwórz
             turniej" tylko dla zalogowanych. */}
         {przyjmujeZgloszenia(turniej, liczbaWTurnieju) && !mojaDruzyna && turniej.status !== 'zapisy' && (
-          <Link prefetch={false} href={user ? `/turnieje/${id}/zglos` : adresZgloszeniaGoscia(id)}>
+          <Link prefetch={false} href={user ? `/${sekcjaUrl}/${id}/zglos` : adresZgloszeniaGoscia(id)}>
             <Button className="w-full">Zgłoś drużynę</Button>
           </Link>
         )}
@@ -1112,7 +1118,7 @@ export default function TurniejClient() {
             </Button>
           ) : (
             <Link prefetch={false}
-              href={`/logowanie?next=${encodeURIComponent(`/turnieje/${id}`)}`}
+              href={`/logowanie?next=${encodeURIComponent(`/${sekcjaUrl}/${id}`)}`}
               className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-slate-200 text-sm font-semibold text-ink dark:border-slate-700"
             >
               <Bell className="h-4 w-4" /> Obserwuj turniej
@@ -1188,7 +1194,7 @@ export default function TurniejClient() {
                 tu najważniejszą treścią, a 14 px czytało się jak przypis. */}
             {turniej.opis && (
               <div className="border-t border-slate-700 pt-3">
-                <h2 className="mb-1.5 font-display text-[17px] font-bold text-white">O turnieju</h2>
+                <h2 className="mb-1.5 font-display text-[17px] font-bold text-white">O {slowo.miejscownik}</h2>
                 <p className="max-w-prose whitespace-pre-wrap text-base leading-6 text-slate-700 dark:text-slate-200">{turniej.opis}</p>
               </div>
             )}
@@ -1230,7 +1236,7 @@ export default function TurniejClient() {
               // Zarządzanie zdjęciami tylko w Edytuj → Ustawienia (2026-11-27):
               // na Info zostaje sama galeria, taka jak widzą ją kibice.
               mozeZarzadzac={false}
-              linkDoPanelu={`/turnieje/${id}/panel?tab=wyglad`}
+              linkDoPanelu={`/${sekcjaUrl}/${id}/panel?tab=wyglad`}
             />
             <Sponsorzy sponsorzy={sponsorzy} />
           </>
@@ -1267,7 +1273,7 @@ export default function TurniejClient() {
                 wejście do zgłoszenia, gdy jest otwarte. */}
             {przyjmujeZgloszenia(turniej, liczbaWTurnieju) && (
             <div className="flex items-center justify-end">
-                <Link prefetch={false} href={`/turnieje/${id}/zglos`} className="inline-flex min-h-[44px] items-center text-sm font-medium text-primary-600">+ Zgłoś drużynę</Link>
+                <Link prefetch={false} href={`/${sekcjaUrl}/${id}/zglos`} className="inline-flex min-h-[44px] items-center text-sm font-medium text-primary-600">+ Zgłoś drużynę</Link>
             </div>
             )}
             {druzyny.length === 0 ? (
@@ -1349,6 +1355,12 @@ export default function TurniejClient() {
             {/* Przełącznik zamiast dwóch zakładek: „co jeszcze gramy"
                 i „jak poszło" to jedno pytanie o mecze z dwiema odpowiedziami,
                 a nie dwa osobne miejsca w nawigacji. */}
+            {/* LIGA, wszystkie mecze: po kolejkach (2026-12-11), bo sezon to
+                ponad dwieście meczów. „Nasze” zostają listą po czasie: drużyna
+                szuka swoich meczów, nie kolejki. */}
+            {terminarzPoKolejkach ? (
+              <TerminarzLigi mecze={meczeNaLiscie} druzynyPoId={druzynyPoId} renderMecz={kafelekMeczu} />
+            ) : (<>
             {meczePrzyszle.length > 0 && meczeRozegrane.length > 0 && (
               <div className="flex gap-1 rounded-xl bg-slate-100 dark:bg-slate-800 p-1">
                 {(['najblizsze', 'rozegrane'] as WidokMeczow[]).map((w) => (
@@ -1403,6 +1415,7 @@ export default function TurniejClient() {
                 )))}
               </div>
             )}
+            </>)}
 
             {/* Tylko gdy ktoś WPISAŁ strzelca albo zawodnika meczu (2026-11-21).
                 „Jeszcze nikt nie strzelił” kłamało przy wynikach wpisanych bez
@@ -1452,7 +1465,7 @@ export default function TurniejClient() {
                       {tytulGrupy(grupa, grupy)}
                     </h2>
                   )}
-                  <TabelaGrupy setowy={jestSportemSetowym(turniej.sport)} wiersze={wiersze} awansujeZGrupy={grupa && !grupa.finalowa ? turniej.awansujeZGrupy : undefined} mojaDruzynaId={mojaDruzyna?.id} hrefDruzyny={(dId) => `/turnieje/${adresTurnieju ?? id}/druzyna/${dId}`} />
+                  <TabelaGrupy setowy={jestSportemSetowym(turniej.sport)} wiersze={wiersze} awansujeZGrupy={grupa && !grupa.finalowa ? turniej.awansujeZGrupy : undefined} mojaDruzynaId={mojaDruzyna?.id} hrefDruzyny={(dId) => `/${sekcjaUrl}/${adresTurnieju ?? id}/druzyna/${dId}`} />
                 </div>
               ))}
               <button
@@ -1487,7 +1500,7 @@ export default function TurniejClient() {
                 {grupa?.finalowa ? (
                   <>
                     {wiersze.length > 0 ? (
-                      <TabelaGrupy setowy={jestSportemSetowym(turniej.sport)} wiersze={wiersze} komentarz={grupa?.komentarz} mojaDruzynaId={mojaDruzyna?.id} hrefDruzyny={(dId) => `/turnieje/${adresTurnieju ?? id}/druzyna/${dId}`} />
+                      <TabelaGrupy setowy={jestSportemSetowym(turniej.sport)} wiersze={wiersze} komentarz={grupa?.komentarz} mojaDruzynaId={mojaDruzyna?.id} hrefDruzyny={(dId) => `/${sekcjaUrl}/${adresTurnieju ?? id}/druzyna/${dId}`} />
                     ) : (
                       <p className="text-xs text-slate-500 dark:text-slate-400">
                         Drużyny wejdą tu po rozstrzygnięciu swoich grup.
@@ -1503,7 +1516,7 @@ export default function TurniejClient() {
                     </div>
                   </>
                 ) : (
-                  <TabelaGrupy setowy={jestSportemSetowym(turniej.sport)} wiersze={wiersze} awansujeZGrupy={grupa ? turniej.awansujeZGrupy : undefined} komentarz={grupa?.komentarz} mojaDruzynaId={mojaDruzyna?.id} hrefDruzyny={(dId) => `/turnieje/${adresTurnieju ?? id}/druzyna/${dId}`} />
+                  <TabelaGrupy setowy={jestSportemSetowym(turniej.sport)} wiersze={wiersze} awansujeZGrupy={grupa ? turniej.awansujeZGrupy : undefined} komentarz={grupa?.komentarz} mojaDruzynaId={mojaDruzyna?.id} hrefDruzyny={(dId) => `/${sekcjaUrl}/${adresTurnieju ?? id}/druzyna/${dId}`} />
                 )}
                 {grupa && !grupa.finalowa && (
                   <MeczeGrupy
@@ -1530,7 +1543,7 @@ export default function TurniejClient() {
                   meczePoId={meczePoId}
                   arenyPoId={arenyPoId}
                   grupyPoId={grupyPoId}
-                  onKlikMeczu={(meczId) => router.push(`/turnieje/${id}/mecz/${meczId}`)}
+                  onKlikMeczu={(meczId) => router.push(`/${sekcjaUrl}/${id}/mecz/${meczId}`)}
                 />
               </div>
             )}
@@ -1542,7 +1555,7 @@ export default function TurniejClient() {
             )}
           </div>
         )}
-        {aktywna === 'wiecej' && <TurniejWiecej />}
+        {aktywna === 'wiecej' && <TurniejWiecej format={turniej.format} />}
         {/* Zaproszenie do zwykłych meczów: gość i gracz, nie zarządzający;
             na „Więcej” stoi już w treści. */}
         {/* After the tournament the bar hides (owner, 2026-12-07): the calm

@@ -8,6 +8,7 @@ export const TURNIEJ_WIECEJ = {
   // a „organizuje Bojo” czytało się tak, jakby organizatorem było Bojo.
   etykietaZakladki: 'O Bojo',
   naglowek: 'Ten turniej działa na Bojo. Twój też może.',
+  naglowekLigi: 'Ta liga działa na Bojo. Twoja też może.',
   opis: 'Zapisy drużyn, terminarz i wyniki na żywo w jednym miejscu. Zwykłe mecze też.',
   zorganizuj: { label: 'Zorganizuj turniej', href: '/turnieje/nowe' },
   mecz: { label: 'Zorganizuj mecz', href: '/wydarzenia/nowe' },
@@ -22,3 +23,8 @@ export const TURNIEJ_PASEK = {
   przycisk: { label: 'Zorganizuj', href: '/wydarzenia/nowe' },
   zamknij: 'Zamknij zaproszenie do końca dnia',
 } as const;
+
+// A league says „liga”, not „turniej” (2026-12-11).
+export function naglowekTurniejWiecej(format?: string | null): string {
+  return format === 'liga' ? TURNIEJ_WIECEJ.naglowekLigi : TURNIEJ_WIECEJ.naglowek;
+}
