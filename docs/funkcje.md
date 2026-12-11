@@ -6704,6 +6704,11 @@ Drugi przegląd (Lovable) zaproponował kilkanaście zmian; właściciel wybrał
   drugi kafel liczy mecze już rozegrane w Bojo, z turniejowymi, ale bez słowa o turniejach
   (`liczbyBojo.ts`, `rozegrane`). Pod kaflami najbliższy turniej przyjmujący zgłoszenia.
   Zastąpiły link „albo przejrzyj otwarte mecze”.
+  Od 2026-12-11 na telefonie tablica otwartego meczu (`TablicaHero`, kółka na miejsca) stoi
+  między kaflami a najbliższym turniejem; na komputerze obie stoją w prawej kolumnie obok
+  nagłówka, turniej pod tablicą. Kafel turnieju ma kolory tablicy (`NajblizszyTurniej`).
+- **Pasek „Twój mecz też w Bojo?” na stronie turnieju** mówi „Utwórz mecz i zbierz skład”
+  (było „Zbierz ekipę w 2 minuty”: dwie minuty trwa założenie meczu, nie zebranie składu).
 - **„Udostępnij” na stronie turnieju** ma trzy pozycje: Wyślij link, Kopiuj link, Pokaż kod QR.
 - **Lista turniejów bez pływającego „Nowy turniej”**: turniej zakłada się plusem w dolnym
   menu. „Nowa ekipa” na `/grupy` zostaje, ale pod listą jest odstęp na jego wysokość.
