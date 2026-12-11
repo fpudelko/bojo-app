@@ -69,9 +69,11 @@ export default function WierszMeczu({
         wolnyLos ? 'opacity-60' : '',
       ].join(' ')}
     >
-      <span className="flex h-6 min-w-[1.5rem] shrink-0 items-center justify-center rounded-md bg-slate-100 px-1 text-[11px] font-semibold text-slate-600 dark:bg-slate-700 dark:text-slate-300">
-        {znacznikFazy(mecz, grupyPoId)}
-      </span>
+      {znacznikFazy(mecz, grupyPoId) && (
+        <span className="flex h-6 min-w-[1.5rem] shrink-0 items-center justify-center rounded-md bg-slate-100 px-1 text-[11px] font-semibold text-slate-600 dark:bg-slate-700 dark:text-slate-300">
+          {znacznikFazy(mecz, grupyPoId)}
+        </span>
+      )}
       <span className="w-11 shrink-0 text-center leading-tight">
         {naZywo ? (
           <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-primary-700 dark:text-primary-300">

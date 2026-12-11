@@ -79,3 +79,14 @@ describe('opisTurnieju', () => {
     expect(o.endsWith('.')).toBe(true);
   });
 });
+
+describe('opisTurnieju: liga na kilka tygodni (2026-12-10)', () => {
+  it('mówi zakresem dat, bez godziny startu', () => {
+    const o = opisTurnieju({
+      sport: 'piłka nożna', max_druzyn: 8, wpisowe_grosz: 0, data_startu: '2026-11-16',
+      data_konca: '2026-12-28', godzina_startu: '19:00', miejsce_nazwa: 'Hala', miasto: 'Poznań', opis: null,
+    });
+    expect(o).toContain('od 16 listopada do 28 grudnia');
+    expect(o).not.toContain('19:00');
+  });
+});

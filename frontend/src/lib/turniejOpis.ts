@@ -39,6 +39,7 @@ export function opisTurnieju(t: {
   wpisowe_grosz: number | null;
   wpisowe_bez_kwoty?: boolean | null;
   data_startu: string;
+  data_konca?: string | null;
   godzina_startu: string | null;
   miejsce_nazwa: string | null;
   miasto: string | null;
@@ -65,8 +66,15 @@ export function opisTurnieju(t: {
   try {
     kiedy = format(parseISO(t.data_startu), 'd MMMM', { locale: pl });
   } catch { kiedy = t.data_startu; }
-  const godzina = t.godzina_startu ? String(t.godzina_startu).slice(0, 5) : '';
-  czesci.push(`start ${kiedy}${godzina ? ` o ${godzina}` : ''}`);
+  // Liga albo turniej na kilka dni: zakres dat zamiast „start o 19:00”.
+  if (t.data_konca && t.data_konca > t.data_startu) {
+    let koniec = t.data_konca;
+    try { koniec = format(parseISO(t.data_konca), 'd MMMM', { locale: pl }); } catch { /* surowa data */ }
+    czesci.push(`od ${kiedy} do ${koniec}`);
+  } else {
+    const godzina = t.godzina_startu ? String(t.godzina_startu).slice(0, 5) : '';
+    czesci.push(`start ${kiedy}${godzina ? ` o ${godzina}` : ''}`);
+  }
 
   // Brak miejsca mówi o sobie, zamiast milczeć: to pierwsze, czego szuka
   // kapitan, a cisza czyta się jak turniej wymyślony na próbę.

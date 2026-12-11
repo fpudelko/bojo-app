@@ -49,13 +49,14 @@ import {
   getPrzerwy, dodajPrzerwe, zmienPrzerwe, usunPrzerwe, zapiszPrzesuniecieTerminarza,
 } from '@/lib/turniejMecze';
 import WierszPrzerwy from '@/components/turnieje/WierszPrzerwy';
+import WierszDnia from '@/components/turnieje/WierszDnia';
 import {
   domyslnaLiczbaGrup, rozlosujGrupy, meczeKazdyZKazdym, zbudujDrabinke, ulozHarmonogram,
   zamienDruzynyWDrabince, type MiejsceWDrabince,
   szacunekCzasu, type NowyMecz, drabinkaZGrup, grupaFinalowaZGrup, nazwaMiejscaWGrupie,
 } from '@/lib/turniejFormat';
 import {
-  odmienZawodnikow, odmienDruzyny, etykietaTerminu, FORMAT_LABEL, etykietaTerminuMeczu, porownajTermin, terminarzZPrzerwami,
+  odmienZawodnikow, odmienDruzyny, etykietaTerminu, FORMAT_LABEL, etykietaTerminuMeczu, porownajTermin, terminarzZPrzerwami, kolejkaDnia,
   meczeNachodzaceNaPrzerwe, przesuniecieZaPrzerwe,
   nazwaGrupyPelna,
   opisRoliProwadzacego,
@@ -1887,6 +1888,7 @@ export default function PanelClient() {
                         />
                       );
                     }
+                    if (w.typ === 'dzien') return <WierszDnia key={`d-${w.data}`} data={w.data} kolejka={kolejkaDnia(mecze, w.data)} />;
                     const m = w.mecz;
                     const edytowalny = godzinyEdycja && m.status === 'zaplanowany' && !czyWolnyLos(m);
                     return (

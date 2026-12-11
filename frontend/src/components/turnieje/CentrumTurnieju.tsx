@@ -22,7 +22,7 @@ import { Coffee, MapPin } from 'lucide-react';
 import Button from '@/components/ui/Button';
 import { nazwaSlotu } from '@/components/turnieje/KartaMeczu';
 import { centrumTurnieju } from '@/lib/turniejPulpit';
-import { terminarzZPrzerwami, meczPrzed, etykietaFazyMeczu, czyMeczFazyKoncowej, naglowekFazyKoncowej } from '@/lib/turniejEtykiety';
+import { terminarzZPrzerwami, bezNaglowkowDni, meczPrzed, etykietaFazyMeczu, czyMeczFazyKoncowej, naglowekFazyKoncowej } from '@/lib/turniejEtykiety';
 import { czasGryMeczu } from '@/lib/zegarMeczu';
 import { chwilaWPolsce } from '@/lib/czasPolski';
 import { plural, withCount } from '@/lib/plural';
@@ -180,7 +180,7 @@ export default function CentrumTurnieju({
             ? 'lg:grid lg:max-h-[26rem] lg:grid-cols-2 lg:gap-x-6 lg:divide-y-0 xl:grid-cols-3'
             : 'lg:max-h-[34rem]'}`}
         >
-          {terminarzZPrzerwami(c.najblizsze, przerwy.filter((p) => new Date(p.doAt) > teraz), { ...turniej, poprzedni: meczPrzed(mecze, c.najblizsze[0]) }).map((w) => {
+          {bezNaglowkowDni(terminarzZPrzerwami(c.najblizsze, przerwy.filter((p) => new Date(p.doAt) > teraz), { ...turniej, poprzedni: meczPrzed(mecze, c.najblizsze[0]) })).map((w) => {
             // Na telefonie pierwsze NAJBLIZSZE_TELEFON meczów, reszta od `lg`.
             const tylkoSzeroko = licznikMeczow >= NAJBLIZSZE_TELEFON;
             if (w.typ === 'przerwa') {

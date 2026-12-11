@@ -25,8 +25,9 @@ import { getDruzyny, getDruzynyZeSkladem, getMojaDruzyne, zamienDruzyneWEkipe } 
 import { getMecze, getAreny, getGrupy, getZdarzeniaTurnieju, getPrzerwy, zapiszPrzesuniecieTerminarza } from '@/lib/turniejMecze';
 import PrzesunTerminarz from '@/components/turnieje/PrzesunTerminarz';
 import WierszPrzerwy from '@/components/turnieje/WierszPrzerwy';
+import WierszDnia from '@/components/turnieje/WierszDnia';
 import { chwilaWPolsce } from '@/lib/czasPolski';
-import { FAZA_LABEL, FORMAT_LABEL, opisFormatu, etykietaTerminu, stanTurnieju, stanZapisowTurnieju, liczDruzynyWTurnieju, liczCzekajaceZgloszenia, etykietaZdobyczy, maBramkarza, etykietaTerminuMeczu, porownajTermin, terminarzZPrzerwami, meczPrzed, zawezDoMeczow, nazwaGrupyPelna, tytulGrupy, terminMinal, miejsceTurnieju } from '@/lib/turniejEtykiety';
+import { FAZA_LABEL, FORMAT_LABEL, opisFormatu, etykietaTerminuTurnieju, kolejkaDnia, stanTurnieju, stanZapisowTurnieju, liczDruzynyWTurnieju, liczCzekajaceZgloszenia, etykietaZdobyczy, maBramkarza, etykietaTerminuMeczu, porownajTermin, terminarzZPrzerwami, meczPrzed, zawezDoMeczow, nazwaGrupyPelna, tytulGrupy, terminMinal, miejsceTurnieju } from '@/lib/turniejEtykiety';
 import { najpierwMoje, opisAwansu, tabeleTurnieju } from '@/lib/turniejTabela';
 import { obliczKlasyfikacje, posortujKlasyfikacje } from '@/lib/turniejStatystyki';
 import { linkDoTurnieju, udostepnijTurniej } from '@/lib/turniejShare';
@@ -753,9 +754,11 @@ export default function TurniejClient() {
             />
           </div>
           <p className="mt-2 font-display text-[26px] font-extrabold leading-tight tracking-[-0.02em] text-white">
-            {wielkaLitera(etykietaTerminu(turniej.dataStartu))}
+            {wielkaLitera(etykietaTerminuTurnieju(turniej))}
           </p>
-          {turniej.godzinaStartu && (
+          {/* Na kilka dni (liga) nagłówek to zakres dat; godzina pierwszego
+              meczu nic tu nie mówi, terminy są przy meczach (2026-12-10). */}
+          {turniej.godzinaStartu && !(turniej.dataKonca && turniej.dataKonca > turniej.dataStartu) && (
             <p className="font-display text-xl font-bold text-accent-500">{turniej.godzinaStartu.slice(0, 5)}</p>
           )}
           <div className="mt-3 flex items-start gap-2.5 border-t border-slate-700 pt-3 text-sm">
@@ -1388,9 +1391,13 @@ export default function TurniejClient() {
                       });
                       return tylkoNasze ? zawezDoMeczow(wszystkie, czyNasz) : wszystkie;
                     })()
-                  : listaMeczow.map((mecz) => ({ typ: 'mecz' as const, mecz }))
+                  // Rozegrane: bez przerw, ale z podziałem na dni, gdy liga
+                  // albo turniej trwa dłużej niż jeden dzień.
+                  : terminarzZPrzerwami(listaMeczow, [], { ...turniej, zPrzerwamiWyliczonymi: false })
                 ).map((w) => (w.typ === 'przerwa' ? (
                   <WierszPrzerwy key={w.przerwaId ?? `p-${w.od}`} od={w.od} do={w.do} nazwa={w.nazwa} opis={w.opis} />
+                ) : w.typ === 'dzien' ? (
+                  <WierszDnia key={`d-${w.data}`} data={w.data} kolejka={kolejkaDnia(mecze, w.data)} />
                 ) : (
                   kafelekMeczu(w.mecz)
                 )))}

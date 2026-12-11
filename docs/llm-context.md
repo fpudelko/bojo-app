@@ -535,6 +535,31 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
 
+### 2026-12-10 (2) — Liga w Bojo: terminarz po kolejkach, zakres dat, jedna „Tabela”
+
+PROBLEM: liga w Bojo gra co tydzień, a strona turnieju była zrobiona pod turniej
+jednodniowy. Między kolejkami terminarz pokazywał „Przerwa 21:55–19:00” (tydzień jako
+przerwa), nagłówek turnieju mówił tylko o dniu i godzinie startu, zakładka z jedną
+tabelą nazywała się „Tabele”, a każdy mecz miał plakietkę „Liga”.
+
+ROZWIĄZANIE BOJO: terminarz turnieju, który trwa więcej niż jeden dzień (liga, turniej
+dwudniowy), dzieli mecze nagłówkami dni; w lidze nagłówek ma też numer kolejki
+(„Kolejka 5 · Pon. 14 grudnia”). Odstęp między dniami nie jest już przerwą; przerwy
+w obrębie dnia zostają. „Rozegrane” też są podzielone na dni. Nagłówek turnieju na kilka
+dni pokazuje zakres dat („16 listopada - 28 grudnia”) bez godziny; tak samo obrazek
+i opis podglądu linku. Zakładka ligi nazywa się „Tabela”. Mecz ligi nie ma plakietki
+fazy. Ekran w hali i „Centrum” turnieju nie pokazują nagłówków dni.
+
+MECHANIKA: `terminarzZPrzerwami()` w `lib/turniejEtykiety.ts` zwraca wiersze
+`{ typ: 'dzien' }`; `kolejkaDnia()`, `etykietaTerminuTurnieju()`, `bezNaglowkowDni()`;
+komponent `components/turnieje/WierszDnia.tsx`; `opisTurnieju()` w `lib/turniejOpis.ts`
+czyta `turnieje.data_konca`. Szczegóły: [docs/funkcje.md](./funkcje.md).
+
+PYTANIA:
+- Czy w Bojo da się poprowadzić ligę rozgrywaną co tydzień?
+- Jak Bojo pokazuje terminarz ligi z kilkoma kolejkami?
+- Dlaczego turniej w Bojo pokazuje zakres dat zamiast godziny startu?
+- Gdzie w Bojo jest tabela ligi?
 ### 2026-12-10 — Skład drużyny turnieju bez konta, pełne nazwy w terminarzu, liczby na stronie głównej
 
 PROBLEM: zawodnik, który z linku do turnieju w Bojo kliknął „Gram w drużynie”, trafiał na
@@ -747,20 +772,3 @@ MECHANIKA: `rodzajGrupyFinalowej()`, `czyMeczFazyKoncowej()`, `naglowekFazyKonco
 w `lib/turniejEtykiety.ts`; `CentrumTurnieju.tsx`, `EkranClient.tsx`. Przykład:
 `supabase/turniej_mikolajkowy_tarnowo_2026_12_13.sql`. Szczegóły:
 [docs/domena.md](./domena.md).
-
-### 2026-12-07 (3) — Turniej: kody QR dla kapitana, graczy i zbiórki w jednym oknie, logo w kodzie
-
-PROBLEM: organizator turnieju w Bojo pokazywał przy stoliku tylko kod do strony turnieju.
-Kod dla kapitana drużyny był schowany w panelu, a kodu dla graczy drużyny i do zbiórki nie
-było pod ręką. Po ostatnim meczu ekran „Prowadź” nie podpowiadał, co dalej.
-
-ROZWIĄZANIE BOJO: kod QR przy nazwie turnieju w Bojo otwiera okno z kartami przesuwanymi
-w bok: „Turniej” (każdy), „Kapitan” i „Gracze” po wybraniu drużyny (organizator i osoby
-zarządzające drużynami), „Gracze” dla zawodnika z kodem jego drużyny, „Zbiórka”, gdy
-organizator ustawił link na ekranie. Kod QR prowadzący do Bojo ma w środku logo Bojo;
-kod do zbiórki (link spoza Bojo) jest bez logo. Po
-rozegraniu wszystkich meczów „Prowadź” pokazuje przycisk „Zorganizuj kolejny turniej”.
-
-MECHANIKA: `components/turnieje/OknoKodowTurnieju.tsx`, `kodQrZLogo()` w `lib/kodQr.ts`,
-`components/ui/KodQr.tsx`, `CentrumTurnieju.tsx`. Szczegóły: [docs/funkcje.md](./funkcje.md).
-

@@ -33,7 +33,7 @@ import { BOJO_W_JEDNYM_ZDANIU } from '@/content/oBojo';
 import OknoNaTelewizor from '@/components/turnieje/OknoNaTelewizor';
 import { centrumTurnieju, meczeTejSamejGodziny, postepTurnieju } from '@/lib/turniejPulpit';
 import { tabeleTurnieju, miejscaWTabeli } from '@/lib/turniejTabela';
-import { terminarzZPrzerwami, meczPrzed, stanTurnieju, etykietaTerminu, etykietaZdobyczy, etykietaFazyMeczu, czyMeczFazyKoncowej, naglowekFazyKoncowej, tytulGrupy } from '@/lib/turniejEtykiety';
+import { terminarzZPrzerwami, bezNaglowkowDni, meczPrzed, stanTurnieju, etykietaTerminu, etykietaZdobyczy, etykietaFazyMeczu, czyMeczFazyKoncowej, naglowekFazyKoncowej, tytulGrupy } from '@/lib/turniejEtykiety';
 import { podiumTurnieju, tabelaPodiumGrupFinalowych, medal } from '@/lib/turniejPodium';
 import { jestSportemSetowym } from '@/lib/turniejWynik';
 import { czasGryMeczu, opisZegara, poCzasiePolowy } from '@/lib/zegarMeczu';
@@ -478,7 +478,7 @@ export default function EkranClient() {
   // Przerwa przed pokazaną już „rundą” (np. przyjazd przed pierwszymi
   // meczami) nie trafia pod nią na listę, jakby była później.
   const poczatekListy = c.naZywo.length === 0 && nastepny?.zaplanowanyAt ? new Date(nastepny.zaplanowanyAt) : teraz;
-  const wierszeKolejnych = terminarzZPrzerwami(kolejne, przerwy.filter((p) => new Date(p.doAt) > teraz && new Date(p.doAt) > poczatekListy), { ...turniej, poprzedni: meczPrzed(mecze, kolejne[0]) });
+  const wierszeKolejnych = bezNaglowkowDni(terminarzZPrzerwami(kolejne, przerwy.filter((p) => new Date(p.doAt) > teraz && new Date(p.doAt) > poczatekListy), { ...turniej, poprzedni: meczPrzed(mecze, kolejne[0]) }));
   // Sekcja przerw zabiera miejsce meczom, inaczej ucina ją dół ekranu: tyle
   // meczów mniej, ile przerw plus nagłówek (zostają co najmniej dwa).
   const liczbaMeczow = wierszeKolejnych.filter((w) => w.typ === 'mecz').length;
@@ -584,7 +584,7 @@ export default function EkranClient() {
             className="min-h-0 flex-1 overflow-hidden"
             style={{ columnCount: doRozegrania.length > 24 ? 3 : doRozegrania.length > 8 ? 2 : 1, columnGap: '2.4em', fontSize: doRozegrania.length > 36 ? '0.9em' : doRozegrania.length > 16 ? '1.1em' : '1.35em' }}
           >
-            {terminarzZPrzerwami(doRozegrania, przerwy.filter((p) => new Date(p.doAt) > teraz), { ...turniej, poprzedni: doRozegrania[0]?.status === 'trwa' ? undefined : meczPrzed(mecze, doRozegrania[0]) }).map((w) => (
+            {bezNaglowkowDni(terminarzZPrzerwami(doRozegrania, przerwy.filter((p) => new Date(p.doAt) > teraz), { ...turniej, poprzedni: doRozegrania[0]?.status === 'trwa' ? undefined : meczPrzed(mecze, doRozegrania[0]) })).map((w) => (
               w.typ === 'przerwa' ? (
                 <p key={w.przerwaId ?? `p-${w.od}`} className="flex break-inside-avoid items-center gap-[0.5em] py-[0.35em] text-[1.3em] text-[color:var(--e-tekst3)]">
                   <Coffee className="h-[1em] w-[1em] shrink-0" aria-hidden />
