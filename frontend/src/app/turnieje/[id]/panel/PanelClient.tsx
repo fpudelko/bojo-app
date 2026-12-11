@@ -1985,12 +1985,13 @@ export default function PanelClient() {
             </p>
 
             {zakladka === 'ustawienia' && (<>
-            {/* LUDZIE PRZY TURNIEJU (178, 185): konto po e-mailu z rolą.
-                Współorganizator może wszystko poza usunięciem turnieju;
-                prowadzący mecze tylko obsługuje stolik (start, zegar, gole,
-                wynik), więc organizator nie oddaje mu pełnych praw ani konta.
-                Dodaje i usuwa tylko organizator. */}
-            {uprawnienia?.jestOrganizatorem && (
+            {/* LUDZIE PRZY TURNIEJU (178, 185, 210): konto po e-mailu z rolą.
+                Dodaje i usuwa każdy z `mozeEdytowac` (organizator i współorganizator),
+                bo baza sprawdza to samo (`czy_zarzadza_turniejem`, migracja 210).
+                Prowadzący mecze tylko obsługuje stolik (start, zegar, gole,
+                wynik), więc nie dodaje nikogo i nie widzi tego bloku.
+                Przekazanie organizacji zostaje przy organizatorze. */}
+            {uprawnienia?.mozeEdytowac && (
               <div className="rounded-2xl border border-slate-100 dark:border-slate-700 bg-white dark:bg-slate-800 p-4 space-y-4">
                 <div>
                   <h2 className="text-sm font-semibold text-ink">Ludzie przy turnieju</h2>
@@ -1999,7 +2000,7 @@ export default function PanelClient() {
                   </p>
                 </div>
                 {([
-                  ['wspolorganizator', 'Współorganizatorzy', 'Mogą wszystko co Ty, poza usunięciem turnieju. „Przekaż organizację” robi z tej osoby organizatora widocznego na stronie turnieju.'],
+                  ['wspolorganizator', 'Współorganizatorzy', 'Mogą wszystko co Ty, poza usunięciem turnieju i przekazaniem organizacji. „Przekaż organizację” robi z tej osoby organizatora widocznego na stronie turnieju.'],
                   ['prowadzacy', 'Prowadzący mecze', opisRoliProwadzacego(turniej.sport)],
                 ] as const).map(([rola, tytul, opis]) => {
                   const lista = osoby.filter((o) => (rola === 'wspolorganizator' ? o.mozeEdytowac : !o.mozeEdytowac && o.mozeProwadzic));
@@ -2013,7 +2014,7 @@ export default function PanelClient() {
                           <span className="min-w-0 flex-1 truncate text-sm font-medium text-ink">{o.imie ?? 'Bez nazwy'}</span>
                           {/* PRZEKAZANIE (183): turniej przygotowany przez Bojo
                               dostaje prawdziwego organizatora na stronie. */}
-                          {rola === 'wspolorganizator' && (
+                          {rola === 'wspolorganizator' && uprawnienia?.jestOrganizatorem && (
                             <button
                               onClick={() => przekazOrganizacjeAkcja(o.userId, o.imie)}
                               className="shrink-0 rounded-lg px-2.5 py-1.5 text-xs font-medium text-primary-700 hover:bg-primary-50 dark:text-primary-400 dark:hover:bg-primary-950/40"

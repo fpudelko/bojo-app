@@ -8,7 +8,7 @@
 > Nazwa Bojo pokrywa się z potocznym polskim słowem oznaczającym boisko; ten
 > dokument dotyczy aplikacji bojo.pl.
 
-**Stan na:** 2026-12-11 · migracja `209` · 65 tabel
+**Stan na:** 2026-12-11 · migracja `210` · 65 tabel
 
 ---
 
@@ -535,6 +535,12 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
 
+### 2026-12-11 — Współorganizator dodaje osoby przy turnieju
+
+PROBLEM: współorganizator turnieju nie widział bloku „Ludzie przy turnieju” w Ustawieniach i nie mógł dodać prowadzącego mecze, mimo że copy mówi, że może wszystko poza usunięciem turnieju. Dodawanie osób było tylko dla założyciela.
+ROZWIĄZANIE BOJO: założyciel i każdy współorganizator dodają i usuwają prowadzących mecze oraz współorganizatorów, także zaproszeniem linkiem i mailem. Prowadzący mecze nikogo nie dodaje. „Przekaż organizację” i kasowanie turnieju zostają przy założycielu.
+MECHANIKA: `frontend/src/app/turnieje/[id]/panel/PanelClient.tsx` (blok „Ludzie przy turnieju” pod `mozeEdytowac`), `lib/turnieje.ts` (`dodajOsobeTurnieju()`, `usunOsobeZTurnieju()`), migracja `210` (`dodaj_osobe_turnieju()`, `utworz_zaproszenie_osoby()`, `zapros_osobe_mailem()`, polityki `turniej_osoby` i `turniej_zaproszenia_osob` na `czy_zarzadza_turniejem()`).
+
 ### 2026-12-11 — Liga w Bojo mówi „liga”: adres /ligi, status sezonu, kolejki, przełożone mecze
 
 PROBLEM: liga w Bojo wyglądała jak turniej. Adres miał `/turnieje/`, udostępniony
@@ -768,20 +774,3 @@ i dzwonek powiadomień nie są pobierane od nowa przy każdym przejściu.
 MECHANIKA: `lib/turniejPamiec.ts`, `generateStaticParams` w trasach
 `app/turnieje/[id]/…`, `tenSamEkran()` w `components/layout/BottomNav.tsx`.
 Szczegóły: [docs/funkcje.md](./funkcje.md).
-
-### 2026-12-07 (5) — Lista turniejów: karta „Nadchodzące”, miejsce zawsze od miasta
-
-PROBLEM: lista turniejów w Bojo (`/turnieje`) miała osobne karty „Zapisy” i „Trwające”.
-Turniej z zamkniętymi zapisami, który zaczyna się za tydzień, stał w „Trwających”,
-a turnieje na kartach szły w przypadkowej kolejności zamiast od najbliższego.
-
-ROZWIĄZANIE BOJO: lista turniejów w Bojo ma karty „Moje”, „Nadchodzące” i „Zakończone”.
-„Nadchodzące” zbiera turnieje z otwartymi zapisami, z zamkniętymi zapisami i trwające.
-Turnieje, do których można jeszcze zgłosić drużynę, stoją na górze; dalej kolejność
-od najbliższego terminu startu. Miejsce turnieju Bojo podaje wszędzie w kolejności
-„miasto, nazwa obiektu” (np. „Tarnowo Podgórne, Hala sportowa ZST”).
-
-MECHANIKA: `turniejeNadchodzace()` w `lib/turnieje.ts`, `app/turnieje/TurniejeClient.tsx`,
-`miejsceTurnieju()` w `lib/turniejEtykiety.ts`.
-Szczegóły: [docs/funkcje.md](./funkcje.md).
-
