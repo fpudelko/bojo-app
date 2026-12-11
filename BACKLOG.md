@@ -8,7 +8,7 @@ jeszcze niezrobione.
 - Roadmapa fazowa: [docs/strategia.md](./docs/strategia.md#6-roadmapa-fazowa)
 - Audyt ścieżki organizatora: [docs/przeplyw-organizatora.md](./docs/przeplyw-organizatora.md)
 
-_Ostatnia aktualizacja: 2026-12-07_
+_Ostatnia aktualizacja: 2026-12-11_
 
 ---
 
@@ -32,6 +32,26 @@ Co z tego wynika, wprost:
 Otwarte gry sprawdzamy tanio i ręcznie: właściciel wynajmuje orlik albo boisko do siatki
 i organizuje kilka gier sam. To lepszy test popytu niż liczenie postów w grupach na
 Facebooku — sprawdzany realnym meczem, nie szacunkiem.
+
+---
+
+## UWAGI WŁAŚCICIELA Z TELEFONU (2026-12-11) — do zrobienia na sygnał
+
+Zapisane bez analizy; kolejność i zakres ustala właściciel.
+
+- [ ] **Znika dolne menu po włączeniu powiadomień** — po „Powiadom o nowych meczach" na
+  `/wydarzenia` (Szukaj) dolna nawigacja przestaje być widoczna.
+- [ ] **Mecz publiczny: nie działa krzyżyk ani „Zamknij"** w oknie przy ustawianiu meczu
+  jako publicznego.
+- [ ] **Licznik składu na stronie meczu** — ułamek `1 / 14` lepiej zmieścić, a kółka
+  miejsc rozmieścić tak, żeby karta nie zajmowała pół ekranu i wyglądała lepiej.
+- [ ] **„Otwórz dla okolicy" jako osobny kafelek** z krótkim, jasnym opisem, co to robi.
+- [ ] **Turniej: forma drużyny** — przy drużynie i w tabeli ostatnie ~5 meczów jako
+  W/R/P (wygrana/remis/porażka), jak na Flashscore.
+- [ ] **Ukryć sekcję próśb o dołączenie, gdy jest pusta** — zaśmieca widok.
+- [ ] **Zakładki Skład / Info / Rozmowa na stronie meczu** — przemyśleć, czy podział ma
+  sens; może zmieścić wszystko na jednym widoku. Do tego pomarańczowa data raz jest,
+  raz jej nie ma i układ przeskakuje.
 
 ---
 
