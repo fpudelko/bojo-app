@@ -56,6 +56,7 @@ export const LANDING_KAFLE = {
   },
   rozegrane: { label: 'Rozegrane mecze', podpis: 'w Bojo' },
   najblizszy: 'Najbliższy turniej',
+  najblizszyMecz: 'Najbliższy otwarty mecz',
 } as const;
 
 // Przykładowa tablica meczu obok nagłówka. To ILUSTRACJA (jak dawny telefon),

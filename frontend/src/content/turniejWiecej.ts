@@ -18,7 +18,9 @@ export const TURNIEJ_WIECEJ = {
 // gdzie to samo zaproszenie stoi w treści.
 export const TURNIEJ_PASEK = {
   tytul: 'Twój mecz też w Bojo?',
-  opis: 'Zbierz ekipę w 2 minuty',
+  // Not "w 2 minuty" (owner, 2026-12-11): creating takes two minutes,
+  // gathering the squad does not.
+  opis: 'Utwórz mecz i zbierz skład',
   przycisk: { label: 'Zorganizuj', href: '/wydarzenia/nowe' },
   zamknij: 'Zamknij zaproszenie do końca dnia',
 } as const;

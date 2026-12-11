@@ -4,6 +4,7 @@ import { LANDING_KAFLE } from './content';
 import type { LiczbyBojo } from './liczbyBojo';
 import { format, parseISO } from 'date-fns';
 import { pl } from 'date-fns/locale';
+import { eventDisplayTitle } from '@/lib/eventTitle';
 
 /**
  * What lives in Bojo today, right under the hero button (audit 2026-12-10,
@@ -17,6 +18,8 @@ import { pl } from 'date-fns/locale';
 export default function KafleBojo({ liczby }: { liczby: LiczbyBojo }) {
   const k = LANDING_KAFLE;
   const najblizszy = liczby.wolneTurnieje[0];
+  const mecz = liczby.pierwszyMecz;
+  const gdzieMecz = mecz ? (mecz.fieldCity ?? mecz.district ?? mecz.fieldName) : null;
   const kafle = [
     {
       href: k.turnieje.href,
@@ -52,6 +55,21 @@ export default function KafleBojo({ liczby }: { liczby: LiczbyBojo }) {
           </Link>
         ))}
       </div>
+      {/* Nearest open match above the nearest tournament (owner,
+          2026-12-11). Absolute date and time: the page is cached. */}
+      {mecz && (
+        <Link
+          href={`/wydarzenia/${mecz.id}`}
+          className="flex items-center gap-3 rounded-[16px] border border-slate-700 px-3.5 py-3 transition-colors hover:border-accent-500/60"
+          data-najblizszy-mecz
+        >
+          <span className="min-w-0 flex-1">
+            <span className="block text-xs text-slate-400">{k.najblizszyMecz}, {format(parseISO(mecz.date), 'd MMMM', { locale: pl })}, {mecz.time.slice(0, 5)}</span>
+            <span className="block truncate text-[15px] font-bold text-white">{eventDisplayTitle(mecz)}{gdzieMecz ? `, ${gdzieMecz}` : ''}</span>
+          </span>
+          <ChevronRight className="h-5 w-5 shrink-0 text-slate-400" aria-hidden="true" />
+        </Link>
+      )}
       {najblizszy && (
         <Link
           href={`/turnieje/${najblizszy.id}`}
