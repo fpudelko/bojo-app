@@ -45,12 +45,14 @@ describe('WierszMeczu', () => {
   const props = { href: '/x', druzynyPoId, meczePoId: new Map(), arenyPoId: new Map(), pokazBoisko: false };
   it('z wynikami pokazuje wynik', () => {
     render(<WierszMeczu mecz={mecz()} {...props} />);
-    expect(screen.getByText('2:1')).toBeTruthy();
+    // Names stacked (second review 2026-12-10): each score next to its team.
+    expect(screen.getByText('2')).toBeTruthy();
+    expect(screen.getByText('1')).toBeTruthy();
   });
-  it('bez wyników pokazuje „vs” zamiast wyniku', () => {
+  it('bez wyników nie pokazuje wyniku', () => {
     render(<WierszMeczu mecz={mecz()} {...props} bezWyniku />);
-    expect(screen.queryByText('2:1')).toBeNull();
-    expect(screen.getByText('vs')).toBeTruthy();
+    expect(screen.queryByText('2')).toBeNull();
+    expect(screen.queryByText('1')).toBeNull();
   });
 });
 

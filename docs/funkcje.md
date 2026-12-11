@@ -6624,8 +6624,9 @@ Właściciel przeszedł propozycje audytu jedna po drugiej (strona decyzji z kar
 - **Nagłówek gościa na telefonie**: zamiast podpisu „turnieje i mecze ze znajomymi” (dwie
   linie) trzy słowa: Mecze (`/mapa?gry=1`), Turnieje, Boiska (`/mapa?gry=0`),
   `MENU_GOSCIA` w `components/layout/Header.tsx`. Ikona mapy zniknęła.
-- **Kafle z liczbami na pierwszym ekranie strony głównej: zbudowane, WSTRZYMANE** (decyzja
-  właściciela 2026-12-10, „muszę to przemyśleć”). `KafleBojo.tsx` i `LANDING_KAFLE` nie są
+- **Kafle z liczbami na pierwszym ekranie strony głównej: zbudowane, wstrzymane, potem WŁĄCZONE
+  w innej wersji** (patrz „Trzecia tura” niżej). Pierwotnie (decyzja właściciela 2026-12-10, „muszę
+  to przemyśleć”): `KafleBojo.tsx` i `LANDING_KAFLE` nie są
   renderowane; pierwszy ekran jest bez zmian. Kafle pokazywały turnieje (ile z wolnymi
   miejscami), otwarte mecze (tylko zwykłe) i wszystkie mecze w Bojo (z turniejowymi, podpis
   „w Bojo”). Włączenie: `<KafleBojo liczby={await pobierzLiczbyBojo()} />` w `LandingHero.tsx`.
@@ -6661,3 +6662,23 @@ Właściciel przeszedł propozycje audytu jedna po drugiej (strona decyzji z kar
 - **Jedno „Szukaj”**: menu gościa, stopka i „Wszystkie” przy otwartych
   meczach prowadzą do `/mapa`. **`/wydarzenia` jeszcze istnieje** jako osobna lista (adres
   z Google i z udostępnień); przekierowanie jej na `/mapa?gry=1` to osobny krok.
+
+### Trzecia tura: wybrane poprawki po drugim przeglądzie (2026-12-10)
+
+Drugi przegląd (Lovable) zaproponował kilkanaście zmian; właściciel wybrał te:
+
+- **Skład drużyny turnieju jest publiczny** (migracja `209`): imię i nazwisko widzi każdy,
+  kłódka na stronie drużyny zniknęła. Za kontem zostaje „To ja” i dołączanie.
+- **Terminarz**: obie drużyny meczu w dwóch wierszach, pełnymi nazwami, wynik przy każdej
+  (`WierszMeczu.tsx`). Karta meczu (`KartaMeczu.tsx`) i nagłówek strony meczu mieszczą nazwę
+  w trzech liniach.
+- **Strona meczu turnieju**: tytuł „Grupa A, mecz 1” w osobnym wierszu, termin i boisko pod nim
+  (było „M1 · Grupa A” obok terminu, ucięte do „M.”).
+- **Strona główna**: pod „Zorganizuj mecz” dwa kafle (`KafleBojo.tsx`): Turnieje (liczba, ile
+  z wolnymi miejscami) i Otwarte mecze (liczba, najbliższy). Przy zerze otwartych meczów
+  drugi kafel liczy mecze już rozegrane w Bojo, z turniejowymi, ale bez słowa o turniejach
+  (`liczbyBojo.ts`, `rozegrane`). Pod kaflami najbliższy turniej przyjmujący zgłoszenia.
+  Zastąpiły link „albo przejrzyj otwarte mecze”.
+- **„Udostępnij” na stronie turnieju** ma trzy pozycje: Wyślij link, Kopiuj link, Pokaż kod QR.
+- **Lista turniejów bez pływającego „Nowy turniej”**: turniej zakłada się plusem w dolnym
+  menu. „Nowa ekipa” na `/grupy` zostaje, ale pod listą jest odstęp na jego wysokość.

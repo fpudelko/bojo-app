@@ -55,7 +55,6 @@ function allLandingText(): string {
     ...LANDING_VALUES.flatMap((v) => [v.title, v.body]),
     ...LANDING_FAQ.flatMap((f) => [f.q, f.a]),
     LANDING_CTA.primary.label,
-    LANDING_CTA.secondary.label,
     LANDING_STATS.sportsValue,
     LANDING_STATS.sportsLabel,
     LANDING_STATS.timeValue,
@@ -89,8 +88,6 @@ describe('landing copy — brak obietnic bez pokrycia w kodzie', () => {
 describe('landing CTA — jedno główne, jedno poboczne', () => {
   it('prowadzą do różnych, poprawnych tras', () => {
     expect(LANDING_CTA.primary.href).toBe('/wydarzenia/nowe');
-    expect(LANDING_CTA.secondary.href).toBe('/wydarzenia');
-    expect(LANDING_CTA.primary.href).not.toBe(LANDING_CTA.secondary.href);
   });
 });
 

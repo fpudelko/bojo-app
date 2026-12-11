@@ -4,6 +4,8 @@ import { LANDING_CTA, LANDING_HERO } from './content';
 import TablicaHero from './TablicaHero';
 import { meczNaTablice, pobierzOtwarteMecze } from './otwarteMecze';
 import LinieBoiska from './LinieBoiska';
+import KafleBojo from './KafleBojo';
+import { pobierzLiczbyBojo } from './liczbyBojo';
 
 /**
  * First screen, direction A (owner decision 2026-12-04, "1:1 like the
@@ -11,7 +13,7 @@ import LinieBoiska from './LinieBoiska';
  * scoreboard. The phone animation moved one section down (`LandingPokaz`).
  */
 export default async function LandingHero() {
-  const mecz = meczNaTablice(await pobierzOtwarteMecze());
+  const [mecz, liczby] = await Promise.all([pobierzOtwarteMecze().then(meczNaTablice), pobierzLiczbyBojo()]);
   return (
     // pt-24 on the phone: the fixed header plus the live-tournament banner
     // (`BanerTurniejuNaZywo`) must not cover the headline.
@@ -32,10 +34,8 @@ export default async function LandingHero() {
             >
               {LANDING_CTA.primary.label} <ArrowRight className="h-[18px] w-[18px]" aria-hidden="true" />
             </Link>
-            <Link href={LANDING_CTA.secondary.href} className="text-center font-semibold text-white underline underline-offset-4 hover:text-primary-200">
-              {LANDING_CTA.secondary.label}
-            </Link>
           </div>
+          <KafleBojo liczby={liczby} />
           {/* Dot before each item, not between: when the row wraps on a phone,
               a separator would otherwise start the second line. */}
           <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-slate-400">

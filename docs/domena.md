@@ -877,6 +877,11 @@ dawny „BOJO Cup" (`029`/`030`, tabele skasowane migracją `151`) — pełny pl
 [funkcje.md](./funkcje.md#moduł-turniejowy-turnieje) i
 [BACKLOG.md §6](../BACKLOG.md#6-turniej--stan-i-co-zostało).
 
+**Od migracji `209` (2026-12-10) skład drużyny jest publiczny**, decyzja właściciela:
+kafel „Gram w drużynie” prowadził zawodnika z linku do kłódki, a to on ma wejść do Bojo.
+Za kontem zostaje „To ja”, dopisywanie do drużyny i statystyki w interfejsie. Opis niżej
+mówi, jak było do `209`.
+
 **Ściana logowania jest głównym mechanizmem zakładania kont w tym module**, nie efektem
 ubocznym. Skład drużyny (`turniej_zawodnicy`) czyta wyłącznie zalogowany — polityka RLS
 `auth.uid() IS NOT NULL`, egzekwowana w bazie, nie w interfejsie (klucz `anon` jest jawny
