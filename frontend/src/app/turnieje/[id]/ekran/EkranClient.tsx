@@ -205,7 +205,7 @@ export default function EkranClient() {
     : turniej.format === 'grupy_finalowa' ? tabelaPodiumGrupFinalowych(tabele) : undefined;
   const podium = stan.label === 'Zakończony' && !bezWynikow ? podiumTurnieju(mecze, druzynyPoId, tabelaLigi) : [];
   const zegarSciany = terazWPolsce(teraz).godzina.slice(0, 5);
-  const link = linkDoTurnieju(adres);
+  const link = linkDoTurnieju(adres, undefined, turniej?.format);
   const linkBezProtokolu = link.replace(/^https?:\/\//, '');
 
   // ── Dane widoków ─────────────────────────────────────────────────────────

@@ -3,7 +3,8 @@
 import PoleDaty from '@/components/ui/PoleDaty';
 import { tabeleGrupTurnieju, maRemisWTabeli } from '@/lib/turniejTabela';
 import { useAdmin } from '@/lib/admin';
-import { useAdres, useAdresWPasku } from '@/lib/useAdres';
+import { useAdresTurniejuWPasku, useSekcjaTurnieju } from '@/lib/useAdres';
+import { slowoTurnieju } from '@/lib/rodzajTurnieju';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
@@ -122,8 +123,8 @@ function toCsv(kontakty: KontaktDruzyny[]): string {
 export default function PanelClient() {
   const { id } = useParams<{ id: string }>();
   const jestAdmin = useAdmin();
-  const adresTurnieju = useAdres('turniej', id) ?? id;
-  useAdresWPasku({ [id]: adresTurnieju });
+  const adresTurnieju = useAdresTurniejuWPasku(id);
+  const sekcjaUrl = useSekcjaTurnieju(id) ?? 'turnieje';
   const router = useRouter();
   const searchParams = useSearchParams();
   const { user, loading: authLoading } = useAuth();
@@ -332,7 +333,7 @@ export default function PanelClient() {
   }
 
   if (!user) {
-    if (typeof window !== 'undefined') window.location.href = `/logowanie?next=${encodeURIComponent(`/turnieje/${id}/panel`)}`;
+    if (typeof window !== 'undefined') window.location.href = `/logowanie?next=${encodeURIComponent(`/${sekcjaUrl}/${id}/panel`)}`;
     return null;
   }
 
@@ -345,13 +346,17 @@ export default function PanelClient() {
     );
   }
 
+  // Liga mówi „liga”, nie „turniej” (2026-12-11, `lib/rodzajTurnieju.ts`).
+  const slowo = slowoTurnieju(turniej.format);
+  const liga = turniej.format === 'liga';
+
   if (!uprawnienia?.mozeEdytowac && !uprawnienia?.mozeZarzadzacDruzynami && !uprawnienia?.mozeProwadzic) {
     return (
       <div className="flex min-h-screen flex-col bg-canvas">
         <Header />
         <main className="mx-auto w-full max-w-lg flex-1 px-4 py-16 text-center">
-          <p className="font-medium text-ink">Ten panel jest dla organizatora turnieju</p>
-          <Link prefetch={false} href={`/turnieje/${id}`} className="mt-3 inline-block text-sm text-primary-600">Wróć do turnieju</Link>
+          <p className="font-medium text-ink">Ten panel jest dla organizatora {slowo.dopelniacz}</p>
+          <Link prefetch={false} href={`/${sekcjaUrl}/${id}`} className="mt-3 inline-block text-sm text-primary-600">Wróć do {slowo.dopelniacz}</Link>
         </main>
       </div>
     );
@@ -537,26 +542,26 @@ export default function PanelClient() {
 
   const odwolaj = async () => {
     const wynik = await potwierdz({
-      tytul: 'Odwołać turniej?',
-      konsekwencje: ['Wszyscy zawodnicy dostaną powiadomienie', 'Turniej zostaje w aplikacji jako odwołany'],
-      potwierdzLabel: 'Odwołaj turniej',
+      tytul: `Odwołać ${slowo.biernik}?`,
+      konsekwencje: ['Wszyscy zawodnicy dostaną powiadomienie', liga ? 'Liga zostaje w aplikacji jako odwołana' : 'Turniej zostaje w aplikacji jako odwołany'],
+      potwierdzLabel: `Odwołaj ${slowo.biernik}`,
       wariant: 'destrukcyjny',
       wpiszAby: turniej.nazwa,
     });
     if (wynik !== 'tak') return;
-    try { await setStatusTurnieju(id, 'odwolany'); await wczytaj(); toast('Turniej odwołany'); }
+    try { await setStatusTurnieju(id, 'odwolany'); await wczytaj(); toast(liga ? 'Liga odwołana' : 'Turniej odwołany'); }
     catch (e) { toast(e instanceof Error ? e.message : 'Nie udało się odwołać turnieju', 'error'); }
   };
 
   const usunTurniej = async () => {
     const wynik = await potwierdz({
-      tytul: 'Usunąć turniej?',
+      tytul: `Usunąć ${slowo.biernik}?`,
       konsekwencje: [
         `${plural(druzyny.length, 'Zniknie', 'Znikną', 'Zniknie')} ${withCount(druzyny.length, 'drużyna', 'drużyny', 'drużyn')} i cały skład`,
-        'Linki do turnieju i drużyn przestaną działać',
+        `Linki do ${slowo.dopelniacz} i drużyn przestaną działać`,
         'Tego nie da się cofnąć',
       ],
-      potwierdzLabel: 'Usuń turniej',
+      potwierdzLabel: `Usuń ${slowo.biernik}`,
       wariant: 'destrukcyjny',
       wpiszAby: turniej.nazwa,
     });
@@ -864,7 +869,11 @@ export default function PanelClient() {
       if (m.status !== 'zaplanowany' || czyWolnyLos(m)) return [];
       const zmiana: { id: string; zaplanowanyAt?: string; arenaId?: string } = { id: m.id };
       const godzina = godzinyEdycja[m.id];
-      if (godzina) {
+      // Kilkudniowy turniej albo liga: mecz bez terminu nie dostaje dnia
+      // startu z samej godziny (wylądowałby w pierwszej kolejce). Dzień
+      // ustawia „Zmień termin” na stronie meczu (2026-12-11).
+      const wieleDni = !!turniej.dataKonca && turniej.dataKonca > turniej.dataStartu;
+      if (godzina && !(wieleDni && !m.zaplanowanyAt)) {
         const dzien = m.zaplanowanyAt ? chwilaWPolsce(m.zaplanowanyAt).data : turniej.dataStartu;
         const nowa = instantZCzasuPolskiego(dzien, godzina);
         if (!m.zaplanowanyAt || new Date(m.zaplanowanyAt).getTime() !== new Date(nowa).getTime()) {
@@ -1069,14 +1078,14 @@ export default function PanelClient() {
   const zakonczTurniej = async () => {
     const zostalo = postep.wszystkie - postep.rozegrane;
     const wynik = await potwierdz({
-      tytul: 'Zakończyć turniej?',
+      tytul: `Zakończyć ${slowo.biernik}?`,
       konsekwencje: zostalo > 0
-        ? [`${withCount(zostalo, 'mecz zostaje', 'mecze zostają', 'meczów zostaje')} bez wyniku`, 'Turniej pokaże się jako zakończony']
-        : ['Turniej pokaże się jako zakończony'],
-      potwierdzLabel: 'Zakończ turniej',
+        ? [`${withCount(zostalo, 'mecz zostaje', 'mecze zostają', 'meczów zostaje')} bez wyniku`, liga ? 'Liga pokaże się jako zakończona' : 'Turniej pokaże się jako zakończony']
+        : [liga ? 'Liga pokaże się jako zakończona' : 'Turniej pokaże się jako zakończony'],
+      potwierdzLabel: `Zakończ ${slowo.biernik}`,
     });
     if (wynik !== 'tak') return;
-    try { await setStatusTurnieju(id, 'zakonczony'); await wczytaj(); toast('Turniej zakończony'); }
+    try { await setStatusTurnieju(id, 'zakonczony'); await wczytaj(); toast(liga ? 'Liga zakończona' : 'Turniej zakończony'); }
     catch (e) { toast(e instanceof Error ? e.message : 'Nie udało się zakończyć turnieju', 'error'); }
   };
 
@@ -1172,7 +1181,7 @@ export default function PanelClient() {
             </Link>
             {trwa && (meczNaZywo ? (
               <Link prefetch={false}
-                href={`/turnieje/${id}/mecz/${meczNaZywo.id}`}
+                href={`/${sekcjaUrl}/${id}/mecz/${meczNaZywo.id}`}
                 className="inline-flex min-h-[36px] items-center rounded-xl bg-primary-600 px-3 text-sm font-semibold text-white hover:bg-primary-700"
               >
                 Prowadź M{meczNaZywo.numer} (w trakcie)
@@ -1287,7 +1296,7 @@ export default function PanelClient() {
                 <p className="text-sm text-slate-600 dark:text-slate-300">
                   Pomyłkę w wyniku poprawisz na stronie meczu.
                 </p>
-                <Link prefetch={false} href={`/turnieje/${id}?tab=tabela`} className="inline-block text-sm font-medium text-primary-600">
+                <Link prefetch={false} href={`/${sekcjaUrl}/${id}?tab=tabela`} className="inline-block text-sm font-medium text-primary-600">
                   Zobacz podium i tabele
                 </Link>
               </div>
@@ -1303,7 +1312,7 @@ export default function PanelClient() {
                       Podium i tabele są już na stronie turnieju.
                       {!proba && ' Zakończ turniej, gdy skończycie dekorację.'}
                     </p>
-                    <Link prefetch={false} href={`/turnieje/${id}?tab=tabela`} className="inline-block text-sm font-medium text-primary-600">
+                    <Link prefetch={false} href={`/${sekcjaUrl}/${id}?tab=tabela`} className="inline-block text-sm font-medium text-primary-600">
                       Zobacz podium i tabele
                     </Link>
                   </div>
@@ -1649,7 +1658,7 @@ export default function PanelClient() {
                   z ekranu drużyny (dotknięcie nazwy). */}
               {wTurnieju.map((d) => (
                 <div key={d.id} className="flex items-center gap-2 rounded-xl border border-slate-100 dark:border-slate-700 bg-white dark:bg-slate-800 p-3">
-                  <Link prefetch={false} href={`/turnieje/${id}/druzyna/${d.id}`} className="min-w-0 flex-1">
+                  <Link prefetch={false} href={`/${sekcjaUrl}/${id}/druzyna/${d.id}`} className="min-w-0 flex-1">
                     <span className="block line-clamp-2 break-words font-medium text-ink">{d.nazwa}</span>
                     <span className="block text-xs text-slate-500 dark:text-slate-400">
                       {d.liczbaZawodnikow ? `${odmienZawodnikow(d.liczbaZawodnikow)} · ` : ''}{d.kapitanId ? 'ma kapitana' : 'bez kapitana'}
@@ -1799,7 +1808,7 @@ export default function PanelClient() {
               ) : zakladka === 'prowadz' ? (
                 mecze.length === 0 ? (
                   <p className="text-sm text-slate-500 dark:text-slate-400">
-                    Terminarza jeszcze nie ma.{!tylkoProwadzi && <> Ułożysz go w <Link prefetch={false} href={`/turnieje/${id}/panel?tab=terminarz`} className="font-medium text-primary-600">Edytuj → Terminarz</Link>.</>}
+                    Terminarza jeszcze nie ma.{!tylkoProwadzi && <> Ułożysz go w <Link prefetch={false} href={`/${sekcjaUrl}/${id}/panel?tab=terminarz`} className="font-medium text-primary-600">Edytuj → Terminarz</Link>.</>}
                   </p>
                 ) : null
               ) : (
@@ -1890,7 +1899,8 @@ export default function PanelClient() {
                     }
                     if (w.typ === 'dzien') return <WierszDnia key={`d-${w.data}`} data={w.data} kolejka={kolejkaDnia(mecze, w.data)} />;
                     const m = w.mecz;
-                    const edytowalny = godzinyEdycja && m.status === 'zaplanowany' && !czyWolnyLos(m);
+                    const edytowalny = godzinyEdycja && m.status === 'zaplanowany' && !czyWolnyLos(m)
+                      && !(turniej.dataKonca && turniej.dataKonca > turniej.dataStartu && !m.zaplanowanyAt);
                     return (
                       <div key={m.id}>
                         {edytowalny ? (
@@ -1934,7 +1944,7 @@ export default function PanelClient() {
                             arenyPoId={arenyPoId}
                             grupyPoId={grupyPoId}
                             przygaszona={czyWolnyLos(m)}
-                            onClick={godzinyEdycja ? undefined : () => router.push(`/turnieje/${id}/mecz/${m.id}`)}
+                            onClick={godzinyEdycja ? undefined : () => router.push(`/${sekcjaUrl}/${id}/mecz/${m.id}`)}
                           />
                         )}
                       </div>
@@ -1950,7 +1960,7 @@ export default function PanelClient() {
         {/* „Zakończ turniej” pod terminarzem, nie nad nim: to ostatni ruch dnia. */}
         {zakladka === 'prowadz' && turniej.status === 'trwa' && !proba && !tylkoProwadzi && (
           <Button variant="outline" onClick={zakonczTurniej} className="w-full">
-            Zakończ turniej
+            Zakończ {slowo.biernik}
           </Button>
         )}
 
@@ -2466,12 +2476,12 @@ export default function PanelClient() {
               <div className="flex items-center justify-between gap-3 pt-1">
                 {turniej.status !== 'odwolany' && (
                   <button onClick={odwolaj} className="inline-flex items-center gap-1.5 text-xs text-slate-400 transition-colors hover:text-red-600">
-                    <Ban className="h-3.5 w-3.5" /> Odwołaj turniej
+                    <Ban className="h-3.5 w-3.5" /> Odwołaj {slowo.biernik}
                   </button>
                 )}
                 {uprawnienia?.jestOrganizatorem && (
                   <button onClick={usunTurniej} className="inline-flex items-center gap-1.5 text-xs text-slate-400 transition-colors hover:text-red-600">
-                    <Trash2 className="h-3.5 w-3.5" /> Usuń turniej
+                    <Trash2 className="h-3.5 w-3.5" /> Usuń {slowo.biernik}
                   </button>
                 )}
               </div>

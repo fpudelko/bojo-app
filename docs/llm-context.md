@@ -8,7 +8,7 @@
 > Nazwa Bojo pokrywa się z potocznym polskim słowem oznaczającym boisko; ten
 > dokument dotyczy aplikacji bojo.pl.
 
-**Stan na:** 2026-12-10 · migracja `209` · 65 tabel
+**Stan na:** 2026-12-11 · migracja `209` · 65 tabel
 
 ---
 
@@ -535,6 +535,36 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
 
+### 2026-12-11 — Liga w Bojo mówi „liga”: adres /ligi, status sezonu, kolejki, przełożone mecze
+
+PROBLEM: liga w Bojo wyglądała jak turniej. Adres miał `/turnieje/`, udostępniony
+link mówił „turniej w Bojo”, status „Trwa” pokazywał datę meczu przełożonego
+w sierpniu, terminarz 210 meczów był jedną długą listą, a organizator nie miał jak
+przełożyć meczu ani oznaczyć go „termin do ustalenia”.
+
+ROZWIĄZANIE BOJO: liga w Bojo ma adres `bojo.pl/ligi/<nazwa>` (stary adres
+`/turnieje/...` dalej działa) i we wszystkich tekstach nazywa się „liga”: tytuł strony,
+tekst udostępnienia, okna w panelu, strona meczu i drużyny. Status ligi to „Sezon trwa”
+z najbliższą kolejką („Kolejka 3 niedz. 13 grudnia”). Zakładka „Mecze” ligi pokazuje
+jedną kolejkę naraz z przełącznikiem, zakresem dat i drużyną, która pauzuje; startuje
+na bieżącej kolejce. Mecze niezagrane z minioną datą są „zaległe” i mają osobny widok
+„Zaległe”; mecze bez daty stoją pod „Termin do ustalenia”. Prowadzący przekłada mecz
+na stronie meczu („Zmień termin”: data, godzina, arena albo „Termin do ustalenia”).
+Wyniki dalej wpisuje organizator; wpisywanie przez kapitanów jest na później.
+
+MECHANIKA: `lib/rodzajTurnieju.ts`, `middleware.ts` (przepisanie `/ligi`),
+`useAdresTurniejuWPasku()`, `stanTurnieju()`, `biezacaKolejka()`, `czyZalegly()`,
+`czyBezTerminu()`, `zakresKolejki()` w `lib/turniejEtykiety.ts`;
+`components/turnieje/TerminarzLigi.tsx`, `ZmianaTerminuMeczu.tsx`. Bez migracji.
+Szczegóły: [docs/funkcje.md](./funkcje.md), [docs/domena.md](./domena.md).
+
+PYTANIA:
+- Jak udostępnić ligę w Bojo pod adresem /ligi?
+- Jak w Bojo przełożyć mecz ligi albo zostawić go bez terminu?
+- Gdzie w Bojo widać zaległe mecze ligi?
+- Którą kolejkę Bojo pokazuje jako pierwszą?
+- Czy kapitan może sam wpisać wynik meczu ligi w Bojo?
+
 ### 2026-12-10 (2) — Liga w Bojo: terminarz po kolejkach, zakres dat, jedna „Tabela”
 
 PROBLEM: liga w Bojo gra co tydzień, a strona turnieju była zrobiona pod turniej
@@ -755,20 +785,3 @@ MECHANIKA: `turniejeNadchodzace()` w `lib/turnieje.ts`, `app/turnieje/TurniejeCl
 `miejsceTurnieju()` w `lib/turniejEtykiety.ts`.
 Szczegóły: [docs/funkcje.md](./funkcje.md).
 
-### 2026-12-07 (4) — Turniej z grupami półfinałowymi: Bojo nazywa je półfinałowymi i pokazuje razem z finałem
-
-PROBLEM: turnieje halowe często mają po fazie grupowej dwie grupy półfinałowe (np. D:
-1. A, 2. B, 1. C oraz E: 2. A, 1. B, 2. C), a potem mecz o 3. miejsce i finał. Bojo
-nazywało każdą taką grupę „Grupa finałowa”, a w panelu „Prowadź” i na ekranie na halę
-pokazywało mecze tylko pierwszej z nich, bez drugiej grupy i bez finału.
-
-ROZWIĄZANIE BOJO: gdy turniej w Bojo ma dwie lub więcej grup, do których drużyny
-trafiają z miejsc w innych grupach, Bojo nazywa je „Grupa półfinałowa D/E”, a sekcja
-„Faza finałowa” w „Prowadź” i na ekranie na halę zbiera mecze obu grup półfinałowych,
-mecz o 3. miejsce i finał. Drużyny wpisują się w kolejne mecze same, gdy grupa się
-rozstrzygnie. Jedna grupa finałowa (ustalająca podium) dalej nazywa się „finałową”.
-
-MECHANIKA: `rodzajGrupyFinalowej()`, `czyMeczFazyKoncowej()`, `naglowekFazyKoncowej()`
-w `lib/turniejEtykiety.ts`; `CentrumTurnieju.tsx`, `EkranClient.tsx`. Przykład:
-`supabase/turniej_mikolajkowy_tarnowo_2026_12_13.sql`. Szczegóły:
-[docs/domena.md](./domena.md).

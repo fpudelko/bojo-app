@@ -22,7 +22,7 @@ import Button from '@/components/ui/Button';
 import { useAuth } from '@/lib/auth';
 import { useToast } from '@/lib/toast';
 import { usePotwierdzenie } from '@/lib/usePotwierdzenie';
-import { useAdres, useAdresWPasku } from '@/lib/useAdres';
+import { useAdresTurniejuWPasku, useSekcjaTurnieju } from '@/lib/useAdres';
 import { getTurniej } from '@/lib/turnieje';
 import { getDruzyny, getDruzynyZeSkladem, getMojaDruzyne } from '@/lib/turniejDruzyny';
 import { przejmijWpis, zlozProsbe } from '@/lib/turniejProsby';
@@ -33,7 +33,8 @@ import type { Turniej, TurniejDruzyna } from '@/types';
 
 export default function JestemClient() {
   const { id } = useParams<{ id: string }>();
-  useAdresWPasku({ [id]: useAdres('turniej', id) });
+  useAdresTurniejuWPasku(id);
+  const sekcjaUrl = useSekcjaTurnieju(id) ?? 'turnieje';
   const router = useRouter();
   const { user, loading: ladujeSesje } = useAuth();
   const { toast } = useToast();
@@ -85,7 +86,7 @@ export default function JestemClient() {
   };
 
   const zaloguj = () => {
-    const cel = `/turnieje/${id}/jestem${wybrana ? `?druzyna=${wybrana}` : ''}`;
+    const cel = `/${sekcjaUrl}/${id}/jestem${wybrana ? `?druzyna=${wybrana}` : ''}`;
     zapamietajPowrot(cel);
     window.location.href = `/logowanie?next=${encodeURIComponent(cel)}`;
   };
@@ -106,7 +107,7 @@ export default function JestemClient() {
     try {
       const druzynaId = await przejmijWpis(zawodnikId);
       toast(`Jesteś w składzie drużyny ${druzyna.nazwa}`);
-      router.push(`/turnieje/${id}/druzyna/${druzynaId ?? druzyna.id}`);
+      router.push(`/${sekcjaUrl}/${id}/druzyna/${druzynaId ?? druzyna.id}`);
     } catch (e) {
       toast(e instanceof Error ? e.message : 'Nie udało się przypisać', 'error');
       setWTrakcie(false);
@@ -131,7 +132,7 @@ export default function JestemClient() {
     try {
       await zlozProsbe(druzyna.id, typ);
       toast('Prośba wysłana. Dostaniesz powiadomienie o decyzji');
-      router.push(`/turnieje/${id}/druzyna/${druzyna.id}`);
+      router.push(`/${sekcjaUrl}/${id}/druzyna/${druzyna.id}`);
     } catch (e) {
       toast(e instanceof Error ? e.message : 'Nie udało się wysłać prośby', 'error');
       setWTrakcie(false);
@@ -160,7 +161,7 @@ export default function JestemClient() {
 
   const naglowek = (
     <div className="mb-5">
-      <Link prefetch={false} href={`/turnieje/${id}`} className="text-xs font-medium text-slate-500 hover:text-primary-700">
+      <Link prefetch={false} href={`/${sekcjaUrl}/${id}`} className="text-xs font-medium text-slate-500 hover:text-primary-700">
         {sportEmoji(turniej.sport)} {turniej.nazwa}{turniej.miasto ? ` · ${turniej.miasto}` : ''}
       </Link>
       <h1 className="mt-1 font-display text-2xl font-bold text-ink">
@@ -183,7 +184,7 @@ export default function JestemClient() {
           <p className="flex items-center gap-2 text-sm font-semibold text-ink">
             <Check className="h-4 w-4 text-primary-700" /> Grasz w drużynie {moja.nazwa}
           </p>
-          <Link prefetch={false} href={`/turnieje/${id}/druzyna/${moja.id}`} className="mt-3 block">
+          <Link prefetch={false} href={`/${sekcjaUrl}/${id}/druzyna/${moja.id}`} className="mt-3 block">
             <Button className="w-full">Przejdź do drużyny</Button>
           </Link>
         </div>

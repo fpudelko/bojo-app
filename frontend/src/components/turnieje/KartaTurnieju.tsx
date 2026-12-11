@@ -4,7 +4,8 @@
 // `/moje-gry` (od 2026-11-22). `rola` dopisuje, skąd turniej jest „mój”.
 import Link from 'next/link';
 import { czyTurniejProbny, type RolaWTurnieju } from '@/lib/turnieje';
-import { stanTurnieju, etykietaTerminuKrotka, miejsceTurnieju } from '@/lib/turniejEtykiety';
+import { stanTurnieju, etykietaTerminuKrotka, etykietaTerminuTurnieju, miejsceTurnieju } from '@/lib/turniejEtykiety';
+import { sciezkaTurnieju } from '@/lib/rodzajTurnieju';
 import { sportEmoji } from '@/lib/sports';
 import type { Turniej } from '@/types';
 
@@ -28,7 +29,7 @@ export default function KartaTurnieju({ t, rola, druzyna }: { t: Turniej; rola?:
   const naZywo = stan.label === 'Trwa' || stan.label.toLowerCase().includes('żywo');
   return (
     <Link prefetch={false}
-      href={`/turnieje/${t.id}`}
+      href={sciezkaTurnieju(t.id, t.format)}
       className="block w-full min-w-0 overflow-hidden rounded-[20px] border border-slate-700 bg-slate-800 p-[18px] transition-colors hover:border-[#2c6a49]"
     >
       <div className="flex items-start gap-3">
@@ -36,7 +37,12 @@ export default function KartaTurnieju({ t, rola, druzyna }: { t: Turniej; rola?:
           <div className="flex items-center gap-2">
             <p className={`flex min-w-0 flex-1 items-center gap-1.5 truncate text-xs font-bold uppercase tracking-[0.06em] ${naZywo ? 'text-primary-400' : 'text-slate-400'}`}>
               {naZywo && <span className="h-2 w-2 shrink-0 rounded-full bg-primary-400" />}
-              <span className="truncate">{stan.label} · {etykietaTerminuKrotka(t.dataStartu, t.godzinaStartu)}</span>
+              <span className="truncate">
+                {stan.label} · {t.dataKonca && t.dataKonca > t.dataStartu
+                  // League or multi-day tournament: the season's range, not its first evening.
+                  ? etykietaTerminuTurnieju(t)
+                  : etykietaTerminuKrotka(t.dataStartu, t.godzinaStartu)}
+              </span>
             </p>
             {rola && (
               <span className="shrink-0 rounded-full bg-primary-700 px-2.5 py-1 text-[11px] font-bold text-white">

@@ -1081,6 +1081,20 @@ golu/kartce jest OPCJONALNE, żeby zapisanie zdarzenia w trakcie gry dało się 
 jednym kliknięciem, gdy prowadzący nie zdążył/nie chce wybierać z listy — dopisany
 później (Etap 3) picker asysty przy golu jest równie opcjonalny, z tego samego powodu.
 
+## Liga: ten sam model co turniej, inne słowa i adres (2026-12-11)
+
+Liga to `turnieje.format = 'liga'`; osobnej tabeli nie ma i nie będzie, bo zapisy
+drużyn, składy, mecze na żywo i tabela działają tak samo. Różnią się trzy rzeczy:
+
+- **słowo i adres**: `lib/rodzajTurnieju.ts` (`slowoTurnieju`, `sciezkaTurnieju`),
+  adres `/ligi/<slug>` przepisywany przez `middleware.ts` na `/turnieje/<slug>`;
+- **czas**: sezon trwa miesiącami, więc status to „Sezon trwa” z najbliższą kolejką,
+  a mecz z datą w przeszłości bez wyniku jest **zaległy** (`czyZalegly`), nie „bieżący”.
+  Bieżącą kolejkę liczy `biezacaKolejka()` i zaległe jej nie przesuwają;
+- **termin meczu jest zmienny**: prowadzący przekłada mecz albo zostawia go bez terminu
+  (`zaplanowany_at = null`, `czyBezTerminu`). Mecz bez terminu dalej liczy się do tabeli
+  dopiero po wyniku, tak jak każdy inny.
+
 ## Turniej: tabela i statystyki (bez nowej migracji)
 
 Tabela ligowa/grupowa i klasyfikacje indywidualne (strzelcy, asystenci, MVP) liczą się

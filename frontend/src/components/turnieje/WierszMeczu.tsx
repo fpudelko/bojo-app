@@ -9,7 +9,7 @@
 // się jak dwa różne ekrany sklejone w jeden.
 import Link from 'next/link';
 import { MapPin } from 'lucide-react';
-import { terminMeczuNaKarcie, znacznikFazy } from '@/lib/turniejEtykiety';
+import { czyZalegly, terminMeczuNaKarcie, znacznikFazy } from '@/lib/turniejEtykiety';
 import { chwilaWPolsce } from '@/lib/czasPolski';
 import { czyWolnyLos, stronaZwyciezcy } from '@/lib/turniejWynik';
 import { nazwaSlotu } from './KartaMeczu';
@@ -52,6 +52,12 @@ export default function WierszMeczu({
         ? termin.dzien
         : chwilaWPolsce(mecz.zaplanowanyAt).data.slice(5).split('-').reverse().join('.'))
     : null;
+  // League (2026-12-11): a postponed match has no date, an overdue one is
+  // still "zaplanowany" a week after its day. The time column says so instead
+  // of a bare "19:00" that already passed.
+  const ligowy = mecz.faza === 'liga';
+  const bezTerminu = ligowy && mecz.status === 'zaplanowany' && !mecz.zaplanowanyAt;
+  const zalegly = ligowy && czyZalegly(mecz);
   const boisko = pokazBoisko && mecz.arenaId ? arenyPoId.get(mecz.arenaId) : undefined;
   const karne = mecz.karneA !== undefined && mecz.karneB !== undefined ? `k. ${mecz.karneA}:${mecz.karneB}` : null;
 
@@ -79,10 +85,16 @@ export default function WierszMeczu({
           <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-primary-700 dark:text-primary-300">
             <span className="h-1.5 w-1.5 rounded-full bg-primary-600" /> żywo
           </span>
+        ) : bezTerminu ? (
+          <span className="block text-[10px] leading-tight text-slate-500 dark:text-slate-400">bez terminu</span>
         ) : termin ? (
           <>
             <span className="block whitespace-nowrap text-[10px] text-slate-500 dark:text-slate-400">{krotkaData}</span>
-            <span className={`block text-sm font-bold ${rozegrany ? 'text-slate-500 dark:text-slate-400' : 'text-ink'}`}>{termin.godzina}</span>
+            {zalegly ? (
+              <span className="block text-[10px] font-semibold text-slate-500 dark:text-slate-400">zaległy</span>
+            ) : (
+              <span className={`block text-sm font-bold ${rozegrany ? 'text-slate-500 dark:text-slate-400' : 'text-ink'}`}>{termin.godzina}</span>
+            )}
           </>
         ) : null}
       </span>

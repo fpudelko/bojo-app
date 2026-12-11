@@ -5607,6 +5607,38 @@ po `data_startu`, mecze co tydzień) wyglądała przez to jak zepsuta.
 Przykładowa liga do pokazania zainteresowanym: `supabase/przyklad_liga.sql`
 („Tylko z linku”, stały adres, daty liczone od dnia uruchomienia).
 
+### Liga to nie turniej: słowa, adres `/ligi`, status sezonu, kolejki, przełożenia (2026-12-11)
+
+Bez migracji: liga dalej jest wierszem `turnieje` z `format = 'liga'`.
+
+- **Słowa.** `lib/rodzajTurnieju.ts`: `slowoTurnieju(format)` daje formy rzeczownika
+  (liga/ligi/ligę/lidze, „Ta liga”), `sekcjaTurnieju()` i `sciezkaTurnieju()` dają
+  `/ligi/<adres>` albo `/turnieje/<adres>`. Używają tego: tytuł i canonical strony
+  (`turniejMeta.ts`), tekst i link udostępnienia (`lib/turniejShare.ts`, QR, plakat,
+  ekran w hali), karta na liście, okna w panelu (odwołaj, usuń, zakończ), strona meczu
+  i drużyny, zakładka „O Bojo” (`naglowekTurniejWiecej()`).
+- **Adres `/ligi/...`** nie jest osobną trasą: `middleware.ts` przepisuje `/ligi/...`
+  na `/turnieje/...`, a `useAdresTurniejuWPasku()` (`lib/useAdres.ts`) po poznaniu
+  formatu podmienia sekcję w pasku adresu (`/turnieje` → `/ligi` w lidze i odwrotnie).
+  Linki wewnętrzne budowane z `/turnieje/<uuid>` działają dalej. Format zna
+  `pobierzFormatTurnieju()` (`lib/adresy.ts`, z pamięcią podręczną).
+- **Status sezonu.** `stanTurnieju()` dla ligi w trakcie zwraca „Sezon trwa”
+  ze szczegółem „Kolejka N <najbliższy dzień>”, liczonym tylko z meczów od dziś.
+  Wcześniej „Trwa” wskazywało datę najstarszego niezagranego, czyli przełożonego meczu.
+- **Kolejki.** `components/turnieje/TerminarzLigi.tsx` w zakładce „Mecze” ligi (bez
+  filtra „Nasze”): przełącznik kolejek (‹ wybór ›), zakres dat kolejki
+  (`zakresKolejki()`), „Pauzuje: …”, mecze bez daty pod „Termin do ustalenia”.
+  Na start otwiera `biezacaKolejka()`: mecz na żywo, potem najbliższy mecz od dziś,
+  potem ostatnia kolejka z wynikiem. Zaległe mecze NIE decydują o kolejce.
+- **Zaległe.** `czyZalegly()` (niezagrany, dzień w Polsce już minął) i `czyBezTerminu()`.
+  Gdy są, obok „Kolejki” stoi widok „Zaległe (N)” pogrupowany po kolejkach.
+  `WierszMeczu` pokazuje w lidze „zaległy” (szary) albo „bez terminu” zamiast godziny.
+- **Przełożenie meczu.** Na stronie meczu prowadzący widzi „Zmień termin”
+  (`components/turnieje/ZmianaTerminuMeczu.tsx`): nowa data i godzina (czas polski,
+  `instantZCzasuPolskiego()`), arena, albo „Termin do ustalenia” (`zaplanowany_at = null`).
+  Zapis przez `updateMecz()`. Panel nie przesuwa godzin meczów bez daty.
+- **Wynik wpisuje organizator.** Wpisywanie wyników przez kapitanów to opcja na później.
+
 ### Harmonogram turnieju w Luboniu (2026-11-18, migracja `175`)
 
 Turniej „Gramy dla Marysi” (28.11.2026): 15 drużyn w grupach A, B, C po pięć, jedno

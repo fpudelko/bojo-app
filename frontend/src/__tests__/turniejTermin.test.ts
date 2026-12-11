@@ -63,7 +63,7 @@ describe('stanTurnieju', () => {
   });
 
   it('końcówka turnieju nazywa się inaczej niż jego początek', () => {
-    const koncowka = stanTurnieju({ format: 'liga' as const, status: 'trwa', dataStartu: '2026-09-16' },
+    const koncowka = stanTurnieju({ format: 'grupy_puchar' as const, status: 'trwa', dataStartu: '2026-09-16' },
       // 17:00 UTC to 19:00 w Warszawie (wrzesień, UTC+2). Do 2026-11-11 test
       // podawał tu 19:00Z i oczekiwał 19:00, czyli utrwalał wycinanie godziny
       // z zapisu UTC bez przeliczenia (błąd z turnieju w Luboniu).
@@ -71,7 +71,7 @@ describe('stanTurnieju', () => {
     expect(koncowka.label).toBe('Ostatnie mecze');
     expect(koncowka.szczegol).toBe('Finał dziś, 19:00');
 
-    const poczatek = stanTurnieju({ format: 'liga' as const, status: 'trwa', dataStartu: '2026-09-16' },
+    const poczatek = stanTurnieju({ format: 'grupy_puchar' as const, status: 'trwa', dataStartu: '2026-09-16' },
       [mecz('zaplanowany', '2026-09-16T10:00:00Z'), mecz('zaplanowany'), mecz('zaplanowany'), mecz('zaplanowany')], DZIS);
     expect(poczatek.label).toBe('Trwa');
   });
@@ -84,7 +84,7 @@ describe('stanTurnieju', () => {
 
   it('turniej bez terminarza nie udaje zakończonego', () => {
     // Pusty terminarz znaczy „jeszcze nie wygenerowano", a nie „wszystko rozegrane".
-    expect(stanTurnieju({ format: 'liga' as const, status: 'trwa', dataStartu: '2026-09-16' }, [], DZIS).label).toBe('Trwa');
+    expect(stanTurnieju({ format: 'grupy_puchar' as const, status: 'trwa', dataStartu: '2026-09-16' }, [], DZIS).label).toBe('Trwa');
   });
 });
 

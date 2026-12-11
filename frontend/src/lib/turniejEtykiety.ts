@@ -417,6 +417,23 @@ export function stanTurnieju(
   if (t.status === 'zamkniete_zapisy') {
     return { label: 'Zapisy zamknięte', ton: 'bg-slate-100 text-slate-600', szczegol };
   }
+  // A LEAGUE runs for months (2026-12-11): "Trwa" with the date of the
+  // earliest unplayed match pointed at a postponed game from August. The
+  // season has its own label and names the next round with a date still ahead.
+  if (t.format === 'liga') {
+    const k = biezacaKolejka(mecze, dzisiaj);
+    const nastepny = zostalo
+      .filter((m) => m.zaplanowanyAt && chwilaWPolsce(m.zaplanowanyAt).data >= terazWPolsce(dzisiaj).data)
+      .sort((a, b) => a.zaplanowanyAt!.localeCompare(b.zaplanowanyAt!))[0];
+    const kiedy = nastepny?.zaplanowanyAt
+      ? etykietaTerminu(chwilaWPolsce(nastepny.zaplanowanyAt).data, undefined, dzisiaj).toLowerCase()
+      : undefined;
+    return {
+      label: 'Sezon trwa',
+      ton: 'bg-primary-50 text-primary-700',
+      szczegol: nastepny && k ? `Kolejka ${k} ${kiedy}` : undefined,
+    };
+  }
   // `trwa` z niepustym terminarzem: rozróżniamy początek od końcówki, bo
   // „zostały dwa mecze" i „nic jeszcze nie rozegrano" to dla widza dwa różne
   // turnieje, a kolumna nazywa oba tak samo.
@@ -905,4 +922,72 @@ export function zawezDoMeczow<M>(
     }
   }
   return [...wynik, ...czekajace.filter((w) => w.typ === 'przerwa' && !!w.nazwa)];
+}
+
+// ---------------------------------------------------------------------------
+// Liga: kolejki i mecze przełożone (2026-12-11)
+// ---------------------------------------------------------------------------
+
+type MeczKolejki = { status: string; zaplanowanyAt?: string; faza: MeczFaza; kolejka?: number };
+
+/** Unplayed match with no date: postponed, "termin do ustalenia". */
+export function czyBezTerminu(m: Pick<TurniejMecz, 'status' | 'zaplanowanyAt'>): boolean {
+  return m.status === 'zaplanowany' && !m.zaplanowanyAt;
+}
+
+/** Unplayed match whose DAY (in Poland) has passed: a league game that did
+ *  not happen when planned and waits for a result or a new date. A match
+ *  later today is not overdue. */
+export function czyZalegly(
+  m: Pick<TurniejMecz, 'status' | 'zaplanowanyAt'>,
+  dzisiaj: Date = new Date(),
+): boolean {
+  return m.status === 'zaplanowany' && !!m.zaplanowanyAt
+    && chwilaWPolsce(m.zaplanowanyAt).data < terazWPolsce(dzisiaj).data;
+}
+
+/** Round numbers of a league, ascending. */
+export function kolejkiLigi(mecze: readonly MeczKolejki[]): number[] {
+  const k = new Set<number>();
+  for (const m of mecze) if (m.faza === 'liga' && typeof m.kolejka === 'number' && m.kolejka > 0) k.add(m.kolejka);
+  return Array.from(k).sort((a, b) => a - b);
+}
+
+/**
+ * The round a league fan opens first:
+ * 1. the round of a match in progress,
+ * 2. else the round of the nearest match dated today or later,
+ * 3. else (season over or nothing dated ahead) the last round with a result,
+ * 4. else the first round.
+ * Overdue and undated matches never decide it: a game postponed in August
+ * would otherwise keep the league on round 2 until May. They have their
+ * own list (`czyZalegly`, `czyBezTerminu`).
+ */
+export function biezacaKolejka(mecze: readonly MeczKolejki[], dzisiaj: Date = new Date()): number | undefined {
+  const ligowe = mecze.filter((m) => m.faza === 'liga' && typeof m.kolejka === 'number' && m.kolejka > 0);
+  const naZywo = ligowe.find((m) => m.status === 'trwa');
+  if (naZywo) return naZywo.kolejka;
+  const dzis = terazWPolsce(dzisiaj).data;
+  const nastepny = ligowe
+    .filter((m) => m.status === 'zaplanowany' && m.zaplanowanyAt && chwilaWPolsce(m.zaplanowanyAt).data >= dzis)
+    .sort((a, b) => a.zaplanowanyAt!.localeCompare(b.zaplanowanyAt!))[0];
+  if (nastepny) return nastepny.kolejka;
+  const rozegrane = ligowe.filter((m) => m.status === 'zakonczony' || m.status === 'walkower');
+  if (rozegrane.length > 0) return Math.max(...rozegrane.map((m) => m.kolejka!));
+  return kolejkiLigi(mecze)[0];
+}
+
+/** Date range of a round in Poland ("14 lutego" or "14-16 lutego"), from its
+ *  dated matches; `undefined` when none of them has a date. */
+export function zakresKolejki(mecze: readonly Pick<TurniejMecz, 'zaplanowanyAt'>[]): string | undefined {
+  const dni = mecze.filter((m) => m.zaplanowanyAt).map((m) => chwilaWPolsce(m.zaplanowanyAt!).data).sort();
+  if (dni.length === 0) return undefined;
+  const miesiace = ['stycznia', 'lutego', 'marca', 'kwietnia', 'maja', 'czerwca',
+                    'lipca', 'sierpnia', 'września', 'października', 'listopada', 'grudnia'];
+  const czesci = (d: string) => { const [, m, dd] = d.split('-').map(Number); return { m, dd }; };
+  const od = czesci(dni[0]);
+  const doo = czesci(dni[dni.length - 1]);
+  if (dni[0] === dni[dni.length - 1]) return `${od.dd} ${miesiace[od.m - 1]}`;
+  if (od.m === doo.m) return `${od.dd}-${doo.dd} ${miesiace[od.m - 1]}`;
+  return `${od.dd} ${miesiace[od.m - 1]} - ${doo.dd} ${miesiace[doo.m - 1]}`;
 }

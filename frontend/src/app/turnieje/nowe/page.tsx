@@ -161,9 +161,10 @@ export default function NowyTurniejPage() {
 
   // ── Plakat: ekran, na którym kończy się kreator ──────────────────────────
   if (utworzony) {
-    const link = linkDoTurnieju(adresUtworzonego ?? utworzony);
+    const formatUtworzonego = innaFormula ? 'grupy_puchar' : format;
+    const link = linkDoTurnieju(adresUtworzonego ?? utworzony, undefined, formatUtworzonego);
     const daneDoUdostepnienia = {
-      nazwa, dataStartu, godzinaStartu,
+      nazwa, dataStartu, godzinaStartu, format: formatUtworzonego,
       miejsceNazwa: location.venue?.name ?? miejsceNazwa,
       wpisoweGrosze: wpisoweZl.trim() ? Math.round(parseFloat(wpisoweZl.replace(',', '.')) * 100) : 0,
       wpisoweBezKwoty,

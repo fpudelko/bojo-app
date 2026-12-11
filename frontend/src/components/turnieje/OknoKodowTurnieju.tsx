@@ -106,7 +106,7 @@ export default function OknoKodowTurnieju({ turniej, adres, userId, zarzadzaDruz
       return (
         <>
           <p className="text-sm text-slate-600 dark:text-slate-300">Zeskanuj aparatem w telefonie, żeby otworzyć stronę turnieju.</p>
-          {kod(linkDoTurnieju(adres, origin), turniej.nazwa)}
+          {kod(linkDoTurnieju(adres, origin, turniej.format), turniej.nazwa)}
         </>
       );
     }

@@ -21,10 +21,11 @@
  * a przyciski kapitana pokazują się wyłącznie kapitanowi.
  */
 
+import { slowoTurnieju } from '@/lib/rodzajTurnieju';
 import OknoKoduQr from '@/components/turnieje/OknoKoduQr';
 import { kwotaWpisowego, maWpisowe } from '@/lib/turniejWpisowe';
 import { useAdmin } from '@/lib/admin';
-import { useAdres, useAdresWPasku } from '@/lib/useAdres';
+import { useAdres, useAdresTurniejuWPasku, useSekcjaTurnieju } from '@/lib/useAdres';
 import { useCallback, useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -66,7 +67,8 @@ const inputCls =
 export default function DruzynaClient() {
   const { id, druzynaId } = useParams<{ id: string; druzynaId: string }>();
   const jestAdmin = useAdmin();
-  useAdresWPasku({ [id]: useAdres('turniej', id) });
+  useAdresTurniejuWPasku(id);
+  const sekcjaUrl = useSekcjaTurnieju(id) ?? 'turnieje';
   const router = useRouter();
   // Powrót ZAWSZE na turniej (2026-11-21): „‹ Drużyny” w ramce turnieju.
   const adresTurnieju = useAdres('turniej', id) ?? id;
@@ -86,6 +88,7 @@ export default function DruzynaClient() {
     return { t, d, m, a: zPamieci<TurniejArena[]>(K.areny(id)) ?? [], nazwy: new Map(wszystkie.map((x) => [x.id, x.nazwa])) };
   });
   const [turniej, setTurniej] = useState<Turniej | null>(startowe?.t ?? null);
+  const slowo = slowoTurnieju(turniej?.format);
   const [druzyna, setDruzyna] = useState<TurniejDruzyna | null>(startowe?.d ?? null);
   const [mecze, setMecze] = useState<TurniejMecz[]>(startowe?.m ?? []);
   const [areny, setAreny] = useState<TurniejArena[]>(startowe?.a ?? []);
@@ -176,7 +179,7 @@ export default function DruzynaClient() {
       const wynik = await potwierdz(typ === 'wycofanie'
         ? {
           tytul: `Poprosić o wycofanie drużyny ${druzyna.nazwa}?`,
-          konsekwencje: ['Organizator dostanie prośbę i zdecyduje', 'Po przyjęciu drużyna nie zagra w turnieju', 'Dopóki organizator nie zdecyduje, prośbę możesz cofnąć'],
+          konsekwencje: ['Organizator dostanie prośbę i zdecyduje', `Po przyjęciu drużyna nie zagra w ${slowo.miejscownik}`, 'Dopóki organizator nie zdecyduje, prośbę możesz cofnąć'],
           potwierdzLabel: 'Wyślij prośbę',
           wariant: 'destrukcyjny',
           // Ta sama bramka co przy wycofaniu przez organizatora (2026-11-27).
@@ -464,7 +467,7 @@ export default function DruzynaClient() {
     const wynik = await potwierdz({
       tytul: `Wycofać drużynę ${druzyna.nazwa}?`,
       konsekwencje: [
-        'Drużyna zniknie z listy uczestników turnieju',
+        `Drużyna zniknie z listy uczestników ${slowo.dopelniacz}`,
         'Skład i zaproszenia przepadną',
         'Tego nie da się cofnąć',
       ],
@@ -476,7 +479,7 @@ export default function DruzynaClient() {
     try {
       await usunDruzyne(druzyna.id);
       toast('Drużyna wycofana');
-      router.push(`/turnieje/${id}`);
+      router.push(`/${sekcjaUrl}/${id}`);
     } catch (e) {
       toast(e instanceof Error ? e.message : 'Nie udało się wycofać drużyny', 'error');
     }
@@ -517,8 +520,8 @@ export default function DruzynaClient() {
         <Header />
         <main className="mx-auto w-full max-w-lg flex-1 px-4 py-16 text-center">
           <p className="font-medium text-ink">Nie ma takiej drużyny</p>
-          <Link prefetch={false} href={`/turnieje/${id}`} className="mt-3 inline-block text-sm font-medium text-primary-600">
-            Wróć do turnieju
+          <Link prefetch={false} href={`/${sekcjaUrl}/${id}`} className="mt-3 inline-block text-sm font-medium text-primary-600">
+            Wróć do {slowo.dopelniacz}
           </Link>
         </main>
       </div>
@@ -564,7 +567,7 @@ export default function DruzynaClient() {
         turniej={turniej}
         adres={adresTurnieju}
         aktywna="druzyny"
-        powrot={{ etykieta: 'Drużyny', href: `/turnieje/${adresTurnieju}?tab=druzyny` }}
+        powrot={{ etykieta: 'Drużyny', href: `/${sekcjaUrl}/${adresTurnieju}?tab=druzyny` }}
       />
       <main className={`mx-auto w-full ${SZEROKOSC_TURNIEJU} flex-1 px-4 py-6`}>
         <div className="space-y-4 lg:mx-auto lg:max-w-2xl">
@@ -577,7 +580,7 @@ export default function DruzynaClient() {
             </span>
           </div>
           <Link prefetch={false}
-            href={`/turnieje/${id}`}
+            href={`/${sekcjaUrl}/${id}`}
             className="mt-1 inline-flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm text-slate-500 dark:text-slate-400 hover:text-ink"
           >
             <span>{sportEmoji(turniej.sport)} {turniej.nazwa}</span>
@@ -601,7 +604,7 @@ export default function DruzynaClient() {
               meczePoId={meczePoId}
               arenyPoId={arenyPoId}
               bezWyniku={turniej?.bezWynikow}
-              onClick={() => router.push(`/turnieje/${id}/mecz/${nastepnyMecz.id}`)}
+              onClick={() => router.push(`/${sekcjaUrl}/${id}/mecz/${nastepnyMecz.id}`)}
             />
           </div>
         )}
@@ -880,7 +883,7 @@ export default function DruzynaClient() {
                 meczePoId={meczePoId}
                 arenyPoId={arenyPoId}
                 bezWyniku={turniej?.bezWynikow}
-                onClick={() => router.push(`/turnieje/${id}/mecz/${m.id}`)}
+                onClick={() => router.push(`/${sekcjaUrl}/${id}/mecz/${m.id}`)}
               />
             ))}
           </div>
@@ -930,7 +933,7 @@ export default function DruzynaClient() {
                 </div>
                 {jestOrganizatorem ? (
                   <button onClick={wycofaj} className="text-sm font-medium text-red-600 hover:text-red-700">
-                    Wycofaj drużynę z turnieju
+                    Wycofaj drużynę z {slowo.dopelniacz}
                   </button>
                 ) : czekaProsba('wycofanie') ? (
                   <p className="text-sm text-slate-500 dark:text-slate-400">
@@ -952,7 +955,7 @@ export default function DruzynaClient() {
             ślepego zaułka. */}
         {!jestKapitanem && (
           <Link prefetch={false}
-            href={`/turnieje/${id}`}
+            href={`/${sekcjaUrl}/${id}`}
             className="flex items-center gap-2 rounded-2xl border border-slate-100 dark:border-slate-700 bg-white dark:bg-slate-800 p-4 text-sm text-slate-600 dark:text-slate-300 shadow-sm"
           >
             <MapPin className="h-4 w-4 shrink-0 text-slate-400" />

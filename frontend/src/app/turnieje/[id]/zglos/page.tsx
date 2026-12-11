@@ -1,6 +1,6 @@
 'use client';
 
-import { useAdres, useAdresWPasku } from '@/lib/useAdres';
+import { useAdresTurniejuWPasku, useSekcjaTurnieju } from '@/lib/useAdres';
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
@@ -27,8 +27,9 @@ const labelCls = 'block text-sm font-medium text-slate-700 dark:text-slate-300 m
 
 export default function ZglosDruzynePage() {
   const { id } = useParams<{ id: string }>();
-  useAdresWPasku({ [id]: useAdres('turniej', id) });
-  const wstecz = useWstecz(`/turnieje/${id}`);
+  useAdresTurniejuWPasku(id);
+  const sekcjaUrl = useSekcjaTurnieju(id) ?? 'turnieje';
+  const wstecz = useWstecz(`/${sekcjaUrl}/${id}`);
   const { user, loading } = useAuth();
   const { toast } = useToast();
 
@@ -182,7 +183,7 @@ export default function ZglosDruzynePage() {
           <Button variant="accent" className="w-full" onClick={wyslijDruzynie} disabled={!linkDruzyny}>
             <Share2 className="h-4 w-4" /> Wyślij link drużynie
           </Button>
-          <Link prefetch={false} href={`/turnieje/${id}/druzyna/${zgloszona}`} className="mt-3 block">
+          <Link prefetch={false} href={`/${sekcjaUrl}/${id}/druzyna/${zgloszona}`} className="mt-3 block">
             <span className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl border border-slate-700 px-4 text-sm font-semibold text-ink hover:bg-slate-800">
               Uzupełnij skład ręcznie
             </span>
@@ -196,7 +197,7 @@ export default function ZglosDruzynePage() {
             </button>
             <button
               onClick={() => {
-                if (pobierzIcs(turniejDoKalendarza(turniej, mecze, przerwy, linkDoTurnieju(id, window.location.origin)))) {
+                if (pobierzIcs(turniejDoKalendarza(turniej, mecze, przerwy, linkDoTurnieju(id, window.location.origin, turniej.format)))) {
                   toast('Plik z terminem pobrany, otwórz go, żeby dodać turniej do kalendarza');
                 }
               }}
@@ -206,7 +207,7 @@ export default function ZglosDruzynePage() {
             </button>
           </div>
           <div className="mt-4">
-            <Link prefetch={false} href={`/turnieje/${id}`} className="text-sm text-primary-600">Wróć do turnieju</Link>
+            <Link prefetch={false} href={`/${sekcjaUrl}/${id}`} className="text-sm text-primary-600">Wróć do turnieju</Link>
           </div>
         </main>
       </div>
@@ -229,10 +230,10 @@ export default function ZglosDruzynePage() {
               {status.label}
             </span>
           </div>
-          <Link prefetch={false} href={`/turnieje/${id}/druzyna/${mojaDruzyna.id}`} className="mt-4 block">
+          <Link prefetch={false} href={`/${sekcjaUrl}/${id}/druzyna/${mojaDruzyna.id}`} className="mt-4 block">
             <Button className="w-full">Uzupełnij skład</Button>
           </Link>
-          <Link prefetch={false} href={`/turnieje/${id}`} className="mt-4 inline-block text-sm text-primary-600">
+          <Link prefetch={false} href={`/${sekcjaUrl}/${id}`} className="mt-4 inline-block text-sm text-primary-600">
             Wróć do turnieju
           </Link>
         </main>
@@ -246,7 +247,7 @@ export default function ZglosDruzynePage() {
         <Header />
         <main className="mx-auto w-full max-w-lg flex-1 px-4 py-10 text-center">
           <p className="font-medium text-ink">Zapisy do tego turnieju są zamknięte.</p>
-          <Link prefetch={false} href={`/turnieje/${id}`} className="mt-2 inline-block text-sm text-primary-600">Wróć do turnieju</Link>
+          <Link prefetch={false} href={`/${sekcjaUrl}/${id}`} className="mt-2 inline-block text-sm text-primary-600">Wróć do turnieju</Link>
         </main>
       </div>
     );

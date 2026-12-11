@@ -16,7 +16,7 @@ const TURNIEJ = {
   organizator_id: '33333333-3333-4333-8333-333333333333',
   nazwa: 'Turniej z paskiem',
   sport: 'piłka nożna',
-  format: 'liga',
+  format: 'liga', // a league reads „liga”: tabs „Zakładki ligi”, QR /ligi/… (2026-12-11)
   status: 'zamkniete_zapisy', // during 'zapisy' the bar stays hidden (2026-12-07)
   widocznosc: 'publiczny',
   data_startu: '2030-06-01',
@@ -73,7 +73,7 @@ test.describe('turniej: pasek „Zorganizuj mecz” dla gościa', () => {
     test.setTimeout(150_000);
     await page.goto(`/turnieje/${ID}?tab=info`);
     const pasek = page.locator('[data-pasek-zorganizuj]');
-    await expect(page.getByRole('navigation', { name: 'Zakładki turnieju' })).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByRole('navigation', { name: 'Zakładki ligi' })).toBeVisible({ timeout: 20_000 });
     await expect(pasek).toHaveCount(0);
 
     await page.goto(`/turnieje/${ID}?tab=mecze`);
@@ -84,7 +84,7 @@ test.describe('turniej: pasek „Zorganizuj mecz” dla gościa', () => {
     await przycisk.click({ trial: true });
 
     await page.goto(`/turnieje/${ID}?tab=wiecej`);
-    await expect(page.getByRole('heading', { name: /Ten turniej działa na Bojo/ })).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByRole('heading', { name: /Ta liga działa na Bojo/ })).toBeVisible({ timeout: 20_000 });
     await expect(pasek).toHaveCount(0);
 
     await page.goto(`/turnieje/${ID}?tab=mecze`);
@@ -92,7 +92,7 @@ test.describe('turniej: pasek „Zorganizuj mecz” dla gościa', () => {
     await pasek.getByRole('button', { name: /Zamknij zaproszenie/ }).click();
     await expect(pasek).toHaveCount(0);
     await page.reload();
-    await expect(page.getByRole('navigation', { name: 'Zakładki turnieju' })).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByRole('navigation', { name: 'Zakładki ligi' })).toBeVisible({ timeout: 20_000 });
     await expect(pasek).toHaveCount(0);
   });
 
@@ -102,7 +102,7 @@ test.describe('turniej: pasek „Zorganizuj mecz” dla gościa', () => {
     await page.unrouteAll({ behavior: 'ignoreErrors' });
     await atrapaTurnieju(page, { ...TURNIEJ, status: 'zakonczony' });
     await page.goto(`/turnieje/${ID}?tab=info`);
-    await expect(page.getByRole('navigation', { name: 'Zakładki turnieju' })).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByRole('navigation', { name: 'Zakładki ligi' })).toBeVisible({ timeout: 20_000 });
     await expect(page.locator('[data-pasek-zorganizuj]')).toHaveCount(0);
   });
 });

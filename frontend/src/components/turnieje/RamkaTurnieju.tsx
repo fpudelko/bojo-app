@@ -22,6 +22,7 @@ import { getMojaOsobe, uprawnieniaTurnieju } from '@/lib/turnieje';
 import { ZAKLADKI_TURNIEJU, etykietaZakladkiTurnieju, type ZakladkaTurnieju } from '@/lib/turniejEtykiety';
 import { TURNIEJ_WIECEJ } from '@/content/turniejWiecej';
 import { linkDoTurnieju } from '@/lib/turniejShare';
+import { sciezkaTurnieju, slowoTurnieju } from '@/lib/rodzajTurnieju';
 import { usePoMontazu } from '@/lib/usePoMontazu';
 import KodQr from '@/components/ui/KodQr';
 import OknoKodowTurnieju from '@/components/turnieje/OknoKodowTurnieju';
@@ -85,7 +86,7 @@ export default function RamkaTurnieju({
   // guest from a link has nobody to show it to, and the code took a third of
   // the header. Everyone else finds it under "Udostępnij" (UdostepnijTurniej).
   const qrPrzyNazwie = u.mozeEdytowac || u.mozeProwadzic || u.mozeZarzadzacDruzynami;
-  const linkQr = poMontazu && qrPrzyNazwie ? linkDoTurnieju(adres) : null;
+  const linkQr = poMontazu && qrPrzyNazwie ? linkDoTurnieju(adres, undefined, turniej.format) : null;
   // Na telefonie rząd zakładek jest szerszy niż ekran: „Prowadź” i „Edytuj”
   // stoją za krawędzią. Aktywna zakładka zawsze wjeżdża w widok.
   const pasek = useRef<HTMLElement>(null);
@@ -114,8 +115,8 @@ export default function RamkaTurnieju({
   // serwera. Między stroną turnieju a panelem zostaje zwykły link; ekran
   // wchodzi wtedy od razu z pamięci danych turnieju (`lib/turniejPamiec.ts`).
   const sciezka = usePathname();
-  const naStronieTurnieju = /^\/turnieje\/[^/]+\/?$/.test(sciezka ?? '');
-  const wPanelu = /^\/turnieje\/[^/]+\/panel\/?$/.test(sciezka ?? '');
+  const naStronieTurnieju = /^\/(turnieje|ligi)\/[^/]+\/?$/.test(sciezka ?? '');
+  const wPanelu = /^\/(turnieje|ligi)\/[^/]+\/panel\/?$/.test(sciezka ?? '');
   const przelaczBezSerwera = (e: React.MouseEvent<HTMLAnchorElement>, klucz: ZakladkaRamki, zarzad: boolean) => {
     if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     if (zarzad ? !wPanelu : !naStronieTurnieju) return;
@@ -125,15 +126,15 @@ export default function RamkaTurnieju({
     if (zarzad) window.scrollTo({ top: 0 });
   };
 
-  const panel = `/turnieje/${turniej.id}/panel`;
+  const panel = `${sciezkaTurnieju(turniej.id, turniej.format)}/panel`;
   const zakladki: { klucz: ZakladkaRamki; etykieta: string; href: string; zarzad?: boolean }[] = [
     // Turniej bez wyników (201) nie ma tabel, więc nie ma też ich zakładki.
     ...ZAKLADKI_TURNIEJU.filter((z) => !(turniej.bezWynikow && z === 'tabela')).map((z) => ({
       klucz: z as ZakladkaRamki,
       etykieta: etykietaZakladkiTurnieju(z, turniej.format, liczbaDruzyn),
-      href: `/turnieje/${adres}?tab=${z}`,
+      href: `${sciezkaTurnieju(adres, turniej.format)}?tab=${z}`,
     })),
-    ...(wiecej ? [{ klucz: 'wiecej' as const, etykieta: TURNIEJ_WIECEJ.etykietaZakladki, href: `/turnieje/${adres}?tab=wiecej` }] : []),
+    ...(wiecej ? [{ klucz: 'wiecej' as const, etykieta: TURNIEJ_WIECEJ.etykietaZakladki, href: `${sciezkaTurnieju(adres, turniej.format)}?tab=wiecej` }] : []),
     ...(u.mozeProwadzic ? [{ klucz: 'prowadz' as const, etykieta: 'Prowadź', href: `${panel}?tab=prowadz`, zarzad: true }] : []),
     ...(u.mozeEdytowac ? [{ klucz: 'edytuj' as const, etykieta: 'Ustawienia', href: `${panel}?tab=ustawienia`, zarzad: true }] : []),
   ];
@@ -149,7 +150,7 @@ export default function RamkaTurnieju({
           const Tytul = naglowek ? 'h1' : 'p';
           return (
             <Tytul className="line-clamp-3 min-w-0 flex-1 font-display text-[23px] font-extrabold leading-[1.08] tracking-[-0.02em] text-white sm:text-3xl">
-              <Link href={`/turnieje/${adres}?tab=info`}>{turniej.nazwa}</Link>
+              <Link href={`${sciezkaTurnieju(adres, turniej.format)}?tab=info`}>{turniej.nazwa}</Link>
             </Tytul>
           );
         })()}
@@ -160,10 +161,10 @@ export default function RamkaTurnieju({
               <button
                 type="button"
                 onClick={() => setQrOtwarty(true)}
-                aria-label="Pokaż kody QR turnieju"
+                aria-label={`Pokaż kody QR ${slowoTurnieju(turniej.format).dopelniacz}`}
                 className="shrink-0 rounded-[12px] bg-[#ffffff] p-1 hover:opacity-90"
               >
-                <KodQr tekst={linkQr} etykieta="Kod QR do turnieju" className="block h-11 w-11" />
+                <KodQr tekst={linkQr} etykieta={`Kod QR do ${slowoTurnieju(turniej.format).dopelniacz}`} className="block h-11 w-11" />
               </button>
             )}
           </div>
@@ -185,7 +186,7 @@ export default function RamkaTurnieju({
       <div className="relative">
       {/* Cień przy prawej krawędzi: mówi, że za nią są jeszcze zakładki. */}
       <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-8 bg-gradient-to-l from-canvas to-transparent md:hidden" />
-      <nav ref={pasek} aria-label="Zakładki turnieju" className={`relative mx-auto flex gap-1 overflow-x-auto px-4 pb-2 scrollbar-hide ${szerokosc}`}>
+      <nav ref={pasek} aria-label={`Zakładki ${slowoTurnieju(turniej.format).dopelniacz}`} className={`relative mx-auto flex gap-1 overflow-x-auto px-4 pb-2 scrollbar-hide ${szerokosc}`}>
         {zakladki.map((z, i) => (
           <span key={z.klucz} className="flex shrink-0">
           {/* Zakładki zarządzania oddziela kreska: to inna rola, nie kolejna strona turnieju. */}
