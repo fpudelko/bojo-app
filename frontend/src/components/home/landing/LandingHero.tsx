@@ -35,7 +35,7 @@ export default async function LandingHero() {
               {LANDING_CTA.primary.label} <ArrowRight className="h-[18px] w-[18px]" aria-hidden="true" />
             </Link>
           </div>
-          <KafleBojo liczby={liczby} />
+          <KafleBojo liczby={liczby} tablica={<TablicaHero mecz={mecz} />} />
           {/* Dot before each item, not between: when the row wraps on a phone,
               a separator would otherwise start the second line. */}
           <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-slate-400">
@@ -47,7 +47,7 @@ export default async function LandingHero() {
             ))}
           </ul>
         </div>
-        <TablicaHero mecz={mecz} />
+        <div className="hidden md:block"><TablicaHero mecz={mecz} /></div>
       </div>
       {/* Sentinel for StickyCta's IntersectionObserver — appears once this
           leaves the viewport. Plain element so it stays in the RSC tree. */}

@@ -5,7 +5,7 @@ import { supabase } from '@/lib/supabase';
 import { getTurniejePubliczne, przyjmujeZgloszenia } from '@/lib/turnieje';
 import { pobierzOtwarteMecze } from './otwarteMecze';
 import { terazWPolsce } from '@/lib/czasPolski';
-import type { EventItem, Turniej } from '@/types';
+import type { Turniej } from '@/types';
 
 /** Tournament statuses that count as real (no drafts, no cancelled ones). */
 const STATUSY_TURNIEJU = ['zapisy', 'zamkniete_zapisy', 'trwa', 'zakonczony'];
@@ -16,9 +16,6 @@ export interface LiczbyBojo {
   otwarteMecze: number;
   /** "Poznań, 7 stycznia" of the nearest open match, or null without one. */
   najblizszyMecz: string | null;
-  /** The nearest open match itself, for the row above the nearest
-   *  tournament (owner, 2026-12-11). */
-  pierwszyMecz: EventItem | null;
   /** Every match in Bojo, tournament matches included (owner, 2026-12-10). */
   mecze: number;
   /** Matches already played in Bojo, tournament ones included but not named
@@ -56,7 +53,6 @@ export const pobierzLiczbyBojo = cache(async (): Promise<LiczbyBojo> => {
     turniejeZMiejscami: wolneTurnieje.length,
     wolneTurnieje,
     otwarteMecze: otwarte.length,
-    pierwszyMecz: pierwszy ?? null,
     najblizszyMecz: pierwszy
       ? (() => {
         const dzien = format(parseISO(pierwszy.date), 'd MMMM', { locale: pl });
