@@ -2134,6 +2134,24 @@ SELECT _oczekuj('prowadzący poprawia wynik (cofnij_wynik_meczu)',
                 (SELECT count(*) FROM turniej_mecze WHERE id = :PM_M::uuid AND status = 'zaplanowany'), 1);
 SELECT _oczekuj('ponowne dodanie zmienia rolę na współorganizatora',
                 (SELECT count(*) FROM turniej_osoby WHERE turniej_id = :PM_T::uuid AND user_id = :CZLONEK::uuid AND moze_edytowac), 1);
+
+-- Współorganizator dodaje i usuwa osoby (migracja 210). Prowadzący nie.
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub', :CZLONEK, false);
+SELECT dodaj_osobe_turnieju(:PM_T::uuid, 'rls-obcy@example.com', 'prowadzacy');
+RESET ROLE;
+SELECT _oczekuj('współorganizator dodał prowadzącego',
+                (SELECT count(*) FROM turniej_osoby WHERE turniej_id = :PM_T::uuid AND user_id = :OBCY::uuid
+                   AND moze_prowadzic AND NOT moze_edytowac), 1);
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub', :OBCY, false);
+SELECT _oczekuj_wyjatek('prowadzący nie doda nikogo',
+  format('SELECT dodaj_osobe_turnieju(%L, ''rls-czlonek@example.com'', ''prowadzacy'')', :PM_T));
+SELECT set_config('request.jwt.claim.sub', :CZLONEK, false);
+DELETE FROM turniej_osoby WHERE turniej_id = :PM_T::uuid AND user_id = :OBCY::uuid;
+RESET ROLE;
+SELECT _oczekuj('współorganizator odebrał prowadzącego',
+                (SELECT count(*) FROM turniej_osoby WHERE turniej_id = :PM_T::uuid AND user_id = :OBCY::uuid), 0);
 DELETE FROM turnieje WHERE id = :PM_T::uuid;
 
 SELECT _sekcja('Reset meczu w trakcie i po (migracja 197)');
@@ -2347,6 +2365,20 @@ RESET ROLE;
 SELECT _oczekuj('przyjęte zaproszenie daje rolę prowadzącego',
                 (SELECT count(*) FROM turniej_osoby WHERE turniej_id = :ZO_T::uuid AND user_id = :CZLONEK::uuid
                    AND moze_prowadzic AND NOT moze_edytowac), 1);
+-- Współorganizator tworzy zaproszenie linkiem (migracja 210); prowadzący nie.
+UPDATE turniej_osoby SET moze_edytowac = true WHERE turniej_id = :ZO_T::uuid AND user_id = :CZLONEK::uuid;
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub', :CZLONEK, false);
+SELECT utworz_zaproszenie_osoby(:ZO_T::uuid, 'wspolorganizator');
+RESET ROLE;
+SELECT _oczekuj('współorganizator utworzył zaproszenie linkiem',
+                (SELECT count(*) FROM turniej_zaproszenia_osob WHERE turniej_id = :ZO_T::uuid AND utworzyl = :CZLONEK::uuid), 1);
+UPDATE turniej_osoby SET moze_edytowac = false WHERE turniej_id = :ZO_T::uuid AND user_id = :CZLONEK::uuid;
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub', :CZLONEK, false);
+SELECT _oczekuj_wyjatek('prowadzący nie utworzy zaproszenia',
+  format('SELECT utworz_zaproszenie_osoby(%L, ''prowadzacy'')', :ZO_T));
+RESET ROLE;
 DROP TABLE _zo;
 DELETE FROM turnieje WHERE id = :ZO_T::uuid;
 
@@ -2389,6 +2421,15 @@ SELECT _oczekuj('mail poszedł z powodem, rolą i kodem zaproszenia',
                     AND EXISTS (SELECT 1 FROM turniej_zaproszenia_osob z
                                  WHERE z.kod = w.body ->> 'kod' AND z.email = 'ktos@example.com'
                                    AND z.rola = w.body ->> 'rola')), 3);
+-- Współorganizator wysyła zaproszenie mailem (migracja 210).
+INSERT INTO turniej_osoby (turniej_id, user_id, moze_edytowac, moze_prowadzic, moze_zarzadzac_druzynami, dodany_przez)
+VALUES (:ZM_T::uuid, :CZLONEK::uuid, true, true, true, :ORGANIZATOR::uuid);
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub', :CZLONEK, false);
+SELECT zapros_osobe_mailem(:ZM_T::uuid, 'prowadzacy', 'ktos-z-zespolu@example.com');
+RESET ROLE;
+SELECT _oczekuj('współorganizator wysłał zaproszenie mailem',
+                (SELECT count(*) FROM net._wyslane w WHERE w.body ->> 'email' = 'ktos-z-zespolu@example.com'), 1);
 DELETE FROM net._wyslane;
 DELETE FROM turnieje WHERE id = :ZM_T::uuid;
 -- Atrapa poczty tylko na czas tej sekcji: włączona zostawiłaby wysyłkę

@@ -901,9 +901,11 @@ uprawnienia, nawet bez wiersza w `turniej_osoby`), współorganizator (`moze_edy
 prowadzący (`moze_prowadzic` — ogólny, LUB `turniej_mecze.prowadzacy_id` — punktowy na
 jeden mecz, `146`), kapitan (`turniej_druzyny.kapitan_id`, zarządza WŁASNYM składem),
 zawodnik. `mozeEdytowac` jest nadzbiorem pozostałych dwóch przełączników — dokładnie jak
-przy delegatach meczu (`089`) i uprawnieniach w grupie (`092`); ten sam powód: uprawnieniami
-zarządza wyłącznie organizator, nie inny współorganizator, inaczej powstaje niekontrolowany
-łańcuch przekazywania.
+przy delegatach meczu (`089`) i uprawnieniach w grupie (`092`). **Od migracji `210` (2026-12-11)**
+dodawanie i usuwanie osób robi każdy z `moze_edytowac`, czyli organizator i współorganizatorzy
+(`czy_zarzadza_turniejem()`), bo tak chce właściciel. Przekazanie organizacji i kasowanie turnieju
+zostają przy organizatorze. Ceną jest łańcuch przekazywania, przed którym chroniło `145`:
+współorganizator może nadać współorganizatora dalej.
 
 **Kapitan zmienia własną DEKLARACJĘ, nie swoje MIEJSCE w turnieju** — ta sama zasada co
 przy `event_participants` od migracji `132`. Polityka RLS „Druzyne edytuje kapitan"

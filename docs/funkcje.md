@@ -5923,7 +5923,7 @@ wyliczona jako szary pas z ikoną; legenda awansu nad tabelami; nagłówek stron
   organizator (albo admin) dodaje konto po e-mailu (`dodajWspolorganizatora()`), odbiera prawa
   krzyżykiem (`usunOsobeTurnieju()`). „Przekaż organizację” przy współorganizatorze (`przekazOrganizacje()`, migracja
   `183`) robi z niego organizatora widocznego na stronie, a dotychczasowy zostaje współorganizatorem. Współorganizator widzi cały panel z Ustawieniami, bez
-  „Usuń turniej” i bez nadawania praw dalej. Admin Bojo jest w interfejsie organizatorem
+  „Usuń turniej” i bez „Przekaż organizację”. Od migracji `210` (2026-12-11) dodaje i usuwa osoby przy turnieju (prowadzących i współorganizatorów) tak jak organizator. Admin Bojo jest w interfejsie organizatorem
   każdego turnieju (`uprawnieniaTurnieju(…, jestAdmin)`, tak jak `czy_organizator_turnieju()`
   w bazie). „Przetestuj” widzi wyłącznie admin. Kopia „Próba: …” (marker `[TURNIEJ-TEST]`,
   widoczność `na_link`, składy bez kont) ma na liście „Wszystkie” dopisek „Kopia do ćwiczeń”
@@ -6217,7 +6217,7 @@ wyliczona jako szary pas z ikoną; legenda awansu nad tabelami; nagłówek stron
   w rotacji widok „Twoje mecze”: kod QR, trzy kroki logowania podświetlane po kolei
   i `BOJO_W_JEDNYM_ZDANIU` (`content/oBojo.ts`), to samo zdanie stoi w stopce strony.
 - **Prowadzący mecze (2026-11-25, migracja `185`):** Ustawienia → „Ludzie przy turnieju”:
-  organizator dodaje po e-mailu współorganizatora albo prowadzącego mecze
+  organizator albo współorganizator dodaje po e-mailu współorganizatora albo prowadzącego mecze (od `210`)
   (`dodajOsobeTurnieju()`, przełącznik roli, domyślnie prowadzący). Prowadzący wchodzi
   przyciskiem „Prowadź mecze” na stronie turnieju i widzi w panelu tylko Terminarz
   (`tylkoProwadzi` w `PanelClient.tsx`): centrum dowodzenia, listę meczów, start, zegar,
