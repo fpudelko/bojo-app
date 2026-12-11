@@ -3,7 +3,6 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Trophy } from 'lucide-react';
-import PrzyciskNowego from '@/components/ui/PrzyciskNowego';
 import Header from '@/components/layout/Header';
 import TytulEkranu from '@/components/layout/TytulEkranu';
 import MobileIdentityRow from '@/components/layout/MobileIdentityRow';
@@ -246,13 +245,9 @@ export default function TurniejeClient() {
           </section>
         )}
       </main>
-      {/* Visible ALSO without an account: the tap goes through login.
-          Not over the empty state (owner, 2026-12-08): "Utwórz turniej" is
-          right there, a second amber button only doubles it. */}
-      {!(!ladowanie && pustoWszedzie) && <PrzyciskNowego
-        href={user ? '/turnieje/nowe' : '/logowanie?next=%2Fturnieje%2Fnowe'}
-        etykieta="Nowy turniej"
-      />}
+      {/* No floating "Nowy turniej" (owner, 2026-12-10): the "+" in the
+          bottom menu creates a tournament too, and the button covered the
+          cookie banner and the last card. */}
     </div>
   );
 }

@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import {
   drabinkaZGrup, grupaFinalowaZGrup, meczeKazdyZKazdym, nazwaMiejscaWGrupie,
 } from '@/lib/turniejFormat';
-import { etykietaFazyMeczu, czyMeczFazyKoncowej, naglowekFazyKoncowej, rodzajGrupyFinalowej, miejscaGrupy, nazwaGrupyPelna, tytulGrupy, porownajTermin, przerwaPrzedMeczem, terminarzZPrzerwami, meczPrzed, zawezDoMeczow } from '@/lib/turniejEtykiety';
+import { kolejkaDnia, znacznikFazy, etykietaFazyMeczu, czyMeczFazyKoncowej, naglowekFazyKoncowej, rodzajGrupyFinalowej, miejscaGrupy, nazwaGrupyPelna, tytulGrupy, porownajTermin, przerwaPrzedMeczem, terminarzZPrzerwami, meczPrzed, zawezDoMeczow } from '@/lib/turniejEtykiety';
 import { opisAwansu } from '@/lib/turniejTabela';
 import { tabelaPodiumGrupFinalowych } from '@/lib/turniejPodium';
 import type { WierszTabeli } from '@/types';
@@ -205,7 +205,7 @@ describe('terminarzZPrzerwami (migracja 176)', () => {
   };
   const dekoracja = { id: 'p2', turniejId: 't', odAt: iso('16:39'), doAt: iso('17:00'), nazwa: 'Dekoracja' };
   const podpis = (w: ReturnType<typeof terminarzZPrzerwami>[number]) =>
-    w.typ === 'mecz' ? `M${w.mecz.numer}` : `${w.nazwa ?? 'Przerwa'} ${w.od}-${w.do}`;
+    w.typ === 'mecz' ? `M${w.mecz.numer}` : w.typ === 'dzien' ? `Dzień ${w.data}` : `${w.nazwa ?? 'Przerwa'} ${w.od}-${w.do}`;
 
   it('przerwa z nazwą zastępuje wyliczoną, a ta po ostatnim meczu ląduje na końcu', () => {
     expect(terminarzZPrzerwami(mecze, [dekoracja, konkurs], opcje).map(podpis)).toEqual([
@@ -233,5 +233,48 @@ describe('terminarzZPrzerwami (migracja 176)', () => {
     const wszystkie = terminarzZPrzerwami(mecze, [dekoracja], opcje);
     expect(zawezDoMeczow(wszystkie, (m) => m.numer === 18 || m.numer === 32).map(podpis))
       .toEqual(['M18', 'Przerwa 12:40-13:00', 'Przerwa 13:12-16:10', 'M32', 'Dekoracja 16:39-17:00']);
+  });
+});
+
+describe('terminarzZPrzerwami: terminarz na kilka dni (liga, 2026-12-10)', () => {
+  const m = (numer: number, dzien: string, g: string) => ({ numer, zaplanowanyAt: new Date(`${dzien}T${g}:00+01:00`).toISOString() });
+  const opcje = { czasMeczuMin: 40, przerwaMin: 5 };
+  const podpis = (w: ReturnType<typeof terminarzZPrzerwami>[number]) =>
+    w.typ === 'mecz' ? `M${w.mecz.numer}` : w.typ === 'dzien' ? `Dzień ${w.data}` : `Przerwa ${w.od}-${w.do}`;
+  const liga = [m(1, '2026-12-14', '19:00'), m(2, '2026-12-14', '19:45'), m(3, '2026-12-21', '19:00'), m(4, '2026-12-21', '21:00')];
+
+  it('między dniami nagłówek dnia zamiast przerwy przez cały tydzień', () => {
+    expect(terminarzZPrzerwami(liga, [], opcje).map(podpis)).toEqual([
+      'Dzień 2026-12-14', 'M1', 'M2', 'Dzień 2026-12-21', 'M3', 'Przerwa 19:40-21:00', 'M4',
+    ]);
+  });
+
+  it('jeden dzień: bez nagłówków, jak dotąd', () => {
+    expect(terminarzZPrzerwami(liga.slice(0, 2), [], opcje).map(podpis)).toEqual(['M1', 'M2']);
+  });
+
+  it('poprzedni mecz z innego dnia nie robi przerwy przed pierwszym', () => {
+    expect(terminarzZPrzerwami(liga.slice(2), [], { ...opcje, poprzedni: liga[1] }).map(podpis)[0]).toBe('M3');
+  });
+
+  it('„Nasze mecze” zostawiają tylko dni z naszym meczem', () => {
+    expect(zawezDoMeczow(terminarzZPrzerwami(liga, [], opcje), (x) => x.numer === 3).map(podpis))
+      .toEqual(['Dzień 2026-12-21', 'M3']);
+  });
+
+  it('od najnowszych (Rozegrane) też dzieli na dni', () => {
+    expect(terminarzZPrzerwami([...liga].reverse(), [], { ...opcje, zPrzerwamiWyliczonymi: false }).map(podpis))
+      .toEqual(['Dzień 2026-12-21', 'M4', 'M3', 'Dzień 2026-12-14', 'M2', 'M1']);
+  });
+});
+
+describe('kolejkaDnia i znacznik ligi (2026-12-10)', () => {
+  const m = (kolejka: number, dzien: string) => ({ faza: 'liga' as const, kolejka, zaplanowanyAt: new Date(`${dzien}T19:00:00+01:00`).toISOString() });
+  it('dzień jednej kolejki dostaje jej numer, dzień dwóch kolejek żadnego', () => {
+    expect(kolejkaDnia([m(5, '2026-12-14'), m(5, '2026-12-14'), m(6, '2026-12-21')], '2026-12-14')).toBe(5);
+    expect(kolejkaDnia([m(5, '2026-12-14'), m(3, '2026-12-14')], '2026-12-14')).toBeUndefined();
+  });
+  it('mecz ligi nie ma znacznika fazy', () => {
+    expect(znacznikFazy({ faza: 'liga' })).toBe('');
   });
 });

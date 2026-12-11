@@ -7,7 +7,9 @@
 // because at the venue they show it all day.
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Link2, QrCode, Share2 } from 'lucide-react';
+import { Copy, Link2, QrCode, Share2 } from 'lucide-react';
+import { linkDoTurnieju } from '@/lib/turniejShare';
+import { useToast } from '@/lib/toast';
 import OknoKodowTurnieju from '@/components/turnieje/OknoKodowTurnieju';
 import type { Turniej } from '@/types';
 
@@ -21,6 +23,19 @@ export default function UdostepnijTurniej({ turniej, adres, userId, zarzadzaDruz
   const [menu, setMenu] = useState(false);
   const [qr, setQr] = useState(false);
   const ramka = useRef<HTMLDivElement>(null);
+  const { toast } = useToast();
+
+  // Plain copy next to the share sheet (owner, 2026-12-10): on a phone the
+  // share sheet is a detour when the link is going to a chat already open.
+  const kopiuj = async () => {
+    setMenu(false);
+    try {
+      await navigator.clipboard.writeText(linkDoTurnieju(adres));
+      toast('Link skopiowany');
+    } catch {
+      toast('Nie udało się skopiować', 'error');
+    }
+  };
 
   // Close on a tap outside and on Escape, like any small menu.
   useEffect(() => {
@@ -48,6 +63,9 @@ export default function UdostepnijTurniej({ turniej, adres, userId, zarzadzaDruz
         <div role="menu" className="absolute right-0 top-12 z-30 w-56 rounded-2xl border border-slate-700 bg-slate-800 p-1.5 shadow-xl">
           <button type="button" role="menuitem" className={pozycja} onClick={() => { setMenu(false); onWyslijLink(); }}>
             <Link2 className="h-4 w-4 text-primary-600" aria-hidden /> Wyślij link
+          </button>
+          <button type="button" role="menuitem" className={pozycja} onClick={() => void kopiuj()}>
+            <Copy className="h-4 w-4 text-primary-600" aria-hidden /> Kopiuj link
           </button>
           <button type="button" role="menuitem" className={pozycja} onClick={() => { setMenu(false); setQr(true); }}>
             <QrCode className="h-4 w-4 text-primary-600" aria-hidden /> Pokaż kod QR

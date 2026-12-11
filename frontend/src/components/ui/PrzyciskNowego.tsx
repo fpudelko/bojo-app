@@ -36,6 +36,10 @@ export default function PrzyciskNowego({ href, etykieta }: { href: string; etyki
   }, []);
 
   return (
+    <>
+    {/* Room under the last card (second review 2026-12-10): without it the
+        button covered the last tile and nothing could scroll it free. */}
+    <div aria-hidden className="h-24" />
     <Link
       href={href}
       prefetch={false}
@@ -49,5 +53,6 @@ export default function PrzyciskNowego({ href, etykieta }: { href: string; etyki
       <Plus className="h-6 w-6 shrink-0" strokeWidth={2.5} aria-hidden="true" />
       <span className={zwiniety ? 'sr-only' : 'whitespace-nowrap text-base'}>{etykieta}</span>
     </Link>
+    </>
   );
 }
