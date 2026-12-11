@@ -5,6 +5,7 @@ import type { LiczbyBojo } from './liczbyBojo';
 import { format, parseISO } from 'date-fns';
 import { pl } from 'date-fns/locale';
 import type { ReactNode } from 'react';
+import type { Turniej } from '@/types';
 
 /**
  * What lives in Bojo today, right under the hero button (audit 2026-12-10,
@@ -53,23 +54,34 @@ export default function KafleBojo({ liczby, tablica }: { liczby: LiczbyBojo; tab
           </Link>
         ))}
       </div>
-      {/* The match scoreboard above the nearest tournament on the phone
-          (owner, 2026-12-11: "ten kafelek z kółkami na miejsca"). On a
-          computer it keeps its place next to the headline. */}
-      {tablica && <div className="md:hidden">{tablica}</div>}
-      {najblizszy && (
-        <Link
-          href={`/turnieje/${najblizszy.id}`}
-          className="flex items-center gap-3 rounded-[16px] border border-slate-700 px-3.5 py-3 transition-colors hover:border-accent-500/60"
-          data-najblizszy-turniej
-        >
-          <span className="min-w-0 flex-1">
-            <span className="block text-xs text-slate-400">{k.najblizszy}, {/* Absolute date: the page is cached, "Jutro" would go stale. */}{format(parseISO(najblizszy.dataStartu), 'd MMMM', { locale: pl })}</span>
-            <span className="block truncate text-[15px] font-bold text-white">{najblizszy.nazwa}</span>
-          </span>
-          <ChevronRight className="h-5 w-5 shrink-0 text-slate-400" aria-hidden="true" />
-        </Link>
+      {/* Phone: the match scoreboard and the nearest tournament under the
+          tiles (owner, 2026-12-11). Computer: both stand in the right
+          column next to the headline (`LandingHero`). */}
+      {(tablica || najblizszy) && (
+        <div className="flex flex-col gap-2.5 md:hidden">
+          {tablica}
+          {najblizszy && <NajblizszyTurniej turniej={najblizszy} />}
+        </div>
       )}
     </section>
+  );
+}
+
+/** Nearest tournament still taking teams, in the scoreboard's colours
+ *  (owner, 2026-12-11). Absolute date: the page is cached, "Jutro" would
+ *  go stale. */
+export function NajblizszyTurniej({ turniej }: { turniej: Turniej }) {
+  return (
+    <Link
+      href={`/turnieje/${turniej.id}`}
+      className="flex items-center gap-3 rounded-[20px] border border-slate-700 bg-slate-800 px-5 py-4 transition-colors hover:border-primary-500"
+      data-najblizszy-turniej
+    >
+      <span className="min-w-0 flex-1">
+        <span className="block text-xs font-bold uppercase tracking-[0.1em] text-slate-400">{LANDING_KAFLE.najblizszy}, {format(parseISO(turniej.dataStartu), 'd MMMM', { locale: pl })}</span>
+        <span className="mt-1 block truncate text-[17px] font-semibold text-white">{turniej.nazwa}</span>
+      </span>
+      <ChevronRight className="h-5 w-5 shrink-0 text-slate-400" aria-hidden="true" />
+    </Link>
   );
 }

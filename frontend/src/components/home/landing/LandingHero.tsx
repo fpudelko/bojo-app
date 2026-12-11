@@ -4,7 +4,7 @@ import { LANDING_CTA, LANDING_HERO } from './content';
 import TablicaHero from './TablicaHero';
 import { meczNaTablice, pobierzOtwarteMecze } from './otwarteMecze';
 import LinieBoiska from './LinieBoiska';
-import KafleBojo from './KafleBojo';
+import KafleBojo, { NajblizszyTurniej } from './KafleBojo';
 import { pobierzLiczbyBojo } from './liczbyBojo';
 
 /**
@@ -47,7 +47,10 @@ export default async function LandingHero() {
             ))}
           </ul>
         </div>
-        <div className="hidden md:block"><TablicaHero mecz={mecz} /></div>
+        <div className="hidden md:flex md:flex-col md:gap-3">
+          <TablicaHero mecz={mecz} />
+          {liczby.wolneTurnieje[0] && <NajblizszyTurniej turniej={liczby.wolneTurnieje[0]} />}
+        </div>
       </div>
       {/* Sentinel for StickyCta's IntersectionObserver — appears once this
           leaves the viewport. Plain element so it stays in the RSC tree. */}
