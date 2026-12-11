@@ -20,7 +20,7 @@ const TURNIEJ = {
   organizator_id: '33333333-3333-4333-8333-333333333333',
   nazwa: 'Turniej z zakładką Więcej',
   sport: 'piłka nożna',
-  format: 'liga',
+  format: 'liga', // a league reads „liga”: tabs „Zakładki ligi”, QR /ligi/… (2026-12-11)
   status: 'zapisy',
   widocznosc: 'publiczny',
   data_startu: '2030-06-01',
@@ -76,14 +76,14 @@ test.describe('turniej — zakładka „Więcej” dla gościa', () => {
   test('zakładka prowadzi do animacji i przycisku „Zorganizuj mecz”', async ({ page }) => {
     await page.goto(`/turnieje/${ID}?tab=info`);
 
-    const zakladki = page.getByRole('navigation', { name: 'Zakładki turnieju' });
+    const zakladki = page.getByRole('navigation', { name: 'Zakładki ligi' });
     const link = zakladki.getByRole('link', { name: 'O Bojo' });
     await link.click();
     // Miękkie przejście czeka na metadane z serwera, który na atrapie kluczy
     // nie ma bazy: bywa wolne, stąd dłuższy czas.
     await expect(page).toHaveURL(/tab=wiecej/, { timeout: 20_000 });
 
-    await expect(page.getByRole('heading', { name: /Ten turniej działa na Bojo/ })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /Ta liga działa na Bojo/ })).toBeVisible();
 
     const telefon = page.locator('.ha-slot');
     await telefon.scrollIntoViewIfNeeded();
@@ -113,7 +113,7 @@ test.describe('turniej — zakładka „Więcej” dla gościa', () => {
     const okno = page.getByRole('dialog', { name: `Kody QR: ${TURNIEJ.nazwa}` });
     await expect(okno).toBeVisible();
     await expect(okno.getByRole('img', { name: /Kod QR/ }).first()).toBeVisible();
-    await expect(okno.getByText(`/turnieje/${ID}`)).toBeVisible();
+    await expect(okno.getByText(`/ligi/${ID}`)).toBeVisible();
     // Okno ma przykrywać ekran, nie samą ramkę nagłówka (portal).
     const box = await okno.boundingBox();
     expect(box?.height ?? 0).toBeGreaterThan(400);
