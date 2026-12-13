@@ -547,7 +547,7 @@ ROZWIĄZANIE BOJO: organizator i współorganizator z prawem do drużyn widzą n
 „Drużyny” turnieju link „+ Dodaj drużynę” zamiast „+ Zgłoś drużynę”. Prowadzi on do
 panelu (Drużyny), gdzie formularz „Dodaj drużynę” stoi na górze z kursorem w polu
 nazwy. Drużyna dodana przez organizatora jest od razu w turnieju, nie ma kapitana,
-a link do składu kopiuje się sam. Kapitana drużyna dostaje później przez link kapitana.
+a przycisk „Wyślij link drużynie” otwiera udostępnianie linku do składu. Kapitana drużyna dostaje później przez link kapitana.
 Formularz „Zgłoś drużynę” pokazuje organizatorowi odnośnik „Dodaj drużynę jako
 organizator”, także na ekranie „Masz już drużynę” i przy zamkniętych zapisach.
 

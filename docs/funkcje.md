@@ -5533,6 +5533,11 @@ na stronie turnieju daje zarządzającemu drużynami „+ Dodaj drużynę” zam
 drużynę”, a `/turnieje/[id]/zglos` pokazuje mu odnośnik „Dodaj drużynę jako
 organizator” (formularz, ekran „Masz już drużynę”, zapisy zamknięte). Uprawnienie liczy
 `uprawnieniaTurnieju()`, czyli współorganizator z `mozeZarzadzacDruzynami` też go widzi.
+Link do składu nowej drużyny NIE kopiuje się sam po dodaniu (do 2026-12-13 tak było):
+schowek wołany po kilku zapytaniach traci gest użytkownika i iOS Safari go odrzuca, więc
+organizator dostawał czerwone „Nie udało się skopiować” przy każdej drużynie. Dziś pod
+polem pojawia się „Dodano X” z przyciskiem „Wyślij link drużynie” (`navigator.share`,
+a bez niego schowek).
 
 **Zakładki panelu mają etykiety, nie surowe klucze.** Renderowały `{z}` z CSS-owym
 `capitalize`, przez co wychodziło „Druzyny" bez ogonka: klucz jest bez polskich znaków,

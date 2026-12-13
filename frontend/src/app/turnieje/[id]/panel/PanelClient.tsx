@@ -9,7 +9,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { maWpisowe } from '@/lib/turniejWpisowe';
-import { Download, Plus, Check, X as XIcon, Trash2, Ban, ChevronRight, QrCode, Loader2, Mail, Printer, BookOpen } from 'lucide-react';
+import { Download, Plus, Check, X as XIcon, Trash2, Ban, ChevronRight, QrCode, Loader2, Mail, Printer, BookOpen, Share2 } from 'lucide-react';
 import { adresPlakatu } from '@/lib/plakatTurnieju';
 import { adresInstrukcji } from '@/lib/instrukcjaTurnieju';
 import Header from '@/components/layout/Header';
@@ -156,6 +156,10 @@ export default function PanelClient() {
   const [ladowanie, setLadowanie] = useState(!startowe);
   const [nowaNazwa, setNowaNazwa] = useState('');
   const poleNowejDruzyny = useRef<HTMLInputElement>(null);
+  // The team just added, for "Wyślij link drużynie". Not copied on its own:
+  // after the inserts and refetch the tap is long gone, and iOS Safari refuses
+  // the clipboard without one ("Nie udało się skopiować" on every add).
+  const [dodanaDruzyna, setDodanaDruzyna] = useState<{ nazwa: string; kod: string } | null>(null);
   const [nowaArenaNazwa, setNowaArenaNazwa] = useState('');
   const [emailWspolorganizatora, setEmailWspolorganizatora] = useState('');
   const [rolaNowejOsoby, setRolaNowejOsoby] = useState<RolaOsobyTurnieju>('prowadzacy');
@@ -330,7 +334,7 @@ export default function PanelClient() {
   useEffect(() => {
     if (!formularzGotowy || window.location.hash !== '#dodaj-druzyne') return;
     poleNowejDruzyny.current?.focus();
-    document.getElementById('dodaj-druzyne')?.scrollIntoView({ block: 'start' });
+    document.getElementById('dodaj-druzyne')?.scrollIntoView({ block: 'center' });
   }, [formularzGotowy]);
 
   if (authLoading || ladowanie) {
@@ -490,13 +494,21 @@ export default function PanelClient() {
       setNowaNazwa('');
       await wczytaj();
       const nowa = (await getDruzynyZeSkladem(id)).find((d) => d.id === druzynaId);
-      if (nowa) {
-        toast(`Dodano ${nowa.nazwa}`);
-        void kopiuj(`${window.location.origin}/t/${nowa.kodDolaczenia}`, 'Link drużyny');
-      }
+      if (nowa) setDodanaDruzyna({ nazwa: nowa.nazwa, kod: nowa.kodDolaczenia });
     } catch (e) {
       toast(e instanceof Error ? e.message : 'Nie udało się dodać drużyny', 'error');
     }
+  };
+
+  const wyslijLinkDodanej = async () => {
+    if (!dodanaDruzyna || !turniej) return;
+    const link = `${window.location.origin}/t/${dodanaDruzyna.kod}`;
+    const tekst = `Dołącz do drużyny ${dodanaDruzyna.nazwa} w turnieju ${turniej.nazwa}, ${etykietaTerminu(turniej.dataStartu, turniej.godzinaStartu)}`;
+    if (typeof navigator.share === 'function') {
+      try { await navigator.share({ title: dodanaDruzyna.nazwa, text: tekst, url: link }); } catch { /* sheet cancelled */ }
+      return;
+    }
+    void kopiuj(`${tekst}\n${link}`, 'Link drużyny');
   };
 
   const usunDruzyneZTurnieju = async (d: TurniejDruzyna) => {
@@ -1435,13 +1447,13 @@ export default function PanelClient() {
             >
               <h2 className="text-sm font-semibold text-ink">Dodaj drużynę</h2>
               <p className="text-xs text-slate-400">
-                Bez zgłoszenia i bez kapitana: drużyna od razu jest w turnieju. Link do składu skopiuje się sam, wyślij go drużynie.
+                Bez zgłoszenia i bez kapitana: drużyna od razu jest w turnieju. Potem wyślij jej link, żeby zawodnicy sami dopisali się do składu.
               </p>
               <div className="flex gap-2">
                 <input
                   ref={poleNowejDruzyny}
                   value={nowaNazwa}
-                  onChange={(e) => setNowaNazwa(e.target.value)}
+                  onChange={(e) => { setNowaNazwa(e.target.value); setDodanaDruzyna(null); }}
                   placeholder="Nazwa drużyny"
                   maxLength={40}
                   className={inputCls}
@@ -1450,6 +1462,21 @@ export default function PanelClient() {
                   <Plus className="h-4 w-4" /> Dodaj
                 </Button>
               </div>
+              {dodanaDruzyna && (
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-1" data-dodana-druzyna>
+                  <span className="inline-flex min-w-0 items-center gap-1.5 text-sm text-ink">
+                    <Check className="h-4 w-4 shrink-0 text-primary-500" />
+                    <span className="truncate">Dodano „{dodanaDruzyna.nazwa}”</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={wyslijLinkDodanej}
+                    className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-medium text-primary-600"
+                  >
+                    <Share2 className="h-4 w-4" /> Wyślij link drużynie
+                  </button>
+                </div>
+              )}
             </form>
 
             {czekajace.length > 0 && (
