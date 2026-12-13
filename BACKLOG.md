@@ -47,7 +47,7 @@ Zapisane bez analizy; kolejność i zakres ustala właściciel.
 - [x] **Licznik składu na stronie meczu** — ułamek `1 / 14` lepiej zmieścić, a kółka
   miejsc rozmieścić tak, żeby karta nie zajmowała pół ekranu i wyglądała lepiej.
 - [x] **„Otwórz dla okolicy" jako osobny kafelek** z krótkim, jasnym opisem, co to robi.
-- [x] **Turniej: forma drużyny** — przy drużynie i w tabeli ostatnie ~5 meczów jako
+- [ ] **Turniej: forma drużyny** (zbudowane i wycofane przed merge'em 2026-12-13, decyzja właściciela) — przy drużynie i w tabeli ostatnie ~5 meczów jako
   W/R/P (wygrana/remis/porażka), jak na Flashscore.
 - [x] **Ukryć sekcję próśb o dołączenie, gdy jest pusta** — zaśmieca widok.
 - [x] **Zakładki Skład / Info / Rozmowa na stronie meczu** — przemyśleć, czy podział ma

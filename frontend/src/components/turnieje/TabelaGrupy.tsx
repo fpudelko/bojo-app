@@ -5,8 +5,7 @@
 // przewijania w bok.
 import Link from 'next/link';
 import type { WierszTabeli } from '@/types';
-import { miejscaWTabeli, type WynikFormy } from '@/lib/turniejTabela';
-import FormaDruzyny from './FormaDruzyny';
+import { miejscaWTabeli } from '@/lib/turniejTabela';
 
 export interface TabelaGrupyProps {
   /** Adres ekranu drużyny: nazwa w tabeli staje się odnośnikiem (2026-11-28).
@@ -36,12 +35,9 @@ export interface TabelaGrupyProps {
   /** Siatkówka (200): zamiast bilansu bramek bilans setów i małe punkty,
    *  bo to one rozstrzygają kolejność przy równych punktach. */
   setowy?: boolean;
-  /** Ostatnie mecze drużyny jako W/R/P (`formaDruzyn()`), pod nazwą w wierszu.
-   *  Pod nazwą, nie w osobnej kolumnie: na 360 px tabela już ledwo się mieści. */
-  forma?: ReadonlyMap<string, readonly WynikFormy[]>;
 }
 
-export default function TabelaGrupy({ wiersze, awansujeZGrupy, kompakt, komentarz, mojaDruzynaId, hrefDruzyny, setowy, forma }: TabelaGrupyProps) {
+export default function TabelaGrupy({ wiersze, awansujeZGrupy, kompakt, komentarz, mojaDruzynaId, hrefDruzyny, setowy }: TabelaGrupyProps) {
   if (wiersze.length === 0) {
     return <p className="py-6 text-center text-sm text-slate-400">Jeszcze żaden mecz nie został rozegrany.</p>;
   }
@@ -125,9 +121,6 @@ export default function TabelaGrupy({ wiersze, awansujeZGrupy, kompakt, komentar
                   </Link>
                 ) : w.nazwa}
                 {w.rozstrzygnietyRecznie && <span className="ml-1 text-xs text-slate-400" title="Pozycja ustawiona ręcznie">*</span>}
-                {!kompakt && forma?.get(w.druzynaId)?.length ? (
-                  <span className="mt-1 block"><FormaDruzyny forma={forma.get(w.druzynaId)!} /></span>
-                ) : null}
               </td>
               <td className="px-1.5 py-2 text-center text-slate-600 dark:text-slate-300">{w.mecze}</td>
               {!kompakt && <td className="px-1.5 py-2 text-center text-slate-600 dark:text-slate-300">{w.wygrane}</td>}

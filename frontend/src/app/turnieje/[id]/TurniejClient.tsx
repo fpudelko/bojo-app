@@ -30,7 +30,7 @@ import WierszDnia from '@/components/turnieje/WierszDnia';
 import TerminarzLigi from '@/components/turnieje/TerminarzLigi';
 import { chwilaWPolsce } from '@/lib/czasPolski';
 import { FAZA_LABEL, FORMAT_LABEL, opisFormatu, etykietaTerminuTurnieju, kolejkaDnia, stanTurnieju, stanZapisowTurnieju, liczDruzynyWTurnieju, liczCzekajaceZgloszenia, etykietaZdobyczy, maBramkarza, etykietaTerminuMeczu, porownajTermin, terminarzZPrzerwami, meczPrzed, zawezDoMeczow, nazwaGrupyPelna, tytulGrupy, terminMinal, miejsceTurnieju } from '@/lib/turniejEtykiety';
-import { formaDruzyn, najpierwMoje, opisAwansu, tabeleTurnieju } from '@/lib/turniejTabela';
+import { najpierwMoje, opisAwansu, tabeleTurnieju } from '@/lib/turniejTabela';
 import { obliczKlasyfikacje, posortujKlasyfikacje } from '@/lib/turniejStatystyki';
 import { linkDoTurnieju, udostepnijTurniej } from '@/lib/turniejShare';
 import { getZdjecia, getSponsorzy } from '@/lib/turniejGaleria';
@@ -466,8 +466,6 @@ export default function TurniejClient() {
     .sort((a, b) => (a.status === 'trwa' ? -1 : b.status === 'trwa' ? 1 : porownajTermin(a, b)));
   const meczeRozegrane = meczeNaLiscie.filter(rozegrany).sort((a, b) => porownajTermin(b, a));
   // Moja grupa pierwsza (2026-11-28); wiersze w tabeli zostają po miejscach.
-  // Last five results per team, shown under the name in every table (2026-12-13).
-  const formaTurnieju = formaDruzyn(mecze);
   const tabeleGrup = najpierwMoje(tabeleTurnieju(turniej, grupy, mecze, druzyny),
     (t) => !!mojaDruzyna && t.wiersze.some((w) => w.druzynaId === mojaDruzyna.id));
 
@@ -1467,7 +1465,7 @@ export default function TurniejClient() {
                       {tytulGrupy(grupa, grupy)}
                     </h2>
                   )}
-                  <TabelaGrupy setowy={jestSportemSetowym(turniej.sport)} wiersze={wiersze} forma={formaTurnieju} awansujeZGrupy={grupa && !grupa.finalowa ? turniej.awansujeZGrupy : undefined} mojaDruzynaId={mojaDruzyna?.id} hrefDruzyny={(dId) => `/${sekcjaUrl}/${adresTurnieju ?? id}/druzyna/${dId}`} />
+                  <TabelaGrupy setowy={jestSportemSetowym(turniej.sport)} wiersze={wiersze} awansujeZGrupy={grupa && !grupa.finalowa ? turniej.awansujeZGrupy : undefined} mojaDruzynaId={mojaDruzyna?.id} hrefDruzyny={(dId) => `/${sekcjaUrl}/${adresTurnieju ?? id}/druzyna/${dId}`} />
                 </div>
               ))}
               <button
@@ -1502,7 +1500,7 @@ export default function TurniejClient() {
                 {grupa?.finalowa ? (
                   <>
                     {wiersze.length > 0 ? (
-                      <TabelaGrupy setowy={jestSportemSetowym(turniej.sport)} wiersze={wiersze} forma={formaTurnieju} komentarz={grupa?.komentarz} mojaDruzynaId={mojaDruzyna?.id} hrefDruzyny={(dId) => `/${sekcjaUrl}/${adresTurnieju ?? id}/druzyna/${dId}`} />
+                      <TabelaGrupy setowy={jestSportemSetowym(turniej.sport)} wiersze={wiersze} komentarz={grupa?.komentarz} mojaDruzynaId={mojaDruzyna?.id} hrefDruzyny={(dId) => `/${sekcjaUrl}/${adresTurnieju ?? id}/druzyna/${dId}`} />
                     ) : (
                       <p className="text-xs text-slate-500 dark:text-slate-400">
                         Drużyny wejdą tu po rozstrzygnięciu swoich grup.
@@ -1518,7 +1516,7 @@ export default function TurniejClient() {
                     </div>
                   </>
                 ) : (
-                  <TabelaGrupy setowy={jestSportemSetowym(turniej.sport)} wiersze={wiersze} forma={formaTurnieju} awansujeZGrupy={grupa ? turniej.awansujeZGrupy : undefined} komentarz={grupa?.komentarz} mojaDruzynaId={mojaDruzyna?.id} hrefDruzyny={(dId) => `/${sekcjaUrl}/${adresTurnieju ?? id}/druzyna/${dId}`} />
+                  <TabelaGrupy setowy={jestSportemSetowym(turniej.sport)} wiersze={wiersze} awansujeZGrupy={grupa ? turniej.awansujeZGrupy : undefined} komentarz={grupa?.komentarz} mojaDruzynaId={mojaDruzyna?.id} hrefDruzyny={(dId) => `/${sekcjaUrl}/${adresTurnieju ?? id}/druzyna/${dId}`} />
                 )}
                 {grupa && !grupa.finalowa && (
                   <MeczeGrupy

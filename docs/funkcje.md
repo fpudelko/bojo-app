@@ -3398,10 +3398,6 @@ wyłączają gest przez `data-bez-swipe`.
 - **Kafelek turnieju** (`KartaTurnieju`): bursztynowa data i godzina w górnej linii, nigdy
   nie ucinane; stan (Trwają zapisy, Zapisy zamknięte, Trwa…) jako plakietka obok liczby
   drużyn; miejsce w osobnej linii.
-- **Forma drużyny w turnieju:** ostatnie 5 rozegranych meczów jako W/R/P
-  (`formaDruzyn()` w `lib/turniejTabela.ts`, `components/turnieje/FormaDruzyny.tsx`) pod
-  nazwą w tabeli (poza trybem `kompakt`) i na ekranie drużyny. Liczy cały turniej, także
-  drabinkę; najnowszy po prawej.
 - **Dolne menu znikało po powiększeniu strony:** `klawiaturaZaslania()` brała
   `visualViewport.height` bez skali, więc powiększenie (szczypnięcie, samo-zoom iOS)
   wyglądało jak otwarta klawiatura. Dziś liczy `height × scale` i przelicza też po
