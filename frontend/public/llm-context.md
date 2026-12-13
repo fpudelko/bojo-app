@@ -8,7 +8,7 @@
 > Nazwa Bojo pokrywa się z potocznym polskim słowem oznaczającym boisko; ten
 > dokument dotyczy aplikacji bojo.pl.
 
-**Stan na:** 2026-12-13 · migracja `210` · 65 tabel
+**Stan na:** 2026-12-13 · migracja `211` · 65 tabel
 
 ---
 
@@ -548,7 +548,7 @@ ma konto, loguje się. Bojo wysyła link wyłącznie na podany adres (najwyżej 
 i niczego nie pokazuje na ekranie. Okno wygląda tak samo, czy adres ma konto, czy nie.
 Podwójne dotknięcie „Zapisz się” nadal nie tworzy drugiego wpisu.
 
-MECHANIKA: migracja `210` (`dolacz_do_meczu_jako_goscie()`), okno w
+MECHANIKA: migracja `211` (`dolacz_do_meczu_jako_goscie()`), okno w
 `app/wydarzenia/[id]/EventDetailClient.tsx`, asercje w `supabase/test/rls.sql`.
 Szczegóły: [docs/baza-danych.md](./baza-danych.md).
 

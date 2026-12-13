@@ -2695,11 +2695,11 @@ RESET ROLE;
 DELETE FROM events WHERE id = :MECZ_TEL::uuid;
 UPDATE profiles SET phone = NULL, phone_consent = false WHERE id = :UCZESTNIK::uuid;
 
-SELECT _sekcja('Powtórzony zapis gościa nie oddaje cudzego tokenu (migracja 210)');
+SELECT _sekcja('Powtórzony zapis gościa nie oddaje cudzego tokenu (migracja 211)');
 -- Token wpisu gościa to sekret na okaziciela: wypisanie, przejęcie wpisu.
--- Do 210 dostawał go każdy, kto zapisał się na ten mecz tym samym adresem,
+-- Do 211 dostawał go każdy, kto zapisał się na ten mecz tym samym adresem,
 -- czyli wystarczało znać e-mail kolegi i mieć link do meczu.
-\set MECZ_POWT '''bbbbbbbb-0000-4000-8000-000000000210'''
+\set MECZ_POWT '''bbbbbbbb-0000-4000-8000-000000000211'''
 INSERT INTO events (id, organizer_id, organizer_name, sport, field_name, event_date,
                     event_time, max_players, visibility)
 VALUES (:MECZ_POWT::uuid, :ORGANIZATOR::uuid, 'Ola Organizatorka', 'piłka nożna', 'Boisko RLS powt.',

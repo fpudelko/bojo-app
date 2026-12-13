@@ -1492,7 +1492,7 @@ export default function EventDetailClient() {
       setAccountError(null);
 
       // Wariant ekranu bierzemy z KSZTAŁTU wyniku, nie z treści komunikatu błędu.
-      // Pusty token = ten adres już jest na liście meczu. Od migracji 210 baza
+      // Pusty token = ten adres już jest na liście meczu. Od migracji 211 baza
       // NIE oddaje tokenu istniejącego wpisu (wystarczyłoby znać czyjś e-mail),
       // tylko wysyła link na ten adres. Bez dymka „masz to w składzie”: po
       // drugiej stronie może stać ktoś, kto wpisał cudzy adres.
@@ -6171,7 +6171,7 @@ export default function EventDetailClient() {
         </div>
       )}
 
-      {/* Adres już jest na liście tego meczu (pusty claim_token, migracja 210).
+      {/* Adres już jest na liście tego meczu (pusty claim_token, migracja 211).
           Ten sam tekst dla wpisu gościa i dla konta: okno nie zdradza, czy adres
           ma konto. Link do wpisu gościa baza wysłała mailem na ten adres. */}
       {showAlreadyJoinedPrompt && (

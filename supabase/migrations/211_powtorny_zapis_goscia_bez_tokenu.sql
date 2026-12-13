@@ -1,4 +1,4 @@
--- 210 — powtórzony zapis gościa nie oddaje cudzego tokenu
+-- 211 — powtórzony zapis gościa nie oddaje cudzego tokenu
 --
 -- DLACZEGO. `dolacz_do_meczu_jako_goscie()` od `085` przy adresie, który już
 -- jest na liście meczu, zwracała ISTNIEJĄCY `claim_token` tego wpisu. Miało to

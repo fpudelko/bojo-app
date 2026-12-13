@@ -10,7 +10,7 @@
 --
 -- NAJWAŻNIEJSZA ASERCJA W TYM PLIKU jest tą najmniej oczywistą: gość, który
 -- zapisał się PRZED zamknięciem i wraca po swój wpis, musi dalej dostać
--- „już jesteś na liście" (od 210 z linkiem mailem, nie tokenem). Strażnik postawiony o trzy linijki wyżej zamieniłby „zamknięcie
+-- „już jesteś na liście" (od 211 z linkiem mailem, nie tokenem). Strażnik postawiony o trzy linijki wyżej zamieniłby „zamknięcie
 -- zapisów" w „odebranie ludziom dostępu do własnego wpisu" — i nikt by tego
 -- nie zauważył, bo ścieżka odzyskiwania tokenu nie ma w interfejsie własnego
 -- ekranu błędu.
@@ -172,7 +172,7 @@ DO $$ BEGIN RAISE NOTICE ''; RAISE NOTICE '── Kto jest w środku, zostaje w 
 -- ---------------------------------------------------------------------------
 -- TO JEST TA ASERCJA, DLA KTÓREJ STRAŻNIK STOI TAM, GDZIE STOI.
 -- Gość zapisany przed zamknięciem wraca po link do swojego wpisu. Ma dostać
--- `already_joined = true` (a od 210 link mailem, bez tokenu w odpowiedzi),
+-- `already_joined = true` (a od 211 link mailem, bez tokenu w odpowiedzi),
 -- nie wyjątek o zamkniętych zapisach.
 SELECT _z_oczekuj('gość zapisany PRZED zamknięciem dalej odzyskuje swój wpis',
   (SELECT count(*) FROM dolacz_do_meczu_jako_goscie(

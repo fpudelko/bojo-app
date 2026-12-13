@@ -23,14 +23,14 @@ liczb z makiet.
 
 ---
 
-## Paczka 0. Bezpieczeństwo: cudzy zapis po samym e-mailu (Opus) — ZROBIONE, migracja `210`
+## Paczka 0. Bezpieczeństwo: cudzy zapis po samym e-mailu (Opus) — ZROBIONE, migracja `211`
 
 | # | Zgłoszenie | Stan w kodzie | P |
 |---|---|---|---|
 | S1 | Drugi zapis gościa tym samym e-mailem z czystej przeglądarki daje „Mój zapis” | ✅ `dolacz_do_meczu_jako_goscie` (`198_wymagany_telefon.sql`, gałąź `v_ma_wpis`) zwraca ISTNIEJĄCY `claim_token`, a front zapisuje go na urządzeniu. Token jest sekretem na okaziciela: wypisanie, przejęcie wpisu na własne konto. Wystarczy znać e-mail kolegi i link do meczu | P1 |
 | S2 | (wyszło przy S1) ta sama odpowiedź zwraca `has_account` dla dowolnego adresu | ✅ sprawdzenie, czy e-mail ma konto w Bojo, dla każdego z linkiem do meczu | P2 |
 
-Zrobione (2026-12-13): migracja `210_powtorny_zapis_goscia_bez_tokenu.sql`, okno w `EventDetailClient.tsx`, asercje w `rls.sql`. Pierwotny kierunek: przy powtórzonym adresie RPC nie zwraca tokenu; front pokazuje „Ten adres jest
+Zrobione (2026-12-13): migracja `211_powtorny_zapis_goscia_bez_tokenu.sql`, okno w `EventDetailClient.tsx`, asercje w `rls.sql`. Pierwotny kierunek: przy powtórzonym adresie RPC nie zwraca tokenu; front pokazuje „Ten adres jest
 już na liście. Wysłaliśmy na niego link do zapisu” (wysyłka przez istniejącą pocztę gościa,
 `137`). `has_account` tylko dla świeżo utworzonego wpisu albo wcale. Asercja w
 `supabase/test/rls.sql`: anon z cudzym e-mailem nie dostaje tokenu.
