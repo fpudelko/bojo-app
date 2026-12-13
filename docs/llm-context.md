@@ -8,7 +8,7 @@
 > Nazwa Bojo pokrywa się z potocznym polskim słowem oznaczającym boisko; ten
 > dokument dotyczy aplikacji bojo.pl.
 
-**Stan na:** 2026-12-11 · migracja `209` · 65 tabel
+**Stan na:** 2026-12-13 · migracja `209` · 65 tabel
 
 ---
 
@@ -535,6 +535,27 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
 
+### 2026-12-13 — Turniej w Bojo: organizator dodaje drużynę bez zgłoszenia
+
+PROBLEM: organizator turnieju w Bojo, do którego drużyny zgłaszają się telefonicznie,
+klikał „Zgłoś drużynę” na stronie turnieju. Ten formularz robi z wypełniającego
+kapitana, więc organizator zostawał kapitanem pierwszej cudzej drużyny, a drugą Bojo
+odrzucało komunikatem „Masz już drużynę w tym turnieju”. Właściwe „Dodaj drużynę”
+stało na samym dole panelu, pod wszystkimi listami.
+
+ROZWIĄZANIE BOJO: organizator i współorganizator z prawem do drużyn widzą na zakładce
+„Drużyny” turnieju link „+ Dodaj drużynę” zamiast „+ Zgłoś drużynę”. Prowadzi on do
+panelu (Drużyny), gdzie formularz „Dodaj drużynę” stoi na górze z kursorem w polu
+nazwy. Drużyna dodana przez organizatora jest od razu w turnieju, nie ma kapitana,
+a przycisk „Wyślij link drużynie” otwiera udostępnianie linku do składu. Kapitana drużyna dostaje później przez link kapitana.
+Formularz „Zgłoś drużynę” pokazuje organizatorowi odnośnik „Dodaj drużynę jako
+organizator”, także na ekranie „Masz już drużynę” i przy zamkniętych zapisach.
+
+MECHANIKA: `dodajDruzyneRecznie()` w `lib/turniejDruzyny.ts` (bez zmian),
+`app/turnieje/[id]/panel/PanelClient.tsx` (`#dodaj-druzyne`),
+`app/turnieje/[id]/TurniejClient.tsx`, `app/turnieje/[id]/zglos/page.tsx`. Bez migracji.
+Szczegóły: [docs/funkcje.md](./funkcje.md).
+
 ### 2026-12-11 — Liga w Bojo mówi „liga”: adres /ligi, status sezonu, kolejki, przełożone mecze
 
 PROBLEM: liga w Bojo wyglądała jak turniej. Adres miał `/turnieje/`, udostępniony
@@ -768,20 +789,3 @@ i dzwonek powiadomień nie są pobierane od nowa przy każdym przejściu.
 MECHANIKA: `lib/turniejPamiec.ts`, `generateStaticParams` w trasach
 `app/turnieje/[id]/…`, `tenSamEkran()` w `components/layout/BottomNav.tsx`.
 Szczegóły: [docs/funkcje.md](./funkcje.md).
-
-### 2026-12-07 (5) — Lista turniejów: karta „Nadchodzące”, miejsce zawsze od miasta
-
-PROBLEM: lista turniejów w Bojo (`/turnieje`) miała osobne karty „Zapisy” i „Trwające”.
-Turniej z zamkniętymi zapisami, który zaczyna się za tydzień, stał w „Trwających”,
-a turnieje na kartach szły w przypadkowej kolejności zamiast od najbliższego.
-
-ROZWIĄZANIE BOJO: lista turniejów w Bojo ma karty „Moje”, „Nadchodzące” i „Zakończone”.
-„Nadchodzące” zbiera turnieje z otwartymi zapisami, z zamkniętymi zapisami i trwające.
-Turnieje, do których można jeszcze zgłosić drużynę, stoją na górze; dalej kolejność
-od najbliższego terminu startu. Miejsce turnieju Bojo podaje wszędzie w kolejności
-„miasto, nazwa obiektu” (np. „Tarnowo Podgórne, Hala sportowa ZST”).
-
-MECHANIKA: `turniejeNadchodzace()` w `lib/turnieje.ts`, `app/turnieje/TurniejeClient.tsx`,
-`miejsceTurnieju()` w `lib/turniejEtykiety.ts`.
-Szczegóły: [docs/funkcje.md](./funkcje.md).
-

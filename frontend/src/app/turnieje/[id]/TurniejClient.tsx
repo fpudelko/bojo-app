@@ -1271,10 +1271,17 @@ export default function TurniejClient() {
           <div className="space-y-5">
             {/* Licznik drużyn stoi już w pasku nad zakładkami; tu zostaje tylko
                 wejście do zgłoszenia, gdy jest otwarte. */}
-            {przyjmujeZgloszenia(turniej, liczbaWTurnieju) && (
-            <div className="flex items-center justify-end">
+            {/* The organizer ADDS a team (no sign-up, no captain, no limit
+                check); "Zgłoś drużynę" would make him the captain and refuse
+                the second one (owner feedback, 2026-12-13). */}
+            {uprawnienia.mozeZarzadzacDruzynami && turniej.status !== 'zakonczony' ? (
+              <div className="flex items-center justify-end">
+                <Link prefetch={false} href={`/${sekcjaUrl}/${id}/panel?tab=druzyny#dodaj-druzyne`} className="inline-flex min-h-[44px] items-center text-sm font-medium text-primary-600" data-dodaj-druzyne-organizator>+ Dodaj drużynę</Link>
+              </div>
+            ) : przyjmujeZgloszenia(turniej, liczbaWTurnieju) && (
+              <div className="flex items-center justify-end">
                 <Link prefetch={false} href={`/${sekcjaUrl}/${id}/zglos`} className="inline-flex min-h-[44px] items-center text-sm font-medium text-primary-600">+ Zgłoś drużynę</Link>
-            </div>
+              </div>
             )}
             {druzyny.length === 0 ? (
               <p className="py-10 text-center text-sm text-slate-400">Nikt się jeszcze nie zgłosił.</p>
