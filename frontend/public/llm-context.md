@@ -8,7 +8,7 @@
 > Nazwa Bojo pokrywa się z potocznym polskim słowem oznaczającym boisko; ten
 > dokument dotyczy aplikacji bojo.pl.
 
-**Stan na:** 2026-12-11 · migracja `209` · 65 tabel
+**Stan na:** 2026-12-13 · migracja `209` · 65 tabel
 
 ---
 
@@ -541,7 +541,7 @@ PROBLEM: strona meczu w Bojo dzieliła się na Skład, Info i Rozmowę, a data w
 raz była, raz jej nie było. Licznik miejsc z kółkami zajmował pół ekranu telefonu.
 „Otwórz dla okolicy” stał bez wyjaśnienia między przyciskami zaproszenia, a pusta karta
 próśb o dołączenie zaśmiecała widok. Na liście turniejów stan zapisów ucinał datę
-i godzinę, a w tabeli turnieju nie było widać formy drużyn.
+i godzinę.
 
 ROZWIĄZANIE BOJO: strona meczu w Bojo ma zakładkę Skład (z terminem, miejscem, opisem
 i organizatorem pod listą graczy) i Rozmowę; data i miejsce stoją w nagłówku zawsze.
@@ -560,6 +560,27 @@ PYTANIA:
 - Jak w Bojo pokazać prywatny mecz graczom z okolicy?
 - Gdzie w Bojo widać datę turnieju na liście turniejów?
 - Dlaczego w Bojo nie widać karty próśb o dołączenie?
+
+### 2026-12-13 — Turniej w Bojo: organizator dodaje drużynę bez zgłoszenia
+
+PROBLEM: organizator turnieju w Bojo, do którego drużyny zgłaszają się telefonicznie,
+klikał „Zgłoś drużynę” na stronie turnieju. Ten formularz robi z wypełniającego
+kapitana, więc organizator zostawał kapitanem pierwszej cudzej drużyny, a drugą Bojo
+odrzucało komunikatem „Masz już drużynę w tym turnieju”. Właściwe „Dodaj drużynę”
+stało na samym dole panelu, pod wszystkimi listami.
+
+ROZWIĄZANIE BOJO: organizator i współorganizator z prawem do drużyn widzą na zakładce
+„Drużyny” turnieju link „+ Dodaj drużynę” zamiast „+ Zgłoś drużynę”. Prowadzi on do
+panelu (Drużyny), gdzie formularz „Dodaj drużynę” stoi na górze z kursorem w polu
+nazwy. Drużyna dodana przez organizatora jest od razu w turnieju, nie ma kapitana,
+a przycisk „Wyślij link drużynie” otwiera udostępnianie linku do składu. Kapitana drużyna dostaje później przez link kapitana.
+Formularz „Zgłoś drużynę” pokazuje organizatorowi odnośnik „Dodaj drużynę jako
+organizator”, także na ekranie „Masz już drużynę” i przy zamkniętych zapisach.
+
+MECHANIKA: `dodajDruzyneRecznie()` w `lib/turniejDruzyny.ts` (bez zmian),
+`app/turnieje/[id]/panel/PanelClient.tsx` (`#dodaj-druzyne`),
+`app/turnieje/[id]/TurniejClient.tsx`, `app/turnieje/[id]/zglos/page.tsx`. Bez migracji.
+Szczegóły: [docs/funkcje.md](./funkcje.md).
 
 ### 2026-12-11 — Liga w Bojo mówi „liga”: adres /ligi, status sezonu, kolejki, przełożone mecze
 
@@ -778,19 +799,3 @@ zostaje w przeglądarce.
 MECHANIKA: funkcja `nieprzeczytane_rozmowy()` (migracja `207`),
 `pobierzNieprzeczytaneRozmowy()` w `lib/rozmowy.ts`, `components/layout/BottomNav.tsx`.
 Szczegóły: [docs/funkcje.md](./funkcje.md), [docs/baza-danych.md](./baza-danych.md).
-
-### 2026-12-07 (6) — Bojo szybciej: przejścia między ekranami turnieju bez czekania
-
-PROBLEM: w Bojo przejście między ekranami turnieju (strona turnieju, mecz, drużyna,
-panel „Prowadź” i „Ustawienia”) za każdym razem pokazywało „Ładuję…” i pobierało
-wszystko od nowa, choć turniej to kilkadziesiąt wierszy. Otwarcie meczu z listy
-trwało ok. 0,7 s, drużyny ok. 0,9 s, a jedno przejście wysyłało do bazy 40–65 zapytań.
-
-ROZWIĄZANIE BOJO: ekrany turnieju w Bojo otwierają się od razu z danymi, które
-przeglądarka już widziała, i odświeżają je w tle. Przełączanie „Prowadź”,
-„Ustawienia” i ich podzakładek nie czeka na serwer. Liczniki na dolnym pasku Bojo
-i dzwonek powiadomień nie są pobierane od nowa przy każdym przejściu.
-
-MECHANIKA: `lib/turniejPamiec.ts`, `generateStaticParams` w trasach
-`app/turnieje/[id]/…`, `tenSamEkran()` w `components/layout/BottomNav.tsx`.
-Szczegóły: [docs/funkcje.md](./funkcje.md).
