@@ -258,3 +258,44 @@ export function tabeleTurnieju(
 export function najpierwMoje<T>(lista: readonly T[], czyMoje: (x: T) => boolean): T[] {
   return [...lista.filter(czyMoje), ...lista.filter((x) => !czyMoje(x))];
 }
+
+/** Wynik jednego meczu z perspektywy drużyny: wygrana, remis, porażka. */
+export type WynikFormy = 'W' | 'R' | 'P';
+
+/**
+ * FORMA DRUŻYNY — ostatnie mecze jako W/R/P, jak na Flashscore (prośba
+ * właściciela 2026-12-13: „żeby łatwo widzieć formę").
+ *
+ * Liczy wyłącznie rozegrane (`zakonczony`, `walkower`), z CAŁEGO turnieju —
+ * także drabinki, bo forma to forma, nie tabela grupy. Rozstrzyga ta sama
+ * kolumna co tabela (`zwyciezcaId`; brak = remis), więc mecz pucharowy
+ * wygrany w karnych jest wygraną, a walkower 0:0 ma zwycięzcę.
+ *
+ * Kolejność od NAJSTARSZEGO do najnowszego (najnowszy po prawej, jak w
+ * serwisach wynikowych). Czas: `zakonczonyAt`, potem `zaplanowanyAt`,
+ * na końcu `numer`, żeby mecze bez godzin nie skakały między odświeżeniami.
+ */
+export function formaDruzyn(
+  mecze: readonly Pick<TurniejMecz, 'status' | 'druzynaAId' | 'druzynaBId' | 'zwyciezcaId' | 'numer' | 'zakonczonyAt' | 'zaplanowanyAt'>[],
+  ileOstatnich = 5,
+): Map<string, WynikFormy[]> {
+  const klucz = (m: (typeof mecze)[number]) => m.zakonczonyAt ?? m.zaplanowanyAt ?? '';
+  const rozegrane = mecze
+    .filter((m) => (m.status === 'zakonczony' || m.status === 'walkower') && m.druzynaAId && m.druzynaBId)
+    .sort((a, b) => klucz(a).localeCompare(klucz(b)) || a.numer - b.numer);
+  const forma = new Map<string, WynikFormy[]>();
+  const dopisz = (id: string, w: WynikFormy) => {
+    const lista = forma.get(id) ?? [];
+    lista.push(w);
+    forma.set(id, lista);
+  };
+  for (const m of rozegrane) {
+    const a = m.druzynaAId!;
+    const b = m.druzynaBId!;
+    if (m.zwyciezcaId === a) { dopisz(a, 'W'); dopisz(b, 'P'); }
+    else if (m.zwyciezcaId === b) { dopisz(a, 'P'); dopisz(b, 'W'); }
+    else { dopisz(a, 'R'); dopisz(b, 'R'); }
+  }
+  forma.forEach((lista, id) => forma.set(id, lista.slice(-ileOstatnich)));
+  return forma;
+}

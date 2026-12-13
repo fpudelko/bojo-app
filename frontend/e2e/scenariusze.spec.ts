@@ -613,8 +613,7 @@ test.describe('mecz w stanie szczególnym', () => {
     await otworzMecz(page, MECZ.prywatny);
     await uspokoj(page);
 
-    // Match features live on the „Info” tab since 2026-12-04 (direction A).
-    await page.getByRole('button', { name: 'Info', exact: true }).filter({ visible: true }).first().click();
+    // Match features are back on Skład since 2026-12-13 (Info tab folded in).
     await expect(tresc(page).getByText('Prywatne', { exact: true }).first()).toBeVisible();
   });
 

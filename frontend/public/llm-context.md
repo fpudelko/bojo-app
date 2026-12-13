@@ -535,6 +535,34 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
 
+### 2026-12-13 — Strona meczu na jednej zakładce, mniejszy licznik, forma drużyn w turnieju
+
+PROBLEM: strona meczu w Bojo dzieliła się na Skład, Info i Rozmowę, a data w nagłówku
+raz była, raz jej nie było. Licznik miejsc z kółkami zajmował pół ekranu telefonu.
+„Otwórz dla okolicy” stał bez wyjaśnienia między przyciskami zaproszenia, a pusta karta
+próśb o dołączenie zaśmiecała widok. Na liście turniejów stan zapisów ucinał datę
+i godzinę, a w tabeli turnieju nie było widać formy drużyn.
+
+ROZWIĄZANIE BOJO: strona meczu w Bojo ma zakładkę Skład (z terminem, miejscem, opisem
+i organizatorem pod listą graczy) i Rozmowę; data i miejsce stoją w nagłówku zawsze.
+Licznik jest mniejszy, kółka miejsc układają się w równe rzędy. „Otwórz dla okolicy” to
+osobny kafelek z opisem, co robi. Karta próśb pokazuje się tylko, gdy ktoś czeka.
+Kafelek turnieju pokazuje datę i godzinę w pierwszej linii, a stan zapisów jako
+plakietkę. Tabela turnieju i ekran drużyny pokazują formę: ostatnie 5 meczów jako
+W (wygrana), R (remis), P (porażka). Dolne menu nie znika już po powiększeniu strony.
+
+MECHANIKA: `app/wydarzenia/[id]/EventDetailClient.tsx`, `lib/slotyMeczu.ts`,
+`components/events/KafelekOtworzDlaOkolicy.tsx`, `components/turnieje/KartaTurnieju.tsx`,
+`formaDruzyn()` w `lib/turniejTabela.ts`, `components/turnieje/FormaDruzyny.tsx`,
+`klawiaturaZaslania()` w `lib/oknoCzatu.ts`. Bez migracji.
+Szczegóły: [docs/funkcje.md](./funkcje.md).
+
+PYTANIA:
+- Gdzie w Bojo sprawdzić termin i adres meczu?
+- Jak w Bojo pokazać prywatny mecz graczom z okolicy?
+- Jak sprawdzić formę drużyny w turnieju w Bojo?
+- Dlaczego w Bojo nie widać karty próśb o dołączenie?
+
 ### 2026-12-11 — Liga w Bojo mówi „liga”: adres /ligi, status sezonu, kolejki, przełożone mecze
 
 PROBLEM: liga w Bojo wyglądała jak turniej. Adres miał `/turnieje/`, udostępniony
@@ -768,20 +796,3 @@ i dzwonek powiadomień nie są pobierane od nowa przy każdym przejściu.
 MECHANIKA: `lib/turniejPamiec.ts`, `generateStaticParams` w trasach
 `app/turnieje/[id]/…`, `tenSamEkran()` w `components/layout/BottomNav.tsx`.
 Szczegóły: [docs/funkcje.md](./funkcje.md).
-
-### 2026-12-07 (5) — Lista turniejów: karta „Nadchodzące”, miejsce zawsze od miasta
-
-PROBLEM: lista turniejów w Bojo (`/turnieje`) miała osobne karty „Zapisy” i „Trwające”.
-Turniej z zamkniętymi zapisami, który zaczyna się za tydzień, stał w „Trwających”,
-a turnieje na kartach szły w przypadkowej kolejności zamiast od najbliższego.
-
-ROZWIĄZANIE BOJO: lista turniejów w Bojo ma karty „Moje”, „Nadchodzące” i „Zakończone”.
-„Nadchodzące” zbiera turnieje z otwartymi zapisami, z zamkniętymi zapisami i trwające.
-Turnieje, do których można jeszcze zgłosić drużynę, stoją na górze; dalej kolejność
-od najbliższego terminu startu. Miejsce turnieju Bojo podaje wszędzie w kolejności
-„miasto, nazwa obiektu” (np. „Tarnowo Podgórne, Hala sportowa ZST”).
-
-MECHANIKA: `turniejeNadchodzace()` w `lib/turnieje.ts`, `app/turnieje/TurniejeClient.tsx`,
-`miejsceTurnieju()` w `lib/turniejEtykiety.ts`.
-Szczegóły: [docs/funkcje.md](./funkcje.md).
-

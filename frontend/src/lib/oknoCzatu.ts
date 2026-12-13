@@ -73,8 +73,16 @@ const PROG_KLAWIATURY_PX = 120;
  * skurczone, gdy fokus już zszedł z pola, a dolne menu wisiało wtedy w połowie
  * ekranu, nad terminarzem (zgłoszone ze zrzutem z panelu turnieju).
  */
-export function klawiaturaZaslania(wPolu: boolean, wysokoscOkna: number, wysokoscWidoczna: number): boolean {
-  return wPolu || wysokoscOkna - wysokoscWidoczna > PROG_KLAWIATURY_PX;
+export function klawiaturaZaslania(wPolu: boolean, wysokoscOkna: number, wysokoscWidoczna: number, skala = 1): boolean {
+  // POWIĘKSZENIE TO NIE KLAWIATURA — 2026-12-13, zgłoszone ze zrzutem („po
+  // dodaniu powiadomień znika dolne menu"). `visualViewport.height` liczy się
+  // w pikselach CSS, więc przy powiększeniu (szczypnięcie albo samo-zoom iOS
+  // przy polu z drobną czcionką) spada do `innerHeight / scale`. Bez
+  // przemnożenia przez skalę powiększenie 1,2× wyglądało jak otwarta
+  // klawiatura i pasek znikał do końca wizyty, bo iOS po zamknięciu okna nie
+  // wraca do skali 1 i nie zgłasza żadnego `resize`.
+  const s = Number.isFinite(skala) && skala > 0 ? skala : 1;
+  return wPolu || wysokoscOkna - wysokoscWidoczna * s > PROG_KLAWIATURY_PX;
 }
 
 /** Czy skupienie siedzi w polu, które otwiera klawiaturę ekranową. */
@@ -143,8 +151,15 @@ function nasluchujWidocznegoOkna(przelicz: () => void): () => void {
   widoczne.addEventListener('scroll', teraz);
   window.addEventListener('focusin', teraz);
   window.addEventListener('focusout', teraz);
+  // Powrót z systemowego okna (zgoda na powiadomienia, wybór pliku) i zmiana
+  // samego okna: iOS potrafi po nich oddać pełną wysokość bez zdarzenia
+  // `visualViewport.resize`, a pasek zostawał schowany do przeładowania.
+  window.addEventListener('resize', teraz);
+  document.addEventListener('visibilitychange', teraz);
   teraz();
   return () => {
+    window.removeEventListener('resize', teraz);
+    document.removeEventListener('visibilitychange', teraz);
     clearTimeout(spozniony);
     widoczne.removeEventListener('resize', teraz);
     widoczne.removeEventListener('scroll', teraz);
@@ -213,7 +228,7 @@ export function useZnacznikKlawiatury(aktywny: boolean): void {
     const znacznik = document.documentElement.dataset;
     const odepnij = nasluchujWidocznegoOkna(() => {
       const vv = window.visualViewport;
-      if (klawiaturaZaslania(wPoluTekstowym(document.activeElement), window.innerHeight, vv?.height ?? window.innerHeight)) {
+      if (klawiaturaZaslania(wPoluTekstowym(document.activeElement), window.innerHeight, vv?.height ?? window.innerHeight, vv?.scale ?? 1)) {
         znacznik.klawiatura = '1';
       } else delete znacznik.klawiatura;
     });

@@ -60,6 +60,8 @@ import { czyWolnyLos } from '@/lib/turniejWynik';
 import type { Turniej, TurniejArena, TurniejDruzyna, TurniejMecz, TurniejOsoba } from '@/types';
 import { kluczTurnieju as K, zPamieci } from '@/lib/turniejPamiec';
 import EkranLadowania from '@/components/ui/EkranLadowania';
+import FormaDruzyny from '@/components/turnieje/FormaDruzyny';
+import { formaDruzyn } from '@/lib/turniejTabela';
 
 const inputCls =
   'w-full rounded-xl border border-slate-300 dark:border-slate-600 px-3.5 py-2.5 text-sm text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent dark:bg-slate-700 dark:text-slate-100';
@@ -588,6 +590,15 @@ export default function DruzynaClient() {
               <CalendarDays className="h-3.5 w-3.5" />{etykietaTerminu(turniej.dataStartu, turniej.godzinaStartu)}
             </span>
           </Link>
+          {/* Form: last five results, newest on the right (2026-12-13). */}
+          {(() => {
+            const forma = formaDruzyn(mecze).get(druzyna.id) ?? [];
+            return forma.length > 0 ? (
+              <div className="mt-3 flex items-center gap-2 text-xs font-semibold text-slate-500 dark:text-slate-400">
+                Forma <FormaDruzyny forma={forma} rozmiar="duzy" />
+              </div>
+            ) : null;
+          })()}
         </div>
 
         {/* ── Następny mecz — pierwsza odpowiedź dla zawodnika ──────────────

@@ -39,20 +39,21 @@ Facebooku — sprawdzany realnym meczem, nie szacunkiem.
 
 Zapisane bez analizy; kolejność i zakres ustala właściciel.
 
-- [ ] **Znika dolne menu po włączeniu powiadomień** — po „Powiadom o nowych meczach" na
+- [x] **Znika dolne menu po włączeniu powiadomień** — po „Powiadom o nowych meczach" na
   `/wydarzenia` (Szukaj) dolna nawigacja przestaje być widoczna.
 - [ ] **Mecz publiczny: nie działa krzyżyk ani „Zamknij"** w oknie przy ustawianiu meczu
-  jako publicznego.
-- [ ] **Licznik składu na stronie meczu** — ułamek `1 / 14` lepiej zmieścić, a kółka
+  jako publicznego. NIE ODTWORZONE 2026-12-13: w Chromium krzyżyk i „Zostaw prywatny”
+  w oknie „Otworzyć mecz dla okolicy?” działają; potrzebny zrzut, które to okno.
+- [x] **Licznik składu na stronie meczu** — ułamek `1 / 14` lepiej zmieścić, a kółka
   miejsc rozmieścić tak, żeby karta nie zajmowała pół ekranu i wyglądała lepiej.
-- [ ] **„Otwórz dla okolicy" jako osobny kafelek** z krótkim, jasnym opisem, co to robi.
-- [ ] **Turniej: forma drużyny** — przy drużynie i w tabeli ostatnie ~5 meczów jako
+- [x] **„Otwórz dla okolicy" jako osobny kafelek** z krótkim, jasnym opisem, co to robi.
+- [x] **Turniej: forma drużyny** — przy drużynie i w tabeli ostatnie ~5 meczów jako
   W/R/P (wygrana/remis/porażka), jak na Flashscore.
-- [ ] **Ukryć sekcję próśb o dołączenie, gdy jest pusta** — zaśmieca widok.
-- [ ] **Zakładki Skład / Info / Rozmowa na stronie meczu** — przemyśleć, czy podział ma
+- [x] **Ukryć sekcję próśb o dołączenie, gdy jest pusta** — zaśmieca widok.
+- [x] **Zakładki Skład / Info / Rozmowa na stronie meczu** — przemyśleć, czy podział ma
   sens; może zmieścić wszystko na jednym widoku. Do tego pomarańczowa data raz jest,
   raz jej nie ma i układ przeskakuje.
-- [ ] **Kafelki turniejów na liście (`/turnieje`)** — stan zapisów („ZAPISY ZAMKNIĘTE",
+- [x] **Kafelki turniejów na liście (`/turnieje`)** — stan zapisów („ZAPISY ZAMKNIĘTE",
   „TRWAJĄ ZAPISY") wypycha datę i godzinę, które obcina się do „19 GR…" / „09:…".
   Data i godzina muszą być zawsze widoczne, stan zapisów pokazać inaczej. Przemyśleć
   cały kafelek: miejsce (miasto, hala) zlewa się w jednej linii z ułamkiem drużyn
