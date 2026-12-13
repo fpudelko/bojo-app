@@ -1492,10 +1492,12 @@ export default function EventDetailClient() {
       setAccountError(null);
 
       // Wariant ekranu bierzemy z KSZTAŁTU wyniku, nie z treści komunikatu błędu.
-      // Pusty token = wpis ma już właściciela, nie ma czego przejmować.
+      // Pusty token = ten adres już jest na liście meczu. Od migracji 210 baza
+      // NIE oddaje tokenu istniejącego wpisu (wystarczyłoby znać czyjś e-mail),
+      // tylko wysyła link na ten adres. Bez dymka „masz to w składzie”: po
+      // drugiej stronie może stać ktoś, kto wpisał cudzy adres.
       if (!result.claimToken) {
         setShowAlreadyJoinedPrompt(true);
-        toast('Ten mecz masz już w składzie.');
         return;
       }
 
@@ -6169,9 +6171,9 @@ export default function EventDetailClient() {
         </div>
       )}
 
-      {/* Wpis z tym e-mailem ma już właściciela (088 zwróciła pusty claim_token) —
-          nie ma czego przejmować, więc bez listy korzyści i bez formularza
-          zakładania konta: samo zaloguj się albo pomiń. */}
+      {/* Adres już jest na liście tego meczu (pusty claim_token, migracja 210).
+          Ten sam tekst dla wpisu gościa i dla konta: okno nie zdradza, czy adres
+          ma konto. Link do wpisu gościa baza wysłała mailem na ten adres. */}
       {showAlreadyJoinedPrompt && (
         <div
           className={`fixed inset-0 bg-black/50 flex items-end sm:items-center justify-center ${WARSTWA.modal} p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]`}
@@ -6182,7 +6184,10 @@ export default function EventDetailClient() {
               Ten zapis już jest na liście.
             </h2>
             <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-              Zaloguj się, żeby zobaczyć więcej szczegółów.
+              Link do tego zapisu jest w mailu od Bojo na ten adres. Nie widzisz go? Zajrzyj do spamu.
+            </p>
+            <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
+              Masz konto w Bojo? Zaloguj się, żeby zobaczyć swój zapis.
             </p>
             <div className="mt-5 space-y-2">
               <button

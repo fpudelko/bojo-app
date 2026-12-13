@@ -2695,6 +2695,47 @@ RESET ROLE;
 DELETE FROM events WHERE id = :MECZ_TEL::uuid;
 UPDATE profiles SET phone = NULL, phone_consent = false WHERE id = :UCZESTNIK::uuid;
 
+SELECT _sekcja('Powtórzony zapis gościa nie oddaje cudzego tokenu (migracja 210)');
+-- Token wpisu gościa to sekret na okaziciela: wypisanie, przejęcie wpisu.
+-- Do 210 dostawał go każdy, kto zapisał się na ten mecz tym samym adresem,
+-- czyli wystarczało znać e-mail kolegi i mieć link do meczu.
+\set MECZ_POWT '''bbbbbbbb-0000-4000-8000-000000000210'''
+INSERT INTO events (id, organizer_id, organizer_name, sport, field_name, event_date,
+                    event_time, max_players, visibility)
+VALUES (:MECZ_POWT::uuid, :ORGANIZATOR::uuid, 'Ola Organizatorka', 'piłka nożna', 'Boisko RLS powt.',
+        CURRENT_DATE + 5, '20:00', 10, 'public');
+
+SET ROLE anon;
+SELECT set_config('request.jwt.claim.sub', '', false);
+SELECT _oczekuj('pierwszy zapis gościa dostaje swój token',
+                (SELECT count(*) FROM dolacz_do_meczu_jako_goscie(
+                   :MECZ_POWT::uuid, 'Pierwszy Gość', 'powt-gosc@example.com')
+                  WHERE claim_token IS NOT NULL AND NOT already_joined), 1);
+SELECT _oczekuj('drugi zapis tym samym adresem NIE dostaje tokenu',
+                (SELECT count(*) FROM dolacz_do_meczu_jako_goscie(
+                   :MECZ_POWT::uuid, 'Ktoś Inny', 'POWT-gosc@example.com ')
+                  WHERE claim_token IS NULL AND already_joined), 1);
+SELECT _oczekuj('drugi zapis nie mówi, czy adres ma konto',
+                (SELECT count(*) FROM dolacz_do_meczu_jako_goscie(
+                   :MECZ_POWT::uuid, 'Ktoś Inny', 'powt-gosc@example.com')
+                  WHERE NOT has_account), 1);
+RESET ROLE;
+SELECT _oczekuj('powtórzony zapis nie dokłada wiersza',
+                (SELECT count(*) FROM event_participants WHERE event_id = :MECZ_POWT::uuid), 1);
+
+-- Adres należący do konta, które jest już w składzie: bez tokenu i bez
+-- zdradzania, że to konto.
+INSERT INTO event_participants (event_id, user_id, name)
+VALUES (:MECZ_POWT::uuid, :UCZESTNIK::uuid, 'Ula Uczestniczka');
+SELECT email AS email_uczestnika FROM auth.users WHERE id = :UCZESTNIK::uuid \gset
+SET ROLE anon;
+SELECT _oczekuj('adres konta ze składu: bez tokenu i bez has_account',
+                (SELECT count(*) FROM dolacz_do_meczu_jako_goscie(
+                   :MECZ_POWT::uuid, 'Ktoś Inny', :'email_uczestnika')
+                  WHERE claim_token IS NULL AND already_joined AND NOT has_account), 1);
+RESET ROLE;
+DELETE FROM events WHERE id = :MECZ_POWT::uuid;
+
 SELECT _sekcja('Każda tabela w public ma włączone RLS');
 DO $$
 DECLARE

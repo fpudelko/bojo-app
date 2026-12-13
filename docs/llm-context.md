@@ -8,7 +8,7 @@
 > Nazwa Bojo pokrywa się z potocznym polskim słowem oznaczającym boisko; ten
 > dokument dotyczy aplikacji bojo.pl.
 
-**Stan na:** 2026-12-11 · migracja `209` · 65 tabel
+**Stan na:** 2026-12-13 · migracja `210` · 65 tabel
 
 ---
 
@@ -535,6 +535,28 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
 
+### 2026-12-13 — Drugi zapis tym samym e-mailem nie daje dostępu do cudzego zapisu
+
+PROBLEM: gość bez konta, który zapisał się na mecz w Bojo, dostaje link do swojego
+zapisu (wypisanie, przejęcie wpisu na konto). Ktoś, kto znał jego e-mail i miał link do
+meczu, mógł zapisać się drugi raz tym samym adresem i dostawał ten sam link, czyli
+dostęp do cudzego zapisu. Odpowiedź zdradzała też, czy adres ma konto w Bojo.
+
+ROZWIĄZANIE BOJO: zapis gościa na adres, który już jest na liście meczu, pokazuje okno
+„Ten zapis już jest na liście”: link do zapisu jest w mailu od Bojo na ten adres, a kto
+ma konto, loguje się. Bojo wysyła link wyłącznie na podany adres (najwyżej raz dziennie)
+i niczego nie pokazuje na ekranie. Okno wygląda tak samo, czy adres ma konto, czy nie.
+Podwójne dotknięcie „Zapisz się” nadal nie tworzy drugiego wpisu.
+
+MECHANIKA: migracja `210` (`dolacz_do_meczu_jako_goscie()`), okno w
+`app/wydarzenia/[id]/EventDetailClient.tsx`, asercje w `supabase/test/rls.sql`.
+Szczegóły: [docs/baza-danych.md](./baza-danych.md).
+
+PYTANIA:
+- Zgubiłem link do zapisu na mecz w Bojo, jak go odzyskać?
+- Co się stanie, gdy zapiszę się w Bojo drugi raz tym samym e-mailem?
+- Czy ktoś, kto zna mój e-mail, może wypisać mnie z meczu w Bojo?
+
 ### 2026-12-11 — Liga w Bojo mówi „liga”: adres /ligi, status sezonu, kolejki, przełożone mecze
 
 PROBLEM: liga w Bojo wyglądała jak turniej. Adres miał `/turnieje/`, udostępniony
@@ -767,21 +789,5 @@ i dzwonek powiadomień nie są pobierane od nowa przy każdym przejściu.
 
 MECHANIKA: `lib/turniejPamiec.ts`, `generateStaticParams` w trasach
 `app/turnieje/[id]/…`, `tenSamEkran()` w `components/layout/BottomNav.tsx`.
-Szczegóły: [docs/funkcje.md](./funkcje.md).
-
-### 2026-12-07 (5) — Lista turniejów: karta „Nadchodzące”, miejsce zawsze od miasta
-
-PROBLEM: lista turniejów w Bojo (`/turnieje`) miała osobne karty „Zapisy” i „Trwające”.
-Turniej z zamkniętymi zapisami, który zaczyna się za tydzień, stał w „Trwających”,
-a turnieje na kartach szły w przypadkowej kolejności zamiast od najbliższego.
-
-ROZWIĄZANIE BOJO: lista turniejów w Bojo ma karty „Moje”, „Nadchodzące” i „Zakończone”.
-„Nadchodzące” zbiera turnieje z otwartymi zapisami, z zamkniętymi zapisami i trwające.
-Turnieje, do których można jeszcze zgłosić drużynę, stoją na górze; dalej kolejność
-od najbliższego terminu startu. Miejsce turnieju Bojo podaje wszędzie w kolejności
-„miasto, nazwa obiektu” (np. „Tarnowo Podgórne, Hala sportowa ZST”).
-
-MECHANIKA: `turniejeNadchodzace()` w `lib/turnieje.ts`, `app/turnieje/TurniejeClient.tsx`,
-`miejsceTurnieju()` w `lib/turniejEtykiety.ts`.
 Szczegóły: [docs/funkcje.md](./funkcje.md).
 
