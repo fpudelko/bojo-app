@@ -48,7 +48,7 @@ export default function InviteFromGroupDialog({
         setInvitedIds(new Set(invites.map((i) => i.userId)));
         if (gs.length > 0) setGroupId(gs[0].id);
       })
-      .catch((e) => setError(e instanceof Error ? e.message : 'Nie udało się wczytać grup'))
+      .catch((e) => setError(e instanceof Error ? e.message : 'Nie udało się wczytać ekip'))
       .finally(() => setLoading(false));
   }, [userId, eventId]);
 
@@ -103,7 +103,7 @@ export default function InviteFromGroupDialog({
       <div className="flex max-h-[85vh] w-full max-w-md flex-col rounded-t-2xl bg-white shadow-xl sm:rounded-2xl">
         <div className="flex items-center gap-2 border-b border-slate-100 px-5 py-4">
           <Users className="h-4 w-4 text-slate-400" />
-          <h2 className="font-semibold text-ink">Zaproś z grupy</h2>
+          <h2 className="font-semibold text-ink">Zaproś z ekipy</h2>
           <button onClick={onClose} className="ml-auto text-slate-400 hover:text-slate-600" aria-label="Zamknij">
             <X className="h-5 w-5" />
           </button>
@@ -121,14 +121,14 @@ export default function InviteFromGroupDialog({
             // grupy.
             <div className="py-6 text-center">
               <p className="text-sm text-slate-500">
-                Nie należysz jeszcze do żadnej grupy. Załóż ją, a potem zaprosisz ją na mecz
+                Nie należysz jeszcze do żadnej ekipy. Załóż ją, a potem zaprosisz ją na mecz
                 jednym kliknięciem.
               </p>
               <Link
                 href="/grupy/nowe"
                 className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-primary-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-primary-800"
               >
-                <Users className="h-4 w-4" /> Załóż grupę
+                <Users className="h-4 w-4" /> Załóż ekipę
               </Link>
             </div>
           ) : (
@@ -192,7 +192,7 @@ export default function InviteFromGroupDialog({
 
               {members.length > 0 && invitable.length === 0 && (
                 <p className="pt-3 text-center text-sm text-slate-500">
-                  Cała grupa jest już zapisana albo zaproszona.
+                  Cała ekipa jest już zapisana albo zaproszona.
                 </p>
               )}
             </>
@@ -214,7 +214,7 @@ export default function InviteFromGroupDialog({
             {selected.size === 0
               ? 'Wybierz kogo zaprosić'
               : invitable.length > 1 && selected.size === invitable.length
-                ? `Zaproś całą grupę (${selected.size})`
+                ? `Zaproś całą ekipę (${selected.size})`
                 : `Zaproś ${withCount(selected.size, 'osobę', 'osoby', 'osób')}`}
           </button>
         </div>

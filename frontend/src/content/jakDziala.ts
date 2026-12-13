@@ -98,7 +98,7 @@ export const JAK_DZIALA: readonly SekcjaJakDziala[] = [
     tytul: 'Co zrobić, gdy brakuje 1-2 graczy do składu',
     akapity: [
       'Ustaw mecz jako publiczny, trafi na listę otwartych meczów i będzie mógł do niego ' +
-      'dołączyć każdy zalogowany gracz, nie tylko osoby, które dostały Twój link. To ten ' +
+      'dołączyć każdy, także bez konta, nie tylko osoby, które dostały Twój link. To ten ' +
       'sam przełącznik z kroku 3 kreatora (patrz wyżej), możesz go zmienić też później, ' +
       'w ustawieniach już założonego meczu.',
       'Warto mieć realistyczne oczekiwania: publicznych meczów na liście bywa dziś niewiele, ' +

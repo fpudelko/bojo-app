@@ -27,6 +27,7 @@ import {
 } from '@/lib/turnieje';
 import { useAuth } from '@/lib/auth';
 import { sportEmoji } from '@/lib/sports';
+import { plural, withCount } from '@/lib/plural';
 
 function Kafelek({ wartosc, podpis }: { wartosc: number; podpis: string }) {
   return (
@@ -65,9 +66,9 @@ export default function SekcjaTurniejeProfilu({ userId }: { userId: string }) {
       </h2>
 
       <div className="grid grid-cols-4 gap-2">
-        <Kafelek wartosc={staty.turniejow} podpis="turnieje" />
-        <Kafelek wartosc={staty.meczow} podpis="mecze" />
-        <Kafelek wartosc={staty.goli} podpis="gole" />
+        <Kafelek wartosc={staty.turniejow} podpis={plural(staty.turniejow, 'turniej', 'turnieje', 'turniejów')} />
+        <Kafelek wartosc={staty.meczow} podpis={plural(staty.meczow, 'mecz', 'mecze', 'meczów')} />
+        <Kafelek wartosc={staty.goli} podpis={plural(staty.goli, 'gol', 'gole', 'goli')} />
         <Kafelek wartosc={staty.mvp} podpis="MVP" />
       </div>
 
@@ -84,8 +85,8 @@ export default function SekcjaTurniejeProfilu({ userId }: { userId: string }) {
                   <span className="block truncate text-sm font-medium text-ink">{t.nazwa}</span>
                   <span className="block truncate text-xs text-slate-500 dark:text-slate-400">
                     {t.druzyna}
-                    {t.meczow > 0 && ` · ${t.meczow} ${t.meczow === 1 ? 'mecz' : t.meczow < 5 ? 'mecze' : 'meczów'}`}
-                    {t.goli > 0 && ` · ${t.goli} ${t.goli === 1 ? 'gol' : t.goli < 5 ? 'gole' : 'goli'}`}
+                    {t.meczow > 0 && ` · ${withCount(t.meczow, 'mecz', 'mecze', 'meczów')}`}
+                    {t.goli > 0 && ` · ${withCount(t.goli, 'gol', 'gole', 'goli')}`}
                   </span>
                 </span>
                 <ChevronRight className="h-4 w-4 shrink-0 text-slate-300" />

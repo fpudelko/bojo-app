@@ -118,7 +118,7 @@ export default function ZaprosZnajomychPanel(
             onClick={onZaprosZGrupy}
             className="flex items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 active:scale-95 dark:border-slate-600 dark:text-slate-200"
           >
-            <Users className="h-3.5 w-3.5" /> Zaproś z grupy
+            <Users className="h-3.5 w-3.5" /> Zaproś z ekipy
           </button>
         )}
         {onOtworzDlaOkolicy && (

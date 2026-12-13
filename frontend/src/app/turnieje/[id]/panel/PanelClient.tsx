@@ -1694,11 +1694,16 @@ export default function PanelClient() {
 
             <div className="space-y-2 border-t border-slate-100 dark:border-slate-700 pt-4">
               <div className="flex gap-2">
-                <input value={nowaNazwa} onChange={(e) => setNowaNazwa(e.target.value)} placeholder="Nazwa drużyny" className={inputCls} />
+                {/* `maxLength` jak w zgłoszeniu: baza przyjmuje 2-40 znaków
+                    (`145`), dłuższa nazwa kończyła się błędem z bazy. */}
+                <input value={nowaNazwa} onChange={(e) => setNowaNazwa(e.target.value)} placeholder="Nazwa drużyny" maxLength={40} className={inputCls} />
                 <Button size="sm" onClick={dodajRecznie} disabled={nowaNazwa.trim().length < 2} className="shrink-0 inline-flex items-center gap-1.5">
                   <Plus className="h-4 w-4" /> Dodaj
                 </Button>
               </div>
+              {nowaNazwa.length >= 30 && (
+                <p className="text-xs text-slate-500 dark:text-slate-400">{nowaNazwa.length}/40 znaków</p>
+              )}
               <button onClick={pobierzKontaktyCsv} className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 dark:text-slate-300">
                 <Download className="h-4 w-4" /> Pobierz kontakty (CSV)
               </button>
@@ -1808,7 +1813,7 @@ export default function PanelClient() {
               ) : zakladka === 'prowadz' ? (
                 mecze.length === 0 ? (
                   <p className="text-sm text-slate-500 dark:text-slate-400">
-                    Terminarza jeszcze nie ma.{!tylkoProwadzi && <> Ułożysz go w <Link prefetch={false} href={`/${sekcjaUrl}/${id}/panel?tab=terminarz`} className="font-medium text-primary-600">Edytuj → Terminarz</Link>.</>}
+                    Terminarza jeszcze nie ma.{!tylkoProwadzi && <> Ułożysz go w <Link prefetch={false} href={`/${sekcjaUrl}/${id}/panel?tab=terminarz`} className="font-medium text-primary-600">Ustawienia → Terminarz</Link>.</>}
                   </p>
                 ) : null
               ) : (
