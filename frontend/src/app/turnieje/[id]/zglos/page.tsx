@@ -11,14 +11,15 @@ import { useAuth } from '@/lib/auth';
 import { adresZgloszeniaGoscia } from '@/lib/zgloszenieDruzyny';
 import { useToast } from '@/lib/toast';
 import { useWstecz } from '@/lib/historia';
-import { getTurniej, przyjmujeZgloszenia } from '@/lib/turnieje';
+import { getTurniej, getMojaOsobe, przyjmujeZgloszenia, uprawnieniaTurnieju } from '@/lib/turnieje';
+import { useAdmin } from '@/lib/admin';
 import { STATUS_DRUZYNY, liczDruzynyWTurnieju, etykietaTerminu } from '@/lib/turniejEtykiety';
 import { getDruzyny, getMojaDruzyne, zglosDruzyne, imieZProfilu } from '@/lib/turniejDruzyny';
 import { getMecze, getPrzerwy } from '@/lib/turniejMecze';
 import { pobierzIcs } from '@/lib/kalendarz';
 import { turniejDoKalendarza } from '@/lib/turniejKalendarz';
 import { linkDoTurnieju } from '@/lib/turniejShare';
-import type { Turniej, TurniejDruzyna, TurniejMecz, TurniejPrzerwa } from '@/types';
+import type { Turniej, TurniejDruzyna, TurniejMecz, TurniejOsoba, TurniejPrzerwa } from '@/types';
 import EkranLadowania from '@/components/ui/EkranLadowania';
 
 const inputCls =
@@ -32,6 +33,7 @@ export default function ZglosDruzynePage() {
   const wstecz = useWstecz(`/${sekcjaUrl}/${id}`);
   const { user, loading } = useAuth();
   const { toast } = useToast();
+  const jestAdmin = useAdmin();
 
   const [turniej, setTurniej] = useState<Turniej | null>(null);
   const [druzyny, setDruzyny] = useState<TurniejDruzyna[]>([]);
@@ -51,6 +53,8 @@ export default function ZglosDruzynePage() {
   // user gesture on iOS Safari and the file never comes.
   const [mecze, setMecze] = useState<TurniejMecz[]>([]);
   const [przerwy, setPrzerwy] = useState<TurniejPrzerwa[]>([]);
+  // Co-organizer role, so the "add as organizer" hint reaches them too.
+  const [osoba, setOsoba] = useState<TurniejOsoba | null>(null);
 
   useEffect(() => {
     let aktualne = true;
@@ -62,8 +66,11 @@ export default function ZglosDruzynePage() {
         getMecze(id).then((m) => { if (aktualne) setMecze(m); }).catch(() => undefined);
         getPrzerwy(id).then((p) => { if (aktualne) setPrzerwy(p); }).catch(() => undefined);
         if (user) {
-          const moja = await getMojaDruzyne(id, user.id).catch(() => null);
-          if (aktualne) setMojaDruzyna(moja);
+          const [moja, o] = await Promise.all([
+            getMojaDruzyne(id, user.id).catch(() => null),
+            getMojaOsobe(id, user.id).catch(() => null),
+          ]);
+          if (aktualne) { setMojaDruzyna(moja); setOsoba(o); }
         }
       })
       .finally(() => { if (aktualne) setLadowanie(false); });
@@ -137,6 +144,25 @@ export default function ZglosDruzynePage() {
       </div>
     );
   }
+
+  // THE ORGANIZER ADDING SOMEONE ELSE'S TEAM (owner feedback, 2026-12-13).
+  // This form makes the person filling it the captain, so an organizer who
+  // signs up teams that called him ended up captain of the first one and was
+  // refused the second ("Masz już drużynę"). The panel adds a team with no
+  // captain, straight into the tournament.
+  const mozeDodacJakoOrganizator = uprawnieniaTurnieju(turniej, osoba, user?.id, jestAdmin).mozeZarzadzacDruzynami;
+  const dodajJakoOrganizator = mozeDodacJakoOrganizator ? (
+    <Link
+      prefetch={false}
+      href={`/${sekcjaUrl}/${id}/panel?tab=druzyny#dodaj-druzyne`}
+      className="mb-5 block rounded-2xl border border-slate-100 dark:border-slate-700 bg-white dark:bg-slate-800 p-4 text-left text-sm shadow-sm"
+      data-dodaj-druzyne-organizator
+    >
+      <span className="block font-medium text-ink">Dodajesz cudzą drużynę?</span>
+      <span className="block text-slate-400">Jako organizator dodasz ją bez zgłoszenia i bez zostawania kapitanem.</span>
+      <span className="mt-1 block font-medium text-primary-600">Dodaj drużynę jako organizator</span>
+    </Link>
+  ) : null;
 
   if (zgloszona) {
     const druzyna = druzyny.find((d) => d.id === zgloszona) ?? null;
@@ -223,6 +249,7 @@ export default function ZglosDruzynePage() {
       <div className="flex min-h-screen flex-col bg-canvas">
         <Header />
         <main className="mx-auto w-full max-w-lg flex-1 px-4 py-10 text-center">
+          {dodajJakoOrganizator}
           <h1 className="font-display text-2xl font-bold text-ink">Masz już drużynę w tym turnieju</h1>
           <div className="mt-4 rounded-2xl border border-slate-100 dark:border-slate-700 bg-white dark:bg-slate-800 p-4 shadow-sm">
             <p className="font-medium text-ink">{mojaDruzyna.nazwa}</p>
@@ -246,6 +273,7 @@ export default function ZglosDruzynePage() {
       <div className="flex min-h-screen flex-col bg-canvas">
         <Header />
         <main className="mx-auto w-full max-w-lg flex-1 px-4 py-10 text-center">
+          {dodajJakoOrganizator}
           <p className="font-medium text-ink">Zapisy do tego turnieju są zamknięte.</p>
           <Link prefetch={false} href={`/${sekcjaUrl}/${id}`} className="mt-2 inline-block text-sm text-primary-600">Wróć do turnieju</Link>
         </main>
@@ -263,6 +291,8 @@ export default function ZglosDruzynePage() {
 
         <h1 className="font-display text-2xl font-bold text-ink mb-1">Zgłoś drużynę</h1>
         <p className="mb-6 text-sm text-slate-500 dark:text-slate-400">{turniej.nazwa}</p>
+
+        {dodajJakoOrganizator}
 
         <div className="space-y-5 rounded-2xl border border-slate-100 dark:border-slate-700 bg-white dark:bg-slate-800 p-6 shadow-sm">
           <div>

@@ -155,6 +155,7 @@ export default function PanelClient() {
   const [mecze, setMecze] = useState<TurniejMecz[]>(startowe?.m ?? []);
   const [ladowanie, setLadowanie] = useState(!startowe);
   const [nowaNazwa, setNowaNazwa] = useState('');
+  const poleNowejDruzyny = useRef<HTMLInputElement>(null);
   const [nowaArenaNazwa, setNowaArenaNazwa] = useState('');
   const [emailWspolorganizatora, setEmailWspolorganizatora] = useState('');
   const [rolaNowejOsoby, setRolaNowejOsoby] = useState<RolaOsobyTurnieju>('prowadzacy');
@@ -322,6 +323,15 @@ export default function PanelClient() {
     : uprawnienia?.mozeZarzadzacDruzynami ? ['druzyny'] : [];
   const zakladka: PanelTab = zakladkaZAdresu === 'prowadz' || zakladkiEdycji.includes(zakladkaZAdresu)
     ? zakladkaZAdresu : 'prowadz';
+
+  // "+ Dodaj drużynę" on the tournament page lands here with #dodaj-druzyne:
+  // the organizer came to type a name, so the field gets the cursor.
+  const formularzGotowy = zakladka === 'druzyny' && !ladowanie && !!turniej;
+  useEffect(() => {
+    if (!formularzGotowy || window.location.hash !== '#dodaj-druzyne') return;
+    poleNowejDruzyny.current?.focus();
+    document.getElementById('dodaj-druzyne')?.scrollIntoView({ block: 'start' });
+  }, [formularzGotowy]);
 
   if (authLoading || ladowanie) {
     return (
@@ -1412,6 +1422,36 @@ export default function PanelClient() {
 
         {zakladka === 'druzyny' && (
           <div className="space-y-6">
+            {/* ORGANIZER ADDS A TEAM (owner feedback, 2026-12-13). The form used
+                to sit at the very bottom of this tab, below every list, so an
+                organizer with teams signing up by phone did not find it and went
+                through "Zgłoś drużynę" instead: that path makes HIM the captain
+                and refuses a second team ("Masz już drużynę"). On top, with one
+                sentence saying how it differs from a sign-up. */}
+            <form
+              id="dodaj-druzyne"
+              onSubmit={(e) => { e.preventDefault(); void dodajRecznie(); }}
+              className="scroll-mt-32 space-y-2 rounded-2xl border border-slate-100 dark:border-slate-700 bg-white dark:bg-slate-800 p-4 shadow-sm"
+            >
+              <h2 className="text-sm font-semibold text-ink">Dodaj drużynę</h2>
+              <p className="text-xs text-slate-400">
+                Bez zgłoszenia i bez kapitana: drużyna od razu jest w turnieju. Link do składu skopiuje się sam, wyślij go drużynie.
+              </p>
+              <div className="flex gap-2">
+                <input
+                  ref={poleNowejDruzyny}
+                  value={nowaNazwa}
+                  onChange={(e) => setNowaNazwa(e.target.value)}
+                  placeholder="Nazwa drużyny"
+                  maxLength={40}
+                  className={inputCls}
+                />
+                <Button type="submit" size="sm" disabled={nowaNazwa.trim().length < 2} className="shrink-0 inline-flex items-center gap-1.5">
+                  <Plus className="h-4 w-4" /> Dodaj
+                </Button>
+              </div>
+            </form>
+
             {czekajace.length > 0 && (
               <div className="space-y-2">
                 <h2 className="text-sm font-semibold text-blue-700">Czekają na decyzję</h2>
@@ -1693,12 +1733,6 @@ export default function PanelClient() {
             )}
 
             <div className="space-y-2 border-t border-slate-100 dark:border-slate-700 pt-4">
-              <div className="flex gap-2">
-                <input value={nowaNazwa} onChange={(e) => setNowaNazwa(e.target.value)} placeholder="Nazwa drużyny" className={inputCls} />
-                <Button size="sm" onClick={dodajRecznie} disabled={nowaNazwa.trim().length < 2} className="shrink-0 inline-flex items-center gap-1.5">
-                  <Plus className="h-4 w-4" /> Dodaj
-                </Button>
-              </div>
               <button onClick={pobierzKontaktyCsv} className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 dark:text-slate-300">
                 <Download className="h-4 w-4" /> Pobierz kontakty (CSV)
               </button>
