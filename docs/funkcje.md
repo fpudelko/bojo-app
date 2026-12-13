@@ -5523,6 +5523,22 @@ dla `idx_zawodnik_raz_w_turnieju`).
 czysty formularz, więc ta sama osoba zakładała drugą drużynę. Dziś widzi nazwę, status
 i przycisk „Uzupełnij skład".
 
+**Organizator DODAJE drużynę, nie zgłasza jej (2026-12-13).** „Zgłoś drużynę” robi
+z wypełniającego kapitana, więc organizator wpisujący drużyny, które zgłosiły się
+telefonicznie, zostawał kapitanem pierwszej i dostawał „Masz już drużynę” przy drugiej.
+Formularz `dodajDruzyneRecznie()` (bez kapitana, `status = 'przyjeta'`, bez limitu
+drużyn) stał na dole zakładki panelu, pod listami. Dziś stoi na jej górze
+(`#dodaj-druzyne`, kursor w polu nazwy po wejściu z tą kotwicą), zakładka „Drużyny”
+na stronie turnieju daje zarządzającemu drużynami „+ Dodaj drużynę” zamiast „+ Zgłoś
+drużynę”, a `/turnieje/[id]/zglos` pokazuje mu odnośnik „Dodaj drużynę jako
+organizator” (formularz, ekran „Masz już drużynę”, zapisy zamknięte). Uprawnienie liczy
+`uprawnieniaTurnieju()`, czyli współorganizator z `mozeZarzadzacDruzynami` też go widzi.
+Link do składu nowej drużyny NIE kopiuje się sam po dodaniu (do 2026-12-13 tak było):
+schowek wołany po kilku zapytaniach traci gest użytkownika i iOS Safari go odrzuca, więc
+organizator dostawał czerwone „Nie udało się skopiować” przy każdej drużynie. Dziś pod
+polem pojawia się „Dodano X” z przyciskiem „Wyślij link drużynie” (`navigator.share`,
+a bez niego schowek).
+
 **Zakładki panelu mają etykiety, nie surowe klucze.** Renderowały `{z}` z CSS-owym
 `capitalize`, przez co wychodziło „Druzyny" bez ogonka: klucz jest bez polskich znaków,
 bo idzie do adresu jako `?tab=`.
