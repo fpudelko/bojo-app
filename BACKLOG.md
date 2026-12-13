@@ -52,6 +52,12 @@ Zapisane bez analizy; kolejność i zakres ustala właściciel.
 - [ ] **Zakładki Skład / Info / Rozmowa na stronie meczu** — przemyśleć, czy podział ma
   sens; może zmieścić wszystko na jednym widoku. Do tego pomarańczowa data raz jest,
   raz jej nie ma i układ przeskakuje.
+- [ ] **Kafelki turniejów na liście (`/turnieje`)** — stan zapisów („ZAPISY ZAMKNIĘTE",
+  „TRWAJĄ ZAPISY") wypycha datę i godzinę, które obcina się do „19 GR…" / „09:…".
+  Data i godzina muszą być zawsze widoczne, stan zapisów pokazać inaczej. Przemyśleć
+  cały kafelek: miejsce (miasto, hala) zlewa się w jednej linii z ułamkiem drużyn
+  („7/10 drużyn · Bezledy, Hala…"). Do tego nierówna wysokość (pusta przestrzeń
+  w kafelku z jednolinijkowym tytułem).
 
 ---
 
