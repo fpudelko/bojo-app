@@ -897,12 +897,13 @@ export async function addGuest(
 
 /** Guest self-signup without an account: collect name, email, and optional role/payment.
  *  Returns (migration 088):
- *  - `claimToken` — token for later account linkage, or `null` when the entry already has
- *    an owner, so there is nothing left to claim and the caller should offer sign-in;
+ *  - `claimToken` — token for later account linkage, or `null` when this e-mail is already
+ *    on the list (migration 211: the existing entry's token is never handed back, because
+ *    knowing someone's e-mail must not grant their entry; the link goes to that inbox);
  *  - `isReserve` — whether the guest landed on the reserve list;
  *  - `alreadyJoined` — this was a repeat of an existing entry, not a fresh insert;
  *  - `hasAccount` — that e-mail already has a Bojo account, so the follow-up screen should
- *    push sign-in instead of sign-up.
+ *    push sign-in instead of sign-up. Always false for a repeat (migration 211).
  *
  *  Migrations run by hand in this repo, so the pre-088 shape (three columns, an exception
  *  instead of the owned-entry row) must keep working: `has_account` falls back to false and

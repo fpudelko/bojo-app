@@ -8,7 +8,7 @@
 > Nazwa Bojo pokrywa się z potocznym polskim słowem oznaczającym boisko; ten
 > dokument dotyczy aplikacji bojo.pl.
 
-**Stan na:** 2026-12-13 · migracja `209` · 65 tabel
+**Stan na:** 2026-12-13 · migracja `211` · 65 tabel
 
 ---
 
@@ -560,6 +560,27 @@ PYTANIA:
 - Jak w Bojo pokazać prywatny mecz graczom z okolicy?
 - Gdzie w Bojo widać datę turnieju na liście turniejów?
 - Dlaczego w Bojo nie widać karty próśb o dołączenie?
+### 2026-12-13 — Drugi zapis tym samym e-mailem nie daje dostępu do cudzego zapisu
+
+PROBLEM: gość bez konta, który zapisał się na mecz w Bojo, dostaje link do swojego
+zapisu (wypisanie, przejęcie wpisu na konto). Ktoś, kto znał jego e-mail i miał link do
+meczu, mógł zapisać się drugi raz tym samym adresem i dostawał ten sam link, czyli
+dostęp do cudzego zapisu. Odpowiedź zdradzała też, czy adres ma konto w Bojo.
+
+ROZWIĄZANIE BOJO: zapis gościa na adres, który już jest na liście meczu, pokazuje okno
+„Ten zapis już jest na liście”: link do zapisu jest w mailu od Bojo na ten adres, a kto
+ma konto, loguje się. Bojo wysyła link wyłącznie na podany adres (najwyżej raz dziennie)
+i niczego nie pokazuje na ekranie. Okno wygląda tak samo, czy adres ma konto, czy nie.
+Podwójne dotknięcie „Zapisz się” nadal nie tworzy drugiego wpisu.
+
+MECHANIKA: migracja `211` (`dolacz_do_meczu_jako_goscie()`), okno w
+`app/wydarzenia/[id]/EventDetailClient.tsx`, asercje w `supabase/test/rls.sql`.
+Szczegóły: [docs/baza-danych.md](./baza-danych.md).
+
+PYTANIA:
+- Zgubiłem link do zapisu na mecz w Bojo, jak go odzyskać?
+- Co się stanie, gdy zapiszę się w Bojo drugi raz tym samym e-mailem?
+- Czy ktoś, kto zna mój e-mail, może wypisać mnie z meczu w Bojo?
 
 ### 2026-12-13 — Turniej w Bojo: organizator dodaje drużynę bez zgłoszenia
 
@@ -783,19 +804,3 @@ PYTANIA:
 - Jak w Bojo zrobić turniej, w którym po grupach gra się o miejsca 1-4 i 5-8?
 - Skąd Bojo bierze podium turnieju z grupami o miejsca?
 - Dlaczego grupa w turnieju Bojo nazywa się „Grupa o miejsca 5-8”?
-
-### 2026-12-07 (7) — Bojo szybciej: plakietka „Rozmowy” bez pobierania wiadomości
-
-PROBLEM: plakietka z liczbą nieprzeczytanych na zakładce „Rozmowy” w dolnym pasku
-Bojo pobierała przy przejściach między ekranami treść wszystkich wiadomości
-z nadchodzących meczów, tablic ekip i rozmów prywatnych, tylko po to, żeby policzyć
-jedną liczbę. Im dłuższa historia rozmów, tym wolniej.
-
-ROZWIĄZANIE BOJO: liczbę nieprzeczytanych liczy baza Bojo i odsyła same rozmowy
-z nieprzeczytanymi (rodzaj, nazwa, ile), bez treści wiadomości. Plakietka liczy
-dokładnie to samo co ekran `/rozmowy`; informacja, co jest przeczytane, dalej
-zostaje w przeglądarce.
-
-MECHANIKA: funkcja `nieprzeczytane_rozmowy()` (migracja `207`),
-`pobierzNieprzeczytaneRozmowy()` w `lib/rozmowy.ts`, `components/layout/BottomNav.tsx`.
-Szczegóły: [docs/funkcje.md](./funkcje.md), [docs/baza-danych.md](./baza-danych.md).
