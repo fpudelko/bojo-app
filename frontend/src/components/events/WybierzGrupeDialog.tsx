@@ -53,7 +53,7 @@ export default function WybierzGrupeDialog({
   useEffect(() => {
     getMyGroups(userId)
       .then(setGroups)
-      .catch((e) => setError(e instanceof Error ? e.message : 'Nie udało się wczytać grup'))
+      .catch((e) => setError(e instanceof Error ? e.message : 'Nie udało się wczytać ekip'))
       .finally(() => setLoading(false));
   }, [userId]);
 
@@ -68,10 +68,10 @@ export default function WybierzGrupeDialog({
     try {
       const id = await createGroup({ name: trimmed, sport: sportNowej || undefined }, userId);
       const grupa = await getGroup(id);
-      if (!grupa) throw new Error('Grupa została utworzona, ale nie udało się jej wczytać');
+      if (!grupa) throw new Error('Ekipa została utworzona, ale nie udało się jej wczytać');
       onWybierz(grupa);
     } catch (e) {
-      setBladNowej(e instanceof Error ? e.message : 'Nie udało się utworzyć grupy');
+      setBladNowej(e instanceof Error ? e.message : 'Nie udało się utworzyć ekipy');
       setTworzenie(false);
     }
   };
@@ -85,14 +85,14 @@ export default function WybierzGrupeDialog({
               type="button"
               onClick={() => setTryb('lista')}
               className="-ml-1 text-slate-400 hover:text-slate-600"
-              aria-label="Wróć do listy grup"
+              aria-label="Wróć do listy ekip"
             >
               <ArrowLeft className="h-4 w-4" />
             </button>
           ) : (
             <Users className="h-4 w-4 text-slate-400" />
           )}
-          <h2 className="font-semibold text-ink">{tryb === 'nowa' ? 'Nowa grupa' : 'Mecz w ramach grupy'}</h2>
+          <h2 className="font-semibold text-ink">{tryb === 'nowa' ? 'Nowa ekipa' : 'Mecz w ramach ekipy'}</h2>
           <button onClick={onClose} className="ml-auto text-slate-400 hover:text-slate-600" aria-label="Zamknij">
             <X className="h-5 w-5" />
           </button>
@@ -103,7 +103,7 @@ export default function WybierzGrupeDialog({
             <div className="space-y-4">
               <div>
                 <label htmlFor="nazwa-nowej-grupy" className="mb-1.5 block text-sm font-medium text-slate-700">
-                  Nazwa grupy
+                  Nazwa ekipy
                 </label>
                 <input
                   id="nazwa-nowej-grupy"
@@ -159,7 +159,7 @@ export default function WybierzGrupeDialog({
           ) : groups.length === 0 ? (
             <div className="py-6 text-center">
               <p className="text-sm text-slate-500">
-                Nie należysz jeszcze do żadnej grupy. Załóż ją, a mecz trafi do jej
+                Nie należysz jeszcze do żadnej ekipy. Załóż ją, a mecz trafi do jej
                 historii i zobaczą go wszyscy członkowie.
               </p>
               <button
@@ -167,7 +167,7 @@ export default function WybierzGrupeDialog({
                 onClick={() => setTryb('nowa')}
                 className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-primary-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-primary-800"
               >
-                <Users className="h-4 w-4" /> Załóż grupę
+                <Users className="h-4 w-4" /> Załóż ekipę
               </button>
             </div>
           ) : (
@@ -198,7 +198,7 @@ export default function WybierzGrupeDialog({
                 onClick={() => setTryb('nowa')}
                 className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-primary-700 hover:text-primary-800"
               >
-                <Users className="h-4 w-4" /> Załóż nową grupę
+                <Users className="h-4 w-4" /> Załóż nową ekipę
               </button>
             </>
           )}
@@ -211,7 +211,7 @@ export default function WybierzGrupeDialog({
               onClick={() => onWybierz(null)}
               className="text-sm font-medium text-slate-500 underline underline-offset-2 hover:text-slate-700"
             >
-              Nie przypisuj do grupy
+              Nie przypisuj do ekipy
             </button>
           </div>
         )}

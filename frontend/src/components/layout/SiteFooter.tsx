@@ -56,7 +56,7 @@ export default function SiteFooter() {
             {SHOW_TURNIEJE && <Link href="/turnieje" className="transition-colors hover:text-white">Turnieje</Link>}
             {SHOW_TURNIEJE && <Link href="/organizuj-turniej" className="transition-colors hover:text-white">Zorganizuj turniej</Link>}
             <Link href="/mapa?gry=0" className="transition-colors hover:text-white">Boiska</Link>
-            <Link href="/grupy" className="transition-colors hover:text-white">Grupy</Link>
+            <Link href="/grupy" className="transition-colors hover:text-white">Ekipy</Link>
           </GrupaLinkow>
 
           <GrupaLinkow tytul="Boiska">

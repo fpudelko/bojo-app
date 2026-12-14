@@ -298,6 +298,11 @@ export default function ZglosDruzynePage() {
           <div>
             <label className={labelCls}>Nazwa drużyny *</label>
             <input value={nazwa} onChange={(e) => setNazwa(e.target.value)} placeholder="np. Dzikie Bażanty" maxLength={40} className={inputCls} />
+            {/* J4 (audyt Lovable): pole ucinało nazwę na 40. znaku bez słowa.
+                Licznik pokazuje się dopiero przy końcu limitu. */}
+            {nazwa.length >= 30 && (
+              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{nazwa.length}/40 znaków</p>
+            )}
           </div>
           <div>
             <label className={labelCls}>Twoje imię</label>

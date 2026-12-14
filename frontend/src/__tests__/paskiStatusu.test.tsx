@@ -26,7 +26,7 @@ describe('oferta miejsca z rezerwy (X-3)', () => {
   });
 
   it('karta oferty pokazuje termin, nie „Wejdziesz, gdy ktoś się wypisze”', () => {
-    expect(stronaMeczu).toMatch(/claimDeadline\s*\n?\s*\?\s*<>Masz czas do/);
+    expect(stronaMeczu).toMatch(/claimDeadline\s*\n?\s*\?\s*<>Masz czas <span[^>]*>\{krotkiTermin\(claimDeadline\)\}/);
   });
 
   it('przyklejonego paska stanu nie ma', () => {

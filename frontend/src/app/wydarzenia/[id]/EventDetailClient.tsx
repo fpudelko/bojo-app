@@ -1611,7 +1611,9 @@ export default function EventDetailClient() {
   /** Odwrotność awansu — na koniec kolejki, zamiast usuwania z meczu. */
   const handleCofnijNaRezerwe = async (p: EventParticipant) => {
     if (await potwierdz({
-      tytul: `Przenieść ${p.name} do rezerwy?`,
+      // Imię w mianowniku po dwukropku: „Przenieść Wojtek Bez Maila do
+      // rezerwy?" wymagało biernika, którego bez słownika imion nie zrobimy.
+      tytul: `Przenieść do rezerwy: ${p.name}?`,
       konsekwencje: [
         'Zwolni się miejsce w składzie i pierwsza osoba z rezerwy dostanie je do przyjęcia.',
         `${p.name} nie dostanie o tym osobnego powiadomienia, uprzedź go(ją).`,
@@ -1932,7 +1934,7 @@ export default function EventDetailClient() {
     try {
       await setEventGroup(event.id, groupId || null);
       await load();
-      toast(groupId ? 'Mecz przypisany do grupy' : 'Mecz odpięty od grupy');
+      toast(groupId ? 'Mecz przypisany do ekipy' : 'Mecz odpięty od ekipy');
     } catch (e) {
       toast(e instanceof Error ? e.message : 'Błąd', 'error');
     } finally { setBusy(false); }
@@ -1954,9 +1956,13 @@ export default function EventDetailClient() {
     // Kto zaprasza: osoba, która ten wpis dopisała. Nie zawsze organizator —
     // przy `allowGuestAdds` robi to kolega z drużyny, a wiadomość podpisana
     // cudzym nazwiskiem myli bardziej niż brak podpisu.
-    const zapraszajacy = participants.find((x) => x.userId === p.addedBy)?.name
-      ?? (p.addedBy === event.organizerId ? event.organizerName : undefined)
-      ?? event.organizerName;
+    // Pusty `addedBy` = gość zapisał się sam. Bez tego warunku `find()` po
+    // `userId === undefined` trafiał w pierwszego gościa bez konta i treść
+    // brzmiała „Cześć Ola! Ola zapisał(a) Cię" (audyt Lovable, B2).
+    const zapisSam = !p.addedBy;
+    const zapraszajacy = zapisSam ? undefined
+      : participants.find((x) => x.userId === p.addedBy)?.name
+        ?? event.organizerName;
 
     // `eventStarted` rozstrzyga, czy to jest strona ZAPISU (przed meczem, bez
     // ściany konta) czy prośba o konto (po meczu) — ten sam próg, który
@@ -1966,6 +1972,7 @@ export default function EventDetailClient() {
       naRezerwie: p.isReserve,
       poMeczu: eventStarted,
       blik: event.costGrosze > 0 && event.acceptedPaymentMethods.includes('blik'),
+      zapisSam,
     };
     const wynik = await udostepnijZaproszenieGoscia(p.name, token, event, kontekst, zapraszajacy);
     if (wynik === 'copied') {
@@ -3750,36 +3757,24 @@ export default function EventDetailClient() {
                     zwłaszcza po meczu, gdy skład jest zwinięty do samej listy
                     (`ParticipantsList` niżej). Jedna linia nad składem, licząca
                     i skład, i rezerwę — gość na rezerwie też może przejąć wpis. */}
-                {(isOrganizer || canManageSquad) && niePrzejeciGoscie.length > 0 && (() => {
+                {/* B3 (audyt Lovable 2026-12): ramka miała cztery linie i stała
+                    także przy gościach z e-mailem, którzy link do zapisu dostają
+                    sami (mail `zapis`, migracja `133`) i dowiedzą się o odwołaniu.
+                    Dziś liczy WYŁĄCZNIE gości bez e-maila, bo tylko przy nich
+                    organizator ma coś do zrobienia. Przycisk przy imieniu zostaje
+                    dla wszystkich. */}
+                {(isOrganizer || canManageSquad) && (() => {
                   const gosciBezeMaila = niePrzejeciGoscie.filter((p) => !p.maGuestEmail);
-                  const wszyscyMaile = gosciBezeMaila.length === 0;
+                  if (gosciBezeMaila.length === 0) return null;
+                  const n = gosciBezeMaila.length;
                   return (
                     <p className="mb-3 rounded-lg bg-primary-50 px-3 py-2 text-xs text-primary-800">
-                      {withCount(niePrzejeciGoscie.length, 'gość', 'goście', 'gości')} bez konta{' '}
-                      {/* X-11: zdanie liczyło skład i rezerwę razem, ale mówiło
-                          wyłącznie „w składzie" — gość na rezerwie nie jest
-                          w składzie, dopóki nie zwolni się miejsce. */}
-                      {niePrzejeciGoscie.some((p) => p.isReserve) ? 'w składzie i na rezerwie' : 'w składzie'}:{' '}
-                      {/* Z-4 (docs/faza1-runda10-plan.md): przed meczem link nie jest
-                          ścianą konta, więc zdanie mówi o tym, co robi OD RAZU
-                          (skład, koszt, „Nie mogę grać"), nie o koncie. Po meczu
-                          etykieta przycisku wraca do „Zaproś do Bojo" i zdanie
-                          znowu mówi o koncie — to jest jedyny moment, w którym
-                          konto jest tym, o co prosimy. */}
-                      {eventStarted
-                        ? <>kliknij „Zaproś do Bojo" przy imieniu: z kontem zapiszą się na kolejny mecz jednym kliknięciem.</>
-                        : <>kliknij „Wyślij link do zapisu" przy imieniu: zobaczą tam skład i koszt, a jeśli coś wypadnie, sami się wypiszą.</>}
-                      {' '}<span className="font-semibold">
-                        {wszyscyMaile ? (
-                          <>Wszyscy dostaną wiadomość o odwołaniu meczu i zmianie terminu.</>
-                        ) : (
-                          <>
-                            {withCount(gosciBezeMaila.length, 'gość', 'goście', 'gości')}{' '}
-                            bez e-maila ({gosciBezeMaila.map((p) => p.name).join(', ')}) nie dowiedzą się
-                            o odwołaniu meczu ani o zmianie terminu.
-                          </>
-                        )}
+                      <span className="font-semibold">
+                        {withCount(n, 'gość', 'goście', 'gości')} bez e-maila ({gosciBezeMaila.map((p) => p.name).join(', ')})
                       </span>
+                      {eventStarted
+                        ? <>: kliknij „Zaproś do Bojo” przy imieniu, z kontem zapisz{n === 1 ? 'e' : 'ą'} się na kolejny mecz jednym kliknięciem.</>
+                        : <>{' '}nie {n === 1 ? 'dowie' : 'dowiedzą'} się o odwołaniu ani zmianie terminu. Wyślij link do zapisu przy imieniu.</>}
                     </p>
                   );
                 })()}
@@ -4217,7 +4212,7 @@ export default function EventDetailClient() {
               <p className="text-sm font-bold text-green-900">Zwolniło się miejsce, jesteś następny!</p>
               <p className="mt-0.5 text-xs text-green-800">
                 {claimDeadline
-                  ? <>Masz czas do <span className="font-semibold">{format(claimDeadline, 'EEEE HH:mm', { locale: pl })}</span>. Później miejsce przejdzie do kolejnej osoby, a Ty wrócisz na koniec kolejki.</>
+                  ? <>Masz czas <span className="font-semibold">{krotkiTermin(claimDeadline)}</span>. Później miejsce przejdzie do kolejnej osoby, a Ty wrócisz na koniec kolejki.</>
                   : <>Potwierdź, żeby wejść do składu.</>}
               </p>
               <div className="mt-3 flex gap-2">
@@ -4609,7 +4604,7 @@ export default function EventDetailClient() {
                   groupInfo ? 'bg-primary-50 text-primary-700 hover:bg-primary-100' : 'bg-slate-100 text-slate-600 hover:bg-slate-200',
                 ].join(' ')}
               >
-                <Users className="h-3.5 w-3.5" strokeWidth={2.25} /> {groupInfo ? groupInfo.name : 'Dodaj do grupy'}
+                <Users className="h-3.5 w-3.5" strokeWidth={2.25} /> {groupInfo ? groupInfo.name : 'Dodaj do ekipy'}
                 <Pencil className="h-3 w-3 opacity-60" strokeWidth={2.25} />
               </button>
             ) : (
@@ -5301,13 +5296,13 @@ export default function EventDetailClient() {
                   value: 'public' as const,
                   icon: <Globe className="h-4 w-4 shrink-0 text-slate-600" strokeWidth={2.25} />,
                   label: 'Publiczne',
-                  desc: 'Widoczne na liście meczów, każdy zalogowany może dołączyć.',
+                  desc: 'Widoczne na liście meczów, dołączyć może każdy, także bez konta.',
                 },
                 {
                   value: 'private' as const,
                   icon: <Lock className="h-4 w-4 shrink-0 text-slate-600" strokeWidth={2.25} />,
                   label: 'Prywatne',
-                  desc: 'Nie pojawia się na liście. Wchodzą zaproszeni, grupa i osoby z linkiem lub kodem.',
+                  desc: 'Nie pojawia się na liście. Wchodzą zaproszeni, ekipa i osoby z linkiem lub kodem.',
                 },
               ]).map((opt) => {
                 const wybrane = event.visibility === opt.value;
@@ -6418,7 +6413,7 @@ export default function EventDetailClient() {
                         <span className="text-sm font-medium text-ink">
                           {c.name}
                           <span className="ml-1.5 text-xs font-normal text-slate-400">
-                            {c.source === 'grupa' ? '· z grupy' : '· uczestnik'}
+                            {c.source === 'grupa' ? '· z ekipy' : '· uczestnik'}
                           </span>
                         </span>
                         <ChevronDown className={['h-4 w-4 shrink-0 text-slate-400 transition-transform', rozwiniete ? 'rotate-180' : ''].join(' ')} />

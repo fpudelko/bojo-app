@@ -221,7 +221,7 @@ export default function BottomNav({ hidden = false }: { hidden?: boolean }) {
     gest?: Record<string, unknown>;
   }) {
     const active = pathname === href || (href !== '/mapa' && pathname.startsWith(href + '/'));
-    const opisy = licznik > 0 ? [licznikOpis ? licznikOpis(licznik) : `${licznik} ${licznik === 1 ? 'nadchodzący mecz' : 'nadchodzących meczów'}`] : [];
+    const opisy = licznik > 0 ? [licznikOpis ? licznikOpis(licznik) : withCount(licznik, 'nadchodzący mecz', 'nadchodzące mecze', 'nadchodzących meczów')] : [];
     const ariaSuffix = opisy.length > 0 ? `: ${opisy.join(', ')}` : '';
     return (
       <Link
