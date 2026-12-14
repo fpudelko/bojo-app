@@ -49,6 +49,16 @@ describe('baner „turnieje dziś” (migracja 199, układ 2026-12-05)', () => {
     expect(k.linkWyniki).toBe('/turnieje/t1');
   });
 
+  it('rozegrany dziś: nie udaje „na żywo”, mówi o wynikach (migracja 212)', () => {
+    const [k] = kartyPaska([{ ...baza, status: 'zakonczony', naZywo: null }]);
+    expect(k.trwa).toBe(false);
+    expect(k.zakonczony).toBe(true);
+    expect(k.meta).toBe('Zakończony · wyniki i podium');
+    // Zawodnik też: po ostatnim meczu nie ma już „Twój mecz 14:20”.
+    expect(kartyPaska([{ ...baza, status: 'zakonczony', mojaDruzynaId: 'd1', nastepnyAt: null }])[0].meta)
+      .toBe('Zakończony · wyniki i podium');
+  });
+
   it('kilka naraz: karta na turniej z licznikiem „1 z 3”; ukryte krzyżykiem odpadają', () => {
     const lista = [baza, { ...baza, id: 't2', nazwa: 'Puchar Wiosny' }, { ...baza, id: 't3' }];
     expect(kartyPaska(lista).map((k) => k.meta)).toEqual(['Dziś · 1 z 3', 'Dziś · 2 z 3', 'Dziś · 3 z 3']);

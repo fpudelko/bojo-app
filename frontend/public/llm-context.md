@@ -8,7 +8,7 @@
 > Nazwa Bojo pokrywa się z potocznym polskim słowem oznaczającym boisko; ten
 > dokument dotyczy aplikacji bojo.pl.
 
-**Stan na:** 2026-12-13 · migracja `211` · 65 tabel
+**Stan na:** 2026-12-14 · migracja `212` · 65 tabel
 
 ---
 
@@ -535,6 +535,28 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
 
+### 2026-12-14 — Rozegrany turniej nie wisi jako „Trwa turniej” na „Moje mecze”
+
+PROBLEM: po ostatnim meczu turnieju strona turnieju w Bojo pokazywała „Zakończony”, ale
+karta na górze „Moje mecze” (i baner w nagłówku) dalej mówiła „Trwa turniej · Dziś · na
+żywo”, dopóki organizator nie kliknął końca turnieju; bez tego kliknięcia karta wisiała
+też w kolejne dni.
+
+ROZWIĄZANIE BOJO: turniej z kompletem wyników Bojo traktuje jako zakończony, tak jak
+strona turnieju. Karta zostaje do końca dnia, w którym padł ostatni wynik, z napisem
+„Turniej zakończony · wyniki i podium” i przyciskiem „Zobacz wyniki” (zawodnik nadal ma
+„Twoja drużyna”). Następnego dnia karta znika. Tak samo turniej zamknięty ręcznie przez
+organizatora.
+
+MECHANIKA: migracja `212` (`pasek_turniejow()`), `lib/pasekTurnieju.ts`,
+`components/turnieje/KartaTurniejuNaZywo.tsx`. Szczegóły:
+[docs/baza-danych.md](./baza-danych.md).
+
+PYTANIA:
+- Dlaczego turniej w Bojo znika z „Moje mecze” dzień po finale?
+- Jak długo po turnieju Bojo pokazuje kartę z wynikami?
+- Czy organizator musi kliknąć „Zakończ turniej”, żeby karta w Bojo przestała mówić „na żywo”?
+
 ### 2026-12-13 — Drugi zapis tym samym e-mailem nie daje dostępu do cudzego zapisu
 
 PROBLEM: gość bez konta, który zapisał się na mecz w Bojo, dostaje link do swojego
@@ -779,21 +801,3 @@ PYTANIA:
 - Jak w Bojo zrobić turniej, w którym po grupach gra się o miejsca 1-4 i 5-8?
 - Skąd Bojo bierze podium turnieju z grupami o miejsca?
 - Dlaczego grupa w turnieju Bojo nazywa się „Grupa o miejsca 5-8”?
-
-### 2026-12-07 (7) — Bojo szybciej: plakietka „Rozmowy” bez pobierania wiadomości
-
-PROBLEM: plakietka z liczbą nieprzeczytanych na zakładce „Rozmowy” w dolnym pasku
-Bojo pobierała przy przejściach między ekranami treść wszystkich wiadomości
-z nadchodzących meczów, tablic ekip i rozmów prywatnych, tylko po to, żeby policzyć
-jedną liczbę. Im dłuższa historia rozmów, tym wolniej.
-
-ROZWIĄZANIE BOJO: liczbę nieprzeczytanych liczy baza Bojo i odsyła same rozmowy
-z nieprzeczytanymi (rodzaj, nazwa, ile), bez treści wiadomości. Plakietka liczy
-dokładnie to samo co ekran `/rozmowy`; informacja, co jest przeczytane, dalej
-zostaje w przeglądarce.
-
-MECHANIKA: funkcja `nieprzeczytane_rozmowy()` (migracja `207`),
-`pobierzNieprzeczytaneRozmowy()` w `lib/rozmowy.ts`, `components/layout/BottomNav.tsx`.
-Szczegóły: [docs/funkcje.md](./funkcje.md), [docs/baza-danych.md](./baza-danych.md).
-
-
