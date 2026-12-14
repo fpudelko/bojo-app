@@ -922,6 +922,9 @@ ich układ, nie tylko kolory.
     mecz albo wynik na żywo, „Grasz? Znajdź swoją drużynę”, „+N inne turnieje” (prowadzi
     do `/turnieje`). Na tym ekranie zastępuje baner: na telefonie zalogowany nie widzi
     nagłówka, więc baner się tam nigdy nie pokazywał.
+    Rozegrany turniej (komplet wyników, nawet bez kliknięcia „Zakończ”) zostaje do końca
+    dnia ostatniego wyniku jako „Turniej zakończony · wyniki i podium” z przyciskiem
+    „Zobacz wyniki”, następnego dnia znika (migracja `212`, 2026-12-14).
   - **Przełącznik „Mecz | Turniej” na początku kreatora**
     (`components/events/PrzelacznikTworzenia.tsx`): w kroku 1 `/wydarzenia/nowe`
     (domyślnie Mecz; nie przy kreatorze z przypiętą ekipą) i nad `/turnieje/nowe`.

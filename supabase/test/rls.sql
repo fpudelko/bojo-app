@@ -936,6 +936,26 @@ SELECT _oczekuj('pasek: niezalogowany nie dostaje żadnej „mojej drużyny”',
                 (SELECT count(*) FROM pasek_turniejow() WHERE moja_druzyna_id IS NOT NULL), 0);
 RESET ROLE;
 
+-- 212: rozegrany turniej (komplet wyników, kolumna nadal 'trwa') zostaje na
+-- pasku do końca dnia ostatniego wyniku jako 'zakonczony', a dzień później
+-- znika. Bez tego karta „Trwa turniej · na żywo” wisiała nad turniejem, którego
+-- strona ogłaszała już koniec.
+INSERT INTO turnieje (id, organizator_id, nazwa, sport, format, status, data_startu) VALUES
+  ('ffffffff-0000-4000-8000-0000000002a1', :T_ORGANIZATOR::uuid, 'Rozegrany dziś', 'piłka nożna', 'puchar', 'trwa', CURRENT_DATE),
+  ('ffffffff-0000-4000-8000-0000000002a2', :T_ORGANIZATOR::uuid, 'Rozegrany wczoraj', 'piłka nożna', 'puchar', 'trwa', CURRENT_DATE - 1);
+INSERT INTO turniej_mecze (turniej_id, numer, faza, status, zaplanowany_at, zakonczony_at) VALUES
+  ('ffffffff-0000-4000-8000-0000000002a1', 1, 'final', 'zakonczony', now(), now()),
+  ('ffffffff-0000-4000-8000-0000000002a2', 1, 'final', 'zakonczony', now() - interval '1 day', now() - interval '1 day');
+SET ROLE anon;
+SELECT set_config('request.jwt.claim.sub', '', false);
+SELECT _oczekuj('pasek: rozegrany dziś zostaje, ale jako zakończony, nie „trwa”',
+                (SELECT count(*) FROM pasek_turniejow()
+                  WHERE turniej_id = 'ffffffff-0000-4000-8000-0000000002a1' AND status = 'zakonczony'), 1);
+SELECT _oczekuj('pasek: rozegrany wczoraj znika, choć kolumna dalej mówi „trwa”',
+                (SELECT count(*) FROM pasek_turniejow()
+                  WHERE turniej_id = 'ffffffff-0000-4000-8000-0000000002a2'), 0);
+RESET ROLE;
+
 SELECT _sekcja('Turniej: imienne zaproszenia do drużyny (migracja 154)');
 
 -- Najważniejsza asercja tej sekcji to ta o ORGANIZATORZE. Decyzja właściciela

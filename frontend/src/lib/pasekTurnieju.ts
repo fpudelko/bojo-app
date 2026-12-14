@@ -11,7 +11,10 @@ import { chwilaWPolsce, terazWPolsce } from './czasPolski';
  * baner przesuwa się poziomo między turniejami (kropki pod przyciskami).
  *
  * Które turnieje i w jakiej kolejności, liczy baza (`pasek_turniejow()`):
- * mój pierwszy, potem trwające, potem te, które startują dziś.
+ * mój pierwszy, potem trwające, potem te, które startują dziś, na końcu
+ * rozegrane dziś. Rozegrany turniej (komplet wyników, nawet gdy organizator
+ * nie kliknął końca) przychodzi ze statusem 'zakonczony' i znika następnego
+ * dnia (migracja `212`).
  */
 
 export interface TurniejNaPasku {
@@ -64,8 +67,12 @@ export interface KartaPaska {
   id: string;
   /** Pełna nazwa; baner łamie ją na dwie linie, dopiero potem „…”. */
   nazwa: string;
-  /** Turniej w toku: zielona kropka „na żywo”. Inaczej startuje dziś. */
+  /** Turniej w toku: zielona kropka „na żywo”. Inaczej startuje dziś
+   *  albo już się dziś skończył (`zakonczony`). */
   trwa: boolean;
+  /** Rozegrany dziś: zostaje do końca dnia z wynikami (migracja `212`),
+   *  następnego dnia baza go już nie zwraca. */
+  zakonczony: boolean;
   /** Górny rząd: „Dziś · na żywo”, „Twój mecz 14:20 · Boisko 2”,
    *  „Na żywo · Orły 2:1 Sokoły”, „Dziś · start 10:00”, a przy kilku
    *  turniejach „Dziś · 1 z 3”. */
@@ -82,6 +89,7 @@ function godzinaMeczu(iso: string): string {
 }
 
 function metaJednego(t: TurniejNaPasku): string {
+  if (t.status === 'zakonczony') return 'Zakończony · wyniki i podium';
   if (t.mojaDruzynaId && t.nastepnyAt) {
     return `Twój mecz ${godzinaMeczu(t.nastepnyAt)}${t.nastepnyBoisko ? ` · ${t.nastepnyBoisko}` : ''}`;
   }
@@ -96,6 +104,7 @@ export function kartyPaska(lista: readonly TurniejNaPasku[], ukryte: ReadonlySet
     id: t.id,
     nazwa: t.nazwa,
     trwa: t.status === 'trwa',
+    zakonczony: t.status === 'zakonczony',
     meta: widoczne.length > 1 ? `Dziś · ${i + 1} z ${widoczne.length}` : metaJednego(t),
     linkWyniki: `/turnieje/${t.id}`,
     linkDruzyna: t.mojaDruzynaId ? `/turnieje/${t.id}/druzyna/${t.mojaDruzynaId}` : `/turnieje/${t.id}/jestem`,
