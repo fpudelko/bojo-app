@@ -99,14 +99,14 @@ describe('tekstPodium', () => {
   });
 
   it('dokłada króla strzelców, gdy ktoś strzelił', () => {
-    const tekst = tekstPodium('Puchar', podium, 'link', { imie: 'Marek Nowak', gole: 7 });
+    const tekst = tekstPodium('Puchar', podium, 'link', { krolowie: [{ imie: 'Marek Nowak' }], gole: 7 });
     expect(tekst).toContain('Marek Nowak · 7');
   });
 
   // Prośba z 2026-11-30: drużyna w nawiasie przy królu strzelców i wyróżnienia
   // organizatora (najlepszy gracz, najlepszy bramkarz) w tekście do udostępnienia.
   it('dokłada drużynę w nawiasie i wyróżnienia organizatora', () => {
-    const tekst = tekstPodium('Puchar', podium, 'link', { imie: 'Marek Nowak', druzyna: 'Emar', gole: 7 }, {
+    const tekst = tekstPodium('Puchar', podium, 'link', { krolowie: [{ imie: 'Marek Nowak', druzyna: 'Emar' }], gole: 7 }, {
       najlepszyGracz: { imie: 'Jan Kos', druzyna: 'KS Pyry' },
       najlepszyBramkarz: { imie: 'Ola Bramka' },
     });
@@ -116,8 +116,21 @@ describe('tekstPodium', () => {
   });
 
   it('nie chwali się królem strzelców przy zerze goli', () => {
-    const tekst = tekstPodium('Puchar', podium, 'link', { imie: 'Nikt', gole: 0 });
+    const tekst = tekstPodium('Puchar', podium, 'link', { krolowie: [{ imie: 'Nikt' }], gole: 0 });
     expect(tekst).not.toContain('Król strzelców');
+  });
+
+  // 213 (2026-12-14): remis na czele bez wskazania to ex aequo, a wskazany
+  // przez organizatora król niesie dopisek „dlaczego on”.
+  it('pokazuje remis jako ex aequo, a wybór organizatora z dopiskiem', () => {
+    const remis = tekstPodium('Puchar', podium, 'link', {
+      krolowie: [{ imie: 'Marek', druzyna: 'Emar' }, { imie: 'Jan', druzyna: 'Pyry' }], gole: 5,
+    });
+    expect(remis).toContain('👟 Królowie strzelców (ex aequo): Marek (Emar), Jan (Pyry) · 5');
+    const wybor = tekstPodium('Puchar', podium, 'link', {
+      krolowie: [{ imie: 'Jan', druzyna: 'Pyry' }], gole: 5, uzasadnienie: 'gol w finale',
+    });
+    expect(wybor).toContain('👟 Król strzelców: Jan (Pyry) · 5 (gol w finale)');
   });
 
   it('medal zna trzy miejsca', () => {

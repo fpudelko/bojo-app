@@ -258,3 +258,31 @@ export function tabeleTurnieju(
 export function najpierwMoje<T>(lista: readonly T[], czyMoje: (x: T) => boolean): T[] {
   return [...lista.filter(czyMoje), ...lista.filter((x) => !czyMoje(x))];
 }
+
+/** Etap turnieju na zakładce tabel, w naturalnej kolejności rozgrywania. */
+export type EtapTabeli = 'grupy' | 'finalowe' | 'drabinka';
+
+/**
+ * BIEŻĄCY ETAP NA GÓRZE (prośba organizatora XIV Mikołajkowego Turnieju,
+ * 2026-12-14: „spoko jakby przeskakiwała grupa półfinałowa wyżej po
+ * rozegraniu w grupach meczy”). Dopóki trwają grupy, kolejność jest
+ * naturalna. Gdy etap ma komplet wyników, na górę idzie pierwszy etap,
+ * który jeszcze się gra, za nim późniejsze, a rozegrane na końcu, od
+ * najświeższego. Po ostatnim gwizdku najwyżej stoi ostatni etap (finał).
+ *
+ * Etap bez meczów (np. drabinka jeszcze niewygenerowana) nie jest „rozegrany”
+ * i nie wyskakuje na górę: liczy się tylko ten, który ma co pokazać.
+ */
+export function kolejnoscEtapow(
+  etapy: readonly { etap: EtapTabeli; mecze: readonly Pick<TurniejMecz, 'status'>[] }[],
+): EtapTabeli[] {
+  const rozegrany = (m: Pick<TurniejMecz, 'status'>) => m.status === 'zakonczony' || m.status === 'walkower';
+  const zMeczami = etapy.filter((e) => e.mecze.length > 0);
+  const biezacy = zMeczami.findIndex((e) => !e.mecze.every(rozegrany));
+  const os = biezacy === -1 ? zMeczami.length - 1 : biezacy;
+  if (os <= 0) return etapy.map((e) => e.etap);
+  const wybrane = zMeczami.slice(os).map((e) => e.etap);
+  const wczesniejsze = zMeczami.slice(0, os).map((e) => e.etap).reverse();
+  const bezMeczow = etapy.filter((e) => e.mecze.length === 0).map((e) => e.etap);
+  return [...wybrane, ...wczesniejsze, ...bezMeczow];
+}

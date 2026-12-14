@@ -6258,6 +6258,20 @@ wyliczona jako szary pas z ikoną; legenda awansu nad tabelami; nagłówek stron
   wyżej), a „Grasz? Twoja drużyna” prowadzi na `/turnieje/[id]/jestem`. Tablica „Pełny widok” ma
   w rotacji widok „Twoje mecze”: kod QR, trzy kroki logowania podświetlane po kolei
   i `BOJO_W_JEDNYM_ZDANIU` (`content/oBojo.ts`), to samo zdanie stoi w stopce strony.
+- **Bieżący etap na górze, strzelcy na górze, remis króla strzelców (2026-12-14, migracja
+  `213`, uwagi po XIV Mikołajkowym Turnieju):** zakładka tabel (`TurniejClient.tsx`) układa
+  etapy kolejnością z `kolejnoscEtapow()` (`lib/turniejTabela.ts`): dopóki trwają grupy,
+  naturalnie; po komplecie wyników w grupach na górę idzie grupa półfinałowa/finałowa albo
+  drabinka, a rozegrane grupy spadają na koniec (od najświeższego etapu). Ta sama kolejność
+  w bocznej kolumnie tabel na zakładce Mecze (od `lg`). Klasyfikacja strzelców stoi na górze
+  zakładki tabel i w bocznej kolumnie (`components/turnieje/LiderzyStrzelcow.tsx`: pierwsza
+  trójka, „Pokaż wszystkich”); pełna lista pod terminarzem zostaje. Król strzelców liczy
+  `krolStrzelcow()` (`lib/turniejStatystyki.ts`): przy remisie goli na czele organizator
+  wskazuje jednego zawodnika z opcjonalnym dopiskiem „dlaczego on”
+  (`RozstrzygnijKrolaStrzelcow.tsx` w „Zmień wyróżnienia”, kolumny
+  `turnieje.krol_strzelcow_zawodnik_id` i `krol_strzelcow_uzasadnienie`); bez wskazania
+  podium i „Udostępnij wyniki” pokazują „Królowie strzelców (ex aequo)”. Wskazanie przestaje
+  działać, gdy zawodnik już nie prowadzi. Wcześniej remis rozstrzygała liczba meczów i alfabet.
 - **Prowadzący mecze (2026-11-25, migracja `185`):** Ustawienia → „Ludzie przy turnieju”:
   organizator dodaje po e-mailu współorganizatora albo prowadzącego mecze
   (`dodajOsobeTurnieju()`, przełącznik roli, domyślnie prowadzący). Prowadzący wchodzi

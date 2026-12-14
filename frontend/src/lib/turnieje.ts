@@ -65,6 +65,9 @@ export function toTurniej(row: any): Turniej {
     wymagaAkceptacji: row.wymaga_akceptacji,
     mvpZawodnikId: row.mvp_zawodnik_id ?? undefined,
     bramkarzZawodnikId: row.bramkarz_zawodnik_id ?? undefined,
+    // Przed migracją 213 kolumn nie ma: brak wskazania, remis zostaje ex aequo.
+    krolStrzelcowZawodnikId: row.krol_strzelcow_zawodnik_id ?? undefined,
+    krolStrzelcowUzasadnienie: row.krol_strzelcow_uzasadnienie ?? undefined,
     // `?? false`: przed migracją 197 kolumny nie ma, a brak to zegar bez połów.
     meczWPolowach: row.mecz_w_polowach ?? false,
     // `?? …`: przed migracją 201 kolumn nie ma, a brak to dotychczasowe zachowanie.
@@ -247,11 +250,22 @@ export async function updateTurniej(id: string, dane: Partial<TurniejCreate>): P
  */
 export async function ustawWyroznieniaTurnieju(
   id: string,
-  dane: { mvpZawodnikId?: string | null; bramkarzZawodnikId?: string | null },
+  dane: {
+    mvpZawodnikId?: string | null;
+    bramkarzZawodnikId?: string | null;
+    /** Król strzelców przy remisie (213). */
+    krolStrzelcowZawodnikId?: string | null;
+    krolStrzelcowUzasadnienie?: string | null;
+  },
 ): Promise<void> {
   const row: Record<string, string | null> = {};
   if (dane.mvpZawodnikId !== undefined) row.mvp_zawodnik_id = dane.mvpZawodnikId;
   if (dane.bramkarzZawodnikId !== undefined) row.bramkarz_zawodnik_id = dane.bramkarzZawodnikId;
+  if (dane.krolStrzelcowZawodnikId !== undefined) row.krol_strzelcow_zawodnik_id = dane.krolStrzelcowZawodnikId;
+  if (dane.krolStrzelcowUzasadnienie !== undefined) {
+    const tekst = dane.krolStrzelcowUzasadnienie?.trim().slice(0, 200);
+    row.krol_strzelcow_uzasadnienie = tekst ? tekst : null;
+  }
   await zaktualizujJedenWiersz('turnieje', id, row, 'Nie udało się zapisać wyróżnienia');
 }
 

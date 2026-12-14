@@ -99,3 +99,39 @@ export function posortujKlasyfikacje(
     return a.imie.localeCompare(b.imie, 'pl');
   });
 }
+
+/** Król strzelców do podium i do tekstu wyników (213). */
+export interface KrolStrzelcow {
+  /** Wszyscy z najwyższą liczbą goli. Więcej niż jeden = remis. */
+  kandydaci: WpisKlasyfikacji[];
+  /** Jeden król: jedyny lider albo wskazany przez organizatora przy remisie.
+   *  Brak przy nierozstrzygniętym remisie: wtedy królami są `kandydaci` ex aequo. */
+  krol?: WpisKlasyfikacji;
+  /** Dopisek organizatora „dlaczego on”, tylko przy rozstrzygniętym remisie. */
+  uzasadnienie?: string;
+  gole: number;
+}
+
+/**
+ * KRÓL STRZELCÓW PRZY REMISIE (uwaga właściciela, 2026-12-14). Do 213 brało
+ * się pierwszego z `posortujKlasyfikacje()`, czyli przy równej liczbie goli
+ * wygrywał ten z mniejszą liczbą meczów (a ta jest przybliżeniem, patrz wyżej),
+ * potem alfabet. Teraz remis na czele zostaje remisem, dopóki organizator nie
+ * wskaże jednego zawodnika. Wskazanie przestaje działać, gdy zawodnik nie jest
+ * już wśród liderów (ktoś dostał później gola): na podium nie zostaje wtedy
+ * ktoś, kto nie prowadzi.
+ */
+export function krolStrzelcow(
+  strzelcy: readonly WpisKlasyfikacji[],
+  wskazanyId?: string,
+  uzasadnienie?: string,
+): KrolStrzelcow | undefined {
+  const najwiecej = strzelcy.reduce((max, w) => Math.max(max, w.gole), 0);
+  if (najwiecej <= 0) return undefined;
+  const kandydaci = posortujKlasyfikacje(strzelcy.filter((w) => w.gole === najwiecej), 'gole');
+  if (kandydaci.length === 1) return { kandydaci, krol: kandydaci[0], gole: najwiecej };
+  const wskazany = wskazanyId ? kandydaci.find((w) => w.zawodnikId === wskazanyId) : undefined;
+  if (!wskazany) return { kandydaci, gole: najwiecej };
+  const dopisek = uzasadnienie?.trim();
+  return { kandydaci, krol: wskazany, uzasadnienie: dopisek || undefined, gole: najwiecej };
+}

@@ -8,7 +8,7 @@
 > Nazwa Bojo pokrywa się z potocznym polskim słowem oznaczającym boisko; ten
 > dokument dotyczy aplikacji bojo.pl.
 
-**Stan na:** 2026-12-14 · migracja `212` · 65 tabel
+**Stan na:** 2026-12-14 · migracja `213` · 65 tabel
 
 ---
 
@@ -536,6 +536,32 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
 
+### 2026-12-14 (2) — Turniej w Bojo: bieżący etap i strzelcy na górze tabel, remis króla strzelców
+
+PROBLEM: po fazie grupowej turnieju w Bojo grupa półfinałowa stała pod wszystkimi
+rozegranymi grupami, więc w trakcie półfinałów trzeba było przewijać przez nieaktualne
+tabele. Klasyfikacja strzelców stała na samym dole zakładki „Mecze”, pod terminarzem,
+i organizatorzy nie widzieli jej w trakcie turnieju. Przy równej liczbie goli Bojo samo
+wybierało króla strzelców (mniej meczów, potem alfabet).
+
+ROZWIĄZANIE BOJO: zakładka tabel turnieju pokazuje na górze etap, który się właśnie gra:
+po komplecie wyników w grupach grupę półfinałową (finałową) albo drabinkę, a rozegrane
+grupy niżej. Nad tabelami stoi pierwsza trójka strzelców z „Pokaż wszystkich” (dla
+zalogowanych). Przy remisie na czele organizator po turnieju wskazuje króla strzelców
+w „Zmień wyróżnienia” i może dopisać, dlaczego on (np. „gol w finale”); dopisek widać na
+podium i w „Udostępnij wyniki”. Bez wskazania Bojo pokazuje „Królowie strzelców (ex aequo)”.
+
+MECHANIKA: `kolejnoscEtapow()` w `lib/turniejTabela.ts`, `krolStrzelcow()`
+w `lib/turniejStatystyki.ts`, komponenty `LiderzyStrzelcow` i `RozstrzygnijKrolaStrzelcow`,
+migracja `213`. Szczegóły: [docs/funkcje.md](./funkcje.md),
+[docs/baza-danych.md](./baza-danych.md).
+
+PYTANIA:
+- Dlaczego grupa półfinałowa w Bojo jest nad tabelami grup po fazie grupowej?
+- Gdzie w turnieju Bojo widać klasyfikację strzelców w trakcie gry?
+- Co się dzieje w Bojo, gdy dwóch zawodników ma tyle samo goli na koniec turnieju?
+- Jak organizator wskazuje króla strzelców i dopisuje uzasadnienie?
+
 ### 2026-12-14 — Rozegrany turniej nie wisi jako „Trwa turniej” na „Moje mecze”
 
 PROBLEM: po ostatnim meczu turnieju strona turnieju w Bojo pokazywała „Zakończony”, ale
@@ -787,21 +813,3 @@ PYTANIA:
 - Jak organizator usuwa gracza z meczu albo przenosi go na rezerwę w Bojo?
 - Gdzie w kreatorze meczu Bojo włącza się listę rezerwową i osobne miejsca dla bramkarzy?
 - Co zrobić, gdy formuła turnieju nie pasuje do żadnej z gotowych w Bojo?
-
-### 2026-12-07 (8) — Ekrany Bojo pokazują się w całości, z jednym ekranem ładowania
-
-PROBLEM: ekrany Bojo pokazywały się kawałkami. „Szukaj” pokazywało „0 / 0, cisza na
-boiskach”, zanim przyszły mecze, a karty zmieniały się z „Wolne” w „Grasz” po chwili.
-Statystyki na profilu stały na „·”, zanim przyszły liczby, karta trwającego turnieju wskakiwała nad gotową listę „Moje
-mecze”, a na stronie turnieju wiersz organizatora i król strzelców spychały treść
-w dół. Gracz widział najpierw „nic nie ma”, a chwilę później, że jednak jest.
-
-ROZWIĄZANIE BOJO: jeden ekran ładowania w całej aplikacji (linie boiska i kręcące się
-kółko, ten sam co po zalogowaniu). Bojo trzyma go, dopóki ekran nie ma kompletu danych,
-i dopiero wtedy pokazuje całość. Powrót na odwiedzoną już zakładkę nie czeka, bo Bojo
-pamięta ostatnią odpowiedź.
-
-MECHANIKA: `components/ui/EkranLadowania.tsx`; Moje mecze (`app/moje-gry/page.tsx`,
-`useTurniejeNaPasek()`), Profil, Ekipy (`app/grupy/GroupsClient.tsx`), strona turnieju
-(`TurniejClient.tsx`, `pobierzOrganizatora()`) i podstrony turnieju; pamięć
-w `lib/pamiecEkranu.ts`. Szczegóły: [docs/funkcje.md](./funkcje.md).
