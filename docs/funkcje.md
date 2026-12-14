@@ -3383,6 +3383,29 @@ czekać na konsty liczone dopiero po tych early returnach; komentarz w kodzie ł
 miejsca. Podział na drużyny (własny swipe + `@dnd-kit`) i pole tekstowe rozmowy
 wyłączają gest przez `data-bez-swipe`.
 
+**Uwagi właściciela z telefonu — 2026-12-13.** Zastępuje część ustaleń niżej:
+- **Zakładka „Info” wróciła do Składu.** Strona meczu ma zakładki Skład, (Taktyka),
+  Rozmowa, (Wynik, Rozliczenia); kartę „Kiedy i gdzie”, „Co Bojo zrobi za Ciebie”, cechy
+  meczu, opis i organizatora widać na Składzie pod listą graczy. `?tab=info` otwiera Skład.
+  Nagłówek ZAWSZE pokazuje bursztynową datę i miejsce (wcześniej znikały na Info i układ
+  przeskakiwał między zakładkami). Nie ma już zakładki startowej dla obcych
+  (`zakladkaUstalona`/`infoZDomyslu` usunięte).
+- **Licznik miejsc mniejszy:** cyfry 60 px zamiast 96 px, kółka 24 px w wyrównanych
+  rzędach (`kolumnySlotow()` w `lib/slotyMeczu.ts`, najwyżej 10 w rzędzie: 14 miejsc to
+  7 + 7, nie 10 + 4).
+- **„Otwórz dla okolicy” to osobny kafelek** z jednym zdaniem opisu
+  (`components/events/KafelekOtworzDlaOkolicy.tsx`, `data-otworz-dla-okolicy`) pod kartą
+  „Zaproś”; z panelu `ZaprosZnajomychPanel` przycisk zniknął.
+- **Karta „Prośby o dołączenie” tylko przy oczekujących prośbach** (wcześniej stała pusta
+  z „Na razie nikt nie czeka”).
+- **Kafelek turnieju** (`KartaTurnieju`): bursztynowa data i godzina w górnej linii, nigdy
+  nie ucinane; stan (Trwają zapisy, Zapisy zamknięte, Trwa…) jako plakietka obok liczby
+  drużyn; miejsce w osobnej linii.
+- **Dolne menu znikało po powiększeniu strony:** `klawiaturaZaslania()` brała
+  `visualViewport.height` bez skali, więc powiększenie (szczypnięcie, samo-zoom iOS)
+  wyglądało jak otwarta klawiatura. Dziś liczy `height × scale` i przelicza też po
+  `resize` okna i `visibilitychange`.
+
 **Kolejność zakładek meczu i panelu Ustawienia — od 2026-12-07 (właściciel).**
 Zakładki: Skład, (Taktyka), **Info, Rozmowa**, Wynik, Rozliczenia, Ustawienia; Info przed
 Rozmową, bo „kiedy i gdzie” jest ważniejsze od czatu dla wchodzącego z linku. Ustawienia nie

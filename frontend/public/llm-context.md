@@ -558,6 +558,32 @@ PYTANIA:
 - Jak długo po turnieju Bojo pokazuje kartę z wynikami?
 - Czy organizator musi kliknąć „Zakończ turniej”, żeby karta w Bojo przestała mówić „na żywo”?
 
+### 2026-12-13 — Strona meczu na jednej zakładce, mniejszy licznik, czytelne kafelki turniejów
+
+PROBLEM: strona meczu w Bojo dzieliła się na Skład, Info i Rozmowę, a data w nagłówku
+raz była, raz jej nie było. Licznik miejsc z kółkami zajmował pół ekranu telefonu.
+„Otwórz dla okolicy” stał bez wyjaśnienia między przyciskami zaproszenia, a pusta karta
+próśb o dołączenie zaśmiecała widok. Na liście turniejów stan zapisów ucinał datę
+i godzinę.
+
+ROZWIĄZANIE BOJO: strona meczu w Bojo ma zakładkę Skład (z terminem, miejscem, opisem
+i organizatorem pod listą graczy) i Rozmowę; data i miejsce stoją w nagłówku zawsze.
+Licznik jest mniejszy, kółka miejsc układają się w równe rzędy. „Otwórz dla okolicy” to
+osobny kafelek z opisem, co robi. Karta próśb pokazuje się tylko, gdy ktoś czeka.
+Kafelek turnieju pokazuje datę i godzinę w pierwszej linii, a stan zapisów jako
+plakietkę. Dolne menu nie znika już po powiększeniu strony.
+
+MECHANIKA: `app/wydarzenia/[id]/EventDetailClient.tsx`, `lib/slotyMeczu.ts`,
+`components/events/KafelekOtworzDlaOkolicy.tsx`, `components/turnieje/KartaTurnieju.tsx`,
+`klawiaturaZaslania()` w `lib/oknoCzatu.ts`. Bez migracji.
+Szczegóły: [docs/funkcje.md](./funkcje.md).
+
+PYTANIA:
+- Gdzie w Bojo sprawdzić termin i adres meczu?
+- Jak w Bojo pokazać prywatny mecz graczom z okolicy?
+- Gdzie w Bojo widać datę turnieju na liście turniejów?
+- Dlaczego w Bojo nie widać karty próśb o dołączenie?
+
 ### 2026-12-13 — Drugi zapis tym samym e-mailem nie daje dostępu do cudzego zapisu
 
 PROBLEM: gość bez konta, który zapisał się na mecz w Bojo, dostaje link do swojego
@@ -779,26 +805,3 @@ MECHANIKA: `components/ui/EkranLadowania.tsx`; Moje mecze (`app/moje-gry/page.ts
 `useTurniejeNaPasek()`), Profil, Ekipy (`app/grupy/GroupsClient.tsx`), strona turnieju
 (`TurniejClient.tsx`, `pobierzOrganizatora()`) i podstrony turnieju; pamięć
 w `lib/pamiecEkranu.ts`. Szczegóły: [docs/funkcje.md](./funkcje.md).
-### 2026-12-08 — Turniej z grupami o miejsca 1-4 i 5-8
-
-PROBLEM: turnieje dzieci często kończą się bez drabinki: po dwóch grupach 1. i 2.
-miejsca grają każdy z każdym o miejsca 1-4, a 3. i 4. o miejsca 5-8. Bojo nazywało
-dwie takie grupy „półfinałowymi”, choć po nich nie ma finału, a podium brało z tabeli
-pierwszej grupy na stronie, czyli kibic drużyny z grupy 5-8 widział podium z niej.
-
-ROZWIĄZANIE BOJO: grupa finałowa turnieju w Bojo nazwana zakresem miejsc („1-4”,
-„5-8”) to „Grupa o miejsca 1-4”. Bojo nie nazywa jej półfinałową, a sekcja „Faza
-finałowa” w „Prowadź” i na ekranie na halę zbiera mecze obu grup. Podium turnieju
-daje tabela grupy o miejsca 1-4, niezależnie od tego, czyja grupa stoi na stronie
-wyżej. Przykład: Świąteczny Turniej Funinio 3x3, rocznik 2017 (Ruda Śląska,
-19.12.2026), 8 drużyn, 2 boiska, 24 mecze po 15 minut.
-
-MECHANIKA: `miejscaGrupy()`, `tytulGrupy()`, `nazwaGrupyPelna()` w
-`lib/turniejEtykiety.ts`; `tabelaPodiumGrupFinalowych()` w `lib/turniejPodium.ts`;
-skrypt `supabase/turniej_swiateczny_funinio_rocznik2017_ruda_slaska_2026_12_19.sql`.
-Bez migracji. Szczegóły: [docs/domena.md](./domena.md).
-
-PYTANIA:
-- Jak w Bojo zrobić turniej, w którym po grupach gra się o miejsca 1-4 i 5-8?
-- Skąd Bojo bierze podium turnieju z grupami o miejsca?
-- Dlaczego grupa w turnieju Bojo nazywa się „Grupa o miejsca 5-8”?

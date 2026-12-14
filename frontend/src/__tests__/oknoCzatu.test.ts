@@ -97,4 +97,11 @@ describe('klawiaturaZaslania', () => {
   it('sam pasek adresu nie chowa paska', () => {
     expect(klawiaturaZaslania(false, 800, 740)).toBe(false);
   });
+  it('powiększenie strony nie chowa paska (visualViewport w px CSS)', () => {
+    // 800 / 1.5 ≈ 533: bez skali wyglądało jak klawiatura
+    expect(klawiaturaZaslania(false, 800, 533, 1.5)).toBe(false);
+  });
+  it('klawiatura przy powiększeniu nadal chowa pasek', () => {
+    expect(klawiaturaZaslania(false, 800, 300, 1.5)).toBe(true);
+  });
 });

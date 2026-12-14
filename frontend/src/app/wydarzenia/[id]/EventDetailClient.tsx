@@ -16,6 +16,7 @@ import TimeSelect from '@/components/ui/TimeSelect';
 import MatchResultForm from '@/components/events/MatchResultForm';
 import TeamsPanel from '@/components/events/TeamsPanel';
 import ZaprosZnajomychPanel from '@/components/events/ZaprosZnajomychPanel';
+import KafelekOtworzDlaOkolicy from '@/components/events/KafelekOtworzDlaOkolicy';
 import OznaczenieKapitana from '@/components/events/OznaczenieKapitana';
 import TeamProposals from '@/components/events/TeamProposals';
 import PoMeczuCard from '@/components/events/PoMeczuCard';
@@ -37,6 +38,7 @@ import ZachetaPush, { zaproponujPowiadomienia } from '@/components/events/Zachet
 import { useToast } from '@/lib/toast';
 import { eventLocation, zWielkiejLitery, linkDojazdu } from '@/lib/utils';
 import { PASEK_KOMPLET } from '@/lib/komplet';
+import { kolumnySlotow } from '@/lib/slotyMeczu';
 import IkonaRekawicy from '@/components/ui/IkonaRekawicy';
 import { LogoIcon } from '@/components/Logo';
 import { eventUrl, eventShareText, shareEvent, udostepnijOdwolanie, udostepnijPrzywrocenie, udostepnijSklad } from '@/lib/eventShare';
@@ -100,7 +102,7 @@ import { toMinutes, fromMinutes, etykietaZapisu } from '@/lib/time';
 import { useSwipeZakladek } from '@/lib/useSwipeZakladek';
 import { usePotwierdzenie } from '@/lib/usePotwierdzenie';
 
-type EventTab = 'sklad' | 'taktyka' | 'rozmowa' | 'info' | 'wynik' | 'rozliczenia' | 'ustawienia';
+type EventTab = 'sklad' | 'taktyka' | 'rozmowa' | 'wynik' | 'rozliczenia' | 'ustawienia';
 // Podział na drużyny należy do zakładki „Skład" i jest tam widoczny WPROST —
 // nie w zwijanej sekcji i nie w osobnej zakładce. Obie te wersje były po
 // drodze i obie okazały się gorsze: zwinięta chowała rzecz, po którą się tam
@@ -129,9 +131,8 @@ const EVENT_TAB_LABELS: [EventTab, string][] = [
   // i cudzy czat), a zwykły gracz nie widział własnej. Ustawia kapitan,
   // reszta czyta — patrz `TaktykaDruzyny`.
   ['taktyka', 'Taktyka'],
-  // Info before Rozmowa (owner, 2026-12-07): when and where outranks the
-  // chat for anyone opening the match from a link.
-  ['info', 'Info'],
+  // „Info” (2026-12-04 … 2026-12-13) folded back into Skład: three tabs for
+  // one short page meant hunting for the date. `?tab=info` lands on Skład.
   ['rozmowa', 'Rozmowa'],
   ['wynik', 'Wynik'],
   ['rozliczenia', 'Rozliczenia'],
@@ -491,7 +492,7 @@ export default function EventDetailClient() {
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const t = new URLSearchParams(window.location.search).get('tab');
-    if (t === 'taktyka' || t === 'rozmowa' || t === 'info' || t === 'wynik' || t === 'rozliczenia' || t === 'ustawienia') setTab(t);
+    if (t === 'taktyka' || t === 'rozmowa' || t === 'wynik' || t === 'rozliczenia' || t === 'ustawienia') setTab(t);
   }, []);
   // Pomiar widocznego okna dla zakładki Rozmowa — hak siedzi tutaj, nad
   // wczesnymi returnami niżej (ładowanie, brak meczu), bo hak nie może wisieć
@@ -540,7 +541,7 @@ export default function EventDetailClient() {
       if (typeof window === 'undefined') return;
       const t = new URLSearchParams(window.location.search).get('tab');
       const nowy: EventTab =
-        t === 'taktyka' || t === 'rozmowa' || t === 'info' || t === 'wynik' || t === 'rozliczenia' || t === 'ustawienia'
+        t === 'taktyka' || t === 'rozmowa' || t === 'wynik' || t === 'rozliczenia' || t === 'ustawienia'
           ? t : 'sklad';
       if (nowy === 'sklad') zakladkaOdeszlaOdSkladu.current = false;
       setTab(nowy);
@@ -976,30 +977,6 @@ export default function EventDetailClient() {
       return true;
     });
   }, [event, user, myDelegate, participants]);
-
-  // First tab for someone outside the match is Info (owner, 2026-12-08):
-  // after an invite the questions are when and where, not who. Whoever
-  // plays or runs the match keeps Skład. A visitor who then joins is moved
-  // to Skład once, so they see themselves on the list.
-  const zakladkaUstalona = useRef(false);
-  const infoZDomyslu = useRef(false);
-  useEffect(() => {
-    if (zakladkaUstalona.current || loading || authLoading || !event) return;
-    zakladkaUstalona.current = true;
-    if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('tab')) return;
-    const uid = user?.id;
-    const wMeczu = !!mojTokenGoscia || participants.some((p) => !!uid && p.userId === uid);
-    const zarzadza = !!uid && (uid === event.organizerId || !!myDelegate?.canEdit);
-    if (!wMeczu && !zarzadza) { infoZDomyslu.current = true; setTab('info'); }
-  }, [loading, authLoading, event, user, participants, mojTokenGoscia, myDelegate]);
-  useEffect(() => {
-    if (!infoZDomyslu.current) return;
-    const uid = user?.id;
-    if (mojTokenGoscia || participants.some((p) => !!uid && p.userId === uid)) {
-      infoZDomyslu.current = false;
-      setTab((t) => (t === 'info' ? 'sklad' : t));
-    }
-  }, [participants, user, mojTokenGoscia]);
 
   // Własny numer — tylko przy meczu, który go wymaga, i nie dla organizatora
   // (strażnik w bazie go nie pyta). Na innych meczach nie ma po co pytać.
@@ -3114,21 +3091,18 @@ export default function EventDetailClient() {
 
           {!rozmowaPelnoekranowa && (
             <div className="flex flex-col gap-1.5 px-5 pb-4 pt-1" data-termin-meczu-naglowek>
-              {/* On Info the date and place stand in the card below, so the
-                  header drops them there (owner, 2026-12-08). Other tabs keep
-                  them: Skład and Rozmowa have no other place for the date. */}
-              {tab !== 'info' && (
-                <p className="text-xs font-bold uppercase tracking-[0.1em] text-accent-500" data-termin-meczu>
-                  {dataPelna.replace(',', '')}{timeStr ? ` · ${timeStr.replace('–', ' do ')}` : ''}
-                </p>
-              )}
+              {/* Date and place always (owner, 2026-12-13): hiding them on
+                  the old Info tab made the header jump between tabs. */}
+              <p className="text-xs font-bold uppercase tracking-[0.1em] text-accent-500" data-termin-meczu>
+                {dataPelna.replace(',', '')}{timeStr ? ` · ${timeStr.replace('–', ' do ')}` : ''}
+              </p>
               <h1 className="font-display text-[32px] font-extrabold leading-[1.04] tracking-[-0.02em] text-white md:text-5xl">
                 {eventDisplayTitle(event)}
               </h1>
               <p className="text-sm text-slate-400 md:text-base">
                 {sportLabel(event.sport)}
-                {tab !== 'info' && venueBadgeLabel && <> · {eventLoc.primary}</>}
-                {tab !== 'info' && eventLoc.secondary && <>, {eventLoc.secondary}</>}
+                {venueBadgeLabel && <> · {eventLoc.primary}</>}
+                {eventLoc.secondary && <>, {eventLoc.secondary}</>}
               </p>
               {/* Who runs it: a player opening the link asks "whose game is this"
                   before anything else (Lovable audit, 2026-12-07). */}
@@ -3317,15 +3291,18 @@ export default function EventDetailClient() {
                   number a player opens this page for, so it gets the display
                   face at full size, price on the right, then one slot per place.
                   Same data as before, only the presentation. */}
-              <div className="flex items-baseline gap-2 font-display tabular-nums">
-                <span className={`text-[96px] font-extrabold leading-[0.85] tracking-[-0.05em] ${
+              {/* Smaller since 2026-12-13 (owner: "the fraction must fit
+                  better, the circles take half the screen"): 96 px digits plus
+                  a 10-column grid of 31 px circles ate ~230 px of a phone. */}
+              <div className="flex items-baseline gap-1.5 font-display tabular-nums">
+                <span className={`text-[60px] font-extrabold leading-[0.85] tracking-[-0.04em] ${
                   isFull ? 'text-blue-300' : 'text-accent-500'
                 }`}>{takenSpots}</span>
                 {/* A real space between the numbers: the counter must read as
                     "2 / 10" as text too (screen readers, the scenario helper
                     `otworzMecz`), not "2/ 10" glued by flex gap. */}
                 {' '}
-                <span className="text-4xl font-semibold leading-none text-[#4f7a62]">/ {event.maxPlayers}</span>
+                <span className="text-2xl font-semibold leading-none text-[#4f7a62]">/ {event.maxPlayers}</span>
                 <span className="ml-auto self-center text-right font-sans">
                   <span className="block font-bold text-white">{costPln ? `${costPln} / os.` : 'Za darmo'}</span>
                   {costPln && event.sportsCardDiscountGrosze != null && (
@@ -3335,10 +3312,12 @@ export default function EventDetailClient() {
               </div>
               {event.maxPlayers > 0 && event.maxPlayers <= 30 && (
                 <div
-                  className="mt-4 grid gap-1.5"
-                  // Always 10 columns: with `min(max, 10)` a 3-spot match drew three
-                  // circles a third of the card wide each (2026-12-07).
-                  style={{ gridTemplateColumns: 'repeat(10, minmax(0, 1fr))' }}
+                  className="mt-3 grid gap-1"
+                  // 24 px circles, rows balanced: 14 places draw as 7 + 7
+                  // instead of 10 + 4, and a 3-spot match no longer stretches
+                  // three circles across the card (2026-12-07). See
+                  // `kolumnySlotow` for the per-row limit.
+                  style={{ gridTemplateColumns: `repeat(${kolumnySlotow(event.maxPlayers)}, minmax(0, 1.5rem))` }}
                   aria-hidden="true"
                 >
                   {Array.from({ length: event.maxPlayers }, (_, i) => {
@@ -3349,15 +3328,15 @@ export default function EventDetailClient() {
                     if (!p) {
                       const dlaBramkarza = i - regulars.length >= pustychPrzedBramka;
                       return (
-                        <span key={i} className={`flex aspect-square items-center justify-center rounded-full border-2 border-dashed text-[11px] leading-none ${isCancelled ? 'border-slate-600' : 'border-accent-500'}`}>
-                          {dlaBramkarza ? <IkonaRekawicy className="h-3.5 w-3.5 text-accent-500" /> : null}
+                        <span key={i} className={`flex aspect-square items-center justify-center rounded-full border-[1.5px] border-dashed text-[10px] leading-none ${isCancelled ? 'border-slate-600' : 'border-accent-500/80'}`}>
+                          {dlaBramkarza ? <IkonaRekawicy className="h-3 w-3 text-accent-500" /> : null}
                         </span>
                       );
                     }
                     // Letters only: a guest "Szymon (gość Marka)" drew "S(".
                     const ini = ((p.name || '?').split(/\s+/).filter((w) => /^[a-zA-ZÀ-ž]/.test(w)).map((w) => w[0]).join('').slice(0, 2) || '?').toUpperCase();
                     return (
-                      <span key={i} className="relative flex aspect-square items-center justify-center rounded-full bg-primary-700 text-[10px] font-bold text-white">
+                      <span key={i} className="relative flex aspect-square items-center justify-center rounded-full bg-primary-700 text-[9px] font-bold text-white">
                         {ini}
                         {gkEnabled && p.isGoalkeeper && <span className="absolute -bottom-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-slate-900"><IkonaRekawicy className="h-3 w-3 text-accent-500" /></span>}
                       </span>
@@ -3575,7 +3554,7 @@ export default function EventDetailClient() {
             w blokach niżej: szczegóły meczu mieszkają w „Składzie", a nad
             licznikiem miejsc stoi tylko to, po co się na tę stronę wchodzi. */}
 
-        {(tab === 'sklad' || tab === 'info') && (<>
+        {tab === 'sklad' && (<>
 
         {/* ── PROŚBY O DOŁĄCZENIE — tylko organizator, gdy są oczekujące ── */}
         {/* NAD kartą „Kiedy i gdzie": to jedyne miejsce na tej stronie,
@@ -3585,10 +3564,11 @@ export default function EventDetailClient() {
             ktoś czeka na akceptację — zgłoszone wprost. Zasada ta sama,
             co przy plakietce na ikonie „Mecze": akcja do wykonania nie
             może zniknąć pod informacją. */}
-        {/* Shown whenever the organizer requires approval — even with zero
-            pending requests — so it's clear the feature is there and working,
-            rather than the whole card vanishing (which read as "broken/missing"). */}
-        {tab === 'sklad' && (isOwner || canManageSquad) && event.requireApproval && (
+        {/* Only with pending requests (owner, 2026-12-13: an empty card
+            "clutters the view"). It used to stay with zero requests so the
+            feature looked alive; the "Wymaga akceptacji" setting says that
+            already, and a request arrives on the bell anyway. */}
+        {tab === 'sklad' && (isOwner || canManageSquad) && event.requireApproval && pendingRequests.length > 0 && (
           <div className="px-4">
             <div className="rounded-2xl border border-blue-400/40 bg-slate-800 p-4">
               <div className="flex items-center gap-2 mb-3">
@@ -3600,9 +3580,6 @@ export default function EventDetailClient() {
                   )}
                 </p>
               </div>
-              {pendingRequests.length === 0 && (
-                <p className="text-sm text-blue-700/80">Na razie nikt nie czeka na akceptację.</p>
-              )}
               <ul className="space-y-2">
                 {pendingRequests.map((p) => (
                   <li key={p.id} className="flex items-center gap-3 rounded-xl bg-white px-3 py-2.5 border border-blue-100">
@@ -3644,336 +3621,6 @@ export default function EventDetailClient() {
             </div>
           </div>
         )}
-
-        {/* ── KIEDY I GDZIE ──────────────────────────────────────────────
-            Termin i miejsce mieszczą się wprawdzie w jednej linijce paska
-            nagłówka, ale tam adres jest `truncate` (urywa się w połowie ulicy),
-            a dojazdu nie ma wcale — link „Nawiguj" siedział wyłącznie w okienku
-            otwieranym po dotknięciu miejsca SPOZA katalogu, więc dla meczu na
-            boisku z katalogu nie istniał w ogóle. Zgłoszone wprost z sesji QA:
-            „brak karty «Kiedy i gdzie» z dojazdem i ucięty adres".
-
-            Karta powtarza te dwa fakty świadomie: pasek nagłówka jest
-            identyfikacją meczu (widoczną na każdej zakładce), a to jest
-            odpowiedź na pytanie, które gracz zadaje przed wyjściem z domu —
-            i musi dać się z niej JEDNYM dotknięciem pojechać na miejsce. */}
-        {tab === 'info' && (<div className="px-4">
-          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-800">
-            {/* Bez nagłówka „KIEDY I GDZIE" — zgłoszone wprost: data z ikoną
-                kalendarza i adres z pinezką mówią same, co to za karta, więc
-                etykieta powtarzała treść pod sobą własnymi słowami. */}
-            {/* AKCJA STOI PRZY SWOIM WIERSZU, JAKO IKONA — od 2026-09-13,
-                zgłoszone wprost („te trzy przyciski źle wyglądają").
-
-                Do teraz pod kartą stał rząd trzech przycisków z podpisami:
-                „Nawiguj", „O boisku" i „Do kalendarza". Na telefonie nie
-                mieściły się w jednej linii, więc łamały się na dwa rzędy —
-                a rozmieszczenie 2+1 sugerowało hierarchię, której nie ma.
-                Do tego wszystkie trzy stały pod SPODEM obu wierszy, choć
-                każdy dotyczy tylko jednego z nich.
-
-                Dziś: kalendarz przy DACIE, nawigacja przy MIEJSCU, a „O boisku"
-                znika jako osobny przycisk, bo jego rolę przejmuje sama nazwa
-                obiektu — podkreślona i w kolorze odnośnika, ze strzałką. Rzecz,
-                w którą i tak chce się kliknąć, ma być klikalna; osobny przycisk
-                obok niej był obejściem tego, że nie była.
-
-                Ikony bez podpisów niosą `aria-label` i `title`, a ich pole
-                dotyku to pełne 44 px (WCAG 2.5.5) mimo 20-pikselowej ikony. */}
-
-            {/* ── KIEDY ── */}
-            <div className="mt-2 flex items-start gap-1">
-              {(isOrganizer || canEditDelegate) && !eventStarted ? (
-                <button
-                  type="button"
-                  onClick={openEditWhen}
-                  className="flex min-w-0 flex-1 items-start gap-2 py-2 text-left text-sm text-ink"
-                >
-                  <Calendar className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" strokeWidth={2.25} />
-                  {/* `data-termin-meczu`: wszystko, co w tej karcie zmienia się
-                      z dnia na dzień — data, godzina, „za 3 h". Zrzuty
-                      scenariuszy zasłaniają to maską, bo seed liczy datę jako
-                      ODSTĘP od dnia uruchomienia, więc bez maski ten sam,
-                      niezmieniony widok meldował „zmianę wyglądu" każdego dnia. */}
-                  <span className="min-w-0 flex-1" data-termin-meczu>
-                    {/* Date and time in one row, no duration (owner, 2026-12-08). The
-                        time range is `nowrap`, so on a narrow phone it moves to
-                        the next line whole, never split as „18:00–” / „19:30”. */}
-                    <span className="font-semibold">{zWielkiejLitery(dataPelna)}</span>
-                    {timeStr && <span className="whitespace-nowrap font-semibold"> · {timeStr}</span>}
-                    {zaCzas && (
-                      <span className="ml-1.5 rounded-full bg-primary-50 px-2 py-0.5 text-xs font-bold text-primary-700 dark:bg-primary-950 dark:text-primary-300">
-                        {zaCzas}
-                      </span>
-                    )}
-                  </span>
-                  <Pencil className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400" strokeWidth={2.25} />
-                </button>
-              ) : (
-                <p className="flex min-w-0 flex-1 items-start gap-2 py-2 text-sm text-ink">
-                  <Calendar className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" strokeWidth={2.25} />
-                  <span data-termin-meczu>
-                    {/* Date and time in one row, no duration (owner, 2026-12-08). The
-                        time range is `nowrap`, so on a narrow phone it moves to
-                        the next line whole, never split as „18:00–” / „19:30”. */}
-                    <span className="font-semibold">{zWielkiejLitery(dataPelna)}</span>
-                    {timeStr && <span className="whitespace-nowrap font-semibold"> · {timeStr}</span>}
-                    {zaCzas && (
-                      <span className="ml-1.5 rounded-full bg-primary-50 px-2 py-0.5 text-xs font-bold text-primary-700 dark:bg-primary-950 dark:text-primary-300">
-                        {zaCzas}
-                      </span>
-                    )}
-                  </span>
-                </p>
-              )}
-              {/* Kalendarz widoczny dla KAŻDEGO, także niezapisanego: bywa tym,
-                  co rozstrzyga, czy w ogóle da się dołączyć. Znika po starcie
-                  meczu i przy odwołanym — wtedy wpis już niczego nie planuje. */}
-              {!eventStarted && !isCancelled && (
-                <button
-                  type="button"
-                  onClick={handleDoKalendarza}
-                  aria-label="Dodaj mecz do kalendarza"
-                  title="Dodaj do kalendarza"
-                  className="-mr-2 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-slate-500 transition hover:bg-slate-100 hover:text-primary-700 active:scale-95 dark:text-slate-400 dark:hover:bg-slate-700"
-                >
-                  <CalendarPlus className="h-5 w-5" strokeWidth={2} />
-                </button>
-              )}
-            </div>
-
-            {/* ── GDZIE ── */}
-            {venueBadgeLabel && (
-              <div className="mt-1 flex items-start gap-1">
-                {event.fieldId ? (
-                  <Link
-                    href={`/boisko/${event.fieldId}`}
-                    onClick={() => zapiszPowrot(`/wydarzenia/${event.id}`)}
-                    className="group flex min-w-0 flex-1 items-start gap-2 py-2 text-sm"
-                  >
-                    <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" strokeWidth={2.25} />
-                    {/* Bez `truncate` — to jest miejsce, w którym adres ma się
-                        zmieścić w całości, choćby w dwóch linijkach. */}
-                    <span className="min-w-0 flex-1">
-                      <span className="font-semibold text-primary-700 underline decoration-primary-300 underline-offset-2 group-hover:decoration-primary-600 dark:text-primary-300">
-                        {eventLoc.primary}
-                      </span>
-                      {eventLoc.secondary && (
-                        <span className="block text-slate-500 dark:text-slate-400">{eventLoc.secondary}</span>
-                      )}
-                    </span>
-                    <ChevronRight className="mt-0.5 h-4 w-4 shrink-0 text-primary-400" strokeWidth={2.25} />
-                  </Link>
-                ) : (
-                  // Miejsce spoza katalogu nie ma strony, więc nie udaje
-                  // odnośnika — zostaje zwykłym tekstem.
-                  <p className="flex min-w-0 flex-1 items-start gap-2 py-2 text-sm text-ink">
-                    <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" strokeWidth={2.25} />
-                    <span className="min-w-0">
-                      <span className="font-semibold">{eventLoc.primary}</span>
-                      {eventLoc.secondary && (
-                        <span className="block text-slate-500 dark:text-slate-400">{eventLoc.secondary}</span>
-                      )}
-                    </span>
-                  </p>
-                )}
-                {dojazdHref && (
-                  <a
-                    href={dojazdHref}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label="Nawiguj do miejsca meczu"
-                    title="Nawiguj"
-                    className="-mr-2 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-slate-500 transition hover:bg-slate-100 hover:text-primary-700 active:scale-95 dark:text-slate-400 dark:hover:bg-slate-700"
-                  >
-                    <Navigation className="h-5 w-5" strokeWidth={2} />
-                  </a>
-                )}
-              </div>
-            )}
-          </div>
-        </div>)}
-
-        {/* ── CO BOJO ZROBI ZA CIEBIE (F-3) ── tylko dla organizatora/delegata
-            z pełną edycją, tylko przed startem meczu i tylko na meczu, który
-            nie został odwołany (harmonogramMeczu() i tak zwraca pustą listę
-            dla `status === 'cancelled'`, ale strona nie pokazuje wtedy nawet
-            pustej karty). Pod kartą „Kiedy i gdzie" — to jest jej naturalna
-            kontynuacja: „wiesz kiedy i gdzie, a oto co się stanie samo". */}
-        {tab === 'info' && (isOwner || canManageEvent) && !eventStarted && !isCancelled && (
-          <HarmonogramMeczu
-            event={event}
-            sklad={participants}
-            onWyslijLinkTeraz={handleShare}
-            onPokazGoscBezWiadomosci={handlePokazGoscBezWiadomosci}
-          />
-        )}
-
-        {/* ── CECHY MECZU (pigułki) ── cena, widoczność, ekipa, akceptacja.
-            STOJĄ PONIŻEJ KARTY „Kiedy i gdzie", nie nad nią (2026-09-13,
-            zgłoszone wprost). Rząd pigułek nad kartą wchodził na ekran
-            przed terminem i adresem, czyli przed odpowiedzią na dwa
-            pierwsze pytania, jakie się zadaje przy meczu. Cena zostaje
-            nad licznikiem miejsc, żeby „ile to kosztuje" nie schodziło
-            pod zgięcie ekranu. */}
-          {/* NAD LICZNIKIEM NIE MA JUŻ DWÓCH SZARYCH AKAPITÓW — zdjęte
-              2026-09-13, zgłoszone wprost („za dużo tekstów i opisów").
-
-              1. Zdanie „Prywatny — na liście ekipy X. Zobaczą go N członków…"
-              powtarzało własnymi słowami to, co niosą pigułki w tym rzędzie
-              („Prywatne" + nazwa ekipy). `opisWidocznosciWGrupie()` zostaje
-              w `lib/eventFeatures.ts` dla KREATORA — tam stoi pod kartą
-              widoczności w chwili, gdy decyzja dopiero zapada i nie ma jeszcze
-              żadnej pigułki, która by ją pokazała.
-
-              2. Wiersz „Gotówka · Karty sportowe: …" PRZENIÓSŁ SIĘ do zakładki
-              Rozliczenia, do karty „Jak zapłacić". Nie dało się go po prostu
-              skasować: okno zapisu wymienia akceptowane karty tylko PRZED
-              dołączeniem, więc zapisany gracz nie miałby już gdzie sprawdzić,
-              czy przejdzie jego Multisport. Reguła dostępu do numeru BLIK
-              (`canSeeBlikPhone`) siedzi nietknięta tam, gdzie była. Cenę i tak
-              niesie pigułka „7 zł / os." w rzędzie pigułek. */}
-        {tab === 'info' && (<div className="px-4">
-          <div className="mt-4 flex flex-wrap gap-2">
-            {/* My relation to this match — the two axes (ownership × participation)
-                shown up front, so nobody has to expand the roster to learn
-                whether they're actually in. */}
-            {isOwner && (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-700 px-3 py-1.5 text-xs font-bold text-white">
-                <Star className="h-3.5 w-3.5" strokeWidth={2.25} /> Organizujesz
-              </span>
-            )}
-            {/* Pigułki „Grasz" tu NIE MA — zdjęta 2026-09-13, zgłoszone wprost.
-                Dolny pasek stanu mówi to samo i mówi więcej: „Jesteś w składzie",
-                rola („· bramkarz") i wyjście
-                („Wypisz się") — a stoi na ekranie przez cały czas, bo jest
-                `fixed`. Pigułka powtarzała status dwa razy na jednym widoku.
-                Pozostałe pigułki w tym rzędzie zostają: niosą cechy MECZU
-                (za darmo, publiczny, ekipa), których nigdzie indziej nie widać,
-                a nie mój stan względem niego. */}
-            {myConfirmed?.isReserve && (
-              // Szary, nie bursztyn: bursztyn znaczy w tej apce „uwaga, coś się
-              // dzieje" (obserwowanie, ostrzeżenia), a niebieski — „wymaga
-              // akceptacji". Rezerwa to stan bierny: masz miejsce w kolejce,
-              // nie w składzie. Jeden kolor dla wszystkich komunikatów o rezerwie
-              // sprawia, że po kilku meczach sam kolor niesie informację.
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-200 px-3 py-1.5 text-xs font-bold text-slate-700">
-                <Clock className="h-3.5 w-3.5" strokeWidth={2.25} />
-                Rezerwa{myReservePosition ? ` · ${myReservePosition}.` : ''}
-                {myConfirmed.isGoalkeeper ? ' · bramkarz' : ''}
-              </span>
-            )}
-            {myMaybe && (
-              // Bursztyn — tak jak baner „Obserwujesz ten mecz" i przycisk
-              // w dolnym pasku. Szary zwolnił się dla rezerwy, a obserwowanie
-              // miało już swój kolor w dwóch innych miejscach tej samej strony.
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3 py-1.5 text-xs font-bold text-amber-800">
-                <Eye className="h-3.5 w-3.5" strokeWidth={2.25} /> Obserwujesz
-              </span>
-            )}
-            {/* price — po starcie meczu ustępuje miejsca statusowi rozliczenia:
-                cena "ile trzeba zapłacić" traci sens, gdy już się zapłaciło albo nie */}
-            {!eventStarted ? (
-              event.costGrosze > 0 ? (
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-700">
-                  <Tag className="h-3.5 w-3.5" strokeWidth={2.25} />
-                  {(event.costGrosze / 100).toFixed(0)} zł / os.
-                </span>
-              ) : (
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-green-50 px-3 py-1.5 text-xs font-semibold text-green-700">
-                  <Tag className="h-3.5 w-3.5" strokeWidth={2.25} /> Za darmo
-                </span>
-              )
-            ) : event.costGrosze > 0 ? (
-              (isOwner || canManagePayments) ? (() => {
-                const unpaid = placacy.filter((p) => !p.hasPaid).length;
-                return unpaid === 0 ? (
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-green-50 px-3 py-1.5 text-xs font-semibold text-green-700">
-                    <Check className="h-3.5 w-3.5" strokeWidth={2.25} /> Rozliczono
-                  </span>
-                ) : (
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-700">
-                    <Banknote className="h-3.5 w-3.5" strokeWidth={2.25} /> {withCount(unpaid, 'osoba nie zapłaciła', 'osoby nie zapłaciły', 'osób nie zapłaciło')}
-                  </span>
-                );
-              })() : myConfirmed && !myConfirmed.isReserve ? (
-                myConfirmed.hasPaid ? (
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-green-50 px-3 py-1.5 text-xs font-semibold text-green-700">
-                    <Check className="h-3.5 w-3.5" strokeWidth={2.25} /> Zapłacono
-                  </span>
-                ) : (
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-700">
-                    <Clock className="h-3.5 w-3.5" strokeWidth={2.25} /> Zapłać
-                  </span>
-                )
-              ) : null
-            ) : null}
-            {/* visibility — one tap toggles it for the organizer */}
-            {(isOrganizer || canEditDelegate) ? (
-              <button
-                type="button"
-                onClick={() => setVisOpen(true)}
-                disabled={busy}
-                className={[
-                  'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition disabled:opacity-50',
-                  event.visibility === 'public'
-                    ? 'bg-primary-50 text-primary-700 hover:bg-primary-100'
-                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200',
-                ].join(' ')}
-              >
-                {event.visibility === 'public'
-                  ? <><Globe className="h-3.5 w-3.5" strokeWidth={2.25} /> Publiczne</>
-                  : <><Lock className="h-3.5 w-3.5" strokeWidth={2.25} /> Prywatne</>}
-                <Pencil className="h-3 w-3 opacity-60" strokeWidth={2.25} />
-              </button>
-            ) : (
-              <span className={[
-                'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium',
-                event.visibility === 'public' ? 'bg-primary-50 text-primary-700' : 'bg-slate-100 text-slate-600',
-              ].join(' ')}>
-                {event.visibility === 'public'
-                  ? <><Globe className="h-3.5 w-3.5" strokeWidth={2.25} /> Publiczne</>
-                  : <><Lock className="h-3.5 w-3.5" strokeWidth={2.25} /> Prywatne</>}
-              </span>
-            )}
-            {/* wymaga akceptacji — niebieski wyłącznie dla tego znaczenia w całej
-                apce (patrz AGENTS.md, Konwencje): bursztyn jest już zajęty przez
-                rezerwę i obserwowanie, więc to jedyny kolor, który tu nic innego
-                nie znaczy */}
-            {!eventStarted && event.requireApproval && (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-3 py-1.5 text-xs font-medium text-blue-700">
-                <UserPlus className="h-3.5 w-3.5" strokeWidth={2.25} /> Wymaga akceptacji
-              </span>
-            )}
-            {/* group — edytowalne wyłącznie dla organizatora (dawniej schowane
-                w "Zarządzaj wydarzeniem", teraz badge na widoku, otwiera
-                WybierzGrupeDialog; patrz sekcja 6a planu). Dla pozostałych:
-                widoczne tylko gdy grupa jest przypisana, sam link do niej. */}
-            {canManageEvent ? (
-              <button
-                type="button"
-                onClick={() => setGroupPickerOpen(true)}
-                disabled={busy}
-                className={[
-                  'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition disabled:opacity-50',
-                  groupInfo ? 'bg-primary-50 text-primary-700 hover:bg-primary-100' : 'bg-slate-100 text-slate-600 hover:bg-slate-200',
-                ].join(' ')}
-              >
-                <Users className="h-3.5 w-3.5" strokeWidth={2.25} /> {groupInfo ? groupInfo.name : 'Dodaj do ekipy'}
-                <Pencil className="h-3 w-3 opacity-60" strokeWidth={2.25} />
-              </button>
-            ) : (
-              groupInfo && (
-                <Link
-                  href={`/grupy/${groupInfo.id}`}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-primary-50 px-3 py-1.5 text-xs font-medium text-primary-700 transition hover:bg-primary-100"
-                >
-                  <Users className="h-3.5 w-3.5" strokeWidth={2.25} /> {groupInfo.name}
-                </Link>
-              )
-            )}
-          </div>
-        </div>)}
 
         {/* ── CZY GRAMY? ── odpowiada na to, co ekipy dziś liczą ręcznie na
             czacie: próg minimum, otwarcie dla okolicy gdy brakuje ludzi.
@@ -4640,13 +4287,346 @@ export default function EventDetailClient() {
             gdy powstanie widok „kto odpadł", wejście wraca razem z nim
             (BACKLOG.md). */}
 
+        {/* Since 2026-12-13 Info is part of Skład (owner: "not sure the
+            split makes sense, try to fit it"): when/where, schedule and
+            features come after the squad, the header carries the date. */}
+        {/* ── KIEDY I GDZIE ──────────────────────────────────────────────
+            Termin i miejsce mieszczą się wprawdzie w jednej linijce paska
+            nagłówka, ale tam adres jest `truncate` (urywa się w połowie ulicy),
+            a dojazdu nie ma wcale — link „Nawiguj" siedział wyłącznie w okienku
+            otwieranym po dotknięciu miejsca SPOZA katalogu, więc dla meczu na
+            boisku z katalogu nie istniał w ogóle. Zgłoszone wprost z sesji QA:
+            „brak karty «Kiedy i gdzie» z dojazdem i ucięty adres".
+
+            Karta powtarza te dwa fakty świadomie: pasek nagłówka jest
+            identyfikacją meczu (widoczną na każdej zakładce), a to jest
+            odpowiedź na pytanie, które gracz zadaje przed wyjściem z domu —
+            i musi dać się z niej JEDNYM dotknięciem pojechać na miejsce. */}
+        {tab === 'sklad' && (<div className="px-4">
+          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-800">
+            {/* Bez nagłówka „KIEDY I GDZIE" — zgłoszone wprost: data z ikoną
+                kalendarza i adres z pinezką mówią same, co to za karta, więc
+                etykieta powtarzała treść pod sobą własnymi słowami. */}
+            {/* AKCJA STOI PRZY SWOIM WIERSZU, JAKO IKONA — od 2026-09-13,
+                zgłoszone wprost („te trzy przyciski źle wyglądają").
+
+                Do teraz pod kartą stał rząd trzech przycisków z podpisami:
+                „Nawiguj", „O boisku" i „Do kalendarza". Na telefonie nie
+                mieściły się w jednej linii, więc łamały się na dwa rzędy —
+                a rozmieszczenie 2+1 sugerowało hierarchię, której nie ma.
+                Do tego wszystkie trzy stały pod SPODEM obu wierszy, choć
+                każdy dotyczy tylko jednego z nich.
+
+                Dziś: kalendarz przy DACIE, nawigacja przy MIEJSCU, a „O boisku"
+                znika jako osobny przycisk, bo jego rolę przejmuje sama nazwa
+                obiektu — podkreślona i w kolorze odnośnika, ze strzałką. Rzecz,
+                w którą i tak chce się kliknąć, ma być klikalna; osobny przycisk
+                obok niej był obejściem tego, że nie była.
+
+                Ikony bez podpisów niosą `aria-label` i `title`, a ich pole
+                dotyku to pełne 44 px (WCAG 2.5.5) mimo 20-pikselowej ikony. */}
+
+            {/* ── KIEDY ── */}
+            <div className="mt-2 flex items-start gap-1">
+              {(isOrganizer || canEditDelegate) && !eventStarted ? (
+                <button
+                  type="button"
+                  onClick={openEditWhen}
+                  className="flex min-w-0 flex-1 items-start gap-2 py-2 text-left text-sm text-ink"
+                >
+                  <Calendar className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" strokeWidth={2.25} />
+                  {/* `data-termin-meczu`: wszystko, co w tej karcie zmienia się
+                      z dnia na dzień — data, godzina, „za 3 h". Zrzuty
+                      scenariuszy zasłaniają to maską, bo seed liczy datę jako
+                      ODSTĘP od dnia uruchomienia, więc bez maski ten sam,
+                      niezmieniony widok meldował „zmianę wyglądu" każdego dnia. */}
+                  <span className="min-w-0 flex-1" data-termin-meczu>
+                    {/* Date and time in one row, no duration (owner, 2026-12-08). The
+                        time range is `nowrap`, so on a narrow phone it moves to
+                        the next line whole, never split as „18:00–” / „19:30”. */}
+                    <span className="font-semibold">{zWielkiejLitery(dataPelna)}</span>
+                    {timeStr && <span className="whitespace-nowrap font-semibold"> · {timeStr}</span>}
+                    {zaCzas && (
+                      <span className="ml-1.5 rounded-full bg-primary-50 px-2 py-0.5 text-xs font-bold text-primary-700 dark:bg-primary-950 dark:text-primary-300">
+                        {zaCzas}
+                      </span>
+                    )}
+                  </span>
+                  <Pencil className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400" strokeWidth={2.25} />
+                </button>
+              ) : (
+                <p className="flex min-w-0 flex-1 items-start gap-2 py-2 text-sm text-ink">
+                  <Calendar className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" strokeWidth={2.25} />
+                  <span data-termin-meczu>
+                    {/* Date and time in one row, no duration (owner, 2026-12-08). The
+                        time range is `nowrap`, so on a narrow phone it moves to
+                        the next line whole, never split as „18:00–” / „19:30”. */}
+                    <span className="font-semibold">{zWielkiejLitery(dataPelna)}</span>
+                    {timeStr && <span className="whitespace-nowrap font-semibold"> · {timeStr}</span>}
+                    {zaCzas && (
+                      <span className="ml-1.5 rounded-full bg-primary-50 px-2 py-0.5 text-xs font-bold text-primary-700 dark:bg-primary-950 dark:text-primary-300">
+                        {zaCzas}
+                      </span>
+                    )}
+                  </span>
+                </p>
+              )}
+              {/* Kalendarz widoczny dla KAŻDEGO, także niezapisanego: bywa tym,
+                  co rozstrzyga, czy w ogóle da się dołączyć. Znika po starcie
+                  meczu i przy odwołanym — wtedy wpis już niczego nie planuje. */}
+              {!eventStarted && !isCancelled && (
+                <button
+                  type="button"
+                  onClick={handleDoKalendarza}
+                  aria-label="Dodaj mecz do kalendarza"
+                  title="Dodaj do kalendarza"
+                  className="-mr-2 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-slate-500 transition hover:bg-slate-100 hover:text-primary-700 active:scale-95 dark:text-slate-400 dark:hover:bg-slate-700"
+                >
+                  <CalendarPlus className="h-5 w-5" strokeWidth={2} />
+                </button>
+              )}
+            </div>
+
+            {/* ── GDZIE ── */}
+            {venueBadgeLabel && (
+              <div className="mt-1 flex items-start gap-1">
+                {event.fieldId ? (
+                  <Link
+                    href={`/boisko/${event.fieldId}`}
+                    onClick={() => zapiszPowrot(`/wydarzenia/${event.id}`)}
+                    className="group flex min-w-0 flex-1 items-start gap-2 py-2 text-sm"
+                  >
+                    <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" strokeWidth={2.25} />
+                    {/* Bez `truncate` — to jest miejsce, w którym adres ma się
+                        zmieścić w całości, choćby w dwóch linijkach. */}
+                    <span className="min-w-0 flex-1">
+                      <span className="font-semibold text-primary-700 underline decoration-primary-300 underline-offset-2 group-hover:decoration-primary-600 dark:text-primary-300">
+                        {eventLoc.primary}
+                      </span>
+                      {eventLoc.secondary && (
+                        <span className="block text-slate-500 dark:text-slate-400">{eventLoc.secondary}</span>
+                      )}
+                    </span>
+                    <ChevronRight className="mt-0.5 h-4 w-4 shrink-0 text-primary-400" strokeWidth={2.25} />
+                  </Link>
+                ) : (
+                  // Miejsce spoza katalogu nie ma strony, więc nie udaje
+                  // odnośnika — zostaje zwykłym tekstem.
+                  <p className="flex min-w-0 flex-1 items-start gap-2 py-2 text-sm text-ink">
+                    <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" strokeWidth={2.25} />
+                    <span className="min-w-0">
+                      <span className="font-semibold">{eventLoc.primary}</span>
+                      {eventLoc.secondary && (
+                        <span className="block text-slate-500 dark:text-slate-400">{eventLoc.secondary}</span>
+                      )}
+                    </span>
+                  </p>
+                )}
+                {dojazdHref && (
+                  <a
+                    href={dojazdHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="Nawiguj do miejsca meczu"
+                    title="Nawiguj"
+                    className="-mr-2 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-slate-500 transition hover:bg-slate-100 hover:text-primary-700 active:scale-95 dark:text-slate-400 dark:hover:bg-slate-700"
+                  >
+                    <Navigation className="h-5 w-5" strokeWidth={2} />
+                  </a>
+                )}
+              </div>
+            )}
+          </div>
+        </div>)}
+
+        {/* ── CO BOJO ZROBI ZA CIEBIE (F-3) ── tylko dla organizatora/delegata
+            z pełną edycją, tylko przed startem meczu i tylko na meczu, który
+            nie został odwołany (harmonogramMeczu() i tak zwraca pustą listę
+            dla `status === 'cancelled'`, ale strona nie pokazuje wtedy nawet
+            pustej karty). Pod kartą „Kiedy i gdzie" — to jest jej naturalna
+            kontynuacja: „wiesz kiedy i gdzie, a oto co się stanie samo". */}
+        {tab === 'sklad' && (isOwner || canManageEvent) && !eventStarted && !isCancelled && (
+          <HarmonogramMeczu
+            event={event}
+            sklad={participants}
+            onWyslijLinkTeraz={handleShare}
+            onPokazGoscBezWiadomosci={handlePokazGoscBezWiadomosci}
+          />
+        )}
+
+        {/* ── CECHY MECZU (pigułki) ── cena, widoczność, ekipa, akceptacja.
+            STOJĄ PONIŻEJ KARTY „Kiedy i gdzie", nie nad nią (2026-09-13,
+            zgłoszone wprost). Rząd pigułek nad kartą wchodził na ekran
+            przed terminem i adresem, czyli przed odpowiedzią na dwa
+            pierwsze pytania, jakie się zadaje przy meczu. Cena zostaje
+            nad licznikiem miejsc, żeby „ile to kosztuje" nie schodziło
+            pod zgięcie ekranu. */}
+          {/* NAD LICZNIKIEM NIE MA JUŻ DWÓCH SZARYCH AKAPITÓW — zdjęte
+              2026-09-13, zgłoszone wprost („za dużo tekstów i opisów").
+
+              1. Zdanie „Prywatny — na liście ekipy X. Zobaczą go N członków…"
+              powtarzało własnymi słowami to, co niosą pigułki w tym rzędzie
+              („Prywatne" + nazwa ekipy). `opisWidocznosciWGrupie()` zostaje
+              w `lib/eventFeatures.ts` dla KREATORA — tam stoi pod kartą
+              widoczności w chwili, gdy decyzja dopiero zapada i nie ma jeszcze
+              żadnej pigułki, która by ją pokazała.
+
+              2. Wiersz „Gotówka · Karty sportowe: …" PRZENIÓSŁ SIĘ do zakładki
+              Rozliczenia, do karty „Jak zapłacić". Nie dało się go po prostu
+              skasować: okno zapisu wymienia akceptowane karty tylko PRZED
+              dołączeniem, więc zapisany gracz nie miałby już gdzie sprawdzić,
+              czy przejdzie jego Multisport. Reguła dostępu do numeru BLIK
+              (`canSeeBlikPhone`) siedzi nietknięta tam, gdzie była. Cenę i tak
+              niesie pigułka „7 zł / os." w rzędzie pigułek. */}
+        {tab === 'sklad' && (<div className="px-4">
+          <div className="mt-4 flex flex-wrap gap-2">
+            {/* My relation to this match — the two axes (ownership × participation)
+                shown up front, so nobody has to expand the roster to learn
+                whether they're actually in. */}
+            {isOwner && (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-700 px-3 py-1.5 text-xs font-bold text-white">
+                <Star className="h-3.5 w-3.5" strokeWidth={2.25} /> Organizujesz
+              </span>
+            )}
+            {/* Pigułki „Grasz" tu NIE MA — zdjęta 2026-09-13, zgłoszone wprost.
+                Dolny pasek stanu mówi to samo i mówi więcej: „Jesteś w składzie",
+                rola („· bramkarz") i wyjście
+                („Wypisz się") — a stoi na ekranie przez cały czas, bo jest
+                `fixed`. Pigułka powtarzała status dwa razy na jednym widoku.
+                Pozostałe pigułki w tym rzędzie zostają: niosą cechy MECZU
+                (za darmo, publiczny, ekipa), których nigdzie indziej nie widać,
+                a nie mój stan względem niego. */}
+            {myConfirmed?.isReserve && (
+              // Szary, nie bursztyn: bursztyn znaczy w tej apce „uwaga, coś się
+              // dzieje" (obserwowanie, ostrzeżenia), a niebieski — „wymaga
+              // akceptacji". Rezerwa to stan bierny: masz miejsce w kolejce,
+              // nie w składzie. Jeden kolor dla wszystkich komunikatów o rezerwie
+              // sprawia, że po kilku meczach sam kolor niesie informację.
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-200 px-3 py-1.5 text-xs font-bold text-slate-700">
+                <Clock className="h-3.5 w-3.5" strokeWidth={2.25} />
+                Rezerwa{myReservePosition ? ` · ${myReservePosition}.` : ''}
+                {myConfirmed.isGoalkeeper ? ' · bramkarz' : ''}
+              </span>
+            )}
+            {myMaybe && (
+              // Bursztyn — tak jak baner „Obserwujesz ten mecz" i przycisk
+              // w dolnym pasku. Szary zwolnił się dla rezerwy, a obserwowanie
+              // miało już swój kolor w dwóch innych miejscach tej samej strony.
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3 py-1.5 text-xs font-bold text-amber-800">
+                <Eye className="h-3.5 w-3.5" strokeWidth={2.25} /> Obserwujesz
+              </span>
+            )}
+            {/* price — po starcie meczu ustępuje miejsca statusowi rozliczenia:
+                cena "ile trzeba zapłacić" traci sens, gdy już się zapłaciło albo nie */}
+            {!eventStarted ? (
+              event.costGrosze > 0 ? (
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-700">
+                  <Tag className="h-3.5 w-3.5" strokeWidth={2.25} />
+                  {(event.costGrosze / 100).toFixed(0)} zł / os.
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-green-50 px-3 py-1.5 text-xs font-semibold text-green-700">
+                  <Tag className="h-3.5 w-3.5" strokeWidth={2.25} /> Za darmo
+                </span>
+              )
+            ) : event.costGrosze > 0 ? (
+              (isOwner || canManagePayments) ? (() => {
+                const unpaid = placacy.filter((p) => !p.hasPaid).length;
+                return unpaid === 0 ? (
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-green-50 px-3 py-1.5 text-xs font-semibold text-green-700">
+                    <Check className="h-3.5 w-3.5" strokeWidth={2.25} /> Rozliczono
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-700">
+                    <Banknote className="h-3.5 w-3.5" strokeWidth={2.25} /> {withCount(unpaid, 'osoba nie zapłaciła', 'osoby nie zapłaciły', 'osób nie zapłaciło')}
+                  </span>
+                );
+              })() : myConfirmed && !myConfirmed.isReserve ? (
+                myConfirmed.hasPaid ? (
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-green-50 px-3 py-1.5 text-xs font-semibold text-green-700">
+                    <Check className="h-3.5 w-3.5" strokeWidth={2.25} /> Zapłacono
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-700">
+                    <Clock className="h-3.5 w-3.5" strokeWidth={2.25} /> Zapłać
+                  </span>
+                )
+              ) : null
+            ) : null}
+            {/* visibility — one tap toggles it for the organizer */}
+            {(isOrganizer || canEditDelegate) ? (
+              <button
+                type="button"
+                onClick={() => setVisOpen(true)}
+                disabled={busy}
+                className={[
+                  'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition disabled:opacity-50',
+                  event.visibility === 'public'
+                    ? 'bg-primary-50 text-primary-700 hover:bg-primary-100'
+                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200',
+                ].join(' ')}
+              >
+                {event.visibility === 'public'
+                  ? <><Globe className="h-3.5 w-3.5" strokeWidth={2.25} /> Publiczne</>
+                  : <><Lock className="h-3.5 w-3.5" strokeWidth={2.25} /> Prywatne</>}
+                <Pencil className="h-3 w-3 opacity-60" strokeWidth={2.25} />
+              </button>
+            ) : (
+              <span className={[
+                'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium',
+                event.visibility === 'public' ? 'bg-primary-50 text-primary-700' : 'bg-slate-100 text-slate-600',
+              ].join(' ')}>
+                {event.visibility === 'public'
+                  ? <><Globe className="h-3.5 w-3.5" strokeWidth={2.25} /> Publiczne</>
+                  : <><Lock className="h-3.5 w-3.5" strokeWidth={2.25} /> Prywatne</>}
+              </span>
+            )}
+            {/* wymaga akceptacji — niebieski wyłącznie dla tego znaczenia w całej
+                apce (patrz AGENTS.md, Konwencje): bursztyn jest już zajęty przez
+                rezerwę i obserwowanie, więc to jedyny kolor, który tu nic innego
+                nie znaczy */}
+            {!eventStarted && event.requireApproval && (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-3 py-1.5 text-xs font-medium text-blue-700">
+                <UserPlus className="h-3.5 w-3.5" strokeWidth={2.25} /> Wymaga akceptacji
+              </span>
+            )}
+            {/* group — edytowalne wyłącznie dla organizatora (dawniej schowane
+                w "Zarządzaj wydarzeniem", teraz badge na widoku, otwiera
+                WybierzGrupeDialog; patrz sekcja 6a planu). Dla pozostałych:
+                widoczne tylko gdy grupa jest przypisana, sam link do niej. */}
+            {canManageEvent ? (
+              <button
+                type="button"
+                onClick={() => setGroupPickerOpen(true)}
+                disabled={busy}
+                className={[
+                  'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition disabled:opacity-50',
+                  groupInfo ? 'bg-primary-50 text-primary-700 hover:bg-primary-100' : 'bg-slate-100 text-slate-600 hover:bg-slate-200',
+                ].join(' ')}
+              >
+                <Users className="h-3.5 w-3.5" strokeWidth={2.25} /> {groupInfo ? groupInfo.name : 'Dodaj do ekipy'}
+                <Pencil className="h-3 w-3 opacity-60" strokeWidth={2.25} />
+              </button>
+            ) : (
+              groupInfo && (
+                <Link
+                  href={`/grupy/${groupInfo.id}`}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-primary-50 px-3 py-1.5 text-xs font-medium text-primary-700 transition hover:bg-primary-100"
+                >
+                  <Users className="h-3.5 w-3.5" strokeWidth={2.25} /> {groupInfo.name}
+                </Link>
+              )
+            )}
+          </div>
+        </div>)}
+
         {/* ── O MECZU ── opis od organizatora. Przyjechał tu z samej góry
             zakładki (patrz komentarz przy rzędzie pigułek): to jedyny blok
             na tej stronie o nieograniczonej z góry wysokości, a odpowiada na
             pytanie zadawane PO tym, jak się już wie kiedy, gdzie i czy jest
             miejsce. Nagłówek jest nowy — bez niego akapit wyrwany z góry
             strony wyglądałby tu jak komentarz bez autora. */}
-        {tab === 'info' && event.description && (
+        {tab === 'sklad' && event.description && (
           <div className="px-4">
             <div className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-100">
               <h2 className="text-sm font-semibold text-ink">O meczu</h2>
@@ -5059,16 +5039,16 @@ export default function EventDetailClient() {
             <ZaprosZnajomychPanel
               event={event}
               stan={{ wolneMiejsca: wolne.razem, reserveEnabled: event.reserveEnabled, zapisyZamkniete: event.zapisyZamkniete }}
-              // Ten sam warunek, co dawniej w `CzyGramyPanel`: otwierać dla
-              // okolicy ma po co tylko organizator prywatnego meczu, w którym
-              // zostało jeszcze miejsce.
-              onOtworzDlaOkolicy={
-                canManageSquad && event.visibility === 'private' && freeSpots > 0
-                  ? handleOtworzDlaOkolicy
-                  : undefined
-              }
-              busy={busy}
             />
+            {/* Separate tile since 2026-12-13: it changes visibility, it does
+                not send a link, so it needs a line saying what it does. Same
+                condition as before: only the organiser of a private game with
+                places left has a reason to open it. */}
+            {canManageSquad && event.visibility === 'private' && freeSpots > 0 && (
+              <div className="mt-2">
+                <KafelekOtworzDlaOkolicy onOtworz={handleOtworzDlaOkolicy} busy={busy} />
+              </div>
+            )}
           </div>
         )}
 
@@ -5132,7 +5112,7 @@ export default function EventDetailClient() {
           />
         )}
 
-        {tab === 'info' && (<>
+        {tab === 'sklad' && (<>
 
         {/* ── Organizator (zawsze na dole, widoczne dla wszystkich) ── */}
         {(() => {

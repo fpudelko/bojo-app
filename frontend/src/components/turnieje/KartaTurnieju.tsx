@@ -24,9 +24,22 @@ export default function KartaTurnieju({ t, rola, druzyna }: { t: Turniej; rola?:
   // powiedzieć z samej kolumny; szczegół dokłada strona turnieju.
   const stan = stanTurnieju(t, []);
 
-  // DIRECTION A (2026-12-04): overline (status · date), big display name,
-  // quiet meta line, role chip top right. Same data as before.
+  // TILE LAYOUT 2026-12-13 (owner: "registration must not hide the date and
+  // time", "place blends with the fraction"). The overline used to be
+  // `status · date` in one truncated line, so a long status cut the date to
+  // "19 GR…". Now the date owns the top line and never truncates, the status
+  // is a pill next to the team count, and the place has its own line.
   const naZywo = stan.label === 'Trwa' || stan.label.toLowerCase().includes('żywo');
+  const tonPigulki = stan.ton.includes('red')
+    ? 'bg-red-900/40 text-red-300'
+    : stan.ton.includes('primary')
+      ? 'bg-primary-700/30 text-primary-300'
+      : 'bg-white/10 text-white/80';
+  const termin = t.dataKonca && t.dataKonca > t.dataStartu
+    // League or multi-day tournament: the season's range, not its first evening.
+    ? etykietaTerminuTurnieju(t)
+    : etykietaTerminuKrotka(t.dataStartu, t.godzinaStartu);
+  const miejsce = miejsceTurnieju(t);
   return (
     <Link prefetch={false}
       href={sciezkaTurnieju(t.id, t.format)}
@@ -35,14 +48,8 @@ export default function KartaTurnieju({ t, rola, druzyna }: { t: Turniej; rola?:
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
-            <p className={`flex min-w-0 flex-1 items-center gap-1.5 truncate text-xs font-bold uppercase tracking-[0.06em] ${naZywo ? 'text-primary-400' : 'text-slate-400'}`}>
-              {naZywo && <span className="h-2 w-2 shrink-0 rounded-full bg-primary-400" />}
-              <span className="truncate">
-                {stan.label} · {t.dataKonca && t.dataKonca > t.dataStartu
-                  // League or multi-day tournament: the season's range, not its first evening.
-                  ? etykietaTerminuTurnieju(t)
-                  : etykietaTerminuKrotka(t.dataStartu, t.godzinaStartu)}
-              </span>
+            <p className="min-w-0 flex-1 text-xs font-bold uppercase tracking-[0.06em] text-accent-500" data-termin-turnieju>
+              {termin}
             </p>
             {rola && (
               <span className="shrink-0 rounded-full bg-primary-700 px-2.5 py-1 text-[11px] font-bold text-white">
@@ -55,10 +62,18 @@ export default function KartaTurnieju({ t, rola, druzyna }: { t: Turniej; rola?:
               name always takes the height of two lines, so a short name does
               not make a shorter tile. `overflow-wrap:anywhere` breaks long words. */}
           <h3 className="mt-2 min-h-[2.5em] font-display text-[22px] font-extrabold leading-tight tracking-[-0.02em] text-white line-clamp-2 [overflow-wrap:anywhere]">{t.nazwa}</h3>
-          <p className="mt-1.5 truncate text-sm text-slate-400">
-            {sportEmoji(t.sport)} {t.liczbaDruzyn ?? 0}/{t.maxDruzyn} drużyn
-            {miejsceTurnieju(t) && <> · {miejsceTurnieju(t)}</>}
-          </p>
+          {miejsce && (
+            <p className="mt-1 truncate text-sm text-slate-400">{miejsce}</p>
+          )}
+          <div className="mt-2.5 flex flex-wrap items-center gap-2">
+            <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${tonPigulki}`}>
+              {naZywo && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary-400" />}
+              {stan.label}
+            </span>
+            <span className="inline-flex items-center gap-1 text-xs font-semibold text-white/70 tabular-nums">
+              <span aria-hidden>{sportEmoji(t.sport)}</span> {t.liczbaDruzyn ?? 0}/{t.maxDruzyn} drużyn
+            </span>
+          </div>
           {rola === 'grasz' && druzyna && (
             <p className="mt-1 text-xs font-semibold text-primary-400">Grasz w: {druzyna}</p>
           )}
