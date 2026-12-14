@@ -134,21 +134,38 @@ export function imieZDruzyna(w: Wyroznienie): string {
   return w.druzyna ? `${w.imie} (${w.druzyna})` : w.imie;
 }
 
+/** Król strzelców w podsumowaniu (213): jeden zawodnik (jedyny lider albo
+ *  wskazany przez organizatora przy remisie, z opcjonalnym dopiskiem) albo
+ *  kilku ex aequo, gdy remisu nikt nie rozstrzygnął. */
+export interface KrolStrzelcowPodium {
+  krolowie: Wyroznienie[];
+  gole: number;
+  uzasadnienie?: string;
+}
+
+/** „👟 Król strzelców: …” — ta sama linijka na podium i w tekście do udostępnienia. */
+export function liniaKrolaStrzelcow(k: KrolStrzelcowPodium): string | undefined {
+  if (k.gole <= 0 || k.krolowie.length === 0) return undefined;
+  const imiona = k.krolowie.map(imieZDruzyna).join(', ');
+  return k.krolowie.length > 1
+    ? `👟 Królowie strzelców (ex aequo): ${imiona} · ${k.gole}`
+    : `👟 Król strzelców: ${imiona} · ${k.gole}`;
+}
+
 /** Tekst do udostępnienia wyniku — czysta funkcja, testowalna bez renderowania,
  *  wzorem `tekstUdostepnieniaTurnieju()`. */
 export function tekstPodium(
   nazwaTurnieju: string,
   podium: readonly MiejsceNaPodium[],
   link: string,
-  krolStrzelcow?: Wyroznienie & { gole: number },
+  krolStrzelcow?: KrolStrzelcowPodium,
   wyroznienia: { najlepszyGracz?: Wyroznienie; najlepszyBramkarz?: Wyroznienie } = {},
 ): string {
   const linie = [`🏆 Wyniki: ${nazwaTurnieju}`, ''];
   for (const m of podium) linie.push(`${medal(m.miejsce)} ${m.nazwa}${m.exAequo ? ' (ex aequo)' : ''}`);
   const nagrody: string[] = [];
-  if (krolStrzelcow && krolStrzelcow.gole > 0) {
-    nagrody.push(`👟 Król strzelców: ${imieZDruzyna(krolStrzelcow)} · ${krolStrzelcow.gole}`);
-  }
+  const krol = krolStrzelcow && liniaKrolaStrzelcow(krolStrzelcow);
+  if (krol) nagrody.push(krolStrzelcow?.uzasadnienie ? `${krol} (${krolStrzelcow.uzasadnienie})` : krol);
   if (wyroznienia.najlepszyGracz) nagrody.push(`⭐ Najlepszy gracz: ${imieZDruzyna(wyroznienia.najlepszyGracz)}`);
   if (wyroznienia.najlepszyBramkarz) nagrody.push(`🧤 Najlepszy bramkarz: ${imieZDruzyna(wyroznienia.najlepszyBramkarz)}`);
   if (nagrody.length > 0) linie.push('', ...nagrody);
