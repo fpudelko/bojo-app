@@ -8,7 +8,7 @@
 > Nazwa Bojo pokrywa się z potocznym polskim słowem oznaczającym boisko; ten
 > dokument dotyczy aplikacji bojo.pl.
 
-**Stan na:** 2026-12-13 · migracja `209` · 65 tabel
+**Stan na:** 2026-12-13 · migracja `211` · 65 tabel
 
 ---
 
@@ -536,6 +536,28 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
 
+### 2026-12-13 — Drugi zapis tym samym e-mailem nie daje dostępu do cudzego zapisu
+
+PROBLEM: gość bez konta, który zapisał się na mecz w Bojo, dostaje link do swojego
+zapisu (wypisanie, przejęcie wpisu na konto). Ktoś, kto znał jego e-mail i miał link do
+meczu, mógł zapisać się drugi raz tym samym adresem i dostawał ten sam link, czyli
+dostęp do cudzego zapisu. Odpowiedź zdradzała też, czy adres ma konto w Bojo.
+
+ROZWIĄZANIE BOJO: zapis gościa na adres, który już jest na liście meczu, pokazuje okno
+„Ten zapis już jest na liście”: link do zapisu jest w mailu od Bojo na ten adres, a kto
+ma konto, loguje się. Bojo wysyła link wyłącznie na podany adres (najwyżej raz dziennie)
+i niczego nie pokazuje na ekranie. Okno wygląda tak samo, czy adres ma konto, czy nie.
+Podwójne dotknięcie „Zapisz się” nadal nie tworzy drugiego wpisu.
+
+MECHANIKA: migracja `211` (`dolacz_do_meczu_jako_goscie()`), okno w
+`app/wydarzenia/[id]/EventDetailClient.tsx`, asercje w `supabase/test/rls.sql`.
+Szczegóły: [docs/baza-danych.md](./baza-danych.md).
+
+PYTANIA:
+- Zgubiłem link do zapisu na mecz w Bojo, jak go odzyskać?
+- Co się stanie, gdy zapiszę się w Bojo drugi raz tym samym e-mailem?
+- Czy ktoś, kto zna mój e-mail, może wypisać mnie z meczu w Bojo?
+
 ### 2026-12-13 — Turniej w Bojo: organizator dodaje drużynę bez zgłoszenia
 
 PROBLEM: organizator turnieju w Bojo, do którego drużyny zgłaszają się telefonicznie,
@@ -775,18 +797,4 @@ MECHANIKA: funkcja `nieprzeczytane_rozmowy()` (migracja `207`),
 `pobierzNieprzeczytaneRozmowy()` w `lib/rozmowy.ts`, `components/layout/BottomNav.tsx`.
 Szczegóły: [docs/funkcje.md](./funkcje.md), [docs/baza-danych.md](./baza-danych.md).
 
-### 2026-12-07 (6) — Bojo szybciej: przejścia między ekranami turnieju bez czekania
 
-PROBLEM: w Bojo przejście między ekranami turnieju (strona turnieju, mecz, drużyna,
-panel „Prowadź” i „Ustawienia”) za każdym razem pokazywało „Ładuję…” i pobierało
-wszystko od nowa, choć turniej to kilkadziesiąt wierszy. Otwarcie meczu z listy
-trwało ok. 0,7 s, drużyny ok. 0,9 s, a jedno przejście wysyłało do bazy 40–65 zapytań.
-
-ROZWIĄZANIE BOJO: ekrany turnieju w Bojo otwierają się od razu z danymi, które
-przeglądarka już widziała, i odświeżają je w tle. Przełączanie „Prowadź”,
-„Ustawienia” i ich podzakładek nie czeka na serwer. Liczniki na dolnym pasku Bojo
-i dzwonek powiadomień nie są pobierane od nowa przy każdym przejściu.
-
-MECHANIKA: `lib/turniejPamiec.ts`, `generateStaticParams` w trasach
-`app/turnieje/[id]/…`, `tenSamEkran()` w `components/layout/BottomNav.tsx`.
-Szczegóły: [docs/funkcje.md](./funkcje.md).
