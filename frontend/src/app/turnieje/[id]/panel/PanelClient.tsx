@@ -1462,6 +1462,11 @@ export default function PanelClient() {
                   <Plus className="h-4 w-4" /> Dodaj
                 </Button>
               </div>
+              {/* J4 (audyt Lovable): limit 40 znaków był niewidoczny, licznik
+                  pokazuje się dopiero przy końcu limitu. */}
+              {nowaNazwa.length >= 30 && (
+                <p className="text-xs text-slate-500 dark:text-slate-400">{nowaNazwa.length}/40 znaków</p>
+              )}
               {dodanaDruzyna && (
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-1" data-dodana-druzyna>
                   <span className="inline-flex min-w-0 items-center gap-1.5 text-sm text-ink">
@@ -1869,7 +1874,7 @@ export default function PanelClient() {
               ) : zakladka === 'prowadz' ? (
                 mecze.length === 0 ? (
                   <p className="text-sm text-slate-500 dark:text-slate-400">
-                    Terminarza jeszcze nie ma.{!tylkoProwadzi && <> Ułożysz go w <Link prefetch={false} href={`/${sekcjaUrl}/${id}/panel?tab=terminarz`} className="font-medium text-primary-600">Edytuj → Terminarz</Link>.</>}
+                    Terminarza jeszcze nie ma.{!tylkoProwadzi && <> Ułożysz go w <Link prefetch={false} href={`/${sekcjaUrl}/${id}/panel?tab=terminarz`} className="font-medium text-primary-600">Ustawienia → Terminarz</Link>.</>}
                   </p>
                 ) : null
               ) : (

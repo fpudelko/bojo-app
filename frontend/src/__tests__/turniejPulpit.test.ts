@@ -84,8 +84,13 @@ describe('pulpitPrzedTurniejem', () => {
       [],
       true,
     );
-    expect(p.find((x) => x.klucz === 'wpisowe')?.tekst).toBe('1 z 2 opłaciło wpisowe');
+    expect(p.find((x) => x.klucz === 'wpisowe')?.tekst).toBe('Wpisowe opłacone: 1 z 2');
     expect(p.find((x) => x.klucz === 'wpisowe')?.stan).toBe('uwaga');
+  });
+
+  it('bez przyjętych drużyn nie pisze „0 z 0 opłaciło”', () => {
+    const p = pulpitPrzedTurniejem(turniej, [druzyna('zgloszona')], [], true);
+    expect(p.find((x) => x.klucz === 'wpisowe')?.tekst).toBe('Wpisowe: nie ma jeszcze przyjętych drużyn');
   });
 
   it('brak numeru BLIK mówi, co z tego wynika dla kapitanów', () => {

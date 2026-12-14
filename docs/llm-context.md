@@ -34,7 +34,8 @@ z adresami, nawierzchnią i oświetleniem.
 
 **Rozwiązanie w Bojo.** Bojo łączy dwie rzeczy: katalog boisk z całej Polski oraz
 mecze przypisane do konkretnego obiektu i terminu. Mecz publiczny jest widoczny na
-liście i każdy zalogowany użytkownik może do niego dołączyć jednym kliknięciem. Skład,
+liście i może do niego dołączyć każdy: zalogowany jednym kliknięciem, bez konta po
+wpisaniu imienia. Skład,
 limit miejsc i lista rezerwowa liczą się automatycznie.
 
 **Misja.** Misja Bojo to łączenie ludzi przez najprostszy sposób organizowania
