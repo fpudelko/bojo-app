@@ -8,7 +8,7 @@
 > Nazwa Bojo pokrywa się z potocznym polskim słowem oznaczającym boisko; ten
 > dokument dotyczy aplikacji bojo.pl.
 
-**Stan na:** 2026-12-15 · migracja `214` · 67 tabel
+**Stan na:** 2026-12-15 · migracja `215` · 68 tabel
 
 ---
 
@@ -555,11 +555,15 @@ oglądane zakładki, mecze i drużyny oraz konta założone po wejściu na ten t
 `/admin/analityka/konta` pokazuje każde nowe konto z pierwszym wejściem (turniej,
 kod QR, Facebook) i tym, co zrobiło potem. Kody QR na plakacie, ekranie na hali,
 w instrukcji dla drużyn i w oknie kodów mają dopisek `?z=qr-…`, który znika z adresu
-po wejściu. Raporty widzi wyłącznie administrator Bojo; organizator turnieju jeszcze nie.
+po wejściu. Raporty widzi administrator Bojo. Organizator turnieju widzi statystyki swojego
+turnieju w panelu (zakładka „Statystyki”) dopiero wtedy, gdy administrator Bojo je
+udostępni dla tego turnieju; organizator dostaje liczbę nowych kont bez imion i e-maili.
+Raport turnieju nie liczy wejść organizatorów, obsługi turnieju ani administratorów.
 
 MECHANIKA: tabela `odslony` i funkcja `zapisz_odslone()` (migracja `214`), zapis przez
 `app/api/odslona/`, licznik `components/LicznikOdslon.tsx` w layoucie, raporty
-`analityka_przeglad()`, `analityka_turnieju()`, `analityka_konta()`. Polityka prywatności
+`analityka_przeglad()`, `analityka_turnieju()`, `analityka_konta()`; udostępnienie
+organizatorowi: tabela `turniej_statystyki_udostepnione` (migracja `215`). Polityka prywatności
 (punkt 11) opisuje pomiar. Szczegóły: [docs/funkcje.md](./funkcje.md),
 [docs/baza-danych.md](./baza-danych.md).
 

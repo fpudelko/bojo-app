@@ -96,6 +96,7 @@ describe('raporty', () => {
     expect(nazwaPodstrony('info', 'tabela')).toBe('Strona turnieju · Tabela');
     expect(nazwaPodstrony('info', null)).toBe('Strona turnieju');
     expect(nazwaPodstrony('panel', 'prowadz')).toBe('Panel organizatora · Prowadź');
+    expect(nazwaPodstrony('panel', 'statystyki')).toBe('Panel organizatora · Statystyki');
     expect(krotkaData('2026-12-13')).toBe('nd 13.12');
     expect(krotkaData('2026-12-13T00:00:00')).toBe('nd 13.12');
   });
