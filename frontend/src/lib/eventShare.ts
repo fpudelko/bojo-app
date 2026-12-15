@@ -6,6 +6,7 @@
 // `navigator.share` dostawał sam adres, bez daty, miejsca i ceny, więc na
 // czacie lądował goły odnośnik. Post na grupie WhatsApp niósł więcej informacji
 // niż udostępnienie z Bojo — czyli dokładnie odwrotnie, niż obiecuje produkt.
+import { zDopiskiemZrodla } from './odslony';
 import { format, parseISO } from 'date-fns';
 import { pl } from 'date-fns/locale';
 import { sportEmoji } from './sports';
@@ -382,7 +383,7 @@ export type WynikUdostepnienia = 'shared' | 'copied' | 'failed';
  */
 export async function shareEvent(
   e: DaneDoUdostepnienia,
-  url: string,
+  urlBazowy: string,
   stan?: StanUdostepnienia,
   /** The organiser's own wording from the "Mecz gotowy" preview (5A). Empty
    *  or missing falls back to the generated text. */
@@ -391,6 +392,8 @@ export async function shareEvent(
   const wlasny = tekstWlasny?.trim();
   const text = wlasny || eventShareText(e, stan);
   const title = eventDisplayTitle({ title: e.title, sport: e.sport, maxPlayers: e.maxPlayers });
+  // `?z=link` odróżnia wejście z wysłanego linku od wpisanego adresu (migracja 217).
+  const url = zDopiskiemZrodla(urlBazowy, 'link');
 
   if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
     try {

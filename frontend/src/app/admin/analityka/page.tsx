@@ -1,445 +1,218 @@
 'use client';
 
-import { useState, useEffect, useCallback, useMemo } from 'react';
-import Link from 'next/link';
-import {
-  Lock, BarChart3, Users, LogIn, CalendarPlus, UserPlus,
-  UsersRound, RefreshCw, TrendingUp,
-} from 'lucide-react';
-import Header from '@/components/layout/Header';
-import { NawigacjaAnalityki } from '@/components/admin/Analityka';
-import { useAuth } from '@/lib/auth';
+import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
+import { useAdminStan } from '@/lib/admin';
+import { ETYKIETY_AKCJI, ETYKIETY_ZRODEL, krotkaData, procent } from '@/lib/analitykaRaporty';
 import {
-  rozbicieWgZrodla, konwersjaZKatalogu, zrodloZdarzenia,
-  powtarzalnoscOrganizatora, konwersjaGoscia,
-  type AnalyticsEvent,
-} from '@/lib/analytics';
+  Karta, Liczba, ListaSlupkow, PrzyciskCsv, RamaAnalityki, SlupkiPionowe, kiedy,
+} from '@/components/admin/Analityka';
 
-interface Row {
-  id: string;
-  user_id: string | null;
-  user_email: string | null;
-  event_type: string;
-  path: string | null;
-  metadata: Record<string, unknown> | null;
-  created_at: string;
+// Akcje z `analytics_events` (migracja 047), liczone W BAZIE (`analityka_akcje`,
+// migracja 217). Wcześniej strona ciągnęła surowe zdarzenia z limitem 10 000
+// i liczyła w przeglądarce, więc przy większym ruchu pokazywała „9999 zdarzeń”
+// i zaniżała wszystko, co z nich wynikało. Reguły liczenia są te same co
+// w `lib/analytics.ts` (`powtarzalnoscOrganizatora`, `konwersjaGoscia`).
+
+interface Akcje {
+  dni_okna: number;
+  zdarzenia: number;
+  aktywni_dzis: number;
+  aktywni_7: number;
+  aktywni_okno: number;
+  powracajacy: number;
+  typy: { typ: string; dzis: number; d7: number; okno: number; osoby: number }[];
+  dni: { dzien: string; zdarzenia: number; osoby: number }[];
+  organizatorzy: { organizatorzy: number; z_drugim: number; mediana_dni: number | null };
+  goscie: { zapisy: number; przejecia: number };
+  boisko_zrodla_7: { zrodlo: string; ile: number }[];
+  ostatnie: { id: string; typ: string; email: string | null; sciezka: string | null; metadata: Record<string, unknown> | null; created_at: string }[];
 }
 
-const TYPE_LABELS: Record<AnalyticsEvent | string, string> = {
-  login: 'Logowanie',
-  event_created: 'Utworzył mecz',
-  event_joined: 'Dołączył do meczu',
-  group_created: 'Utworzył grupę',
-  group_joined: 'Dołączył do grupy',
-  wizard_step: 'Krok kreatora',
-  wizard_summary_open: 'Otworzył podsumowanie',
-  event_shared: 'Wysłał link do meczu',
-  event_link_opened: 'Otworzył link do meczu',
-  guest_joined: 'Zapis bez konta',
-  guest_claimed: 'Gość założył konto',
-  settlement_shared: 'Wysłał rozliczenie',
-  boisko_otwarte: 'Wszedł na stronę boiska',
-  boisko_zorganizuj: 'Kliknął „Zorganizuj tutaj”',
-  boisko_pobliskie: 'Kliknął pobliskie boisko',
-};
+const OKNA = [7, 30, 90, 365] as const;
 
-/** Nazwy źródeł po polsku — `zrodloWejscia()` zwraca klucze, panel pokazuje ludziom. */
-const ETYKIETY_ZRODEL: Record<string, string> = {
-  wyszukiwarka: 'Wyszukiwarka',
-  model: 'Model językowy',
-  zewnetrzne: 'Inna strona',
-  bezposrednie: 'Bezpośrednio',
-  wewnetrzne: 'Wewnątrz Bojo',
-  nieznane: 'Bez źródła',
-};
+export default function AkcjePage() {
+  const admin = useAdminStan();
+  const [dni, setDni] = useState<number>(30);
+  const [dane, setDane] = useState<Akcje | null>(null);
+  const [laduje, setLaduje] = useState(true);
+  const [blad, setBlad] = useState<string | null>(null);
 
-/** Osobna stała, bo polski cudzysłów zamykający w atrybucie JSX urywa łańcuch. */
-const KLIK_ZORGANIZUJ = '„Zorganizuj tutaj”';
+  const wczytaj = useCallback(async () => {
+    setLaduje(true);
+    setBlad(null);
+    const { data, error } = await supabase.rpc('analityka_akcje', { p_dni: dni });
+    if (error) setBlad(error.message);
+    setDane((data as Akcje | null) ?? null);
+    setLaduje(false);
+  }, [dni]);
 
-const DAY = 24 * 60 * 60 * 1000;
+  useEffect(() => { if (admin) void wczytaj(); }, [admin, wczytaj]);
 
-/** Local YYYY-MM-DD key for day-bucketing. */
-function dayKey(d: Date): string {
-  return d.toLocaleDateString('sv-SE'); // ISO-like in local tz
-}
-
-export default function AnalyticsAdminPage() {
-  const { user, loading: authLoading } = useAuth();
-  const [adminState, setAdminState] = useState<'checking' | 'yes' | 'no'>('checking');
-  const [rows, setRows] = useState<Row[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  // --- Admin check ---
-  useEffect(() => {
-    if (authLoading) return;
-    if (!user) { setAdminState('no'); return; }
-    supabase.from('profiles').select('is_admin').eq('id', user.id).maybeSingle()
-      .then(({ data }) => setAdminState(data?.is_admin ? 'yes' : 'no'), () => setAdminState('no'));
-  }, [authLoading, user]);
-
-  // --- Load last 30 days ---
-  const load = useCallback(async () => {
-    setLoading(true);
-    const since = new Date(Date.now() - 30 * DAY).toISOString();
-    const { data } = await supabase
-      .from('analytics_events')
-      .select('*')
-      .gte('created_at', since)
-      .order('created_at', { ascending: false })
-      .limit(10000);
-    setRows((data as Row[]) ?? []);
-    setLoading(false);
-  }, []);
-
-  useEffect(() => { if (adminState === 'yes') load(); }, [adminState, load]);
-
-  // --- Derived metrics ---
-  const stats = useMemo(() => {
-    const now = Date.now();
-    const since1 = now - DAY;
-    const since7 = now - 7 * DAY;
-
-    const within = (r: Row, from: number) => new Date(r.created_at).getTime() >= from;
-    const distinctUsers = (rs: Row[]) =>
-      new Set(rs.filter((r) => r.user_id).map((r) => r.user_id)).size;
-
-    const today = rows.filter((r) => within(r, since1));
-    const week = rows.filter((r) => within(r, since7));
-
-    const countType = (rs: Row[], t: string) => rs.filter((r) => r.event_type === t).length;
-
-    // Returning users: distinct users active on ≥2 different days in the window
-    const daysByUser = new Map<string, Set<string>>();
-    for (const r of rows) {
-      if (!r.user_id) continue;
-      const set = daysByUser.get(r.user_id) ?? new Set<string>();
-      set.add(dayKey(new Date(r.created_at)));
-      daysByUser.set(r.user_id, set);
-    }
-    let returning = 0;
-    daysByUser.forEach((days) => { if (days.size >= 2) returning += 1; });
-    const totalUsers30 = daysByUser.size;
-
-    // Daily activity (distinct active users) for last 14 days
-    const daily: { day: string; users: number; events: number }[] = [];
-    for (let i = 13; i >= 0; i--) {
-      const d = new Date(now - i * DAY);
-      const key = dayKey(d);
-      const dayRows = rows.filter((r) => dayKey(new Date(r.created_at)) === key);
-      daily.push({
-        day: key.slice(5), // MM-DD
-        users: new Set(dayRows.filter((r) => r.user_id).map((r) => r.user_id)).size,
-        events: dayRows.length,
-      });
-    }
-
-    // RUCH Z KATALOGU (2026-09-16). Strona obiektu zbiera cały ruch organiczny Bojo,
-    // ale sam licznik wejść nie mówi nic bez rozbicia na źródło: wejście z wyszukiwarki
-    // to pozyskanie, a wejście z mapy w aplikacji to zwykła nawigacja. Kategoria `model`
-    // jest osobno, bo odpowiada na pytanie, którego nie da się zadać inaczej: czy
-    // silniki generatywne odsyłają kogokolwiek na bojo.pl (docs/funkcje.md,
-    // „Pomiar produktowy"). Bez tej sekcji dane były zbierane i nieczytelne — panel
-    // pokazywał wyłącznie typ zdarzenia, więc `zrodlo` dało się odczytać tylko SQL-em.
-    const wejscia7 = week.filter((r) => r.event_type === 'boisko_otwarte');
-    const zorganizuj7 = countType(week, 'boisko_zorganizuj');
-    const { zZewnatrz, procent } = konwersjaZKatalogu(wejscia7, zorganizuj7);
-
-    // AKTYWACJA (2026-09-21). Liczona na PEŁNYM oknie 30 dni, nie na tygodniu:
-    // przy dzisiejszym wolumenie tydzień daje mianownik jednocyfrowy, a procent
-    // z mianownika 3 jest szumem udającym pomiar.
-    const organizatorzy = powtarzalnoscOrganizatora(rows);
-    const goscie = konwersjaGoscia(rows);
-
-    return {
-      organizatorzy,
-      goscie,
-      wgZrodla: rozbicieWgZrodla(wejscia7),
-      wejscia7: wejscia7.length,
-      wejsciaZZewnatrz: zZewnatrz,
-      zorganizuj7,
-      pobliskie7: countType(week, 'boisko_pobliskie'),
-      konwersjaPct: procent,
-      activeToday: distinctUsers(today),
-      active7: distinctUsers(week),
-      active30: totalUsers30,
-      loginsToday: countType(today, 'login'),
-      logins7: countType(week, 'login'),
-      eventsCreated7: countType(week, 'event_created'),
-      eventsJoined7: countType(week, 'event_joined'),
-      groupsCreated7: countType(week, 'group_created'),
-      groupsJoined7: countType(week, 'group_joined'),
-      returning,
-      totalUsers30,
-      retentionPct: totalUsers30 > 0 ? Math.round((returning / totalUsers30) * 100) : 0,
-      daily,
-    };
-  }, [rows]);
-
-  const maxDaily = Math.max(1, ...stats.daily.map((d) => d.events));
-
-  // ---- Guards ----
-  if (authLoading || adminState === 'checking') {
-    return (
-      <div className="min-h-screen flex flex-col bg-slate-50">
-        <Header />
-        <main className="flex-1 max-w-4xl mx-auto w-full px-4 py-8">
-          <div className="h-8 w-48 bg-slate-200 rounded-lg animate-pulse mb-6" />
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-            {[1, 2, 3, 4].map((i) => <div key={i} className="h-24 bg-slate-100 rounded-xl animate-pulse" />)}
-          </div>
-        </main>
-      </div>
-    );
-  }
-
-  if (adminState === 'no') {
-    return (
-      <div className="min-h-screen flex flex-col">
-        <Header />
-        <main className="flex-1 flex items-center justify-center px-4 text-center">
-          <div>
-            <Lock className="w-10 h-10 mx-auto mb-3 text-slate-300" />
-            <p className="font-medium text-slate-700">Brak dostępu</p>
-            <p className="text-sm text-slate-500 mt-1 max-w-sm">
-              Analityka jest dostępna tylko dla administratorów.
-            </p>
-            <Link href="/" className="text-primary-600 text-sm underline mt-4 inline-block">Wróć na stronę główną</Link>
-          </div>
-        </main>
-      </div>
-    );
-  }
+  const ile = (typ: string, pole: 'dzis' | 'd7' | 'okno' = 'd7') => dane?.typy.find((t) => t.typ === typ)?.[pole] ?? 0;
+  const org = dane?.organizatorzy;
+  const procOrg = org ? procent(org.z_drugim, org.organizatorzy) : null;
+  const procGosci = dane ? procent(dane.goscie.przejecia, dane.goscie.zapisy) : null;
+  const wejsciaBoisk = (dane?.boisko_zrodla_7 ?? []).reduce((a, b) => a + b.ile, 0);
+  const zZewnatrz = (dane?.boisko_zrodla_7 ?? []).filter((z) => z.zrodlo !== 'wewnetrzne').reduce((a, b) => a + b.ile, 0);
+  const zorganizuj = ile('boisko_zorganizuj');
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50">
-      <Header />
-      <main className="flex-1 max-w-4xl mx-auto w-full px-4 py-8">
-        {/* Wejścia na strony, turnieje i nowe konta: osobne podstrony (migracja 214). */}
-        <NawigacjaAnalityki />
-        <div className="mb-6 flex items-start justify-between gap-3">
-          <div>
-            <h1 className="text-2xl font-bold text-ink flex items-center gap-2">
-              <BarChart3 className="w-6 h-6 text-primary-700" /> Analityka
-            </h1>
-            <p className="text-sm text-slate-500 mt-0.5">
-              {loading ? 'Ładowanie…' : `Ostatnie 30 dni · ${rows.length} zdarzeń`}
-            </p>
-          </div>
+    <RamaAnalityki
+      tytul="Akcje (lejek)"
+      podtytul={dane ? `Ostatnie ${dane.dni_okna} dni · ${dane.zdarzenia.toLocaleString('pl-PL')} zdarzeń` : 'Ładowanie…'}
+      laduje={laduje}
+      odswiez={wczytaj}
+    >
+      <div className="mb-5 flex flex-wrap gap-1.5" role="group" aria-label="Okres">
+        {OKNA.map((n) => (
           <button
-            onClick={load}
-            disabled={loading}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+            key={n}
+            type="button"
+            onClick={() => setDni(n)}
+            aria-pressed={dni === n}
+            className={`rounded-full border px-3 py-1 text-sm font-medium ${dni === n ? 'border-primary-700 bg-primary-700 text-white' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'}`}
           >
-            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} /> Odśwież
+            {n === 365 ? 'Rok' : `${n} dni`}
           </button>
-        </div>
-
-        {/* Active users */}
-        <div className="grid grid-cols-3 gap-3 mb-3">
-          <StatCard icon={Users} label="Aktywni dziś" value={stats.activeToday} accent />
-          <StatCard icon={Users} label="Aktywni / 7 dni" value={stats.active7} />
-          <StatCard icon={Users} label="Aktywni / 30 dni" value={stats.active30} />
-        </div>
-
-        {/* AKTYWACJA — dwie liczby dołożone 2026-09-21. Stoją NAD retencją,
-            bo odpowiadają wcześniej: retencja mierzy, czy ktoś wraca na stronę,
-            aktywacja mierzy, czy wraca po to, po co Bojo istnieje. Obie niosą
-            zastrzeżenie o oknie widoczne przy liczbie, nie w stopce: procent bez
-            zastrzeżenia czyta się jak pomiar całości, a jest pomiarem 30 dni. */}
-        <div className="mb-3 rounded-2xl border border-slate-200 bg-white p-5">
-          <p className="font-semibold text-ink">Aktywacja (30 dni)</p>
-
-          <div className="mt-3 grid gap-4 md:grid-cols-2">
-            <div>
-              <p className="text-xs font-medium uppercase tracking-wide text-slate-400">
-                Organizator wrócił po drugi mecz
-              </p>
-              <p className="mt-1 text-3xl font-bold text-ink">
-                {stats.organizatorzy.procent === null ? 'brak danych' : `${stats.organizatorzy.procent}%`}
-              </p>
-              <p className="mt-0.5 text-sm text-slate-600">
-                {stats.organizatorzy.zDrugimMeczem} z {stats.organizatorzy.organizatorzy}
-                {stats.organizatorzy.medianaDniDoDrugiego !== null
-                  && `, zwykle po ${stats.organizatorzy.medianaDniDoDrugiego} dniach`}
-              </p>
-              <p className="mt-1.5 text-xs text-slate-500">
-                Miernik tezy „organizator przyprowadza 10 do 14 osób": kto zrobił jeden
-                mecz i nie wrócił, przyprowadził jednorazową grupę. Liczba jest zaniżona,
-                bo pierwszy mecz sprzed ponad 30 dni nie mieści się w oknie.
-              </p>
-            </div>
-
-            <div>
-              <p className="text-xs font-medium uppercase tracking-wide text-slate-400">
-                Zapis bez konta → przejęcie wpisu
-              </p>
-              <p className="mt-1 text-3xl font-bold text-ink">
-                {stats.goscie.procent === null ? 'brak danych' : `${stats.goscie.procent}%`}
-              </p>
-              <p className="mt-0.5 text-sm text-slate-600">
-                {stats.goscie.przejecia} przejęć na {stats.goscie.zapisyGosci} zapisów gości
-              </p>
-              <p className="mt-1.5 text-xs text-slate-500">
-                Rozstrzyga, czy Bojo rośnie liniowo (narzędzie) czy składanie (sieć).
-                To proporcja ZDARZEŃ, nie osób: zapis gościa powstaje bez zalogowania,
-                więc jedna osoba na trzech meczach to trzy zapisy.
-              </p>
-            </div>
-          </div>
-        </div>
-
-        {/* Retention highlight */}
-        <div className="mb-3 rounded-2xl border border-primary-100 bg-primary-50 p-5">
-          <div className="flex items-center gap-2 text-primary-800">
-            <TrendingUp className="w-5 h-5" />
-            <p className="font-semibold">Retencja (30 dni)</p>
-          </div>
-          <p className="mt-2 text-3xl font-bold text-primary-900">
-            {stats.retentionPct}%
-            <span className="ml-2 text-sm font-medium text-primary-700">
-              {stats.returning} z {stats.totalUsers30} użytkowników wróciło w innym dniu
-            </span>
-          </p>
-          <p className="mt-1 text-xs text-primary-700/80">
-            To kluczowy miernik, ilu graczy wraca po pierwszej wizycie. Tę liczbę chcemy ruszyć w górę.
-          </p>
-        </div>
-
-        {/* Action counts (7d) */}
-        <div className="grid grid-cols-2 md:grid-cols-3 gap-3 mb-5">
-          <StatCard icon={LogIn} label="Logowania / 7 dni" value={stats.logins7} sub={`dziś: ${stats.loginsToday}`} />
-          <StatCard icon={CalendarPlus} label="Mecze utworzone / 7 dni" value={stats.eventsCreated7} />
-          <StatCard icon={UserPlus} label="Dołączenia do meczów / 7 dni" value={stats.eventsJoined7} />
-          <StatCard icon={UsersRound} label="Grupy utworzone / 7 dni" value={stats.groupsCreated7} />
-          <StatCard icon={UserPlus} label="Dołączenia do grup / 7 dni" value={stats.groupsJoined7} />
-        </div>
-
-        {/* Ruch z katalogu — rozbicie po źródle */}
-        <div className="mb-5 rounded-2xl border border-slate-200 bg-white p-5">
-          <p className="font-semibold text-ink">Ruch na stronach boisk (7 dni)</p>
-          <p className="mt-1 text-xs text-slate-500">
-            Strony boisk zbierają dziś cały ruch z wyszukiwarki. „Wewnętrzne" to przejścia
-            wewnątrz Bojo, nie liczą się do pozyskania i są wyłączone z konwersji niżej.
-          </p>
-
-          {stats.wejscia7 === 0 ? (
-            <p className="mt-4 text-sm text-slate-500">
-              Brak wejść w ostatnich 7 dniach.
-            </p>
-          ) : (
-            <>
-              <ul className="mt-4 space-y-1.5">
-                {stats.wgZrodla.map((z) => (
-                  <li key={z.zrodlo} className="flex items-center gap-3 text-sm">
-                    <span className="w-28 shrink-0 text-slate-600">{ETYKIETY_ZRODEL[z.zrodlo] ?? z.zrodlo}</span>
-                    <span className="h-2 rounded-full bg-primary-600" style={{ width: `${(z.ile / stats.wejscia7) * 60}%`, minWidth: '0.5rem' }} />
-                    <span className="tabular-nums font-medium text-ink">{z.ile}</span>
-                    <span className="text-xs text-slate-400">
-                      {Math.round((z.ile / stats.wejscia7) * 100)}%
-                    </span>
-                  </li>
-                ))}
-              </ul>
-
-              <div className="mt-4 grid grid-cols-2 gap-3 border-t border-slate-100 pt-4 md:grid-cols-3">
-                <StatCard icon={Users} label="Wejścia spoza Bojo" value={stats.wejsciaZZewnatrz} />
-                <StatCard icon={CalendarPlus} label={KLIK_ZORGANIZUJ} value={stats.zorganizuj7} accent />
-                <StatCard icon={UserPlus} label="Klik w pobliskie boisko" value={stats.pobliskie7} />
-              </div>
-
-              <p className="mt-3 text-xs text-slate-500">
-                {stats.konwersjaPct === null
-                  ? 'Konwersja policzy się, gdy pojawi się pierwsze wejście spoza Bojo.'
-                  : `Konwersja na „Zorganizuj tutaj": ${String(stats.konwersjaPct).replace('.', ',')}% wejść spoza Bojo.`}
-              </p>
-            </>
-          )}
-        </div>
-
-        {/* Daily activity chart */}
-        <div className="mb-5 rounded-2xl border border-slate-200 bg-white p-5">
-          <p className="font-semibold text-ink mb-4">Aktywność dzienna (14 dni)</p>
-          <div className="flex items-end gap-1.5 h-32">
-            {stats.daily.map((d) => (
-              <div key={d.day} className="flex-1 flex flex-col items-center gap-1 group">
-                <div className="w-full flex flex-col justify-end h-28">
-                  <div
-                    className="w-full rounded-t bg-primary-600 group-hover:bg-primary-700 transition-colors relative"
-                    style={{ height: `${(d.events / maxDaily) * 100}%` }}
-                    title={`${d.day}: ${d.events} zdarzeń, ${d.users} aktywnych`}
-                  />
-                </div>
-                <span className="text-[9px] text-slate-400 -rotate-45 origin-center whitespace-nowrap">{d.day}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Raw log */}
-        <div className="rounded-2xl border border-slate-200 bg-white overflow-hidden">
-          <p className="font-semibold text-ink px-5 pt-4 pb-2">Ostatnie zdarzenia</p>
-          {loading ? (
-            <div className="p-5 space-y-2">
-              {[1, 2, 3, 4, 5].map((i) => <div key={i} className="h-10 bg-slate-100 rounded-lg animate-pulse" />)}
-            </div>
-          ) : rows.length === 0 ? (
-            <p className="text-center text-slate-500 py-12 text-sm">Brak zdarzeń. Pojawią się gdy użytkownicy zaczną korzystać z aplikacji.</p>
-          ) : (
-            <ul className="divide-y divide-slate-100">
-              {rows.slice(0, 100).map((r) => (
-                <li key={r.id} className="flex items-center gap-3 px-5 py-2.5 text-sm">
-                  <span className="inline-flex shrink-0 items-center rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">
-                    {TYPE_LABELS[r.event_type] ?? r.event_type}
-                  </span>
-                  <span className="flex-1 min-w-0 truncate text-slate-600">
-                    {r.user_email ?? <span className="text-slate-400">anonim</span>}
-                    {/* Ścieżka i źródło przy wierszu — bez nich nie dało się odróżnić
-                        dwóch wejść na RÓŻNE boiska od dwóch strzałów na to samo. */}
-                    {r.path && <span className="ml-2 text-xs text-slate-400">{r.path}</span>}
-                    {zrodloZdarzenia(r.metadata) !== 'nieznane' && (
-                      <span className="ml-2 text-xs text-slate-400">
-                        · {ETYKIETY_ZRODEL[zrodloZdarzenia(r.metadata)]}
-                      </span>
-                    )}
-                  </span>
-                  <span className="shrink-0 text-xs text-slate-400">{formatWhen(r.created_at)}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      </main>
-    </div>
-  );
-}
-
-function StatCard({
-  icon: Icon, label, value, sub, accent = false,
-}: {
-  icon: React.ComponentType<{ className?: string }>;
-  label: string;
-  value: number;
-  sub?: string;
-  accent?: boolean;
-}) {
-  return (
-    <div className={`rounded-2xl border p-4 ${accent ? 'border-primary-200 bg-white' : 'border-slate-200 bg-white'}`}>
-      <div className="flex items-center gap-1.5 text-slate-500">
-        <Icon className="w-4 h-4" />
-        <span className="text-xs font-medium">{label}</span>
+        ))}
       </div>
-      <p className="mt-1.5 text-2xl font-bold text-ink">{value}</p>
-      {sub && <p className="text-xs text-slate-400 mt-0.5">{sub}</p>}
-    </div>
-  );
-}
 
-function formatWhen(iso: string): string {
-  const d = new Date(iso);
-  const diff = Date.now() - d.getTime();
-  if (diff < 60_000) return 'teraz';
-  if (diff < 3_600_000) return `${Math.floor(diff / 60_000)} min temu`;
-  if (diff < 86_400_000) return `${Math.floor(diff / 3_600_000)} h temu`;
-  return d.toLocaleDateString('pl-PL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+      {blad && (
+        <p className="mb-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+          Nie udało się wczytać: {blad}. Jeśli to „function does not exist”, migracja 217 nie doszła jeszcze do tej bazy.
+        </p>
+      )}
+
+      <div className="mb-3 grid grid-cols-3 gap-3">
+        <Liczba etykieta="Aktywni dziś" wartosc={dane?.aktywni_dzis ?? '…'} pod="ostatnie 24 h, zalogowani" wyroznij />
+        <Liczba etykieta="Aktywni / 7 dni" wartosc={dane?.aktywni_7 ?? '…'} />
+        <Liczba etykieta={`Aktywni / ${dane?.dni_okna ?? dni} dni`} wartosc={dane?.aktywni_okno ?? '…'} />
+      </div>
+
+      <div className="mb-5 grid gap-5 md:grid-cols-3">
+        <Karta tytul="Organizator wrócił po drugi mecz" opis="Miernik tezy „organizator przyprowadza 10 do 14 osób”. Zaniżony: pierwszy mecz sprzed okna się nie liczy.">
+          <p className="text-3xl font-bold text-slate-900">{procOrg === null ? 'brak danych' : `${procOrg}%`}</p>
+          <p className="mt-1 text-sm text-slate-600">
+            {org ? `${org.z_drugim} z ${org.organizatorzy}` : '…'}
+            {org?.mediana_dni !== null && org?.mediana_dni !== undefined && `, zwykle po ${org.mediana_dni} dniach`}
+          </p>
+        </Karta>
+        <Karta tytul="Zapis bez konta → przejęcie wpisu" opis="Proporcja zdarzeń, nie osób: gość nie jest zalogowany, więc jedna osoba na trzech meczach to trzy zapisy.">
+          <p className="text-3xl font-bold text-slate-900">{procGosci === null ? 'brak danych' : `${procGosci}%`}</p>
+          <p className="mt-1 text-sm text-slate-600">{dane ? `${dane.goscie.przejecia} przejęć na ${dane.goscie.zapisy} zapisów` : '…'}</p>
+        </Karta>
+        <Karta tytul="Wracają w innym dniu" opis="Zalogowani aktywni w co najmniej dwóch różnych dniach okna.">
+          <p className="text-3xl font-bold text-slate-900">{dane ? `${procent(dane.powracajacy, dane.aktywni_okno) ?? 0}%` : '…'}</p>
+          <p className="mt-1 text-sm text-slate-600">{dane ? `${dane.powracajacy} z ${dane.aktywni_okno}` : '…'}</p>
+        </Karta>
+      </div>
+
+      {dane && (
+        <Karta tytul="Aktywność dzienna (14 dni)" opis="Słupek: różne zalogowane osoby z jakąkolwiek akcją." className="mb-5">
+          <SlupkiPionowe
+            dane={dane.dni.map((d, i) => ({
+              klucz: d.dzien,
+              podpis: krotkaData(d.dzien).slice(3),
+              pokazPodpis: i % 2 === 0,
+              wartosc: d.osoby,
+              opis: `${krotkaData(d.dzien)}: ${d.osoby} osób, ${d.zdarzenia} zdarzeń`,
+            }))}
+          />
+        </Karta>
+      )}
+
+      <Karta
+        tytul="Wszystkie akcje"
+        opis="Liczba zdarzeń dziś, w 7 dniach i w całym oknie; „osoby” to różni zalogowani."
+        className="mb-5"
+      >
+        <div className="mb-3 flex justify-end">
+          <PrzyciskCsv
+            nazwa={`akcje ${dane?.dni_okna ?? dni} dni`}
+            wiersze={dane?.typy ?? []}
+            kolumny={[
+              { naglowek: 'Akcja', wartosc: (t) => ETYKIETY_AKCJI[t.typ] ?? t.typ },
+              { naglowek: 'Klucz', wartosc: (t) => t.typ },
+              { naglowek: 'Dziś', wartosc: (t) => t.dzis },
+              { naglowek: '7 dni', wartosc: (t) => t.d7 },
+              { naglowek: 'Okno', wartosc: (t) => t.okno },
+              { naglowek: 'Osoby', wartosc: (t) => t.osoby },
+            ]}
+          />
+        </div>
+        {!dane || dane.typy.length === 0 ? (
+          <p className="text-sm text-slate-500">{laduje ? 'Ładowanie…' : 'Brak zdarzeń.'}</p>
+        ) : (
+          <div className="-mx-5 overflow-x-auto">
+            <table className="w-full min-w-[30rem] text-sm">
+              <thead>
+                <tr className="border-b border-slate-200 text-left text-xs text-slate-500">
+                  <th className="px-5 py-2 font-medium">Akcja</th>
+                  <th className="px-2 py-2 text-right font-medium">Dziś</th>
+                  <th className="px-2 py-2 text-right font-medium">7 dni</th>
+                  <th className="px-2 py-2 text-right font-medium">{dane.dni_okna} dni</th>
+                  <th className="px-5 py-2 text-right font-medium">Osoby</th>
+                </tr>
+              </thead>
+              <tbody>
+                {dane.typy.map((t) => (
+                  <tr key={t.typ} className="border-b border-slate-100 last:border-0">
+                    <td className="px-5 py-2">{ETYKIETY_AKCJI[t.typ] ?? t.typ}</td>
+                    <td className="px-2 py-2 text-right tabular-nums">{t.dzis}</td>
+                    <td className="px-2 py-2 text-right tabular-nums">{t.d7}</td>
+                    <td className="px-2 py-2 text-right font-semibold tabular-nums">{t.okno}</td>
+                    <td className="px-5 py-2 text-right tabular-nums">{t.osoby}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Karta>
+
+      <Karta
+        tytul="Ruch na stronach boisk (7 dni)"
+        opis="Strony boisk zbierają ruch z wyszukiwarki. „Wewnątrz Bojo” to przejścia w aplikacji; nie liczą się do konwersji."
+        className="mb-5"
+      >
+        <ListaSlupkow
+          pozycje={(dane?.boisko_zrodla_7 ?? []).map((z) => ({
+            klucz: z.zrodlo,
+            nazwa: ETYKIETY_ZRODEL[z.zrodlo] ?? (z.zrodlo === 'nieznane' ? 'Bez źródła' : z.zrodlo),
+            wartosc: z.ile,
+            dopisek: `${procent(z.ile, wejsciaBoisk) ?? 0}%`,
+          }))}
+          pusto="Brak wejść w ostatnich 7 dniach."
+        />
+        <p className="mt-3 text-xs text-slate-500">
+          {zZewnatrz > 0
+            ? `Konwersja na „Zorganizuj tutaj”: ${zorganizuj} na ${zZewnatrz} wejść spoza Bojo (${String(Math.round((zorganizuj / zZewnatrz) * 1000) / 10).replace('.', ',')}%).`
+            : 'Konwersja policzy się, gdy pojawi się pierwsze wejście spoza Bojo.'}
+          {` Klik w pobliskie boisko: ${ile('boisko_pobliskie')}.`}
+        </p>
+      </Karta>
+
+      <Karta tytul="Ostatnie zdarzenia" opis="Sto najnowszych.">
+        {!dane || dane.ostatnie.length === 0 ? (
+          <p className="text-sm text-slate-500">{laduje ? 'Ładowanie…' : 'Brak zdarzeń.'}</p>
+        ) : (
+          <ul className="-mx-5 divide-y divide-slate-100">
+            {dane.ostatnie.map((r) => (
+              <li key={r.id} className="flex items-center gap-3 px-5 py-2 text-sm">
+                <span className="inline-flex shrink-0 items-center rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">
+                  {ETYKIETY_AKCJI[r.typ] ?? r.typ}
+                </span>
+                <span className="min-w-0 flex-1 truncate text-slate-600">
+                  {r.email ?? <span className="text-slate-400">anonim</span>}
+                  {r.sciezka && <span className="ml-2 text-xs text-slate-400">{r.sciezka}</span>}
+                </span>
+                <span className="shrink-0 text-xs text-slate-400">{kiedy(r.created_at)}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Karta>
+    </RamaAnalityki>
+  );
 }

@@ -6,9 +6,10 @@ import { supabase } from '@/lib/supabase';
 import { terazWPolsce } from '@/lib/czasPolski';
 import { useAdminStan } from '@/lib/admin';
 import {
-  ETYKIETY_KAMPANII, ETYKIETY_RODZAJOW, ETYKIETY_URZADZEN, ETYKIETY_ZRODEL,
-  krotkaData, procent, zakresDni, zbijHosty,
+  ETYKIETY_AKCJI, ETYKIETY_KAMPANII, ETYKIETY_RODZAJOW, ETYKIETY_URZADZEN, ETYKIETY_ZRODEL,
+  czasCzytelnie, krotkaData, procent, zakresDni, zbijHosty,
 } from '@/lib/analitykaRaporty';
+import type { Zaangazowanie } from '@/lib/raportTurnieju';
 import { Karta, Liczba, ListaSlupkow, RamaAnalityki, SlupkiPionowe, WyborZakresu } from '@/components/admin/Analityka';
 
 interface Przeglad {
@@ -29,29 +30,12 @@ interface Przeglad {
   akcje: { typ: string; ile: number; osoby: number }[];
 }
 
-const AKCJE: Record<string, string> = {
-  login: 'Logowanie',
-  event_created: 'Utworzony mecz',
-  event_joined: 'Dołączenie do meczu',
-  guest_joined: 'Zapis bez konta',
-  guest_claimed: 'Gość założył konto',
-  group_created: 'Utworzona ekipa',
-  group_joined: 'Dołączenie do ekipy',
-  event_shared: 'Wysłany link do meczu',
-  event_link_opened: 'Otwarty link do meczu',
-  turniej_utworzony: 'Utworzony turniej',
-  turniej_druzyna_zgloszona: 'Zgłoszona drużyna',
-  turniej_dolaczyl_do_druzyny: 'Dołączenie do drużyny z linku',
-  turniej_udostepniony: 'Udostępniony turniej',
-  turniej_mecz_poprowadzony: 'Mecz turnieju poprowadzony',
-  boisko_otwarte: 'Wejście na stronę boiska',
-  boisko_zorganizuj: 'Klik „Zorganizuj tutaj”',
-};
 
 export default function WejsciaPage() {
   const admin = useAdminStan();
   const [dni, setDni] = useState(7);
   const [dane, setDane] = useState<Przeglad | null>(null);
+  const [zaang, setZaang] = useState<Zaangazowanie | null>(null);
   const [laduje, setLaduje] = useState(true);
   const [blad, setBlad] = useState<string | null>(null);
 
@@ -60,9 +44,14 @@ export default function WejsciaPage() {
   const wczytaj = useCallback(async () => {
     setLaduje(true);
     setBlad(null);
-    const { data, error } = await supabase.rpc('analityka_przeglad', { p_od: zakres.od, p_do: zakres.do });
+    const [{ data, error }, z] = await Promise.all([
+      supabase.rpc('analityka_przeglad', { p_od: zakres.od, p_do: zakres.do }),
+      // Migracja 217; bez niej sekcja czasu się nie pokazuje.
+      supabase.rpc('analityka_zaangazowanie', { p_od: zakres.od, p_do: zakres.do }),
+    ]);
     if (error) setBlad(error.message);
     setDane((data as Przeglad | null) ?? null);
+    setZaang(z.error ? null : (z.data as Zaangazowanie | null));
     setLaduje(false);
   }, [zakres]);
 
@@ -99,6 +88,38 @@ export default function WejsciaPage() {
         „Odwiedzający” to osoby rozpoznane po dziennym, zmieniającym się pseudonimie (bez ciasteczek).
         Ta sama osoba w dwa różne dni liczy się dwa razy; zalogowanych liczymy dokładnie.
       </p>
+
+      {zaang && zaang.wizyty > 0 && (
+        <Karta
+          tytul="Jak długo zostają"
+          opis="Czas, gdy strona była widoczna na ekranie (karta w tle się nie liczy). Mierzony od 15.12.2026; wcześniejsze wejścia nie mają czasu."
+          className="mb-5"
+        >
+          <div className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-4">
+            <Liczba etykieta="Typowa wizyta" wartosc={czasCzytelnie(zaang.mediana_wizyty_s)} pod="mediana, wszystkie strony razem" />
+            <Liczba etykieta="Stron na wizytę" wartosc={String(zaang.srednio_stron ?? '–').replace('.', ',')} pod="średnio" />
+            <Liczba
+              etykieta="Jedna strona i koniec"
+              wartosc={`${procent(zaang.jedna_strona, zaang.wizyty) ?? 0}%`}
+              pod={`${zaang.jedna_strona} z ${zaang.wizyty} wizyt`}
+            />
+            <Liczba etykieta="Z aplikacji na telefonie" wartosc={zaang.pwa} pod="wizyty z ikony na ekranie" />
+          </div>
+          <ListaSlupkow
+            pozycje={zaang.strony
+              .filter((p) => p.czas_laczny_s > 0)
+              .sort((a, b) => b.czas_laczny_s - a.czas_laczny_s)
+              .map((p) => ({
+                klucz: p.strona ?? '?',
+                nazwa: ETYKIETY_RODZAJOW[p.strona ?? ''] ?? `/${p.strona}`,
+                wartosc: p.czas_laczny_s,
+                pokaz: czasCzytelnie(p.czas_laczny_s),
+                dopisek: `łącznie · typowo ${czasCzytelnie(p.mediana_s)}`,
+              }))}
+            pusto="Brak pomiaru czasu w tym okresie."
+          />
+        </Karta>
+      )}
 
       {dane && dane.dni.length > 1 && (
         <Karta tytul="Odwiedzający dzień po dniu" className="mb-5">
@@ -208,7 +229,7 @@ export default function WejsciaPage() {
         <Karta tytul="Co ludzie zrobili" opis="Akcje z pomiaru produktowego w tym samym okresie; „osoby” liczą tylko zalogowanych.">
           <ListaSlupkow
             pozycje={(dane?.akcje ?? []).map((a) => ({
-              klucz: a.typ, nazwa: AKCJE[a.typ] ?? a.typ, wartosc: a.ile, dopisek: a.osoby ? `${a.osoby} os.` : undefined,
+              klucz: a.typ, nazwa: ETYKIETY_AKCJI[a.typ] ?? a.typ, wartosc: a.ile, dopisek: a.osoby ? `${a.osoby} os.` : undefined,
             }))}
             limit={15}
           />

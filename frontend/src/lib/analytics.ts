@@ -60,6 +60,9 @@ export type AnalyticsEvent =
   /** Organizator wysłał link do turnieju/drużyny dalej. */
   | 'turniej_udostepniony'
   | 'turniej_kod_pokazany'
+  /** Kliknięcie w sponsora na stronie turnieju (`{ turniejId, sponsorId }`, migracja 217):
+   *  liczba, którą organizator pokaże sponsorowi w raporcie. */
+  | 'turniej_sponsor_klik'
   // ── MODUŁ TURNIEJOWY (150, Etap 4) ───────────────────────────────────────
   /** Kapitan zamienił drużynę turniejową w trwałą ekipę jednym przyciskiem. */
   | 'turniej_zamieniony_w_ekipe'
@@ -95,7 +98,9 @@ export type AnalyticsEvent =
    *  brana do ręki — bez tego sekcja zostaje naszym założeniem, nie faktem.
    *  Kolumna `event_type` to zwykły TEXT bez ograniczenia (migracja `047`),
    *  więc nowa wartość nie wymaga migracji. */
-  | 'argument_skopiowany';
+  | 'argument_skopiowany'
+  /** Ktoś zainstalował Bojo na ekranie telefonu (zdarzenie `appinstalled`, 217). */
+  | 'pwa_zainstalowana';
 
 /** Skąd przyszedł człowiek — wyprowadzone z `document.referrer`. */
 export type ZrodloWejscia = 'wyszukiwarka' | 'model' | 'wewnetrzne' | 'bezposrednie' | 'zewnetrzne';

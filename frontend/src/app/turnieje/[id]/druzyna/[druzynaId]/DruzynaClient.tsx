@@ -21,6 +21,7 @@
  * a przyciski kapitana pokazują się wyłącznie kapitanowi.
  */
 
+import { zDopiskiemZrodla } from '@/lib/odslony';
 import { slowoTurnieju } from '@/lib/rodzajTurnieju';
 import OknoKoduQr from '@/components/turnieje/OknoKoduQr';
 import { kwotaWpisowego, maWpisowe } from '@/lib/turniejWpisowe';
@@ -318,13 +319,14 @@ export default function DruzynaClient() {
     // link idzie prosto na WhatsAppa.
     if (navigator.share) {
       try {
-        await navigator.share({ title: druzyna.nazwa, text: tekst, url: link });
+        // `?z=link`: wejście z wysłanego zaproszenia w statystykach (migracja 217).
+        await navigator.share({ title: druzyna.nazwa, text: tekst, url: zDopiskiemZrodla(link, 'link') });
         return;
       } catch {
         return; // anulowanie arkusza nie jest błędem
       }
     }
-    await kopiuj(`${tekst}\n${link}`, 'Zaproszenie');
+    await kopiuj(`${tekst}\n${zDopiskiemZrodla(link, 'link')}`, 'Zaproszenie');
   };
 
   const dopiszZawodnika = async () => {

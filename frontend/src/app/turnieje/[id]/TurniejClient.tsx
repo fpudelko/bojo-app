@@ -1285,7 +1285,7 @@ export default function TurniejClient() {
               mozeZarzadzac={false}
               linkDoPanelu={`/${sekcjaUrl}/${id}/panel?tab=wyglad`}
             />
-            <Sponsorzy sponsorzy={sponsorzy} />
+            <Sponsorzy sponsorzy={sponsorzy} turniejId={turniej.id} />
           </>
         )}
 

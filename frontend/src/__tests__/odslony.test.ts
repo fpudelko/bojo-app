@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
-  adresBezZrodla, czyAutomat, hostOdsylajacy, ipZNaglowka, kampaniaZAdresu, urzadzenieZ, zDopiskiemZrodla,
+  adresBezZrodla, czyAutomat, czyDalejZnak, hostOdsylajacy, ipZNaglowka, kampaniaZAdresu, numerOdslony,
+  urzadzenieZ, zDopiskiemZrodla,
 } from '@/lib/odslony';
 import {
-  dodajDni, godzinyDnia, krotkaData, najlepszyDzien, nazwaHosta, nazwaPodstrony, procent, zakresDni, zbijHosty,
+  czasCzytelnie, dodajDni, godzinyDnia, krotkaData, najlepszyDzien, nazwaHosta, nazwaPodstrony, procent, zakresDni, zbijHosty,
 } from '@/lib/analitykaRaporty';
 
 describe('dopisek źródła w kodzie QR', () => {
@@ -99,5 +100,40 @@ describe('raporty', () => {
     expect(nazwaPodstrony('panel', 'statystyki')).toBe('Panel organizatora · Statystyki');
     expect(krotkaData('2026-12-13')).toBe('nd 13.12');
     expect(krotkaData('2026-12-13T00:00:00')).toBe('nd 13.12');
+  });
+});
+
+describe('czas na stronie (217)', () => {
+  it('zwykła strona: znak życia przez pierwsze 30 minut', () => {
+    expect(czyDalejZnak('/turnieje/x', 60)).toBe(true);
+    expect(czyDalejZnak('/turnieje/x', 30 * 60)).toBe(false);
+  });
+
+  it('ekran turniejowy na telewizorze: do 12 godzin', () => {
+    expect(czyDalejZnak('/turnieje/x/ekran', 5 * 3600)).toBe(true);
+    expect(czyDalejZnak('/turnieje/x/ekran', 12 * 3600)).toBe(false);
+    expect(czyDalejZnak('/turnieje/ekranowy-puchar', 31 * 60)).toBe(false);
+  });
+
+  it('numer wejścia tylko jako dodatnia liczba całkowita', () => {
+    expect(numerOdslony({ id: 42 })).toBe(42);
+    expect(numerOdslony({ id: '42' })).toBe(42);
+    expect(numerOdslony({ id: null })).toBeNull();
+    expect(numerOdslony({ id: -1 })).toBeNull();
+    expect(numerOdslony({ id: 1.5 })).toBeNull();
+    expect(numerOdslony(null)).toBeNull();
+  });
+
+  it('wysłany link ma własny dopisek', () => {
+    expect(zDopiskiemZrodla('https://bojo.pl/d/ABC', 'link')).toBe('https://bojo.pl/d/ABC?z=link');
+    expect(kampaniaZAdresu('?z=link')).toBe('link');
+  });
+
+  it('czas po ludzku', () => {
+    expect(czasCzytelnie(45)).toBe('45 s');
+    expect(czasCzytelnie(190)).toBe('3 min 10 s');
+    expect(czasCzytelnie(120)).toBe('2 min');
+    expect(czasCzytelnie(7500)).toBe('2 h 5 min');
+    expect(czasCzytelnie(null)).toBe('brak');
   });
 });

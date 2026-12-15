@@ -5,6 +5,7 @@ import { format, parseISO } from 'date-fns';
 import { pl } from 'date-fns/locale';
 import { kanonicznyOrigin } from './powrotPoLogowaniu';
 import { track } from './analytics';
+import { zDopiskiemZrodla } from './odslony';
 import type { Turniej, TurniejFormat } from '@/types';
 import { kwotaWpisowego, maWpisowe } from './turniejWpisowe';
 import { etykietaTerminuTurnieju, miejsceTurnieju } from './turniejEtykiety';
@@ -60,7 +61,10 @@ export async function udostepnijTurniej(
     & { wpisoweBezKwoty?: boolean; format?: TurniejFormat; dataKonca?: string; id?: string },
   link: string,
 ): Promise<WynikUdostepnieniaTurnieju> {
-  const text = tekstUdostepnieniaTurnieju(t, link);
+  // `?z=link`: wejście z wysłanego linku da się odróżnić od wpisanego adresu
+  // (WhatsApp nie mówi, skąd ktoś przyszedł). Licznik zdejmuje dopisek z paska
+  // adresu zaraz po wejściu (`components/LicznikOdslon.tsx`).
+  const text = tekstUdostepnieniaTurnieju(t, zDopiskiemZrodla(link, 'link'));
   let wynik: WynikUdostepnieniaTurnieju;
 
   if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
