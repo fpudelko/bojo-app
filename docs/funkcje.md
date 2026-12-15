@@ -6591,8 +6591,23 @@ zalogowania tylko w dniu jego założenia (ten sam pseudonim).
   drużyna) i ile dni było aktywne.
 
 Liczy baza (`analityka_przeglad()`, `analityka_turnieju()`, `analityka_konta()`),
-etykiety i zakresy dat są w `lib/analitykaRaporty.ts`. Organizator turnieju swoich
-liczb jeszcze nie widzi: funkcje sprawdzają `czy_admin()`.
+etykiety i zakresy dat są w `lib/analitykaRaporty.ts`.
+
+**Organizator: dopiero po udostępnieniu (migracja `215`, 2026-12-15).** Decyzja
+właściciela: widok statystyk dla organizatora jest opcjonalny i włącza go admin,
+dla jednego turnieju naraz, przyciskiem „Udostępnij organizatorowi” na
+`/admin/analityka/turnieje/[id]` (`lib/udostepnienieStatystyk.ts`, tabela
+`turniej_statystyki_udostepnione`, pisze tylko admin). Wtedy w panelu turnieju
+(`?tab=statystyki`, podzakładka „Statystyki” obok „Ogólne”) organizator
+i współorganizatorzy z prawem edycji widzą ten sam raport
+(`components/analityka/StatystykiTurnieju.tsx`, wspólny ze stroną admina), ale nowe
+konta tylko jako liczbę, bez imion i e-maili. Prowadzący mecze zakładki nie mają.
+Admin widzi zakładkę w panelu zawsze.
+
+Raport turnieju od `215` **nie liczy obsługi**: organizatora, osób z
+`turniej_osoby` i adminów, łącznie z ich wejściami sprzed zalogowania tego dnia
+(cały pseudonim). Przegląd `/admin/analityka/wejscia` liczy wszystkich, więc
+liczby turnieju w tabeli przeglądu mogą być wyższe niż na stronie turnieju.
 
 ## Czego NIE ma
 

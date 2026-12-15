@@ -94,6 +94,7 @@ const ZAKLADKI: Record<string, string> = {
   terminarz: 'Terminarz',
   wyglad: 'Wygląd',
   ustawienia: 'Ustawienia',
+  statystyki: 'Statystyki',
 };
 
 /** „Strona turnieju · Tabela”, „Panel organizatora · Drużyny”. */

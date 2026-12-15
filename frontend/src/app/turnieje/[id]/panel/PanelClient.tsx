@@ -77,6 +77,8 @@ import SegmentedToggle from '@/components/ui/SegmentedToggle';
 import type { TurniejCreate, KapitanZmieniaNazwe } from '@/types';
 import { kluczTurnieju as K, zPamieci } from '@/lib/turniejPamiec';
 import EkranLadowania from '@/components/ui/EkranLadowania';
+import StatystykiTurnieju from '@/components/analityka/StatystykiTurnieju';
+import { czyStatystykiUdostepnione } from '@/lib/udostepnienieStatystyk';
 
 // Bez zakładki „Ludzie” (decyzja właściciela z 2026-11-08): na start jedna
 // rola, organizator. Uprawnienia współorganizatorów zostają w bazie
@@ -92,7 +94,7 @@ import EkranLadowania from '@/components/ui/EkranLadowania';
 // kliknięcia. „Edytuj” to przygotowanie, z podzakładkami: Terminarz
 // (generowanie, godziny, przerwy), Drużyny, Ustawienia. Obie są zakładkami
 // w stałej ramce turnieju (`RamkaTurnieju`).
-type PanelTab = 'prowadz' | 'terminarz' | 'druzyny' | 'wyglad' | 'ustawienia';
+type PanelTab = 'prowadz' | 'terminarz' | 'druzyny' | 'wyglad' | 'ustawienia' | 'statystyki';
 
 // Etykiety, nie surowe klucze z CSS-owym `capitalize`. Tamto wypisywało
 // `Druzyny` bez ogonka, bo klucz jest bez polskich znaków (i musi być, bo
@@ -105,6 +107,7 @@ const ETYKIETY_PANELU: Record<PanelTab, string> = {
   // „Ogólne”, nie „Ustawienia”: od 2026-12-04 tak nazywa się cała zakładka
   // zarządzania w ramce (dawne „Edytuj”), więc podzakładka by ją powtarzała.
   ustawienia: 'Ogólne',
+  statystyki: 'Statystyki',
 };
 
 const LITERY_GRUP = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
@@ -267,6 +270,7 @@ export default function PanelClient() {
       : tabParam === 'ustawienia' ? 'ustawienia'
       : tabParam === 'wyglad' ? 'wyglad'
       : tabParam === 'terminarz' ? 'terminarz'
+      : tabParam === 'statystyki' ? 'statystyki'
       : 'prowadz';
 
   // WSZYSTKO NARAZ (2026-12-04, „czasem 5–7 sekund czekania” z próby
@@ -320,10 +324,23 @@ export default function PanelClient() {
   // start, zegar, gole, kartki i wynik. Widzi tylko terminarz z centrum
   // dowodzenia, bez ustawień, drużyn, godzin, przerw i końca turnieju.
   const tylkoProwadzi = !!uprawnienia?.mozeProwadzic && !uprawnienia.mozeEdytowac;
+  // STATYSTYKI (migracja 215, 2026-12-15): ile osób oglądało turniej i skąd
+  // przyszli. Zakładka pojawia się dopiero, gdy admin udostępni statystyki
+  // tego turnieju; liczby dopiero się zbierają i chcemy je omawiać
+  // z organizatorem, a nie wrzucać wszystkim naraz.
+  const [statystykiUdostepnione, setStatystykiUdostepnione] = useState(false);
+  const idTurnieju = turniej?.id;
+  useEffect(() => {
+    if (!idTurnieju || !user) return;
+    let aktualne = true;
+    void czyStatystykiUdostepnione(idTurnieju).then((v) => { if (aktualne) setStatystykiUdostepnione(v); });
+    return () => { aktualne = false; };
+  }, [idTurnieju, user]);
+  const pokazStatystyki = !tylkoProwadzi && !!uprawnienia?.mozeEdytowac && (statystykiUdostepnione || jestAdmin);
   // Podzakładki „Edytuj”. Prowadzący mecze ich nie ma: widzi samo „Prowadź”
   // (a z prawem do składów także „Drużyny”).
   const zakladkiEdycji: PanelTab[] = !tylkoProwadzi
-    ? ['terminarz', 'druzyny', 'wyglad', 'ustawienia']
+    ? ['terminarz', 'druzyny', 'wyglad', 'ustawienia', ...(pokazStatystyki ? ['statystyki' as const] : [])]
     : uprawnienia?.mozeZarzadzacDruzynami ? ['druzyny'] : [];
   const zakladka: PanelTab = zakladkaZAdresu === 'prowadz' || zakladkiEdycji.includes(zakladkaZAdresu)
     ? zakladkaZAdresu : 'prowadz';
@@ -1430,6 +1447,10 @@ export default function PanelClient() {
               </>
             )}
           </div>
+        )}
+
+        {zakladka === 'statystyki' && (
+          <StatystykiTurnieju turniejId={turniej.id} />
         )}
 
         {zakladka === 'druzyny' && (
