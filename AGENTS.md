@@ -314,6 +314,11 @@ widoczny dla żadnego innego narzędzia w repo — Playwright zgłasza go wprost
   `auth.uid()`, więc TEN endpoint naprawdę autoryzuje po stronie serwera — woła
   `czy_zarzadza_turniejem()` przez RPC z tokenem użytkownika, zanim wyda podpisany URL.
   Szczegóły → [docs/domena.md](./docs/domena.md#turniej-media-zdjęcia-logotypy-sponsorów-na-cloudflare-r2-161).
+- Trzeci: `frontend/src/app/api/odslona/` — licznik wejść na strony (migracja `214`).
+  Tylko serwer widzi IP (do dziennego pseudonimu, IP nie jest zapisywane) i miasto
+  z nagłówków Vercela; o `user_id` decyduje baza przez `auth.uid()`. Raporty:
+  `/admin/analityka/wejscia`, `/admin/analityka/konta`. Kod QR do Bojo dostaje
+  `zrodlo="qr-…"` w `<KodQr>`, inaczej skany wpadają w „Bezpośrednio”.
 - Interfejs jest **po polsku**. Komentarze w kodzie po angielsku.
 
 Uzasadnienia i granice → [docs/domena.md](./docs/domena.md#granice-architektury).

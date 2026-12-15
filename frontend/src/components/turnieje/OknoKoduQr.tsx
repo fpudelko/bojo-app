@@ -39,7 +39,7 @@ export default function OknoKoduQr({ tytul, opis, link, onZamknij }: {
         </button>
         <h3 className="pr-6 font-semibold text-ink">{tytul}</h3>
         <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">{opis}</p>
-        <KodQr tekst={link} etykieta={`Kod QR: ${tytul}`} className="mx-auto mt-4 aspect-square w-full max-w-[18rem] rounded-xl" />
+        <KodQr tekst={link} zrodlo="qr-telefon" etykieta={`Kod QR: ${tytul}`} className="mx-auto mt-4 aspect-square w-full max-w-[18rem] rounded-xl" />
         <p className="mt-3 break-all font-mono text-xs text-slate-400">{link.replace(/^https?:\/\//, '')}</p>
         <button
           type="button"

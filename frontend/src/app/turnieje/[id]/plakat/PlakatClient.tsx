@@ -182,7 +182,7 @@ export default function PlakatClient() {
                 {/* Kod QR: największa rzecz na kartce. */}
                 <div className="flex flex-col items-center">
                   <div className="rounded-[1.2em] border-[0.2em] border-primary-700 bg-white p-[0.6em]">
-                    <KodQr tekst={link} etykieta={`Kod QR do strony turnieju ${turniej.nazwa}`} className="block h-[19em] w-[19em]" />
+                    <KodQr tekst={link} zrodlo="qr-plakat" etykieta={`Kod QR do strony turnieju ${turniej.nazwa}`} className="block h-[19em] w-[19em]" />
                   </div>
                   <p className="mt-[0.55em] text-[1.2em] font-bold text-slate-900">📱 {tresc.skanuj}</p>
                   <p className="mt-[0.15em] max-w-full text-[0.95em] font-semibold text-primary-700 [overflow-wrap:anywhere]">

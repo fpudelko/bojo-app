@@ -6552,6 +6552,48 @@ czyta się jak pomiar całości:
 migracji — wymaga za to dopisania etykiety do `TYPE_LABELS` w
 `app/admin/analityka/page.tsx`, inaczej panel pokaże surową nazwę.
 
+## Wejścia na strony, turnieje i nowe konta (migracja `214`, 2026-12-15)
+
+Pomiar produktowy wyżej zapisuje AKCJE; ten zapisuje WEJŚCIA na strony, bo po
+XIV Mikołajkowym padło pytanie „ile osób oglądało turniej” i odpowiedzi nie było.
+
+**Zapis.** `components/LicznikOdslon.tsx` (w `app/layout.tsx`, w `<Suspense>`) wysyła
+jedno wejście na zmianę ścieżki albo `?tab=` do `app/api/odslona/`, a ten woła RPC
+`zapisz_odslone()` z IP, przeglądarką i miastem z nagłówków Vercela. Pierwsze wejście
+wizyty niesie źródło (`zrodloWejscia()` z `lib/analytics.ts`), host strony odsyłającej
+i `?z=` / `utm_source` (`kampaniaZAdresu()`); kolejne przejścia są „wewnętrzne”.
+`?z=` jest po odczycie usuwane z paska adresu, żeby skopiowany link nie liczył się
+jako skan. Pomijane: `navigator.webdriver` (Playwright), automaty po nagłówku
+(`czyAutomat()`), `/admin`, ta sama strona i zakładka u tej samej osoby w ciągu 30 s.
+
+**„Ta sama osoba”.** Bez ciasteczek: baza liczy `gosc` ze skrótu soli dnia, IP
+i przeglądarki; sól ginie po dniu. Skutki do pamiętania przy czytaniu liczb:
+„Odwiedzający” za kilka dni to suma osób z każdego dnia (jedna osoba w dwa dni liczy
+się dwa razy); dwie osoby na jednym Wi-Fi z identyczną przeglądarką mogą zlać się
+w jedną; zalogowanych liczymy dokładnie. Konto łączy się z wejściami sprzed
+zalogowania tylko w dniu jego założenia (ten sam pseudonim).
+
+**Kody QR.** `<KodQr zrodlo="qr-plakat|qr-ekran|qr-instrukcja|qr-telefon">` dopisuje
+`?z=` do linku Bojo (cudzych linków, np. zbiórki, nie rusza). Plakaty wydrukowane przed
+2026-12-15 znacznika nie mają i ich skany wpadają w „Bezpośrednio”.
+
+**Odczyt (tylko admin).**
+- `/admin/analityka/wejscia` — odwiedzający dzień po dniu, tabela turniejów (osoby,
+  spoza Bojo, zalogowani, najlepszy dzień), źródła, strony odsyłające (Facebook
+  zbity w jedną pozycję), QR i kampanie, urządzenia, miasta, części Bojo,
+  najczęściej oglądane strony, akcje z `analytics_events`. Zakres: dziś/7/30/90 dni.
+- `/admin/analityka/turnieje/[id]` — okno „wokół turnieju” (14 dni przed startem do
+  7 dni po końcu) albo 30/90 dni; dzień po dniu i godziny wybranego dnia, podstrony
+  i zakładki, mecze, drużyny, źródła, QR, urządzenia, miasta, drużyny/zawodnicy z kontem
+  oraz konta założone po wejściu na turniej.
+- `/admin/analityka/konta` — każde nowe konto: kiedy, Google czy e-mail, pierwsze
+  wejście (turniej, QR, strona odsyłająca, miasto), co zrobiło potem (mecze, turnieje,
+  drużyna) i ile dni było aktywne.
+
+Liczy baza (`analityka_przeglad()`, `analityka_turnieju()`, `analityka_konta()`),
+etykiety i zakresy dat są w `lib/analitykaRaporty.ts`. Organizator turnieju swoich
+liczb jeszcze nie widzi: funkcje sprawdzają `czy_admin()`.
+
 ## Czego NIE ma
 
 Zapora przed zmyślaniem. Poniższe **nie istnieje** w kodzie — jeśli piszesz dokumentację

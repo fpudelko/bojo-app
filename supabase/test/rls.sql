@@ -2756,6 +2756,77 @@ SELECT _oczekuj('adres konta ze składu: bez tokenu i bez has_account',
 RESET ROLE;
 DELETE FROM events WHERE id = :MECZ_POWT::uuid;
 
+SELECT _sekcja('Odsłony: zapis dla każdego, odczyt tylko admin (migracja 214)');
+
+\set OD_ADMIN   '''abababab-0000-4000-8000-000000000214'''
+\set OD_TURNIEJ '''abababab-0000-4000-8000-0000000002a4'''
+INSERT INTO auth.users (id, email, email_confirmed_at, raw_user_meta_data) VALUES
+  (:OD_ADMIN::uuid, 'rls-odslony-admin@example.com', now(), '{"display_name":"Ada Analityk"}'::jsonb)
+ON CONFLICT (id) DO NOTHING;
+INSERT INTO profiles (id, is_admin) VALUES (:OD_ADMIN::uuid, true)
+ON CONFLICT (id) DO UPDATE SET is_admin = true;
+INSERT INTO turnieje (id, organizator_id, nazwa, sport, status, data_startu)
+VALUES (:OD_TURNIEJ::uuid, :T_ORGANIZATOR::uuid, 'Odsłony do testów', 'piłka nożna', 'trwa', CURRENT_DATE);
+-- Adres z nazwą nadaje wyzwalacz przy zakładaniu turnieju (migracja 177).
+SELECT slug AS od_slug FROM adresy_z_nazwa WHERE turniej_id = :OD_TURNIEJ::uuid \gset
+DELETE FROM odslony;
+
+SET ROLE anon;
+SELECT zapisz_odslone('/turnieje/' || :'od_slug', 'tabela', 'zewnetrzne', 'l.facebook.com', 'qr-plakat',
+                      'telefon', '203.0.113.7', 'Mozilla/5.0 test', 'Poznań', 'WP', 'pl');
+-- Ten sam człowiek, ta sama strona i zakładka w ciągu 30 s: nie liczymy drugi raz.
+SELECT zapisz_odslone('/turnieje/' || :'od_slug', 'tabela', 'zewnetrzne', NULL, NULL,
+                      'telefon', '203.0.113.7', 'Mozilla/5.0 test', NULL, NULL, NULL);
+SELECT zapisz_odslone('/turnieje/' || :OD_TURNIEJ || '/mecz/12', NULL, 'wewnetrzne', NULL, NULL,
+                      'telefon', '203.0.113.7', 'Mozilla/5.0 test', NULL, NULL, NULL);
+SELECT zapisz_odslone('/admin/analityka', NULL, NULL, NULL, NULL, NULL, '203.0.113.7', 'x', NULL, NULL, NULL);
+SELECT _oczekuj_odmowe('anon NIE czyta odsłon (brak uprawnień, nie tylko 0 wierszy)', 'SELECT count(*) FROM odslony');
+SELECT _oczekuj_odmowe('anon nie dopisze odsłony z pominięciem funkcji',
+  'INSERT INTO odslony (gosc, sciezka, rodzaj) VALUES (''x'', ''/'', ''glowna'')');
+SELECT _oczekuj_wyjatek('anon nie wywoła raportu turnieju',
+  format('SELECT analityka_turnieju(%L, CURRENT_DATE, CURRENT_DATE)', :OD_TURNIEJ));
+RESET ROLE;
+
+SELECT _oczekuj('powtórka w 30 s i panel admina nie są liczone (2 wiersze)',
+                (SELECT count(*) FROM odslony), 2);
+SELECT _oczekuj('adres z nazwą trafia w turniej, zakładka i miasto zapisane',
+                (SELECT count(*) FROM odslony WHERE turniej_id = :OD_TURNIEJ::uuid AND podstrona = 'info'
+                   AND zakladka = 'tabela' AND miasto = 'Poznań' AND kampania = 'qr-plakat' AND kraj = 'PL'), 1);
+SELECT _oczekuj('podstrona meczu turnieju z numerem',
+                (SELECT count(*) FROM odslony WHERE turniej_id = :OD_TURNIEJ::uuid AND podstrona = 'mecz'
+                   AND szczegol = '12'), 1);
+SELECT _oczekuj('jeden pseudonim na tę samą osobę w dniu',
+                (SELECT count(DISTINCT gosc) FROM odslony), 1);
+SELECT _oczekuj('adres IP nie trafia do żadnej kolumny',
+                (SELECT count(*) FROM odslony o WHERE o::text LIKE '%203.0.113.7%'), 0);
+
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub', :OBCY, false);
+SELECT _oczekuj('zalogowany bez admina NIE czyta odsłon', (SELECT count(*) FROM odslony), 0);
+SELECT _oczekuj_wyjatek('zalogowany bez admina nie wywoła przeglądu',
+  'SELECT analityka_przeglad(CURRENT_DATE, CURRENT_DATE)');
+SELECT _oczekuj_wyjatek('zalogowany bez admina nie zobaczy nowych kont',
+  'SELECT analityka_konta(CURRENT_DATE, CURRENT_DATE)');
+SELECT _oczekuj_odmowe('nikt nie czyta soli dnia', 'SELECT * FROM odslony_sol');
+-- Zalogowany: wejście niesie jego konto, a nie to, co poda przeglądarka.
+SELECT zapisz_odslone('/ligi/' || :'od_slug', NULL, 'wewnetrzne', NULL, NULL,
+                      'komputer', '198.51.100.1', 'Inna przeglądarka', NULL, NULL, NULL);
+SELECT set_config('request.jwt.claim.sub', :OD_ADMIN, false);
+SELECT _oczekuj('admin czyta odsłony', (SELECT count(*) FROM odslony), 3);
+SELECT _oczekuj('odsłona zalogowanego ma jego konto',
+                (SELECT count(*) FROM odslony WHERE user_id = :OBCY::uuid), 1);
+SELECT _oczekuj('admin: raport turnieju liczy 2 osoby',
+                (SELECT (analityka_turnieju(:OD_TURNIEJ::uuid, CURRENT_DATE, CURRENT_DATE)->'suma'->>'goscie')::bigint), 2);
+SELECT _oczekuj('admin: przegląd ma turniej na liście',
+                (SELECT jsonb_array_length(analityka_przeglad(CURRENT_DATE - 6, CURRENT_DATE)->'turnieje')::bigint), 1);
+SELECT _oczekuj('admin: lista nowych kont się liczy',
+                (SELECT CASE WHEN jsonb_typeof(analityka_konta(CURRENT_DATE - 6, CURRENT_DATE)) = 'array' THEN 1 ELSE 0 END)::bigint, 1);
+RESET ROLE;
+DELETE FROM odslony;
+DELETE FROM turnieje WHERE id = :OD_TURNIEJ::uuid;
+DELETE FROM profiles WHERE id = :OD_ADMIN::uuid;
+DELETE FROM auth.users WHERE id = :OD_ADMIN::uuid;
+
 SELECT _sekcja('Każda tabela w public ma włączone RLS');
 DO $$
 DECLARE
