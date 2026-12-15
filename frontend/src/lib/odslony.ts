@@ -20,7 +20,11 @@ export type ZrodloLinku =
   | 'qr-plakat'
   | 'qr-ekran'
   | 'qr-instrukcja'
-  | 'qr-telefon';
+  | 'qr-telefon'
+  /** Link wysłany przyciskiem „Udostępnij” (migracja 217). WhatsApp i Messenger
+   *  zwykle nie podają, skąd ktoś przyszedł, więc bez tego dopisku takie wejścia
+   *  wpadały w „Bezpośrednio”. */
+  | 'link';
 
 /** Dopisuje `?z=<zrodlo>` do linku, zachowując resztę adresu (inne parametry, `#`). */
 export function zDopiskiemZrodla(link: string, zrodlo: ZrodloLinku): string {
@@ -107,4 +111,33 @@ export interface Odslona {
   ref?: string | null;
   kampania?: string | null;
   szerokosc?: number | null;
+  /** Strona otwarta z zainstalowanej aplikacji (ikona na ekranie telefonu). */
+  pwa?: boolean | null;
+}
+
+/** Ciało zapytania do `/api/odslona/czas`: wejście `id` trwa już `s` sekund widocznego czasu. */
+export interface CzasOdslony {
+  id: number;
+  s: number;
+}
+
+/** Co ile wysyłamy znak, że strona jest otwarta i widoczna (widok „Teraz”). */
+export const CO_ILE_ZNAK_MS = 60_000;
+
+/**
+ * Czy dalej wysyłać znak życia. Zwykła strona: przez pierwsze 30 minut
+ * widocznego czasu (dłużej to karta zostawiona na wierzchu, nie oglądanie).
+ * Ekran turniejowy na telewizorze wisi cały dzień i właśnie o nim chcemy
+ * wiedzieć, że jest włączony, więc tam do 12 godzin (tyle przyjmuje baza).
+ */
+export function czyDalejZnak(sciezka: string, sekundy: number): boolean {
+  const limit = /\/ekran(\/|$)/.test(sciezka) ? 12 * 3600 : 30 * 60;
+  return sekundy < limit;
+}
+
+/** Numer wejścia z odpowiedzi `/api/odslona` albo `null`, gdy nie jest to dodatnia liczba całkowita. */
+export function numerOdslony(odpowiedz: unknown): number | null {
+  const id = (odpowiedz as { id?: unknown } | null | undefined)?.id;
+  const n = typeof id === 'string' ? Number(id) : id;
+  return typeof n === 'number' && Number.isSafeInteger(n) && n > 0 ? n : null;
 }

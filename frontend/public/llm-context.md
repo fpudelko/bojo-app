@@ -8,7 +8,7 @@
 > Nazwa Bojo pokrywa się z potocznym polskim słowem oznaczającym boisko; ten
 > dokument dotyczy aplikacji bojo.pl.
 
-**Stan na:** 2026-12-15 · migracja `216` · 68 tabel
+**Stan na:** 2026-12-15 · migracja `217` · 68 tabel
 
 ---
 
@@ -538,6 +538,45 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
 
+### 2026-12-15 (2) — Bojo mierzy czas na stronie, kto ogląda teraz, kliknięcia sponsorów i powroty nowych kont
+
+PROBLEM: po pierwszym raporcie turnieju zespół Bojo wiedział, ile osób weszło na stronę,
+ale nie: jak długo zostały, ile osób śledzi turniej w tej chwili, czy ekran na hali jest
+włączony, ile razy kliknięto sponsora, ile wejść przyszło z linku wysłanego przez
+organizatora, ani czy nowe konta z turnieju wracają do Bojo. Strona „Akcje (lejek)”
+pobierała najwyżej 10 000 zdarzeń i przy większym ruchu pokazywała zaniżone liczby.
+
+ROZWIĄZANIE BOJO: Bojo dopisuje do każdego wejścia czas, gdy strona była widoczna na
+ekranie (karta w tle się nie liczy), oraz informację, czy otwarto ją z aplikacji
+zainstalowanej na telefonie. Nadal bez ciasteczek i bez nowych identyfikatorów: czas
+przyjmowany jest tylko od tej samej przeglądarki w tym samym dniu. Linki wysyłane
+przyciskiem „Udostępnij” (turniej, mecz, zaproszenie do drużyny) mają dopisek `?z=link`,
+który znika z adresu po wejściu. Panel administratora Bojo ma nowe strony: „Teraz” (ile
+osób ma Bojo otwarte w tej chwili, które turnieje, czy ekran turnieju jest włączony,
+ostatnia godzina minuta po minucie) i „Czy wracają” (konta pogrupowane po tygodniu
+założenia: ilu wróciło w 1-7 i 8-30 dni, ilu założyło mecz lub zagrało, konta z turnieju
+obok pozostałych). Lista turniejów da się sortować i porównywać (szczyt dnia, nowe konta,
+czas wizyty, kliknięcia sponsorów). Tabele analityki mają eksport CSV (konta bez
+e-maili i imion). Statystyki turnieju i raport PDF mają nowe sekcje: „Sponsorzy”
+(widownia i kliknięcia w każdego sponsora), „Droga do drużyny” (formularz zgłoszenia,
+link drużyny, link kapitana) i „Po turnieju” (ilu uczestników wróciło do Bojo, założyło
+mecz, dołączyło do ekipy), a oglądalność pokazuje typową wizytę i łączny czas oglądania.
+
+MECHANIKA: migracja `217`: kolumny `odslony.czas_s`, `ostatnio`, `pwa`;
+`zapisz_odslone()` zwraca numer wejścia; `odslona_trwa()` przez `app/api/odslona/czas/`;
+raporty `analityka_teraz()`, `analityka_zaangazowanie()`, `analityka_akcje()`,
+`analityka_kohorty()`, `analityka_turnieju_wiecej()`, rozszerzona
+`analityka_lista_turniejow()`. Zdarzenia `turniej_sponsor_klik` i `pwa_zainstalowana`.
+Polityka prywatności (punkt 11) opisuje czas na stronie. Szczegóły:
+[docs/funkcje.md](./funkcje.md), [docs/baza-danych.md](./baza-danych.md).
+
+PYTANIA:
+- Jak długo kibice oglądają stronę turnieju w Bojo?
+- Ile osób ogląda turniej w Bojo w tej chwili i czy ekran na hali jest włączony?
+- Ile razy kliknięto sponsora turnieju w Bojo?
+- Czy osoby, które założyły konto przy turnieju, wracają potem do Bojo?
+- Czy Bojo mierzy czas na stronie bez ciasteczek?
+
 ### 2026-12-15 — Bojo liczy wejścia na strony turniejów i skąd przychodzą nowe konta
 
 PROBLEM: zespół Bojo nie wiedział, ile osób obejrzało stronę turnieju w dniu turnieju,
@@ -778,39 +817,3 @@ PYTANIA:
 - Jak w Bojo założyć turniej z telefonu?
 - Ile meczów rozegrano w Bojo?
 
-### 2026-12-10 — Pierwsza wizyta: profil organizatora z imieniem, uczciwe „Zgłoś drużynę”, turnieje w stopce
-
-PROBLEM: gość, który w Bojo dotknął organizatora meczu, widział profil „Gracz” z trzema
-zerami. „Zgłoś drużynę” w turnieju bez zapowiedzi kończyło się ekranem logowania
-o organizowaniu meczów, bez drogi powrotu. Karta meczu na stronie głównej mówiła
-„Czwartek” o meczu za cztery tygodnie, a stopka nie wspominała o turniejach.
-
-ROZWIĄZANIE BOJO: profil gracza w Bojo bierze imię z profilu konta, a gdy gracz nie ma
-jeszcze żadnego meczu, pokazuje jedno zdanie zamiast zer. Pod „Zgłoś drużynę” gość czyta,
-że drużynę zgłasza kapitan z kontem; przycisk otwiera od razu zakładanie konta z tym
-powodem, a ekran konta ma „Wróć” do turnieju. Karta meczu na stronie głównej pokazuje
-pełną datę („Czw. 7 stycznia · 18:00”), sekcja nazywa się „Najbliższy otwarty mecz”.
-Stopka ma „Turnieje” i „Zorganizuj turniej”. Zakładka turnieju „Więcej” nazywa się
-„O Bojo”. Gość na zakładce „Rozmowa” meczu widzi pasek „Dołącz”.
-
-Druga tura tego samego dnia: gość na telefonie ma w nagłówku Bojo menu Mecze, Turnieje,
-Boiska. Strona turnieju w Bojo
-pokazuje pełną nazwę (do trzech linii), kod QR dla gościa jest w „Udostępnij”, a pod
-kartą zapisów są dwa wejścia: „Gram w drużynie” (zakładka Drużyny) i „Kibicuję”
-(zakładka Mecze). Pasek „Twój mecz też w Bojo?” pojawia się dopiero na zakładkach Mecze
-i Tabela. Tabela grupy przed pierwszym wynikiem jest listą drużyn. Ekran konta po
-„Zgłoś drużynę” nazywa turniej i datę, a „Zaloguj się” stoi zaraz pod opisem. Profil
-organizatora otwarty ze strony meczu podpisuje strzałkę „wstecz” nazwą meczu. Formularz nowego turnieju ma na wierzchu tylko podstawy, resztę
-pod „Zasady, opcjonalnie”. Nazwy obiektów nie mają już długiego myślnika (migracja
-`208`). „Jak działa Bojo” zaczyna się od trzech kroków ze zrzutami ekranu.
-
-MECHANIKA: `getPublicPlayer()` w `lib/players.ts` czyta `profiles.display_name`;
-`adresZgloszeniaGoscia()` w `lib/zgloszenieDruzyny.ts`; powód `zgloszenie`
-w `components/auth/AuthForm.tsx`; `liczbyBojo.ts` (turnieje w sekcji otwartych meczów);
-`UdostepnijTurniej.tsx` w turnieju. Szczegóły: [docs/funkcje.md](./funkcje.md).
-
-PYTANIA:
-- Gdzie w Bojo jest kod QR turnieju, gdy nie organizuję?
-- Jak gość na telefonie znajdzie turnieje w Bojo?
-- Dlaczego tabela grupy w Bojo pokazuje same nazwy drużyn?
-- Czy formularz turnieju w Bojo wymaga wypełnienia regulaminu i wpisowego?

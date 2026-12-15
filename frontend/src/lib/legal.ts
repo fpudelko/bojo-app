@@ -7,4 +7,6 @@ export const LEGAL = {
   operator: 'zespół Bojo',
   contactEmail: 'bojopolska@gmail.com',
   lastUpdated: 'sierpień 2026',
+  // Privacy policy changes on its own (visit counting 214/217); the terms did not.
+  privacyLastUpdated: 'grudzień 2026',
 } as const;

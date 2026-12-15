@@ -3,6 +3,7 @@
 // One description of the sections feeds both the stats tab and the PDF report,
 // so the two cannot drift. Pure functions, tested without a browser.
 import { plural } from './plural';
+import { czasCzytelnie } from './analitykaRaporty';
 
 export interface AktywnoscTurnieju {
   druzyny: {
@@ -197,8 +198,105 @@ const ZRODLA: Record<string, string> = {
 };
 const URZADZENIA: Record<string, string> = { telefon: 'Telefon', komputer: 'Komputer', tablet: 'Tablet' };
 
+/** Time on page (migration 217, `analityka_zaangazowanie`). */
+export interface Zaangazowanie {
+  wizyty: number;
+  z_pomiarem: number;
+  mediana_s: number | null;
+  mediana_wizyty_s: number | null;
+  czas_laczny_s: number;
+  srednio_stron: number | null;
+  jedna_strona: number;
+  ponad_minute: number;
+  pwa: number;
+  /** `strona` (kind of page) for the whole site; `podstrona`/`zakladka` for one tournament. */
+  strony: {
+    strona: string | null; podstrona: string | null; zakladka: string | null;
+    goscie: number; mediana_s: number | null; czas_laczny_s: number;
+  }[];
+}
+
+/** Sponsors, shared links, the road into a team and what came after (migration 217). */
+export interface WiecejOTurnieju {
+  sponsorzy: { id: string; nazwa: string; link: boolean; klikniecia: number }[];
+  info_goscie: number;
+  linki_wyslane: number;
+  pwa: number;
+  lejek: {
+    zglos_goscie: number; zgloszone_przez_kapitana: number;
+    link_druzyny_goscie: number; dolaczyli_linkiem: number;
+    link_kapitana_goscie: number; kapitan_przejal: number;
+  };
+  po_turnieju: {
+    od: string; trwa: boolean; ludzie: number; nowe: number; wrocili: number; nowe_wrocili: number;
+    mecz_zalozyl: number; zagral: number; ekipa: number; inny_turniej: number;
+  };
+}
+
+/** Sections from `analityka_turnieju_wiecej`, dropped when empty. */
+export function sekcjeWiecej(w: WiecejOTurnieju | null): SekcjaRaportu[] {
+  if (!w) return [];
+  const l = w.lejek;
+  const p = w.po_turnieju;
+  const zLinkiem = w.sponsorzy.filter((s) => s.link);
+  const klikniecia = zLinkiem.reduce((suma, s) => suma + s.klikniecia, 0);
+  const sekcje: SekcjaRaportu[] = [];
+
+  if (w.sponsorzy.length > 0) {
+    sekcje.push({
+      tytul: 'Sponsorzy',
+      wiersze: [
+        { etykieta: 'Widzieli sponsorów', wartosc: w.info_goscie, dopisek: 'osoby na stronie turnieju (zakładka Info)' },
+        { etykieta: 'Kliknięcia w sponsorów', wartosc: klikniecia, dopisek: 'przejścia na stronę sponsora' },
+        ...zLinkiem
+          .filter((s) => s.klikniecia > 0)
+          .sort((a, b) => b.klikniecia - a.klikniecia)
+          .map((s) => ({ etykieta: s.nazwa, wartosc: s.klikniecia, dopisek: plural(s.klikniecia, 'kliknięcie', 'kliknięcia', 'kliknięć') })),
+      ],
+    });
+  }
+
+  sekcje.push({
+    tytul: 'Droga do drużyny',
+    wiersze: [
+      { etykieta: 'Weszli na formularz zgłoszenia', wartosc: l.zglos_goscie },
+      { etykieta: 'Drużyny zgłoszone przez kapitanów', wartosc: l.zgloszone_przez_kapitana },
+      { etykieta: 'Otworzyli link drużyny', wartosc: l.link_druzyny_goscie },
+      { etykieta: 'Dołączyli do składu z linku', wartosc: l.dolaczyli_linkiem, dopisek: proc(l.dolaczyli_linkiem, l.link_druzyny_goscie) },
+      { etykieta: 'Otworzyli link kapitana', wartosc: l.link_kapitana_goscie },
+      { etykieta: 'Kapitanowie przejęli drużynę', wartosc: l.kapitan_przejal },
+      { etykieta: 'Weszli z wysłanego linku', wartosc: w.linki_wyslane, dopisek: 'przycisk Udostępnij' },
+      { etykieta: 'Weszli z aplikacji na telefonie', wartosc: w.pwa, dopisek: 'zainstalowane Bojo' },
+    ],
+  });
+
+  // Only once the tournament is over: earlier every number is zero by definition.
+  if (!p.trwa) {
+    sekcje.push({
+      tytul: 'Po turnieju',
+      wiersze: [
+        { etykieta: 'Uczestnicy z kontem', wartosc: p.ludzie, dopisek: 'zawodnicy, kapitanowie, obserwujący' },
+        { etykieta: 'Wrócili do Bojo', wartosc: p.wrocili, dopisek: proc(p.wrocili, p.ludzie) },
+        { etykieta: 'Nowe konta, które wróciły', wartosc: p.nowe_wrocili, dopisek: p.nowe ? `z ${p.nowe} nowych` : undefined },
+        { etykieta: 'Zorganizowali mecz', wartosc: p.mecz_zalozyl },
+        { etykieta: 'Zagrali w meczu', wartosc: p.zagral },
+        { etykieta: 'Dołączyli do ekipy', wartosc: p.ekipa },
+        { etykieta: 'Zagrali w innym turnieju', wartosc: p.inny_turniej },
+      ],
+    });
+  }
+
+  return sekcje
+    .map((s) => ({ ...s, wiersze: s.wiersze.filter((x) => x.wartosc !== 0) }))
+    .filter((s) => s.wiersze.length > 0);
+}
+
 /** Visits as one report section; `null` when nothing was measured yet. */
-export function sekcjaOgladalnosci(o: OgladalnoscDoRaportu | null, krotkaData: (d: string) => string): SekcjaRaportu | null {
+export function sekcjaOgladalnosci(
+  o: OgladalnoscDoRaportu | null,
+  krotkaData: (d: string) => string,
+  z?: Zaangazowanie | null,
+): SekcjaRaportu | null {
   if (!o || o.suma.goscie === 0) return null;
   const wiersze: WierszRaportu[] = [
     { etykieta: 'Odwiedzający stronę turnieju', wartosc: o.suma.goscie, dopisek: 'osoby w kolejnych dniach, bez obsługi turnieju' },
@@ -207,6 +305,11 @@ export function sekcjaOgladalnosci(o: OgladalnoscDoRaportu | null, krotkaData: (
     { etykieta: 'Zalogowani', wartosc: o.suma.zalogowani },
     { etykieta: 'Konta założone po wejściu', wartosc: o.suma.nowe_konta },
   ];
+  // Time on page exists only for visits after migration 217.
+  if (z && z.z_pomiarem > 0) {
+    if (z.mediana_wizyty_s) wiersze.push({ etykieta: 'Typowa wizyta', wartosc: czasCzytelnie(z.mediana_wizyty_s), dopisek: 'mediana czasu na stronach turnieju' });
+    if (z.czas_laczny_s >= 60) wiersze.push({ etykieta: 'Łączny czas oglądania', wartosc: czasCzytelnie(z.czas_laczny_s) });
+  }
   const dzien = [...o.dni].sort((a, b) => b.goscie - a.goscie)[0];
   if (dzien) wiersze.push({ etykieta: 'Najmocniejszy dzień', wartosc: dzien.goscie, dopisek: krotkaData(dzien.dzien) });
   const godzina = [...o.godziny].sort((a, b) => b.goscie - a.goscie)[0];

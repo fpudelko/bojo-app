@@ -1,5 +1,5 @@
 import { NextRequest } from 'next/server';
-import { czyAutomat, ipZNaglowka, urzadzenieZ, type Odslona } from '@/lib/odslony';
+import { czyAutomat, ipZNaglowka, numerOdslony, urzadzenieZ, type Odslona } from '@/lib/odslony';
 
 // Zapis jednego wejścia na stronę (migracja 214, `zapisz_odslone`).
 //
@@ -12,8 +12,10 @@ import { czyAutomat, ipZNaglowka, urzadzenieZ, type Odslona } from '@/lib/odslon
 // Token logowania przekazujemy dalej (nagłówek Authorization), więc baza
 // sama ustala `user_id` przez `auth.uid()`; przeglądarka nie może go podać.
 //
-// Endpoint zawsze odpowiada 204: liczenie wejść nie może psuć strony ani
-// wywoływać błędów w konsoli, nawet gdy baza nie odpowiada.
+// Endpoint odpowiada 200 z numerem wejścia (`{ id }`, migracja 217: do niego
+// przeglądarka dopisuje potem czas na stronie przez `/api/odslona/czas`), a przy
+// każdym kłopocie 204: liczenie wejść nie może psuć strony ani wywoływać
+// błędów w konsoli, nawet gdy baza nie odpowiada.
 
 const pusta = () => new Response(null, { status: 204 });
 
@@ -58,6 +60,7 @@ export async function POST(req: NextRequest) {
     p_miasto: naglowekMiasta(req.headers.get('x-vercel-ip-city')),
     p_region: req.headers.get('x-vercel-ip-country-region'),
     p_kraj: req.headers.get('x-vercel-ip-country'),
+    p_pwa: cialo.pwa === true ? true : null,
   });
   const wyslij = (autoryzacjaBazy: string) => fetch(`${url}/rest/v1/rpc/zapisz_odslone`, {
     method: 'POST',
@@ -67,11 +70,15 @@ export async function POST(req: NextRequest) {
   });
 
   try {
-    const odp = await wyslij(token);
+    let odp = await wyslij(token);
     // Wygasły token: wejście i tak się liczy, tylko bez konta.
-    if (odp.status === 401 && token !== `Bearer ${klucz}`) await wyslij(`Bearer ${klucz}`);
+    if (odp.status === 401 && token !== `Bearer ${klucz}`) odp = await wyslij(`Bearer ${klucz}`);
+    if (!odp.ok) return pusta();
+    // PostgREST oddaje wynik funkcji skalarnej jako samą liczbę.
+    const id = numerOdslony({ id: await odp.json() });
+    return id ? Response.json({ id }) : pusta();
   } catch {
     // Pomiar jest mniej ważny niż strona: błąd zapisu połykamy.
+    return pusta();
   }
-  return pusta();
 }

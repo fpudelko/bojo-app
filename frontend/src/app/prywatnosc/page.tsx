@@ -17,7 +17,7 @@ export default function PrywatnosePage() {
       <main className="flex-1 max-w-2xl mx-auto w-full px-4 py-10">
 
         <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 mb-1">Polityka prywatności</h1>
-        <p className="text-sm text-slate-400 mb-8">Ostatnia aktualizacja: {LEGAL.lastUpdated}</p>
+        <p className="text-sm text-slate-400 mb-8">Ostatnia aktualizacja: {LEGAL.privacyLastUpdated}</p>
 
         <LegalSection title="1. Administrator danych">
           <p>
@@ -199,8 +199,13 @@ export default function PrywatnosePage() {
           <p className="mt-2">
             Liczymy też <strong>wejścia na podstrony</strong> (np. ile osób obejrzało stronę
             turnieju i o której godzinie), razem z rodzajem urządzenia, stroną, z której ktoś
-            przyszedł, oznaczeniem kodu QR (dopisek <span className="font-mono">?z=</span>{' '}
-            w adresie) i przybliżonym miastem ustalonym z adresu sieci.
+            przyszedł, oznaczeniem kodu QR albo wysłanego linku (dopisek{' '}
+            <span className="font-mono">?z=</span> w adresie) i przybliżonym miastem ustalonym
+            z adresu sieci. Do wejścia dopisujemy też, <strong>jak długo strona była widoczna
+            na ekranie</strong> (przeglądarka co minutę wysyła sam licznik sekund, gdy karta jest
+            na wierzchu), czy otwarto ją z aplikacji zainstalowanej na telefonie oraz
+            kliknięcia w logotypy sponsorów turnieju. To te same dane o wejściu, bez nowych
+            identyfikatorów.
           </p>
           <p className="mt-2">
             Dla osób <strong>niezalogowanych zapis nie zawiera konta, adresu e-mail ani adresu

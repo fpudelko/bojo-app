@@ -11,11 +11,16 @@ import { supabase } from '@/lib/supabase';
 import { terazWPolsce } from '@/lib/czasPolski';
 import { plural } from '@/lib/plural';
 import {
-  ETYKIETY_KAMPANII, ETYKIETY_URZADZEN, ETYKIETY_ZRODEL, dodajDni, godzinyDnia,
+  ETYKIETY_KAMPANII, ETYKIETY_URZADZEN, ETYKIETY_ZRODEL, czasCzytelnie, dodajDni, godzinyDnia,
   krotkaData, najlepszyDzien, nazwaPodstrony, procent, zbijHosty, type GodzinaRaportu,
 } from '@/lib/analitykaRaporty';
 import { Karta, Liczba, ListaSlupkow, SlupkiPionowe, kiedy } from '@/components/admin/Analityka';
-import { sekcjeRaportu, type AktywnoscTurnieju } from '@/lib/raportTurnieju';
+import {
+  sekcjeRaportu, sekcjeWiecej, type AktywnoscTurnieju, type WiecejOTurnieju, type Zaangazowanie,
+} from '@/lib/raportTurnieju';
+
+/** `analityka_teraz` (migration 217): people with the page open in the last 3 minutes. */
+interface Teraz { teraz: number; ostatnia_godzina: number; dzis: number; ekrany: number }
 
 export interface RaportTurnieju {
   turniej: {
@@ -54,6 +59,9 @@ export default function StatystykiTurnieju({ turniejId, onRaport }: {
   const [okno, setOkno] = useState<Okno>('turniej');
   const [dane, setDane] = useState<RaportTurnieju | null>(null);
   const [aktywnosc, setAktywnosc] = useState<AktywnoscTurnieju | null>(null);
+  const [wiecej, setWiecej] = useState<WiecejOTurnieju | null>(null);
+  const [zaangazowanie, setZaangazowanie] = useState<Zaangazowanie | null>(null);
+  const [teraz, setTeraz] = useState<Teraz | null>(null);
   const [laduje, setLaduje] = useState(true);
   const [blad, setBlad] = useState<string | null>(null);
   const [dzien, setDzien] = useState<string | null>(null);
@@ -77,13 +85,19 @@ export default function StatystykiTurnieju({ turniejId, onRaport }: {
   const wczytaj = useCallback(async () => {
     setLaduje(true);
     setBlad(null);
-    const [{ data, error }, akt] = await Promise.all([
+    const [{ data, error }, akt, wiec, zaang, tera] = await Promise.all([
       supabase.rpc('analityka_turnieju', { p_turniej: turniejId, p_od: zakres.od, p_do: zakres.do }),
-      // Without migration 216 the function is missing: the visit report still works.
+      // Without migration 216/217 these are missing: the visit report still works.
       supabase.rpc('analityka_turnieju_aktywnosc', { p_turniej: turniejId }),
+      supabase.rpc('analityka_turnieju_wiecej', { p_turniej: turniejId }),
+      supabase.rpc('analityka_zaangazowanie', { p_od: zakres.od, p_do: zakres.do, p_turniej: turniejId }),
+      supabase.rpc('analityka_teraz', { p_turniej: turniejId }),
     ]);
     if (error) setBlad(error.message);
     setAktywnosc(akt.error ? null : (akt.data as AktywnoscTurnieju | null));
+    setWiecej(wiec.error ? null : (wiec.data as WiecejOTurnieju | null));
+    setZaangazowanie(zaang.error ? null : (zaang.data as Zaangazowanie | null));
+    setTeraz(tera.error ? null : (tera.data as Teraz | null));
     const r = (data as RaportTurnieju | null) ?? null;
     setDane(r);
     onRaport?.(r);
@@ -105,7 +119,8 @@ export default function StatystykiTurnieju({ turniejId, onRaport }: {
 
   const pelny = !!dane?.pelny;
 
-  const sekcje = aktywnosc ? sekcjeRaportu(aktywnosc) : [];
+  const sekcje = aktywnosc ? [...sekcjeRaportu(aktywnosc), ...sekcjeWiecej(wiecej)] : [];
+  const zPomiarem = !!zaangazowanie && zaangazowanie.z_pomiarem > 0;
 
   return (
     <>
@@ -180,6 +195,28 @@ export default function StatystykiTurnieju({ turniejId, onRaport }: {
         <Liczba etykieta="Zalogowani" wartosc={s?.zalogowani ?? '…'} pod="różne konta" />
         <Liczba etykieta="Nowe konta" wartosc={s?.nowe_konta ?? '…'} pod="założone po wejściu na turniej" />
       </div>
+      {(teraz || zPomiarem) && (
+        <div className="mb-3 grid grid-cols-2 gap-3 md:grid-cols-4">
+          {teraz && (
+            <Liczba
+              etykieta="Teraz na stronie"
+              wartosc={teraz.teraz}
+              pod={`w ostatniej godzinie ${teraz.ostatnia_godzina}${teraz.ekrany ? `, ekran włączony` : ''}`}
+            />
+          )}
+          {zPomiarem && (
+            <>
+              <Liczba etykieta="Typowa wizyta" wartosc={czasCzytelnie(zaangazowanie.mediana_wizyty_s)} pod="mediana czasu na stronach turnieju" />
+              <Liczba etykieta="Łączny czas oglądania" wartosc={czasCzytelnie(zaangazowanie.czas_laczny_s)} pod="wszystkich osób razem" />
+              <Liczba
+                etykieta="Zostali dłużej niż minutę"
+                wartosc={zaangazowanie.ponad_minute}
+                pod={`z ${zaangazowanie.wizyty} wizyt${zaangazowanie.pwa ? `, ${zaangazowanie.pwa} z aplikacji` : ''}`}
+              />
+            </>
+          )}
+        </div>
+      )}
       {t && (
         <p className="mb-5 text-sm text-slate-600">
           {t.druzyny} drużyn · {t.zawodnicy} zawodników na listach, z tego {t.zawodnicy_z_kontem} z kontem w Bojo
@@ -238,6 +275,23 @@ export default function StatystykiTurnieju({ turniejId, onRaport }: {
             }))}
           />
         </Karta>
+        {zPomiarem && (
+          <Karta tytul="Gdzie zostawali najdłużej" opis="Łączny czas na podstronie; obok typowy czas jednego wejścia. Mierzony od 15.12.2026.">
+            <ListaSlupkow
+              pozycje={[...zaangazowanie.strony]
+                .filter((p) => p.czas_laczny_s > 0)
+                .sort((a, b) => b.czas_laczny_s - a.czas_laczny_s)
+                .map((p) => ({
+                  klucz: `${p.podstrona}-${p.zakladka}`,
+                  nazwa: nazwaPodstrony(p.podstrona, p.zakladka),
+                  wartosc: p.czas_laczny_s,
+                  pokaz: czasCzytelnie(p.czas_laczny_s),
+                  dopisek: `typowo ${czasCzytelnie(p.mediana_s)}`,
+                }))}
+              pusto="Brak pomiaru czasu."
+            />
+          </Karta>
+        )}
         <Karta tytul="Skąd przyszli">
           <ListaSlupkow
             pozycje={(dane?.zrodla ?? []).map((z) => ({

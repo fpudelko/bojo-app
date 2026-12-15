@@ -8,7 +8,32 @@ import { useAdminStan } from '@/lib/admin';
 import {
   ETYKIETY_KAMPANII, ETYKIETY_ZRODEL, dodajDni, krotkaData, nazwaHosta, zakresDni,
 } from '@/lib/analitykaRaporty';
-import { Karta, Liczba, ListaSlupkow, RamaAnalityki, SlupkiPionowe, WyborZakresu, kiedy } from '@/components/admin/Analityka';
+import {
+  Karta, Liczba, ListaSlupkow, PrzyciskCsv, RamaAnalityki, SlupkiPionowe, WyborZakresu, kiedy,
+} from '@/components/admin/Analityka';
+import type { KolumnaCsv } from '@/lib/csv';
+
+// CSV bez e-maila i imienia: arkusz łatwo wysłać dalej, a do analizy
+// wystarczy identyfikator konta. Dane osobowe zostają w panelu.
+const KOLUMNY_CSV: KolumnaCsv<NoweKonto>[] = [
+  { naglowek: 'Konto (id)', wartosc: (k) => k.id },
+  { naglowek: 'Założone', wartosc: (k) => k.created_at },
+  { naglowek: 'Logowanie przez', wartosc: (k) => k.dostawca },
+  { naglowek: 'Pierwsza strona', wartosc: (k) => k.pierwsza_sciezka },
+  { naglowek: 'Źródło', wartosc: (k) => k.pierwsze_zrodlo },
+  { naglowek: 'Strona odsyłająca', wartosc: (k) => k.pierwszy_ref },
+  { naglowek: 'Kampania', wartosc: (k) => k.pierwsza_kampania },
+  { naglowek: 'Turniej', wartosc: (k) => k.turniej_nazwa },
+  { naglowek: 'Miasto', wartosc: (k) => k.miasto },
+  { naglowek: 'Urządzenie', wartosc: (k) => k.urzadzenie },
+  { naglowek: 'Wyświetlenia', wartosc: (k) => k.odslon },
+  { naglowek: 'Dni aktywne', wartosc: (k) => k.dni_aktywne },
+  { naglowek: 'Ostatnio', wartosc: (k) => k.ostatnio },
+  { naglowek: 'Mecze założone', wartosc: (k) => k.mecze_zalozone },
+  { naglowek: 'Mecze zagrane', wartosc: (k) => k.mecze_zagrane },
+  { naglowek: 'Turnieje założone', wartosc: (k) => k.turnieje_zalozone },
+  { naglowek: 'W drużynie turnieju', wartosc: (k) => k.w_druzynie_turnieju },
+];
 
 interface NoweKonto {
   id: string; email: string | null; nazwa: string | null; created_at: string; dostawca: string;
@@ -89,7 +114,10 @@ export default function NoweKontaPage() {
 
   return (
     <RamaAnalityki tytul="Nowe konta" podtytul="Kiedy powstały, skąd przyszli ich właściciele i co zrobili potem" laduje={laduje} odswiez={wczytaj}>
-      <WyborZakresu dni={dni} onZmiana={setDni} />
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <WyborZakresu dni={dni} onZmiana={setDni} />
+        <PrzyciskCsv nazwa={`nowe konta ${dni} dni`} kolumny={KOLUMNY_CSV} wiersze={lista} />
+      </div>
       {blad && <p className="mb-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">Nie udało się wczytać: {blad}</p>}
 
       <div className="mb-5 grid grid-cols-2 gap-3 md:grid-cols-4">

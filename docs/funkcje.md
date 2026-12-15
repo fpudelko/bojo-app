@@ -6634,6 +6634,51 @@ Raport turnieju od `215` **nie liczy obsługi**: organizatora, osób z
 (cały pseudonim). Przegląd `/admin/analityka/wejscia` liczy wszystkich, więc
 liczby turnieju w tabeli przeglądu mogą być wyższe niż na stronie turnieju.
 
+**Więcej pomiaru w tych samych granicach (migracja `217`, 2026-12-15).** Prośba
+właściciela: „zbierajmy, co się da, co jest czyste prawnie i nie wpływa na
+doświadczenie użytkownika”. Nadal bez ciasteczek i bez identyfikatora w przeglądarce.
+
+- **Czas na stronie.** `/api/odslona` oddaje numer wejścia (`zapisz_odslone()` zwraca
+  `bigint`; przy powtórce w 30 s numer tamtego wejścia). `LicznikOdslon` liczy tylko
+  czas WIDOCZNEJ karty i wysyła `{ id, s }` do `app/api/odslona/czas/` co minutę
+  (`CO_ILE_ZNAK_MS`), przy schowaniu karty, zamknięciu (`sendBeacon`) i zmianie adresu.
+  Znak co minutę idzie przez pierwsze 30 minut, na `/ekran` do 12 h (`czyDalejZnak()`).
+  Baza (`odslona_trwa()`) przyjmuje tylko od tej samej osoby w tym samym dniu
+  (pseudonim liczony od nowa z IP i przeglądarki, `_gosc_dnia()`) i tylko w górę.
+  Kolumny `odslony.czas_s` i `ostatnio`.
+- **Aplikacja na telefonie.** `odslony.pwa` (tryb `display-mode: standalone`) i zdarzenie
+  `pwa_zainstalowana` (`appinstalled`).
+- **Sponsorzy.** `<Sponsorzy turniejId>` zapisuje `turniej_sponsor_klik`
+  `{ turniejId, sponsorId }`. Widownia sponsorów = osoby na zakładce Info.
+- **Wysłane linki.** `udostepnijTurniej()`, `shareEvent()` i „Wyślij” na stronie drużyny
+  dopisują `?z=link` (`zDopiskiemZrodla(link, 'link')`); WhatsApp nie podaje referrera,
+  więc bez dopisku takie wejścia wpadały w „Bezpośrednio”. Dopisek znika z paska po wejściu.
+
+Odczyt:
+- `/admin/analityka/teraz` — kto ma Bojo otwarte (znak w ostatnich 3 min), turnieje
+  i strony teraz, włączone ekrany, ostatnia godzina minuta po minucie; odświeża się co
+  20 s, gdy karta jest widoczna (`analityka_teraz()`, z `p_turniej` także dla
+  organizatora udostępnionego turnieju).
+- `/admin/analityka/kohorty` („Czy wracają”) — konta po tygodniu założenia: powrót
+  w 1-7 i 8-30 dni (mianownik: konta dość stare, żeby okno się domknęło), mecz
+  założony, zagrany, ekipa; konta z turnieju obok pozostałych (`analityka_kohorty()`).
+  Wejścia zbieramy od 2026-12-15, więc starsze tygodnie widzą tylko akcje i są zaniżone.
+- `/admin/analityka` („Akcje (lejek)”) liczy w bazie (`analityka_akcje(dni)`), bez limitu
+  10 000 zdarzeń, z tabelą wszystkich akcji i oknem 7/30/90/365 dni. Podpisy akcji:
+  `ETYKIETY_AKCJI` w `lib/analitykaRaporty.ts`.
+- `/admin/analityka/wejscia` ma kartę „Jak długo zostają” (`analityka_zaangazowanie()`):
+  typowa wizyta, stron na wizytę, wizyty jednej strony, wejścia z aplikacji, czas na
+  części Bojo.
+- `/admin/analityka/turnieje` sortuje i porównuje (szczyt dnia, nowe konta zawodników,
+  spoza Bojo, z wysłanego linku, mediana czasu, kliknięcia sponsorów, udostępnienia).
+- Raport turnieju (ekran i PDF) dostaje sekcje z `analityka_turnieju_wiecej()`
+  (`sekcjeWiecej()` w `lib/raportTurnieju.ts`): „Sponsorzy”, „Droga do drużyny”,
+  „Po turnieju” (od północy po ostatnim dniu: ilu uczestników z kontem wróciło, założyło
+  mecz, zagrało, weszło do ekipy, zagrało w innym turnieju) oraz czas w „Oglądalności”.
+- **CSV** (`lib/csv.ts`, przycisk `PrzyciskCsv`): akcje, lista turniejów, nowe konta,
+  kohorty. Średnik i BOM pod polski Excel, ochrona przed formułami. CSV nowych kont
+  celowo bez e-maila i imienia.
+
 ## Czego NIE ma
 
 Zapora przed zmyślaniem. Poniższe **nie istnieje** w kodzie — jeśli piszesz dokumentację

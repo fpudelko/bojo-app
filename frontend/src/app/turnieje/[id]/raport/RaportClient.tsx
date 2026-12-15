@@ -18,8 +18,8 @@ import { terazWPolsce } from '@/lib/czasPolski';
 import { krotkaData } from '@/lib/analitykaRaporty';
 import { LogoIcon } from '@/components/Logo';
 import {
-  liczbyGlowne, rozlozNaStrony, sekcjaOgladalnosci, sekcjeRaportu,
-  type AktywnoscTurnieju, type OgladalnoscDoRaportu, type SekcjaRaportu,
+  liczbyGlowne, rozlozNaStrony, sekcjaOgladalnosci, sekcjeRaportu, sekcjeWiecej,
+  type AktywnoscTurnieju, type OgladalnoscDoRaportu, type SekcjaRaportu, type WiecejOTurnieju, type Zaangazowanie,
 } from '@/lib/raportTurnieju';
 import { nazwaPlikuPdf, pdfZArkuszy, udostepnijPlik, zapiszPlik } from '@/lib/pobierzPdf';
 
@@ -66,6 +66,10 @@ export default function RaportClient() {
   const [meta, setMeta] = useState<MetaTurnieju | null>(null);
   const [aktywnosc, setAktywnosc] = useState<AktywnoscTurnieju | null>(null);
   const [ogladalnosc, setOgladalnosc] = useState<OgladalnoscDoRaportu | null>(null);
+  // Migracja 217: sponsorzy, droga do drużyny, po turnieju, czas na stronie.
+  // Bez niej raport powstaje jak wcześniej.
+  const [wiecej, setWiecej] = useState<WiecejOTurnieju | null>(null);
+  const [zaangazowanie, setZaangazowanie] = useState<Zaangazowanie | null>(null);
   const [plik, setPlik] = useState<'gotowe' | 'robie' | 'blad' | 'pobrano'>('gotowe');
   const arkusze = useRef<(HTMLElement | null)[]>([]);
   const dzis = terazWPolsce().data;
@@ -75,9 +79,11 @@ export default function RaportClient() {
     (async () => {
       const turniejId = UUID.test(id) ? id : (await getTurniej(id).catch(() => null))?.id;
       if (!turniejId) { if (aktualne) setStan('brak'); return; }
-      const [akt, ogl] = await Promise.all([
+      const [akt, ogl, wiec, zaang] = await Promise.all([
         supabase.rpc('analityka_turnieju_aktywnosc', { p_turniej: turniejId }),
         supabase.rpc('analityka_turnieju', { p_turniej: turniejId, p_od: POCZATEK_POMIARU, p_do: terazWPolsce().data }),
+        supabase.rpc('analityka_turnieju_wiecej', { p_turniej: turniejId }),
+        supabase.rpc('analityka_zaangazowanie', { p_od: POCZATEK_POMIARU, p_do: terazWPolsce().data, p_turniej: turniejId }),
       ]);
       if (!aktualne) return;
       if (akt.error || ogl.error) { setStan(akt.error?.code === '42501' || ogl.error?.code === '42501' ? 'brak-dostepu' : 'brak'); return; }
@@ -86,6 +92,8 @@ export default function RaportClient() {
       setMeta(raport.turniej);
       setAktywnosc(akt.data as AktywnoscTurnieju);
       setOgladalnosc(raport);
+      setWiecej(wiec.error ? null : (wiec.data as WiecejOTurnieju | null));
+      setZaangazowanie(zaang.error ? null : (zaang.data as Zaangazowanie | null));
       setStan('gotowe');
     })();
     return () => { aktualne = false; };
@@ -94,11 +102,18 @@ export default function RaportClient() {
   const sekcje = useMemo(() => {
     if (!aktywnosc) return [];
     const lista = sekcjeRaportu(aktywnosc);
-    const ogl = sekcjaOgladalnosci(ogladalnosc, krotkaData);
+    const ogl = sekcjaOgladalnosci(ogladalnosc, krotkaData, zaangazowanie);
     // Oglądalność zaraz po ludziach: to pierwsze pytanie organizatora i sponsora.
     if (ogl) lista.splice(Math.min(2, lista.length), 0, ogl);
-    return lista;
-  }, [aktywnosc, ogladalnosc]);
+    // Sponsorzy tuż za oglądalnością (to dla nich organizator wysyła raport),
+    // reszta na końcu.
+    const dodatki = sekcjeWiecej(wiecej);
+    const sponsorzy = dodatki.filter((d) => d.tytul === 'Sponsorzy');
+    const reszta = dodatki.filter((d) => d.tytul !== 'Sponsorzy');
+    const poOgladalnosci = ogl ? lista.indexOf(ogl) + 1 : Math.min(2, lista.length);
+    lista.splice(poOgladalnosci, 0, ...sponsorzy);
+    return [...lista, ...reszta];
+  }, [aktywnosc, ogladalnosc, wiecej, zaangazowanie]);
   const strony = useMemo(() => rozlozNaStrony(sekcje, POJEMNOSC_PIERWSZEJ, POJEMNOSC), [sekcje]);
 
   if (stan === 'laduje') {

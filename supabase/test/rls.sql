@@ -2863,6 +2863,55 @@ SELECT _oczekuj_wyjatek('obcy nie zobaczy statystyk udostępnionego turnieju',
 RESET ROLE;
 SELECT _oczekuj('organizator nie wyłączył udostępnienia',
                 (SELECT count(*) FROM turniej_statystyki_udostepnione WHERE turniej_id = :OD_TURNIEJ::uuid), 1);
+
+-- 217: czas na stronie, „teraz”, lejek w bazie, kohorty, dodatki turnieju.
+SET ROLE anon;
+SELECT zapisz_odslone('/turnieje/' || :'od_slug' || '/ekran', NULL, 'bezposrednie', NULL, 'link',
+                      'komputer', '203.0.113.9', 'Ekran 217', NULL, NULL, NULL, true) AS od_id \gset
+SELECT _oczekuj('powtórka w 30 s oddaje numer tamtego wejścia (217)',
+                (SELECT CASE WHEN zapisz_odslone('/turnieje/' || :'od_slug' || '/ekran', NULL, 'bezposrednie', NULL, NULL,
+                                                 'komputer', '203.0.113.9', 'Ekran 217', NULL, NULL, NULL, true) = :od_id
+                             THEN 1 ELSE 0 END)::bigint, 1);
+-- Ktoś inny (inna przeglądarka) nie przedłuży cudzego wejścia; czas idzie tylko w górę.
+SELECT odslona_trwa(:od_id, 95, '203.0.113.9', 'Inna przeglądarka');
+SELECT odslona_trwa(:od_id, 125, '203.0.113.9', 'Ekran 217');
+SELECT odslona_trwa(:od_id, 60, '203.0.113.9', 'Ekran 217');
+SELECT _oczekuj_wyjatek('anon nie zobaczy, kto jest teraz (217)', 'SELECT analityka_teraz()');
+SELECT _oczekuj_wyjatek('anon nie zobaczy lejka (217)', 'SELECT analityka_akcje(30)');
+SELECT _oczekuj_wyjatek('anon nie zobaczy zaangażowania (217)',
+  'SELECT analityka_zaangazowanie(CURRENT_DATE, CURRENT_DATE)');
+RESET ROLE;
+SELECT _oczekuj('czas na stronie: tylko ta sama osoba i tylko w górę (217)',
+                (SELECT czas_s FROM odslony WHERE id = :od_id)::bigint, 125);
+SELECT _oczekuj('wejście z aplikacji i z wysłanego linku zapisane (217)',
+                (SELECT count(*) FROM odslony WHERE id = :od_id AND pwa AND kampania = 'link'), 1);
+
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub', :OBCY, false);
+SELECT _oczekuj_wyjatek('zalogowany bez admina nie zobaczy kohort (217)', 'SELECT analityka_kohorty(12)');
+SELECT _oczekuj_wyjatek('zalogowany bez admina nie zobaczy lejka (217)', 'SELECT analityka_akcje(30)');
+SELECT _oczekuj_wyjatek('obcy nie zobaczy dodatków turnieju (217)',
+  format('SELECT analityka_turnieju_wiecej(%L)', :OD_TURNIEJ));
+SELECT _oczekuj_wyjatek('obcy nie zobaczy, kto jest teraz na turnieju (217)',
+  format('SELECT analityka_teraz(%L)', :OD_TURNIEJ));
+SELECT set_config('request.jwt.claim.sub', :T_ORGANIZATOR, false);
+SELECT _oczekuj('organizator po udostępnieniu: ekran turnieju włączony teraz (217)',
+                (SELECT (analityka_teraz(:OD_TURNIEJ::uuid)->>'ekrany')::bigint), 1);
+SELECT _oczekuj('organizator: wejścia z wysłanego linku (217)',
+                (SELECT (analityka_turnieju_wiecej(:OD_TURNIEJ::uuid)->>'linki_wyslane')::bigint), 1);
+SELECT _oczekuj('organizator: mediana czasu na swoim turnieju (217)',
+                (SELECT (analityka_zaangazowanie(CURRENT_DATE, CURRENT_DATE, :OD_TURNIEJ::uuid)->>'mediana_s')::bigint), 125);
+SELECT _oczekuj_wyjatek('organizator nie zobaczy, kto jest teraz w całym serwisie (217)', 'SELECT analityka_teraz()');
+SELECT _oczekuj_wyjatek('organizator nie zobaczy zaangażowania całego serwisu (217)',
+  'SELECT analityka_zaangazowanie(CURRENT_DATE, CURRENT_DATE)');
+SELECT set_config('request.jwt.claim.sub', :OD_ADMIN, false);
+SELECT _oczekuj('admin: lejek liczony w bazie (217)',
+                (SELECT CASE WHEN jsonb_typeof(analityka_akcje(30)->'typy') = 'array' THEN 1 ELSE 0 END)::bigint, 1);
+SELECT _oczekuj('admin: kohorty kont (217)',
+                (SELECT CASE WHEN jsonb_typeof(analityka_kohorty(12)->'tygodnie') = 'array' THEN 1 ELSE 0 END)::bigint, 1);
+SELECT _oczekuj('admin: teraz w całym serwisie (217)',
+                (SELECT CASE WHEN (analityka_teraz()->>'teraz')::int >= 1 THEN 1 ELSE 0 END)::bigint, 1);
+RESET ROLE;
 DELETE FROM odslony;
 DELETE FROM turnieje WHERE id = :OD_TURNIEJ::uuid;
 DELETE FROM profiles WHERE id = :OD_ADMIN::uuid;

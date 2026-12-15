@@ -2,22 +2,44 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Lock, RefreshCw } from 'lucide-react';
+import { Download, Lock, RefreshCw } from 'lucide-react';
 import type { ReactNode } from 'react';
 import Header from '@/components/layout/Header';
 import { useAdminStan } from '@/lib/admin';
 import { ZAKRESY } from '@/lib/analitykaRaporty';
+import { doCsv, nazwaPlikuCsv, pobierzCsv, type KolumnaCsv } from '@/lib/csv';
+import { terazWPolsce } from '@/lib/czasPolski';
 
 // Wspólne klocki stron `/admin/analityka/*`. Wygląd jak reszta panelu admina
 // (jasne karty), wykresy jednoseryjne w jednym odcieniu: słupek to liczba osób,
 // nie kategoria, więc kolor nie niesie żadnej tożsamości.
 
 const ZAKLADKI = [
+  { href: '/admin/analityka/teraz', etykieta: 'Teraz' },
   { href: '/admin/analityka/turnieje', etykieta: 'Turnieje' },
   { href: '/admin/analityka/wejscia', etykieta: 'Wejścia' },
   { href: '/admin/analityka/konta', etykieta: 'Nowe konta' },
+  { href: '/admin/analityka/kohorty', etykieta: 'Czy wracają' },
   { href: '/admin/analityka', etykieta: 'Akcje (lejek)' },
 ] as const;
+
+/** Przycisk „CSV”: pobiera tabelę do Excela/Arkuszy (`lib/csv.ts`). */
+export function PrzyciskCsv<T>({ nazwa, kolumny, wiersze }: {
+  nazwa: string;
+  kolumny: readonly KolumnaCsv<T>[];
+  wiersze: readonly T[];
+}) {
+  return (
+    <button
+      type="button"
+      disabled={wiersze.length === 0}
+      onClick={() => pobierzCsv(doCsv(kolumny, wiersze), nazwaPlikuCsv(nazwa, terazWPolsce().data))}
+      className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+    >
+      <Download className="h-3.5 w-3.5" /> CSV
+    </button>
+  );
+}
 
 export function NawigacjaAnalityki() {
   const sciezka = usePathname();
@@ -208,6 +230,8 @@ export interface PozycjaListy {
   klucz: string;
   nazwa: ReactNode;
   wartosc: number;
+  /** Co pokazać zamiast liczby (np. „3 min 10 s”); pasek dalej liczy z `wartosc`. */
+  pokaz?: ReactNode;
   dopisek?: ReactNode;
   href?: string;
 }
@@ -232,7 +256,7 @@ export function ListaSlupkow({ pozycje, pusto = 'Brak danych w tym okresie.', li
             <div className="flex items-baseline justify-between gap-3">
               <span className="min-w-0 truncate text-slate-700">{nazwa}</span>
               <span className="shrink-0 tabular-nums font-semibold text-slate-900">
-                {p.wartosc}
+                {p.pokaz ?? p.wartosc}
                 {p.dopisek && <span className="ml-1.5 text-xs font-normal text-slate-500">{p.dopisek}</span>}
               </span>
             </div>

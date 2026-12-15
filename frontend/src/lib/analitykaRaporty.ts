@@ -37,6 +37,7 @@ export const ETYKIETY_KAMPANII: Record<string, string> = {
   'qr-ekran': 'QR z ekranu na hali',
   'qr-instrukcja': 'QR z instrukcji dla drużyn',
   'qr-telefon': 'QR pokazany na telefonie',
+  link: 'Wysłany link (przycisk Udostępnij)',
 };
 
 export const ETYKIETY_URZADZEN: Record<string, string> = {
@@ -159,3 +160,54 @@ export function krotkaData(data: string): string {
   const dzienTyg = ['nd', 'pn', 'wt', 'śr', 'cz', 'pt', 'sb'][new Date(Date.UTC(r, m - 1, d)).getUTCDay()];
   return `${dzienTyg} ${String(d).padStart(2, '0')}.${String(m).padStart(2, '0')}`;
 }
+
+/** Czas po ludzku: „45 s”, „3 min 10 s”, „2 h 5 min”; `null`/brak pomiaru jako „brak”. */
+export function czasCzytelnie(sekundy: number | null | undefined): string {
+  if (sekundy === null || sekundy === undefined || !Number.isFinite(sekundy)) return 'brak';
+  const s = Math.max(0, Math.round(sekundy));
+  if (s < 60) return `${s} s`;
+  if (s < 3600) {
+    const m = Math.floor(s / 60);
+    const r = s % 60;
+    return r ? `${m} min ${r} s` : `${m} min`;
+  }
+  const h = Math.floor(s / 3600);
+  const m = Math.round((s % 3600) / 60);
+  return m ? `${h} h ${m} min` : `${h} h`;
+}
+
+/** Akcje z `analytics_events` po polsku (lejek, wejścia, CSV). Brak wpisu = surowy klucz. */
+export const ETYKIETY_AKCJI: Record<string, string> = {
+  login: 'Logowanie',
+  event_created: 'Utworzony mecz',
+  event_joined: 'Dołączenie do meczu',
+  group_created: 'Utworzona ekipa',
+  group_joined: 'Dołączenie do ekipy',
+  wizard_step: 'Krok kreatora meczu',
+  wizard_summary_open: 'Podgląd meczu w kreatorze',
+  event_shared: 'Wysłany link do meczu',
+  event_link_opened: 'Otwarty link do meczu',
+  guest_joined: 'Zapis bez konta',
+  guest_claimed: 'Gość założył konto',
+  settlement_shared: 'Wysłane rozliczenie',
+  squad_shared: 'Wysłany skład',
+  repeat_invited: 'Powtórz mecz: zaproszenia',
+  event_do_kalendarza: 'Mecz dodany do kalendarza',
+  turniej_utworzony: 'Utworzony turniej',
+  turniej_druzyna_zgloszona: 'Zgłoszona drużyna',
+  turniej_dolaczyl_do_druzyny: 'Dołączenie do drużyny z linku',
+  turniej_kapitan_ustawiony: 'Ustawiony kapitan',
+  turniej_kapitan_przejal_druzyne: 'Kapitan przejął drużynę',
+  turniej_mecz_poprowadzony: 'Mecz turnieju poprowadzony',
+  turniej_wynik_poprawiony: 'Poprawiony wynik meczu turnieju',
+  turniej_udostepniony: 'Udostępniony turniej',
+  turniej_kod_pokazany: 'Pokazany kod QR turnieju',
+  turniej_sponsor_klik: 'Kliknięcie w sponsora',
+  turniej_zamieniony_w_ekipe: 'Drużyna turnieju zamieniona w ekipę',
+  turniej_zaproszenia_wyslane: 'Zaproszenia do drużyny',
+  boisko_otwarte: 'Wejście na stronę boiska',
+  boisko_zorganizuj: 'Klik „Zorganizuj tutaj”',
+  boisko_pobliskie: 'Klik w pobliskie boisko',
+  argument_skopiowany: 'Skopiowany tekst dla ekipy',
+  pwa_zainstalowana: 'Zainstalowana aplikacja',
+};
