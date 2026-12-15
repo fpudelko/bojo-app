@@ -2756,7 +2756,7 @@ SELECT _oczekuj('adres konta ze składu: bez tokenu i bez has_account',
 RESET ROLE;
 DELETE FROM events WHERE id = :MECZ_POWT::uuid;
 
-SELECT _sekcja('Odsłony: zapis dla każdego, odczyt admin, organizator po udostępnieniu (214, 215)');
+SELECT _sekcja('Odsłony: zapis dla każdego, odczyt admin, organizator po udostępnieniu (214-216)');
 
 \set OD_ADMIN   '''abababab-0000-4000-8000-000000000214'''
 \set OD_TURNIEJ '''abababab-0000-4000-8000-0000000002a4'''
@@ -2829,15 +2829,24 @@ SELECT zapisz_odslone('/turnieje/' || :'od_slug', NULL, 'wewnetrzne', NULL, NULL
                       'telefon', '192.0.2.50', 'Telefon organizatora', NULL, NULL, NULL);
 SELECT _oczekuj_wyjatek('organizator bez udostępnienia nie widzi statystyk',
   format('SELECT analityka_turnieju(%L, CURRENT_DATE, CURRENT_DATE)', :OD_TURNIEJ));
+SELECT _oczekuj_wyjatek('organizator bez udostępnienia nie widzi aktywności turnieju (216)',
+  format('SELECT analityka_turnieju_aktywnosc(%L)', :OD_TURNIEJ));
+SELECT _oczekuj_wyjatek('organizator nie dostanie listy wszystkich turniejów (216)',
+  'SELECT analityka_lista_turniejow()');
 SELECT _oczekuj_odmowe('organizator nie udostępni statystyk sam sobie',
   format('INSERT INTO turniej_statystyki_udostepnione (turniej_id) VALUES (%L)', :OD_TURNIEJ));
 SELECT set_config('request.jwt.claim.sub', :OD_ADMIN, false);
 INSERT INTO turniej_statystyki_udostepnione (turniej_id) VALUES (:OD_TURNIEJ::uuid);
+SELECT _oczekuj('admin: lista wszystkich turniejów zawiera turniej bez drużyn (216)',
+                (SELECT count(*) FROM jsonb_array_elements(analityka_lista_turniejow()) e
+                  WHERE e->>'id' = :OD_TURNIEJ), 1);
 SELECT _oczekuj('admin: obsługa turnieju nie wlicza się do odwiedzających',
                 (SELECT (analityka_turnieju(:OD_TURNIEJ::uuid, CURRENT_DATE, CURRENT_DATE)->'suma'->>'goscie')::bigint), 2);
 SELECT set_config('request.jwt.claim.sub', :T_ORGANIZATOR, false);
 SELECT _oczekuj('organizator po udostępnieniu widzi statystyki',
                 (SELECT (analityka_turnieju(:OD_TURNIEJ::uuid, CURRENT_DATE, CURRENT_DATE)->'suma'->>'goscie')::bigint), 2);
+SELECT _oczekuj('organizator po udostępnieniu widzi aktywność turnieju (216)',
+                (SELECT (analityka_turnieju_aktywnosc(:OD_TURNIEJ::uuid)->'mecze'->>'wszystkie')::bigint), 0);
 SELECT _oczekuj('organizator nie dostaje imion i e-maili nowych kont',
                 (SELECT jsonb_array_length(analityka_turnieju(:OD_TURNIEJ::uuid, CURRENT_DATE, CURRENT_DATE)->'konta')::bigint), 0);
 SELECT _oczekuj('organizator widzi, że statystyki są udostępnione',
@@ -2847,6 +2856,8 @@ DELETE FROM turniej_statystyki_udostepnione WHERE turniej_id = :OD_TURNIEJ::uuid
 SELECT set_config('request.jwt.claim.sub', :OBCY, false);
 SELECT _oczekuj('obcy nie widzi udostępnień',
                 (SELECT count(*) FROM turniej_statystyki_udostepnione), 0);
+SELECT _oczekuj_wyjatek('obcy nie zobaczy aktywności udostępnionego turnieju (216)',
+  format('SELECT analityka_turnieju_aktywnosc(%L)', :OD_TURNIEJ));
 SELECT _oczekuj_wyjatek('obcy nie zobaczy statystyk udostępnionego turnieju',
   format('SELECT analityka_turnieju(%L, CURRENT_DATE, CURRENT_DATE)', :OD_TURNIEJ));
 RESET ROLE;

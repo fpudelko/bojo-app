@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pdfZJpeg, wymiaryJpeg, bajtyZDataUrl } from '@/lib/pdfZObrazu';
+import { pdfZJpeg, pdfZJpegow, wymiaryJpeg, bajtyZDataUrl } from '@/lib/pdfZObrazu';
 
 // Najmniejszy sensowny nagłówek JPEG: SOI, APP0 (długość 16), SOF0 z wymiarami 3×2, EOI.
 function jpeg(szer: number, wys: number): Uint8Array {
@@ -50,5 +50,26 @@ describe('pdfZJpeg', () => {
 describe('bajtyZDataUrl', () => {
   it('dekoduje base64 z adresu data:', () => {
     expect(Array.from(bajtyZDataUrl('data:image/jpeg;base64,/9g='))).toEqual([0xff, 0xd8]);
+  });
+});
+
+describe('pdfZJpegow (raport turnieju)', () => {
+  it('składa trzy strony A4, każdą ze swoim obrazem, z poprawną tablicą xref', () => {
+    const b = pdfZJpegow([jpeg(10, 14), jpeg(20, 28), jpeg(30, 42)], 210, 297);
+    const pdf = tekst(b);
+    expect(pdf).toContain('/Kids [3 0 R 6 0 R 9 0 R] /Count 3');
+    expect(pdf).toContain('/Width 20 /Height 28');
+    expect(pdf).toContain('/Im0 10 0 R');
+    const xref = Number(pdf.match(/startxref\n(\d+)/)![1]);
+    const wpisy = pdf.slice(xref).split('\n').slice(3, 3 + 11);
+    wpisy.forEach((w, i) => {
+      const off = Number(w.slice(0, 10));
+      expect(pdf.slice(off).startsWith(`${i + 1} 0 obj`)).toBe(true);
+    });
+    expect(pdf).toContain('trailer\n<< /Size 12 /Root 1 0 R >>');
+  });
+
+  it('pusta lista stron to błąd, nie pusty plik', () => {
+    expect(() => pdfZJpegow([], 210, 297)).toThrow();
   });
 });

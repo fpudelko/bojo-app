@@ -6582,8 +6582,11 @@ zalogowania tylko w dniu jego założenia (ten sam pseudonim).
   spoza Bojo, zalogowani, najlepszy dzień), źródła, strony odsyłające (Facebook
   zbity w jedną pozycję), QR i kampanie, urządzenia, miasta, części Bojo,
   najczęściej oglądane strony, akcje z `analytics_events`. Zakres: dziś/7/30/90 dni.
-- `/admin/analityka/turnieje/[id]` — okno „wokół turnieju” (14 dni przed startem do
-  7 dni po końcu) albo 30/90 dni; dzień po dniu i godziny wybranego dnia, podstrony
+- `/admin/analityka/turnieje` (od `216`) — lista WSZYSTKICH turniejów i lig z wyszukiwarką,
+  także tych bez ani jednego wejścia (tabela na „Wejściach” pokazuje tylko odwiedzane).
+- `/admin/analityka/turnieje/[id]` — okno „cały turniej” (14 dni przed startem do dziś;
+  do 2026-12-15 kończyło się tydzień po turnieju i dla turniejów sprzed pomiaru dawało zera)
+  albo 30/90 dni; dzień po dniu i godziny wybranego dnia, podstrony
   i zakładki, mecze, drużyny, źródła, QR, urządzenia, miasta, drużyny/zawodnicy z kontem
   oraz konta założone po wejściu na turniej.
 - `/admin/analityka/konta` — każde nowe konto: kiedy, Google czy e-mail, pierwsze
@@ -6592,6 +6595,28 @@ zalogowania tylko w dniu jego założenia (ten sam pseudonim).
 
 Liczy baza (`analityka_przeglad()`, `analityka_turnieju()`, `analityka_konta()`),
 etykiety i zakresy dat są w `lib/analitykaRaporty.ts`.
+
+**Turniej w liczbach i raport PDF (migracja `216`, 2026-12-15).** Nad oglądalnością
+raport turnieju pokazuje to, co siedzi w danych samego turnieju, więc działa też dla
+turniejów sprzed pomiaru wejść (`analityka_turnieju_aktywnosc()`): drużyny (zgłoszone
+przez kapitanów / dodane przez organizatora, z kapitanem, regulamin, wpisowe, linki
+kapitana, przejęcia z linku), zawodnicy (z kontem, dopisani bez konta, dołączyli z linku,
+„To ja”), nowe konta po ogłoszeniu turnieju (zawodnicy, kapitanowie, obserwujący), prośby,
+kody QR (skany z plakatu/ekranu/instrukcji/telefonu, kody pokazane w oknie kodów, plakat
+i ekran otwarte), mecze (prowadzone na żywo, gole, strzelcy, kartki), obserwujący,
+udostępnienia, galeria, sponsorzy. Sekcje opisuje `lib/raportTurnieju.ts`, wspólnie dla
+ekranu i PDF. „Kod pokazany” to nowe zdarzenie `turniej_kod_pokazany` (`OknoKodowTurnieju`,
+`OknoKoduQr`), a `turniej_udostepniony` niesie od teraz `turniejId`; oba liczą się od
+2026-12-15.
+
+Przycisk „Raport PDF” prowadzi na `/turnieje/[id]/raport`: arkusze A4 bez ramki aplikacji
+(`jestSciezkaWidgetu()`), sekcje rozkładane na strony przez `rozlozNaStrony()` (dwie
+kolumny, długa sekcja dzieli się na „ciąg dalszy”), „Wyślij PDF” podaje plik do arkusza
+systemowego telefonu (WhatsApp, poczta; na komputerze pobiera), „Pobierz”, „Drukuj”.
+PDF składa `pdfZJpegow()` (`lib/pdfZObrazu.ts`, wielostronicowy, bez biblioteki) ze zdjęć
+arkuszy (`pdfZArkuszy()` w `lib/pobierzPdf.ts`). Kolory arkusza są wpisane w hex, bo ciemny
+motyw przemalowuje `bg-white`/`text-slate-*`. Dostęp jak do statystyk:
+`moze_widziec_statystyki_turnieju()` (admin albo zarządzający udostępnionym turniejem).
 
 **Organizator: dopiero po udostępnieniu (migracja `215`, 2026-12-15).** Decyzja
 właściciela: widok statystyk dla organizatora jest opcjonalny i włącza go admin,
