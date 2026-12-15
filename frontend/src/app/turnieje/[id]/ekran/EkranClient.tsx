@@ -289,7 +289,7 @@ export default function EkranClient() {
       <div className={`flex min-w-0 items-center gap-[1em] rounded-[1em] p-[0.8em] ${opcje.rozmiar === 'mala' ? 'max-w-[26em]' : ''} ${
         opcje.wyroznij ? 'border-2 border-[color:var(--e-zywo-ramka)] bg-[color:var(--e-komunikat)]' : 'bg-[color:var(--e-karta)]'
       }`}>
-        <KodQr tekst={opcje.tekst} etykieta={`Kod QR: ${opcje.podpis}`} className={`${r.qr} shrink-0 rounded-[0.4em]`} />
+        <KodQr tekst={opcje.tekst} zrodlo="qr-ekran" etykieta={`Kod QR: ${opcje.podpis}`} className={`${r.qr} shrink-0 rounded-[0.4em]`} />
         <div className="min-w-0">
           <p className={`truncate text-[color:var(--e-tekst2)] ${r.nad}`}>{opcje.nadtytul}</p>
           <p className={`font-display font-bold tracking-tight ${r.tytul}`}>{opcje.tytul}</p>
@@ -837,7 +837,7 @@ export default function EkranClient() {
   
                   {widok === 'bojo' && (
                     <div className="flex h-full items-center gap-[2em]">
-                      <KodQr tekst={link} etykieta={`Kod QR: ${linkBezProtokolu}`} className="h-[14em] w-[14em] shrink-0 rounded-[0.6em]" />
+                      <KodQr tekst={link} zrodlo="qr-ekran" etykieta={`Kod QR: ${linkBezProtokolu}`} className="h-[14em] w-[14em] shrink-0 rounded-[0.6em]" />
                       <div className="min-w-0">
                         <p className="font-display text-[2.4em] font-bold leading-tight">Twoje mecze w telefonie</p>
                         <ol className="mt-[0.6em] space-y-[0.4em]">

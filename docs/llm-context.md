@@ -8,7 +8,7 @@
 > Nazwa Bojo pokrywa się z potocznym polskim słowem oznaczającym boisko; ten
 > dokument dotyczy aplikacji bojo.pl.
 
-**Stan na:** 2026-12-14 · migracja `213` · 65 tabel
+**Stan na:** 2026-12-15 · migracja `214` · 67 tabel
 
 ---
 
@@ -455,7 +455,9 @@ bazy.
 RLS w migracji — nie „nowy endpoint". Operacja wymagająca uprawnień ponad użytkownika
 to funkcja `SECURITY DEFINER` w bazie (RPC). Jedyny wyjątek od reguły „brak backendu"
 to `frontend/src/app/api/geocode/` — serwerowy proxy do Nominatim, bo przeglądarka nie
-może ustawić nagłówka `User-Agent`.
+może ustawić nagłówka `User-Agent`. Dwa kolejne wąskie wyjątki: `app/api/turniej-media/`
+(zdjęcia turnieju na Cloudflare R2) i `app/api/odslona/` (licznik wejść na strony, bo
+tylko serwer widzi adres IP i przybliżone miasto z nagłówków Vercela).
 
 Migracje SQL w Bojo uruchamia workflow GitHub Actions, nie człowiek wklejający je do
 Supabase → SQL Editor. Które pliki już poszły, wie dziennik `schema_migracje` w bazie,
@@ -535,6 +537,38 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 ## Ostatnie zmiany
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
+
+### 2026-12-15 — Bojo liczy wejścia na strony turniejów i skąd przychodzą nowe konta
+
+PROBLEM: zespół Bojo nie wiedział, ile osób obejrzało stronę turnieju w dniu turnieju,
+skąd przyszli (Facebook, kod QR z plakatu, Google) ani który turniej przyprowadził nowe
+konta. Pomiar produktowy zapisywał akcje (utworzony mecz, zgłoszona drużyna), ale nie
+wejścia na strony turniejów. Organizatorzy pytali o oglądalność, a odpowiedzi nie było.
+
+ROZWIĄZANIE BOJO: Bojo liczy każde wejście na stronę bez ciasteczek i bez zapisywania
+adresu IP. „Ta sama osoba” to dzienny pseudonim: skrót z losowej soli dnia, adresu IP
+i przeglądarki; sól jest kasowana po dniu, więc wizyt z dwóch dni nie da się połączyć.
+Panel administratora Bojo (`/admin/analityka/wejscia`) pokazuje odwiedzających dzień po
+dniu, turnieje z liczbą osób, źródła wejść, strony odsyłające, skany kodów QR, urządzenia
+i przybliżone miasta. Strona jednego turnieju pokazuje ruch godzina po godzinie,
+oglądane zakładki, mecze i drużyny oraz konta założone po wejściu na ten turniej.
+`/admin/analityka/konta` pokazuje każde nowe konto z pierwszym wejściem (turniej,
+kod QR, Facebook) i tym, co zrobiło potem. Kody QR na plakacie, ekranie na hali,
+w instrukcji dla drużyn i w oknie kodów mają dopisek `?z=qr-…`, który znika z adresu
+po wejściu. Raporty widzi wyłącznie administrator Bojo; organizator turnieju jeszcze nie.
+
+MECHANIKA: tabela `odslony` i funkcja `zapisz_odslone()` (migracja `214`), zapis przez
+`app/api/odslona/`, licznik `components/LicznikOdslon.tsx` w layoucie, raporty
+`analityka_przeglad()`, `analityka_turnieju()`, `analityka_konta()`. Polityka prywatności
+(punkt 11) opisuje pomiar. Szczegóły: [docs/funkcje.md](./funkcje.md),
+[docs/baza-danych.md](./baza-danych.md).
+
+PYTANIA:
+- Ile osób obejrzało stronę turnieju w Bojo i o której godzinie było ich najwięcej?
+- Czy Bojo używa ciasteczek albo zapisuje adres IP do liczenia odwiedzin?
+- Skąd wiadomo, ile osób zeskanowało kod QR z plakatu turnieju w Bojo?
+- Który turniej przyprowadził do Bojo najwięcej nowych kont?
+- Czy organizator turnieju widzi statystyki odwiedzin swojego turnieju w Bojo?
 
 ### 2026-12-14 (2) — Turniej w Bojo: bieżący etap i strzelcy na górze tabel, remis króla strzelców
 
@@ -770,46 +804,3 @@ PYTANIA:
 - Jak gość na telefonie znajdzie turnieje w Bojo?
 - Dlaczego tabela grupy w Bojo pokazuje same nazwy drużyn?
 - Czy formularz turnieju w Bojo wymaga wypełnienia regulaminu i wpisowego?
-
-### 2026-12-08 — Przegląd ekranów: strona meczu dla zaproszonego, krzyżyk przy graczu, kreator i turniej prościej
-
-PROBLEM: po zmianie wyglądu Bojo właściciel przejrzał każdy ekran i zgłosił, że
-zaproszona osoba widzi najpierw skład zamiast terminu i miejsca, przyciski „Usuń”
-i „Na rezerwę” przy każdym graczu zaśmiecają skład, prośba o dołączenie była za
-jasna, rzadkie ustawienia kreatora meczu zasłaniały najważniejsze, a długie nazwy
-turniejów rozpychały kafelki.
-
-ROZWIĄZANIE BOJO: strona meczu Bojo otwiera się na zakładce Info u kogoś spoza
-meczu (termin w jednym wierszu, miejsce, ikony kalendarza i nawigacji);
-po dołączeniu przechodzi raz na Skład. Gracz w składzie widzi linię „Grasz w tym
-meczu” bez numeru miejsca. Organizator usuwa gracza albo przenosi go na rezerwę
-po dotknięciu czerwonego krzyżyka przy jego nazwisku. Prośba o dołączenie u gracza
-jest niebieską kartą w nagłówku z przyciskiem „Anuluj”. Wolne miejsca bramkarzy
-mają w rzędzie kółek ikonę rękawicy. „Wypisali się” widzi tylko organizator.
-Wpisanie wyniku jest dostępne, gdy po meczu jest skład (co najmniej dwie osoby).
-Podział na drużyny włącza przycisk na Składzie. Lista meczów nie ma już
-szybkich filtrów Dziś / 3 dni / Tydzień; przycisk lokalizacji to „Pokaż najbliżej
-Ciebie”. W kreatorze meczu lista rezerwowa i bramkarze osobno są w zwijanej sekcji
-„Więcej ustawień” na ostatnim kroku. W kreatorze turnieju wpisowe stoi
-przed zasadami gry, a formuła ma opcję „Inna”: organizator opisuje ją słowami,
-a zespół Bojo dostaje zgłoszenie. Kafelki turniejów mają stały rozmiar i jedną czcionkę,
-długa nazwa łamie się w dwie linie. „Usuń konto” w profilu jest małym szarym napisem.
-Na komputerze górny pasek Bojo ma to samo menu co telefon: Mecze, Szukaj, Turnieje,
-Ekipy. Na zakładce Info nagłówek meczu nie powtarza terminu i miejsca z karty Info.
-Gracz na rezerwie widzi pod plakietką, że dostanie powiadomienie, gdy zwolni się
-miejsce. W kreatorze meczu „Dalej” na kroku „Gdzie gracie?” jest przygaszone, dopóki
-nie wybrano miejsca. Zgłoszenie drużyny do turnieju bierze imię z profilu i nie pyta
-o e-mail.
-
-MECHANIKA: `app/wydarzenia/[id]/EventDetailClient.tsx` (zakładka startowa,
-`akcjeGracza`), `app/wydarzenia/EventsListView.tsx`, `app/wydarzenia/nowe/page.tsx`,
-`app/turnieje/nowe/page.tsx` (`zglosZyczenieWygladu()` z `lib/bledy.ts`),
-`components/turnieje/KartaTurnieju.tsx`, `app/profil/page.tsx`,
-`components/layout/Header.tsx`, `app/turnieje/[id]/zglos/page.tsx`.
-Szczegóły: [docs/funkcje.md](./funkcje.md).
-
-PYTANIA:
-- Dlaczego link do meczu w Bojo otwiera się na zakładce Info, a nie na składzie?
-- Jak organizator usuwa gracza z meczu albo przenosi go na rezerwę w Bojo?
-- Gdzie w kreatorze meczu Bojo włącza się listę rezerwową i osobne miejsca dla bramkarzy?
-- Co zrobić, gdy formuła turnieju nie pasuje do żadnej z gotowych w Bojo?

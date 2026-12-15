@@ -7,6 +7,7 @@ import {
   UsersRound, RefreshCw, TrendingUp,
 } from 'lucide-react';
 import Header from '@/components/layout/Header';
+import { NawigacjaAnalityki } from '@/components/admin/Analityka';
 import { useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
 import {
@@ -214,6 +215,8 @@ export default function AnalyticsAdminPage() {
     <div className="min-h-screen flex flex-col bg-slate-50">
       <Header />
       <main className="flex-1 max-w-4xl mx-auto w-full px-4 py-8">
+        {/* Wejścia na strony, turnieje i nowe konta: osobne podstrony (migracja 214). */}
+        <NawigacjaAnalityki />
         <div className="mb-6 flex items-start justify-between gap-3">
           <div>
             <h1 className="text-2xl font-bold text-ink flex items-center gap-2">

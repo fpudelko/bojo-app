@@ -91,7 +91,7 @@ export default function OknoKodowTurnieju({ turniej, adres, userId, zarzadzaDruz
 
   const kod = (link: string, etykieta: string) => (
     <>
-      <KodQr tekst={link} etykieta={`Kod QR: ${etykieta}`} className="mx-auto mt-4 aspect-square w-full max-w-[18rem] rounded-xl" />
+      <KodQr tekst={link} zrodlo="qr-telefon" etykieta={`Kod QR: ${etykieta}`} className="mx-auto mt-4 aspect-square w-full max-w-[18rem] rounded-xl" />
       <p className="mt-3 break-all font-mono text-xs text-slate-400">{link.replace(/^https?:\/\//, '')}</p>
     </>
   );

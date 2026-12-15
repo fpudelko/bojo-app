@@ -1,17 +1,24 @@
 import { czyLinkBojo, kodQrZLogo, macierzQr, sciezkaQr } from '@/lib/kodQr';
+import { zDopiskiemZrodla, type ZrodloLinku } from '@/lib/odslony';
 
 /**
  * Kod QR jako SVG: czarne moduły na białym tle z marginesem (strefa ciszy),
  * a w środku logo Bojo (`kodQrZLogo`). Logo domyślnie tylko przy linku do Bojo
  * (`czyLinkBojo`): kod do zbiórki czy fundacji zostaje bez niego.
+ *
+ * `zrodlo` dopisuje do linku Bojo `?z=…` (np. `qr-plakat`), żeby w raporcie
+ * wejść było widać, ile osób zeskanowało plakat, a ile ekran na hali
+ * (migracja 214). Cudzych linków (zbiórka) nie ruszamy.
  */
-export default function KodQr({ tekst, className, etykieta, logo = czyLinkBojo(tekst) }: {
+export default function KodQr({ tekst, className, etykieta, logo = czyLinkBojo(tekst), zrodlo }: {
   tekst: string;
   className?: string;
   etykieta: string;
   logo?: boolean;
+  zrodlo?: ZrodloLinku;
 }) {
-  const { macierz, logo: okno } = logo ? kodQrZLogo(tekst) : { macierz: macierzQr(tekst), logo: null };
+  const adres = zrodlo && czyLinkBojo(tekst) ? zDopiskiemZrodla(tekst, zrodlo) : tekst;
+  const { macierz, logo: okno } = logo ? kodQrZLogo(adres) : { macierz: macierzQr(adres), logo: null };
   const margines = 2;
   const rozmiar = macierz.length + margines * 2;
   return (

@@ -1,9 +1,11 @@
 import type { Metadata, Viewport } from 'next';
+import { Suspense } from 'react';
 import { ThemeProvider } from 'next-themes';
 import './globals.css';
 import { AuthProvider } from '@/lib/auth';
 import { ToastProvider } from '@/lib/toast';
 import CookieBanner from '@/components/CookieBanner';
+import LicznikOdslon from '@/components/LicznikOdslon';
 import BottomNavGate from '@/components/layout/BottomNavGate';
 import PostSignupRoleModal from '@/components/onboarding/PostSignupRoleModal';
 import RejestracjaSW from '@/components/RejestracjaSW';
@@ -169,6 +171,12 @@ export default function RootLayout({
                 <RejestracjaSW />
                 <ZachetaInstalacji />
                 <PrzechwytywanieBledow />
+                {/* Liczy wejścia na strony (migracja 214). Suspense, bo czyta
+                    `?tab=` przez useSearchParams(), a bez niego build produkcyjny
+                    wywraca się na trasach prerenderowanych. */}
+                <Suspense fallback={null}>
+                  <LicznikOdslon />
+                </Suspense>
               </BottomNavVisibilityProvider>
             </ToastProvider>
           </AuthProvider>
