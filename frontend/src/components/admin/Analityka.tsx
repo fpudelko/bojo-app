@@ -13,7 +13,8 @@ import { ZAKRESY } from '@/lib/analitykaRaporty';
 // nie kategoria, więc kolor nie niesie żadnej tożsamości.
 
 const ZAKLADKI = [
-  { href: '/admin/analityka/wejscia', etykieta: 'Wejścia i turnieje' },
+  { href: '/admin/analityka/turnieje', etykieta: 'Turnieje' },
+  { href: '/admin/analityka/wejscia', etykieta: 'Wejścia' },
   { href: '/admin/analityka/konta', etykieta: 'Nowe konta' },
   { href: '/admin/analityka', etykieta: 'Akcje (lejek)' },
 ] as const;

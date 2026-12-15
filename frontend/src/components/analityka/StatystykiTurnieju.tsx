@@ -6,7 +6,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { RefreshCw } from 'lucide-react';
+import { FileText, RefreshCw } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { terazWPolsce } from '@/lib/czasPolski';
 import { plural } from '@/lib/plural';
@@ -15,6 +15,7 @@ import {
   krotkaData, najlepszyDzien, nazwaPodstrony, procent, zbijHosty, type GodzinaRaportu,
 } from '@/lib/analitykaRaporty';
 import { Karta, Liczba, ListaSlupkow, SlupkiPionowe, kiedy } from '@/components/admin/Analityka';
+import { sekcjeRaportu, type AktywnoscTurnieju } from '@/lib/raportTurnieju';
 
 export interface RaportTurnieju {
   turniej: {
@@ -40,7 +41,7 @@ export interface RaportTurnieju {
 }
 
 const OKNA = [
-  { klucz: 'turniej', etykieta: 'Wokół turnieju' },
+  { klucz: 'turniej', etykieta: 'Cały turniej' },
   { klucz: '30', etykieta: '30 dni' },
   { klucz: '90', etykieta: '90 dni' },
 ] as const;
@@ -52,6 +53,7 @@ export default function StatystykiTurnieju({ turniejId, onRaport }: {
 }) {
   const [okno, setOkno] = useState<Okno>('turniej');
   const [dane, setDane] = useState<RaportTurnieju | null>(null);
+  const [aktywnosc, setAktywnosc] = useState<AktywnoscTurnieju | null>(null);
   const [laduje, setLaduje] = useState(true);
   const [blad, setBlad] = useState<string | null>(null);
   const [dzien, setDzien] = useState<string | null>(null);
@@ -62,9 +64,11 @@ export default function StatystykiTurnieju({ turniejId, onRaport }: {
   const zakres = useMemo(() => {
     const dzis = terazWPolsce().data;
     if (okno === 'turniej' && daty) {
-      // Tydzień przed startem (zapowiedzi, zapisy) do tygodnia po końcu (wyniki), nie dalej niż dziś.
-      const koniec = dodajDni(daty.koniec ?? daty.start, 7);
-      return { od: dodajDni(daty.start, -14), do: koniec < dzis ? koniec : dzis };
+      // Od dwóch tygodni przed startem (zapowiedzi, zapisy) do dziś: wyniki
+      // i galerię ogląda się długo po turnieju, a ucięcie okna tydzień po
+      // końcu dawało zera przy turniejach sprzed wdrożenia pomiaru (15.12.2026).
+      const od = dodajDni(daty.start, -14);
+      return { od: od < dzis ? od : dzis, do: dzis };
     }
     const n = okno === '90' ? 90 : 30;
     return { od: dodajDni(dzis, -(n - 1)), do: dzis };
@@ -73,8 +77,13 @@ export default function StatystykiTurnieju({ turniejId, onRaport }: {
   const wczytaj = useCallback(async () => {
     setLaduje(true);
     setBlad(null);
-    const { data, error } = await supabase.rpc('analityka_turnieju', { p_turniej: turniejId, p_od: zakres.od, p_do: zakres.do });
+    const [{ data, error }, akt] = await Promise.all([
+      supabase.rpc('analityka_turnieju', { p_turniej: turniejId, p_od: zakres.od, p_do: zakres.do }),
+      // Without migration 216 the function is missing: the visit report still works.
+      supabase.rpc('analityka_turnieju_aktywnosc', { p_turniej: turniejId }),
+    ]);
     if (error) setBlad(error.message);
+    setAktywnosc(akt.error ? null : (akt.data as AktywnoscTurnieju | null));
     const r = (data as RaportTurnieju | null) ?? null;
     setDane(r);
     onRaport?.(r);
@@ -96,8 +105,45 @@ export default function StatystykiTurnieju({ turniejId, onRaport }: {
 
   const pelny = !!dane?.pelny;
 
+  const sekcje = aktywnosc ? sekcjeRaportu(aktywnosc) : [];
+
   return (
     <>
+      {sekcje.length > 0 && (
+        <section className="mb-6">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-lg font-bold text-slate-900">Turniej w liczbach</h2>
+              <p className="text-xs text-slate-500">Z danych turnieju, od jego ogłoszenia: drużyny, kapitanowie, konta, kody, mecze.</p>
+            </div>
+            <Link
+              href={`/turnieje/${turniejId}/raport`}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-primary-700 px-3 py-2 text-sm font-semibold text-white hover:bg-primary-800"
+            >
+              <FileText className="h-4 w-4" aria-hidden /> Raport PDF
+            </Link>
+          </div>
+          <div className="grid gap-5 md:grid-cols-2">
+            {sekcje.map((sek) => (
+              <Karta key={sek.tytul} tytul={sek.tytul}>
+                <dl className="divide-y divide-slate-100 text-sm">
+                  {sek.wiersze.map((w) => (
+                    <div key={w.etykieta} className="flex items-baseline justify-between gap-3 py-1.5">
+                      <dt className="min-w-0 text-slate-700">
+                        {w.etykieta}
+                        {w.dopisek && <span className="block text-xs text-slate-500">{w.dopisek}</span>}
+                      </dt>
+                      <dd className="shrink-0 font-semibold tabular-nums text-slate-900">{w.wartosc}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </Karta>
+            ))}
+          </div>
+        </section>
+      )}
+
+      <h2 className="mb-3 text-lg font-bold text-slate-900">Oglądalność</h2>
       <div className="mb-5 flex flex-wrap items-center gap-1.5" role="group" aria-label="Okres">
         {OKNA.map((o) => (
           <button

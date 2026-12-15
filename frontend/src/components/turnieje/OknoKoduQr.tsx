@@ -5,18 +5,26 @@
 // telefonu. Organizator pokazuje kod kapitana (`/k/<kod>`, przejęcie drużyny),
 // kapitan kod drużyny (`/t/<kod>`, dołączenie do składu). Ten sam link co
 // w wiadomości, więc po zeskanowaniu wszystko dzieje się jak po kliknięciu.
+import { useEffect } from 'react';
 import { X } from 'lucide-react';
+import { track } from '@/lib/analytics';
 import KodQr from '@/components/ui/KodQr';
 import { useBlokadaPrzewijania } from '@/lib/blokadaPrzewijania';
 import { WARSTWA } from '@/lib/warstwy';
 
-export default function OknoKoduQr({ tytul, opis, link, onZamknij }: {
+export default function OknoKoduQr({ tytul, opis, link, onZamknij, turniejId, karta }: {
   tytul: string;
   opis: string;
   link: string;
   onZamknij: () => void;
+  /** For the tournament report (migration 216): which code was shown on screen. */
+  turniejId?: string;
+  karta?: 'kapitan' | 'gracze';
 }) {
   useBlokadaPrzewijania(true);
+  useEffect(() => {
+    if (turniejId && karta) void track('turniej_kod_pokazany', { turniejId, karta });
+  }, [turniejId, karta]);
   return (
     <div
       className={`fixed inset-0 flex items-center justify-center bg-black/60 p-4 ${WARSTWA.modal}`}

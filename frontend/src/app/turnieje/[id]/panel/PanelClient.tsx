@@ -183,7 +183,7 @@ export default function PanelClient() {
   // Linki kapitanów (181): `null` = jeszcze nie przygotowane w tej sesji.
   const [linkiKapitanow, setLinkiKapitanow] = useState<LinkKapitana[] | null>(null);
   // Kod QR linku kapitana do zeskanowania na hali (2026-11-27).
-  const [kodQr, setKodQr] = useState<{ tytul: string; opis: string; link: string } | null>(null);
+  const [kodQr, setKodQr] = useState<{ tytul: string; opis: string; link: string; turniejId?: string; karta?: 'kapitan' | 'gracze' } | null>(null);
   const [blikWpis, setBlikWpis] = useState(() => {
     const tel = zPamieci<string | null>(K.blik(id));
     return tel ? formatBlikPhone(tel) : '';
@@ -1709,6 +1709,8 @@ export default function PanelClient() {
                               <button
                                 type="button"
                                 onClick={() => setKodQr({
+                                  turniejId: turniej.id,
+                                  karta: 'kapitan',
                                   tytul: `Kapitan drużyny ${l.nazwa}`,
                                   opis: 'Kapitan skanuje kod aparatem telefonu, loguje się i przejmuje drużynę. Kod działa raz.',
                                   link: `${kanonicznyOrigin(window.location.origin)}/k/${l.kod}`,

@@ -57,7 +57,7 @@ export type WynikUdostepnieniaTurnieju = 'shared' | 'copied' | 'failed';
  *  jest błąd — wywołujący nic wtedy nie pokazuje. */
 export async function udostepnijTurniej(
   t: Pick<Turniej, 'nazwa' | 'dataStartu' | 'godzinaStartu' | 'miejsceNazwa' | 'miasto' | 'wpisoweGrosze'>
-    & { wpisoweBezKwoty?: boolean; format?: TurniejFormat; dataKonca?: string },
+    & { wpisoweBezKwoty?: boolean; format?: TurniejFormat; dataKonca?: string; id?: string },
   link: string,
 ): Promise<WynikUdostepnieniaTurnieju> {
   const text = tekstUdostepnieniaTurnieju(t, link);
@@ -79,6 +79,7 @@ export async function udostepnijTurniej(
     }
   }
 
-  if (wynik !== 'failed') track('turniej_udostepniony', { skad: wynik });
+  // turniejId feeds the tournament report (migration 216); absent in the creator.
+  if (wynik !== 'failed') track('turniej_udostepniony', { skad: wynik, turniejId: t.id });
   return wynik;
 }

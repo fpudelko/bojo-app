@@ -425,7 +425,7 @@ export default function DruzynaClient() {
   // LINK DLA KAPITANA Z EKRANU DRUŻYNY (2026-11-25): organizator nie musi
   // szukać go w Edytuj → Drużyny. Ta sama treść co przy komplecie linków.
   // Kod QR zamiast linku (2026-11-27): ten sam adres, do zeskanowania na hali.
-  const [kodQr, setKodQr] = useState<{ tytul: string; opis: string; link: string } | null>(null);
+  const [kodQr, setKodQr] = useState<{ tytul: string; opis: string; link: string; turniejId?: string; karta?: 'kapitan' | 'gracze' } | null>(null);
   const pokazQrKapitana = async () => {
     if (!druzyna) return;
     try {
@@ -433,6 +433,8 @@ export default function DruzynaClient() {
       const ten = linki.find((l) => l.druzynaId === druzyna.id && l.kod);
       if (!ten) { toast('Ta drużyna ma już kapitana', 'error'); return; }
       setKodQr({
+        turniejId: druzyna.turniejId,
+        karta: 'kapitan',
         tytul: `Kapitan drużyny ${druzyna.nazwa}`,
         opis: 'Kapitan skanuje kod aparatem telefonu, loguje się i przejmuje drużynę. Kod działa raz.',
         link: `${kanonicznyOrigin(window.location.origin)}/k/${ten.kod}`,
@@ -774,6 +776,8 @@ export default function DruzynaClient() {
                 <Button
                   variant="outline"
                   onClick={() => setKodQr({
+                    turniejId: druzyna.turniejId,
+                    karta: 'gracze',
                     tytul: `Dołącz do drużyny ${druzyna.nazwa}`,
                     opis: 'Zawodnik skanuje kod aparatem telefonu, loguje się i dołącza do składu.',
                     link,

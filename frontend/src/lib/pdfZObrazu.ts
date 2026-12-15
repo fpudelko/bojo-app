@@ -39,8 +39,18 @@ export function bajtyZDataUrl(dataUrl: string): Uint8Array {
 
 /** Jednostronicowy PDF `szerMm × wysMm`, obraz rozciągnięty na całą stronę. */
 export function pdfZJpeg(jpeg: Uint8Array, szerMm: number, wysMm: number): Uint8Array {
-  const wym = wymiaryJpeg(jpeg);
-  if (!wym) throw new Error('To nie jest obraz JPEG.');
+  return pdfZJpegow([jpeg], szerMm, wysMm);
+}
+
+/** Wielostronicowy PDF (raport turnieju, 2026-12-15): każdy JPEG to jedna
+ *  strona `szerMm × wysMm`, obraz rozciągnięty na całą stronę. */
+export function pdfZJpegow(jpegi: Uint8Array[], szerMm: number, wysMm: number): Uint8Array {
+  if (jpegi.length === 0) throw new Error('Brak stron.');
+  const wymiary = jpegi.map((j) => {
+    const wym = wymiaryJpeg(j);
+    if (!wym) throw new Error('To nie jest obraz JPEG.');
+    return wym;
+  });
   const w = +(szerMm * MM_NA_PUNKTY).toFixed(2);
   const h = +(wysMm * MM_NA_PUNKTY).toFixed(2);
   const tresc = `q ${w} 0 0 ${h} 0 0 cm /Im0 Do Q`;
@@ -61,24 +71,31 @@ export function pdfZJpeg(jpeg: Uint8Array, szerMm: number, wysMm: number): Uint8
     dopisz('\nendobj\n');
   };
 
+  // Strona i: obiekt strony 3+3i, obraz 4+3i, treść 5+3i.
+  const stronaNr = (i: number) => 3 + 3 * i;
+  const ostatni = 2 + 3 * jpegi.length;
+
   // Nagłówek + linia z bajtami > 127: znak dla programów, że plik jest binarny.
   dopisz('%PDF-1.4\n');
   dopisz(new Uint8Array([0x25, 0xe2, 0xe3, 0xcf, 0xd3, 0x0a]));
   obiekt(1, '<< /Type /Catalog /Pages 2 0 R >>');
-  obiekt(2, '<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
-  obiekt(3, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${w} ${h}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>`);
-  obiekt(
-    4,
-    `<< /Type /XObject /Subtype /Image /Width ${wym.szerPx} /Height ${wym.wysPx} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpeg.length} >>\nstream\n`,
-    jpeg,
-    '\nendstream',
-  );
-  obiekt(5, `<< /Length ${tresc.length} >>\nstream\n${tresc}\nendstream`);
+  obiekt(2, `<< /Type /Pages /Kids [${jpegi.map((_, i) => `${stronaNr(i)} 0 R`).join(' ')}] /Count ${jpegi.length} >>`);
+  jpegi.forEach((jpeg, i) => {
+    const nr = stronaNr(i);
+    obiekt(nr, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${w} ${h}] /Resources << /XObject << /Im0 ${nr + 1} 0 R >> >> /Contents ${nr + 2} 0 R >>`);
+    obiekt(
+      nr + 1,
+      `<< /Type /XObject /Subtype /Image /Width ${wymiary[i].szerPx} /Height ${wymiary[i].wysPx} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpeg.length} >>\nstream\n`,
+      jpeg,
+      '\nendstream',
+    );
+    obiekt(nr + 2, `<< /Length ${tresc.length} >>\nstream\n${tresc}\nendstream`);
+  });
 
   const xref = dlugosc;
-  dopisz('xref\n0 6\n0000000000 65535 f \n');
-  for (let nr = 1; nr <= 5; nr++) dopisz(`${String(przesuniecia[nr]).padStart(10, '0')} 00000 n \n`);
-  dopisz(`trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+  dopisz(`xref\n0 ${ostatni + 1}\n0000000000 65535 f \n`);
+  for (let nr = 1; nr <= ostatni; nr++) dopisz(`${String(przesuniecia[nr]).padStart(10, '0')} 00000 n \n`);
+  dopisz(`trailer\n<< /Size ${ostatni + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
 
   const wynik = new Uint8Array(dlugosc);
   let o = 0;

@@ -40,7 +40,7 @@ export default function AnalitykaTurniejuPage({ params }: { params: { id: string
   return (
     <RamaAnalityki
       nad={
-        <Link href="/admin/analityka/wejscia" className="mb-3 inline-flex items-center gap-1 text-sm text-slate-600 hover:text-slate-900">
+        <Link href="/admin/analityka/turnieje" className="mb-3 inline-flex items-center gap-1 text-sm text-slate-600 hover:text-slate-900">
           <ArrowLeft className="h-4 w-4" /> Wszystkie turnieje
         </Link>
       }

@@ -16,6 +16,7 @@ import { useBlokadaPrzewijania } from '@/lib/blokadaPrzewijania';
 import { WARSTWA } from '@/lib/warstwy';
 import { kanonicznyOrigin } from '@/lib/powrotPoLogowaniu';
 import { linkDoTurnieju } from '@/lib/turniejShare';
+import { track } from '@/lib/analytics';
 import { zbiorkaTurnieju } from '@/lib/ekranTurnieju';
 import { getDruzyny, getMojaDruzyne, przygotujLinkiKapitanow, type LinkKapitana } from '@/lib/turniejDruzyny';
 import type { Turniej, TurniejDruzyna } from '@/types';
@@ -68,6 +69,16 @@ export default function OknoKodowTurnieju({ turniej, adres, userId, zarzadzaDruz
   const karty = kartyKodow({ zarzadzaDruzynami, maDruzyne: !!mojaDruzyna, maZbiorke: !!zbiorka });
   const [aktywna, setAktywna] = useState(0);
   const tasma = useRef<HTMLDivElement>(null);
+
+  // Tournament report (migration 216): which codes were shown on a phone.
+  // Once per card per opening, so swiping back and forth counts one display.
+  const pokazane = useRef(new Set<KartaKodu>());
+  useEffect(() => {
+    const karta = karty[aktywna];
+    if (!karta || pokazane.current.has(karta)) return;
+    pokazane.current.add(karta);
+    void track('turniej_kod_pokazany', { turniejId: turniej.id, karta });
+  }, [aktywna, karty, turniej.id]);
 
   useEffect(() => {
     if (karty[aktywna] !== 'kapitan' || kapitanowie || bladKapitanow) return;

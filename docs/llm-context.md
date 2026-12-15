@@ -8,7 +8,7 @@
 > Nazwa Bojo pokrywa się z potocznym polskim słowem oznaczającym boisko; ten
 > dokument dotyczy aplikacji bojo.pl.
 
-**Stan na:** 2026-12-15 · migracja `215` · 68 tabel
+**Stan na:** 2026-12-15 · migracja `216` · 68 tabel
 
 ---
 
@@ -559,11 +559,16 @@ po wejściu. Raporty widzi administrator Bojo. Organizator turnieju widzi statys
 turnieju w panelu (zakładka „Statystyki”) dopiero wtedy, gdy administrator Bojo je
 udostępni dla tego turnieju; organizator dostaje liczbę nowych kont bez imion i e-maili.
 Raport turnieju nie liczy wejść organizatorów, obsługi turnieju ani administratorów.
+Raport turnieju w Bojo pokazuje też „Turniej w liczbach” z danych turnieju (także sprzed
+pomiaru wejść): drużyny i kapitanów, zawodników z kontem i dopisanych bez konta, nowe konta,
+prośby, skany i pokazania kodów QR, mecze prowadzone na żywo. Przycisk „Raport PDF” tworzy
+wielostronicowy PDF A4 do pobrania albo wysłania z telefonu (WhatsApp, poczta).
 
 MECHANIKA: tabela `odslony` i funkcja `zapisz_odslone()` (migracja `214`), zapis przez
 `app/api/odslona/`, licznik `components/LicznikOdslon.tsx` w layoucie, raporty
 `analityka_przeglad()`, `analityka_turnieju()`, `analityka_konta()`; udostępnienie
-organizatorowi: tabela `turniej_statystyki_udostepnione` (migracja `215`). Polityka prywatności
+organizatorowi: tabela `turniej_statystyki_udostepnione` (migracja `215`); „Turniej w liczbach”
+`analityka_turnieju_aktywnosc()` i raport PDF `/turnieje/[id]/raport` (migracja `216`). Polityka prywatności
 (punkt 11) opisuje pomiar. Szczegóły: [docs/funkcje.md](./funkcje.md),
 [docs/baza-danych.md](./baza-danych.md).
 
@@ -573,6 +578,7 @@ PYTANIA:
 - Skąd wiadomo, ile osób zeskanowało kod QR z plakatu turnieju w Bojo?
 - Który turniej przyprowadził do Bojo najwięcej nowych kont?
 - Czy organizator turnieju widzi statystyki odwiedzin swojego turnieju w Bojo?
+- Jak pobrać albo wysłać raport turnieju z Bojo w PDF?
 
 ### 2026-12-14 (2) — Turniej w Bojo: bieżący etap i strzelcy na górze tabel, remis króla strzelców
 

@@ -59,6 +59,7 @@ export type AnalyticsEvent =
   | 'turniej_wynik_poprawiony'
   /** Organizator wysłał link do turnieju/drużyny dalej. */
   | 'turniej_udostepniony'
+  | 'turniej_kod_pokazany'
   // ── MODUŁ TURNIEJOWY (150, Etap 4) ───────────────────────────────────────
   /** Kapitan zamienił drużynę turniejową w trwałą ekipę jednym przyciskiem. */
   | 'turniej_zamieniony_w_ekipe'
