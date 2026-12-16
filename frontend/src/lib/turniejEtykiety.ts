@@ -956,6 +956,19 @@ export function kolejkiLigi(mecze: readonly MeczKolejki[]): number[] {
 }
 
 /**
+ * Does the league run over SEVERAL days (a season)? Only then the schedule is
+ * shown round by round (`TerminarzLigi`). A one-day round robin (Lipnica,
+ * 19.12.2026: 15 rounds of 3 matches in one afternoon) read as a strange
+ * round picker; there the fan wants "Terminarz / Rozegrane" like any
+ * tournament. Undated matches do not count.
+ */
+export function ligaWieleDni(mecze: readonly Pick<MeczKolejki, 'zaplanowanyAt'>[]): boolean {
+  const dni = new Set<string>();
+  for (const m of mecze) if (m.zaplanowanyAt) dni.add(chwilaWPolsce(m.zaplanowanyAt).data);
+  return dni.size > 1;
+}
+
+/**
  * The round a league fan opens first:
  * 1. the round of a match in progress,
  * 2. else the round of the nearest match dated today or later,

@@ -5088,7 +5088,7 @@ i istniała tylko dla kogoś, kto pomyślał, żeby przewinąć w bok. Dziś są
 
 | Zakładka | Zawiera |
 |---|---|
-| Mecze | przełącznik Najbliższe / Rozegrane + klasyfikacje pod spodem |
+| Mecze | przełącznik Terminarz / Rozegrane + klasyfikacje pod spodem |
 | Tabela i drabinka | tabele grup ze zwijanymi wynikami, pod nimi drabinka |
 | Drużyny | drużyny pogrupowane po grupach |
 
@@ -5668,7 +5668,9 @@ Bez migracji: liga dalej jest wierszem `turnieje` z `format = 'liga'`.
   ze szczegółem „Kolejka N <najbliższy dzień>”, liczonym tylko z meczów od dziś.
   Wcześniej „Trwa” wskazywało datę najstarszego niezagranego, czyli przełożonego meczu.
 - **Kolejki.** `components/turnieje/TerminarzLigi.tsx` w zakładce „Mecze” ligi (bez
-  filtra „Nasze”): przełącznik kolejek (‹ wybór ›), zakres dat kolejki
+  filtra „Nasze”), **tylko gdy mecze ligi stoją w więcej niż jednym dniu**
+  (`ligaWieleDni()`, od 2026-12-16). Jednodniowy „każdy z każdym” (Lipnica, 15 kolejek
+  w jedno popołudnie) dostaje zwykły przełącznik „Terminarz / Rozegrane”: przełącznik kolejek (‹ wybór ›), zakres dat kolejki
   (`zakresKolejki()`), „Pauzuje: …”, mecze bez daty pod „Termin do ustalenia”.
   Na start otwiera `biezacaKolejka()`: mecz na żywo, potem najbliższy mecz od dziś,
   potem ostatnia kolejka z wynikiem. Zaległe mecze NIE decydują o kolejce.
