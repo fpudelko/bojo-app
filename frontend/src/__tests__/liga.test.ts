@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { sciezkaTurnieju, sekcjaTurnieju, slowoTurnieju } from '@/lib/rodzajTurnieju';
 import {
-  biezacaKolejka, czyBezTerminu, czyZalegly, kolejkiLigi, stanTurnieju, zakresKolejki,
+  biezacaKolejka, czyBezTerminu, czyZalegly, kolejkiLigi, ligaWieleDni, stanTurnieju, zakresKolejki,
 } from '@/lib/turniejEtykiety';
 import type { MeczStatus } from '@/types';
 import { linkDoTurnieju, tekstUdostepnieniaTurnieju } from '@/lib/turniejShare';
@@ -104,5 +104,31 @@ describe('kolejki', () => {
     const stan = stanTurnieju({ format: 'liga' as const, status: 'trwa', dataStartu: '2026-09-06' }, sezon, DZIS);
     expect(stan.label).toBe('Sezon trwa');
     expect(stan.szczegol).toMatch(/^Kolejka 3 /);
+  });
+});
+
+describe('kolejki tylko w lidze na wiele dni', () => {
+  it('jednodniowy turniej każdy z każdym nie jest sezonem (Lipnica, 19.12)', () => {
+    // 8:45 i 16:30 w Warszawie: ten sam dzień, choć różne godziny UTC.
+    expect(ligaWieleDni([
+      m(1, 'zaplanowany', '2026-12-19T07:45:00Z'),
+      m(15, 'zaplanowany', '2026-12-19T15:30:00Z'),
+      m(15, 'zaplanowany'),
+    ])).toBe(false);
+  });
+
+  it('mecze w różne dni to sezon', () => {
+    expect(ligaWieleDni([
+      m(1, 'zakonczony', '2026-11-29T10:00:00Z'),
+      m(2, 'zaplanowany', '2026-12-06T10:00:00Z'),
+    ])).toBe(true);
+  });
+
+  it('północ liczy się po polsku, nie w UTC', () => {
+    // 23:30 UTC 18.12 to już 19.12 w Warszawie.
+    expect(ligaWieleDni([
+      m(1, 'zaplanowany', '2026-12-18T23:30:00Z'),
+      m(2, 'zaplanowany', '2026-12-19T15:00:00Z'),
+    ])).toBe(false);
   });
 });

@@ -29,7 +29,7 @@ import WierszPrzerwy from '@/components/turnieje/WierszPrzerwy';
 import WierszDnia from '@/components/turnieje/WierszDnia';
 import TerminarzLigi from '@/components/turnieje/TerminarzLigi';
 import { chwilaWPolsce } from '@/lib/czasPolski';
-import { FAZA_LABEL, FORMAT_LABEL, opisFormatu, etykietaTerminuTurnieju, kolejkaDnia, stanTurnieju, stanZapisowTurnieju, liczDruzynyWTurnieju, liczCzekajaceZgloszenia, etykietaZdobyczy, maBramkarza, etykietaTerminuMeczu, porownajTermin, terminarzZPrzerwami, meczPrzed, zawezDoMeczow, nazwaGrupyPelna, tytulGrupy, terminMinal, miejsceTurnieju } from '@/lib/turniejEtykiety';
+import { FAZA_LABEL, FORMAT_LABEL, opisFormatu, etykietaTerminuTurnieju, kolejkaDnia, stanTurnieju, stanZapisowTurnieju, liczDruzynyWTurnieju, liczCzekajaceZgloszenia, etykietaZdobyczy, maBramkarza, etykietaTerminuMeczu, porownajTermin, terminarzZPrzerwami, meczPrzed, zawezDoMeczow, nazwaGrupyPelna, tytulGrupy, terminMinal, miejsceTurnieju, ligaWieleDni } from '@/lib/turniejEtykiety';
 import { kolejnoscEtapow, najpierwMoje, opisAwansu, tabeleTurnieju, type EtapTabeli } from '@/lib/turniejTabela';
 import { krolStrzelcow as wyznaczKrolaStrzelcow, obliczKlasyfikacje, posortujKlasyfikacje } from '@/lib/turniejStatystyki';
 import { linkDoTurnieju, udostepnijTurniej } from '@/lib/turniejShare';
@@ -550,7 +550,10 @@ export default function TurniejClient() {
   const naszychMeczow = mecze.filter(czyNasz).length;
   const tylkoNasze = mojaDruzyna ? (tylkoNaszeReczne ?? true) : false;
 
-  const terminarzPoKolejkach = liga && !tylkoNasze && meczeNaLiscie.some((m) => (m.kolejka ?? 0) > 0);
+  // Round view only for a league over several days (a season). A one-day
+  // round robin gets "Terminarz / Rozegrane" like any tournament (2026-12-16).
+  const terminarzPoKolejkach = liga && !tylkoNasze && meczeNaLiscie.some((m) => (m.kolejka ?? 0) > 0)
+    && ligaWieleDni(meczeNaLiscie);
   const listaPoCzasie = widokMeczow === 'najblizsze' ? meczePrzyszle : meczeRozegrane;
   const listaMeczow = tylkoNasze ? listaPoCzasie.filter(czyNasz) : listaPoCzasie;
   // Przerwa, która skończyła się przed ostatnim rozegranym meczem, nie należy
@@ -1426,7 +1429,7 @@ export default function TurniejClient() {
                       widokMeczow === w ? 'bg-white dark:bg-slate-700 text-ink shadow-sm' : 'text-slate-500',
                     ].join(' ')}
                   >
-                    {w === 'najblizsze' ? `Najbliższe (${meczePrzyszle.length})` : `Rozegrane (${meczeRozegrane.length})`}
+                    {w === 'najblizsze' ? `Terminarz (${meczePrzyszle.length})` : `Rozegrane (${meczeRozegrane.length})`}
                   </button>
                 ))}
               </div>

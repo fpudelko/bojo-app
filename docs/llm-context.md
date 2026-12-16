@@ -337,7 +337,7 @@ organizator lub prowadzący przesuwa terminarz ręcznie przyciskiem z ikoną zeg
 („Przesuń terminarz”): wszystkie zaplanowane mecze od wskazanego, razem z późniejszymi
 przerwami, przesuwają się o tę samą liczbę minut, a ostatnie przesunięcie da się cofnąć. Tabela grupy, drabinka i klasyfikacja strzelców (i zawodników meczu, gdy organizator ich wskazał)
 liczą się same z zapisanych wyników. Strona turnieju ma cztery zakładki — Info, Mecze
-(przełącznik Najbliższe/Rozegrane, a dla grającego dodatkowo Nasze/Wszystkie), Tabela
+(przełącznik Terminarz/Rozegrane, a dla grającego dodatkowo Nasze/Wszystkie), Tabela
 i drabinka, Drużyny. Od 2026-12-04 strona turnieju zawsze otwiera się na Info, w każdym
 stanie turnieju (wcześniej w trakcie otwierała Mecze, a po finale Tabelę). W zapisach nad zakładkami stoi licznik wolnych
 miejsc z terminem granicznym i przyciskiem „Zgłoś drużynę". W drabince
@@ -537,6 +537,22 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 ## Ostatnie zmiany
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
+
+### 2026-12-16 — Jednodniowa liga w Bojo: mecze dzielą się na „Terminarz” i „Rozegrane”
+
+PROBLEM: turniej rozgrywany systemem każdy z każdym w jeden dzień (III Mikołajkowy
+Turniej Siatkówki MIX w Lipnicy Wielkiej, 45 meczów w 15 kolejkach) pokazywał w zakładce
+„Mecze” wybór kolejki ze strzałkami, zbudowany dla ligi trwającej miesiącami. Kibic
+widział jedną kolejkę z trzema meczami i nie wiedział, co już się odbyło, a co jest przed nim.
+
+ROZWIĄZANIE BOJO: widok kolejka po kolejce Bojo pokazuje tylko lidze, której mecze stoją
+w więcej niż jednym dniu. Jednodniowy turniej każdy z każdym ma ten sam przełącznik co
+każdy turniej: „Terminarz (N)”, czyli mecze trwające i przyszłe z przerwami, oraz
+„Rozegrane (N)”, od najnowszego. Przełącznik dotąd nazywał się „Najbliższe / Rozegrane”.
+
+MECHANIKA: `ligaWieleDni()` w `lib/turniejEtykiety.ts` (dni liczone po polsku przez
+`chwilaWPolsce()`), warunek `terminarzPoKolejkach` w `app/turnieje/[id]/TurniejClient.tsx`.
+Bez migracji.
 
 ### 2026-12-15 (2) — Bojo mierzy czas na stronie, kto ogląda teraz, kliknięcia sponsorów i powroty nowych kont
 
@@ -791,29 +807,3 @@ PYTANIA:
 - Jak Bojo pokazuje terminarz ligi z kilkoma kolejkami?
 - Dlaczego turniej w Bojo pokazuje zakres dat zamiast godziny startu?
 - Gdzie w Bojo jest tabela ligi?
-### 2026-12-10 — Skład drużyny turnieju bez konta, pełne nazwy w terminarzu, liczby na stronie głównej
-
-PROBLEM: zawodnik, który z linku do turnieju w Bojo kliknął „Gram w drużynie”, trafiał na
-kłódkę zamiast składu. Terminarz turnieju ucinał nazwy drużyn, a strona meczu turnieju
-pokazywała na telefonie sam znacznik „M.”. Strona główna Bojo nie mówiła, czy w Bojo
-coś się dzieje.
-
-ROZWIĄZANIE BOJO: skład drużyny turnieju w Bojo widzi każdy, z imieniem i nazwiskiem.
-Terminarz pokazuje obie drużyny meczu w dwóch wierszach, pełnymi nazwami. Strona meczu
-turnieju ma tytuł „Grupa A, mecz 1” w osobnym wierszu. Strona główna Bojo ma pod
-przyciskiem „Zorganizuj mecz” dwa kafle z liczbami: turnieje i otwarte mecze, a gdy
-otwartych meczów nie ma, liczbę meczów rozegranych już w Bojo; pod nimi otwarty mecz
-z miejscami do zajęcia i najbliższy turniej. Menu „Udostępnij” na stronie turnieju ma „Kopiuj link”. Lista turniejów nie ma
-już pływającego przycisku „Nowy turniej”: turniej zakłada się plusem w dolnym menu.
-
-MECHANIKA: migracja `209` (polityka `Sklad czyta kazdy` na `turniej_zawodnicy`),
-`WierszMeczu.tsx`, `KafleBojo.tsx`, `liczbyBojo.ts` (`rozegrane`),
-`UdostepnijTurniej.tsx`, `PrzyciskNowego.tsx`.
-Szczegóły: [funkcje.md](./funkcje.md#trzecia-tura-wybrane-poprawki-po-drugim-przeglądzie-2026-12-10).
-
-PYTANIA:
-- Czy bez konta w Bojo widać skład drużyny w turnieju?
-- Jak skopiować link do turnieju w Bojo?
-- Jak w Bojo założyć turniej z telefonu?
-- Ile meczów rozegrano w Bojo?
-
