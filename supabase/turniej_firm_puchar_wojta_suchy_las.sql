@@ -1,13 +1,13 @@
 -- ============================================================================
 -- turniej_firm_puchar_wojta_suchy_las.sql
--- XXV Turniej Firm o Puchar Wójta Gminy Suchy Las, hala Red Box.
+-- XXV Turniej Firm o Puchar Wójta Gminy Suchy Las (Red Box).
+-- Piątek 9.01.2027, GOS Hala Sportowa (obiekt bojo.pl/boisko/gos-hala-sportowa-c9c27496eb98).
 -- 24 drużyny, 4 grupy po 6, start 7:30, finał 21:15, jedno boisko.
 -- ----------------------------------------------------------------------------
 -- To NIE jest migracja ani seed testowy: zakłada PRAWDZIWY turniej.
 -- URUCHOMIENIE: Supabase → SQL Editor (dev albo produkcja), całość naraz.
--- PRZED URUCHOMIENIEM: ustaw v_data niżej (terminarz nie podaje dnia).
---
--- ŹRÓDŁO: terminarz od organizatora wklejony przez właściciela 2026-12-18.
+-- ŹRÓDŁO: terminarz od organizatora wklejony przez właściciela 2026-12-18,
+-- data i obiekt od właściciela tego samego dnia.
 -- Terminarz przepisany 1:1, NIE generowany: organizator rozesłał tę
 -- kolejność drużynom. NIE klikaj w panelu „Wygeneruj od nowa”.
 --
@@ -34,8 +34,11 @@
 --     mecze co 15 min (godziny z terminarza, długość meczu ta sama),
 --   • gra 4+1 (5 w polu z bramkarzem), skład 5-12 osób,
 --   • wpisowe 0 (strona pokaże „Bez wpisowego”); gdy jest, ale bez kwoty
---     publicznie: v_wpisowe_bez_kwoty := true,
---   • miejsce: „Hala Red Box”, Suchy Las (adres dopisać w Edytuj).
+--     publicznie: v_wpisowe_bez_kwoty := true.
+--
+-- MIEJSCE: obiekt z katalogu (`field_id`), szukany po końcówce sluga, czyli
+-- pierwszych 12 znakach UUID (`slugBoiska()`). Nazwa, adres, współrzędne
+-- i miasto przepisane z obiektu, tak jak robi to kreator turnieju.
 --
 -- PONOWNE URUCHOMIENIE: stały identyfikator, więc adres się nie zmienia;
 -- drugi przebieg kasuje turniej i stawia od nowa. ODMAWIA, gdy jakiś mecz
@@ -48,7 +51,8 @@
 DO $$
 DECLARE
   -- ── Do ustawienia ─────────────────────────────────────────────────────────
-  v_data               date := NULL;            -- np. '2027-01-16'
+  v_data               date := '2027-01-09';
+  v_obiekt_slug        text := 'c9c27496eb98';  -- końcówka adresu /boisko/…
   v_email_organizatora text := 'franekks@gmail.com';
   v_widocznosc         text := 'publiczny';     -- albo 'na_link'
   v_czas_meczu         int  := 10;
@@ -58,6 +62,7 @@ DECLARE
   v_turniej uuid := md5('bojo-turniej-firm-puchar-wojta-suchy-las-xxv')::uuid;
   v_org     uuid;
   v_arena   uuid;
+  v_pole    fields%ROWTYPE;
   v_g       jsonb := '{}'::jsonb;   -- nazwa grupy → id
   v_d       jsonb := '{}'::jsonb;   -- skrót → id drużyny
   v_m       jsonb := '{}'::jsonb;   -- skrót meczu pucharowego → id
@@ -66,8 +71,11 @@ DECLARE
   r         record;
   i         int;
 BEGIN
-  IF v_data IS NULL THEN
-    RAISE EXCEPTION 'Ustaw v_data (dzień turnieju) na górze skryptu.';
+  SELECT * INTO v_pole FROM fields
+   WHERE id BETWEEN (substr(v_obiekt_slug, 1, 8) || '-' || substr(v_obiekt_slug, 9, 4) || '-0000-0000-000000000000')::uuid
+                AND (substr(v_obiekt_slug, 1, 8) || '-' || substr(v_obiekt_slug, 9, 4) || '-ffff-ffff-ffffffffffff')::uuid;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Brak obiektu o adresie kończącym się na % w tej bazie.', v_obiekt_slug;
   END IF;
   IF NOT EXISTS (SELECT 1 FROM information_schema.columns
                   WHERE table_name = 'turniej_mecze' AND column_name = 'zrodlo_a_grupa_id') THEN
@@ -93,7 +101,7 @@ BEGIN
 
   INSERT INTO turnieje (
     id, organizator_id, nazwa, sport, format, status, widocznosc,
-    miejsce_nazwa, miasto, data_startu, godzina_startu,
+    field_id, miejsce_nazwa, miejsce_adres, lat, lng, miasto, data_startu, godzina_startu,
     max_druzyn, min_zawodnikow, max_zawodnikow, graczy_w_polu,
     liczba_grup, awansuje_z_grupy, czas_meczu_min, przerwa_min,
     punkty_za_wygrana, punkty_za_remis, karne_przy_remisie,
@@ -102,12 +110,13 @@ BEGIN
     v_turniej, v_org,
     'XXV Turniej Firm o Puchar Wójta Gminy Suchy Las',
     'piłka nożna', 'grupy_puchar', 'zamkniete_zapisy', v_widocznosc,
-    'Hala Red Box', 'Suchy Las', v_data, '07:30',
+    v_pole.id, v_pole.name, v_pole.address, v_pole.lat, v_pole.lng,
+    coalesce(v_pole.city, 'Suchy Las'), v_data, '07:30',
     24, 5, 12, 5,
     4, 2, v_czas_meczu, v_przerwa,
     3, 1, true,
     0, v_wpisowe_bez_kwoty, true, 'reczny',
-    E'Dwudziesta piąta edycja Turnieju Firm o Puchar Wójta Gminy Suchy Las. '
+    E'Dwudziesta piąta edycja Turnieju Firm o Puchar Wójta Gminy Suchy Las (Red Box). '
     '24 drużyny w czterech grupach po sześć, każdy z każdym:\n'
     '• Grupa A: 7:30-10:30\n'
     '• Grupa B: 10:30-13:30\n'
