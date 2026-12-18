@@ -443,6 +443,7 @@ export default function PanelClient() {
     meczO3Miejsce: turniej.meczO3Miejsce,
     meczWPolowach: turniej.meczWPolowach,
     bezWynikow: turniej.bezWynikow,
+    wynikiOdKapitanow: turniej.wynikiOdKapitanow,
     trybMeczow: turniej.trybMeczow,
     liczbaSetow: turniej.liczbaSetow,
     wszystkieSety: turniej.wszystkieSety,

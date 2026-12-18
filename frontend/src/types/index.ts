@@ -681,6 +681,8 @@ export interface Turniej {
   meczWPolowach: boolean;
   /** Wyniki ukryte przed kibicami (201): publiczne widoki bez wyniku, tabel, strzelców i podium; organizator wpisuje je normalnie. */
   bezWynikow: boolean;
+  /** Kapitanowie zgłaszają wyniki swoich meczów, organizator zatwierdza (219). */
+  wynikiOdKapitanow: boolean;
   /** Kto startuje i kończy mecze: prowadzący czy automat według godzin (201). */
   trybMeczow: TurniejTrybMeczow;
   /** Siatkówka (200): ile setów najwyżej, albo dokładnie, gdy `wszystkieSety`. */
@@ -732,6 +734,7 @@ export interface TurniejCreate {
   czasMeczuMin?: number;
   meczWPolowach?: boolean;
   bezWynikow?: boolean;
+  wynikiOdKapitanow?: boolean;
   trybMeczow?: TurniejTrybMeczow;
   liczbaSetow?: number;
   wszystkieSety?: boolean;
