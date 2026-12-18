@@ -14,6 +14,7 @@ import { MIASTA } from '@/content/miasta';
 import { miastaPowyzejProguDlaSportu } from '@/lib/hubMiasta';
 import { obiektyHubuSportu, metadanePaginacjiHuba } from '@/lib/hubKatalogu';
 import type { Field } from '@/types';
+import { polskieCudzyslowy } from '@/lib/cudzyslowy';
 
 // ---------------------------------------------------------------------------
 // Sport mapping: URL slug → DB value → display name
@@ -29,7 +30,7 @@ const SPORT_ICONS: Record<string, React.ComponentType<{ className?: string }>> =
 function toField(row: any): Field {
   const bookingType = row.booking_type ?? 'none';
   return {
-    id: row.id, name: row.name, address: row.address,
+    id: row.id, name: polskieCudzyslowy(row.name), address: row.address,
     lat: Number(row.lat), lng: Number(row.lng), sport: row.sport ?? [],
     available: row.available, surface: row.surface ?? '', isIndoor: row.is_indoor,
     isBookable: bookingType === 'internal', bookingType,

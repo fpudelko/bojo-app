@@ -14,6 +14,7 @@ import { znajdzMiastoPrioryteotowe, liczObiektowWMiescie, PROG_OBIEKTOW_HUB_MIAS
 import { wstepHubuSportuMiasta } from '@/content/boiska';
 import { znajdzMiasto } from '@/content/miasta';
 import type { Field } from '@/types';
+import { polskieCudzyslowy } from '@/lib/cudzyslowy';
 
 // Warstwa katalogu między hubem krajowym (/boiska/[sport]) i wojewódzkim
 // (/boiska/woj/[x]) — roadmapa SEO/GEO, pozycja 20. Uzasadnienie progu i
@@ -33,7 +34,7 @@ const NA_STRONE = 60;
 function toField(row: any): Field {
   const bookingType = row.booking_type ?? 'none';
   return {
-    id: row.id, name: row.name, address: row.address,
+    id: row.id, name: polskieCudzyslowy(row.name), address: row.address,
     lat: Number(row.lat), lng: Number(row.lng), sport: row.sport ?? [],
     available: row.available, surface: row.surface ?? '', isIndoor: row.is_indoor,
     isBookable: bookingType === 'internal', bookingType,

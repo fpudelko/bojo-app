@@ -538,6 +538,26 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
 
+### 2026-12-18 (4) — Opisy turnieju i boiska w Bojo: krótkie, z danych, z polskimi cudzysłowami
+
+PROBLEM: opis turnieju w Google i w podglądzie linku miał 800-1300 znaków (cały tekst
+organizatora z emoji i adresami e-mail), a zdania z danych zaczynały się małą literą.
+Strona boiska mówiła „obiekt sportowy w miejscowości Ursynów”, choć Ursynów to
+dzielnica, nazwy boisk miały raz proste, raz polskie cudzysłowy, a link do boiska
+wysłany w komunikatorze nie miał obrazka.
+
+ROZWIĄZANIE BOJO: opis turnieju w Bojo to trzy krótkie zdania z danych (sport, dzień
+tygodnia, godzina, miejsce; liczba drużyn i wpisowe; „Zapisy, terminarz i wyniki na
+żywo w Bojo.”), najwyżej 160 znaków; tekst organizatora zostaje na stronie turnieju.
+Opis boiska podaje miejscowość w nawiasie („„Orlik” w dzielnicy Wilanów (Ursynów) to
+obiekt na wolnym powietrzu do gry w piłkę nożną.”). Nazwy obiektów z OpenStreetMap
+wyświetlają się z polskimi cudzysłowami („…”); dane w bazie się nie zmieniają.
+Link do strony boiska ma obrazek: nazwa i sport na zdjęciu satelitarnym obiektu.
+
+MECHANIKA: `lib/turniejOpis.ts#opisTurnieju()`, `content/opisObiektu.ts#opisObiektu()`,
+`lib/cudzyslowy.ts#polskieCudzyslowy()` w mapperach `lib/api.ts`, `app/boisko/[id]/page.tsx`
+i hubach `app/boiska/**`, `app/boisko/[id]/opengraph-image.tsx`.
+
 ### 2026-12-18 (3) — Bojo dla gościa: to samo menu na komputerze i telefonie, porządki w wyglądzie
 
 PROBLEM: gość na komputerze widział w górnym pasku Bojo „Szukaj · Turnieje”, a na
@@ -772,25 +792,3 @@ PYTANIA:
 - Jak w Bojo pokazać prywatny mecz graczom z okolicy?
 - Gdzie w Bojo widać datę turnieju na liście turniejów?
 - Dlaczego w Bojo nie widać karty próśb o dołączenie?
-
-### 2026-12-13 — Drugi zapis tym samym e-mailem nie daje dostępu do cudzego zapisu
-
-PROBLEM: gość bez konta, który zapisał się na mecz w Bojo, dostaje link do swojego
-zapisu (wypisanie, przejęcie wpisu na konto). Ktoś, kto znał jego e-mail i miał link do
-meczu, mógł zapisać się drugi raz tym samym adresem i dostawał ten sam link, czyli
-dostęp do cudzego zapisu. Odpowiedź zdradzała też, czy adres ma konto w Bojo.
-
-ROZWIĄZANIE BOJO: zapis gościa na adres, który już jest na liście meczu, pokazuje okno
-„Ten zapis już jest na liście”: link do zapisu jest w mailu od Bojo na ten adres, a kto
-ma konto, loguje się. Bojo wysyła link wyłącznie na podany adres (najwyżej raz dziennie)
-i niczego nie pokazuje na ekranie. Okno wygląda tak samo, czy adres ma konto, czy nie.
-Podwójne dotknięcie „Zapisz się” nadal nie tworzy drugiego wpisu.
-
-MECHANIKA: migracja `211` (`dolacz_do_meczu_jako_goscie()`), okno w
-`app/wydarzenia/[id]/EventDetailClient.tsx`, asercje w `supabase/test/rls.sql`.
-Szczegóły: [docs/baza-danych.md](./baza-danych.md).
-
-PYTANIA:
-- Zgubiłem link do zapisu na mecz w Bojo, jak go odzyskać?
-- Co się stanie, gdy zapiszę się w Bojo drugi raz tym samym e-mailem?
-- Czy ktoś, kto zna mój e-mail, może wypisać mnie z meczu w Bojo?

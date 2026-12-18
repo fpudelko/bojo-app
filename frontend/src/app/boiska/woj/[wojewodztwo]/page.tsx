@@ -12,6 +12,7 @@ import { sportEmoji, HUBY_KATALOGU_SPORTOWYCH } from '@/lib/sports';
 import { wstepHubuWojewodztwa } from '@/content/boiska';
 import { obiektyHubuWojewodztwa, metadanePaginacjiHuba } from '@/lib/hubKatalogu';
 import type { Field } from '@/types';
+import { polskieCudzyslowy } from '@/lib/cudzyslowy';
 
 // Faza 2b SEO/GEO (BACKLOG.md §7a) — hub wojewódzki, wzorem `/boiska/[sport]`:
 // katalog rośnie z każdym importem OSM, więc lista pod jednym województwem
@@ -31,7 +32,7 @@ const NA_STRONE = 60;
 function toField(row: any): Field {
   const bookingType = row.booking_type ?? 'none';
   return {
-    id: row.id, name: row.name, address: row.address,
+    id: row.id, name: polskieCudzyslowy(row.name), address: row.address,
     lat: Number(row.lat), lng: Number(row.lng), sport: row.sport ?? [],
     available: row.available, surface: row.surface ?? '', isIndoor: row.is_indoor,
     isBookable: bookingType === 'internal', bookingType,

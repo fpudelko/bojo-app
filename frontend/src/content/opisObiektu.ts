@@ -53,15 +53,22 @@ const LIMIT_OPISU = 160;
 
 export function opisObiektu(field: ObiektDoOpisu): string {
   const sporty = sportyWBierniku(field.sport);
-  const gdzie = field.city ? ` w miejscowości ${field.city}` : '';
+  // Miejscowość w NAWIASIE, nie „w miejscowości X” (przegląd 2026-12-18).
+  // Import OSM wpisuje do `city` także dzielnice („Ursynów”), więc dawne
+  // „obiekt sportowy w miejscowości Ursynów” było nieprawdą; nawias nie
+  // twierdzi, czym X jest, i nie wymaga miejscownika. Pomijamy go, gdy
+  // nazwa już zawiera tę miejscowość („Orlik Poznań (Poznań)”).
+  const miasto = field.city?.trim();
+  const gdzie = miasto && !field.name.toLowerCase().includes(miasto.toLowerCase()) ? ` (${miasto})` : '';
 
-  const cechy: string[] = [field.isIndoor ? 'kryty' : 'na wolnym powietrzu'];
+  const rodzaj = field.isIndoor ? 'kryty obiekt' : 'obiekt na wolnym powietrzu';
+  const cechy: string[] = [];
   const nawierzchnia = surfaceLabel(field.surface);
   if (nawierzchnia) cechy.push(`nawierzchnia: ${nawierzchnia.toLowerCase()}`);
-  if (field.lit) cechy.push('oświetlenie');
+  if (field.lit) cechy.push('z oświetleniem');
 
   return (
-    `${field.name} to obiekt sportowy${gdzie}, przeznaczony do gry w ${sporty}: ${cechy.join(', ')}. ` +
+    `${field.name}${gdzie} to ${rodzaj} do gry w ${sporty}${cechy.length ? `, ${cechy.join(', ')}` : ''}. ` +
     'Szukasz graczy? Stwórz otwarty mecz na Bojo i zbierz skład przez jeden link, bez zakładania konta dla dołączających.'
   );
 }
