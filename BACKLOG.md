@@ -8,7 +8,7 @@ jeszcze niezrobione.
 - Roadmapa fazowa: [docs/strategia.md](./docs/strategia.md#6-roadmapa-fazowa)
 - Audyt ścieżki organizatora: [docs/przeplyw-organizatora.md](./docs/przeplyw-organizatora.md)
 
-_Ostatnia aktualizacja: 2026-12-13_
+_Ostatnia aktualizacja: 2026-12-18_
 
 ---
 
@@ -512,7 +512,9 @@ kibice i rodzice oglądający wyniki bez konta, a tego dziś nie mierzymy.
 
 Do zrobienia (propozycje z rozmowy z właścicielem, nie ustalenia):
 
-- [ ] **Licznik wejść na stronę turnieju** (`turniej_otwarty`) i kliknięć w pasek
+- [x] **Zrobione inaczej (2026-12-14…15, #578, #581, migracje `214`–`217`):** wejścia liczy
+      tabela `odslony` (dzienny pseudonim, bez cookies), raporty w `/admin/analityka`.
+      Pierwotna propozycja: **Licznik wejść na stronę turnieju** (`turniej_otwarty`) i kliknięć w pasek
       „Twój mecz też w Bojo?” (`turniej_pasek_klik`, `PasekZorganizujMecz.tsx`, dziś
       bez żadnego zdarzenia, a odnośnik prowadzi na zwykłe `/wydarzenia/nowe`).
       Jeden zapis na przeglądarkę na turniej na dzień (znacznik w `localStorage`,
@@ -529,7 +531,9 @@ Do zrobienia (propozycje z rozmowy z właścicielem, nie ustalenia):
       (dziś taki mail nie wychodzi; link `/t/[kod]` i QR już są). Treść: sam
       wpisujesz skład i numery, powiadomienie przed meczem, statystyki zawodników.
       W turniejach dziecięcych adresat to trener albo rodzic.
-- [ ] **Lejki w `/admin/analityka`**: organizator turnieju (drużyny → kapitanowie
+- [ ] **Lejki w `/admin/analityka`** (częściowo, #581: lejek akcji w bazie, kohorty kont
+      „Czy wracają”, „Droga do drużyny” w statystykach turnieju; brak lejka organizatora
+      do kolejnej edycji): organizator turnieju (drużyny → kapitanowie
       z kontem → składy → mecze prowadzone na żywo → kolejna edycja), kibic
       (wejście → pasek → konto → pierwszy mecz), organizator meczów (drugi mecz
       w ciągu 14 dni). Jedna liczba na cotygodniowy sync: odsetek zawodników
