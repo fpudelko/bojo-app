@@ -119,3 +119,15 @@ export const TRASY: Array<[nazwa: string, adres: string]> = [
   ['sport-miasto-warszawa', '/koszykowka/warszawa'],
   ['nie-ma-strony',        '/takiej-strony-nie-ma'],
 ];
+
+/**
+ * Picks "Lista" or "Mapa" on the search screens. From 1024 px (komputer
+ * project) list and map stand side by side and the switch is not rendered,
+ * so there is nothing to click: both are already on screen.
+ */
+export async function wybierzWidok(page: Page, widok: 'Lista' | 'Mapa') {
+  // Decided by width, not by counting radios: a count does not wait for the
+  // page to render, so on a phone it read 0 and skipped the click.
+  if ((page.viewportSize()?.width ?? 0) >= 1024) return;
+  await page.getByRole('radio', { name: widok }).filter({ visible: true }).first().click();
+}

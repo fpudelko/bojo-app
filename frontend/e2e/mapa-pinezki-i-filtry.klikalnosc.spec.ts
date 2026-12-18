@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { wybierzWidok } from './wspolne';
 
 /**
  * REPRO: „pinezki znikają, filtry się resetują".
@@ -55,9 +56,6 @@ async function podstaw(page: Page) {
   });
 }
 
-const widoczny = (page: Page, nazwa: string) =>
-  page.getByRole('radio', { name: nazwa }).filter({ visible: true }).first();
-
 test('mapa nad Krakowem pokazuje boiska z Krakowa, nie listę startową z Poznania', async ({ page }) => {
   await podstaw(page);
   // Wejście z kadrem na Krakowie. Lista startowa i tak się dobiera, bo `zoom`
@@ -69,7 +67,7 @@ test('mapa nad Krakowem pokazuje boiska z Krakowa, nie listę startową z Poznan
   // Na mapie mają być pinezki krakowskie…
   await expect(page.locator('.leaflet-marker-icon').first()).toBeVisible({ timeout: 15_000 });
   // …a lista obok ma mówić o Krakowie, nie o Poznaniu.
-  await widoczny(page, 'Lista').click();
+  await wybierzWidok(page, 'Lista');
   await expect(page.getByText('Orlik Kraków 0').filter({ visible: true }).first())
     .toBeVisible({ timeout: 15_000 });
   await expect(page.getByText(/Orlik Poznań/)).toHaveCount(0);

@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { wybierzWidok } from './wspolne';
 
 /**
  * LISTA OBIEKTÓW DOBIERA SIĘ SAMA, PO WSPÓŁRZĘDNYCH.
@@ -61,7 +62,7 @@ test('bez udostępnionej lokalizacji lista pokazuje okolicę Poznania', async ({
   await expect(widoczny(page, 'Obiekty')).toHaveAttribute('aria-checked', 'true', { timeout: 15_000 });
   // Na telefonie katalog otwiera się MAPĄ (`showGames ? 'lista' : 'mapa'`),
   // więc listy trzeba zażądać — i o nią właśnie chodzi w tym teście.
-  await widoczny(page, 'Lista').click();
+  await wybierzWidok(page, 'Lista');
   await expect(page.getByText('Orlik Rataje').filter({ visible: true }).first())
     .toBeVisible({ timeout: 15_000 });
 
@@ -79,7 +80,7 @@ test('gdy nie ma czego dobrać, zostaje droga przez przycisk', async ({ page }) 
     headers: { 'content-range': '0-0/0' }, body: '[]',
   }));
   await page.goto('/mapa?gry=0');
-  await widoczny(page, 'Lista').click();
+  await wybierzWidok(page, 'Lista');
 
   await expect(page.getByRole('button', { name: /Pokaż boiska blisko mnie/ }).filter({ visible: true }))
     .toBeVisible({ timeout: 15_000 });

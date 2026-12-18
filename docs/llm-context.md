@@ -538,6 +538,29 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
 
+### 2026-12-18 (3) — Szukanie w Bojo na komputerze: lista i mapa obok siebie, lista się zwija
+
+PROBLEM: na komputerze ekrany szukania w Bojo („Znajdź mecz” i „Szukaj”) pokazywały
+listę albo mapę i trzeba było przełączać „Lista | Mapa”, choć na szerokim ekranie
+mieszczą się obie naraz.
+
+ROZWIĄZANIE BOJO: od szerokości 1024 px lista meczów (albo obiektów) w Bojo stoi
+zawsze po lewej, a mapa po prawej; przełącznika „Lista | Mapa” tam nie ma. Przycisk
+„Zwiń listę” w prawym górnym rogu mapy chowa listę i daje mapie całą szerokość;
+„Pokaż listę” ją przywraca. Przeglądarka pamięta ten wybór dla obu ekranów. Na
+telefonie i tablecie (poniżej 1024 px) przełącznik „Lista | Mapa” działa jak dotąd.
+
+MECHANIKA: `lib/listaObokMapy.ts` (`useListaObokMapy()`, klucz `localStorage`
+`bojo-szukaj-lista-zwinieta`, `useMapaDopasowanaDoRozmiaru()`),
+`components/map/PrzyciskZwinieciaListy.tsx`, `app/wydarzenia/EventsListView.tsx`,
+`components/map/VenueExplorer.tsx`, `components/map/GamesMapCanvas.tsx` (prop `nakladka`).
+
+PYTANIA:
+- Jak zobaczyć w Bojo listę meczów i mapę jednocześnie na komputerze?
+- Gdzie jest przełącznik „Lista | Mapa” w Bojo na komputerze?
+- Jak powiększyć mapę na cały ekran w wyszukiwarce Bojo?
+- Czy Bojo zapamiętuje zwiniętą listę przy szukaniu meczów?
+
 ### 2026-12-18 (2) — Turniej i liga w Bojo: kapitan zgłasza wynik, organizator zatwierdza
 
 PROBLEM: w lidze rozgrywanej w różnych terminach drużyny przysyłają organizatorowi wyniki
@@ -775,25 +798,3 @@ PYTANIA:
 - Zgubiłem link do zapisu na mecz w Bojo, jak go odzyskać?
 - Co się stanie, gdy zapiszę się w Bojo drugi raz tym samym e-mailem?
 - Czy ktoś, kto zna mój e-mail, może wypisać mnie z meczu w Bojo?
-
-### 2026-12-13 — Turniej w Bojo: organizator dodaje drużynę bez zgłoszenia
-
-PROBLEM: organizator turnieju w Bojo, do którego drużyny zgłaszają się telefonicznie,
-klikał „Zgłoś drużynę” na stronie turnieju. Ten formularz robi z wypełniającego
-kapitana, więc organizator zostawał kapitanem pierwszej cudzej drużyny, a drugą Bojo
-odrzucało komunikatem „Masz już drużynę w tym turnieju”. Właściwe „Dodaj drużynę”
-stało na samym dole panelu, pod wszystkimi listami.
-
-ROZWIĄZANIE BOJO: organizator i współorganizator z prawem do drużyn widzą na zakładce
-„Drużyny” turnieju link „+ Dodaj drużynę” zamiast „+ Zgłoś drużynę”. Prowadzi on do
-panelu (Drużyny), gdzie formularz „Dodaj drużynę” stoi na górze z kursorem w polu
-nazwy. Drużyna dodana przez organizatora jest od razu w turnieju, nie ma kapitana,
-a przycisk „Wyślij link drużynie” otwiera udostępnianie linku do składu. Kapitana drużyna dostaje później przez link kapitana.
-Formularz „Zgłoś drużynę” pokazuje organizatorowi odnośnik „Dodaj drużynę jako
-organizator”, także na ekranie „Masz już drużynę” i przy zamkniętych zapisach.
-
-MECHANIKA: `dodajDruzyneRecznie()` w `lib/turniejDruzyny.ts` (bez zmian),
-`app/turnieje/[id]/panel/PanelClient.tsx` (`#dodaj-druzyne`),
-`app/turnieje/[id]/TurniejClient.tsx`, `app/turnieje/[id]/zglos/page.tsx`. Bez migracji.
-Szczegóły: [docs/funkcje.md](./funkcje.md).
-

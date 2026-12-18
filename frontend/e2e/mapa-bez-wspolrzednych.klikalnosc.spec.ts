@@ -71,7 +71,10 @@ async function podstawMecze(page: Page, mecze: unknown[]) {
 }
 
 async function pokazMape(page: Page) {
-  await page.getByRole('button', { name: 'Pokaż na mapie' }).first().click();
+  // From 1024 px the map already stands next to the list, with no button.
+  if ((page.viewportSize()?.width ?? 0) < 1024) {
+    await page.getByRole('button', { name: 'Pokaż na mapie' }).first().click();
+  }
   await expect(page.getByText(/na mapie/).first()).toBeVisible();
 }
 

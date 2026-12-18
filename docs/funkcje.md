@@ -691,6 +691,19 @@ rozliczenia”, a `/profil/historia` tylko do dziś. Plakietki liczą się z ju�
 pobranych meczów, bez `getMyActiveEventIds()`. Starsze nierozliczone mecze są w historii.
 Przełącznik Lista | Mapa w Szukaj ma podpisy obok ikon (`SegmentedToggle` z `podpisy`).
 
+**Od 1024 px (`lg`) lista i mapa stoją obok siebie, bez przełącznika** (decyzja
+właściciela 2026-12-18), w „Szukaj” (`VenueExplorer.tsx`) i w „Znajdź mecz”
+(`EventsListView.tsx`). Przełącznik „Lista | Mapa” (i guzik mapy w „Znajdź mecz”)
+renderuje się tylko poniżej 1024 px; tablet 768–1023 px zostaje przy przełączniku,
+bo w dwóch kolumnach obie byłyby za wąskie. Na mapie stoi „Zwiń listę” / „Pokaż listę”
+(`PrzyciskZwinieciaListy.tsx`); stan trzyma `useListaObokMapy()` w `lib/listaObokMapy.ts`
+(wspólny dla obu ekranów, `localStorage`). Leaflet sam nie zauważa zmiany szerokości
+kontenera bez zmiany okna, więc mapy obserwuje `useMapaDopasowanaDoRozmiaru()`
+(`ResizeObserver` → `invalidateSize()`). W „Znajdź mecz” karty idą w jednej kolumnie
+(kolumna listy ma 26rem), a mapa montuje się tylko na szerokim ekranie albo po
+wybraniu „Mapa”, żeby telefon nie ładował Leafleta. Testy klikalności przełączają widok
+przez `wybierzWidok()` z `e2e/wspolne.ts`, który od 1024 px nic nie klika.
+
 **Plakietka „💬 N" na karcie meczu prowadzi prosto do Rozmowy, nie do zakładki Mecz.**
 Cała karta (`EventBrowseCard.tsx`) to jeden `<Link>` na `/wydarzenia/[id]`; plakietka
 z liczbą nieprzeczytanych wewnątrz niej przejmuje kliknięcie (`stopPropagation` +

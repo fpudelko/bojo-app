@@ -30,6 +30,8 @@ import {
   type Kadr, type Skupisko, type FiltryObiektow,
 } from '@/lib/api';
 import PustaListaObiektow from './PustaListaObiektow';
+import PrzyciskZwinieciaListy from './PrzyciskZwinieciaListy';
+import { useListaObokMapy, useMapaDopasowanaDoRozmiaru } from '@/lib/listaObokMapy';
 import { getPublicEvents } from '@/lib/events';
 import { czytajPamiec, zapiszPamiec, usePrzedMalowaniem } from '@/lib/pamiecEkranu';
 import EkranLadowania from '@/components/ui/EkranLadowania';
@@ -531,6 +533,9 @@ function SearchToolbar({
       />
 
       <div className="ml-auto flex items-center gap-2">
+        {/* From 1024 px list and map stand side by side, so the switch is
+            phone and tablet only (owner, 2026-12-18). */}
+        <div className="lg:hidden">
         <SegmentedToggle
           ariaLabel="Jak pokazać"
           podpisy
@@ -541,6 +546,7 @@ function SearchToolbar({
             { value: 'mapa',  label: 'Mapa',  icon: <MapIcon className="h-4 w-4" aria-hidden /> },
           ] as const}
         />
+        </div>
 
         {/* DZWONKA ALERTU TU JUŻ NIE MA — 2026-09-14, zgłoszone wprost („a
             dzwonek nie ma tak być"). Sama ikona dzwonka w rzędzie guzików nie
@@ -879,6 +885,10 @@ export default function VenueExplorer({
   // rozmiaru sprzed schowania — kafelki renderowały się tylko w lewym górnym
   // rogu. `setTimeout(0)`: przełącznik musi najpierw zdjąć klasę `hidden`
   // (przeglądarka przeliczyć layout), zanim Leaflet zmierzy nowy rozmiar.
+  // Desktop (lg+): list and map side by side, list collapsible.
+  const { zwinieta: listaZwinieta, przelacz: przelaczListe } = useListaObokMapy();
+  useMapaDopasowanaDoRozmiaru(mapInstance);
+
   useEffect(() => {
     if (widok !== 'mapa' || !mapInstance) return;
     const id = setTimeout(() => mapInstance.invalidateSize(), 0);
@@ -2010,6 +2020,9 @@ export default function VenueExplorer({
         widok === 'lista'
           ? 'flex w-full'
           : 'hidden md:flex md:w-[380px] md:shrink-0 md:border-r md:border-slate-100',
+        // lg+: always next to the map, whatever `widok` says, unless collapsed.
+        'lg:w-[380px] lg:shrink-0 lg:border-r lg:border-slate-100',
+        listaZwinieta ? 'lg:hidden' : 'lg:flex',
       )}>
         {/* Search + Filters. Wiersz tożsamości (dzwonek+awatar) dokłada się
             WYŁĄCZNIE na mobile: na desktopie ten sam zestaw pokazuje już
@@ -2281,7 +2294,7 @@ export default function VenueExplorer({
           widok do `POLSKA`/`POLSKA_ZOOM` przy każdym powrocie z listy.
           `invalidateSize()` niżej doprowadza canvas do stanu po powrocie z
           `display: none`, gdzie miał zerowy rozmiar. */}
-      <div className={clsx('relative flex-1 min-w-0 min-h-0', widok === 'lista' && 'hidden')}>
+      <div className={clsx('relative flex-1 min-w-0 min-h-0', widok === 'lista' && 'hidden lg:block')}>
         <MapContainer
           center={POLSKA}
           zoom={POLSKA_ZOOM}
@@ -2319,6 +2332,7 @@ export default function VenueExplorer({
         {/* Skok do okolicy użytkownika. Świadomie na kliknięcie, nie przy
             wejściu: pytanie o lokalizację od razu po otwarciu mapy odbija się
             od ludzi, a mapa Polski działa i bez zgody. */}
+        <PrzyciskZwinieciaListy zwinieta={listaZwinieta} onClick={przelaczListe} className="absolute right-3 top-3 z-[600]" />
         <LocateMeButton map={mapInstance} className="absolute right-3 bottom-28 md:bottom-6 z-[600]" />
         <ZoomButtons map={mapInstance} className="absolute left-3 bottom-28 md:bottom-6 z-[600]" />
 
