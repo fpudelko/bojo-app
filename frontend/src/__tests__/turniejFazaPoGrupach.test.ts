@@ -115,6 +115,18 @@ describe('kolejność i przerwy w ręcznym harmonogramie', () => {
     // Pięciominutowy odpoczynek przed ostatnim meczem Lubonia (F1 z audytu).
     expect(przerwaPrzedMeczem(m(32, '16:10'), m(33, '16:27'), opcje)).toEqual({ od: '16:22', do: '16:27' });
   });
+
+  it('liczy koniec poprzedniego meczu z jego własnego czasu gry, nie z domyślnego', () => {
+    // Suchy Las 9.01.2027: grupy po 10 min, puchar po 12 min co 15 min.
+    // Z domyślnymi 10 min między ćwierćfinałami wychodziła fałszywa
+    // „Przerwa 19:40–19:45”.
+    const opcje = { czasMeczuMin: 10, przerwaMin: 2 };
+    const puchar = (numer: number, godzina: string) => ({ ...m(numer, godzina), czasGryMin: 12 });
+    expect(przerwaPrzedMeczem(puchar(61, '19:30'), puchar(62, '19:45'), opcje)).toBeNull();
+    expect(przerwaPrzedMeczem(m(60, '19:18'), puchar(61, '19:30'), opcje)).toBeNull();
+    // Wyraźna luka po meczu pucharowym zaczyna się po jego 12 minutach.
+    expect(przerwaPrzedMeczem(puchar(67, '21:00'), puchar(68, '21:30'), opcje)).toEqual({ od: '21:12', do: '21:30' });
+  });
 });
 
 // Tarnowo Podgórne 13.12.2026: grupy A-C, potem DWIE grupy półfinałowe D i E

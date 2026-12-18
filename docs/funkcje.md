@@ -5708,8 +5708,11 @@ mecze grupy C, a w harmonogramie są przerwy (konkurs obijania poprzeczki, dekor
 - **Ręczne godziny.** Panel → Terminarz → „Zmień godziny”: pole godziny przy każdym
   zaplanowanym meczu, zapis jednym przyciskiem z potwierdzeniem „Zapisano godziny (N meczów)”.
   Dzień zostaje dotychczasowy. Listy meczów (panel, Mecze na stronie turnieju, grupa
-  finałowa) idą po godzinie (`porownajTermin()`), a odstęp dłuższy niż slot + 5 min
-  pokazuje się jako „Przerwa 12:38–13:00” (`przerwaPrzedMeczem()`).
+  finałowa) idą po godzinie (`porownajTermin()`), a odstęp dłuższy niż slot + 2 min
+  pokazuje się jako „Przerwa 12:38–13:00” (`przerwaPrzedMeczem()`). Slot i koniec
+  poprzedniego meczu liczą się z JEGO czasu gry (`czas_gry_min`, 201), a dopiero bez
+  niego z czasu meczu turnieju: inaczej puchar grany dłużej niż grupy (Suchy Las
+  9.01.2027: 10 i 12 min) dostawał fałszywą przerwę po każdym meczu (od 2026-12-18).
 - **Tabela grupy finałowej** liczy się z drużyn, które stoją w jej meczach; pod nią
   karty jej meczów. Podium formatu `grupy_finalowa` bierze jej tabelę.
 - **„Popraw wynik”** na stronie rozegranego meczu (także walkowera, nie wolnego losu)
