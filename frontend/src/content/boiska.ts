@@ -23,7 +23,7 @@ function jestObiektow(ile: number, one: string, few: string, many: string): stri
 
 export function wstepHubuSportu(ile: number, dopelniaczSportu: string): string {
   return (
-    `W katalogu Bojo ${jestObiektow(ile, 'obiekt', 'obiekty', 'obiektów')} do gry w ${dopelniaczSportu}: od orlików ` +
+    `W katalogu Bojo ${jestObiektow(ile, 'obiekt', 'obiekty', 'obiektów')} do ${dopelniaczSportu}: od orlików ` +
     'i boisk osiedlowych po hale. Dane pochodzą z OpenStreetMap, a szczegóły takie ' +
     'jak nawierzchnia i oświetlenie potwierdzają gracze przy poszczególnych obiektach. ' +
     'Bojo nie wynajmuje tych obiektów: służy do zebrania składu na termin, który już masz.'
@@ -48,7 +48,7 @@ export function wstepHubuWojewodztwa(ile: number, wojewodztwoLabel: string): str
  *  w nawiasie (content/opisObiektu.ts). */
 export function wstepHubuSportuMiasta(ile: number, dopelniaczSportu: string, miasto: string): string {
   return (
-    `W katalogu Bojo ${jestObiektow(ile, 'obiekt', 'obiekty', 'obiektów')} do gry w ${dopelniaczSportu} w miejscowości ${miasto}: ` +
+    `W katalogu Bojo ${jestObiektow(ile, 'obiekt', 'obiekty', 'obiektów')} do ${dopelniaczSportu} w miejscowości ${miasto}: ` +
     'od orlików i boisk osiedlowych po hale. Dane pochodzą z OpenStreetMap, ' +
     'a szczegóły takie jak nawierzchnia i oświetlenie potwierdzają gracze przy ' +
     'poszczególnych obiektach. Bojo nie wynajmuje tych obiektów: służy do zebrania ' +
