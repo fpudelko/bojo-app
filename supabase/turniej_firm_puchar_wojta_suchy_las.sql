@@ -30,11 +30,18 @@
 -- karne (`karne_przy_remisie`).
 --
 -- ZAŁOŻENIA (terminarz ich nie podaje, do poprawienia w Edytuj):
---   • mecz w grupie co 12 min: 10 min gry + 2 min przerwy; w pucharze
---     mecze co 15 min (godziny z terminarza, długość meczu ta sama),
+--   • mecz w grupie co 12 min: 10 min gry + 2 min przerwy (założenie),
 --   • gra 4+1 (5 w polu z bramkarzem), skład 5-12 osób,
 --   • wpisowe 0 (strona pokaże „Bez wpisowego”); gdy jest, ale bez kwoty
 --     publicznie: v_wpisowe_bez_kwoty := true.
+--
+-- FAZA PUCHAROWA: mecze po 12 min (od właściciela), co 15 min. Zapisane
+-- w `turniej_mecze.czas_gry_min` (201), bo turniej ma jeden czas dla grup.
+--
+-- OKŁADKA: logo Red Box, plik w repo
+-- `frontend/public/materialy/turnieje/red-box-suchy-las.jpg`, czyli adres
+-- serwowany przez samą aplikację (działa dopiero po deployu z tym plikiem).
+-- Podmiana w panelu: Wygląd → Okładka.
 --
 -- MIEJSCE: obiekt z katalogu (`field_id`), szukany po końcówce sluga, czyli
 -- pierwszych 12 znakach UUID (`slugBoiska()`). Nazwa, adres, współrzędne
@@ -44,7 +51,7 @@
 -- drugi przebieg kasuje turniej i stawia od nowa. ODMAWIA, gdy jakiś mecz
 -- już się zaczął albo w drużynie jest zawodnik z kontem.
 --
--- WYMAGA: migracji 175 (miejsca z grup), 201 (tryb meczów), 204 (wpisowe
+-- WYMAGA: migracji 175 (miejsca z grup), 201 (tryb meczów, czas meczu), 204 (wpisowe
 -- bez kwoty) i konta organizatora w auth.users (niżej).
 -- ============================================================================
 
@@ -57,6 +64,8 @@ DECLARE
   v_widocznosc         text := 'publiczny';     -- albo 'na_link'
   v_czas_meczu         int  := 10;
   v_przerwa            int  := 2;
+  v_czas_pucharu       int  := 12;
+  v_okladka            text := '/materialy/turnieje/red-box-suchy-las.jpg';
   v_wpisowe_bez_kwoty  boolean := false;
   -- ──────────────────────────────────────────────────────────────────────────
   v_turniej uuid := md5('bojo-turniej-firm-puchar-wojta-suchy-las-xxv')::uuid;
@@ -105,7 +114,7 @@ BEGIN
     max_druzyn, min_zawodnikow, max_zawodnikow, graczy_w_polu,
     liczba_grup, awansuje_z_grupy, czas_meczu_min, przerwa_min,
     punkty_za_wygrana, punkty_za_remis, karne_przy_remisie,
-    wpisowe_grosz, wpisowe_bez_kwoty, wymaga_akceptacji, tryb_meczow, opis
+    wpisowe_grosz, wpisowe_bez_kwoty, wymaga_akceptacji, tryb_meczow, okladka_url, opis
   ) VALUES (
     v_turniej, v_org,
     'XXV Turniej Firm o Puchar Wójta Gminy Suchy Las',
@@ -115,7 +124,7 @@ BEGIN
     24, 5, 12, 5,
     4, 2, v_czas_meczu, v_przerwa,
     3, 1, true,
-    0, v_wpisowe_bez_kwoty, true, 'reczny',
+    0, v_wpisowe_bez_kwoty, true, 'reczny', v_okladka,
     E'Dwudziesta piąta edycja Turnieju Firm o Puchar Wójta Gminy Suchy Las (Red Box). '
     '24 drużyny w czterech grupach po sześć, każdy z każdym:\n'
     '• Grupa A: 7:30-10:30\n'
@@ -127,7 +136,8 @@ BEGIN
     '• 19:45 zwycięzca B z 2. miejscem A\n'
     '• 20:00 zwycięzca C z 2. miejscem D\n'
     '• 20:15 zwycięzca D z 2. miejscem C\n\n'
-    'Półfinały o 20:30 i 20:45, mecz o 3. miejsce o 21:00, finał o 21:15.'
+    'Półfinały o 20:30 i 20:45, mecz o 3. miejsce o 21:00, finał o 21:15. '
+    'Mecze w fazie pucharowej trwają 12 minut.'
   );
 
   -- Boisko: jedno, zakłada je wyzwalacz `utworz_domyslna_arene()` (146).
@@ -268,11 +278,11 @@ BEGIN
   LOOP
     v_numer := v_numer + 1;
     INSERT INTO turniej_mecze (
-      turniej_id, numer, faza, pozycja_w_drabince, arena_id, zaplanowany_at,
+      turniej_id, numer, faza, pozycja_w_drabince, arena_id, zaplanowany_at, czas_gry_min,
       zrodlo_a_grupa_id, zrodlo_a_miejsce, zrodlo_b_grupa_id, zrodlo_b_miejsce
     ) VALUES (
       v_turniej, v_numer, 'cwierc', r.poz, v_arena,
-      (v_data + r.godz::time) AT TIME ZONE 'Europe/Warsaw',
+      (v_data + r.godz::time) AT TIME ZONE 'Europe/Warsaw', v_czas_pucharu,
       (v_g ->> r.ga)::uuid, r.ma, (v_g ->> r.gb)::uuid, r.mb
     ) RETURNING id INTO v_id;
     v_m := v_m || jsonb_build_object(r.skrot, v_id);
@@ -288,11 +298,11 @@ BEGIN
   LOOP
     v_numer := v_numer + 1;
     INSERT INTO turniej_mecze (
-      turniej_id, numer, faza, pozycja_w_drabince, arena_id, zaplanowany_at,
+      turniej_id, numer, faza, pozycja_w_drabince, arena_id, zaplanowany_at, czas_gry_min,
       zrodlo_a_mecz_id, zrodlo_a_typ, zrodlo_b_mecz_id, zrodlo_b_typ
     ) VALUES (
       v_turniej, v_numer, r.faza, r.poz, v_arena,
-      (v_data + r.godz::time) AT TIME ZONE 'Europe/Warsaw',
+      (v_data + r.godz::time) AT TIME ZONE 'Europe/Warsaw', v_czas_pucharu,
       (v_m ->> r.za)::uuid, r.ta, (v_m ->> r.zb)::uuid, r.tb
     ) RETURNING id INTO v_id;
     v_m := v_m || jsonb_build_object(r.skrot, v_id);
