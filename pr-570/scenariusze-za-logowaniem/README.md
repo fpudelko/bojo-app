@@ -1,6 +1,6 @@
 # Zrzuty — PR #570 · scenariusze-za-logowaniem
 
-Przebieg [`48867062919`](https://github.com/fpudelko/bojo-app/actions/runs/48867062919)
+Przebieg [`50288695234`](https://github.com/fpudelko/bojo-app/actions/runs/50288695234)
  · [wróć do PR-a](https://github.com/fpudelko/bojo-app/pull/570)
 
 Zmienione widoki: **18** · nowe widoki: **2**
