@@ -723,9 +723,9 @@ export default function TurniejClient() {
           to dziś zakładki „Prowadź” i „Edytuj” w tym samym rzędzie. */}
       <RamkaTurnieju naglowek turniej={turniej} adres={adresTurnieju ?? id} aktywna={aktywna} liczbaDruzyn={liczbaWTurnieju} />
 
-      {/* pb-28 on the phone: the round "Nowy" button rises above the bottom
-          bar and covered the end of the description (audit 2026-12-10). */}
-      <main className={`mx-auto w-full ${szerokosc} flex-1 space-y-4 px-4 pb-28 pt-5 md:pb-8`}>
+      {/* Bottom room for the round "Nowy" button only when the bottom bar is
+          shown (`.miejsce-na-przycisk-nowy` in globals.css). */}
+      <main className={`miejsce-na-przycisk-nowy mx-auto w-full ${szerokosc} flex-1 space-y-4 px-4 pt-5`}>
         <div className={`space-y-4 ${kolumna}`}>
         {turniej.status === 'szkic' && uprawnienia.mozeEdytowac && (
           <div className="rounded-xl border border-amber-200 bg-amber-50 dark:bg-amber-950/40 p-3.5 text-sm text-amber-800 dark:text-amber-300">

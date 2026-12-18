@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation';
+import { liczba as zapisLiczby } from '@/lib/plural';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { MapPin, Target, Circle, Trophy, Sun, Zap, Dumbbell, Activity } from 'lucide-react';
@@ -13,6 +14,7 @@ import { znajdzMiastoPrioryteotowe, liczObiektowWMiescie, PROG_OBIEKTOW_HUB_MIAS
 import { wstepHubuSportuMiasta } from '@/content/boiska';
 import { znajdzMiasto } from '@/content/miasta';
 import type { Field } from '@/types';
+import { polskieCudzyslowy } from '@/lib/cudzyslowy';
 
 // Warstwa katalogu między hubem krajowym (/boiska/[sport]) i wojewódzkim
 // (/boiska/woj/[x]) — roadmapa SEO/GEO, pozycja 20. Uzasadnienie progu i
@@ -32,7 +34,7 @@ const NA_STRONE = 60;
 function toField(row: any): Field {
   const bookingType = row.booking_type ?? 'none';
   return {
-    id: row.id, name: row.name, address: row.address,
+    id: row.id, name: polskieCudzyslowy(row.name), address: row.address,
     lat: Number(row.lat), lng: Number(row.lng), sport: row.sport ?? [],
     available: row.available, surface: row.surface ?? '', isIndoor: row.is_indoor,
     isBookable: bookingType === 'internal', bookingType,
@@ -164,7 +166,7 @@ export default async function SportMiastoPage(
 
         {/* Liczba pod maską zrzutu — patrz `boiska/[sport]/page.tsx`. */}
         <p className="text-slate-500 text-sm mb-8">
-          Znalezionych obiektów: <span data-zrzut-maskuj>{wszystkich}</span>
+          Znalezionych obiektów: <span data-zrzut-maskuj>{zapisLiczby(wszystkich)}</span>
           {stron > 1 ? ` · strona ${strona} z ${stron}` : ''}
         </p>
 

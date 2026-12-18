@@ -41,9 +41,11 @@ export function wstepHubuWojewodztwa(ile: number, wojewodztwoLabel: string): str
 }
 
 /** `/boiska/[sport]/[miasto]` (roadmapa poz. 20) — warstwa między hubem
- *  krajowym a wojewódzkim. "w miejscowości X", nie "w X": ta sama zasada co
- *  w content/opisObiektu.ts — miejscownik wymaga odmiany, której nie da się
- *  wyprowadzić regułą dla stu miast priorytetowych bez słownika odmian. */
+ *  krajowym a wojewódzkim. "w miejscowości X", nie "w X": miejscownik wymaga
+ *  odmiany, której nie da się wyprowadzić regułą dla stu miast priorytetowych
+ *  bez słownika odmian. Tu X to zawsze prawdziwe miasto z listy; strona
+ *  obiektu bierze `city` z importu OSM (bywa dzielnicą), więc daje je
+ *  w nawiasie (content/opisObiektu.ts). */
 export function wstepHubuSportuMiasta(ile: number, dopelniaczSportu: string, miasto: string): string {
   return (
     `W katalogu Bojo ${jestObiektow(ile, 'obiekt', 'obiekty', 'obiektów')} do gry w ${dopelniaczSportu} w miejscowości ${miasto}: ` +

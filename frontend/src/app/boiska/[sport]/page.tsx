@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation';
+import { liczba } from '@/lib/plural';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { MapPin, Target, Circle, Trophy, Sun, Zap, Dumbbell, Activity } from 'lucide-react';
@@ -13,6 +14,7 @@ import { MIASTA } from '@/content/miasta';
 import { miastaPowyzejProguDlaSportu } from '@/lib/hubMiasta';
 import { obiektyHubuSportu, metadanePaginacjiHuba } from '@/lib/hubKatalogu';
 import type { Field } from '@/types';
+import { polskieCudzyslowy } from '@/lib/cudzyslowy';
 
 // ---------------------------------------------------------------------------
 // Sport mapping: URL slug → DB value → display name
@@ -28,7 +30,7 @@ const SPORT_ICONS: Record<string, React.ComponentType<{ className?: string }>> =
 function toField(row: any): Field {
   const bookingType = row.booking_type ?? 'none';
   return {
-    id: row.id, name: row.name, address: row.address,
+    id: row.id, name: polskieCudzyslowy(row.name), address: row.address,
     lat: Number(row.lat), lng: Number(row.lng), sport: row.sport ?? [],
     available: row.available, surface: row.surface ?? '', isIndoor: row.is_indoor,
     isBookable: bookingType === 'internal', bookingType,
@@ -156,7 +158,7 @@ export default async function SportCategoryPage(
         <p className="text-slate-500 text-sm mb-8">
           {wszystkich > 0 ? (
             <>
-              Znalezionych obiektów: <span data-zrzut-maskuj>{wszystkich}</span>
+              Znalezionych obiektów: <span data-zrzut-maskuj>{liczba(wszystkich)}</span>
               {stron > 1 ? ` · strona ${strona} z ${stron}` : ''}
             </>
           ) : (

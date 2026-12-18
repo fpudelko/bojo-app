@@ -25,13 +25,21 @@ export function opisNadajeSie(opis: string | null | undefined): boolean {
   return true;
 }
 
+/** Górna granica opisu: tyle mniej więcej pokazuje Google pod tytułem,
+ *  a komunikatory i tak ucinają wcześniej. */
+export const DLUGOSC_OPISU = 160;
+
+const ZAKONCZENIE = 'Zapisy, terminarz i wyniki na żywo w Bojo.';
+
 /**
- * Opis linku budowany z DANYCH turnieju, nie z pola tekstowego.
+ * Opis linku i wyniku w Google, budowany WYŁĄCZNIE z danych turnieju.
  *
- * Kolejność jest celowa: kapitan czytający podgląd w komunikatorze decyduje
- * w tej kolejności — co to za sport i jaka skala, ile mnie to kosztuje, kiedy
- * i gdzie. Opis od organizatora dochodzi na końcu i tylko jako dopowiedzenie,
- * bo to dane rozstrzygają, a nie zachęta.
+ * Do 2026-12-18 na końcu doklejany był cały opis od organizatora: 800-1300
+ * znaków z emoji, enterami i adresami e-mail, a zdania z danych zaczynały się
+ * małą literą („…do 10 drużyn. bez wpisowego. start 6 stycznia…”; przegląd
+ * bojo.pl). Dziś trzy krótkie zdania: kiedy i gdzie, skala i koszt, co
+ * znajdziesz w Bojo. Pierwsze broni się samo, bo komunikatory ucinają opis
+ * po kilkudziesięciu znakach. Wolny tekst organizatora zostaje na stronie.
  */
 export function opisTurnieju(t: {
   sport: string;
@@ -43,45 +51,41 @@ export function opisTurnieju(t: {
   godzina_startu: string | null;
   miejsce_nazwa: string | null;
   miasto: string | null;
-  opis: string | null;
+  /** Accepted and deliberately ignored: the organiser's free text stays on the page. */
+  opis?: string | null;
 }): string {
-  const czesci: string[] = [];
-
-  // WIELKA LITERA na starcie: „piłka nożna, 16 drużyn…" czytało się jak
-  // urwany automat. Sport przychodzi z bazy małą literą i tak ma zostać
-  // w środku zdania, więc podnosimy tylko pierwszy znak.
+  // Sport przychodzi z bazy małą literą; podnosimy tylko pierwszy znak.
   const sport = t.sport.charAt(0).toUpperCase() + t.sport.slice(1);
 
-  // „do {max} drużyn", nie samo „{max} drużyn". Sama liczba czytała się jak
-  // liczba drużyn JUŻ ZAPISANYCH i przeczyła obrazkowi obok, który mówi
-  // „4 drużyny z 16". Opis linku nie zna aktualnego licznika (metadane
-  // liczą się per turniej, nie per odświeżenie), więc mówi o limicie wprost.
-  czesci.push(`${sport}, do ${withCount(t.max_druzyn, 'drużyny', 'drużyn', 'drużyn')}`);
-
-  czesci.push(
-    etykietaWpisowego({ wpisoweGrosze: t.wpisowe_grosz, wpisoweBezKwoty: t.wpisowe_bez_kwoty }).toLowerCase(),
-  );
-
-  let kiedy = '';
-  try {
-    kiedy = format(parseISO(t.data_startu), 'd MMMM', { locale: pl });
-  } catch { kiedy = t.data_startu; }
-  // Liga albo turniej na kilka dni: zakres dat zamiast „start o 19:00”.
+  const data = (iso: string, wzor: string) => {
+    try { return format(parseISO(iso), wzor, { locale: pl }); } catch { return iso; }
+  };
+  // Liga albo turniej na kilka dni: zakres dat zamiast godziny startu.
+  let kiedy: string;
   if (t.data_konca && t.data_konca > t.data_startu) {
-    let koniec = t.data_konca;
-    try { koniec = format(parseISO(t.data_konca), 'd MMMM', { locale: pl }); } catch { /* surowa data */ }
-    czesci.push(`od ${kiedy} do ${koniec}`);
+    kiedy = `od ${data(t.data_startu, 'd MMMM')} do ${data(t.data_konca, 'd MMMM')}`;
   } else {
-    const godzina = t.godzina_startu ? String(t.godzina_startu).slice(0, 5) : '';
-    czesci.push(`start ${kiedy}${godzina ? ` o ${godzina}` : ''}`);
+    // „9:00”, nie „09:00”: tak się mówi i tak pisze reszta Bojo w zdaniach.
+    const godzina = t.godzina_startu ? String(t.godzina_startu).slice(0, 5).replace(/^0(?=\d:)/, '') : '';
+    kiedy = `${data(t.data_startu, 'EEEE d MMMM')}${godzina ? ` o ${godzina}` : ''}`;
   }
 
   // Brak miejsca mówi o sobie, zamiast milczeć: to pierwsze, czego szuka
   // kapitan, a cisza czyta się jak turniej wymyślony na próbę.
-  czesci.push(t.miejsce_nazwa || t.miasto || 'miejsce jeszcze nieustalone');
+  const miasto = t.miasto?.trim();
+  const miejsce = t.miejsce_nazwa?.trim();
+  // Miasto z przodu, bo po nim szuka się w Google; bez powtórzenia, gdy
+  // nazwa obiektu już je zawiera („Hala MOSiR Poznań”).
+  const gdzie = miasto && miejsce
+    ? (miejsce.toLowerCase().includes(miasto.toLowerCase()) ? miejsce : `${miasto}, ${miejsce}`)
+    : miejsce || miasto || 'miejsce jeszcze nieustalone';
 
-  const zDanych = `${czesci.join('. ')}.`;
-  // Pierwsze zdanie musi obronić się samo, bo niektóre komunikatory ucinają
-  // opis po kilkudziesięciu znakach.
-  return opisNadajeSie(t.opis) ? `${zDanych} ${t.opis!.trim()}` : zDanych;
+  // „do {max} drużyn”, nie samo „{max} drużyn”: opis nie zna bieżącego
+  // licznika, a sama liczba czytała się jak liczba JUŻ zapisanych (audyt 4).
+  const skala = `Do ${withCount(t.max_druzyn, 'drużyny', 'drużyn', 'drużyn')}, ${etykietaWpisowego({
+    wpisoweGrosze: t.wpisowe_grosz, wpisoweBezKwoty: t.wpisowe_bez_kwoty,
+  }).toLowerCase()}.`;
+
+  const zDanych = `${sport}, ${kiedy}, ${gdzie}. ${skala}`;
+  return zDanych.length + 1 + ZAKONCZENIE.length <= DLUGOSC_OPISU ? `${zDanych} ${ZAKONCZENIE}` : zDanych;
 }
