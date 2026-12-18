@@ -73,25 +73,46 @@ describe('opisObiektu — biernik dla „do gry w X"', () => {
   it('piłka nożna → piłkę nożną', () => {
     expect(opisObiektu({
       name: 'Orlik', sport: ['piłka nożna'], city: 'Poznań', surface: 'artificial', isIndoor: false, lit: true,
-    })).toContain('przeznaczony do gry w piłkę nożną:');
+    })).toContain('do gry w piłkę nożną');
   });
 
   it('kilka sportów naraz, każdy w bierniku', () => {
     expect(opisObiektu({
       name: 'Hala', sport: ['koszykówka', 'siatkówka'], city: undefined, surface: '', isIndoor: true, lit: undefined,
-    })).toContain('przeznaczony do gry w koszykówkę, siatkówkę:');
+    })).toContain('do gry w koszykówkę, siatkówkę.');
   });
 
   it('„wielofunkcyjne" (import OSM sport=multi) dostaje opisowe zastępstwo, nie fałszywą odmianę', () => {
     expect(opisObiektu({
       name: 'Orlik przy SP 4', sport: ['wielofunkcyjne'], city: 'Łódź', surface: 'concrete', isIndoor: false, lit: false,
-    })).toContain('przeznaczony do gry w różne sporty:');
+    })).toContain('do gry w różne sporty');
   });
 
   it('sport spoza mapy (nierozpoznany) zostaje w mianowniku zamiast wywalić się', () => {
     expect(opisObiektu({
       name: 'Kort', sport: ['kort do squasha'], city: undefined, surface: '', isIndoor: true, lit: undefined,
-    })).toContain('przeznaczony do gry w kort do squasha:');
+    })).toContain('do gry w kort do squasha.');
+  });
+});
+
+describe('opisObiektu — miejscowość i cechy (przegląd 2026-12-18)', () => {
+  it('miejscowość w nawiasie, bez „w miejscowości” (import OSM wpisuje tam dzielnice)', () => {
+    const o = opisObiektu({
+      name: '„Orlik” w dzielnicy Wilanów', sport: ['piłka nożna'], city: 'Ursynów', surface: '', isIndoor: false, lit: undefined,
+    });
+    expect(o.startsWith('„Orlik” w dzielnicy Wilanów (Ursynów) to obiekt na wolnym powietrzu do gry w piłkę nożną.')).toBe(true);
+    expect(o).not.toContain('w miejscowości');
+    expect(o).not.toContain(': na wolnym');
+  });
+
+  it('nie powtarza miejscowości, którą nazwa już zawiera', () => {
+    const o = opisObiektu({ name: 'Orlik Poznań', sport: ['piłka nożna'], city: 'Poznań', surface: '', isIndoor: false, lit: undefined });
+    expect(o).not.toContain('(Poznań)');
+  });
+
+  it('kryty, z nawierzchnią i oświetleniem', () => {
+    const o = opisObiektu({ name: 'Hala', sport: ['koszykówka'], city: 'Łódź', surface: 'artificial', isIndoor: true, lit: true });
+    expect(o).toMatch(/^Hala \(Łódź\) to kryty obiekt do gry w koszykówkę, nawierzchnia: [^,]+, z oświetleniem\./);
   });
 });
 

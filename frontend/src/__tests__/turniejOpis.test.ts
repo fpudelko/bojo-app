@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { opisNadajeSie, opisTurnieju } from '@/lib/turniejOpis';
+import { opisNadajeSie, opisTurnieju, DLUGOSC_OPISU } from '@/lib/turniejOpis';
 
 const bazowy = {
   sport: 'piłka nożna',
@@ -41,8 +41,7 @@ describe('opisTurnieju', () => {
     // Wielką literą i „do 16 drużyn", nie „16 drużyn": sama liczba czytała
     // się jak liczba JUŻ ZAPISANYCH i przeczyła obrazkowi obok, który mówi
     // „4 drużyny z 16" (audyt 4).
-    expect(o).toContain('Piłka nożna, do 16 drużyn');
-    expect(o).toContain('wpisowe 50 zł od drużyny');
+    expect(o).toContain('Do 16 drużyn, wpisowe 50 zł od drużyny.');
     expect(o).toContain('Boisko Orlik Rataje');
     expect(o).toContain('10:00');
   });
@@ -52,9 +51,9 @@ describe('opisTurnieju', () => {
   });
 
   it('odmienia drużyny po polsku, w dopełniaczu po „do"', () => {
-    expect(opisTurnieju({ ...bazowy, max_druzyn: 1 })).toContain('do 1 drużyny');
-    expect(opisTurnieju({ ...bazowy, max_druzyn: 4 })).toContain('do 4 drużyn');
-    expect(opisTurnieju({ ...bazowy, max_druzyn: 16 })).toContain('do 16 drużyn');
+    expect(opisTurnieju({ ...bazowy, max_druzyn: 1 })).toContain('Do 1 drużyny');
+    expect(opisTurnieju({ ...bazowy, max_druzyn: 4 })).toContain('Do 4 drużyn');
+    expect(opisTurnieju({ ...bazowy, max_druzyn: 16 })).toContain('Do 16 drużyn');
   });
 
   it('brak miejsca mówi o sobie, zamiast milczeć', () => {
@@ -62,15 +61,36 @@ describe('opisTurnieju', () => {
     expect(o).toContain('miejsce jeszcze nieustalone');
   });
 
-  it('notatka seedowa NIE trafia do opisu linku', () => {
-    const o = opisTurnieju({ ...bazowy, opis: '[TUR] SPRAWDŹ: mecz na żywo' });
-    expect(o).not.toContain('SPRAWDŹ');
-    expect(o).not.toContain('[TUR]');
+  it('nie dokleja wolnego tekstu organizatora (przegląd 2026-12-18)', () => {
+    // Opis z emoji, enterami i e-mailami dawał 800-1300 znaków w Google.
+    const o = opisTurnieju({ ...bazowy, opis: 'Zapraszamy! 📅 Kontakt: jan@example.com\n\nGRAMY' } as typeof bazowy);
+    expect(o).not.toContain('Zapraszamy');
+    expect(o).not.toContain('@');
   });
 
-  it('opis od człowieka dochodzi jako drugie zdanie, nie zamiast danych', () => {
-    const o = opisTurnieju({ ...bazowy, opis: 'Buty korkotrampki.' });
-    expect(o.indexOf('piłka nożna')).toBeLessThan(o.indexOf('Buty korkotrampki'));
+  it('pełne zdania: każde zaczyna się wielką literą', () => {
+    const o = opisTurnieju({ ...bazowy, wpisowe_grosz: 0 });
+    for (const zdanie of o.split('. ')) expect(zdanie.charAt(0)).toBe(zdanie.charAt(0).toUpperCase());
+    expect(o).toContain('Do 16 drużyn, bez wpisowego.');
+  });
+
+  it('dzień tygodnia, godzina bez zera z przodu, miasto i obiekt', () => {
+    const o = opisTurnieju({ ...bazowy, data_startu: '2027-01-06', godzina_startu: '09:00:00', miasto: 'Bezledy', miejsce_nazwa: 'Hala sportowa w Bezledach' });
+    expect(o.startsWith('Piłka nożna, środa 6 stycznia o 9:00, Bezledy, Hala sportowa w Bezledach.')).toBe(true);
+  });
+
+  it('nie powtarza miasta zawartego w nazwie obiektu', () => {
+    const o = opisTurnieju({ ...bazowy, miasto: 'Poznań', miejsce_nazwa: 'Hala MOSiR Poznań' });
+    expect(o).toContain(', Hala MOSiR Poznań.');
+    expect(o).not.toContain('Poznań, Hala');
+  });
+
+  it('mieści się w długości wyniku Google, także przy długiej nazwie obiektu', () => {
+    expect(opisTurnieju(bazowy).length).toBeLessThanOrEqual(DLUGOSC_OPISU);
+    expect(opisTurnieju(bazowy)).toContain('w Bojo.');
+    const dlugi = opisTurnieju({ ...bazowy, miejsce_nazwa: 'Hala sportowa Zespołu Szkół Technicznych imienia Bardzo Długiego Patrona przy ulicy Nowej 60' });
+    expect(dlugi).not.toContain('w Bojo.');
+    expect(dlugi.endsWith('.')).toBe(true);
   });
 
   it('nie zostawia wiszącej kropki', () => {

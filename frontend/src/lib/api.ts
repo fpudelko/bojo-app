@@ -2,6 +2,7 @@ import { supabase } from './supabase';
 import { foldText } from './searchText';
 import { SPORTY_NA_MAPIE, rozwinSporty } from './sports';
 import type { Field, FieldFilters, FieldsResponse, BookingType, MapVisibility } from '@/types';
+import { polskieCudzyslowy } from './cudzyslowy';
 
 // ---------------------------------------------------------------------------
 // Row mappers  (DB snake_case → TS camelCase)
@@ -12,7 +13,7 @@ function toField(row: any): Field {
   const bookingType: BookingType = row.booking_type ?? 'none';
   return {
     id: row.id,
-    name: row.name,
+    name: polskieCudzyslowy(row.name),
     address: row.address,
     lat: Number(row.lat),
     lng: Number(row.lng),

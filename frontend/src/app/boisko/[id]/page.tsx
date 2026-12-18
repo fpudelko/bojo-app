@@ -14,6 +14,7 @@ import { WOJEWODZTWO_LABEL, type Wojewodztwo } from '@/lib/wojewodztwa';
 import type { Field } from '@/types';
 import VenueDetailClient from './VenueDetailClient';
 import { pobierzWszystkie } from '@/lib/zapytania';
+import { polskieCudzyslowy } from '@/lib/cudzyslowy';
 
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -21,7 +22,7 @@ function toField(row: any): Field {
   const bookingType = row.booking_type ?? 'none';
   return {
     id: row.id,
-    name: row.name,
+    name: polskieCudzyslowy(row.name),
     address: row.address,
     lat: Number(row.lat),
     lng: Number(row.lng),
@@ -234,7 +235,7 @@ export async function generateMetadata({ params }: { params: { id: string } }): 
   // nie „w Poznań"), a tej nie da się wyprowadzić regułą — content/miasta.ts
   // trzyma ją jako DANE dokładnie z tego powodu. Katalog ma dziesiątki tysięcy
   // miejscowości, więc słownika odmian tu nie będzie; przecinek jest poprawny
-  // przy każdej nazwie. (Opis obiektu omija to inaczej: „w miejscowości X".)
+  // przy każdej nazwie. (Opis obiektu omija to inaczej: miejscowość w nawiasie.)
   const gdzie = miejscowosc ? `, ${miejscowosc}` : '';
   return {
     // BEZ ręcznego „| Bojo” — dokłada go `title.template` z layout.tsx.
