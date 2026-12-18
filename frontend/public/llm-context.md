@@ -772,33 +772,9 @@ MECHANIKA: `dodajDruzyneRecznie()` w `lib/turniejDruzyny.ts` (bez zmian),
 `app/turnieje/[id]/TurniejClient.tsx`, `app/turnieje/[id]/zglos/page.tsx`. Bez migracji.
 Szczegóły: [docs/funkcje.md](./funkcje.md).
 
-### 2026-12-11 — Liga w Bojo mówi „liga”: adres /ligi, status sezonu, kolejki, przełożone mecze
+### 2026-12-11 — Współorganizator dodaje osoby przy turnieju
 
-PROBLEM: liga w Bojo wyglądała jak turniej. Adres miał `/turnieje/`, udostępniony
-link mówił „turniej w Bojo”, status „Trwa” pokazywał datę meczu przełożonego
-w sierpniu, terminarz 210 meczów był jedną długą listą, a organizator nie miał jak
-przełożyć meczu ani oznaczyć go „termin do ustalenia”.
-
-ROZWIĄZANIE BOJO: liga w Bojo ma adres `bojo.pl/ligi/<nazwa>` (stary adres
-`/turnieje/...` dalej działa) i we wszystkich tekstach nazywa się „liga”: tytuł strony,
-tekst udostępnienia, okna w panelu, strona meczu i drużyny. Status ligi to „Sezon trwa”
-z najbliższą kolejką („Kolejka 3 niedz. 13 grudnia”). Zakładka „Mecze” ligi pokazuje
-jedną kolejkę naraz z przełącznikiem, zakresem dat i drużyną, która pauzuje; startuje
-na bieżącej kolejce. Mecze niezagrane z minioną datą są „zaległe” i mają osobny widok
-„Zaległe”; mecze bez daty stoją pod „Termin do ustalenia”. Prowadzący przekłada mecz
-na stronie meczu („Zmień termin”: data, godzina, arena albo „Termin do ustalenia”).
-Wyniki dalej wpisuje organizator; wpisywanie przez kapitanów jest na później.
-
-MECHANIKA: `lib/rodzajTurnieju.ts`, `middleware.ts` (przepisanie `/ligi`),
-`useAdresTurniejuWPasku()`, `stanTurnieju()`, `biezacaKolejka()`, `czyZalegly()`,
-`czyBezTerminu()`, `zakresKolejki()` w `lib/turniejEtykiety.ts`;
-`components/turnieje/TerminarzLigi.tsx`, `ZmianaTerminuMeczu.tsx`. Bez migracji.
-Szczegóły: [docs/funkcje.md](./funkcje.md), [docs/domena.md](./domena.md).
-
-PYTANIA:
-- Jak udostępnić ligę w Bojo pod adresem /ligi?
-- Jak w Bojo przełożyć mecz ligi albo zostawić go bez terminu?
-- Gdzie w Bojo widać zaległe mecze ligi?
-- Którą kolejkę Bojo pokazuje jako pierwszą?
-- Czy kapitan może sam wpisać wynik meczu ligi w Bojo?
+PROBLEM: współorganizator turnieju nie widział bloku „Ludzie przy turnieju” w Ustawieniach i nie mógł dodać prowadzącego mecze, mimo że copy mówi, że może wszystko poza usunięciem turnieju. Dodawanie osób było tylko dla założyciela.
+ROZWIĄZANIE BOJO: założyciel i każdy współorganizator dodają i usuwają prowadzących mecze oraz współorganizatorów, także zaproszeniem linkiem i mailem. Prowadzący mecze nikogo nie dodaje. „Przekaż organizację” i kasowanie turnieju zostają przy założycielu.
+MECHANIKA: `frontend/src/app/turnieje/[id]/panel/PanelClient.tsx` (blok „Ludzie przy turnieju” pod `mozeEdytowac`), `lib/turnieje.ts` (`dodajOsobeTurnieju()`, `usunOsobeZTurnieju()`), migracja `210` (`dodaj_osobe_turnieju()`, `utworz_zaproszenie_osoby()`, `zapros_osobe_mailem()`, polityki `turniej_osoby` i `turniej_zaproszenia_osob` na `czy_zarzadza_turniejem()`).
 
