@@ -527,14 +527,19 @@ export function porownajTermin(
  * tuż przed nim na liście posortowanej `porownajTermin()`.
  */
 export function przerwaPrzedMeczem(
-  poprzedni: Pick<TurniejMecz, 'zaplanowanyAt'> | undefined,
+  poprzedni: Pick<TurniejMecz, 'zaplanowanyAt' | 'czasGryMin'> | undefined,
   mecz: Pick<TurniejMecz, 'zaplanowanyAt'>,
   opcje: { czasMeczuMin: number; przerwaMin: number },
 ): { od: string; do: string } | null {
   if (!poprzedni?.zaplanowanyAt || !mecz.zaplanowanyAt) return null;
-  const koniecPoprzedniego = new Date(poprzedni.zaplanowanyAt).getTime() + opcje.czasMeczuMin * 60_000;
+  // Own duration of the previous match (migration 201) wins over the
+  // tournament default: Suchy Las 9.01.2027 plays groups 10 min and the
+  // knockout 12 min every 15 min, and the default produced a fake
+  // "Przerwa 19:40–19:45" after every quarterfinal.
+  const czasMin = poprzedni.czasGryMin ?? opcje.czasMeczuMin;
+  const koniecPoprzedniego = new Date(poprzedni.zaplanowanyAt).getTime() + czasMin * 60_000;
   const start = new Date(mecz.zaplanowanyAt).getTime();
-  const slotMin = opcje.czasMeczuMin + opcje.przerwaMin;
+  const slotMin = czasMin + opcje.przerwaMin;
   // Próg: slot + 2 min. Przy +5 znikał pięciominutowy odpoczynek zwycięzcy
   // grupy C przed ostatnim meczem w Luboniu (16:22–16:27, audyt 2026-11-18).
   if (start - new Date(poprzedni.zaplanowanyAt).getTime() <= (slotMin + 2) * 60_000) return null;
@@ -669,7 +674,7 @@ const godzinaPl = (iso: string) => chwilaWPolsce(iso).godzina.slice(0, 5);
  * (2026-12-10). Kolejność listy dowolna, liczy się zmiana daty między
  * sąsiednimi meczami, więc działa też na „Rozegranych” od najnowszych.
  */
-export function terminarzZPrzerwami<M extends Pick<TurniejMecz, 'zaplanowanyAt' | 'numer'>>(
+export function terminarzZPrzerwami<M extends Pick<TurniejMecz, 'zaplanowanyAt' | 'numer'> & Partial<Pick<TurniejMecz, 'czasGryMin'>>>(
   mecze: readonly M[],
   przerwy: readonly TurniejPrzerwa[],
   opcje: {
@@ -680,7 +685,7 @@ export function terminarzZPrzerwami<M extends Pick<TurniejMecz, 'zaplanowanyAt' 
      * przerwa zaraz po meczu w toku (licytacje 11:44–13:00) nie miała się
      * do czego policzyć (zgłoszenie właściciela 2026-11-22).
      */
-    poprzedni?: Pick<TurniejMecz, 'zaplanowanyAt'>;
+    poprzedni?: Pick<TurniejMecz, 'zaplanowanyAt' | 'czasGryMin'>;
   },
 ): WierszTerminarza<M>[] {
   const nazwane = [...przerwy].sort((a, b) => a.odAt.localeCompare(b.odAt));
