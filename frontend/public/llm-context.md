@@ -538,6 +538,25 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
 
+### 2026-12-18 (3) — Bojo dla gościa: to samo menu na komputerze i telefonie, porządki w wyglądzie
+
+PROBLEM: gość na komputerze widział w górnym pasku Bojo „Szukaj · Turnieje”, a na
+telefonie „Mecze · Turnieje · Boiska”, więc z komputera nie było wejścia do katalogu
+boisk. Kilka drobiazgów wyglądało na niedokończone: liczba „17797 obiektów”, lista
+meczów zaczynająca się od samego nagłówka „Później”, ikona zepsutego obrazka, gdy
+zdjęcie boiska się nie wczytało, i pusty pas pod treścią strony turnieju na telefonie.
+
+ROZWIĄZANIE BOJO: niezalogowany gość ma w Bojo na każdym urządzeniu to samo menu:
+Mecze, Turnieje, Boiska. Duże liczby mają odstęp tysięcy („17 797”). Gdy najbliższy
+mecz na liście jest dalej niż w tym tygodniu, pierwsza sekcja nazywa się
+„Nadchodzące”. Zdjęcie boiska, które się nie wczyta, znika zamiast ikony błędu.
+Strona logowania i kreator meczu mają własne tytuły w karcie przeglądarki.
+
+MECHANIKA: `components/layout/Header.tsx` (`MENU_GOSCIA` także na komputerze),
+`liczba()` w `lib/plural.ts`, `etykietaGrupyDnia()` w `lib/eventFilters.ts`,
+`app/boisko/[id]/VenueDetailClient.tsx`, `.miejsce-na-przycisk-nowy` w `globals.css`,
+`app/logowanie/layout.tsx`, `app/wydarzenia/nowe/layout.tsx`.
+
 ### 2026-12-18 (2) — Turniej i liga w Bojo: kapitan zgłasza wynik, organizator zatwierdza
 
 PROBLEM: w lidze rozgrywanej w różnych terminach drużyny przysyłają organizatorowi wyniki
@@ -775,25 +794,3 @@ PYTANIA:
 - Zgubiłem link do zapisu na mecz w Bojo, jak go odzyskać?
 - Co się stanie, gdy zapiszę się w Bojo drugi raz tym samym e-mailem?
 - Czy ktoś, kto zna mój e-mail, może wypisać mnie z meczu w Bojo?
-
-### 2026-12-13 — Turniej w Bojo: organizator dodaje drużynę bez zgłoszenia
-
-PROBLEM: organizator turnieju w Bojo, do którego drużyny zgłaszają się telefonicznie,
-klikał „Zgłoś drużynę” na stronie turnieju. Ten formularz robi z wypełniającego
-kapitana, więc organizator zostawał kapitanem pierwszej cudzej drużyny, a drugą Bojo
-odrzucało komunikatem „Masz już drużynę w tym turnieju”. Właściwe „Dodaj drużynę”
-stało na samym dole panelu, pod wszystkimi listami.
-
-ROZWIĄZANIE BOJO: organizator i współorganizator z prawem do drużyn widzą na zakładce
-„Drużyny” turnieju link „+ Dodaj drużynę” zamiast „+ Zgłoś drużynę”. Prowadzi on do
-panelu (Drużyny), gdzie formularz „Dodaj drużynę” stoi na górze z kursorem w polu
-nazwy. Drużyna dodana przez organizatora jest od razu w turnieju, nie ma kapitana,
-a przycisk „Wyślij link drużynie” otwiera udostępnianie linku do składu. Kapitana drużyna dostaje później przez link kapitana.
-Formularz „Zgłoś drużynę” pokazuje organizatorowi odnośnik „Dodaj drużynę jako
-organizator”, także na ekranie „Masz już drużynę” i przy zamkniętych zapisach.
-
-MECHANIKA: `dodajDruzyneRecznie()` w `lib/turniejDruzyny.ts` (bez zmian),
-`app/turnieje/[id]/panel/PanelClient.tsx` (`#dodaj-druzyne`),
-`app/turnieje/[id]/TurniejClient.tsx`, `app/turnieje/[id]/zglos/page.tsx`. Bez migracji.
-Szczegóły: [docs/funkcje.md](./funkcje.md).
-

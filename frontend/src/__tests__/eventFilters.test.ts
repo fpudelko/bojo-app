@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   dayGroup, daysFromToday, etykietaKiedy, dataZKiedy, eventDay, filterByRadius, filterByMinFreeSpots,
   freeSpots, groupByDay, matchesDateFilter, multiLabel, sortEvents, startKey, toggleInArray,
-  type EventRow, etykietaSkladu } from '@/lib/eventFilters';
+  type EventRow, etykietaSkladu, etykietaGrupyDnia } from '@/lib/eventFilters';
 import type { EventItem } from '@/types';
 
 /** Minimalny mecz — tylko pola, których dotyka filtrowanie i sortowanie. */
@@ -356,5 +356,18 @@ describe('podpisy „Kiedy"', () => {
     expect(dataZKiedy('do:2026-09-07')).toBe('2026-09-07');
     expect(dataZKiedy('tydzien')).toBeNull();
     expect(dataZKiedy('wszystkie')).toBeNull();
+  });
+});
+
+describe('etykietaGrupyDnia', () => {
+  it('„Później” bez niczego nad sobą staje się „Nadchodzące”', () => {
+    expect(etykietaGrupyDnia('pozniej', true)).toBe('Nadchodzące');
+  });
+  it('„Później” pod wcześniejszą sekcją zostaje', () => {
+    expect(etykietaGrupyDnia('pozniej', false)).toBe('Później');
+  });
+  it('dzisiaj to „Dziś”, pozostałe bez zmian', () => {
+    expect(etykietaGrupyDnia('dzisiaj', true)).toBe('Dziś');
+    expect(etykietaGrupyDnia('tydzien', true)).toBe('W tym tygodniu');
   });
 });

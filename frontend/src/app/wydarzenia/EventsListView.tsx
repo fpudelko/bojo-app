@@ -39,7 +39,7 @@ import { foldText, foldedIncludes } from '@/lib/searchText';
 import { plural } from '@/lib/plural';
 import { distanceKm, getCurrentLocation, geoErrorMessage } from '@/lib/geo';
 import {
-  DAY_GROUP_LABEL, filterByMinFreeSpots, filterByRadius, groupByDay,
+  etykietaGrupyDnia, filterByMinFreeSpots, filterByRadius, groupByDay,
   matchesDateFilter, multiLabel, sortEvents,
   type DateFilter, type EventRow, type SortBy,
 } from '@/lib/eventFilters';
@@ -547,10 +547,10 @@ export default function EventsListView({ widzianoWczesniej, zarzadzaAdresem = fa
         <div className="px-4 pb-8 pt-3">
           {grouped ? (
             <div className="space-y-6">
-              {grouped.map(({ group, rows }) => (
+              {grouped.map(({ group, rows }, i) => (
                 <section key={group}>
                   <h2 className="mb-2.5 pt-2 text-xs font-bold uppercase tracking-[0.1em] text-slate-400">
-                    {group === 'dzisiaj' ? 'Dziś' : DAY_GROUP_LABEL[group]}
+                    {etykietaGrupyDnia(group, i === 0)}
                     {(group === 'dzisiaj' || group === 'jutro') && (
                       <> · {format(addDays(new Date(), group === 'jutro' ? 1 : 0), 'EEEE', { locale: pl })}</>
                     )}

@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation';
+import { liczba as zapisLiczby } from '@/lib/plural';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { MapPin, Target, Circle, Trophy, Sun, Zap, Dumbbell, Activity } from 'lucide-react';
@@ -164,7 +165,7 @@ export default async function SportMiastoPage(
 
         {/* Liczba pod maską zrzutu — patrz `boiska/[sport]/page.tsx`. */}
         <p className="text-slate-500 text-sm mb-8">
-          Znalezionych obiektów: <span data-zrzut-maskuj>{wszystkich}</span>
+          Znalezionych obiektów: <span data-zrzut-maskuj>{zapisLiczby(wszystkich)}</span>
           {stron > 1 ? ` · strona ${strona} z ${stron}` : ''}
         </p>
 

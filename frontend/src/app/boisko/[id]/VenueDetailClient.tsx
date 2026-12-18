@@ -304,6 +304,10 @@ export default function VenueDetailClient({
 
   const [field, setField] = useState<Field | null>(null);
   const [fieldLoading, setFieldLoading] = useState(true);
+  // The photo comes from Mapbox or a player upload; when it fails the browser
+  // drew a broken-image icon with the venue name next to it (review
+  // 2026-12-18). Better no photo than a broken one: the page reads fine without.
+  const [zdjecieBlad, setZdjecieBlad] = useState(false);
   const [notFound, setNotFound] = useState(false);
   const [outreach, setOutreach] = useState<Outreach | null>(null);
 
@@ -501,11 +505,12 @@ export default function VenueDetailClient({
 
         {/* Field info: flat under the title (direction A), photo first. */}
         <div className="overflow-hidden">
-          {thumbnail && (
+          {thumbnail && !zdjecieBlad && (
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={thumbnail}
               alt={field.name}
+              onError={() => setZdjecieBlad(true)}
               className="mb-4 h-48 w-full rounded-[20px] object-cover"
             />
           )}

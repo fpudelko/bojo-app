@@ -68,6 +68,16 @@ export const DAY_GROUP_LABEL: Record<DayGroup, string> = {
   pozniej: 'Później',
 };
 
+/** Nagłówek sekcji listy meczów. „Później” ma sens tylko pod czymś WCZEŚNIEJ:
+ *  gdy najbliższy mecz jest za dwa tygodnie, lista zaczynała się od samego
+ *  „Później” i nie było wiadomo, od czego (przegląd 2026-12-18). Pierwsza
+ *  sekcja nazywa się wtedy „Nadchodzące”. */
+export function etykietaGrupyDnia(group: DayGroup, pierwsza: boolean): string {
+  if (group === 'pozniej' && pierwsza) return 'Nadchodzące';
+  if (group === 'dzisiaj') return 'Dziś';
+  return DAY_GROUP_LABEL[group];
+}
+
 /** Data meczu jako lokalna północ. Bez tego `new Date('2026-08-07')` jest
  *  parsowane jako UTC i w naszej strefie wypada dzień wcześniej. */
 export function eventDay(dateStr: string): Date | null {
