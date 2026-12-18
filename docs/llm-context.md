@@ -538,6 +538,29 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
 
+### 2026-12-18 (5) — Szukanie w Bojo na komputerze: lista i mapa obok siebie, lista się zwija
+
+PROBLEM: na komputerze ekrany szukania w Bojo („Znajdź mecz” i „Szukaj”) pokazywały
+listę albo mapę i trzeba było przełączać „Lista | Mapa”, choć na szerokim ekranie
+mieszczą się obie naraz.
+
+ROZWIĄZANIE BOJO: od szerokości 1024 px lista meczów (albo obiektów) w Bojo stoi
+zawsze po lewej, a mapa po prawej; przełącznika „Lista | Mapa” tam nie ma. Przycisk
+„Zwiń listę” w prawym górnym rogu mapy chowa listę i daje mapie całą szerokość;
+„Pokaż listę” ją przywraca. Przeglądarka pamięta ten wybór dla obu ekranów. Na
+telefonie i tablecie (poniżej 1024 px) przełącznik „Lista | Mapa” działa jak dotąd.
+
+MECHANIKA: `lib/listaObokMapy.ts` (`useListaObokMapy()`, klucz `localStorage`
+`bojo-szukaj-lista-zwinieta`, `useMapaDopasowanaDoRozmiaru()`),
+`components/map/PrzyciskZwinieciaListy.tsx`, `app/wydarzenia/EventsListView.tsx`,
+`components/map/VenueExplorer.tsx`, `components/map/GamesMapCanvas.tsx` (prop `nakladka`).
+
+PYTANIA:
+- Jak zobaczyć w Bojo listę meczów i mapę jednocześnie na komputerze?
+- Gdzie jest przełącznik „Lista | Mapa” w Bojo na komputerze?
+- Jak powiększyć mapę na cały ekran w wyszukiwarce Bojo?
+- Czy Bojo zapamiętuje zwiniętą listę przy szukaniu meczów?
+
 ### 2026-12-18 (4) — Opisy turnieju i boiska w Bojo: krótkie, z danych, z polskimi cudzysłowami
 
 PROBLEM: opis turnieju w Google i w podglądzie linku miał 800-1300 znaków (cały tekst
@@ -766,29 +789,3 @@ PYTANIA:
 - Dlaczego turniej w Bojo znika z „Moje mecze” dzień po finale?
 - Jak długo po turnieju Bojo pokazuje kartę z wynikami?
 - Czy organizator musi kliknąć „Zakończ turniej”, żeby karta w Bojo przestała mówić „na żywo”?
-
-### 2026-12-13 — Strona meczu na jednej zakładce, mniejszy licznik, czytelne kafelki turniejów
-
-PROBLEM: strona meczu w Bojo dzieliła się na Skład, Info i Rozmowę, a data w nagłówku
-raz była, raz jej nie było. Licznik miejsc z kółkami zajmował pół ekranu telefonu.
-„Otwórz dla okolicy” stał bez wyjaśnienia między przyciskami zaproszenia, a pusta karta
-próśb o dołączenie zaśmiecała widok. Na liście turniejów stan zapisów ucinał datę
-i godzinę.
-
-ROZWIĄZANIE BOJO: strona meczu w Bojo ma zakładkę Skład (z terminem, miejscem, opisem
-i organizatorem pod listą graczy) i Rozmowę; data i miejsce stoją w nagłówku zawsze.
-Licznik jest mniejszy, kółka miejsc układają się w równe rzędy. „Otwórz dla okolicy” to
-osobny kafelek z opisem, co robi. Karta próśb pokazuje się tylko, gdy ktoś czeka.
-Kafelek turnieju pokazuje datę i godzinę w pierwszej linii, a stan zapisów jako
-plakietkę. Dolne menu nie znika już po powiększeniu strony.
-
-MECHANIKA: `app/wydarzenia/[id]/EventDetailClient.tsx`, `lib/slotyMeczu.ts`,
-`components/events/KafelekOtworzDlaOkolicy.tsx`, `components/turnieje/KartaTurnieju.tsx`,
-`klawiaturaZaslania()` w `lib/oknoCzatu.ts`. Bez migracji.
-Szczegóły: [docs/funkcje.md](./funkcje.md).
-
-PYTANIA:
-- Gdzie w Bojo sprawdzić termin i adres meczu?
-- Jak w Bojo pokazać prywatny mecz graczom z okolicy?
-- Gdzie w Bojo widać datę turnieju na liście turniejów?
-- Dlaczego w Bojo nie widać karty próśb o dołączenie?

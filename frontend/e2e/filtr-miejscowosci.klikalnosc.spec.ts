@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { wybierzWidok } from './wspolne';
 
 /**
  * FILTR „MIEJSCOWOŚĆ + ILE KM".
@@ -62,9 +63,6 @@ async function podstaw(page: Page) {
   });
 }
 
-const widoczny = (page: Page, nazwa: string) =>
-  page.getByRole('radio', { name: nazwa }).filter({ visible: true }).first();
-
 test('wybór miejscowości z promieniem trafia do adresu i zawęża listę', async ({ page }) => {
   await podstaw(page);
   await page.goto('/mapa?gry=0');
@@ -95,7 +93,7 @@ test('wybór miejscowości z promieniem trafia do adresu i zawęża listę', asy
   expect(Number(p.get('mlat'))).toBeCloseTo(WROCLAW.lat, 2);
   expect(p.get('km')).toBe('25');
 
-  await widoczny(page, 'Lista').click();
+  await wybierzWidok(page, 'Lista');
   await expect(page.getByText('Orlik Wrocław Centrum').filter({ visible: true }).first())
     .toBeVisible({ timeout: 15_000 });
 });

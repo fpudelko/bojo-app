@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { wybierzWidok } from './wspolne';
 
 /**
  * SZUKANIE NA MAPIE ZDEJMUJE KÓŁKA ZE SKUPISKAMI.
@@ -55,13 +56,10 @@ async function podstaw(page: Page) {
   });
 }
 
-const widoczny = (page: Page, nazwa: string) =>
-  page.getByRole('radio', { name: nazwa }).filter({ visible: true }).first();
-
 test('wpisanie miasta zdejmuje kółka skupisk sprzed szukania', async ({ page }) => {
   await podstaw(page);
   await page.goto('/mapa?gry=0');
-  await widoczny(page, 'Mapa').click();
+  await wybierzWidok(page, 'Mapa');
   await expect(page.locator('.leaflet-container')).toBeVisible();
 
   // Kadr startowy jest oddalony, więc baza oddaje kółko z liczbą.

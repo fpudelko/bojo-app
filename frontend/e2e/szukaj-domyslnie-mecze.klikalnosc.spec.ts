@@ -94,7 +94,10 @@ test('gołe /mapa pokazuje otwarte mecze w liście, nie katalog boisk', async ({
   await expect(page.getByText('Komplet pojutrze')).toHaveCount(0);
 
   await expect(widoczny(page, 'Mecze')).toHaveAttribute('aria-checked', 'true');
-  await expect(widoczny(page, 'Lista')).toHaveAttribute('aria-checked', 'true');
+  // The "Lista | Mapa" switch exists only below 1024 px (side by side above).
+  if ((page.viewportSize()?.width ?? 0) < 1024) {
+    await expect(widoczny(page, 'Lista')).toHaveAttribute('aria-checked', 'true');
+  }
 });
 
 test('katalog obiektów wymaga jawnego ?gry=0 i wtedy działa', async ({ page }) => {

@@ -1,11 +1,12 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { MapContainer, TileLayer } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
 import 'leaflet.markercluster';
 import 'leaflet.markercluster/dist/MarkerCluster.css';
 import type L from 'leaflet';
+import { useMapaDopasowanaDoRozmiaru } from '@/lib/listaObokMapy';
 import MapAttribution from './MapAttribution';
 import GamesMarkersLayer from './GamesMarkersLayer';
 import LocateMeButton from './LocateMeButton';
@@ -28,12 +29,15 @@ const MAPBOX_TOKEN = process.env.NEXT_PUBLIC_MAPBOX_TOKEN;
  * gotowy, przefiltrowany zbiór z pipeline'u strony (ten sam co lista).
  */
 export default function GamesMapCanvas({
-  rows, statusFor,
+  rows, statusFor, nakladka,
 }: {
   rows: EventRow[];
   statusFor?: (event: EventItem) => MyEventRelation | undefined;
+  /** Extra control in the map's top-right corner (desktop "Zwiń listę"). */
+  nakladka?: ReactNode;
 }) {
   const [mapInstance, setMapInstance] = useState<L.Map | null>(null);
+  useMapaDopasowanaDoRozmiaru(mapInstance);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const selectedRow = rows.find((r) => r.event.id === selectedId) ?? null;
 
@@ -101,6 +105,7 @@ export default function GamesMapCanvas({
         </div>
       )}
 
+      {nakladka && <div className="absolute right-3 top-3 z-[600]">{nakladka}</div>}
       <LocateMeButton map={mapInstance} className="absolute right-3 bottom-3 z-[600]" />
       <ZoomButtons map={mapInstance} className="absolute left-3 bottom-3 z-[600]" />
 

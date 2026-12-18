@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { wybierzWidok } from './wspolne';
 
 /**
  * KADR STARTOWY MAPY MECZÓW pokazuje wszystkie mecze, nie punkt między nimi.
@@ -64,9 +65,6 @@ async function podstaw(page: Page) {
   });
 }
 
-const widoczny = (page: Page, nazwa: string) =>
-  page.getByRole('radio', { name: nazwa }).filter({ visible: true }).first();
-
 test('przełączenie na mapę pokazuje oba mecze, nie punkt między nimi', async ({ page }) => {
   await podstaw(page);
   await page.goto('/mapa');
@@ -74,7 +72,7 @@ test('przełączenie na mapę pokazuje oba mecze, nie punkt między nimi', async
 
   // Mapa jest tu zamontowana, ale schowana — to właśnie w tym stanie liczyło
   // się dotąd bezsensowne dopasowanie.
-  await widoczny(page, 'Mapa').click();
+  await wybierzWidok(page, 'Mapa');
   await expect(page.locator('.leaflet-container')).toBeVisible();
   await page.waitForTimeout(1500);
 

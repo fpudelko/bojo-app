@@ -46,6 +46,9 @@ import {
 
 // react-leaflet wymaga window — ładowany tylko po stronie klienta, dopiero
 // gdy użytkownik faktycznie przełączy się na widok mapy.
+import PrzyciskZwinieciaListy from '@/components/map/PrzyciskZwinieciaListy';
+import { useListaObokMapy } from '@/lib/listaObokMapy';
+
 const GamesMapCanvas = dynamic(() => import('@/components/map/GamesMapCanvas'), {
   ssr: false,
   loading: () => <div className="mx-4 mt-3 flex h-[65vh] min-h-[420px] items-center justify-center rounded-2xl border border-slate-200 bg-slate-50 text-sm text-slate-400">Ładowanie mapy…</div>,
@@ -212,6 +215,9 @@ export default function EventsListView({ widzianoWczesniej, zarzadzaAdresem = fa
   // Mobile-only przełącznik lista/mapa (D9) — desktop zawsze pokazuje listę,
   // ma już osobny link „Mapa boisk" w nawigacji.
   const [viewMode, setViewMode] = useState<'lista' | 'mapa'>('lista');
+  // lg+: list and map side by side, no switch; the list can be collapsed.
+  const { szeroki, zwinieta: listaZwinieta, przelacz: przelaczListe } = useListaObokMapy();
+  const pokazMape = viewMode === 'mapa' || szeroki;
 
   const [userPos, setUserPos] = useState<{ lat: number; lng: number } | null>(null);
   const [geoBusy, setGeoBusy] = useState(false);
@@ -486,7 +492,7 @@ export default function EventsListView({ widzianoWczesniej, zarzadzaAdresem = fa
   );
 
   const cards = (rows: EventRow[]) => (
-    <div className="space-y-3 lg:grid lg:grid-cols-2 lg:gap-3 lg:space-y-0">
+    <div className="space-y-3">
       {rows.map(({ event, distance }) => (
         <EventBrowseCard key={event.id} event={event} distance={distance} relation={statusFor(event)} isNew={jestNowe(event)} />
       ))}
@@ -697,7 +703,7 @@ export default function EventsListView({ widzianoWczesniej, zarzadzaAdresem = fa
   );
 
   return (
-    <div className="mx-auto w-full max-w-2xl lg:max-w-5xl">
+    <div className="mx-auto w-full max-w-2xl lg:max-w-7xl">
       {/* DIRECTION A, 1:1 with the mockup (2026-12-04): big title, the search
           field with the map and filter buttons under it, then quick chips.
           Same state as before (`viewMode`, `query`, `dateFilter`, `sports`),
@@ -719,7 +725,7 @@ export default function EventsListView({ widzianoWczesniej, zarzadzaAdresem = fa
               type="button"
               onClick={() => setViewMode((v) => (v === 'lista' ? 'mapa' : 'lista'))}
               aria-label={viewMode === 'lista' ? 'Pokaż na mapie' : 'Pokaż listę'}
-              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-slate-700 bg-slate-800 text-white"
+              className="flex lg:hidden h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-slate-700 bg-slate-800 text-white"
             >
               {viewMode === 'lista' ? <MapIcon className="h-5 w-5" /> : <List className="h-5 w-5" />}
             </button>
@@ -753,7 +759,7 @@ export default function EventsListView({ widzianoWczesniej, zarzadzaAdresem = fa
           Dwie osoby na tej samej liście widzą różną kolejność (jedna dała
           zgodę na lokalizację, druga nie) i bez tego zdania żadna nie ma jak
           się dowiedzieć dlaczego. */}
-      {viewMode === 'lista' && sortBy !== 'odleglosc' && (
+      {(viewMode === 'lista' || (szeroki && !listaZwinieta)) && sortBy !== 'odleglosc' && (
         <p className="px-4 pt-2 text-xs text-slate-500 dark:text-slate-400">
           {SORT_OPTIONS.find((o) => o.value === sortBy)?.label}
           {' · '}
@@ -961,14 +967,24 @@ export default function EventsListView({ widzianoWczesniej, zarzadzaAdresem = fa
           z Booking i Airbnb). Ten sam `listContent` wstawiony jako
           REFERENCJA, nie kopia — inaczej dwa drzewa Reacta rozjeżdżałyby się
           stanem rozwinięcia kart. */}
-      <div className={viewMode === 'mapa'
-        ? 'md:grid md:grid-cols-[minmax(0,26rem)_1fr] md:items-start md:gap-4 md:px-4'
-        : undefined}
+      {/* From 1024 px (lg) list and map always stand side by side, with no
+          switch (owner, 2026-12-18); "Zwiń listę" on the map gives it the full
+          width. The grid is CSS, so the first render already has the column;
+          only the map itself waits for `szeroki` (no Leaflet on phones). */}
+      <div className={clsx(
+        viewMode === 'mapa' && 'md:grid md:grid-cols-[minmax(0,26rem)_1fr] md:items-start md:gap-4 md:px-4',
+        'lg:grid lg:items-start lg:gap-4 lg:px-4',
+        listaZwinieta ? 'lg:grid-cols-1' : 'lg:grid-cols-[minmax(0,26rem)_1fr]',
+      )}
       >
-        <div className={viewMode === 'mapa' ? 'hidden md:block' : undefined}>{listContent}</div>
-        {viewMode === 'mapa' && (
+        <div className={clsx(viewMode === 'mapa' && 'hidden md:block', listaZwinieta ? 'lg:hidden' : 'lg:block')}>{listContent}</div>
+        {pokazMape && (
           <div className="md:sticky md:top-20 md:h-[calc(100vh-6rem)] md:min-h-[420px] md:overflow-hidden md:rounded-2xl md:border md:border-slate-200 md:shadow-sm dark:md:border-slate-700">
-            <GamesMapCanvas rows={sorted} statusFor={statusFor} />
+            <GamesMapCanvas
+              rows={sorted}
+              statusFor={statusFor}
+              nakladka={<PrzyciskZwinieciaListy zwinieta={listaZwinieta} onClick={przelaczListe} />}
+            />
           </div>
         )}
       </div>

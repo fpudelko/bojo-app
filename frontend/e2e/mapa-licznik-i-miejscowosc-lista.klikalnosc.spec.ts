@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { wybierzWidok } from './wspolne';
 
 /**
  * DWA BŁĘDY Z SESJI QA, oba w widoku „Lista" po `/mapa` → „Obiekty" →
@@ -129,7 +130,7 @@ test('licznik nad listą pokazuje realną liczbę, nie „0 boisk" znad kadru ma
   // Bare /mapa: tryb Gry (domyślny), widok startuje jako „Lista".
   await page.goto('/mapa');
   await page.getByRole('radio', { name: 'Obiekty' }).filter({ visible: true }).first().click();
-  await page.getByRole('radio', { name: 'Lista' }).filter({ visible: true }).first().click();
+  await wybierzWidok(page, 'Lista');
 
   // Mapa NIGDY nie była widoczna — `KadrObserwator` nie zgłosił ani jednego
   // kadru. Lista i tak ma się wypełnić (okolica Poznania/gracza).
@@ -157,7 +158,7 @@ test('filtry z wybraną miejscowością działają bez przełączania Mapa→Lis
 
   await page.goto('/mapa');
   await page.getByRole('radio', { name: 'Obiekty' }).filter({ visible: true }).first().click();
-  await page.getByRole('radio', { name: 'Lista' }).filter({ visible: true }).first().click();
+  await wybierzWidok(page, 'Lista');
   // Punkt wyjścia: lista startowa (Poznań), zanim ktokolwiek wybrał miejscowość.
   await expect(page.getByText(/Orlik Poznań/).filter({ visible: true }).first())
     .toBeVisible({ timeout: 15_000 });
