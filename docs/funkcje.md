@@ -5160,9 +5160,13 @@ w Bezledach”), a reszta widoków pokazywała samą nazwę obiektu, bez miasta.
 właściciela: dziś karty to **Moje** → **Nadchodzące** → **Zakończone**). Powód: turniej
 z zamkniętymi zapisami, który zacznie się za tydzień, stał w „Trwających”, a dwie karty
 rozdzielały to, co dla wchodzącego jest jednym pytaniem: „co przede mną”. Kolejność
-liczy `turniejeNadchodzace()` (`lib/turnieje.ts`): otwarte zapisy na górze (tylko tam
-da się jeszcze zgłosić drużynę), potem reszta; w obu częściach od najbliższego
-terminu (data i godzina startu). Opis „karta Zapisy zawiera wyłącznie to, co przyjmuje
+liczy `turniejeNadchodzace()` (`lib/turnieje.ts`): **od 2026-12-18 trwający na górze,
+potem ściśle od najbliższego terminu** (data i godzina startu). Do tej daty na górze
+stały otwarte zapisy, przez co turniej ze styczniowymi zapisami wisiał nad jutrzejszym
+(uwaga właściciela 2026-12-15, „kolejność wyświetlania turniejów”). „Zakończone”
+sortuje `turniejeZakonczone()`: najnowszy na górze (wcześniej kolejność z bazy, rosnąco).
+Niezalogowany i każdy, kto nie organizuje, ma w sekcji „Tak wygląda turniej w Bojo”
+przycisk „Zorganizuj turniej” do `/organizuj-turniej` (2026-12-18). Opis „karta Zapisy zawiera wyłącznie to, co przyjmuje
 zgłoszenia” wyżej jest historyczny: rozróżnienie niesie dziś kolejność i plakietka
 „Zapisy otwarte / zamknięte” na karcie.
 

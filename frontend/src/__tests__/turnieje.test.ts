@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { uprawnieniaTurnieju, przyjmujeZgloszenia, normalizujLinkEkranu, turniejeNadchodzace } from '@/lib/turnieje';
+import { uprawnieniaTurnieju, przyjmujeZgloszenia, normalizujLinkEkranu, turniejeNadchodzace, turniejeZakonczone } from '@/lib/turnieje';
 import type { Turniej } from '@/types';
 
 describe('uprawnieniaTurnieju', () => {
@@ -107,7 +107,7 @@ describe('turniejeNadchodzace', () => {
   const t = (nazwa: string, status: Turniej['status'], dataStartu: string, godzinaStartu = '10:00') =>
     ({ id: nazwa, nazwa, status, dataStartu, godzinaStartu } as Turniej);
 
-  it('otwarte zapisy na górze, potem od najbliższego terminu', () => {
+  it('trwający na górze, potem od najbliższego terminu (bez względu na zapisy)', () => {
     const lista = [
       t('Lipnica', 'zamkniete_zapisy', '2026-12-19', '08:45'),
       t('Zapisy później', 'zapisy', '2027-01-10'),
@@ -116,7 +116,7 @@ describe('turniejeNadchodzace', () => {
       t('Trwa', 'trwa', '2026-12-07'),
     ];
     expect(turniejeNadchodzace(lista).map((x) => x.nazwa)).toEqual(
-      ['Zapisy wcześniej', 'Zapisy później', 'Trwa', 'Tarnowo', 'Lipnica']);
+      ['Trwa', 'Tarnowo', 'Lipnica', 'Zapisy wcześniej', 'Zapisy później']);
   });
 
   it('ten sam dzień: wcześniejsza godzina pierwsza', () => {
@@ -127,5 +127,15 @@ describe('turniejeNadchodzace', () => {
   it('bez zakończonych, szkiców i odwołanych', () => {
     const lista = [t('K', 'zakonczony', '2026-12-01'), t('S', 'szkic' as Turniej['status'], '2026-12-30'), t('Z', 'zapisy', '2026-12-30')];
     expect(turniejeNadchodzace(lista).map((x) => x.nazwa)).toEqual(['Z']);
+  });
+});
+
+describe('turniejeZakonczone', () => {
+  const t = (nazwa: string, dataStartu: string, godzinaStartu = '10:00') =>
+    ({ id: nazwa, nazwa, status: 'zakonczony', dataStartu, godzinaStartu } as Turniej);
+
+  it('najnowszy na górze', () => {
+    const lista = [t('Luboń', '2026-11-28'), t('Tarnowo', '2026-12-13'), t('Międzyrzecz', '2026-12-12')];
+    expect(turniejeZakonczone(lista).map((x) => x.nazwa)).toEqual(['Tarnowo', 'Międzyrzecz', 'Luboń']);
   });
 });

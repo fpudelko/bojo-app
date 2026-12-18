@@ -8,7 +8,7 @@
 > Nazwa Bojo pokrywa się z potocznym polskim słowem oznaczającym boisko; ten
 > dokument dotyczy aplikacji bojo.pl.
 
-**Stan na:** 2026-12-15 · migracja `217` · 68 tabel
+**Stan na:** 2026-12-18 · migracja `218` · 68 tabel
 
 ---
 
@@ -538,6 +538,26 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
 
+### 2026-12-18 — Lista turniejów w Bojo: trwający na górze, zakończone od najnowszego; sety siatkówki bez dobijania punktów
+
+PROBLEM: na liście turniejów Bojo turniej z otwartymi zapisami w styczniu stał nad
+turniejem trwającym i nad jutrzejszym, a karta „Zakończone” pokazywała najstarsze na
+górze. Niezalogowany nie miał na liście turniejów wyraźnego przycisku do strony dla
+organizatorów. W konsoli prowadzącego mecz siatkówki dało się dobijać punkty w secie,
+który był już wygrany (np. 25:0 i dalej).
+
+ROZWIĄZANIE BOJO: karta „Nadchodzące” zaczyna się od turnieju, który trwa, a dalej idzie
+od najbliższego terminu. Karta „Zakończone” zaczyna się od ostatniego turnieju. Sekcja
+„Tak wygląda turniej w Bojo” ma przycisk „Zorganizuj turniej”. W konsoli siatkówki
+przycisk „+” wyłącza się, gdy set osiągnął próg z przewagą dwóch punktów; poprawka
+przyciskiem „−” i wpisanie wyniku ręcznie działają dalej. Turniej siatkówki w Lipnicy
+Wielkiej (19.12.2026) gra dwa sety do 15, a 1:1 to remis.
+
+MECHANIKA: `turniejeNadchodzace()` i `turniejeZakonczone()` w `lib/turnieje.ts`,
+`app/turnieje/TurniejeClient.tsx`, `content/turniejAnimacja.ts`;
+`setOsiagnalProg()` w konsoli `app/turnieje/[id]/mecz/[meczId]/MeczClient.tsx`;
+migracja `218` (zasady setów Lipnicy, reset meczów próbnych przed dniem turnieju).
+
 ### 2026-12-16 — Jednodniowa liga w Bojo: mecze dzielą się na „Terminarz” i „Rozegrane”
 
 PROBLEM: turniej rozgrywany systemem każdy z każdym w jeden dzień (III Mikołajkowy
@@ -782,28 +802,3 @@ PYTANIA:
 - Którą kolejkę Bojo pokazuje jako pierwszą?
 - Czy kapitan może sam wpisać wynik meczu ligi w Bojo?
 
-### 2026-12-10 (2) — Liga w Bojo: terminarz po kolejkach, zakres dat, jedna „Tabela”
-
-PROBLEM: liga w Bojo gra co tydzień, a strona turnieju była zrobiona pod turniej
-jednodniowy. Między kolejkami terminarz pokazywał „Przerwa 21:55–19:00” (tydzień jako
-przerwa), nagłówek turnieju mówił tylko o dniu i godzinie startu, zakładka z jedną
-tabelą nazywała się „Tabele”, a każdy mecz miał plakietkę „Liga”.
-
-ROZWIĄZANIE BOJO: terminarz turnieju, który trwa więcej niż jeden dzień (liga, turniej
-dwudniowy), dzieli mecze nagłówkami dni; w lidze nagłówek ma też numer kolejki
-(„Kolejka 5 · Pon. 14 grudnia”). Odstęp między dniami nie jest już przerwą; przerwy
-w obrębie dnia zostają. „Rozegrane” też są podzielone na dni. Nagłówek turnieju na kilka
-dni pokazuje zakres dat („16 listopada - 28 grudnia”) bez godziny; tak samo obrazek
-i opis podglądu linku. Zakładka ligi nazywa się „Tabela”. Mecz ligi nie ma plakietki
-fazy. Ekran w hali i „Centrum” turnieju nie pokazują nagłówków dni.
-
-MECHANIKA: `terminarzZPrzerwami()` w `lib/turniejEtykiety.ts` zwraca wiersze
-`{ typ: 'dzien' }`; `kolejkaDnia()`, `etykietaTerminuTurnieju()`, `bezNaglowkowDni()`;
-komponent `components/turnieje/WierszDnia.tsx`; `opisTurnieju()` w `lib/turniejOpis.ts`
-czyta `turnieje.data_konca`. Szczegóły: [docs/funkcje.md](./funkcje.md).
-
-PYTANIA:
-- Czy w Bojo da się poprowadzić ligę rozgrywaną co tydzień?
-- Jak Bojo pokazuje terminarz ligi z kilkoma kolejkami?
-- Dlaczego turniej w Bojo pokazuje zakres dat zamiast godziny startu?
-- Gdzie w Bojo jest tabela ligi?

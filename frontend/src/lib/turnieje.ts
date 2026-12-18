@@ -313,21 +313,31 @@ export async function getTurniejePubliczne(limit = 50): Promise<Turniej[]> {
  */
 /**
  * Karta „Nadchodzące” na `/turnieje` (2026-12-07, decyzja właściciela):
- * dawne „Zapisy” i „Trwające” w jednej liście. Turnieje z OTWARTYMI zapisami
- * idą na górę (tylko tam da się jeszcze coś zrobić: zgłosić drużynę), potem
- * reszta. W obu częściach od najbliższego terminu, czyli turniej, który
- * właśnie trwa albo zaczyna się jutro, stoi przed tym za dwa tygodnie.
+ * dawne „Zapisy” i „Trwające” w jednej liście. Trwający na górze, potem od
+ * najbliższego terminu (do 2026-12-18 na górze stały otwarte zapisy).
  * Wcześniej lista szła w kolejności z bazy, a turniej z zamkniętymi zapisami
  * lądował w „Trwających”, choć jeszcze się nie zaczął.
  */
 export function turniejeNadchodzace(lista: readonly Turniej[]): Turniej[] {
-  const termin = (t: Turniej) => `${t.dataStartu} ${t.godzinaStartu ?? ''}`;
+  // ORDER CHANGED 2026-12-18 (owner's "kolejność wyświetlania turniejów",
+  // 2026-12-15): open registration no longer jumps the queue. A tournament
+  // in January with open sign-ups stood above the one in progress and the
+  // one tomorrow. Now: in progress first, then strictly by date and hour.
   return lista
     .filter((t) => t.status === 'zapisy' || t.status === 'zamkniete_zapisy' || t.status === 'trwa')
     .sort((a, b) =>
-      Number(b.status === 'zapisy') - Number(a.status === 'zapisy')
-      || termin(a).localeCompare(termin(b))
+      Number(b.status === 'trwa') - Number(a.status === 'trwa')
+      || terminTurnieju(a).localeCompare(terminTurnieju(b))
       || a.nazwa.localeCompare(b.nazwa, 'pl'));
+}
+
+const terminTurnieju = (t: Pick<Turniej, 'dataStartu' | 'godzinaStartu'>) => `${t.dataStartu} ${t.godzinaStartu ?? ''}`;
+
+/** Karta „Zakończone” na `/turnieje`: NAJNOWSZE na górze (2026-12-18). Lista
+ *  z bazy idzie rosnąco, więc wczorajszy turniej lądował na samym dole. */
+export function turniejeZakonczone(lista: readonly Turniej[]): Turniej[] {
+  return [...lista].sort((a, b) =>
+    terminTurnieju(b).localeCompare(terminTurnieju(a)) || a.nazwa.localeCompare(b.nazwa, 'pl'));
 }
 
 export async function getWszystkieTurnieje(limit = 200): Promise<Turniej[]> {
