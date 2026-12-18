@@ -65,6 +65,9 @@ export function toTurniej(row: any): Turniej {
     wymagaAkceptacji: row.wymaga_akceptacji,
     mvpZawodnikId: row.mvp_zawodnik_id ?? undefined,
     bramkarzZawodnikId: row.bramkarz_zawodnik_id ?? undefined,
+    // Przed migracją 213 kolumn nie ma: brak wskazania, remis zostaje ex aequo.
+    krolStrzelcowZawodnikId: row.krol_strzelcow_zawodnik_id ?? undefined,
+    krolStrzelcowUzasadnienie: row.krol_strzelcow_uzasadnienie ?? undefined,
     // `?? false`: przed migracją 197 kolumny nie ma, a brak to zegar bez połów.
     meczWPolowach: row.mecz_w_polowach ?? false,
     // `?? …`: przed migracją 201 kolumn nie ma, a brak to dotychczasowe zachowanie.
@@ -247,11 +250,22 @@ export async function updateTurniej(id: string, dane: Partial<TurniejCreate>): P
  */
 export async function ustawWyroznieniaTurnieju(
   id: string,
-  dane: { mvpZawodnikId?: string | null; bramkarzZawodnikId?: string | null },
+  dane: {
+    mvpZawodnikId?: string | null;
+    bramkarzZawodnikId?: string | null;
+    /** Król strzelców przy remisie (213). */
+    krolStrzelcowZawodnikId?: string | null;
+    krolStrzelcowUzasadnienie?: string | null;
+  },
 ): Promise<void> {
   const row: Record<string, string | null> = {};
   if (dane.mvpZawodnikId !== undefined) row.mvp_zawodnik_id = dane.mvpZawodnikId;
   if (dane.bramkarzZawodnikId !== undefined) row.bramkarz_zawodnik_id = dane.bramkarzZawodnikId;
+  if (dane.krolStrzelcowZawodnikId !== undefined) row.krol_strzelcow_zawodnik_id = dane.krolStrzelcowZawodnikId;
+  if (dane.krolStrzelcowUzasadnienie !== undefined) {
+    const tekst = dane.krolStrzelcowUzasadnienie?.trim().slice(0, 200);
+    row.krol_strzelcow_uzasadnienie = tekst ? tekst : null;
+  }
   await zaktualizujJedenWiersz('turnieje', id, row, 'Nie udało się zapisać wyróżnienia');
 }
 
@@ -299,21 +313,31 @@ export async function getTurniejePubliczne(limit = 50): Promise<Turniej[]> {
  */
 /**
  * Karta „Nadchodzące” na `/turnieje` (2026-12-07, decyzja właściciela):
- * dawne „Zapisy” i „Trwające” w jednej liście. Turnieje z OTWARTYMI zapisami
- * idą na górę (tylko tam da się jeszcze coś zrobić: zgłosić drużynę), potem
- * reszta. W obu częściach od najbliższego terminu, czyli turniej, który
- * właśnie trwa albo zaczyna się jutro, stoi przed tym za dwa tygodnie.
+ * dawne „Zapisy” i „Trwające” w jednej liście. Trwający na górze, potem od
+ * najbliższego terminu (do 2026-12-18 na górze stały otwarte zapisy).
  * Wcześniej lista szła w kolejności z bazy, a turniej z zamkniętymi zapisami
  * lądował w „Trwających”, choć jeszcze się nie zaczął.
  */
 export function turniejeNadchodzace(lista: readonly Turniej[]): Turniej[] {
-  const termin = (t: Turniej) => `${t.dataStartu} ${t.godzinaStartu ?? ''}`;
+  // ORDER CHANGED 2026-12-18 (owner's "kolejność wyświetlania turniejów",
+  // 2026-12-15): open registration no longer jumps the queue. A tournament
+  // in January with open sign-ups stood above the one in progress and the
+  // one tomorrow. Now: in progress first, then strictly by date and hour.
   return lista
     .filter((t) => t.status === 'zapisy' || t.status === 'zamkniete_zapisy' || t.status === 'trwa')
     .sort((a, b) =>
-      Number(b.status === 'zapisy') - Number(a.status === 'zapisy')
-      || termin(a).localeCompare(termin(b))
+      Number(b.status === 'trwa') - Number(a.status === 'trwa')
+      || terminTurnieju(a).localeCompare(terminTurnieju(b))
       || a.nazwa.localeCompare(b.nazwa, 'pl'));
+}
+
+const terminTurnieju = (t: Pick<Turniej, 'dataStartu' | 'godzinaStartu'>) => `${t.dataStartu} ${t.godzinaStartu ?? ''}`;
+
+/** Karta „Zakończone” na `/turnieje`: NAJNOWSZE na górze (2026-12-18). Lista
+ *  z bazy idzie rosnąco, więc wczorajszy turniej lądował na samym dole. */
+export function turniejeZakonczone(lista: readonly Turniej[]): Turniej[] {
+  return [...lista].sort((a, b) =>
+    terminTurnieju(b).localeCompare(terminTurnieju(a)) || a.nazwa.localeCompare(b.nazwa, 'pl'));
 }
 
 export async function getWszystkieTurnieje(limit = 200): Promise<Turniej[]> {

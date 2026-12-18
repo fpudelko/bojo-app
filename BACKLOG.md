@@ -8,7 +8,7 @@ jeszcze niezrobione.
 - Roadmapa fazowa: [docs/strategia.md](./docs/strategia.md#6-roadmapa-fazowa)
 - Audyt ścieżki organizatora: [docs/przeplyw-organizatora.md](./docs/przeplyw-organizatora.md)
 
-_Ostatnia aktualizacja: 2026-12-07_
+_Ostatnia aktualizacja: 2026-12-18_
 
 ---
 
@@ -32,6 +32,33 @@ Co z tego wynika, wprost:
 Otwarte gry sprawdzamy tanio i ręcznie: właściciel wynajmuje orlik albo boisko do siatki
 i organizuje kilka gier sam. To lepszy test popytu niż liczenie postów w grupach na
 Facebooku — sprawdzany realnym meczem, nie szacunkiem.
+
+---
+
+## UWAGI WŁAŚCICIELA Z TELEFONU (2026-12-11) — do zrobienia na sygnał
+
+Zapisane bez analizy; kolejność i zakres ustala właściciel.
+
+- [x] **Znika dolne menu po włączeniu powiadomień** — po „Powiadom o nowych meczach" na
+  `/wydarzenia` (Szukaj) dolna nawigacja przestaje być widoczna.
+- [ ] **Mecz publiczny: nie działa krzyżyk ani „Zamknij"** w oknie przy ustawianiu meczu
+  jako publicznego. NIE ODTWORZONE 2026-12-13: w Chromium krzyżyk i „Zostaw prywatny”
+  w oknie „Otworzyć mecz dla okolicy?” działają; potrzebny zrzut, które to okno.
+- [x] **Licznik składu na stronie meczu** — ułamek `1 / 14` lepiej zmieścić, a kółka
+  miejsc rozmieścić tak, żeby karta nie zajmowała pół ekranu i wyglądała lepiej.
+- [x] **„Otwórz dla okolicy" jako osobny kafelek** z krótkim, jasnym opisem, co to robi.
+- [ ] **Turniej: forma drużyny** (zbudowane i wycofane przed merge'em 2026-12-13, decyzja właściciela) — przy drużynie i w tabeli ostatnie ~5 meczów jako
+  W/R/P (wygrana/remis/porażka), jak na Flashscore.
+- [x] **Ukryć sekcję próśb o dołączenie, gdy jest pusta** — zaśmieca widok.
+- [x] **Zakładki Skład / Info / Rozmowa na stronie meczu** — przemyśleć, czy podział ma
+  sens; może zmieścić wszystko na jednym widoku. Do tego pomarańczowa data raz jest,
+  raz jej nie ma i układ przeskakuje.
+- [x] **Kafelki turniejów na liście (`/turnieje`)** — stan zapisów („ZAPISY ZAMKNIĘTE",
+  „TRWAJĄ ZAPISY") wypycha datę i godzinę, które obcina się do „19 GR…" / „09:…".
+  Data i godzina muszą być zawsze widoczne, stan zapisów pokazać inaczej. Przemyśleć
+  cały kafelek: miejsce (miasto, hala) zlewa się w jednej linii z ułamkiem drużyn
+  („7/10 drużyn · Bezledy, Hala…"). Do tego nierówna wysokość (pusta przestrzeń
+  w kafelku z jednolinijkowym tytułem).
 
 ---
 
@@ -472,6 +499,66 @@ kasowanie `151`) — ogłoszenia publiczne z powiadomieniem do zawodników
 turniej, `lib/turniejShare.ts`, odmrożenie `SHOW_TURNIEJE` i wejścia w `/moje-gry`
 i `/profil`, fizyczne skasowanie starego „BOJO Cup" (migracja `151`). Flaga została
 wyłączona z powrotem dzień później, 2026-09-17 — patrz wyżej.
+
+### Po pierwszych turniejach: co zostaje w Bojo (2026-12-10)
+
+**Pomiar.** `supabase/zapytania/lejek-turniejowy.sql`, wynik z produkcji 2026-12-10:
+„Gramy dla Marysi” (28.11) miało 93 zawodników w składach, z kontem 8 (9%), po
+turnieju nie wrócił nikt (zero logowań, zapisów, ekip). Luboń (5.12) i turnieje
+nadchodzące: składy puste, wpisane same drużyny. Wniosek: turnieje przyciągają
+ORGANIZATORÓW, a zawodnicy do Bojo nie trafiają. Część turniejów jest dziecięca
+albo charytatywna, więc to nie błąd, tylko natura tych turniejów. Publiczność to
+kibice i rodzice oglądający wyniki bez konta, a tego dziś nie mierzymy.
+
+Do zrobienia (propozycje z rozmowy z właścicielem, nie ustalenia):
+
+- [x] **Zrobione inaczej (2026-12-14…15, #578, #581, migracje `214`–`217`):** wejścia liczy
+      tabela `odslony` (dzienny pseudonim, bez cookies), raporty w `/admin/analityka`.
+      Pierwotna propozycja: **Licznik wejść na stronę turnieju** (`turniej_otwarty`) i kliknięć w pasek
+      „Twój mecz też w Bojo?” (`turniej_pasek_klik`, `PasekZorganizujMecz.tsx`, dziś
+      bez żadnego zdarzenia, a odnośnik prowadzi na zwykłe `/wydarzenia/nowe`).
+      Jeden zapis na przeglądarkę na turniej na dzień (znacznik w `localStorage`,
+      bez identyfikatora, więc bez zgody na cookies). Bez migracji: `event_type`
+      to TEXT. Nie liczymy „swoich” w trzech warstwach: zalogowany admin,
+      organizator i `turniej_osoby` nie są liczeni; przeglądarka, w której raz
+      zalogował się ktoś „swój”, zostaje oznaczona na stałe; ręczne oznaczenie
+      urządzenia linkiem `?nie-licz` (laptop lub TV z wynikami na hali). Wzorzec:
+      `event_link_opened` w `EventDetailClient.tsx`.
+- [ ] **Lista gotowości w panelu organizatora**: „kapitanowie z kontem 2/8,
+      składy 0/8”, przy drużynie przycisk „Wyślij link”. Cel: organizator widzi,
+      że linki kapitanów nie poszły.
+- [ ] **Automatyczny mail z linkiem kapitana**, gdy drużyna ma `kontakt_email`
+      (dziś taki mail nie wychodzi; link `/t/[kod]` i QR już są). Treść: sam
+      wpisujesz skład i numery, powiadomienie przed meczem, statystyki zawodników.
+      W turniejach dziecięcych adresat to trener albo rodzic.
+- [ ] **Lejki w `/admin/analityka`** (częściowo, #581: lejek akcji w bazie, kohorty kont
+      „Czy wracają”, „Droga do drużyny” w statystykach turnieju; brak lejka organizatora
+      do kolejnej edycji): organizator turnieju (drużyny → kapitanowie
+      z kontem → składy → mecze prowadzone na żywo → kolejna edycja), kibic
+      (wejście → pasek → konto → pierwszy mecz), organizator meczów (drugi mecz
+      w ciągu 14 dni). Jedna liczba na cotygodniowy sync: odsetek zawodników
+      z kontem (2026-12-10: 9%).
+- [ ] **Feedback od organizatora po turnieju**: 3–4 pytania kilka dni po turnieju
+      (co działało, co przeszkadzało, czy kolejna edycja w Bojo, czy poleci).
+      Cytat, zdjęcia i logo za zgodą na stronę „Turnieje w Bojo”. Na start
+      wiadomość albo rozmowa (Jach), formularz w panelu dopiero gdy się sprawdzi.
+- [ ] **Rozmowa z organizatorami** przy zakładaniu turnieju: prośba o wysłanie
+      linków kapitanom i plakat z QR na hali (pomaga im: mniej telefonów o skład,
+      wyniki na żywo). Zadanie Jacha.
+- [ ] Do pogadania: czy organizatorzy byliby kiedyś gotowi płacić za turniej;
+      spółka i udziały (w turniejach są już dane dzieci).
+
+**Pomysł na później: własny turniej Bojo** (bez pośpiechu, raczej wiosna). Szkic
+właściciela: kilka faz, trójki drużyn grają każdy z każdym (3 × 30 min w 2-godzinnej
+sesji) na boiskach partnerskich, przegrany odpada. Uwagi z rozmowy: przy trzech
+meczach dwie drużyny zawsze grają dwa z rzędu (przerwa albo zasada kolejności);
+remis „każdy z każdym” rozstrzygać na miejscu karnymi; drużyny wybierają slot
+z puli godzin od obiektów zamiast umawiać się same (to zabiło stary „BOJO Cup”,
+§2 `docs/turnieje-plan-duze-klocki.md`); przy 27 drużynach z awansem 2/3 to ~19
+sesji (~38 h boiska) plus dzień finałowy dla 8, który obecny moduł już umie.
+Jedyny format, w którym da się wymagać konta od każdego zawodnika. Pierwszy krok:
+ktoś z nas wstępnie pyta obiekty (kto, jeszcze nieustalone). Nie budować przed
+rozmowami z kapitanami i obiektami.
 
 ### Świadomie NIE budujemy (zapisane w planie, nie zapomniane)
 - Czatu turniejowego, głosowania graczy na MVP (prowadzący wybiera ręcznie), płatności

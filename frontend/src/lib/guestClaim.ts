@@ -222,6 +222,11 @@ export interface KontekstZaproszenia {
   poMeczu: boolean;
   /** Mecz płatny i przyjmuje BLIK — link odsłoni numer godzinę przed meczem. */
   blik: boolean;
+  /** Gość zapisał się SAM (`added_by` puste), nikt go nie dopisywał. Wtedy
+   *  treść nie może zaczynać się od „X zapisał(a) Cię": w audycie Lovable (B2)
+   *  wyszło „Cześć Ola! Ola zapisał(a) Cię…", bo szukanie dopisującego po
+   *  pustym `added_by` trafiało w pierwszego gościa bez konta. */
+  zapisSam?: boolean;
 }
 
 /** „18:00" z „18:00:00" — tekst do wysłania nie potrzebuje sekund. */
@@ -274,6 +279,11 @@ export function tekstZaproszeniaGoscia(
 
   const zapraszajacy = ktoZaprasza?.trim();
   const kto = zapraszajacy ? `${zapraszajacy} zapisał(a) Cię` : 'Ktoś zapisał Cię';
+  // Zapis samodzielny: zdanie o liście zamiast o tym, kto zapisał.
+  const naRezerwieZdanie = k.zapisSam
+    ? 'Jesteś na liście rezerwowej meczu'
+    : `${kto} na listę rezerwową meczu`;
+  const wSkladzieZdanie = k.zapisSam ? 'Jesteś na liście meczu' : `${kto} na mecz`;
   const godzina = godzinaZaproszenia(e.time);
   const kiedyZGodzina = godzina ? `${kiedy}, ${godzina}` : kiedy;
 
@@ -285,7 +295,7 @@ export function tekstZaproszeniaGoscia(
   }
 
   if (k.naRezerwie) {
-    return `Cześć ${imieGoscia}! ${kto} na listę rezerwową meczu „${tytul}" (${kiedyZGodzina}).\n`
+    return `Cześć ${imieGoscia}! ${naRezerwieZdanie} „${tytul}" (${kiedyZGodzina}).\n`
       + `Gdy zwolni się miejsce, zobaczysz to pod tym linkiem, bez zakładania konta:\n`
       + `• skład i Twoje miejsce w kolejce,\n`
       + `• „Nie mogę grać", jeśli już nie chcesz czekać,\n`
@@ -293,7 +303,7 @@ export function tekstZaproszeniaGoscia(
       + `Otwórz tutaj:`;
   }
 
-  return `Cześć ${imieGoscia}! ${kto} na mecz „${tytul}" (${kiedyZGodzina}).\n`
+  return `Cześć ${imieGoscia}! ${wSkladzieZdanie} „${tytul}" (${kiedyZGodzina}).\n`
     + `Pod tym linkiem masz swój zapis, bez zakładania konta:\n`
     + `• skład, miejsce i koszt${k.blik ? ' oraz numer do BLIKA godzinę przed meczem' : ''},\n`
     + `• „Nie mogę grać", gdyby coś wypadło: miejsce przejdzie na kolejną osobę,\n`

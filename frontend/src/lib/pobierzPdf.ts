@@ -6,7 +6,7 @@
 // PDF” albo go nie ma, a organizator chce wysłać plik do drukarni albo na
 // WhatsAppa. Tylko w przeglądarce: importuje `html-to-image` dynamicznie,
 // żeby paczka nie ważyła nic na stronach, które jej nie używają.
-import { bajtyZDataUrl, pdfZJpeg } from '@/lib/pdfZObrazu';
+import { bajtyZDataUrl, pdfZJpeg, pdfZJpegow } from '@/lib/pdfZObrazu';
 import { FORMATY_PLAKATU, type FormatPlakatu } from '@/lib/plakatTurnieju';
 
 /** Szerokość obrazu w pikselach: ~200 dpi dla A4, tyle samo pikseli na mm dla A3.
@@ -37,7 +37,42 @@ export async function pobierzJakoPdf(
     cacheBust: true,
   });
   const pdf = pdfZJpeg(bajtyZDataUrl(dataUrl), szerMm, wysMm);
-  const url = URL.createObjectURL(new Blob([pdf as BlobPart], { type: 'application/pdf' }));
+  zapiszPlik(new Blob([pdf as BlobPart], { type: 'application/pdf' }), nazwaPliku);
+}
+
+/** Kilka arkuszy A4 (raport turnieju) jako jeden wielostronicowy PDF. */
+export async function pdfZArkuszy(elementy: HTMLElement[]): Promise<Blob> {
+  const { toJpeg } = await import('html-to-image');
+  const { szerMm, wysMm } = FORMATY_PLAKATU.A4;
+  const strony: Uint8Array[] = [];
+  // Po kolei, nie naraz: telefon liczy każdą stronę w pamięci.
+  for (const el of elementy) {
+    const dataUrl = await toJpeg(el, {
+      quality: 0.9,
+      pixelRatio: (szerMm * PX_NA_MM) / (el.offsetWidth || 1),
+      backgroundColor: '#ffffff',
+      cacheBust: true,
+    });
+    strony.push(bajtyZDataUrl(dataUrl));
+  }
+  return new Blob([pdfZJpegow(strony, szerMm, wysMm) as BlobPart], { type: 'application/pdf' });
+}
+
+/** Arkusz systemowy z plikiem (WhatsApp, Messenger, poczta). `false`, gdy
+ *  przeglądarka nie umie udostępniać plików albo człowiek zamknął arkusz. */
+export async function udostepnijPlik(plik: Blob, nazwaPliku: string, tytul: string): Promise<boolean> {
+  const file = new File([plik], nazwaPliku, { type: plik.type });
+  if (typeof navigator === 'undefined' || !navigator.canShare?.({ files: [file] })) return false;
+  try {
+    await navigator.share({ files: [file], title: tytul });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function zapiszPlik(plik: Blob, nazwaPliku: string): void {
+  const url = URL.createObjectURL(plik);
   const a = document.createElement('a');
   a.href = url;
   a.download = nazwaPliku;

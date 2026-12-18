@@ -5,6 +5,7 @@ import { format, parseISO } from 'date-fns';
 import { pl } from 'date-fns/locale';
 import { kanonicznyOrigin } from './powrotPoLogowaniu';
 import { track } from './analytics';
+import { zDopiskiemZrodla } from './odslony';
 import type { Turniej, TurniejFormat } from '@/types';
 import { kwotaWpisowego, maWpisowe } from './turniejWpisowe';
 import { etykietaTerminuTurnieju, miejsceTurnieju } from './turniejEtykiety';
@@ -57,10 +58,13 @@ export type WynikUdostepnieniaTurnieju = 'shared' | 'copied' | 'failed';
  *  jest błąd — wywołujący nic wtedy nie pokazuje. */
 export async function udostepnijTurniej(
   t: Pick<Turniej, 'nazwa' | 'dataStartu' | 'godzinaStartu' | 'miejsceNazwa' | 'miasto' | 'wpisoweGrosze'>
-    & { wpisoweBezKwoty?: boolean; format?: TurniejFormat; dataKonca?: string },
+    & { wpisoweBezKwoty?: boolean; format?: TurniejFormat; dataKonca?: string; id?: string },
   link: string,
 ): Promise<WynikUdostepnieniaTurnieju> {
-  const text = tekstUdostepnieniaTurnieju(t, link);
+  // `?z=link`: wejście z wysłanego linku da się odróżnić od wpisanego adresu
+  // (WhatsApp nie mówi, skąd ktoś przyszedł). Licznik zdejmuje dopisek z paska
+  // adresu zaraz po wejściu (`components/LicznikOdslon.tsx`).
+  const text = tekstUdostepnieniaTurnieju(t, zDopiskiemZrodla(link, 'link'));
   let wynik: WynikUdostepnieniaTurnieju;
 
   if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
@@ -79,6 +83,7 @@ export async function udostepnijTurniej(
     }
   }
 
-  if (wynik !== 'failed') track('turniej_udostepniony', { skad: wynik });
+  // turniejId feeds the tournament report (migration 216); absent in the creator.
+  if (wynik !== 'failed') track('turniej_udostepniony', { skad: wynik, turniejId: t.id });
   return wynik;
 }

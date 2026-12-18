@@ -35,7 +35,6 @@ describe('ZaprosZnajomychPanel', () => {
       <ZaprosZnajomychPanel
         event={event}
         onZaprosZGrupy={() => {}}
-        onOtworzDlaOkolicy={() => {}}
       />,
     );
 
@@ -43,14 +42,15 @@ describe('ZaprosZnajomychPanel', () => {
     expect(karta).not.toBeNull();
 
     const wKarcie = within(karta as HTMLElement);
-    for (const nazwa of ['Udostępnij', 'Kopiuj', 'Zaproś z grupy', 'Otwórz dla okolicy']) {
+    for (const nazwa of ['Udostępnij', 'Kopiuj', 'Zaproś z ekipy']) {
       expect(wKarcie.getByRole('button', { name: nazwa })).toBeTruthy();
     }
   });
 
   it('nie renderuje przycisków opcjonalnych bez ich handlerów', () => {
     render(<ZaprosZnajomychPanel event={event} />);
-    expect(screen.queryByRole('button', { name: 'Zaproś z grupy' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Zaproś z ekipy' })).toBeNull();
+    // „Otwórz dla okolicy” żyje od 2026-12-13 w osobnym kafelku.
     expect(screen.queryByRole('button', { name: 'Otwórz dla okolicy' })).toBeNull();
     // Te dwa zostają zawsze — panel bez nich nie miałby po co istnieć.
     expect(screen.getByRole('button', { name: 'Udostępnij' })).toBeTruthy();

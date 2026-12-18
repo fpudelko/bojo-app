@@ -24,6 +24,9 @@ export const TURNIEJ_ANIMACJA = {
   opis: 'Zobacz go oczami organizatora, kapitana albo zawodnika.',
   // Link z sekcji na /turnieje do strony dla organizatorów.
   wiecej: 'Co Bojo robi za organizatora →',
+  // Przycisk pod opisem (2026-12-18): niezalogowany nie miał na /turnieje
+  // wyraźnej drogi do /organizuj-turniej, tylko link w tekście i w stopce.
+  przycisk: 'Zorganizuj turniej',
   przelacznikGrupa: 'Perspektywa',
   paskiGrupa: 'Rozdziały animacji turnieju',
   paskiPrzycisk: 'Przejdź do rozdziału:',

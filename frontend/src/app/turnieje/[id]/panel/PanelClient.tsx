@@ -9,7 +9,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { maWpisowe } from '@/lib/turniejWpisowe';
-import { Download, Plus, Check, X as XIcon, Trash2, Ban, ChevronRight, QrCode, Loader2, Mail, Printer, BookOpen } from 'lucide-react';
+import { Download, Plus, Check, X as XIcon, Trash2, Ban, ChevronRight, QrCode, Loader2, Mail, Printer, BookOpen, Share2 } from 'lucide-react';
 import { adresPlakatu } from '@/lib/plakatTurnieju';
 import { adresInstrukcji } from '@/lib/instrukcjaTurnieju';
 import Header from '@/components/layout/Header';
@@ -77,6 +77,8 @@ import SegmentedToggle from '@/components/ui/SegmentedToggle';
 import type { TurniejCreate, KapitanZmieniaNazwe } from '@/types';
 import { kluczTurnieju as K, zPamieci } from '@/lib/turniejPamiec';
 import EkranLadowania from '@/components/ui/EkranLadowania';
+import StatystykiTurnieju from '@/components/analityka/StatystykiTurnieju';
+import { czyStatystykiUdostepnione } from '@/lib/udostepnienieStatystyk';
 
 // Bez zakładki „Ludzie” (decyzja właściciela z 2026-11-08): na start jedna
 // rola, organizator. Uprawnienia współorganizatorów zostają w bazie
@@ -92,7 +94,7 @@ import EkranLadowania from '@/components/ui/EkranLadowania';
 // kliknięcia. „Edytuj” to przygotowanie, z podzakładkami: Terminarz
 // (generowanie, godziny, przerwy), Drużyny, Ustawienia. Obie są zakładkami
 // w stałej ramce turnieju (`RamkaTurnieju`).
-type PanelTab = 'prowadz' | 'terminarz' | 'druzyny' | 'wyglad' | 'ustawienia';
+type PanelTab = 'prowadz' | 'terminarz' | 'druzyny' | 'wyglad' | 'ustawienia' | 'statystyki';
 
 // Etykiety, nie surowe klucze z CSS-owym `capitalize`. Tamto wypisywało
 // `Druzyny` bez ogonka, bo klucz jest bez polskich znaków (i musi być, bo
@@ -105,6 +107,7 @@ const ETYKIETY_PANELU: Record<PanelTab, string> = {
   // „Ogólne”, nie „Ustawienia”: od 2026-12-04 tak nazywa się cała zakładka
   // zarządzania w ramce (dawne „Edytuj”), więc podzakładka by ją powtarzała.
   ustawienia: 'Ogólne',
+  statystyki: 'Statystyki',
 };
 
 const LITERY_GRUP = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
@@ -155,6 +158,11 @@ export default function PanelClient() {
   const [mecze, setMecze] = useState<TurniejMecz[]>(startowe?.m ?? []);
   const [ladowanie, setLadowanie] = useState(!startowe);
   const [nowaNazwa, setNowaNazwa] = useState('');
+  const poleNowejDruzyny = useRef<HTMLInputElement>(null);
+  // The team just added, for "Wyślij link drużynie". Not copied on its own:
+  // after the inserts and refetch the tap is long gone, and iOS Safari refuses
+  // the clipboard without one ("Nie udało się skopiować" on every add).
+  const [dodanaDruzyna, setDodanaDruzyna] = useState<{ nazwa: string; kod: string } | null>(null);
   const [nowaArenaNazwa, setNowaArenaNazwa] = useState('');
   const [emailWspolorganizatora, setEmailWspolorganizatora] = useState('');
   const [rolaNowejOsoby, setRolaNowejOsoby] = useState<RolaOsobyTurnieju>('prowadzacy');
@@ -175,7 +183,7 @@ export default function PanelClient() {
   // Linki kapitanów (181): `null` = jeszcze nie przygotowane w tej sesji.
   const [linkiKapitanow, setLinkiKapitanow] = useState<LinkKapitana[] | null>(null);
   // Kod QR linku kapitana do zeskanowania na hali (2026-11-27).
-  const [kodQr, setKodQr] = useState<{ tytul: string; opis: string; link: string } | null>(null);
+  const [kodQr, setKodQr] = useState<{ tytul: string; opis: string; link: string; turniejId?: string; karta?: 'kapitan' | 'gracze' } | null>(null);
   const [blikWpis, setBlikWpis] = useState(() => {
     const tel = zPamieci<string | null>(K.blik(id));
     return tel ? formatBlikPhone(tel) : '';
@@ -262,6 +270,7 @@ export default function PanelClient() {
       : tabParam === 'ustawienia' ? 'ustawienia'
       : tabParam === 'wyglad' ? 'wyglad'
       : tabParam === 'terminarz' ? 'terminarz'
+      : tabParam === 'statystyki' ? 'statystyki'
       : 'prowadz';
 
   // WSZYSTKO NARAZ (2026-12-04, „czasem 5–7 sekund czekania” z próby
@@ -315,13 +324,35 @@ export default function PanelClient() {
   // start, zegar, gole, kartki i wynik. Widzi tylko terminarz z centrum
   // dowodzenia, bez ustawień, drużyn, godzin, przerw i końca turnieju.
   const tylkoProwadzi = !!uprawnienia?.mozeProwadzic && !uprawnienia.mozeEdytowac;
+  // STATYSTYKI (migracja 215, 2026-12-15): ile osób oglądało turniej i skąd
+  // przyszli. Zakładka pojawia się dopiero, gdy admin udostępni statystyki
+  // tego turnieju; liczby dopiero się zbierają i chcemy je omawiać
+  // z organizatorem, a nie wrzucać wszystkim naraz.
+  const [statystykiUdostepnione, setStatystykiUdostepnione] = useState(false);
+  const idTurnieju = turniej?.id;
+  useEffect(() => {
+    if (!idTurnieju || !user) return;
+    let aktualne = true;
+    void czyStatystykiUdostepnione(idTurnieju).then((v) => { if (aktualne) setStatystykiUdostepnione(v); });
+    return () => { aktualne = false; };
+  }, [idTurnieju, user]);
+  const pokazStatystyki = !tylkoProwadzi && !!uprawnienia?.mozeEdytowac && (statystykiUdostepnione || jestAdmin);
   // Podzakładki „Edytuj”. Prowadzący mecze ich nie ma: widzi samo „Prowadź”
   // (a z prawem do składów także „Drużyny”).
   const zakladkiEdycji: PanelTab[] = !tylkoProwadzi
-    ? ['terminarz', 'druzyny', 'wyglad', 'ustawienia']
+    ? ['terminarz', 'druzyny', 'wyglad', 'ustawienia', ...(pokazStatystyki ? ['statystyki' as const] : [])]
     : uprawnienia?.mozeZarzadzacDruzynami ? ['druzyny'] : [];
   const zakladka: PanelTab = zakladkaZAdresu === 'prowadz' || zakladkiEdycji.includes(zakladkaZAdresu)
     ? zakladkaZAdresu : 'prowadz';
+
+  // "+ Dodaj drużynę" on the tournament page lands here with #dodaj-druzyne:
+  // the organizer came to type a name, so the field gets the cursor.
+  const formularzGotowy = zakladka === 'druzyny' && !ladowanie && !!turniej;
+  useEffect(() => {
+    if (!formularzGotowy || window.location.hash !== '#dodaj-druzyne') return;
+    poleNowejDruzyny.current?.focus();
+    document.getElementById('dodaj-druzyne')?.scrollIntoView({ block: 'center' });
+  }, [formularzGotowy]);
 
   if (authLoading || ladowanie) {
     return (
@@ -480,13 +511,21 @@ export default function PanelClient() {
       setNowaNazwa('');
       await wczytaj();
       const nowa = (await getDruzynyZeSkladem(id)).find((d) => d.id === druzynaId);
-      if (nowa) {
-        toast(`Dodano ${nowa.nazwa}`);
-        void kopiuj(`${window.location.origin}/t/${nowa.kodDolaczenia}`, 'Link drużyny');
-      }
+      if (nowa) setDodanaDruzyna({ nazwa: nowa.nazwa, kod: nowa.kodDolaczenia });
     } catch (e) {
       toast(e instanceof Error ? e.message : 'Nie udało się dodać drużyny', 'error');
     }
+  };
+
+  const wyslijLinkDodanej = async () => {
+    if (!dodanaDruzyna || !turniej) return;
+    const link = `${window.location.origin}/t/${dodanaDruzyna.kod}`;
+    const tekst = `Dołącz do drużyny ${dodanaDruzyna.nazwa} w turnieju ${turniej.nazwa}, ${etykietaTerminu(turniej.dataStartu, turniej.godzinaStartu)}`;
+    if (typeof navigator.share === 'function') {
+      try { await navigator.share({ title: dodanaDruzyna.nazwa, text: tekst, url: link }); } catch { /* sheet cancelled */ }
+      return;
+    }
+    void kopiuj(`${tekst}\n${link}`, 'Link drużyny');
   };
 
   const usunDruzyneZTurnieju = async (d: TurniejDruzyna) => {
@@ -1410,8 +1449,62 @@ export default function PanelClient() {
           </div>
         )}
 
+        {zakladka === 'statystyki' && (
+          <StatystykiTurnieju turniejId={turniej.id} />
+        )}
+
         {zakladka === 'druzyny' && (
           <div className="space-y-6">
+            {/* ORGANIZER ADDS A TEAM (owner feedback, 2026-12-13). The form used
+                to sit at the very bottom of this tab, below every list, so an
+                organizer with teams signing up by phone did not find it and went
+                through "Zgłoś drużynę" instead: that path makes HIM the captain
+                and refuses a second team ("Masz już drużynę"). On top, with one
+                sentence saying how it differs from a sign-up. */}
+            <form
+              id="dodaj-druzyne"
+              onSubmit={(e) => { e.preventDefault(); void dodajRecznie(); }}
+              className="scroll-mt-32 space-y-2 rounded-2xl border border-slate-100 dark:border-slate-700 bg-white dark:bg-slate-800 p-4 shadow-sm"
+            >
+              <h2 className="text-sm font-semibold text-ink">Dodaj drużynę</h2>
+              <p className="text-xs text-slate-400">
+                Bez zgłoszenia i bez kapitana: drużyna od razu jest w turnieju. Potem wyślij jej link, żeby zawodnicy sami dopisali się do składu.
+              </p>
+              <div className="flex gap-2">
+                <input
+                  ref={poleNowejDruzyny}
+                  value={nowaNazwa}
+                  onChange={(e) => { setNowaNazwa(e.target.value); setDodanaDruzyna(null); }}
+                  placeholder="Nazwa drużyny"
+                  maxLength={40}
+                  className={inputCls}
+                />
+                <Button type="submit" size="sm" disabled={nowaNazwa.trim().length < 2} className="shrink-0 inline-flex items-center gap-1.5">
+                  <Plus className="h-4 w-4" /> Dodaj
+                </Button>
+              </div>
+              {/* J4 (audyt Lovable): limit 40 znaków był niewidoczny, licznik
+                  pokazuje się dopiero przy końcu limitu. */}
+              {nowaNazwa.length >= 30 && (
+                <p className="text-xs text-slate-500 dark:text-slate-400">{nowaNazwa.length}/40 znaków</p>
+              )}
+              {dodanaDruzyna && (
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-1" data-dodana-druzyna>
+                  <span className="inline-flex min-w-0 items-center gap-1.5 text-sm text-ink">
+                    <Check className="h-4 w-4 shrink-0 text-primary-500" />
+                    <span className="truncate">Dodano „{dodanaDruzyna.nazwa}”</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={wyslijLinkDodanej}
+                    className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-medium text-primary-600"
+                  >
+                    <Share2 className="h-4 w-4" /> Wyślij link drużynie
+                  </button>
+                </div>
+              )}
+            </form>
+
             {czekajace.length > 0 && (
               <div className="space-y-2">
                 <h2 className="text-sm font-semibold text-blue-700">Czekają na decyzję</h2>
@@ -1616,6 +1709,8 @@ export default function PanelClient() {
                               <button
                                 type="button"
                                 onClick={() => setKodQr({
+                                  turniejId: turniej.id,
+                                  karta: 'kapitan',
                                   tytul: `Kapitan drużyny ${l.nazwa}`,
                                   opis: 'Kapitan skanuje kod aparatem telefonu, loguje się i przejmuje drużynę. Kod działa raz.',
                                   link: `${kanonicznyOrigin(window.location.origin)}/k/${l.kod}`,
@@ -1693,12 +1788,6 @@ export default function PanelClient() {
             )}
 
             <div className="space-y-2 border-t border-slate-100 dark:border-slate-700 pt-4">
-              <div className="flex gap-2">
-                <input value={nowaNazwa} onChange={(e) => setNowaNazwa(e.target.value)} placeholder="Nazwa drużyny" className={inputCls} />
-                <Button size="sm" onClick={dodajRecznie} disabled={nowaNazwa.trim().length < 2} className="shrink-0 inline-flex items-center gap-1.5">
-                  <Plus className="h-4 w-4" /> Dodaj
-                </Button>
-              </div>
               <button onClick={pobierzKontaktyCsv} className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 dark:text-slate-300">
                 <Download className="h-4 w-4" /> Pobierz kontakty (CSV)
               </button>
@@ -1808,7 +1897,7 @@ export default function PanelClient() {
               ) : zakladka === 'prowadz' ? (
                 mecze.length === 0 ? (
                   <p className="text-sm text-slate-500 dark:text-slate-400">
-                    Terminarza jeszcze nie ma.{!tylkoProwadzi && <> Ułożysz go w <Link prefetch={false} href={`/${sekcjaUrl}/${id}/panel?tab=terminarz`} className="font-medium text-primary-600">Edytuj → Terminarz</Link>.</>}
+                    Terminarza jeszcze nie ma.{!tylkoProwadzi && <> Ułożysz go w <Link prefetch={false} href={`/${sekcjaUrl}/${id}/panel?tab=terminarz`} className="font-medium text-primary-600">Ustawienia → Terminarz</Link>.</>}
                   </p>
                 ) : null
               ) : (

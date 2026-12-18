@@ -16,6 +16,7 @@ import { useBlokadaPrzewijania } from '@/lib/blokadaPrzewijania';
 import { WARSTWA } from '@/lib/warstwy';
 import { kanonicznyOrigin } from '@/lib/powrotPoLogowaniu';
 import { linkDoTurnieju } from '@/lib/turniejShare';
+import { track } from '@/lib/analytics';
 import { zbiorkaTurnieju } from '@/lib/ekranTurnieju';
 import { getDruzyny, getMojaDruzyne, przygotujLinkiKapitanow, type LinkKapitana } from '@/lib/turniejDruzyny';
 import type { Turniej, TurniejDruzyna } from '@/types';
@@ -69,6 +70,16 @@ export default function OknoKodowTurnieju({ turniej, adres, userId, zarzadzaDruz
   const [aktywna, setAktywna] = useState(0);
   const tasma = useRef<HTMLDivElement>(null);
 
+  // Tournament report (migration 216): which codes were shown on a phone.
+  // Once per card per opening, so swiping back and forth counts one display.
+  const pokazane = useRef(new Set<KartaKodu>());
+  useEffect(() => {
+    const karta = karty[aktywna];
+    if (!karta || pokazane.current.has(karta)) return;
+    pokazane.current.add(karta);
+    void track('turniej_kod_pokazany', { turniejId: turniej.id, karta });
+  }, [aktywna, karty, turniej.id]);
+
   useEffect(() => {
     if (karty[aktywna] !== 'kapitan' || kapitanowie || bladKapitanow) return;
     przygotujLinkiKapitanow(turniej.id).then(setKapitanowie, (e: Error) => setBladKapitanow(e.message));
@@ -91,7 +102,7 @@ export default function OknoKodowTurnieju({ turniej, adres, userId, zarzadzaDruz
 
   const kod = (link: string, etykieta: string) => (
     <>
-      <KodQr tekst={link} etykieta={`Kod QR: ${etykieta}`} className="mx-auto mt-4 aspect-square w-full max-w-[18rem] rounded-xl" />
+      <KodQr tekst={link} zrodlo="qr-telefon" etykieta={`Kod QR: ${etykieta}`} className="mx-auto mt-4 aspect-square w-full max-w-[18rem] rounded-xl" />
       <p className="mt-3 break-all font-mono text-xs text-slate-400">{link.replace(/^https?:\/\//, '')}</p>
     </>
   );

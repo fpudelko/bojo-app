@@ -21,6 +21,7 @@
  * a przyciski kapitana pokazują się wyłącznie kapitanowi.
  */
 
+import { zDopiskiemZrodla } from '@/lib/odslony';
 import { slowoTurnieju } from '@/lib/rodzajTurnieju';
 import OknoKoduQr from '@/components/turnieje/OknoKoduQr';
 import { kwotaWpisowego, maWpisowe } from '@/lib/turniejWpisowe';
@@ -318,13 +319,14 @@ export default function DruzynaClient() {
     // link idzie prosto na WhatsAppa.
     if (navigator.share) {
       try {
-        await navigator.share({ title: druzyna.nazwa, text: tekst, url: link });
+        // `?z=link`: wejście z wysłanego zaproszenia w statystykach (migracja 217).
+        await navigator.share({ title: druzyna.nazwa, text: tekst, url: zDopiskiemZrodla(link, 'link') });
         return;
       } catch {
         return; // anulowanie arkusza nie jest błędem
       }
     }
-    await kopiuj(`${tekst}\n${link}`, 'Zaproszenie');
+    await kopiuj(`${tekst}\n${zDopiskiemZrodla(link, 'link')}`, 'Zaproszenie');
   };
 
   const dopiszZawodnika = async () => {
@@ -425,7 +427,7 @@ export default function DruzynaClient() {
   // LINK DLA KAPITANA Z EKRANU DRUŻYNY (2026-11-25): organizator nie musi
   // szukać go w Edytuj → Drużyny. Ta sama treść co przy komplecie linków.
   // Kod QR zamiast linku (2026-11-27): ten sam adres, do zeskanowania na hali.
-  const [kodQr, setKodQr] = useState<{ tytul: string; opis: string; link: string } | null>(null);
+  const [kodQr, setKodQr] = useState<{ tytul: string; opis: string; link: string; turniejId?: string; karta?: 'kapitan' | 'gracze' } | null>(null);
   const pokazQrKapitana = async () => {
     if (!druzyna) return;
     try {
@@ -433,6 +435,8 @@ export default function DruzynaClient() {
       const ten = linki.find((l) => l.druzynaId === druzyna.id && l.kod);
       if (!ten) { toast('Ta drużyna ma już kapitana', 'error'); return; }
       setKodQr({
+        turniejId: druzyna.turniejId,
+        karta: 'kapitan',
         tytul: `Kapitan drużyny ${druzyna.nazwa}`,
         opis: 'Kapitan skanuje kod aparatem telefonu, loguje się i przejmuje drużynę. Kod działa raz.',
         link: `${kanonicznyOrigin(window.location.origin)}/k/${ten.kod}`,
@@ -490,7 +494,7 @@ export default function DruzynaClient() {
     const wynik = await potwierdz({
       tytul: 'Zamienić drużynę w ekipę?',
       konsekwencje: [
-        'Powstanie nowa grupa w Bojo z tą samą nazwą',
+        'Powstanie nowa ekipa w Bojo z tą samą nazwą',
         'Zawodnicy z kontem trafią do niej od razu',
       ],
       potwierdzLabel: 'Zamień w ekipę',
@@ -774,6 +778,8 @@ export default function DruzynaClient() {
                 <Button
                   variant="outline"
                   onClick={() => setKodQr({
+                    turniejId: druzyna.turniejId,
+                    karta: 'gracze',
                     tytul: `Dołącz do drużyny ${druzyna.nazwa}`,
                     opis: 'Zawodnik skanuje kod aparatem telefonu, loguje się i dołącza do składu.',
                     link,

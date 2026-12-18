@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { Loader2 } from 'lucide-react';
+import { plural } from '@/lib/plural';
 import { getGroupStats, getGroupLeaderboard, pokazacKolumneWygranych } from '@/lib/groupStats';
 import type { GroupStats, GroupLeaderboardEntry } from '@/types';
 
@@ -49,7 +50,7 @@ export default function StatystykiGrupy({ groupId }: { groupId: string }) {
       <div className="grid grid-cols-4 gap-2">
         <Kafelek label="rozegrane" value={stats.matchesPlayed} />
         <Kafelek label="nadchodzące" value={stats.matchesUpcoming} />
-        <Kafelek label="gole" value={stats.goalsTotal} />
+        <Kafelek label={plural(stats.goalsTotal, 'gol', 'gole', 'goli')} value={stats.goalsTotal} />
         <Kafelek label="grało nas" value={stats.distinctPlayers} />
       </div>
 

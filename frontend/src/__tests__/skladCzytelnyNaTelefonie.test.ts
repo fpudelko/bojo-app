@@ -40,10 +40,12 @@ describe('X-11: drobne zdania mówią dokładnie to, co się dzieje', () => {
     expect(bottomNav).toContain("label: 'Ekipy'");
   });
 
-  it('goście bez konta: zdanie rozróżnia skład od rezerwy', () => {
-    expect(stronaMeczu).toMatch(
-      /niePrzejeciGoscie\.some\(\(p\) => p\.isReserve\) \? 'w składzie i na rezerwie' : 'w składzie'/,
-    );
+  // B3 (audyt Lovable 2026-12): ramka liczy już tylko gości BEZ e-maila
+  // (z adresem dostają link i wiadomość o odwołaniu sami), więc zdanie
+  // „w składzie / na rezerwie” zniknęło razem z nią. Pilnujemy warunku.
+  it('goście bez konta: ramka tylko przy gościach bez e-maila', () => {
+    expect(stronaMeczu).toContain('if (gosciBezeMaila.length === 0) return null;');
+    expect(stronaMeczu).toMatch(/nie \{n === 1 \? 'dowie' : 'dowiedzą'\} się o odwołaniu/);
   });
 
   it('odwołany mecz: bez „wolne miejsca"/„Komplet" i bez „Wypisz się z meczu" pod banerem', () => {

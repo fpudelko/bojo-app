@@ -97,6 +97,28 @@ describe('tekstZaproszeniaGoscia — przed meczem, w składzie', () => {
   });
 });
 
+// B2 (audyt Lovable 2026-12): gość zapisany SAM dostawał „Cześć Ola! Ola
+// zapisał(a) Cię…", bo szukanie dopisującego po pustym `added_by` trafiało
+// w pierwszego gościa bez konta.
+describe('tekstZaproszeniaGoscia — gość zapisał się sam', () => {
+  it('w składzie: nie mówi, że ktoś go zapisał', () => {
+    const t = tekstZaproszeniaGoscia('Ola', bazowy, { ...SKLAD, zapisSam: true });
+    expect(t).toContain('Cześć Ola! Jesteś na liście meczu');
+    expect(t).not.toMatch(/zapisał/);
+  });
+
+  it('na rezerwie: mówi o liście rezerwowej, bez zapisującego', () => {
+    const t = tekstZaproszeniaGoscia('Ola', bazowy, { ...REZERWA, zapisSam: true });
+    expect(t).toContain('Jesteś na liście rezerwowej meczu');
+    expect(t).not.toMatch(/zapisał/);
+  });
+
+  it('podany zapraszający nie wraca przy zapisie samodzielnym', () => {
+    const t = tekstZaproszeniaGoscia('Ola', bazowy, { ...SKLAD, zapisSam: true }, 'Ola');
+    expect(t).not.toContain('Ola zapisał');
+  });
+});
+
 describe('tekstZaproszeniaGoscia — przed meczem, na rezerwie', () => {
   it('mówi o liście rezerwowej, nie o miejscu w składzie', () => {
     const t = tekstZaproszeniaGoscia('Marek', bazowy, REZERWA);

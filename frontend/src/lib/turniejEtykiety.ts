@@ -192,7 +192,9 @@ export const FAZA_LABEL: Record<MeczFaza, string> = {
 export function opisFormatu(t: Pick<Turniej, 'format'>, liczbaDruzyn: number): string {
   const baza = FORMAT_OPIS[t.format];
   if (t.format === 'liga') {
-    return `${baza} ${odmienDruzyny(liczbaDruzyn)} gra między sobą.`;
+    // Czasownik idzie za liczbą: „4 drużyny grają”, „6 drużyn gra” (audyt
+    // Lovable, J4: było „4 drużyny gra”).
+    return `${baza} ${odmienDruzyny(liczbaDruzyn)} ${plural(liczbaDruzyn, 'gra', 'grają', 'gra')} między sobą.`;
   }
   return baza;
 }
@@ -951,6 +953,19 @@ export function kolejkiLigi(mecze: readonly MeczKolejki[]): number[] {
   const k = new Set<number>();
   for (const m of mecze) if (m.faza === 'liga' && typeof m.kolejka === 'number' && m.kolejka > 0) k.add(m.kolejka);
   return Array.from(k).sort((a, b) => a - b);
+}
+
+/**
+ * Does the league run over SEVERAL days (a season)? Only then the schedule is
+ * shown round by round (`TerminarzLigi`). A one-day round robin (Lipnica,
+ * 19.12.2026: 15 rounds of 3 matches in one afternoon) read as a strange
+ * round picker; there the fan wants "Terminarz / Rozegrane" like any
+ * tournament. Undated matches do not count.
+ */
+export function ligaWieleDni(mecze: readonly Pick<MeczKolejki, 'zaplanowanyAt'>[]): boolean {
+  const dni = new Set<string>();
+  for (const m of mecze) if (m.zaplanowanyAt) dni.add(chwilaWPolsce(m.zaplanowanyAt).data);
+  return dni.size > 1;
 }
 
 /**

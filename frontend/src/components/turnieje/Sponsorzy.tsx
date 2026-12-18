@@ -5,9 +5,14 @@
 'use client';
 
 import { bezpiecznyLinkSponsora } from '@/lib/turniejGaleria';
+import { track } from '@/lib/analytics';
 import type { TurniejSponsor } from '@/types';
 
-export default function Sponsorzy({ sponsorzy }: { sponsorzy: readonly TurniejSponsor[] }) {
+export default function Sponsorzy({ sponsorzy, turniejId }: {
+  sponsorzy: readonly TurniejSponsor[];
+  /** Do licznika kliknięć w raporcie turnieju (migracja 217). */
+  turniejId?: string;
+}) {
   if (sponsorzy.length === 0) return null;
 
   return (
@@ -36,7 +41,13 @@ export default function Sponsorzy({ sponsorzy }: { sponsorzy: readonly TurniejSp
               {link ? (
                 // `sponsored`: link płatny w rozumieniu wyszukiwarek — bez tego
                 // strona turnieju przekazywałaby sponsorom „głos" w rankingu.
-                <a href={link} target="_blank" rel="sponsored noopener noreferrer" title={s.nazwa}>
+                <a
+                  href={link}
+                  target="_blank"
+                  rel="sponsored noopener noreferrer"
+                  title={s.nazwa}
+                  onClick={() => { if (turniejId) void track('turniej_sponsor_klik', { turniejId, sponsorId: s.id }); }}
+                >
                   {tresc}
                 </a>
               ) : (

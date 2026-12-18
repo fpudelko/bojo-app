@@ -58,6 +58,11 @@ describe('opisFormatu', () => {
     expect(opis).toContain('6 drużyn');
   });
 
+  it('czasownik idzie za liczbą: „4 drużyny grają”, „6 drużyn gra”', () => {
+    expect(opisFormatu({ format: 'liga' }, 4)).toContain('4 drużyny grają między sobą');
+    expect(opisFormatu({ format: 'liga' }, 6)).toContain('6 drużyn gra między sobą');
+  });
+
   it('grupy_puchar i puchar nie wspominają liczby drużyn (opis stały)', () => {
     expect(opisFormatu({ format: 'grupy_puchar' }, 8)).toBe(FORMAT_OPIS.grupy_puchar);
     expect(opisFormatu({ format: 'puchar' }, 8)).toBe(FORMAT_OPIS.puchar);

@@ -5,18 +5,26 @@
 // telefonu. Organizator pokazuje kod kapitana (`/k/<kod>`, przejęcie drużyny),
 // kapitan kod drużyny (`/t/<kod>`, dołączenie do składu). Ten sam link co
 // w wiadomości, więc po zeskanowaniu wszystko dzieje się jak po kliknięciu.
+import { useEffect } from 'react';
 import { X } from 'lucide-react';
+import { track } from '@/lib/analytics';
 import KodQr from '@/components/ui/KodQr';
 import { useBlokadaPrzewijania } from '@/lib/blokadaPrzewijania';
 import { WARSTWA } from '@/lib/warstwy';
 
-export default function OknoKoduQr({ tytul, opis, link, onZamknij }: {
+export default function OknoKoduQr({ tytul, opis, link, onZamknij, turniejId, karta }: {
   tytul: string;
   opis: string;
   link: string;
   onZamknij: () => void;
+  /** For the tournament report (migration 216): which code was shown on screen. */
+  turniejId?: string;
+  karta?: 'kapitan' | 'gracze';
 }) {
   useBlokadaPrzewijania(true);
+  useEffect(() => {
+    if (turniejId && karta) void track('turniej_kod_pokazany', { turniejId, karta });
+  }, [turniejId, karta]);
   return (
     <div
       className={`fixed inset-0 flex items-center justify-center bg-black/60 p-4 ${WARSTWA.modal}`}
@@ -39,7 +47,7 @@ export default function OknoKoduQr({ tytul, opis, link, onZamknij }: {
         </button>
         <h3 className="pr-6 font-semibold text-ink">{tytul}</h3>
         <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">{opis}</p>
-        <KodQr tekst={link} etykieta={`Kod QR: ${tytul}`} className="mx-auto mt-4 aspect-square w-full max-w-[18rem] rounded-xl" />
+        <KodQr tekst={link} zrodlo="qr-telefon" etykieta={`Kod QR: ${tytul}`} className="mx-auto mt-4 aspect-square w-full max-w-[18rem] rounded-xl" />
         <p className="mt-3 break-all font-mono text-xs text-slate-400">{link.replace(/^https?:\/\//, '')}</p>
         <button
           type="button"

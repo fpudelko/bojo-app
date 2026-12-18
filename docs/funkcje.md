@@ -922,6 +922,9 @@ ich układ, nie tylko kolory.
     mecz albo wynik na żywo, „Grasz? Znajdź swoją drużynę”, „+N inne turnieje” (prowadzi
     do `/turnieje`). Na tym ekranie zastępuje baner: na telefonie zalogowany nie widzi
     nagłówka, więc baner się tam nigdy nie pokazywał.
+    Rozegrany turniej (komplet wyników, nawet bez kliknięcia „Zakończ”) zostaje do końca
+    dnia ostatniego wyniku jako „Turniej zakończony · wyniki i podium” z przyciskiem
+    „Zobacz wyniki”, następnego dnia znika (migracja `212`, 2026-12-14).
   - **Przełącznik „Mecz | Turniej” na początku kreatora**
     (`components/events/PrzelacznikTworzenia.tsx`): w kroku 1 `/wydarzenia/nowe`
     (domyślnie Mecz; nie przy kreatorze z przypiętą ekipą) i nad `/turnieje/nowe`.
@@ -3380,6 +3383,29 @@ czekać na konsty liczone dopiero po tych early returnach; komentarz w kodzie ł
 miejsca. Podział na drużyny (własny swipe + `@dnd-kit`) i pole tekstowe rozmowy
 wyłączają gest przez `data-bez-swipe`.
 
+**Uwagi właściciela z telefonu — 2026-12-13.** Zastępuje część ustaleń niżej:
+- **Zakładka „Info” wróciła do Składu.** Strona meczu ma zakładki Skład, (Taktyka),
+  Rozmowa, (Wynik, Rozliczenia); kartę „Kiedy i gdzie”, „Co Bojo zrobi za Ciebie”, cechy
+  meczu, opis i organizatora widać na Składzie pod listą graczy. `?tab=info` otwiera Skład.
+  Nagłówek ZAWSZE pokazuje bursztynową datę i miejsce (wcześniej znikały na Info i układ
+  przeskakiwał między zakładkami). Nie ma już zakładki startowej dla obcych
+  (`zakladkaUstalona`/`infoZDomyslu` usunięte).
+- **Licznik miejsc mniejszy:** cyfry 60 px zamiast 96 px, kółka 24 px w wyrównanych
+  rzędach (`kolumnySlotow()` w `lib/slotyMeczu.ts`, najwyżej 10 w rzędzie: 14 miejsc to
+  7 + 7, nie 10 + 4).
+- **„Otwórz dla okolicy” to osobny kafelek** z jednym zdaniem opisu
+  (`components/events/KafelekOtworzDlaOkolicy.tsx`, `data-otworz-dla-okolicy`) pod kartą
+  „Zaproś”; z panelu `ZaprosZnajomychPanel` przycisk zniknął.
+- **Karta „Prośby o dołączenie” tylko przy oczekujących prośbach** (wcześniej stała pusta
+  z „Na razie nikt nie czeka”).
+- **Kafelek turnieju** (`KartaTurnieju`): bursztynowa data i godzina w górnej linii, nigdy
+  nie ucinane; stan (Trwają zapisy, Zapisy zamknięte, Trwa…) jako plakietka obok liczby
+  drużyn; miejsce w osobnej linii.
+- **Dolne menu znikało po powiększeniu strony:** `klawiaturaZaslania()` brała
+  `visualViewport.height` bez skali, więc powiększenie (szczypnięcie, samo-zoom iOS)
+  wyglądało jak otwarta klawiatura. Dziś liczy `height × scale` i przelicza też po
+  `resize` okna i `visibilitychange`.
+
 **Kolejność zakładek meczu i panelu Ustawienia — od 2026-12-07 (właściciel).**
 Zakładki: Skład, (Taktyka), **Info, Rozmowa**, Wynik, Rozliczenia, Ustawienia; Info przed
 Rozmową, bo „kiedy i gdzie” jest ważniejsze od czatu dla wchodzącego z linku. Ustawienia nie
@@ -5062,7 +5088,7 @@ i istniała tylko dla kogoś, kto pomyślał, żeby przewinąć w bok. Dziś są
 
 | Zakładka | Zawiera |
 |---|---|
-| Mecze | przełącznik Najbliższe / Rozegrane + klasyfikacje pod spodem |
+| Mecze | przełącznik Terminarz / Rozegrane + klasyfikacje pod spodem |
 | Tabela i drabinka | tabele grup ze zwijanymi wynikami, pod nimi drabinka |
 | Drużyny | drużyny pogrupowane po grupach |
 
@@ -5134,9 +5160,13 @@ w Bezledach”), a reszta widoków pokazywała samą nazwę obiektu, bez miasta.
 właściciela: dziś karty to **Moje** → **Nadchodzące** → **Zakończone**). Powód: turniej
 z zamkniętymi zapisami, który zacznie się za tydzień, stał w „Trwających”, a dwie karty
 rozdzielały to, co dla wchodzącego jest jednym pytaniem: „co przede mną”. Kolejność
-liczy `turniejeNadchodzace()` (`lib/turnieje.ts`): otwarte zapisy na górze (tylko tam
-da się jeszcze zgłosić drużynę), potem reszta; w obu częściach od najbliższego
-terminu (data i godzina startu). Opis „karta Zapisy zawiera wyłącznie to, co przyjmuje
+liczy `turniejeNadchodzace()` (`lib/turnieje.ts`): **od 2026-12-18 trwający na górze,
+potem ściśle od najbliższego terminu** (data i godzina startu). Do tej daty na górze
+stały otwarte zapisy, przez co turniej ze styczniowymi zapisami wisiał nad jutrzejszym
+(uwaga właściciela 2026-12-15, „kolejność wyświetlania turniejów”). „Zakończone”
+sortuje `turniejeZakonczone()`: najnowszy na górze (wcześniej kolejność z bazy, rosnąco).
+Niezalogowany i każdy, kto nie organizuje, ma w sekcji „Tak wygląda turniej w Bojo”
+przycisk „Zorganizuj turniej” do `/organizuj-turniej` (2026-12-18). Opis „karta Zapisy zawiera wyłącznie to, co przyjmuje
 zgłoszenia” wyżej jest historyczny: rozróżnienie niesie dziś kolejność i plakietka
 „Zapisy otwarte / zamknięte” na karcie.
 
@@ -5523,6 +5553,22 @@ dla `idx_zawodnik_raz_w_turnieju`).
 czysty formularz, więc ta sama osoba zakładała drugą drużynę. Dziś widzi nazwę, status
 i przycisk „Uzupełnij skład".
 
+**Organizator DODAJE drużynę, nie zgłasza jej (2026-12-13).** „Zgłoś drużynę” robi
+z wypełniającego kapitana, więc organizator wpisujący drużyny, które zgłosiły się
+telefonicznie, zostawał kapitanem pierwszej i dostawał „Masz już drużynę” przy drugiej.
+Formularz `dodajDruzyneRecznie()` (bez kapitana, `status = 'przyjeta'`, bez limitu
+drużyn) stał na dole zakładki panelu, pod listami. Dziś stoi na jej górze
+(`#dodaj-druzyne`, kursor w polu nazwy po wejściu z tą kotwicą), zakładka „Drużyny”
+na stronie turnieju daje zarządzającemu drużynami „+ Dodaj drużynę” zamiast „+ Zgłoś
+drużynę”, a `/turnieje/[id]/zglos` pokazuje mu odnośnik „Dodaj drużynę jako
+organizator” (formularz, ekran „Masz już drużynę”, zapisy zamknięte). Uprawnienie liczy
+`uprawnieniaTurnieju()`, czyli współorganizator z `mozeZarzadzacDruzynami` też go widzi.
+Link do składu nowej drużyny NIE kopiuje się sam po dodaniu (do 2026-12-13 tak było):
+schowek wołany po kilku zapytaniach traci gest użytkownika i iOS Safari go odrzuca, więc
+organizator dostawał czerwone „Nie udało się skopiować” przy każdej drużynie. Dziś pod
+polem pojawia się „Dodano X” z przyciskiem „Wyślij link drużynie” (`navigator.share`,
+a bez niego schowek).
+
 **Zakładki panelu mają etykiety, nie surowe klucze.** Renderowały `{z}` z CSS-owym
 `capitalize`, przez co wychodziło „Druzyny" bez ogonka: klucz jest bez polskich znaków,
 bo idzie do adresu jako `?tab=`.
@@ -5626,7 +5672,9 @@ Bez migracji: liga dalej jest wierszem `turnieje` z `format = 'liga'`.
   ze szczegółem „Kolejka N <najbliższy dzień>”, liczonym tylko z meczów od dziś.
   Wcześniej „Trwa” wskazywało datę najstarszego niezagranego, czyli przełożonego meczu.
 - **Kolejki.** `components/turnieje/TerminarzLigi.tsx` w zakładce „Mecze” ligi (bez
-  filtra „Nasze”): przełącznik kolejek (‹ wybór ›), zakres dat kolejki
+  filtra „Nasze”), **tylko gdy mecze ligi stoją w więcej niż jednym dniu**
+  (`ligaWieleDni()`, od 2026-12-16). Jednodniowy „każdy z każdym” (Lipnica, 15 kolejek
+  w jedno popołudnie) dostaje zwykły przełącznik „Terminarz / Rozegrane”: przełącznik kolejek (‹ wybór ›), zakres dat kolejki
   (`zakresKolejki()`), „Pauzuje: …”, mecze bez daty pod „Termin do ustalenia”.
   Na start otwiera `biezacaKolejka()`: mecz na żywo, potem najbliższy mecz od dziś,
   potem ostatnia kolejka z wynikiem. Zaległe mecze NIE decydują o kolejce.
@@ -6216,6 +6264,20 @@ wyliczona jako szary pas z ikoną; legenda awansu nad tabelami; nagłówek stron
   wyżej), a „Grasz? Twoja drużyna” prowadzi na `/turnieje/[id]/jestem`. Tablica „Pełny widok” ma
   w rotacji widok „Twoje mecze”: kod QR, trzy kroki logowania podświetlane po kolei
   i `BOJO_W_JEDNYM_ZDANIU` (`content/oBojo.ts`), to samo zdanie stoi w stopce strony.
+- **Bieżący etap na górze, strzelcy na górze, remis króla strzelców (2026-12-14, migracja
+  `213`, uwagi po XIV Mikołajkowym Turnieju):** zakładka tabel (`TurniejClient.tsx`) układa
+  etapy kolejnością z `kolejnoscEtapow()` (`lib/turniejTabela.ts`): dopóki trwają grupy,
+  naturalnie; po komplecie wyników w grupach na górę idzie grupa półfinałowa/finałowa albo
+  drabinka, a rozegrane grupy spadają na koniec (od najświeższego etapu). Ta sama kolejność
+  w bocznej kolumnie tabel na zakładce Mecze (od `lg`). Klasyfikacja strzelców stoi na górze
+  zakładki tabel i w bocznej kolumnie (`components/turnieje/LiderzyStrzelcow.tsx`: pierwsza
+  trójka, „Pokaż wszystkich”); pełna lista pod terminarzem zostaje. Król strzelców liczy
+  `krolStrzelcow()` (`lib/turniejStatystyki.ts`): przy remisie goli na czele organizator
+  wskazuje jednego zawodnika z opcjonalnym dopiskiem „dlaczego on”
+  (`RozstrzygnijKrolaStrzelcow.tsx` w „Zmień wyróżnienia”, kolumny
+  `turnieje.krol_strzelcow_zawodnik_id` i `krol_strzelcow_uzasadnienie`); bez wskazania
+  podium i „Udostępnij wyniki” pokazują „Królowie strzelców (ex aequo)”. Wskazanie przestaje
+  działać, gdy zawodnik już nie prowadzi. Wcześniej remis rozstrzygała liczba meczów i alfabet.
 - **Prowadzący mecze (2026-11-25, migracja `185`):** Ustawienia → „Ludzie przy turnieju”:
   organizator albo współorganizator dodaje po e-mailu współorganizatora albo prowadzącego mecze (od `210`)
   (`dodajOsobeTurnieju()`, przełącznik roli, domyślnie prowadzący). Prowadzący wchodzi
@@ -6495,6 +6557,133 @@ czyta się jak pomiar całości:
 `event_type` to zwykły `TEXT` bez ograniczenia, więc nowe zdarzenie nie wymaga
 migracji — wymaga za to dopisania etykiety do `TYPE_LABELS` w
 `app/admin/analityka/page.tsx`, inaczej panel pokaże surową nazwę.
+
+## Wejścia na strony, turnieje i nowe konta (migracja `214`, 2026-12-15)
+
+Pomiar produktowy wyżej zapisuje AKCJE; ten zapisuje WEJŚCIA na strony, bo po
+XIV Mikołajkowym padło pytanie „ile osób oglądało turniej” i odpowiedzi nie było.
+
+**Zapis.** `components/LicznikOdslon.tsx` (w `app/layout.tsx`, w `<Suspense>`) wysyła
+jedno wejście na zmianę ścieżki albo `?tab=` do `app/api/odslona/`, a ten woła RPC
+`zapisz_odslone()` z IP, przeglądarką i miastem z nagłówków Vercela. Pierwsze wejście
+wizyty niesie źródło (`zrodloWejscia()` z `lib/analytics.ts`), host strony odsyłającej
+i `?z=` / `utm_source` (`kampaniaZAdresu()`); kolejne przejścia są „wewnętrzne”.
+`?z=` jest po odczycie usuwane z paska adresu, żeby skopiowany link nie liczył się
+jako skan. Pomijane: `navigator.webdriver` (Playwright), automaty po nagłówku
+(`czyAutomat()`), `/admin`, ta sama strona i zakładka u tej samej osoby w ciągu 30 s.
+
+**„Ta sama osoba”.** Bez ciasteczek: baza liczy `gosc` ze skrótu soli dnia, IP
+i przeglądarki; sól ginie po dniu. Skutki do pamiętania przy czytaniu liczb:
+„Odwiedzający” za kilka dni to suma osób z każdego dnia (jedna osoba w dwa dni liczy
+się dwa razy); dwie osoby na jednym Wi-Fi z identyczną przeglądarką mogą zlać się
+w jedną; zalogowanych liczymy dokładnie. Konto łączy się z wejściami sprzed
+zalogowania tylko w dniu jego założenia (ten sam pseudonim).
+
+**Kody QR.** `<KodQr zrodlo="qr-plakat|qr-ekran|qr-instrukcja|qr-telefon">` dopisuje
+`?z=` do linku Bojo (cudzych linków, np. zbiórki, nie rusza). Plakaty wydrukowane przed
+2026-12-15 znacznika nie mają i ich skany wpadają w „Bezpośrednio”.
+
+**Odczyt (tylko admin).**
+- `/admin/analityka/wejscia` — odwiedzający dzień po dniu, tabela turniejów (osoby,
+  spoza Bojo, zalogowani, najlepszy dzień), źródła, strony odsyłające (Facebook
+  zbity w jedną pozycję), QR i kampanie, urządzenia, miasta, części Bojo,
+  najczęściej oglądane strony, akcje z `analytics_events`. Zakres: dziś/7/30/90 dni.
+- `/admin/analityka/turnieje` (od `216`) — lista WSZYSTKICH turniejów i lig z wyszukiwarką,
+  także tych bez ani jednego wejścia (tabela na „Wejściach” pokazuje tylko odwiedzane).
+- `/admin/analityka/turnieje/[id]` — okno „cały turniej” (14 dni przed startem do dziś;
+  do 2026-12-15 kończyło się tydzień po turnieju i dla turniejów sprzed pomiaru dawało zera)
+  albo 30/90 dni; dzień po dniu i godziny wybranego dnia, podstrony
+  i zakładki, mecze, drużyny, źródła, QR, urządzenia, miasta, drużyny/zawodnicy z kontem
+  oraz konta założone po wejściu na turniej.
+- `/admin/analityka/konta` — każde nowe konto: kiedy, Google czy e-mail, pierwsze
+  wejście (turniej, QR, strona odsyłająca, miasto), co zrobiło potem (mecze, turnieje,
+  drużyna) i ile dni było aktywne.
+
+Liczy baza (`analityka_przeglad()`, `analityka_turnieju()`, `analityka_konta()`),
+etykiety i zakresy dat są w `lib/analitykaRaporty.ts`.
+
+**Turniej w liczbach i raport PDF (migracja `216`, 2026-12-15).** Nad oglądalnością
+raport turnieju pokazuje to, co siedzi w danych samego turnieju, więc działa też dla
+turniejów sprzed pomiaru wejść (`analityka_turnieju_aktywnosc()`): drużyny (zgłoszone
+przez kapitanów / dodane przez organizatora, z kapitanem, regulamin, wpisowe, linki
+kapitana, przejęcia z linku), zawodnicy (z kontem, dopisani bez konta, dołączyli z linku,
+„To ja”), nowe konta po ogłoszeniu turnieju (zawodnicy, kapitanowie, obserwujący), prośby,
+kody QR (skany z plakatu/ekranu/instrukcji/telefonu, kody pokazane w oknie kodów, plakat
+i ekran otwarte), mecze (prowadzone na żywo, gole, strzelcy, kartki), obserwujący,
+udostępnienia, galeria, sponsorzy. Sekcje opisuje `lib/raportTurnieju.ts`, wspólnie dla
+ekranu i PDF. „Kod pokazany” to nowe zdarzenie `turniej_kod_pokazany` (`OknoKodowTurnieju`,
+`OknoKoduQr`), a `turniej_udostepniony` niesie od teraz `turniejId`; oba liczą się od
+2026-12-15.
+
+Przycisk „Raport PDF” prowadzi na `/turnieje/[id]/raport`: arkusze A4 bez ramki aplikacji
+(`jestSciezkaWidgetu()`), sekcje rozkładane na strony przez `rozlozNaStrony()` (dwie
+kolumny, długa sekcja dzieli się na „ciąg dalszy”), „Wyślij PDF” podaje plik do arkusza
+systemowego telefonu (WhatsApp, poczta; na komputerze pobiera), „Pobierz”, „Drukuj”.
+PDF składa `pdfZJpegow()` (`lib/pdfZObrazu.ts`, wielostronicowy, bez biblioteki) ze zdjęć
+arkuszy (`pdfZArkuszy()` w `lib/pobierzPdf.ts`). Kolory arkusza są wpisane w hex, bo ciemny
+motyw przemalowuje `bg-white`/`text-slate-*`. Dostęp jak do statystyk:
+`moze_widziec_statystyki_turnieju()` (admin albo zarządzający udostępnionym turniejem).
+
+**Organizator: dopiero po udostępnieniu (migracja `215`, 2026-12-15).** Decyzja
+właściciela: widok statystyk dla organizatora jest opcjonalny i włącza go admin,
+dla jednego turnieju naraz, przyciskiem „Udostępnij organizatorowi” na
+`/admin/analityka/turnieje/[id]` (`lib/udostepnienieStatystyk.ts`, tabela
+`turniej_statystyki_udostepnione`, pisze tylko admin). Wtedy w panelu turnieju
+(`?tab=statystyki`, podzakładka „Statystyki” obok „Ogólne”) organizator
+i współorganizatorzy z prawem edycji widzą ten sam raport
+(`components/analityka/StatystykiTurnieju.tsx`, wspólny ze stroną admina), ale nowe
+konta tylko jako liczbę, bez imion i e-maili. Prowadzący mecze zakładki nie mają.
+Admin widzi zakładkę w panelu zawsze.
+
+Raport turnieju od `215` **nie liczy obsługi**: organizatora, osób z
+`turniej_osoby` i adminów, łącznie z ich wejściami sprzed zalogowania tego dnia
+(cały pseudonim). Przegląd `/admin/analityka/wejscia` liczy wszystkich, więc
+liczby turnieju w tabeli przeglądu mogą być wyższe niż na stronie turnieju.
+
+**Więcej pomiaru w tych samych granicach (migracja `217`, 2026-12-15).** Prośba
+właściciela: „zbierajmy, co się da, co jest czyste prawnie i nie wpływa na
+doświadczenie użytkownika”. Nadal bez ciasteczek i bez identyfikatora w przeglądarce.
+
+- **Czas na stronie.** `/api/odslona` oddaje numer wejścia (`zapisz_odslone()` zwraca
+  `bigint`; przy powtórce w 30 s numer tamtego wejścia). `LicznikOdslon` liczy tylko
+  czas WIDOCZNEJ karty i wysyła `{ id, s }` do `app/api/odslona/czas/` co minutę
+  (`CO_ILE_ZNAK_MS`), przy schowaniu karty, zamknięciu (`sendBeacon`) i zmianie adresu.
+  Znak co minutę idzie przez pierwsze 30 minut, na `/ekran` do 12 h (`czyDalejZnak()`).
+  Baza (`odslona_trwa()`) przyjmuje tylko od tej samej osoby w tym samym dniu
+  (pseudonim liczony od nowa z IP i przeglądarki, `_gosc_dnia()`) i tylko w górę.
+  Kolumny `odslony.czas_s` i `ostatnio`.
+- **Aplikacja na telefonie.** `odslony.pwa` (tryb `display-mode: standalone`) i zdarzenie
+  `pwa_zainstalowana` (`appinstalled`).
+- **Sponsorzy.** `<Sponsorzy turniejId>` zapisuje `turniej_sponsor_klik`
+  `{ turniejId, sponsorId }`. Widownia sponsorów = osoby na zakładce Info.
+- **Wysłane linki.** `udostepnijTurniej()`, `shareEvent()` i „Wyślij” na stronie drużyny
+  dopisują `?z=link` (`zDopiskiemZrodla(link, 'link')`); WhatsApp nie podaje referrera,
+  więc bez dopisku takie wejścia wpadały w „Bezpośrednio”. Dopisek znika z paska po wejściu.
+
+Odczyt:
+- `/admin/analityka/teraz` — kto ma Bojo otwarte (znak w ostatnich 3 min), turnieje
+  i strony teraz, włączone ekrany, ostatnia godzina minuta po minucie; odświeża się co
+  20 s, gdy karta jest widoczna (`analityka_teraz()`, z `p_turniej` także dla
+  organizatora udostępnionego turnieju).
+- `/admin/analityka/kohorty` („Czy wracają”) — konta po tygodniu założenia: powrót
+  w 1-7 i 8-30 dni (mianownik: konta dość stare, żeby okno się domknęło), mecz
+  założony, zagrany, ekipa; konta z turnieju obok pozostałych (`analityka_kohorty()`).
+  Wejścia zbieramy od 2026-12-15, więc starsze tygodnie widzą tylko akcje i są zaniżone.
+- `/admin/analityka` („Akcje (lejek)”) liczy w bazie (`analityka_akcje(dni)`), bez limitu
+  10 000 zdarzeń, z tabelą wszystkich akcji i oknem 7/30/90/365 dni. Podpisy akcji:
+  `ETYKIETY_AKCJI` w `lib/analitykaRaporty.ts`.
+- `/admin/analityka/wejscia` ma kartę „Jak długo zostają” (`analityka_zaangazowanie()`):
+  typowa wizyta, stron na wizytę, wizyty jednej strony, wejścia z aplikacji, czas na
+  części Bojo.
+- `/admin/analityka/turnieje` sortuje i porównuje (szczyt dnia, nowe konta zawodników,
+  spoza Bojo, z wysłanego linku, mediana czasu, kliknięcia sponsorów, udostępnienia).
+- Raport turnieju (ekran i PDF) dostaje sekcje z `analityka_turnieju_wiecej()`
+  (`sekcjeWiecej()` w `lib/raportTurnieju.ts`): „Sponsorzy”, „Droga do drużyny”,
+  „Po turnieju” (od północy po ostatnim dniu: ilu uczestników z kontem wróciło, założyło
+  mecz, zagrało, weszło do ekipy, zagrało w innym turnieju) oraz czas w „Oglądalności”.
+- **CSV** (`lib/csv.ts`, przycisk `PrzyciskCsv`): akcje, lista turniejów, nowe konta,
+  kohorty. Średnik i BOM pod polski Excel, ochrona przed formułami. CSV nowych kont
+  celowo bez e-maila i imienia.
 
 ## Czego NIE ma
 
