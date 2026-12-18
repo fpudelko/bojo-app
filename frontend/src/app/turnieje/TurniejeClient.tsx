@@ -8,7 +8,7 @@ import TytulEkranu from '@/components/layout/TytulEkranu';
 import MobileIdentityRow from '@/components/layout/MobileIdentityRow';
 import Button from '@/components/ui/Button';
 import { useAuth } from '@/lib/auth';
-import { getTurniejePubliczne, getMojeTurniejeZRola, getWszystkieTurnieje, turniejeNadchodzace, type RolaWTurnieju } from '@/lib/turnieje';
+import { getTurniejePubliczne, getMojeTurniejeZRola, getWszystkieTurnieje, turniejeNadchodzace, turniejeZakonczone, type RolaWTurnieju } from '@/lib/turnieje';
 import KartaTurnieju from '@/components/turnieje/KartaTurnieju';
 import { terminMinal } from '@/lib/turniejEtykiety';
 import TurniejTelefon from '@/components/turnieje/animacja/TurniejTelefon';
@@ -121,8 +121,8 @@ export default function TurniejeClient() {
     return () => { aktualne = false; };
   }, [jestAdmin, uid]);
 
-  // „Nadchodzące”: otwarte zapisy na górze, potem od najbliższego terminu
-  // (`turniejeNadchodzace()`). Turniej, którego dzień startu minął, a kolumna
+  // „Nadchodzące”: trwający na górze, potem od najbliższego terminu
+  // (`turniejeNadchodzace()`); „Zakończone” od najnowszego. Turniej, którego dzień startu minął, a kolumna
   // dalej mówi „zapisy” (`terminMinal`), idzie do zakończonych, nie wisi jako
   // otwarty (przegląd właściciela 2026-12-05).
   const jestOrganizatorem = Array.from(role.values()).some((r) => r === 'organizujesz' || r === 'wspolorganizujesz' || r === 'prowadzisz');
@@ -130,7 +130,7 @@ export default function TurniejeClient() {
     wszystkie,
     moje,
     nadchodzace: turniejeNadchodzace(publiczne.filter((t) => !terminMinal(t))),
-    zakonczone: publiczne.filter((t) => t.status === 'zakonczony' || terminMinal(t)),
+    zakonczone: turniejeZakonczone(publiczne.filter((t) => t.status === 'zakonczony' || terminMinal(t))),
   };
 
   // Kolejność kart jest kolejnością pytań, z którymi się tu wchodzi: najpierw
@@ -239,6 +239,9 @@ export default function TurniejeClient() {
                 {TURNIEJ_ANIMACJA.wiecej}
               </Link>
             </p>
+            <Link prefetch={false} href={ORGANIZUJ_TURNIEJ.sciezka} className="mt-4 inline-block" data-zorganizuj-turniej>
+              <Button size="sm">{TURNIEJ_ANIMACJA.przycisk}</Button>
+            </Link>
             <div className="mt-5" style={{ ['--ha-h' as string]: '520px' }}>
               <TurniejTelefon className="mx-auto w-full" />
             </div>
