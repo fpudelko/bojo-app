@@ -157,7 +157,7 @@ export default function InstrukcjaClient() {
                 <Kroki sekcja={INSTRUKCJA_ZAWODNIK} Ikona={User} />
                 <div className="flex w-[13em] flex-col items-center text-center">
                   <div className="rounded-[1em] border-[0.18em] border-primary-700 bg-white p-[0.45em]">
-                    <KodQr tekst={link} etykieta={`Kod QR: znajdź swoją drużynę w turnieju ${turniej.nazwa}`} className="block h-[11.5em] w-[11.5em]" />
+                    <KodQr tekst={link} zrodlo="qr-instrukcja" etykieta={`Kod QR: znajdź swoją drużynę w turnieju ${turniej.nazwa}`} className="block h-[11.5em] w-[11.5em]" />
                   </div>
                   <p className="mt-[0.45em] text-[0.95em] font-bold leading-tight text-slate-900">{tresc.skanuj}</p>
                   <p className="mt-[0.15em] max-w-full text-[0.75em] font-semibold text-primary-700 [overflow-wrap:anywhere]">

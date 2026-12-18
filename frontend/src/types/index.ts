@@ -672,6 +672,11 @@ export interface Turniej {
   mvpZawodnikId?: string;
   /** Najlepszy bramkarz turnieju, wskazany przez organizatora (197). */
   bramkarzZawodnikId?: string;
+  /** Król strzelców wskazany przez organizatora przy remisie (213). Liczy się
+   *  tylko, gdy zawodnik nadal remisuje na czele, patrz `krolStrzelcow()`. */
+  krolStrzelcowZawodnikId?: string;
+  /** Opcjonalny dopisek „dlaczego on” do wskazanego króla strzelców (213). */
+  krolStrzelcowUzasadnienie?: string;
   /** Zegar meczu w dwóch połowach; domyślnie jeden ciąg (197). */
   meczWPolowach: boolean;
   /** Wyniki ukryte przed kibicami (201): publiczne widoki bez wyniku, tabel, strzelców i podium; organizator wpisuje je normalnie. */

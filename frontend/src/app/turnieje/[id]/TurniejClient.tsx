@@ -29,12 +29,12 @@ import WierszPrzerwy from '@/components/turnieje/WierszPrzerwy';
 import WierszDnia from '@/components/turnieje/WierszDnia';
 import TerminarzLigi from '@/components/turnieje/TerminarzLigi';
 import { chwilaWPolsce } from '@/lib/czasPolski';
-import { FAZA_LABEL, FORMAT_LABEL, opisFormatu, etykietaTerminuTurnieju, kolejkaDnia, stanTurnieju, stanZapisowTurnieju, liczDruzynyWTurnieju, liczCzekajaceZgloszenia, etykietaZdobyczy, maBramkarza, etykietaTerminuMeczu, porownajTermin, terminarzZPrzerwami, meczPrzed, zawezDoMeczow, nazwaGrupyPelna, tytulGrupy, terminMinal, miejsceTurnieju } from '@/lib/turniejEtykiety';
-import { najpierwMoje, opisAwansu, tabeleTurnieju } from '@/lib/turniejTabela';
-import { obliczKlasyfikacje, posortujKlasyfikacje } from '@/lib/turniejStatystyki';
+import { FAZA_LABEL, FORMAT_LABEL, opisFormatu, etykietaTerminuTurnieju, kolejkaDnia, stanTurnieju, stanZapisowTurnieju, liczDruzynyWTurnieju, liczCzekajaceZgloszenia, etykietaZdobyczy, maBramkarza, etykietaTerminuMeczu, porownajTermin, terminarzZPrzerwami, meczPrzed, zawezDoMeczow, nazwaGrupyPelna, tytulGrupy, terminMinal, miejsceTurnieju, ligaWieleDni } from '@/lib/turniejEtykiety';
+import { kolejnoscEtapow, najpierwMoje, opisAwansu, tabeleTurnieju, type EtapTabeli } from '@/lib/turniejTabela';
+import { krolStrzelcow as wyznaczKrolaStrzelcow, obliczKlasyfikacje, posortujKlasyfikacje } from '@/lib/turniejStatystyki';
 import { linkDoTurnieju, udostepnijTurniej } from '@/lib/turniejShare';
 import { getZdjecia, getSponsorzy } from '@/lib/turniejGaleria';
-import { podiumTurnieju, tabelaPodiumGrupFinalowych, tekstPodium, medal, imieZDruzyna, type Wyroznienie } from '@/lib/turniejPodium';
+import { podiumTurnieju, tabelaPodiumGrupFinalowych, tekstPodium, medal, imieZDruzyna, type KrolStrzelcowPodium, type Wyroznienie } from '@/lib/turniejPodium';
 import { linkDojazdu } from '@/lib/utils';
 import { withCount } from '@/lib/plural';
 import { czyUkrycOrganizatora } from '@/lib/organizatorTurnieju';
@@ -43,6 +43,8 @@ import { sportEmoji, sportLabel } from '@/lib/sports';
 import TabelaGrupy from '@/components/turnieje/TabelaGrupy';
 import Drabinka from '@/components/turnieje/Drabinka';
 import Klasyfikacja from '@/components/turnieje/Klasyfikacja';
+import LiderzyStrzelcow from '@/components/turnieje/LiderzyStrzelcow';
+import RozstrzygnijKrolaStrzelcow from '@/components/turnieje/RozstrzygnijKrolaStrzelcow';
 import Ogloszenia from '@/components/turnieje/Ogloszenia';
 import Galeria from '@/components/turnieje/Galeria';
 import Sponsorzy from '@/components/turnieje/Sponsorzy';
@@ -468,6 +470,20 @@ export default function TurniejClient() {
   // Moja grupa pierwsza (2026-11-28); wiersze w tabeli zostają po miejscach.
   const tabeleGrup = najpierwMoje(tabeleTurnieju(turniej, grupy, mecze, druzyny),
     (t) => !!mojaDruzyna && t.wiersze.some((w) => w.druzynaId === mojaDruzyna.id));
+  // BIEŻĄCY ETAP NA GÓRZE (2026-12-14, XIV Mikołajkowy Turniej): po
+  // rozegraniu grup grupa półfinałowa (albo drabinka) przeskakuje nad
+  // rozegrane grupy. Kolejność liczy `kolejnoscEtapow()`.
+  const czyFinalowa = (m: TurniejMecz) => !!(m.grupaId && grupyPoId.get(m.grupaId)?.finalowa);
+  const etapyTabeli = kolejnoscEtapow([
+    { etap: 'grupy', mecze: meczeGrupowe.filter((m) => !czyFinalowa(m)) },
+    { etap: 'finalowe', mecze: meczeGrupowe.filter(czyFinalowa) },
+    { etap: 'drabinka', mecze: meczeDrabinki },
+  ]);
+  const tabeleEtapu = (etap: EtapTabeli) => (etap === 'drabinka'
+    ? []
+    : tabeleGrup.filter((t) => (etap === 'finalowe') === !!t.grupa?.finalowa));
+  const tabeleWKolejnosci = etapyTabeli.flatMap(tabeleEtapu);
+  const etapyWidoczne = etapyTabeli.filter((e) => (e === 'drabinka' ? meczeDrabinki.length > 0 : tabeleEtapu(e).length > 0));
 
   // Drużyny pogrupowane tak, jak realnie grają. „Bez grupy" zbiera te, których
   // losowanie jeszcze nie dotknęło albo których turniej nie ma grup wcale.
@@ -534,7 +550,10 @@ export default function TurniejClient() {
   const naszychMeczow = mecze.filter(czyNasz).length;
   const tylkoNasze = mojaDruzyna ? (tylkoNaszeReczne ?? true) : false;
 
-  const terminarzPoKolejkach = liga && !tylkoNasze && meczeNaLiscie.some((m) => (m.kolejka ?? 0) > 0);
+  // Round view only for a league over several days (a season). A one-day
+  // round robin gets "Terminarz / Rozegrane" like any tournament (2026-12-16).
+  const terminarzPoKolejkach = liga && !tylkoNasze && meczeNaLiscie.some((m) => (m.kolejka ?? 0) > 0)
+    && ligaWieleDni(meczeNaLiscie);
   const listaPoCzasie = widokMeczow === 'najblizsze' ? meczePrzyszle : meczeRozegrane;
   const listaMeczow = tylkoNasze ? listaPoCzasie.filter(czyNasz) : listaPoCzasie;
   // Przerwa, która skończyła się przed ostatnim rozegranym meczem, nie należy
@@ -574,9 +593,22 @@ export default function TurniejClient() {
 
   // Król strzelców i MVP do podium — liczone z tych samych klasyfikacji, które
   // stoją niżej na zakładce Mecze, więc nie mogą się z nimi rozjechać.
-  const krolStrzelcow = strzelcy.length > 0 && strzelcy[0].gole > 0
-    ? { imie: strzelcy[0].imie, druzyna: strzelcy[0].druzynaNazwa, gole: strzelcy[0].gole }
-    : undefined;
+  // Remis na czele rozstrzyga organizator (213); bez wskazania: ex aequo.
+  const krol = wyznaczKrolaStrzelcow(strzelcy, turniej.krolStrzelcowZawodnikId, turniej.krolStrzelcowUzasadnienie);
+  const krolStrzelcow: KrolStrzelcowPodium | undefined = krol && {
+    krolowie: (krol.krol ? [krol.krol] : krol.kandydaci).map((w) => ({ imie: w.imie, druzyna: w.druzynaNazwa })),
+    gole: krol.gole,
+    uzasadnienie: krol.uzasadnienie,
+  };
+  const zapiszKrolaStrzelcow = async (zawodnikId: string | null, uzasadnienie: string | null) => {
+    try {
+      await ustawWyroznieniaTurnieju(turniej.id, { krolStrzelcowZawodnikId: zawodnikId, krolStrzelcowUzasadnienie: uzasadnienie });
+      setTurniej((t) => (t ? { ...t, krolStrzelcowZawodnikId: zawodnikId ?? undefined, krolStrzelcowUzasadnienie: uzasadnienie?.trim().slice(0, 200) || undefined } : t));
+      toast(zawodnikId ? 'Król strzelców zapisany' : 'Król strzelców: ex aequo');
+    } catch (e) {
+      toast(e instanceof Error ? e.message : 'Nie udało się zapisać króla strzelców', 'error');
+    }
+  };
   // WYRÓŻNIENIA ORGANIZATORA (197, prośba z 2026-11-30): najlepszy gracz
   // i najlepszy bramkarz całego turnieju, wskazani ręcznie po finale. Imię
   // i drużynę bierzemy ze składów, więc widzi je zalogowany (tak samo jak
@@ -813,7 +845,15 @@ export default function TurniejClient() {
 
             {(krolStrzelcow || turniejowyMvp || najlepszyGracz || najlepszyBramkarz) && (
               <div className="mt-4 space-y-0.5 border-t border-slate-100 dark:border-slate-700 pt-3 text-sm text-slate-600 dark:text-slate-300">
-                {krolStrzelcow && <p>👟 Król strzelców: <span className="font-medium text-ink">{imieZDruzyna(krolStrzelcow)}</span> · {krolStrzelcow.gole}</p>}
+                {krolStrzelcow && (
+                  <p>
+                    👟 {krolStrzelcow.krolowie.length > 1 ? 'Królowie strzelców (ex aequo)' : 'Król strzelców'}:{' '}
+                    <span className="font-medium text-ink">{krolStrzelcow.krolowie.map(imieZDruzyna).join(', ')}</span> · {krolStrzelcow.gole}
+                    {krolStrzelcow.uzasadnienie && (
+                      <span className="block text-xs text-slate-500 dark:text-slate-400">{krolStrzelcow.uzasadnienie}</span>
+                    )}
+                  </p>
+                )}
                 {/* Wskazany przez organizatora wygrywa z policzonym z MVP meczów. */}
                 {najlepszyGracz
                   ? <p>⭐ Najlepszy gracz: <span className="font-medium text-ink">{imieZDruzyna(najlepszyGracz)}</span></p>
@@ -825,9 +865,19 @@ export default function TurniejClient() {
             {uprawnienia.mozeEdytowac && zawodnicyDoStatystyk.length > 0 && (
               <details className="mt-3 rounded-xl border border-slate-100 dark:border-slate-700 p-3 text-left text-sm">
                 <summary className="cursor-pointer font-medium text-primary-700 dark:text-primary-300">
-                  {najlepszyGracz || najlepszyBramkarz ? 'Zmień wyróżnienia' : bramkarzWSporcie ? 'Wskaż najlepszego gracza i bramkarza' : 'Wskaż najlepszego gracza'}
+                  {krol && krol.kandydaci.length > 1 && !krol.krol ? 'Rozstrzygnij remis króla strzelców'
+                    : najlepszyGracz || najlepszyBramkarz ? 'Zmień wyróżnienia' : bramkarzWSporcie ? 'Wskaż najlepszego gracza i bramkarza' : 'Wskaż najlepszego gracza'}
                 </summary>
                 <div className="mt-3 space-y-3">
+                  {krol && krol.kandydaci.length > 1 && (
+                    <RozstrzygnijKrolaStrzelcow
+                      kandydaci={krol.kandydaci}
+                      gole={krol.gole}
+                      wskazanyId={turniej.krolStrzelcowZawodnikId}
+                      uzasadnienie={turniej.krolStrzelcowUzasadnienie}
+                      onZapisz={zapiszKrolaStrzelcow}
+                    />
+                  )}
                   {([
                     ['mvpZawodnikId', '⭐ Najlepszy gracz turnieju', turniej.mvpZawodnikId],
                     ['bramkarzZawodnikId', '🧤 Najlepszy bramkarz turnieju', turniej.bramkarzZawodnikId],
@@ -1238,7 +1288,7 @@ export default function TurniejClient() {
               mozeZarzadzac={false}
               linkDoPanelu={`/${sekcjaUrl}/${id}/panel?tab=wyglad`}
             />
-            <Sponsorzy sponsorzy={sponsorzy} />
+            <Sponsorzy sponsorzy={sponsorzy} turniejId={turniej.id} />
           </>
         )}
 
@@ -1271,10 +1321,17 @@ export default function TurniejClient() {
           <div className="space-y-5">
             {/* Licznik drużyn stoi już w pasku nad zakładkami; tu zostaje tylko
                 wejście do zgłoszenia, gdy jest otwarte. */}
-            {przyjmujeZgloszenia(turniej, liczbaWTurnieju) && (
-            <div className="flex items-center justify-end">
+            {/* The organizer ADDS a team (no sign-up, no captain, no limit
+                check); "Zgłoś drużynę" would make him the captain and refuse
+                the second one (owner feedback, 2026-12-13). */}
+            {uprawnienia.mozeZarzadzacDruzynami && turniej.status !== 'zakonczony' ? (
+              <div className="flex items-center justify-end">
+                <Link prefetch={false} href={`/${sekcjaUrl}/${id}/panel?tab=druzyny#dodaj-druzyne`} className="inline-flex min-h-[44px] items-center text-sm font-medium text-primary-600" data-dodaj-druzyne-organizator>+ Dodaj drużynę</Link>
+              </div>
+            ) : przyjmujeZgloszenia(turniej, liczbaWTurnieju) && (
+              <div className="flex items-center justify-end">
                 <Link prefetch={false} href={`/${sekcjaUrl}/${id}/zglos`} className="inline-flex min-h-[44px] items-center text-sm font-medium text-primary-600">+ Zgłoś drużynę</Link>
-            </div>
+              </div>
             )}
             {druzyny.length === 0 ? (
               <p className="py-10 text-center text-sm text-slate-400">Nikt się jeszcze nie zgłosił.</p>
@@ -1372,7 +1429,7 @@ export default function TurniejClient() {
                       widokMeczow === w ? 'bg-white dark:bg-slate-700 text-ink shadow-sm' : 'text-slate-500',
                     ].join(' ')}
                   >
-                    {w === 'najblizsze' ? `Najbliższe (${meczePrzyszle.length})` : `Rozegrane (${meczeRozegrane.length})`}
+                    {w === 'najblizsze' ? `Terminarz (${meczePrzyszle.length})` : `Rozegrane (${meczeRozegrane.length})`}
                   </button>
                 ))}
               </div>
@@ -1458,7 +1515,10 @@ export default function TurniejClient() {
                   {legendaAwansu}
                 </p>
               )}
-              {tabeleGrup.filter(({ grupa, wiersze }) => !grupa?.finalowa || wiersze.length > 0).map(({ grupa, wiersze }) => (
+              {user && !bezWynikow && (
+                <LiderzyStrzelcow wpisy={strzelcy} naglowek={zdobycz.naglowek} kolumna={zdobycz.kolumna} />
+              )}
+              {tabeleWKolejnosci.filter(({ grupa, wiersze }) => !grupa?.finalowa || wiersze.length > 0).map(({ grupa, wiersze }) => (
                 <div key={grupa?.id ?? 'liga'} className="space-y-1.5">
                   {grupa && (
                     <h2 className="font-display text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
@@ -1490,63 +1550,69 @@ export default function TurniejClient() {
               </p>
             )}
 
-            {tabeleGrup.map(({ grupa, wiersze }) => (
-              <div key={grupa?.id ?? 'liga'} className="space-y-2">
-                {grupa && (
+            {/* Strzelcy NA GÓRZE (2026-12-14): na dole zakładki Mecze nikt ich
+                nie znalazł w trakcie turnieju. */}
+            {user && <LiderzyStrzelcow wpisy={strzelcy} naglowek={zdobycz.naglowek} kolumna={zdobycz.kolumna} />}
+
+            {/* Etapy w kolejności `kolejnoscEtapow()`: bieżący na górze. Drabinka
+                pod tabelami, nie w osobnej zakładce: obie odpowiadają na „kto
+                wygrywa”, a rozdzielone kazały przeskakiwać tam i z powrotem. */}
+            {etapyWidoczne.map((etap, i) => (
+              <div key={etap} className={i > 0 ? 'space-y-5 border-t border-slate-100 dark:border-slate-700 pt-5' : 'space-y-5'}>
+              {etap === 'drabinka' ? (
+              <div className="space-y-2">
                   <h2 className="font-display text-sm font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                    {tytulGrupy(grupa, grupy)}
+                    Drabinka
                   </h2>
-                )}
-                {grupa?.finalowa ? (
-                  <>
-                    {wiersze.length > 0 ? (
-                      <TabelaGrupy setowy={jestSportemSetowym(turniej.sport)} wiersze={wiersze} komentarz={grupa?.komentarz} mojaDruzynaId={mojaDruzyna?.id} hrefDruzyny={(dId) => `/${sekcjaUrl}/${adresTurnieju ?? id}/druzyna/${dId}`} />
-                    ) : (
-                      <p className="text-xs text-slate-500 dark:text-slate-400">
-                        Drużyny wejdą tu po rozstrzygnięciu swoich grup.
-                      </p>
-                    )}
-                    <div className="space-y-2">
-                      {meczeGrupowe
-                        .filter((m) => m.grupaId === grupa.id)
-                        .sort(porownajTermin)
-                        .map((m) => (
-                          kafelekMeczu(m)
-                        ))}
-                    </div>
-                  </>
-                ) : (
-                  <TabelaGrupy setowy={jestSportemSetowym(turniej.sport)} wiersze={wiersze} awansujeZGrupy={grupa ? turniej.awansujeZGrupy : undefined} komentarz={grupa?.komentarz} mojaDruzynaId={mojaDruzyna?.id} hrefDruzyny={(dId) => `/${sekcjaUrl}/${adresTurnieju ?? id}/druzyna/${dId}`} />
-                )}
-                {grupa && !grupa.finalowa && (
-                  <MeczeGrupy
-                    // Rozegrane i najbliższe mecze grupy, po godzinie (2026-11-21):
-                    // pod tabelą czytający pyta też „z kim jeszcze gramy”.
-                    mecze={meczeGrupowe.filter((m) => m.grupaId === grupa.id).sort(porownajTermin)}
-                    wiersz={kafelekMeczu}
+                  <Drabinka
+                    mecze={meczeDrabinki}
+                    druzynyPoId={druzynyPoId}
+                    meczePoId={meczePoId}
+                    arenyPoId={arenyPoId}
+                    grupyPoId={grupyPoId}
+                    onKlikMeczu={(meczId) => router.push(`/${sekcjaUrl}/${id}/mecz/${meczId}`)}
                   />
-                )}
+              </div>
+            ) : tabeleEtapu(etap).map(({ grupa, wiersze }) => (
+                <div key={grupa?.id ?? 'liga'} className="space-y-2">
+                  {grupa && (
+                    <h2 className="font-display text-sm font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                      {tytulGrupy(grupa, grupy)}
+                    </h2>
+                  )}
+                  {grupa?.finalowa ? (
+                    <>
+                      {wiersze.length > 0 ? (
+                        <TabelaGrupy setowy={jestSportemSetowym(turniej.sport)} wiersze={wiersze} komentarz={grupa?.komentarz} mojaDruzynaId={mojaDruzyna?.id} hrefDruzyny={(dId) => `/${sekcjaUrl}/${adresTurnieju ?? id}/druzyna/${dId}`} />
+                      ) : (
+                        <p className="text-xs text-slate-500 dark:text-slate-400">
+                          Drużyny wejdą tu po rozstrzygnięciu swoich grup.
+                        </p>
+                      )}
+                      <div className="space-y-2">
+                        {meczeGrupowe
+                          .filter((m) => m.grupaId === grupa.id)
+                          .sort(porownajTermin)
+                          .map((m) => (
+                            kafelekMeczu(m)
+                          ))}
+                      </div>
+                    </>
+                  ) : (
+                    <TabelaGrupy setowy={jestSportemSetowym(turniej.sport)} wiersze={wiersze} awansujeZGrupy={grupa ? turniej.awansujeZGrupy : undefined} komentarz={grupa?.komentarz} mojaDruzynaId={mojaDruzyna?.id} hrefDruzyny={(dId) => `/${sekcjaUrl}/${adresTurnieju ?? id}/druzyna/${dId}`} />
+                  )}
+                  {grupa && !grupa.finalowa && (
+                    <MeczeGrupy
+                      // Rozegrane i najbliższe mecze grupy, po godzinie (2026-11-21):
+                      // pod tabelą czytający pyta też „z kim jeszcze gramy”.
+                      mecze={meczeGrupowe.filter((m) => m.grupaId === grupa.id).sort(porownajTermin)}
+                      wiersz={kafelekMeczu}
+                    />
+                  )}
+                </div>
+              ))}
               </div>
             ))}
-
-            {/* Drabinka pod tabelami, nie w osobnej zakładce: obie odpowiadają
-                na „kto wygrywa", a rozdzielone kazały przeskakiwać tam i z powrotem
-                przy każdym pytaniu o to, kto z kim zagra w półfinale. */}
-            {meczeDrabinki.length > 0 && (
-              <div className={tabeleGrup.length > 0 ? 'space-y-2 border-t border-slate-100 dark:border-slate-700 pt-5' : 'space-y-2'}>
-                <h2 className="font-display text-sm font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                  Drabinka
-                </h2>
-                <Drabinka
-                  mecze={meczeDrabinki}
-                  druzynyPoId={druzynyPoId}
-                  meczePoId={meczePoId}
-                  arenyPoId={arenyPoId}
-                  grupyPoId={grupyPoId}
-                  onKlikMeczu={(meczId) => router.push(`/${sekcjaUrl}/${id}/mecz/${meczId}`)}
-                />
-              </div>
-            )}
 
             {!tabelaMaTresc && (
               <p className="py-10 text-center text-sm text-slate-400">

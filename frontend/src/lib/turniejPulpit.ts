@@ -83,7 +83,11 @@ export function pulpitPrzedTurniejem(
     pozycje.push({
       klucz: 'wpisowe',
       stan: przyjete.length > 0 && oplacone.length === przyjete.length ? 'gotowe' : 'uwaga',
-      tekst: `${oplacone.length} z ${przyjete.length} opłaciło wpisowe`,
+      // „0 z 0 opłaciło” (audyt Lovable, J4): bez przyjętych drużyn nie ma
+      // czego liczyć. Licznik po dwukropku nie wymaga odmiany czasownika.
+      tekst: przyjete.length === 0
+        ? 'Wpisowe: nie ma jeszcze przyjętych drużyn'
+        : `Wpisowe opłacone: ${oplacone.length} z ${przyjete.length}`,
       zakladka: 'druzyny',
     });
     pozycje.push({

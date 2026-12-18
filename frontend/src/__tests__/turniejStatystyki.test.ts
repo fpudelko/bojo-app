@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { obliczKlasyfikacje, posortujKlasyfikacje } from '@/lib/turniejStatystyki';
-import type { TurniejZdarzenie } from '@/types';
+import { krolStrzelcow, obliczKlasyfikacje, posortujKlasyfikacje } from '@/lib/turniejStatystyki';
+import type { TurniejZdarzenie, WpisKlasyfikacji } from '@/types';
 
 const ZAWODNICY = [
   { id: 'z1', imie: 'Jan Kowalski', numer: 9, druzynaId: 'a' },
@@ -128,5 +128,44 @@ describe('posortujKlasyfikacje', () => {
     const posortowane = posortujKlasyfikacje(wpisy, 'gole');
     expect(posortowane[0].gole).toBe(posortowane[1].gole); // remis na golach (2:2)
     expect(posortowane[0].zawodnikId).toBe('z1'); // mniej meczów (1 < 2) wygrywa tie-break
+  });
+});
+
+// 213 (2026-12-14): remis na czele rozstrzyga organizator, nie liczba meczów.
+describe('krolStrzelcow', () => {
+  const wpis = (zawodnikId: string, gole: number, mecze = 3): WpisKlasyfikacji => ({
+    zawodnikId, imie: zawodnikId, druzynaId: 'd', druzynaNazwa: 'D',
+    gole, asysty: 0, zolte: 0, czerwone: 0, mvp: 0, mecze,
+  });
+
+  it('bez goli nie ma króla', () => {
+    expect(krolStrzelcow([wpis('a', 0)])).toBeUndefined();
+    expect(krolStrzelcow([])).toBeUndefined();
+  });
+
+  it('jedyny lider jest królem, wskazanie nic nie zmienia', () => {
+    const k = krolStrzelcow([wpis('a', 5), wpis('b', 4)], 'b', 'bo tak');
+    expect(k?.krol?.zawodnikId).toBe('a');
+    expect(k?.uzasadnienie).toBeUndefined();
+  });
+
+  it('remis bez wskazania zostaje remisem, mimo różnej liczby meczów', () => {
+    const k = krolStrzelcow([wpis('a', 5, 4), wpis('b', 5, 2), wpis('c', 1)]);
+    expect(k?.krol).toBeUndefined();
+    expect(k?.kandydaci.map((w) => w.zawodnikId)).toEqual(['b', 'a']);
+    expect(k?.gole).toBe(5);
+  });
+
+  it('organizator rozstrzyga remis, z dopiskiem', () => {
+    const k = krolStrzelcow([wpis('a', 5), wpis('b', 5)], 'a', '  gol w finale ');
+    expect(k?.krol?.zawodnikId).toBe('a');
+    expect(k?.uzasadnienie).toBe('gol w finale');
+  });
+
+  it('wskazanie przestaje działać, gdy zawodnik już nie prowadzi', () => {
+    const k = krolStrzelcow([wpis('a', 6), wpis('b', 5)], 'b', 'stary wybór');
+    expect(k?.krol?.zawodnikId).toBe('a');
+    const remis = krolStrzelcow([wpis('a', 6), wpis('c', 6), wpis('b', 5)], 'b');
+    expect(remis?.krol).toBeUndefined();
   });
 });

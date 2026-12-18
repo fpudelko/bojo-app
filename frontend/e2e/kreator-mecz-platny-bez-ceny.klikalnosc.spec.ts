@@ -125,7 +125,7 @@ test('„Mecz płatny" bez ceny blokuje „Dalej" i pokazuje błąd', async ({ p
 
   // Krok 1 NIE puszcza dalej — „Lokalizacja" (krok 2) się nie pojawia,
   // a błąd przy cenie jest widoczny.
-  await expect(page.getByText('Podaj koszt od osoby')).toBeVisible();
+  await expect(page.getByText('Wpisz kwotę')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Gdzie gracie?' })).not.toBeVisible();
 
   // Wpisanie ceny odblokowuje przejście dalej.

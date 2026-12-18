@@ -1280,9 +1280,14 @@ export default function MeczClient({ osadzony }: {
                       onClick={() => zapiszPunktSetu({ ...aktualnySet, [strona]: Math.max(0, aktualnySet[strona] - 1) })}
                       className="h-11 w-11 rounded-lg bg-slate-100 text-lg font-semibold text-slate-600"
                     >−</button>
+                    {/* A won set takes no more points (2026-12-15, Lipnica
+                        trial: "25:0 and still counting"). Typing stays free
+                        for an agreed score; "−" fixes a misclick. */}
                     <button
                       onClick={() => zapiszPunktSetu({ ...aktualnySet, [strona]: aktualnySet[strona] + 1 })}
-                      className="h-11 w-11 rounded-lg bg-primary-50 text-lg font-semibold text-primary-700"
+                      disabled={setOsiagnalProg(aktualnySet, zasadySetow.setDoPunktow)}
+                      aria-label={`Punkt dla: ${(strona === 'a' ? druzynaA?.nazwa : druzynaB?.nazwa) ?? 'drużyna'}`}
+                      className="h-11 w-11 rounded-lg bg-primary-50 text-lg font-semibold text-primary-700 disabled:opacity-30"
                     >+</button>
                   </div>
                 </div>

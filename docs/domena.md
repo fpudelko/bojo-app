@@ -23,6 +23,14 @@ domenowe (np. liczenie pojemności meczu) mają istnieć w jednej kopii i być t
 nie może ustawić nagłówka `User-Agent`, a Nominatim go wymaga. To nie jest zalążek
 backendu; nie dokładać tam tras.
 
+**Wąski wyjątek nr 3: `app/api/odslona/` (migracja `214`, 2026-12-15)** — licznik wejść
+na strony. Przeglądarka nie zna własnego adresu IP ani przybliżonego miasta, a tylko
+z IP da się policzyć różne osoby w dniu bez ciasteczek; Vercel podaje oba w nagłówkach.
+Endpoint niczego nie autoryzuje: przekazuje token użytkownika dalej do RPC
+`zapisz_odslone()`, a o `user_id` decyduje baza przez `auth.uid()`. Samo IP przechodzi
+przez funkcję w skrót z solą dnia i nie trafia do tabeli. (Wyjątek nr 2,
+`app/api/turniej-media/`, opisany niżej przy mediach turnieju.)
+
 **Mappery `toEvent` / `toField` to granica typów** (`lib/events.ts`, `lib/api.ts`):
 jedyne miejsce, gdzie `snake_case` bazy spotyka `camelCase` aplikacji. Dziś rzutowanie
 bez walidacji runtime — Zod jest na liście długu ([strategia.md §5](./strategia.md#5-dług-techniczny)).

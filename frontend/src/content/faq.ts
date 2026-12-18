@@ -142,7 +142,7 @@ export const FAQ: readonly PytanieFaq[] = [
     kategoria: 'organizator',
     naLandingu: true,
     q: 'Czym różni się mecz publiczny od prywatnego?',
-    a: 'Mecz publiczny widnieje na liście meczów i każdy zalogowany może dołączyć. Mecz ' +
+    a: 'Mecz publiczny widnieje na liście meczów i może do niego dołączyć każdy, także bez konta. Mecz ' +
       'prywatny jest dostępny wyłącznie dla osób z linkiem albo kodem dołączenia.',
   },
   {
@@ -244,7 +244,7 @@ export const FAQ: readonly PytanieFaq[] = [
     kategoria: 'organizator',
     q: 'Czy da się prowadzić zapisy bez zakładania grupy?',
     a: 'Tak. Grupa przydaje się stałej ekipie, która wraca do tej samej rozmowy i historii ' +
-      'meczów, ale do pojedynczego meczu wystarczy sam link do wydarzenia, działa dla ' +
+      'meczów, ale do pojedynczego meczu wystarczy sam link, który działa dla ' +
       'każdego, kto go dostanie, bez zakładania czegokolwiek na stałe.',
   },
 

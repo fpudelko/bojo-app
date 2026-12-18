@@ -1,7 +1,7 @@
 -- ============================================================================
 -- BOJO — migracje, część 3 z 3
 -- ============================================================================
--- Zawiera 166 migracji: 041_join_code.sql → 209_turniej_sklad_publiczny.sql
+-- Zawiera 174 migracji: 041_join_code.sql → 218_lipnica_zasady_setow.sql
 -- 
 -- Wklej CAŁOŚĆ do Supabase → SQL Editor → Run.
 -- Uruchamiaj części PO KOLEI — późniejsze migracje zakładają wcześniejsze.
@@ -20842,3 +20842,2081 @@ WHERE field_name LIKE '%—%';
 DROP POLICY IF EXISTS "Sklad czyta zalogowany" ON turniej_zawodnicy;
 DROP POLICY IF EXISTS "Sklad czyta kazdy" ON turniej_zawodnicy;
 CREATE POLICY "Sklad czyta kazdy" ON turniej_zawodnicy FOR SELECT USING (true);
+
+
+-- ─────────────────────────────────────────────────────────────────────────
+-- 211_powtorny_zapis_goscia_bez_tokenu.sql
+-- ─────────────────────────────────────────────────────────────────────────
+-- 211 — powtórzony zapis gościa nie oddaje cudzego tokenu
+--
+-- DLACZEGO. `dolacz_do_meczu_jako_goscie()` od `085` przy adresie, który już
+-- jest na liście meczu, zwracała ISTNIEJĄCY `claim_token` tego wpisu. Miało to
+-- chronić przed duplikatem przy podwójnym dotknięciu „Zapisz się”, ale token
+-- jest sekretem na okaziciela (`127`, `128`): kto go ma, ten wypisuje gościa
+-- albo przejmuje jego wpis na własne konto. Do zdobycia cudzego tokenu
+-- wystarczały więc link do meczu i e-mail kolegi z grupowego czatu, a front
+-- zapamiętywał token na urządzeniu i od razu pokazywał „Mój zapis”.
+-- Zgłoszone w przeglądzie z 12.12.2026 (A4.13, docs/audyt-lovable-2026-12.md, S1).
+--
+-- Ta sama odpowiedź mówiła też (`has_account`), czy podany adres ma konto
+-- w Bojo, i to bez zakładania żadnego wpisu (S2).
+--
+-- CO ROBI. Ciało z `198` (ostatnia definicja), zmienione tylko w gałęziach
+-- „adres już jest na liście”:
+--   • token nie wraca; zamiast niego właściciel adresu dostaje mail „zapis”
+--     z linkiem do swojego wpisu (ten sam co po pierwszym zapisie, więc bez
+--     zmian w funkcji brzegowej `powiadom-goscia`). Kto zgubił link na nowym
+--     telefonie, odzyskuje go ze skrzynki, czyli tam, gdzie dowodem jest
+--     dostęp do adresu, a nie jego znajomość;
+--   • `has_account` w tych gałęziach jest zawsze `false`.
+-- Podwójne dotknięcie dalej nie tworzy duplikatu: drugie wywołanie trafia
+-- w tę samą gałąź i niczego nie wstawia.
+--
+-- CZEGO NIE ZMIENIA (świadomie):
+--   • `already_joined = true` nadal mówi, że adres jest na liście TEGO meczu.
+--     Bez tego nie da się uczciwie odpowiedzieć osobie, która zapisuje się
+--     drugi raz, a skład meczu (imiona) jest i tak publiczny.
+--   • `has_account` przy ŚWIEŻYM wpisie zostaje: steruje oknem po zapisie
+--     (logowanie zamiast rejestracji). Sprawdzenie adresu tą drogą zostawia
+--     wpis widoczny dla organizatora i wysyła mail na sprawdzany adres.
+--
+-- Kształt wyniku bez zmian, więc CREATE OR REPLACE bez DROP; stary frontend
+-- dostaje pusty token i pokazuje okno „Ten zapis już jest na liście”.
+-- Migracja jest IDEMPOTENTNA.
+
+CREATE OR REPLACE FUNCTION dolacz_do_meczu_jako_goscie(
+  p_event_id UUID,
+  p_imie TEXT,
+  p_email TEXT,
+  p_bramkarz BOOLEAN DEFAULT false,
+  p_metoda_platnosci TEXT DEFAULT NULL,
+  p_karta_sportowa BOOLEAN DEFAULT false,
+  p_dostawca_karty TEXT DEFAULT NULL,
+  p_telefon TEXT DEFAULT NULL
+)
+RETURNS TABLE (claim_token UUID, event_id UUID, already_joined BOOLEAN, has_account BOOLEAN)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_rezerwa boolean;
+  v_pending boolean;
+  v_wymaga_akceptacji boolean;
+  v_imie_clean text := TRIM(BOTH ' ' FROM p_imie);
+  v_email_clean text := TRIM(BOTH ' ' FROM p_email);
+  v_telefon_clean text := nullif(btrim(coalesce(p_telefon, '')), '');
+  v_istniejacy_wpis uuid;
+  v_istniejacy_token uuid;
+  v_ma_wpis boolean;
+  v_ma_konto boolean;
+BEGIN
+  IF v_imie_clean = '' OR LENGTH(v_imie_clean) > 80 THEN
+    RAISE EXCEPTION 'Nieprawidłowe imię';
+  END IF;
+
+  IF v_email_clean IS NULL OR v_email_clean = '' THEN
+    RAISE EXCEPTION 'Podaj adres e-mail';
+  END IF;
+  IF NOT (v_email_clean LIKE '%@%.%') THEN
+    RAISE EXCEPTION 'Nieprawidłowy adres e-mail';
+  END IF;
+  IF LENGTH(v_email_clean) > 100 THEN
+    RAISE EXCEPTION 'Adres e-mail jest za długi';
+  END IF;
+  IF v_telefon_clean IS NOT NULL AND NOT telefon_poprawny(v_telefon_clean) THEN
+    RAISE EXCEPTION 'Nieprawidłowy numer telefonu';
+  END IF;
+
+  SELECT require_approval INTO v_wymaga_akceptacji FROM events WHERE id = p_event_id;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Nie ma takiego meczu';
+  END IF;
+  IF EXISTS (SELECT 1 FROM events WHERE id = p_event_id AND status = 'cancelled') THEN
+    RAISE EXCEPTION 'Mecz został odwołany';
+  END IF;
+
+  SELECT EXISTS (
+    SELECT 1 FROM auth.users u WHERE lower(u.email) = lower(v_email_clean)
+  ) INTO v_ma_konto;
+
+  SELECT ep.id, ep.claim_token, true
+    INTO v_istniejacy_wpis, v_istniejacy_token, v_ma_wpis
+    FROM event_participants ep
+   WHERE ep.event_id = p_event_id
+     AND ep.guest_email IS NOT NULL
+     AND lower(ep.guest_email) = lower(v_email_clean)
+   ORDER BY (ep.claim_token IS NULL) DESC, ep.created_at
+   LIMIT 1;
+
+  -- Powtórzony adres: token NIE wraca do pytającego (patrz nagłówek). Link
+  -- dostaje właściciel adresu, mailem; `wyslij_mail_do_goscia()` sama pomija
+  -- wpis już przejęty przez konto i pilnuje limitu jednego maila dziennie
+  -- (`maile_wyslane`, unikalne po uczestniku, powodzie i dniu).
+  IF v_ma_wpis THEN
+    IF v_istniejacy_token IS NOT NULL THEN
+      PERFORM wyslij_mail_do_goscia(v_istniejacy_wpis, 'zapis');
+    END IF;
+    RETURN QUERY SELECT NULL::uuid, p_event_id, true, false;
+    RETURN;
+  END IF;
+
+  IF EXISTS (
+    SELECT 1
+      FROM auth.users u
+      JOIN event_participants ep ON ep.user_id = u.id AND ep.event_id = p_event_id
+     WHERE lower(u.email) = lower(v_email_clean)
+  ) THEN
+    RETURN QUERY SELECT NULL::uuid, p_event_id, true, false;
+    RETURN;
+  END IF;
+
+  IF EXISTS (SELECT 1 FROM events
+              WHERE id = p_event_id AND coalesce(zapisy_zamkniete, false)) THEN
+    RAISE EXCEPTION 'Zapisy na ten mecz są zamknięte';
+  END IF;
+
+  PERFORM sync_reserve_claim(p_event_id);
+
+  v_pending := coalesce(v_wymaga_akceptacji, false);
+  v_rezerwa := CASE WHEN v_pending THEN false
+                    ELSE czy_na_rezerwe(p_event_id, p_bramkarz) END;
+
+  RETURN QUERY INSERT INTO event_participants (
+    event_id,
+    user_id,
+    name,
+    is_guest,
+    guest_email,
+    guest_phone,
+    is_reserve,
+    is_goalkeeper,
+    payment_method,
+    has_sports_card,
+    sports_card_provider,
+    pending_approval
+  ) VALUES (
+    p_event_id,
+    NULL,
+    v_imie_clean,
+    true,
+    v_email_clean,
+    v_telefon_clean,
+    v_rezerwa,
+    p_bramkarz,
+    p_metoda_platnosci,
+    p_karta_sportowa,
+    CASE WHEN p_karta_sportowa THEN p_dostawca_karty ELSE NULL END,
+    v_pending
+  )
+  RETURNING event_participants.claim_token, p_event_id, false, v_ma_konto;
+END;
+$$;
+
+GRANT EXECUTE ON FUNCTION dolacz_do_meczu_jako_goscie(UUID, TEXT, TEXT, BOOLEAN, TEXT, BOOLEAN, TEXT, TEXT)
+  TO anon, authenticated;
+
+
+-- ─────────────────────────────────────────────────────────────────────────
+-- 212_pasek_turniejow_koniec_dnia.sql
+-- ─────────────────────────────────────────────────────────────────────────
+-- ============================================================================
+-- 212_pasek_turniejow_koniec_dnia.sql — rozegrany turniej nie „trwa” w nieskończoność.
+-- ----------------------------------------------------------------------------
+-- DLACZEGO. Zgłoszenie właściciela (2026-12-14, XIV Mikołajkowy Turniej):
+-- karta „Trwa turniej · Dziś · na żywo” na „Moje mecze” wisiała nad turniejem,
+-- którego strona pokazywała już „Zakończony”. `pasek_turniejow()` (199) brał
+-- wyłącznie kolumnę `turnieje.status`, a ta zostaje 'trwa', dopóki organizator
+-- nie kliknie końca turnieju. Strona turnieju (`stanTurnieju()`) liczy koniec
+-- z meczów: komplet rozegrany = koniec. Bez tej poprawki karta wisiałaby też
+-- przez kolejne dni.
+--
+-- Decyzja właściciela: rozegrany turniej zostaje na karcie DO KOŃCA DNIA,
+-- w którym padł ostatni wynik (ludzie wracają sprawdzić wyniki), a następnego
+-- dnia znika. Dotyczy to też turnieju zamkniętego przez organizatora.
+-- Na karcie wychodzi wtedy jako 'zakonczony', a nie „na żywo”.
+--
+-- Sygnatura bez zmian (CREATE OR REPLACE), sama dokładająca zmiana, automatem.
+-- Idempotentna.
+-- ============================================================================
+
+CREATE OR REPLACE FUNCTION pasek_turniejow()
+RETURNS TABLE (
+  turniej_id            uuid,
+  nazwa                 text,
+  miasto                text,
+  status                text,
+  data_startu           date,
+  godzina_startu        time,
+  moja_druzyna_id       uuid,
+  moja_druzyna_nazwa    text,
+  na_zywo               text,
+  nastepny_at           timestamptz,
+  nastepny_boisko       text,
+  nastepny_rywal        text
+)
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  WITH dzis AS (SELECT (now() AT TIME ZONE 'Europe/Warsaw')::date AS d),
+  stan AS (
+    -- Ta sama reguła końca co `stanTurnieju()` w `lib/turniejEtykiety.ts`:
+    -- komplet rozegrany = koniec, chyba że „grupy → puchar” czeka jeszcze
+    -- na drabinkę. Chwila końca: ostatni rozstrzygnięty mecz (walkower nie
+    -- zawsze ma `zakonczony_at`, więc wtedy jego planowana godzina).
+    SELECT t.*,
+           (t.status = 'zakonczony'
+             OR (EXISTS (SELECT 1 FROM turniej_mecze mm WHERE mm.turniej_id = t.id)
+                 AND NOT EXISTS (SELECT 1 FROM turniej_mecze mm
+                                  WHERE mm.turniej_id = t.id
+                                    AND mm.status NOT IN ('zakonczony', 'walkower'))
+                 AND NOT (t.format = 'grupy_puchar'
+                          AND NOT EXISTS (SELECT 1 FROM turniej_mecze mm
+                                           WHERE mm.turniej_id = t.id
+                                             AND mm.faza NOT IN ('grupa', 'liga')))))
+             AS rozstrzygniety,
+           coalesce(
+             (SELECT (max(coalesce(mm.zakonczony_at, mm.zaplanowany_at)) AT TIME ZONE 'Europe/Warsaw')::date
+                FROM turniej_mecze mm
+               WHERE mm.turniej_id = t.id AND mm.status IN ('zakonczony', 'walkower')),
+             t.data_konca, t.data_startu) AS dzien_konca
+      FROM turnieje t
+     WHERE t.status IN ('trwa', 'zakonczony', 'zapisy', 'zamkniete_zapisy')
+  ),
+  kandydaci AS (
+    SELECT s.*
+      FROM stan s, dzis
+     WHERE (s.status = 'trwa' AND NOT s.rozstrzygniety)
+        -- Rozegrany (albo zamknięty przez organizatora) zostaje do końca
+        -- dnia, w którym padł ostatni wynik: ludzie wracają sprawdzić tabelę
+        -- i podium. Następnego dnia znika (prośba właściciela 2026-12-14).
+        OR (s.status IN ('trwa', 'zakonczony') AND s.rozstrzygniety AND s.dzien_konca >= dzis.d)
+        OR (s.status IN ('zapisy', 'zamkniete_zapisy') AND s.data_startu = dzis.d)
+  ),
+  moje AS (
+    SELECT z.turniej_id, d.id AS druzyna_id, d.nazwa
+      FROM turniej_zawodnicy z
+      JOIN turniej_druzyny d ON d.id = z.druzyna_id
+     WHERE z.user_id = auth.uid()
+       AND auth.uid() IS NOT NULL
+       AND d.status NOT IN ('odrzucona', 'wycofana')
+  )
+  SELECT k.id, k.nazwa, k.miasto,
+         -- Rozegrany turniej wychodzi jako 'zakonczony', nawet gdy kolumna
+         -- jeszcze mówi 'trwa': karta nie może pisać „na żywo” nad turniejem,
+         -- którego strona ogłasza koniec.
+         CASE WHEN k.rozstrzygniety THEN 'zakonczony' ELSE k.status END,
+         k.data_startu, k.godzina_startu,
+         m.druzyna_id, m.nazwa,
+         -- Mecz w toku: pierwszy rozpoczęty, w zapisie „A 2:1 B”.
+         (SELECT da.nazwa || ' ' || coalesce(mm.wynik_a, 0) || ':' || coalesce(mm.wynik_b, 0) || ' ' || db.nazwa
+            FROM turniej_mecze mm
+            JOIN turniej_druzyny da ON da.id = mm.druzyna_a_id
+            JOIN turniej_druzyny db ON db.id = mm.druzyna_b_id
+           WHERE mm.turniej_id = k.id AND mm.status = 'trwa'
+           ORDER BY mm.rozpoczety_at NULLS LAST, mm.numer
+           LIMIT 1),
+         n.zaplanowany_at, n.boisko, n.rywal
+    FROM kandydaci k
+    LEFT JOIN moje m ON m.turniej_id = k.id
+    LEFT JOIN LATERAL (
+      SELECT mm.zaplanowany_at,
+             a.nazwa AS boisko,
+             r.nazwa AS rywal
+        FROM turniej_mecze mm
+        LEFT JOIN turniej_areny a ON a.id = mm.arena_id
+        LEFT JOIN turniej_druzyny r
+               ON r.id = CASE WHEN mm.druzyna_a_id = m.druzyna_id THEN mm.druzyna_b_id ELSE mm.druzyna_a_id END
+       WHERE m.druzyna_id IS NOT NULL
+         AND mm.turniej_id = k.id
+         AND m.druzyna_id IN (mm.druzyna_a_id, mm.druzyna_b_id)
+         AND mm.status IN ('zaplanowany', 'trwa')
+       ORDER BY (mm.status = 'trwa') DESC, mm.zaplanowany_at NULLS LAST, mm.numer
+       LIMIT 1
+    ) n ON true
+   -- Turniej próbny (`[TURNIEJ-TEST]` w opisie, 173) to kopia do ćwiczeń:
+   -- obcym go nie pokazujemy (ta sama reguła co `czyTurniejProbny()`),
+   -- grającemu w nim tak, bo właśnie na nim ćwiczy.
+   WHERE (k.widocznosc = 'publiczny' AND coalesce(k.opis, '') NOT LIKE '[TURNIEJ-TEST]%')
+      OR m.druzyna_id IS NOT NULL
+   -- Mój turniej pierwszy, potem trwające przed dzisiejszymi, a wśród
+   -- trwających ten, który trwa najdłużej (najwcześniejszy start).
+   ORDER BY (m.druzyna_id IS NOT NULL) DESC, (k.status = 'trwa' AND NOT k.rozstrzygniety) DESC,
+            k.rozstrzygniety,
+            k.data_startu, k.godzina_startu NULLS LAST, k.created_at;
+$$;
+
+REVOKE ALL ON FUNCTION pasek_turniejow() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION pasek_turniejow() TO anon, authenticated;
+
+
+-- ─────────────────────────────────────────────────────────────────────────
+-- 213_krol_strzelcow_przy_remisie.sql
+-- ─────────────────────────────────────────────────────────────────────────
+-- ============================================================================
+-- 213_krol_strzelcow_przy_remisie.sql — organizator rozstrzyga remis króla strzelców.
+-- ----------------------------------------------------------------------------
+-- DLACZEGO. Uwaga właściciela po XIV Mikołajkowym Turnieju (2026-12-14):
+-- przy równej liczbie goli aplikacja sama wybierała króla strzelców (mniej
+-- meczów, potem alfabet), a „mniej meczów” jest w Bojo przybliżeniem
+-- (lib/turniejStatystyki.ts). Organizator wie, kogo nagradza na dekoracji,
+-- więc przy remisie wskazuje go sam, z opcjonalnym dopiskiem „dlaczego on”.
+-- Bez wskazania remis zostaje remisem (ex aequo), nie losem z alfabetu.
+--
+-- Wskazanie liczy się WYŁĄCZNIE, gdy zawodnik nadal jest w remisie na czele
+-- klasyfikacji (`krolStrzelcow()` w lib/turniejStatystyki.ts): gol dopisany
+-- później nie zostawia na podium kogoś, kto już nie prowadzi.
+--
+-- Zapis istniejącą polityką „Turniej edytuje zarzadzajacy” (145), tak jak
+-- wyróżnienia z 197. Same ADD COLUMN IF NOT EXISTS + ograniczenie zakładane
+-- warunkowo: migracja daje się puścić drugi raz. Automatem.
+-- ============================================================================
+
+ALTER TABLE turnieje
+  ADD COLUMN IF NOT EXISTS krol_strzelcow_zawodnik_id uuid
+    REFERENCES turniej_zawodnicy(id) ON DELETE SET NULL;
+
+ALTER TABLE turnieje
+  ADD COLUMN IF NOT EXISTS krol_strzelcow_uzasadnienie text;
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint WHERE conname = 'turnieje_krol_strzelcow_uzasadnienie_dlugosc'
+  ) THEN
+    ALTER TABLE turnieje
+      ADD CONSTRAINT turnieje_krol_strzelcow_uzasadnienie_dlugosc
+      CHECK (krol_strzelcow_uzasadnienie IS NULL OR char_length(krol_strzelcow_uzasadnienie) <= 200);
+  END IF;
+END $$;
+
+COMMENT ON COLUMN turnieje.krol_strzelcow_zawodnik_id IS
+  'Król strzelców wskazany przez organizatora przy remisie w klasyfikacji (213).';
+COMMENT ON COLUMN turnieje.krol_strzelcow_uzasadnienie IS
+  'Opcjonalny dopisek organizatora, dlaczego przy remisie wybrał tego zawodnika (213, do 200 znaków).';
+
+
+-- ─────────────────────────────────────────────────────────────────────────
+-- 214_odslony.sql
+-- ─────────────────────────────────────────────────────────────────────────
+-- 214_odslony.sql — liczenie wejść na strony: ile osób, na co, skąd, kiedy.
+--
+-- DLACZEGO. Po XIV Mikołajkowym (2026-12-14) padło pytanie, ile osób zajrzało
+-- na stronę turnieju w dniu turnieju, i odpowiedzi nie było: `analytics_events`
+-- (`047`) zapisuje wyłącznie AKCJE (utworzył mecz, zgłosił drużynę), a wejście
+-- na stronę tylko dla stron obiektu i linku do meczu. Turniej jest dziś głównym
+-- źródłem ruchu Bojo, a jego oglądalność była niewidoczna, choć to dokładnie
+-- liczba, którą organizator chce usłyszeć („Twój turniej obejrzało 600 osób”).
+--
+-- BEZ CIASTECZEK I BEZ ADRESU IP W BAZIE. Polityka prywatności (punkt 11)
+-- obiecuje, że wizyt niezalogowanego nie da się powiązać między dniami.
+-- Dlatego „odwiedzający” to `gosc`: skrót SHA-256 z (sól dnia + IP +
+-- przeglądarka), obcięty do 16 znaków. Sól jest losowa, żyje jeden dzień
+-- i jest kasowana, więc po północy nikt, także my, nie odtworzy, kto to był,
+-- ani nie połączy dwóch dni jednej osoby. Ten sam schemat stosują narzędzia
+-- typu Plausible. Samo IP przechodzi przez funkcję i nie trafia do żadnej
+-- tabeli. Skutek, który trzeba znać przy czytaniu liczb: „unikalni” są
+-- unikalni W DNIU; suma za kilka dni liczy tę samą osobę raz na każdy dzień.
+-- Zalogowanych liczymy dokładnie (po `user_id`).
+--
+-- KTO ZAPISUJE. Przeglądarka nie woła tej funkcji wprost, tylko przez
+-- `/api/odslona` (Vercel), bo tylko tam są IP i miasto z nagłówków Vercela.
+-- Funkcja jest jednak dostępna dla `anon` (tak samo jak INSERT do
+-- `analytics_events`), więc liczby da się sztucznie podbić. To pomiar
+-- produktowy, nie rozliczenie; odporność na fałszerstwo nie jest celem.
+--
+-- KTO CZYTA. Wyłącznie admin (`czy_admin()`), przez funkcje `analityka_*`
+-- niżej. Tabela nie ma żadnej polityki SELECT dla zwykłych ról.
+--
+-- Same dokładające zmiany (tabele, indeksy, funkcje), więc idzie automatem.
+
+-- ── 1. Sól dnia ─────────────────────────────────────────────────────────────
+CREATE TABLE IF NOT EXISTS odslony_sol (
+  dzien date PRIMARY KEY,
+  sol   bytea NOT NULL
+);
+ALTER TABLE odslony_sol ENABLE ROW LEVEL SECURITY;
+-- Bez polityk: nikt poza funkcjami SECURITY DEFINER jej nie czyta.
+REVOKE ALL ON odslony_sol FROM anon, authenticated;
+
+-- ── 2. Wejścia ──────────────────────────────────────────────────────────────
+CREATE TABLE IF NOT EXISTS odslony (
+  id            bigint GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+  created_at    timestamptz NOT NULL DEFAULT now(),
+  -- Dzień w Polsce, nie w UTC: wejście o 00:30 w nocy po turnieju to już
+  -- następny dzień, tak jak widzi to człowiek.
+  dzien         date NOT NULL DEFAULT (now() AT TIME ZONE 'Europe/Warsaw')::date,
+  gosc          text NOT NULL,
+  user_id       uuid REFERENCES auth.users ON DELETE SET NULL,
+  sciezka       text NOT NULL,
+  -- `turniej`, `mecz` albo pierwszy człon adresu (`glowna`, `wydarzenia`, `mapa`…).
+  rodzaj        text NOT NULL,
+  -- Dla turnieju: `info` (strona), `mecz`, `druzyna`, `panel`, `zglos`,
+  -- `plakat`, `ekran`, `link_druzyny`, `link_kapitana`, `zaproszenie`…
+  podstrona     text,
+  -- Zakładka strony turnieju (`?tab=`), puste = Info.
+  zakladka      text,
+  -- Numer meczu turnieju albo id drużyny, gdy podstrona ich dotyczy.
+  szczegol      text,
+  turniej_id    uuid REFERENCES turnieje ON DELETE CASCADE,
+  event_id      uuid REFERENCES events ON DELETE SET NULL,
+  -- `zrodloWejscia()` z lib/analytics.ts: wyszukiwarka, model, zewnetrzne,
+  -- bezposrednie, wewnetrzne. Wewnętrzne = przejście w obrębie Bojo.
+  zrodlo        text NOT NULL DEFAULT 'bezposrednie',
+  ref_host      text,
+  -- `?z=` z naszych linków (np. `qr-plakat`) albo `utm_source`.
+  kampania      text,
+  urzadzenie    text,
+  miasto        text,
+  region        text,
+  kraj          text
+);
+ALTER TABLE odslony ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON odslony FROM anon, authenticated;
+GRANT SELECT ON odslony TO authenticated;
+
+DROP POLICY IF EXISTS "Admin czyta odsłony" ON odslony;
+CREATE POLICY "Admin czyta odsłony" ON odslony FOR SELECT
+  USING (public.czy_admin());
+
+CREATE INDEX IF NOT EXISTS idx_odslony_czas     ON odslony (created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_odslony_dzien    ON odslony (dzien, gosc);
+CREATE INDEX IF NOT EXISTS idx_odslony_turniej  ON odslony (turniej_id, created_at) WHERE turniej_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_odslony_mecz     ON odslony (event_id, created_at) WHERE event_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_odslony_user     ON odslony (user_id, created_at) WHERE user_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_odslony_powtorka ON odslony (gosc, sciezka, created_at DESC);
+
+-- ── 3. Zapis jednego wejścia ────────────────────────────────────────────────
+CREATE OR REPLACE FUNCTION public.zapisz_odslone(
+  p_sciezka    text,
+  p_zakladka   text DEFAULT NULL,
+  p_zrodlo     text DEFAULT NULL,
+  p_ref_host   text DEFAULT NULL,
+  p_kampania   text DEFAULT NULL,
+  p_urzadzenie text DEFAULT NULL,
+  p_ip         text DEFAULT NULL,
+  p_ua         text DEFAULT NULL,
+  p_miasto     text DEFAULT NULL,
+  p_region     text DEFAULT NULL,
+  p_kraj       text DEFAULT NULL
+)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, extensions, pg_temp
+AS $$
+DECLARE
+  v_dzien     date := (now() AT TIME ZONE 'Europe/Warsaw')::date;
+  v_sol       bytea;
+  v_gosc      text;
+  v_sciezka   text := left(coalesce(p_sciezka, ''), 300);
+  v_zakladka  text := nullif(left(lower(btrim(coalesce(p_zakladka, ''))), 30), '');
+  v_seg       text[];
+  v_s1        text;
+  v_s2        text;
+  v_s3        text;
+  v_s4        text;
+  v_rodzaj    text;
+  v_podstrona text;
+  v_szczegol  text;
+  v_turniej   uuid;
+  v_mecz      uuid;
+  v_zrodlo    text := coalesce(p_zrodlo, 'bezposrednie');
+  c_uuid CONSTANT text := '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$';
+BEGIN
+  IF v_sciezka !~ '^/' THEN
+    RETURN;
+  END IF;
+  -- Panel admina nie jest ruchem, który chcemy mierzyć.
+  IF v_sciezka ~ '^/admin(/|$)' THEN
+    RETURN;
+  END IF;
+  IF v_zrodlo NOT IN ('wyszukiwarka', 'model', 'zewnetrzne', 'bezposrednie', 'wewnetrzne') THEN
+    v_zrodlo := 'bezposrednie';
+  END IF;
+
+  -- Sól dnia: pierwsza wizyta po północy ją zakłada, wczorajsze znikają.
+  SELECT s.sol INTO v_sol FROM odslony_sol s WHERE s.dzien = v_dzien;
+  IF v_sol IS NULL THEN
+    INSERT INTO odslony_sol (dzien, sol) VALUES (v_dzien, gen_random_bytes(32))
+      ON CONFLICT (dzien) DO NOTHING;
+    SELECT s.sol INTO v_sol FROM odslony_sol s WHERE s.dzien = v_dzien;
+    DELETE FROM odslony_sol WHERE dzien < v_dzien;
+  END IF;
+  v_gosc := left(encode(digest(
+              v_sol || convert_to(coalesce(p_ip, '') || '|' || coalesce(left(p_ua, 400), ''), 'UTF8'),
+              'sha256'), 'hex'), 16);
+
+  v_seg := string_to_array(split_part(v_sciezka, '?', 1), '/');
+  v_s1 := coalesce(v_seg[2], '');
+  v_s2 := coalesce(v_seg[3], '');
+  v_s3 := coalesce(v_seg[4], '');
+  v_s4 := coalesce(v_seg[5], '');
+
+  IF v_s1 IN ('turnieje', 'ligi') AND v_s2 NOT IN ('', 'nowe', 'nowy') THEN
+    IF lower(v_s2) ~ c_uuid THEN
+      SELECT t.id INTO v_turniej FROM turnieje t WHERE t.id = lower(v_s2)::uuid;
+    ELSE
+      SELECT a.turniej_id INTO v_turniej FROM adresy_z_nazwa a
+       WHERE a.slug = lower(v_s2) AND a.turniej_id IS NOT NULL;
+    END IF;
+    v_podstrona := CASE WHEN v_s3 = '' THEN 'info' ELSE left(v_s3, 30) END;
+    IF v_s3 IN ('mecz', 'druzyna') AND v_s4 <> '' THEN
+      IF v_s3 = 'mecz' AND lower(v_s4) ~ c_uuid THEN
+        SELECT m.numer::text INTO v_szczegol FROM turniej_mecze m WHERE m.id = lower(v_s4)::uuid;
+      ELSE
+        v_szczegol := left(lower(v_s4), 40);
+      END IF;
+    END IF;
+  ELSIF v_s1 = 't' AND v_s2 <> '' THEN
+    SELECT d.turniej_id, d.id::text INTO v_turniej, v_szczegol
+      FROM turniej_druzyny d WHERE upper(d.kod_dolaczenia) = upper(v_s2);
+    v_podstrona := 'link_druzyny';
+  ELSIF v_s1 = 'k' AND v_s2 <> '' THEN
+    SELECT k.turniej_id, k.druzyna_id::text INTO v_turniej, v_szczegol
+      FROM turniej_kody_kapitana k WHERE k.kod = upper(v_s2);
+    v_podstrona := 'link_kapitana';
+  ELSIF v_s1 = 'o' AND v_s2 <> '' THEN
+    SELECT z.turniej_id INTO v_turniej FROM turniej_zaproszenia_osob z WHERE z.kod = upper(v_s2);
+    v_podstrona := 'zaproszenie';
+  ELSIF v_s1 = 'wydarzenia' AND v_s2 NOT IN ('', 'nowe') THEN
+    IF lower(v_s2) ~ c_uuid THEN
+      SELECT e.id INTO v_mecz FROM events e WHERE e.id = lower(v_s2)::uuid;
+    ELSE
+      SELECT a.event_id INTO v_mecz FROM adresy_z_nazwa a
+       WHERE a.slug = lower(v_s2) AND a.event_id IS NOT NULL;
+    END IF;
+    v_podstrona := CASE WHEN v_s3 = '' THEN 'info' ELSE left(v_s3, 30) END;
+  ELSIF v_s1 = 'd' AND v_s2 <> '' THEN
+    SELECT e.id INTO v_mecz FROM events e WHERE e.join_code = v_s2;
+    v_podstrona := 'link_meczu';
+  END IF;
+
+  -- Zakładka ma sens tylko na stronie turnieju.
+  IF v_turniej IS NULL THEN
+    v_zakladka := NULL;
+  END IF;
+
+  -- Ta sama osoba, ta sama strona, ta sama zakładka w ciągu 30 s: podwójne
+  -- odpalenie (odświeżenie, powrót „wstecz”), nie nowe wejście. Gdy cel jest
+  -- rozpoznany, porównujemy CEL, nie adres: strona meczu zamienia
+  -- /mecz/<uuid> na /mecz/<numer> zaraz po wejściu, a mecz towarzyski slug
+  -- na adres kanoniczny, więc jedno wejście dawało dwa różne adresy.
+  IF EXISTS (
+    SELECT 1 FROM odslony o
+     WHERE o.gosc = v_gosc
+       AND o.created_at > now() - interval '30 seconds'
+       AND o.zakladka IS NOT DISTINCT FROM v_zakladka
+       AND CASE
+             WHEN v_turniej IS NOT NULL THEN
+               o.turniej_id = v_turniej
+               AND o.podstrona IS NOT DISTINCT FROM v_podstrona
+               AND o.szczegol IS NOT DISTINCT FROM v_szczegol
+             WHEN v_mecz IS NOT NULL THEN
+               o.event_id = v_mecz AND o.turniej_id IS NULL
+             ELSE o.sciezka = v_sciezka
+           END
+  ) THEN
+    RETURN;
+  END IF;
+
+  v_rodzaj := CASE
+    WHEN v_turniej IS NOT NULL THEN 'turniej'
+    WHEN v_mecz IS NOT NULL THEN 'mecz'
+    WHEN v_s1 = '' THEN 'glowna'
+    ELSE left(v_s1, 30)
+  END;
+
+  INSERT INTO odslony (
+    dzien, gosc, user_id, sciezka, rodzaj, podstrona, zakladka, szczegol,
+    turniej_id, event_id, zrodlo, ref_host, kampania, urzadzenie, miasto, region, kraj
+  ) VALUES (
+    v_dzien, v_gosc, auth.uid(), v_sciezka, v_rodzaj,
+    CASE WHEN v_turniej IS NOT NULL OR v_mecz IS NOT NULL THEN v_podstrona END,
+    v_zakladka,
+    v_szczegol, v_turniej, v_mecz, v_zrodlo,
+    nullif(left(lower(btrim(coalesce(p_ref_host, ''))), 100), ''),
+    nullif(left(lower(btrim(coalesce(p_kampania, ''))), 60), ''),
+    CASE WHEN p_urzadzenie IN ('telefon', 'tablet', 'komputer') THEN p_urzadzenie END,
+    nullif(left(btrim(coalesce(p_miasto, '')), 80), ''),
+    nullif(left(btrim(coalesce(p_region, '')), 20), ''),
+    nullif(left(upper(btrim(coalesce(p_kraj, ''))), 2), '')
+  );
+END $$;
+
+REVOKE ALL ON FUNCTION public.zapisz_odslone(text, text, text, text, text, text, text, text, text, text, text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.zapisz_odslone(text, text, text, text, text, text, text, text, text, text, text)
+  TO anon, authenticated, service_role;
+
+-- ── 4. Raporty dla admina ───────────────────────────────────────────────────
+-- Liczone w bazie, nie w przeglądarce: turniej potrafi zebrać kilka tysięcy
+-- wejść w dzień, a `/admin/analityka` ciągnęło dotąd surowe wiersze (limit
+-- 10 000) i liczyło w JS. Każda funkcja zwraca jeden obiekt JSON.
+
+-- Konta ↔ odwiedzający. Pseudonim zmienia się co dzień, więc konto łączymy
+-- z wejściami SPRZED zalogowania wyłącznie w obrębie tego samego dnia: kto
+-- wszedł na turniej, a pół godziny później założył konto, ma w obu wierszach
+-- ten sam `gosc`. To wystarcza na pytanie „skąd przyszło konto”, bo konta
+-- zakłada się zwykle przy pierwszej wizycie.
+CREATE OR REPLACE FUNCTION public._odslony_konta(p_od timestamptz, p_do timestamptz)
+RETURNS TABLE (
+  user_id uuid, email text, nazwa text, created_at timestamptz, dostawca text,
+  pierwsza_sciezka text, pierwsze_zrodlo text, pierwszy_ref text, pierwsza_kampania text,
+  pierwszy_turniej uuid, miasto text, urzadzenie text, odslon bigint, dni_aktywne bigint,
+  ostatnio timestamptz
+)
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+  WITH nowe AS (
+    SELECT u.id, u.email, u.created_at,
+           coalesce(u.raw_app_meta_data->>'provider', 'email') AS dostawca,
+           coalesce(p.display_name, u.raw_user_meta_data->>'display_name',
+                    u.raw_user_meta_data->>'full_name', u.raw_user_meta_data->>'name') AS nazwa
+      FROM auth.users u
+      LEFT JOIN profiles p ON p.id = u.id
+     WHERE u.created_at >= p_od AND u.created_at < p_do
+  ),
+  -- Pseudonimy dnia założenia konta, pod którymi to konto już chodziło.
+  pseudonimy AS (
+    SELECT DISTINCT n.id, o.gosc, o.dzien
+      FROM nowe n
+      JOIN odslony o ON o.user_id = n.id
+                    AND o.dzien = (n.created_at AT TIME ZONE 'Europe/Warsaw')::date
+  ),
+  pierwsze AS (
+    SELECT DISTINCT ON (n.id) n.id, o.sciezka, o.zrodlo, o.ref_host, o.kampania,
+           o.turniej_id, o.miasto, o.urzadzenie
+      FROM nowe n
+      JOIN odslony o ON o.user_id = n.id
+                     OR (o.user_id IS NULL AND (o.gosc, o.dzien) IN (
+                           SELECT ps.gosc, ps.dzien FROM pseudonimy ps WHERE ps.id = n.id))
+     ORDER BY n.id, o.created_at
+  ),
+  aktywnosc AS (
+    SELECT o.user_id, count(*) AS odslon, count(DISTINCT o.dzien) AS dni, max(o.created_at) AS ostatnio
+      FROM odslony o WHERE o.user_id IN (SELECT id FROM nowe)
+     GROUP BY o.user_id
+  )
+  SELECT n.id, n.email, n.nazwa, n.created_at, n.dostawca,
+         pw.sciezka, pw.zrodlo, pw.ref_host, pw.kampania, pw.turniej_id, pw.miasto, pw.urzadzenie,
+         coalesce(a.odslon, 0), coalesce(a.dni, 0), a.ostatnio
+    FROM nowe n
+    LEFT JOIN pierwsze pw ON pw.id = n.id
+    LEFT JOIN aktywnosc a ON a.user_id = n.id
+$$;
+REVOKE ALL ON FUNCTION public._odslony_konta(timestamptz, timestamptz) FROM PUBLIC, anon, authenticated;
+
+CREATE OR REPLACE FUNCTION public.analityka_przeglad(p_od date, p_do date)
+RETURNS jsonb
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+  v_od timestamptz := (p_od::timestamp AT TIME ZONE 'Europe/Warsaw');
+  v_do timestamptz := ((p_do + 1)::timestamp AT TIME ZONE 'Europe/Warsaw');
+  v    jsonb;
+BEGIN
+  IF NOT public.czy_admin() THEN
+    RAISE EXCEPTION 'Tylko dla administratora' USING ERRCODE = '42501';
+  END IF;
+
+  WITH o AS (SELECT * FROM odslony WHERE dzien BETWEEN p_od AND p_do),
+  konta AS (SELECT * FROM public._odslony_konta(v_od, v_do))
+  SELECT jsonb_build_object(
+    'suma', (SELECT jsonb_build_object(
+        'odslony', count(*),
+        'goscie', count(DISTINCT (o.dzien, o.gosc)),
+        'zalogowani', count(DISTINCT o.user_id),
+        'z_zewnatrz', count(*) FILTER (WHERE o.zrodlo <> 'wewnetrzne'),
+        'nowe_konta', (SELECT count(*) FROM konta)
+      ) FROM o),
+    'dni', coalesce((
+      SELECT jsonb_agg(jsonb_build_object(
+               'dzien', d.dzien::date, 'odslony', coalesce(x.odslony, 0), 'goscie', coalesce(x.goscie, 0),
+               'zalogowani', coalesce(x.zalogowani, 0), 'turniej', coalesce(x.turniej, 0),
+               'nowe_konta', coalesce(k.ile, 0)) ORDER BY d.dzien)
+        FROM generate_series(p_od, p_do, interval '1 day') AS d(dzien)
+        LEFT JOIN (SELECT o.dzien, count(*) AS odslony, count(DISTINCT o.gosc) AS goscie,
+                          count(DISTINCT o.user_id) AS zalogowani,
+                          count(DISTINCT o.gosc) FILTER (WHERE o.turniej_id IS NOT NULL) AS turniej
+                     FROM o GROUP BY o.dzien) x ON x.dzien = d.dzien::date
+        LEFT JOIN (SELECT (konta.created_at AT TIME ZONE 'Europe/Warsaw')::date AS dzien, count(*) AS ile
+                     FROM konta GROUP BY 1) k ON k.dzien = d.dzien::date), '[]'::jsonb),
+    'rodzaje', coalesce((
+      SELECT jsonb_agg(r ORDER BY (r->>'goscie')::int DESC) FROM (
+        SELECT jsonb_build_object('rodzaj', o.rodzaj, 'odslony', count(*),
+                                  'goscie', count(DISTINCT (o.dzien, o.gosc))) AS r
+          FROM o GROUP BY o.rodzaj) q), '[]'::jsonb),
+    'zrodla', coalesce((
+      SELECT jsonb_agg(r ORDER BY (r->>'goscie')::int DESC) FROM (
+        SELECT jsonb_build_object('zrodlo', o.zrodlo, 'odslony', count(*),
+                                  'goscie', count(DISTINCT (o.dzien, o.gosc))) AS r
+          FROM o WHERE o.zrodlo <> 'wewnetrzne' GROUP BY o.zrodlo) q), '[]'::jsonb),
+    'strony_odsylajace', coalesce((
+      SELECT jsonb_agg(r ORDER BY (r->>'goscie')::int DESC) FROM (
+        SELECT jsonb_build_object('host', o.ref_host, 'goscie', count(DISTINCT (o.dzien, o.gosc))) AS r
+          FROM o WHERE o.ref_host IS NOT NULL AND o.zrodlo <> 'wewnetrzne'
+         GROUP BY o.ref_host ORDER BY count(DISTINCT (o.dzien, o.gosc)) DESC LIMIT 15) q), '[]'::jsonb),
+    'kampanie', coalesce((
+      SELECT jsonb_agg(r ORDER BY (r->>'goscie')::int DESC) FROM (
+        SELECT jsonb_build_object('kampania', o.kampania, 'goscie', count(DISTINCT (o.dzien, o.gosc))) AS r
+          FROM o WHERE o.kampania IS NOT NULL GROUP BY o.kampania) q), '[]'::jsonb),
+    'urzadzenia', coalesce((
+      SELECT jsonb_agg(r ORDER BY (r->>'goscie')::int DESC) FROM (
+        SELECT jsonb_build_object('urzadzenie', coalesce(o.urzadzenie, 'nieznane'),
+                                  'goscie', count(DISTINCT (o.dzien, o.gosc))) AS r
+          FROM o GROUP BY coalesce(o.urzadzenie, 'nieznane')) q), '[]'::jsonb),
+    'miasta', coalesce((
+      SELECT jsonb_agg(r ORDER BY (r->>'goscie')::int DESC) FROM (
+        SELECT jsonb_build_object('miasto', o.miasto, 'goscie', count(DISTINCT (o.dzien, o.gosc))) AS r
+          FROM o WHERE o.miasto IS NOT NULL
+         GROUP BY o.miasto ORDER BY count(DISTINCT (o.dzien, o.gosc)) DESC LIMIT 20) q), '[]'::jsonb),
+    'strony', coalesce((
+      SELECT jsonb_agg(r ORDER BY (r->>'goscie')::int DESC) FROM (
+        SELECT jsonb_build_object('sciezka', o.sciezka, 'odslony', count(*),
+                                  'goscie', count(DISTINCT (o.dzien, o.gosc))) AS r
+          FROM o WHERE o.turniej_id IS NULL
+         GROUP BY o.sciezka ORDER BY count(DISTINCT (o.dzien, o.gosc)) DESC LIMIT 25) q), '[]'::jsonb),
+    'turnieje', coalesce((
+      SELECT jsonb_agg(r ORDER BY (r->>'goscie')::int DESC) FROM (
+        SELECT jsonb_build_object(
+                 'id', t.id, 'nazwa', t.nazwa, 'format', t.format, 'status', t.status,
+                 'widocznosc', t.widocznosc, 'data_startu', t.data_startu, 'data_konca', t.data_konca,
+                 'miasto', t.miasto,
+                 'adres', (SELECT a.slug FROM adresy_z_nazwa a WHERE a.turniej_id = t.id),
+                 'odslony', x.odslony, 'goscie', x.goscie, 'zalogowani', x.zalogowani,
+                 'z_zewnatrz', x.z_zewnatrz, 'najlepszy_dzien', x.najlepszy) AS r
+          FROM (SELECT o.turniej_id, count(*) AS odslony, count(DISTINCT (o.dzien, o.gosc)) AS goscie,
+                       count(DISTINCT o.user_id) AS zalogowani,
+                       count(DISTINCT (o.dzien, o.gosc)) FILTER (WHERE o.zrodlo <> 'wewnetrzne') AS z_zewnatrz,
+                       (SELECT o2.dzien FROM o o2 WHERE o2.turniej_id = o.turniej_id
+                         GROUP BY o2.dzien ORDER BY count(DISTINCT o2.gosc) DESC LIMIT 1) AS najlepszy
+                  FROM o WHERE o.turniej_id IS NOT NULL GROUP BY o.turniej_id) x
+          JOIN turnieje t ON t.id = x.turniej_id) q), '[]'::jsonb),
+    -- Akcje z `analytics_events` w tym samym oknie: co ludzie ZROBILI.
+    'akcje', coalesce((
+      SELECT jsonb_agg(r ORDER BY (r->>'ile')::int DESC) FROM (
+        SELECT jsonb_build_object('typ', e.event_type, 'ile', count(*),
+                                  'osoby', count(DISTINCT e.user_id)) AS r
+          FROM analytics_events e
+         WHERE e.created_at >= v_od AND e.created_at < v_do
+         GROUP BY e.event_type) q), '[]'::jsonb)
+  ) INTO v;
+  RETURN v;
+END $$;
+REVOKE ALL ON FUNCTION public.analityka_przeglad(date, date) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.analityka_przeglad(date, date) TO authenticated;
+
+CREATE OR REPLACE FUNCTION public.analityka_turnieju(p_turniej uuid, p_od date, p_do date)
+RETURNS jsonb
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+  v jsonb;
+BEGIN
+  IF NOT public.czy_admin() THEN
+    RAISE EXCEPTION 'Tylko dla administratora' USING ERRCODE = '42501';
+  END IF;
+
+  WITH o AS (SELECT * FROM odslony WHERE turniej_id = p_turniej AND dzien BETWEEN p_od AND p_do),
+  -- Pierwsze wejście danej osoby (dnia) na ten turniej, do łączenia z kontami.
+  wejscia AS (SELECT o.dzien, o.gosc, min(o.created_at) AS pierwsze FROM o GROUP BY o.dzien, o.gosc),
+  konta AS (
+    SELECT DISTINCT ON (u.id) u.id, u.email, u.created_at,
+           coalesce(p.display_name, u.raw_user_meta_data->>'display_name',
+                    u.raw_user_meta_data->>'full_name') AS nazwa,
+           w.pierwsze
+      FROM wejscia w
+      JOIN odslony ox ON ox.dzien = w.dzien AND ox.gosc = w.gosc AND ox.user_id IS NOT NULL
+      JOIN auth.users u ON u.id = ox.user_id
+      LEFT JOIN profiles p ON p.id = u.id
+     -- Konto założone PO pierwszym wejściu na turniej, tego samego dnia.
+     WHERE u.created_at >= w.pierwsze
+       AND (u.created_at AT TIME ZONE 'Europe/Warsaw')::date = w.dzien
+     ORDER BY u.id, w.pierwsze
+  )
+  SELECT jsonb_build_object(
+    'turniej', (SELECT jsonb_build_object(
+        'id', t.id, 'nazwa', t.nazwa, 'format', t.format, 'status', t.status, 'sport', t.sport,
+        'widocznosc', t.widocznosc, 'data_startu', t.data_startu, 'data_konca', t.data_konca,
+        'miasto', t.miasto, 'organizator', coalesce(op.display_name, op.email),
+        'adres', (SELECT a.slug FROM adresy_z_nazwa a WHERE a.turniej_id = t.id),
+        'druzyny', (SELECT count(*) FROM turniej_druzyny d WHERE d.turniej_id = t.id AND d.status = 'przyjeta'),
+        'zawodnicy', (SELECT count(*) FROM turniej_zawodnicy z JOIN turniej_druzyny d ON d.id = z.druzyna_id
+                       WHERE d.turniej_id = t.id AND d.status = 'przyjeta'),
+        'zawodnicy_z_kontem', (SELECT count(*) FROM turniej_zawodnicy z JOIN turniej_druzyny d ON d.id = z.druzyna_id
+                       WHERE d.turniej_id = t.id AND d.status = 'przyjeta' AND z.user_id IS NOT NULL),
+        'mecze', (SELECT count(*) FROM turniej_mecze m WHERE m.turniej_id = t.id),
+        'mecze_rozegrane', (SELECT count(*) FROM turniej_mecze m WHERE m.turniej_id = t.id AND m.status = 'zakonczony'))
+      FROM turnieje t LEFT JOIN profiles op ON op.id = t.organizator_id
+     WHERE t.id = p_turniej),
+    'suma', (SELECT jsonb_build_object(
+        'odslony', count(*),
+        'goscie', count(DISTINCT (o.dzien, o.gosc)),
+        'zalogowani', count(DISTINCT o.user_id),
+        'z_zewnatrz', count(DISTINCT (o.dzien, o.gosc)) FILTER (WHERE o.zrodlo <> 'wewnetrzne'),
+        'nowe_konta', (SELECT count(*) FROM konta),
+        'pierwsze', min(o.created_at), 'ostatnie', max(o.created_at)) FROM o),
+    'dni', coalesce((
+      SELECT jsonb_agg(jsonb_build_object('dzien', x.dzien, 'odslony', x.odslony, 'goscie', x.goscie,
+                                          'zalogowani', x.zalogowani) ORDER BY x.dzien)
+        FROM (SELECT o.dzien, count(*) AS odslony, count(DISTINCT o.gosc) AS goscie,
+                     count(DISTINCT o.user_id) AS zalogowani FROM o GROUP BY o.dzien) x), '[]'::jsonb),
+    -- Godziny w polskim czasie, osobno dla każdego dnia: dzień turnieju
+    -- chce się oglądać godzina po godzinie.
+    'godziny', coalesce((
+      SELECT jsonb_agg(jsonb_build_object('dzien', x.dzien, 'godzina', x.godzina, 'goscie', x.goscie,
+                                          'odslony', x.odslony) ORDER BY x.dzien, x.godzina)
+        FROM (SELECT o.dzien, extract(hour FROM o.created_at AT TIME ZONE 'Europe/Warsaw')::int AS godzina,
+                     count(DISTINCT o.gosc) AS goscie, count(*) AS odslony
+                FROM o GROUP BY 1, 2) x), '[]'::jsonb),
+    'podstrony', coalesce((
+      SELECT jsonb_agg(r ORDER BY (r->>'goscie')::int DESC) FROM (
+        SELECT jsonb_build_object('podstrona', o.podstrona, 'zakladka', o.zakladka, 'odslony', count(*),
+                                  'goscie', count(DISTINCT (o.dzien, o.gosc))) AS r
+          FROM o GROUP BY o.podstrona, o.zakladka) q), '[]'::jsonb),
+    'mecze', coalesce((
+      SELECT jsonb_agg(r ORDER BY (r->>'goscie')::int DESC) FROM (
+        SELECT jsonb_build_object(
+                 'numer', o.szczegol, 'odslony', count(*), 'goscie', count(DISTINCT (o.dzien, o.gosc)),
+                 'para', (SELECT coalesce(d1.nazwa, '?') || ' – ' || coalesce(d2.nazwa, '?')
+                            FROM turniej_mecze m
+                            LEFT JOIN turniej_druzyny d1 ON d1.id = m.druzyna_a_id
+                            LEFT JOIN turniej_druzyny d2 ON d2.id = m.druzyna_b_id
+                           WHERE m.turniej_id = p_turniej AND m.numer::text = o.szczegol)) AS r
+          FROM o WHERE o.podstrona = 'mecz' AND o.szczegol IS NOT NULL
+         GROUP BY o.szczegol ORDER BY count(DISTINCT (o.dzien, o.gosc)) DESC LIMIT 15) q), '[]'::jsonb),
+    'druzyny', coalesce((
+      SELECT jsonb_agg(r ORDER BY (r->>'goscie')::int DESC) FROM (
+        SELECT jsonb_build_object('nazwa', d.nazwa, 'odslony', count(*),
+                                  'goscie', count(DISTINCT (o.dzien, o.gosc))) AS r
+          FROM o JOIN turniej_druzyny d ON d.id::text = o.szczegol
+         WHERE o.podstrona IN ('druzyna', 'link_druzyny', 'link_kapitana')
+         GROUP BY d.nazwa ORDER BY count(DISTINCT (o.dzien, o.gosc)) DESC LIMIT 20) q), '[]'::jsonb),
+    'zrodla', coalesce((
+      SELECT jsonb_agg(r ORDER BY (r->>'goscie')::int DESC) FROM (
+        SELECT jsonb_build_object('zrodlo', o.zrodlo, 'goscie', count(DISTINCT (o.dzien, o.gosc))) AS r
+          FROM o WHERE o.zrodlo <> 'wewnetrzne' GROUP BY o.zrodlo) q), '[]'::jsonb),
+    'strony_odsylajace', coalesce((
+      SELECT jsonb_agg(r ORDER BY (r->>'goscie')::int DESC) FROM (
+        SELECT jsonb_build_object('host', o.ref_host, 'goscie', count(DISTINCT (o.dzien, o.gosc))) AS r
+          FROM o WHERE o.ref_host IS NOT NULL AND o.zrodlo <> 'wewnetrzne'
+         GROUP BY o.ref_host ORDER BY count(DISTINCT (o.dzien, o.gosc)) DESC LIMIT 15) q), '[]'::jsonb),
+    'kampanie', coalesce((
+      SELECT jsonb_agg(r ORDER BY (r->>'goscie')::int DESC) FROM (
+        SELECT jsonb_build_object('kampania', o.kampania, 'goscie', count(DISTINCT (o.dzien, o.gosc))) AS r
+          FROM o WHERE o.kampania IS NOT NULL GROUP BY o.kampania) q), '[]'::jsonb),
+    'urzadzenia', coalesce((
+      SELECT jsonb_agg(r ORDER BY (r->>'goscie')::int DESC) FROM (
+        SELECT jsonb_build_object('urzadzenie', coalesce(o.urzadzenie, 'nieznane'),
+                                  'goscie', count(DISTINCT (o.dzien, o.gosc))) AS r
+          FROM o GROUP BY coalesce(o.urzadzenie, 'nieznane')) q), '[]'::jsonb),
+    'miasta', coalesce((
+      SELECT jsonb_agg(r ORDER BY (r->>'goscie')::int DESC) FROM (
+        SELECT jsonb_build_object('miasto', o.miasto, 'goscie', count(DISTINCT (o.dzien, o.gosc))) AS r
+          FROM o WHERE o.miasto IS NOT NULL
+         GROUP BY o.miasto ORDER BY count(DISTINCT (o.dzien, o.gosc)) DESC LIMIT 15) q), '[]'::jsonb),
+    'konta', coalesce((
+      SELECT jsonb_agg(jsonb_build_object('id', k.id, 'email', k.email, 'nazwa', k.nazwa,
+                                          'created_at', k.created_at, 'pierwsze_wejscie', k.pierwsze)
+                       ORDER BY k.created_at DESC) FROM konta k), '[]'::jsonb)
+  ) INTO v;
+  RETURN v;
+END $$;
+REVOKE ALL ON FUNCTION public.analityka_turnieju(uuid, date, date) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.analityka_turnieju(uuid, date, date) TO authenticated;
+
+CREATE OR REPLACE FUNCTION public.analityka_konta(p_od date, p_do date)
+RETURNS jsonb
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+  v jsonb;
+BEGIN
+  IF NOT public.czy_admin() THEN
+    RAISE EXCEPTION 'Tylko dla administratora' USING ERRCODE = '42501';
+  END IF;
+
+  SELECT coalesce(jsonb_agg(jsonb_build_object(
+           'id', k.user_id, 'email', k.email, 'nazwa', k.nazwa, 'created_at', k.created_at,
+           'dostawca', k.dostawca, 'pierwsza_sciezka', k.pierwsza_sciezka,
+           'pierwsze_zrodlo', k.pierwsze_zrodlo, 'pierwszy_ref', k.pierwszy_ref,
+           'pierwsza_kampania', k.pierwsza_kampania, 'turniej_id', k.pierwszy_turniej,
+           'turniej_nazwa', t.nazwa, 'miasto', k.miasto, 'urzadzenie', k.urzadzenie,
+           'odslon', k.odslon, 'dni_aktywne', k.dni_aktywne, 'ostatnio', k.ostatnio,
+           'mecze_zalozone', (SELECT count(*) FROM events e WHERE e.organizer_id = k.user_id),
+           'mecze_zagrane', (SELECT count(*) FROM event_participants ep WHERE ep.user_id = k.user_id),
+           'turnieje_zalozone', (SELECT count(*) FROM turnieje tt WHERE tt.organizator_id = k.user_id),
+           'w_druzynie_turnieju', (SELECT count(*) FROM turniej_zawodnicy z WHERE z.user_id = k.user_id)
+         ) ORDER BY k.created_at DESC), '[]'::jsonb)
+    INTO v
+    FROM public._odslony_konta((p_od::timestamp AT TIME ZONE 'Europe/Warsaw'),
+                               ((p_do + 1)::timestamp AT TIME ZONE 'Europe/Warsaw')) k
+    LEFT JOIN turnieje t ON t.id = k.pierwszy_turniej;
+  RETURN v;
+END $$;
+REVOKE ALL ON FUNCTION public.analityka_konta(date, date) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.analityka_konta(date, date) TO authenticated;
+
+
+-- ─────────────────────────────────────────────────────────────────────────
+-- 215_statystyki_dla_organizatora.sql
+-- ─────────────────────────────────────────────────────────────────────────
+-- 215: widok statystyk turnieju dla organizatora, udostępniany przez nas.
+--
+-- Raport `analityka_turnieju()` (migracja 214) był wyłącznie dla admina.
+-- Organizator ma go zobaczyć w panelu turnieju, ale dopiero gdy admin
+-- świadomie go włączy dla tego jednego turnieju (decyzja właściciela
+-- 2026-12-15): liczby są świeże, kody QR dopiero wchodzą, więc pokazujemy
+-- je tam, gdzie wiemy, że coś znaczą, i możemy je omówić z organizatorem.
+--
+-- Udostępnienie to wiersz w osobnej tabeli, nie kolumna w `turnieje`:
+-- organizator może aktualizować własny turniej, więc kolumnę włączyłby sobie
+-- sam. Tu pisać może tylko admin (RLS), a czytać admin i zarządzający turniejem.
+--
+-- Przy okazji raport przestaje liczyć obsługę turnieju (organizator,
+-- współorganizatorzy, prowadzący) i adminów: to oni wchodzą najczęściej,
+-- a pytanie brzmi, ile osób z zewnątrz oglądało turniej.
+--
+-- Organizator NIE dostaje listy nowych kont (imiona, e-maile), tylko liczbę.
+
+CREATE TABLE IF NOT EXISTS public.turniej_statystyki_udostepnione (
+  turniej_id  uuid PRIMARY KEY REFERENCES public.turnieje(id) ON DELETE CASCADE,
+  udostepnil  uuid DEFAULT auth.uid() REFERENCES auth.users(id) ON DELETE SET NULL,
+  created_at  timestamptz NOT NULL DEFAULT now()
+);
+
+ALTER TABLE public.turniej_statystyki_udostepnione ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.turniej_statystyki_udostepnione FROM anon, authenticated;
+GRANT SELECT, INSERT, DELETE ON public.turniej_statystyki_udostepnione TO authenticated;
+
+DROP POLICY IF EXISTS "Statystyki: czyta admin i zarządzający" ON public.turniej_statystyki_udostepnione;
+CREATE POLICY "Statystyki: czyta admin i zarządzający" ON public.turniej_statystyki_udostepnione
+  FOR SELECT TO authenticated
+  USING (public.czy_admin() OR public.czy_zarzadza_turniejem(turniej_id));
+
+DROP POLICY IF EXISTS "Statystyki: udostępnia admin" ON public.turniej_statystyki_udostepnione;
+CREATE POLICY "Statystyki: udostępnia admin" ON public.turniej_statystyki_udostepnione
+  FOR INSERT TO authenticated
+  WITH CHECK (public.czy_admin());
+
+DROP POLICY IF EXISTS "Statystyki: wyłącza admin" ON public.turniej_statystyki_udostepnione;
+CREATE POLICY "Statystyki: wyłącza admin" ON public.turniej_statystyki_udostepnione
+  FOR DELETE TO authenticated
+  USING (public.czy_admin());
+
+CREATE OR REPLACE FUNCTION public.analityka_turnieju(p_turniej uuid, p_od date, p_do date)
+RETURNS jsonb
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+  v jsonb;
+  v_admin boolean;
+BEGIN
+  v_admin := public.czy_admin();
+  IF NOT v_admin AND NOT (
+    public.czy_zarzadza_turniejem(p_turniej)
+    AND EXISTS (SELECT 1 FROM turniej_statystyki_udostepnione s WHERE s.turniej_id = p_turniej)
+  ) THEN
+    RAISE EXCEPTION 'Statystyki tego turnieju nie są udostępnione' USING ERRCODE = '42501';
+  END IF;
+
+  -- Obsługa turnieju (organizator, współorganizatorzy, prowadzący) i admini
+  -- wchodzą na turniej dziesiątki razy dziennie; liczymy publiczność, nie ich.
+  -- Odpada cały pseudonim danego dnia, więc także ich wejścia przed zalogowaniem.
+  WITH obsluga AS (
+    SELECT t.organizator_id AS uid FROM turnieje t WHERE t.id = p_turniej
+    UNION SELECT os.user_id FROM turniej_osoby os WHERE os.turniej_id = p_turniej
+    UNION SELECT p.id FROM profiles p WHERE p.is_admin
+  ),
+  o AS (
+    SELECT x.* FROM odslony x
+     WHERE x.turniej_id = p_turniej AND x.dzien BETWEEN p_od AND p_do
+       AND NOT EXISTS (SELECT 1 FROM odslony y JOIN obsluga s ON s.uid = y.user_id
+                        WHERE y.dzien = x.dzien AND y.gosc = x.gosc)
+  ),
+  -- Pierwsze wejście danej osoby (dnia) na ten turniej, do łączenia z kontami.
+  wejscia AS (SELECT o.dzien, o.gosc, min(o.created_at) AS pierwsze FROM o GROUP BY o.dzien, o.gosc),
+  konta AS (
+    SELECT DISTINCT ON (u.id) u.id, u.email, u.created_at,
+           coalesce(p.display_name, u.raw_user_meta_data->>'display_name',
+                    u.raw_user_meta_data->>'full_name') AS nazwa,
+           w.pierwsze
+      FROM wejscia w
+      JOIN odslony ox ON ox.dzien = w.dzien AND ox.gosc = w.gosc AND ox.user_id IS NOT NULL
+      JOIN auth.users u ON u.id = ox.user_id
+      LEFT JOIN profiles p ON p.id = u.id
+     -- Konto założone PO pierwszym wejściu na turniej, tego samego dnia.
+     WHERE u.created_at >= w.pierwsze
+       AND (u.created_at AT TIME ZONE 'Europe/Warsaw')::date = w.dzien
+     ORDER BY u.id, w.pierwsze
+  )
+  SELECT jsonb_build_object(
+    'turniej', (SELECT jsonb_build_object(
+        'id', t.id, 'nazwa', t.nazwa, 'format', t.format, 'status', t.status, 'sport', t.sport,
+        'widocznosc', t.widocznosc, 'data_startu', t.data_startu, 'data_konca', t.data_konca,
+        'miasto', t.miasto, 'organizator', coalesce(op.display_name, op.email),
+        'adres', (SELECT a.slug FROM adresy_z_nazwa a WHERE a.turniej_id = t.id),
+        'druzyny', (SELECT count(*) FROM turniej_druzyny d WHERE d.turniej_id = t.id AND d.status = 'przyjeta'),
+        'zawodnicy', (SELECT count(*) FROM turniej_zawodnicy z JOIN turniej_druzyny d ON d.id = z.druzyna_id
+                       WHERE d.turniej_id = t.id AND d.status = 'przyjeta'),
+        'zawodnicy_z_kontem', (SELECT count(*) FROM turniej_zawodnicy z JOIN turniej_druzyny d ON d.id = z.druzyna_id
+                       WHERE d.turniej_id = t.id AND d.status = 'przyjeta' AND z.user_id IS NOT NULL),
+        'mecze', (SELECT count(*) FROM turniej_mecze m WHERE m.turniej_id = t.id),
+        'mecze_rozegrane', (SELECT count(*) FROM turniej_mecze m WHERE m.turniej_id = t.id AND m.status = 'zakonczony'))
+      FROM turnieje t LEFT JOIN profiles op ON op.id = t.organizator_id
+     WHERE t.id = p_turniej),
+    'suma', (SELECT jsonb_build_object(
+        'odslony', count(*),
+        'goscie', count(DISTINCT (o.dzien, o.gosc)),
+        'zalogowani', count(DISTINCT o.user_id),
+        'z_zewnatrz', count(DISTINCT (o.dzien, o.gosc)) FILTER (WHERE o.zrodlo <> 'wewnetrzne'),
+        'nowe_konta', (SELECT count(*) FROM konta),
+        'pierwsze', min(o.created_at), 'ostatnie', max(o.created_at)) FROM o),
+    'dni', coalesce((
+      SELECT jsonb_agg(jsonb_build_object('dzien', x.dzien, 'odslony', x.odslony, 'goscie', x.goscie,
+                                          'zalogowani', x.zalogowani) ORDER BY x.dzien)
+        FROM (SELECT o.dzien, count(*) AS odslony, count(DISTINCT o.gosc) AS goscie,
+                     count(DISTINCT o.user_id) AS zalogowani FROM o GROUP BY o.dzien) x), '[]'::jsonb),
+    -- Godziny w polskim czasie, osobno dla każdego dnia: dzień turnieju
+    -- chce się oglądać godzina po godzinie.
+    'godziny', coalesce((
+      SELECT jsonb_agg(jsonb_build_object('dzien', x.dzien, 'godzina', x.godzina, 'goscie', x.goscie,
+                                          'odslony', x.odslony) ORDER BY x.dzien, x.godzina)
+        FROM (SELECT o.dzien, extract(hour FROM o.created_at AT TIME ZONE 'Europe/Warsaw')::int AS godzina,
+                     count(DISTINCT o.gosc) AS goscie, count(*) AS odslony
+                FROM o GROUP BY 1, 2) x), '[]'::jsonb),
+    'podstrony', coalesce((
+      SELECT jsonb_agg(r ORDER BY (r->>'goscie')::int DESC) FROM (
+        SELECT jsonb_build_object('podstrona', o.podstrona, 'zakladka', o.zakladka, 'odslony', count(*),
+                                  'goscie', count(DISTINCT (o.dzien, o.gosc))) AS r
+          FROM o GROUP BY o.podstrona, o.zakladka) q), '[]'::jsonb),
+    'mecze', coalesce((
+      SELECT jsonb_agg(r ORDER BY (r->>'goscie')::int DESC) FROM (
+        SELECT jsonb_build_object(
+                 'numer', o.szczegol, 'odslony', count(*), 'goscie', count(DISTINCT (o.dzien, o.gosc)),
+                 'para', (SELECT coalesce(d1.nazwa, '?') || ' – ' || coalesce(d2.nazwa, '?')
+                            FROM turniej_mecze m
+                            LEFT JOIN turniej_druzyny d1 ON d1.id = m.druzyna_a_id
+                            LEFT JOIN turniej_druzyny d2 ON d2.id = m.druzyna_b_id
+                           WHERE m.turniej_id = p_turniej AND m.numer::text = o.szczegol)) AS r
+          FROM o WHERE o.podstrona = 'mecz' AND o.szczegol IS NOT NULL
+         GROUP BY o.szczegol ORDER BY count(DISTINCT (o.dzien, o.gosc)) DESC LIMIT 15) q), '[]'::jsonb),
+    'druzyny', coalesce((
+      SELECT jsonb_agg(r ORDER BY (r->>'goscie')::int DESC) FROM (
+        SELECT jsonb_build_object('nazwa', d.nazwa, 'odslony', count(*),
+                                  'goscie', count(DISTINCT (o.dzien, o.gosc))) AS r
+          FROM o JOIN turniej_druzyny d ON d.id::text = o.szczegol
+         WHERE o.podstrona IN ('druzyna', 'link_druzyny', 'link_kapitana')
+         GROUP BY d.nazwa ORDER BY count(DISTINCT (o.dzien, o.gosc)) DESC LIMIT 20) q), '[]'::jsonb),
+    'zrodla', coalesce((
+      SELECT jsonb_agg(r ORDER BY (r->>'goscie')::int DESC) FROM (
+        SELECT jsonb_build_object('zrodlo', o.zrodlo, 'goscie', count(DISTINCT (o.dzien, o.gosc))) AS r
+          FROM o WHERE o.zrodlo <> 'wewnetrzne' GROUP BY o.zrodlo) q), '[]'::jsonb),
+    'strony_odsylajace', coalesce((
+      SELECT jsonb_agg(r ORDER BY (r->>'goscie')::int DESC) FROM (
+        SELECT jsonb_build_object('host', o.ref_host, 'goscie', count(DISTINCT (o.dzien, o.gosc))) AS r
+          FROM o WHERE o.ref_host IS NOT NULL AND o.zrodlo <> 'wewnetrzne'
+         GROUP BY o.ref_host ORDER BY count(DISTINCT (o.dzien, o.gosc)) DESC LIMIT 15) q), '[]'::jsonb),
+    'kampanie', coalesce((
+      SELECT jsonb_agg(r ORDER BY (r->>'goscie')::int DESC) FROM (
+        SELECT jsonb_build_object('kampania', o.kampania, 'goscie', count(DISTINCT (o.dzien, o.gosc))) AS r
+          FROM o WHERE o.kampania IS NOT NULL GROUP BY o.kampania) q), '[]'::jsonb),
+    'urzadzenia', coalesce((
+      SELECT jsonb_agg(r ORDER BY (r->>'goscie')::int DESC) FROM (
+        SELECT jsonb_build_object('urzadzenie', coalesce(o.urzadzenie, 'nieznane'),
+                                  'goscie', count(DISTINCT (o.dzien, o.gosc))) AS r
+          FROM o GROUP BY coalesce(o.urzadzenie, 'nieznane')) q), '[]'::jsonb),
+    'miasta', coalesce((
+      SELECT jsonb_agg(r ORDER BY (r->>'goscie')::int DESC) FROM (
+        SELECT jsonb_build_object('miasto', o.miasto, 'goscie', count(DISTINCT (o.dzien, o.gosc))) AS r
+          FROM o WHERE o.miasto IS NOT NULL
+         GROUP BY o.miasto ORDER BY count(DISTINCT (o.dzien, o.gosc)) DESC LIMIT 15) q), '[]'::jsonb),
+    -- Imiona i e-maile nowych kont widzi tylko admin; organizator dostaje liczbę (w „suma”).
+    'pelny', v_admin,
+    'konta', CASE WHEN NOT v_admin THEN '[]'::jsonb ELSE coalesce((
+      SELECT jsonb_agg(jsonb_build_object('id', k.id, 'email', k.email, 'nazwa', k.nazwa,
+                                          'created_at', k.created_at, 'pierwsze_wejscie', k.pierwsze)
+                       ORDER BY k.created_at DESC) FROM konta k), '[]'::jsonb) END
+  ) INTO v;
+  RETURN v;
+END $$;
+REVOKE ALL ON FUNCTION public.analityka_turnieju(uuid, date, date) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.analityka_turnieju(uuid, date, date) TO authenticated;
+
+
+-- ─────────────────────────────────────────────────────────────────────────
+-- 216_raport_turnieju.sql
+-- ─────────────────────────────────────────────────────────────────────────
+-- 216: raport turnieju z danych samego turnieju + lista wszystkich turniejów.
+--
+-- Raport wejść (214/215) zaczyna liczyć od dnia wdrożenia, więc dla
+-- turniejów, które już się odbyły, był pusty. A to, o co pyta właściciel
+-- („ile kont, kapitanów, dopisanych graczy, pokazanych kodów”), siedzi w danych
+-- turnieju od zawsze: drużyny, składy, prośby, mecze, zdarzenia, obserwujący,
+-- zdarzenia z pomiaru produktowego (`analytics_events`). Tu się to liczy.
+--
+-- Dostęp jak w 215: admin zawsze, organizator i współorganizatorzy dopiero po
+-- udostępnieniu statystyk tego turnieju. Wspólny warunek w jednej funkcji,
+-- żeby raporty nie rozjechały się w tym, kto co widzi.
+--
+-- `analityka_lista_turniejow()`: każdy turniej, także bez ani jednego wejścia
+-- (tabela na „Wejścia i turnieje” pokazuje tylko odwiedzane), dla admina.
+
+CREATE OR REPLACE FUNCTION public.moze_widziec_statystyki_turnieju(p_turniej uuid)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+  SELECT public.czy_admin()
+      OR (public.czy_zarzadza_turniejem(p_turniej)
+          AND EXISTS (SELECT 1 FROM turniej_statystyki_udostepnione s WHERE s.turniej_id = p_turniej))
+$$;
+REVOKE ALL ON FUNCTION public.moze_widziec_statystyki_turnieju(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.moze_widziec_statystyki_turnieju(uuid) TO authenticated;
+
+CREATE OR REPLACE FUNCTION public.analityka_turnieju_aktywnosc(p_turniej uuid)
+RETURNS jsonb
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+  v jsonb;
+  v_utworzony timestamptz;
+BEGIN
+  IF NOT public.moze_widziec_statystyki_turnieju(p_turniej) THEN
+    RAISE EXCEPTION 'Statystyki tego turnieju nie są udostępnione' USING ERRCODE = '42501';
+  END IF;
+  SELECT t.created_at INTO v_utworzony FROM turnieje t WHERE t.id = p_turniej;
+  IF v_utworzony IS NULL THEN
+    RETURN NULL;
+  END IF;
+
+  WITH d AS (SELECT * FROM turniej_druzyny WHERE turniej_id = p_turniej),
+  dp AS (SELECT * FROM d WHERE status = 'przyjeta'),
+  z AS (SELECT z.* FROM turniej_zawodnicy z JOIN dp ON dp.id = z.druzyna_id),
+  -- Zdarzenia pomiaru produktowego przypięte do tego turnieju: wprost
+  -- (`turniejId`) albo przez drużynę (`druzynaId`).
+  ev AS (
+    SELECT e.* FROM analytics_events e
+     WHERE e.created_at >= v_utworzony
+       AND (e.metadata->>'turniejId' = p_turniej::text
+            OR e.metadata->>'druzynaId' IN (SELECT d.id::text FROM d))
+  ),
+  -- Każde konto związane z turniejem: zawodnik, kapitan, obserwujący.
+  ludzie AS (
+    SELECT z.user_id AS uid FROM z WHERE z.user_id IS NOT NULL
+    UNION SELECT d.kapitan_id FROM d WHERE d.kapitan_id IS NOT NULL
+    UNION SELECT o.user_id FROM turniej_obserwujacy o WHERE o.turniej_id = p_turniej
+  ),
+  m AS (SELECT * FROM turniej_mecze WHERE turniej_id = p_turniej),
+  zd AS (SELECT * FROM turniej_zdarzenia WHERE turniej_id = p_turniej),
+  -- Kartki do druku i ekran na hali: wejścia z obsługą włącznie, bo to
+  -- obsługa je otwiera.
+  ods AS (SELECT * FROM odslony WHERE turniej_id = p_turniej)
+  SELECT jsonb_build_object(
+    'druzyny', (SELECT jsonb_build_object(
+        'zgloszone', count(*) FILTER (WHERE d.status NOT IN ('odrzucona', 'wycofana')),
+        'przyjete', count(*) FILTER (WHERE d.status = 'przyjeta'),
+        'czekaja', count(*) FILTER (WHERE d.status = 'zgloszona'),
+        'rezerwa', count(*) FILTER (WHERE d.status = 'rezerwa'),
+        'odrzucone', count(*) FILTER (WHERE d.status = 'odrzucona'),
+        'wycofane', count(*) FILTER (WHERE d.status = 'wycofana'),
+        'dodane_przez_organizatora', count(*) FILTER (WHERE d.dodana_recznie AND d.status = 'przyjeta'),
+        'zgloszone_przez_kapitana', count(*) FILTER (WHERE NOT d.dodana_recznie AND d.status = 'przyjeta'),
+        'z_kapitanem', count(*) FILTER (WHERE d.kapitan_id IS NOT NULL AND d.status = 'przyjeta'),
+        'regulamin', count(*) FILTER (WHERE d.regulamin_zaakceptowany_at IS NOT NULL AND d.status = 'przyjeta'),
+        'wpisowe_oplacone', count(*) FILTER (WHERE d.wpisowe_oplacone_at IS NOT NULL AND d.status = 'przyjeta'),
+        'linki_kapitana', (SELECT count(*) FROM turniej_kody_kapitana k WHERE k.turniej_id = p_turniej),
+        'kapitan_przejal_linkiem', (SELECT count(DISTINCT ev.metadata->>'druzynaId') FROM ev
+                                     WHERE ev.event_type = 'turniej_kapitan_przejal_druzyne'))
+      FROM d),
+    'zawodnicy', (SELECT jsonb_build_object(
+        'na_listach', count(*),
+        'z_kontem', count(*) FILTER (WHERE z.user_id IS NOT NULL),
+        'bez_konta', count(*) FILTER (WHERE z.user_id IS NULL),
+        'kapitanowie', count(*) FILTER (WHERE z.kapitan),
+        'dolaczyli_linkiem', (SELECT count(DISTINCT ev.user_id) FROM ev
+                               WHERE ev.event_type = 'turniej_dolaczyl_do_druzyny'),
+        'to_ja_przyjete', (SELECT count(*) FROM turniej_prosby p
+                            WHERE p.turniej_id = p_turniej AND p.typ = 'to_ja' AND p.status = 'przyjeta'))
+      FROM z),
+    'konta', (SELECT jsonb_build_object(
+        'zwiazane', count(*),
+        -- Konto założone po ogłoszeniu turnieju: turniej przyprowadził je do Bojo
+        -- (albo przynajmniej nie było go wcześniej).
+        'nowe', count(*) FILTER (WHERE u.created_at >= v_utworzony),
+        'nowe_zawodnicy', count(*) FILTER (WHERE u.created_at >= v_utworzony
+                                             AND u.id IN (SELECT z.user_id FROM z)),
+        'nowe_google', count(*) FILTER (WHERE u.created_at >= v_utworzony
+                                          AND coalesce(u.raw_app_meta_data->>'provider', '') = 'google'))
+      FROM ludzie l JOIN auth.users u ON u.id = l.uid),
+    'prosby', coalesce((
+      SELECT jsonb_object_agg(x.typ, x.r) FROM (
+        SELECT p.typ, jsonb_build_object(
+                 'wszystkie', count(*),
+                 'przyjete', count(*) FILTER (WHERE p.status = 'przyjeta'),
+                 'czekaja', count(*) FILTER (WHERE p.status = 'czeka'),
+                 'odrzucone', count(*) FILTER (WHERE p.status = 'odrzucona')) AS r
+          FROM turniej_prosby p WHERE p.turniej_id = p_turniej GROUP BY p.typ) x), '{}'::jsonb),
+    'spolecznosc', jsonb_build_object(
+        'obserwujacy', (SELECT count(*) FROM turniej_obserwujacy o WHERE o.turniej_id = p_turniej),
+        'zaproszenia_do_druzyn', (SELECT count(*) FROM turniej_zaproszenia zp WHERE zp.turniej_id = p_turniej),
+        'obsluga', (SELECT count(*) FROM turniej_osoby os WHERE os.turniej_id = p_turniej),
+        'udostepnienia', (SELECT count(*) FROM ev WHERE ev.event_type = 'turniej_udostepniony'),
+        'zaproszenia_wyslane', (SELECT coalesce(sum((ev.metadata->>'ile')::int), 0) FROM ev
+                                 WHERE ev.event_type = 'turniej_zaproszenia_wyslane')),
+    'mecze', (SELECT jsonb_build_object(
+        'wszystkie', count(*),
+        'rozegrane', count(*) FILTER (WHERE m.status = 'zakonczony'),
+        'prowadzone_na_zywo', count(*) FILTER (WHERE m.rozpoczety_at IS NOT NULL),
+        'walkowery', count(*) FILTER (WHERE m.walkower_dla IS NOT NULL),
+        'prowadzacy', count(DISTINCT m.prowadzacy_id),
+        'pierwszy', min(m.rozpoczety_at), 'ostatni', max(m.zakonczony_at))
+      FROM m),
+    'zdarzenia', (SELECT jsonb_build_object(
+        'gole', count(*) FILTER (WHERE zd.typ IN ('gol', 'samobojczy')),
+        'punkty', coalesce(sum(zd.wartosc) FILTER (WHERE zd.typ = 'punkty'), 0),
+        'zolte', count(*) FILTER (WHERE zd.typ = 'zolta'),
+        'czerwone', count(*) FILTER (WHERE zd.typ = 'czerwona'),
+        'strzelcy', count(DISTINCT zd.zawodnik_id) FILTER (WHERE zd.typ IN ('gol', 'punkty')))
+      FROM zd),
+    'tresci', jsonb_build_object(
+        'zdjecia', (SELECT count(*) FROM turniej_zdjecia x WHERE x.turniej_id = p_turniej),
+        'sponsorzy', (SELECT count(*) FROM turniej_sponsorzy x WHERE x.turniej_id = p_turniej),
+        'ogloszenia', (SELECT count(*) FROM turniej_ogloszenia x WHERE x.turniej_id = p_turniej)),
+    'kody', jsonb_build_object(
+        'plakat', (SELECT count(DISTINCT (ods.dzien, ods.gosc)) FROM ods WHERE ods.podstrona = 'plakat'),
+        'ekran', (SELECT count(DISTINCT (ods.dzien, ods.gosc)) FROM ods WHERE ods.podstrona = 'ekran'),
+        'ekran_dni', (SELECT count(DISTINCT ods.dzien) FROM ods WHERE ods.podstrona = 'ekran'),
+        'instrukcja', (SELECT count(DISTINCT (ods.dzien, ods.gosc)) FROM ods WHERE ods.podstrona = 'instrukcja'),
+        'pokazane', coalesce((
+          SELECT jsonb_object_agg(x.karta, x.ile) FROM (
+            SELECT ev.metadata->>'karta' AS karta, count(*) AS ile FROM ev
+             WHERE ev.event_type = 'turniej_kod_pokazany' AND ev.metadata ? 'karta'
+             GROUP BY 1) x), '{}'::jsonb),
+        'skany', coalesce((
+          SELECT jsonb_object_agg(x.kampania, x.ile) FROM (
+            SELECT ods.kampania, count(DISTINCT (ods.dzien, ods.gosc)) AS ile FROM ods
+             WHERE ods.kampania LIKE 'qr-%' GROUP BY 1) x), '{}'::jsonb),
+        'linki_druzyn', (SELECT count(DISTINCT (ods.dzien, ods.gosc)) FROM ods WHERE ods.podstrona = 'link_druzyny'),
+        'linki_kapitana', (SELECT count(DISTINCT (ods.dzien, ods.gosc)) FROM ods WHERE ods.podstrona = 'link_kapitana'))
+  ) INTO v;
+  RETURN v;
+END $$;
+REVOKE ALL ON FUNCTION public.analityka_turnieju_aktywnosc(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.analityka_turnieju_aktywnosc(uuid) TO authenticated;
+
+CREATE OR REPLACE FUNCTION public.analityka_lista_turniejow()
+RETURNS jsonb
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+BEGIN
+  IF NOT public.czy_admin() THEN
+    RAISE EXCEPTION 'Tylko dla administratora' USING ERRCODE = '42501';
+  END IF;
+  RETURN coalesce((
+    SELECT jsonb_agg(r ORDER BY (r->>'data_startu') DESC, r->>'nazwa') FROM (
+      SELECT jsonb_build_object(
+               'id', t.id, 'nazwa', t.nazwa, 'format', t.format, 'status', t.status,
+               'data_startu', t.data_startu, 'data_konca', t.data_konca, 'miasto', t.miasto,
+               'widocznosc', t.widocznosc,
+               'organizator', coalesce(p.display_name, u.email),
+               'druzyny', (SELECT count(*) FROM turniej_druzyny d WHERE d.turniej_id = t.id AND d.status = 'przyjeta'),
+               'zawodnicy', (SELECT count(*) FROM turniej_zawodnicy z JOIN turniej_druzyny d ON d.id = z.druzyna_id
+                              WHERE d.turniej_id = t.id AND d.status = 'przyjeta'),
+               'z_kontem', (SELECT count(*) FROM turniej_zawodnicy z JOIN turniej_druzyny d ON d.id = z.druzyna_id
+                             WHERE d.turniej_id = t.id AND d.status = 'przyjeta' AND z.user_id IS NOT NULL),
+               'odwiedzajacy', (SELECT count(DISTINCT (o.dzien, o.gosc)) FROM odslony o WHERE o.turniej_id = t.id),
+               'udostepnione', EXISTS (SELECT 1 FROM turniej_statystyki_udostepnione s WHERE s.turniej_id = t.id)
+             ) AS r
+        FROM turnieje t
+        LEFT JOIN profiles p ON p.id = t.organizator_id
+        LEFT JOIN auth.users u ON u.id = t.organizator_id
+    ) q), '[]'::jsonb);
+END $$;
+REVOKE ALL ON FUNCTION public.analityka_lista_turniejow() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.analityka_lista_turniejow() TO authenticated;
+
+
+-- ─────────────────────────────────────────────────────────────────────────
+-- 217_analityka_rozszerzona.sql
+-- ─────────────────────────────────────────────────────────────────────────
+-- 217_analityka_rozszerzona.sql — więcej pomiaru, w tych samych granicach prywatności.
+--
+-- DLACZEGO. Po raporcie turnieju (216) właściciel poprosił: „zbierajmy co się da,
+-- co jest czyste prawnie i nie wpływa na doświadczenie użytkownika; potem będziemy
+-- analizować”. Dotąd wiedzieliśmy, ILE osób weszło, ale nie: jak długo zostały, kto
+-- jest na stronie TERAZ (dzień turnieju), czy nowe konta wracają, ile kliknięć dostał
+-- sponsor, ile wejść przyszło z linku wysłanego przez organizatora. Do tego lejek
+-- w `/admin/analityka` ciągnął surowe zdarzenia z limitem 10 000 i pokazywał „9999”.
+--
+-- GRANICE (bez zmian względem 214). Żadnego identyfikatora w przeglądarce. Czas na
+-- stronie przypinamy do wiersza wejścia, a aktualizację przyjmujemy tylko od tej
+-- samej osoby w tym samym dniu: serwer liczy jeszcze raz pseudonim dnia z IP
+-- i przeglądarki i porównuje. Po północy sól znika, więc wiersza z wczoraj nikt
+-- już nie przedłuży. IP dalej nie trafia do żadnej tabeli.
+--
+-- Same dokładające zmiany (kolumny bez NOT NULL, funkcje). `DROP FUNCTION` niżej
+-- usuwa starą wersję `zapisz_odslone` (zwracała void, teraz numer wejścia):
+-- Postgres nie zmienia typu wyniku przez CREATE OR REPLACE.
+
+-- ── 1. Nowe kolumny wejścia ─────────────────────────────────────────────────
+ALTER TABLE odslony ADD COLUMN IF NOT EXISTS czas_s   integer;     -- widoczny czas na stronie, sekundy
+ALTER TABLE odslony ADD COLUMN IF NOT EXISTS ostatnio timestamptz; -- ostatni sygnał „strona otwarta”
+ALTER TABLE odslony ADD COLUMN IF NOT EXISTS pwa      boolean;     -- wejście z zainstalowanej aplikacji
+
+-- „Kto jest teraz”: szukamy po ostatnim sygnale z ostatnich godzin.
+CREATE INDEX IF NOT EXISTS idx_odslony_ostatnio ON odslony (ostatnio DESC) WHERE ostatnio IS NOT NULL;
+
+-- ── 2. Pseudonim dnia w jednym miejscu ──────────────────────────────────────
+CREATE OR REPLACE FUNCTION public._gosc_dnia(p_ip text, p_ua text)
+RETURNS text
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, extensions, pg_temp
+AS $$
+DECLARE
+  v_dzien date := (now() AT TIME ZONE 'Europe/Warsaw')::date;
+  v_sol   bytea;
+BEGIN
+  SELECT s.sol INTO v_sol FROM odslony_sol s WHERE s.dzien = v_dzien;
+  IF v_sol IS NULL THEN
+    INSERT INTO odslony_sol (dzien, sol) VALUES (v_dzien, gen_random_bytes(32))
+      ON CONFLICT (dzien) DO NOTHING;
+    SELECT s.sol INTO v_sol FROM odslony_sol s WHERE s.dzien = v_dzien;
+    DELETE FROM odslony_sol WHERE dzien < v_dzien;
+  END IF;
+  RETURN left(encode(digest(
+           v_sol || convert_to(coalesce(p_ip, '') || '|' || coalesce(left(p_ua, 400), ''), 'UTF8'),
+           'sha256'), 'hex'), 16);
+END $$;
+REVOKE ALL ON FUNCTION public._gosc_dnia(text, text) FROM PUBLIC, anon, authenticated;
+
+-- ── 3. Zapis wejścia: teraz zwraca jego numer ───────────────────────────────
+DROP FUNCTION IF EXISTS public.zapisz_odslone(text, text, text, text, text, text, text, text, text, text, text);
+
+CREATE OR REPLACE FUNCTION public.zapisz_odslone(
+  p_sciezka    text,
+  p_zakladka   text DEFAULT NULL,
+  p_zrodlo     text DEFAULT NULL,
+  p_ref_host   text DEFAULT NULL,
+  p_kampania   text DEFAULT NULL,
+  p_urzadzenie text DEFAULT NULL,
+  p_ip         text DEFAULT NULL,
+  p_ua         text DEFAULT NULL,
+  p_miasto     text DEFAULT NULL,
+  p_region     text DEFAULT NULL,
+  p_kraj       text DEFAULT NULL,
+  p_pwa        boolean DEFAULT NULL
+)
+RETURNS bigint
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, extensions, pg_temp
+AS $$
+DECLARE
+  v_dzien     date := (now() AT TIME ZONE 'Europe/Warsaw')::date;
+  v_gosc      text;
+  v_id        bigint;
+  v_sciezka   text := left(coalesce(p_sciezka, ''), 300);
+  v_zakladka  text := nullif(left(lower(btrim(coalesce(p_zakladka, ''))), 30), '');
+  v_seg       text[];
+  v_s1        text;
+  v_s2        text;
+  v_s3        text;
+  v_s4        text;
+  v_rodzaj    text;
+  v_podstrona text;
+  v_szczegol  text;
+  v_turniej   uuid;
+  v_mecz      uuid;
+  v_zrodlo    text := coalesce(p_zrodlo, 'bezposrednie');
+  c_uuid CONSTANT text := '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$';
+BEGIN
+  IF v_sciezka !~ '^/' THEN
+    RETURN NULL;
+  END IF;
+  IF v_sciezka ~ '^/admin(/|$)' THEN
+    RETURN NULL;
+  END IF;
+  IF v_zrodlo NOT IN ('wyszukiwarka', 'model', 'zewnetrzne', 'bezposrednie', 'wewnetrzne') THEN
+    v_zrodlo := 'bezposrednie';
+  END IF;
+
+  v_gosc := public._gosc_dnia(p_ip, p_ua);
+
+  v_seg := string_to_array(split_part(v_sciezka, '?', 1), '/');
+  v_s1 := coalesce(v_seg[2], '');
+  v_s2 := coalesce(v_seg[3], '');
+  v_s3 := coalesce(v_seg[4], '');
+  v_s4 := coalesce(v_seg[5], '');
+
+  IF v_s1 IN ('turnieje', 'ligi') AND v_s2 NOT IN ('', 'nowe', 'nowy') THEN
+    IF lower(v_s2) ~ c_uuid THEN
+      SELECT t.id INTO v_turniej FROM turnieje t WHERE t.id = lower(v_s2)::uuid;
+    ELSE
+      SELECT a.turniej_id INTO v_turniej FROM adresy_z_nazwa a
+       WHERE a.slug = lower(v_s2) AND a.turniej_id IS NOT NULL;
+    END IF;
+    v_podstrona := CASE WHEN v_s3 = '' THEN 'info' ELSE left(v_s3, 30) END;
+    IF v_s3 IN ('mecz', 'druzyna') AND v_s4 <> '' THEN
+      IF v_s3 = 'mecz' AND lower(v_s4) ~ c_uuid THEN
+        SELECT m.numer::text INTO v_szczegol FROM turniej_mecze m WHERE m.id = lower(v_s4)::uuid;
+      ELSE
+        v_szczegol := left(lower(v_s4), 40);
+      END IF;
+    END IF;
+  ELSIF v_s1 = 't' AND v_s2 <> '' THEN
+    SELECT d.turniej_id, d.id::text INTO v_turniej, v_szczegol
+      FROM turniej_druzyny d WHERE upper(d.kod_dolaczenia) = upper(v_s2);
+    v_podstrona := 'link_druzyny';
+  ELSIF v_s1 = 'k' AND v_s2 <> '' THEN
+    SELECT k.turniej_id, k.druzyna_id::text INTO v_turniej, v_szczegol
+      FROM turniej_kody_kapitana k WHERE k.kod = upper(v_s2);
+    v_podstrona := 'link_kapitana';
+  ELSIF v_s1 = 'o' AND v_s2 <> '' THEN
+    SELECT z.turniej_id INTO v_turniej FROM turniej_zaproszenia_osob z WHERE z.kod = upper(v_s2);
+    v_podstrona := 'zaproszenie';
+  ELSIF v_s1 = 'wydarzenia' AND v_s2 NOT IN ('', 'nowe') THEN
+    IF lower(v_s2) ~ c_uuid THEN
+      SELECT e.id INTO v_mecz FROM events e WHERE e.id = lower(v_s2)::uuid;
+    ELSE
+      SELECT a.event_id INTO v_mecz FROM adresy_z_nazwa a
+       WHERE a.slug = lower(v_s2) AND a.event_id IS NOT NULL;
+    END IF;
+    v_podstrona := CASE WHEN v_s3 = '' THEN 'info' ELSE left(v_s3, 30) END;
+  ELSIF v_s1 = 'd' AND v_s2 <> '' THEN
+    SELECT e.id INTO v_mecz FROM events e WHERE e.join_code = v_s2;
+    v_podstrona := 'link_meczu';
+  END IF;
+
+  IF v_turniej IS NULL THEN
+    v_zakladka := NULL;
+  END IF;
+
+  -- Powtórka w 30 s (jak w 214). Zwracamy numer TAMTEGO wejścia: czas na stronie
+  -- dopisze się do niego, zamiast przepaść.
+  SELECT o.id INTO v_id FROM odslony o
+   WHERE o.gosc = v_gosc
+     AND o.created_at > now() - interval '30 seconds'
+     AND o.zakladka IS NOT DISTINCT FROM v_zakladka
+     AND CASE
+           WHEN v_turniej IS NOT NULL THEN
+             o.turniej_id = v_turniej
+             AND o.podstrona IS NOT DISTINCT FROM v_podstrona
+             AND o.szczegol IS NOT DISTINCT FROM v_szczegol
+           WHEN v_mecz IS NOT NULL THEN
+             o.event_id = v_mecz AND o.turniej_id IS NULL
+           ELSE o.sciezka = v_sciezka
+         END
+   ORDER BY o.created_at DESC
+   LIMIT 1;
+  IF v_id IS NOT NULL THEN
+    RETURN v_id;
+  END IF;
+
+  v_rodzaj := CASE
+    WHEN v_turniej IS NOT NULL THEN 'turniej'
+    WHEN v_mecz IS NOT NULL THEN 'mecz'
+    WHEN v_s1 = '' THEN 'glowna'
+    ELSE left(v_s1, 30)
+  END;
+
+  INSERT INTO odslony (
+    dzien, gosc, user_id, sciezka, rodzaj, podstrona, zakladka, szczegol,
+    turniej_id, event_id, zrodlo, ref_host, kampania, urzadzenie, miasto, region, kraj, pwa
+  ) VALUES (
+    v_dzien, v_gosc, auth.uid(), v_sciezka, v_rodzaj,
+    CASE WHEN v_turniej IS NOT NULL OR v_mecz IS NOT NULL THEN v_podstrona END,
+    v_zakladka,
+    v_szczegol, v_turniej, v_mecz, v_zrodlo,
+    nullif(left(lower(btrim(coalesce(p_ref_host, ''))), 100), ''),
+    nullif(left(lower(btrim(coalesce(p_kampania, ''))), 60), ''),
+    CASE WHEN p_urzadzenie IN ('telefon', 'tablet', 'komputer') THEN p_urzadzenie END,
+    nullif(left(btrim(coalesce(p_miasto, '')), 80), ''),
+    nullif(left(btrim(coalesce(p_region, '')), 20), ''),
+    nullif(left(upper(btrim(coalesce(p_kraj, ''))), 2), ''),
+    p_pwa
+  )
+  RETURNING id INTO v_id;
+  RETURN v_id;
+END $$;
+
+REVOKE ALL ON FUNCTION public.zapisz_odslone(text, text, text, text, text, text, text, text, text, text, text, boolean) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.zapisz_odslone(text, text, text, text, text, text, text, text, text, text, text, boolean)
+  TO anon, authenticated, service_role;
+
+-- ── 4. Czas na stronie ──────────────────────────────────────────────────────
+-- Przeglądarka co minutę (i przy zamknięciu karty) mówi: „wejście N trwa już S
+-- sekund widocznego czasu”. Przyjmujemy tylko od tej samej osoby w tym samym dniu
+-- (pseudonim liczony jeszcze raz z IP i przeglądarki) i tylko w górę, do 12 h
+-- (ekran turniejowy na telewizorze potrafi wisieć cały dzień).
+CREATE OR REPLACE FUNCTION public.odslona_trwa(
+  p_id      bigint,
+  p_sekundy integer,
+  p_ip      text DEFAULT NULL,
+  p_ua      text DEFAULT NULL
+)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, extensions, pg_temp
+AS $$
+BEGIN
+  IF p_id IS NULL OR p_sekundy IS NULL OR p_sekundy < 0 THEN
+    RETURN;
+  END IF;
+  UPDATE odslony o
+     SET czas_s   = greatest(coalesce(o.czas_s, 0), least(p_sekundy, 43200)),
+         ostatnio = now()
+   WHERE o.id = p_id
+     AND o.dzien = (now() AT TIME ZONE 'Europe/Warsaw')::date
+     AND o.gosc = public._gosc_dnia(p_ip, p_ua);
+END $$;
+REVOKE ALL ON FUNCTION public.odslona_trwa(bigint, integer, text, text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.odslona_trwa(bigint, integer, text, text) TO anon, authenticated, service_role;
+
+-- Kto może czytać raport: cały serwis tylko admin, jeden turniej także organizator
+-- po udostępnieniu (215/216).
+CREATE OR REPLACE FUNCTION public._analityka_wolno(p_turniej uuid)
+RETURNS void
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+BEGIN
+  IF p_turniej IS NULL THEN
+    IF NOT public.czy_admin() THEN
+      RAISE EXCEPTION 'Tylko dla administratora' USING ERRCODE = '42501';
+    END IF;
+  ELSIF NOT public.moze_widziec_statystyki_turnieju(p_turniej) THEN
+    RAISE EXCEPTION 'Statystyki tego turnieju nie są udostępnione' USING ERRCODE = '42501';
+  END IF;
+END $$;
+REVOKE ALL ON FUNCTION public._analityka_wolno(uuid) FROM PUBLIC, anon, authenticated;
+
+-- Obsługa (organizator, osoby turnieju, admini) liczona w dniu po pseudonimie,
+-- tak jak w 215: jej wejścia nie są publicznością.
+CREATE OR REPLACE FUNCTION public._odslony_publicznosci(p_turniej uuid, p_od date, p_do date)
+RETURNS SETOF odslony
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+  WITH obsluga AS (
+    SELECT t.organizator_id AS uid FROM turnieje t WHERE t.id = p_turniej
+    UNION SELECT os.user_id FROM turniej_osoby os WHERE os.turniej_id = p_turniej
+    UNION SELECT p.id FROM profiles p WHERE p.is_admin
+  )
+  SELECT x.* FROM odslony x
+   WHERE x.dzien BETWEEN p_od AND p_do
+     AND (p_turniej IS NULL OR x.turniej_id = p_turniej)
+     AND NOT EXISTS (SELECT 1 FROM odslony y JOIN obsluga s ON s.uid = y.user_id
+                      WHERE y.dzien = x.dzien AND y.gosc = x.gosc)
+$$;
+REVOKE ALL ON FUNCTION public._odslony_publicznosci(uuid, date, date) FROM PUBLIC, anon, authenticated;
+
+-- ── 5. Teraz na stronie ─────────────────────────────────────────────────────
+-- „Teraz” = ostatni sygnał z otwartej karty w ciągu 3 minut (sygnał idzie co
+-- minutę, gdy karta jest widoczna). Każdą osobę liczymy raz, w miejscu, w którym
+-- była ostatnio.
+CREATE OR REPLACE FUNCTION public.analityka_teraz(p_turniej uuid DEFAULT NULL)
+RETURNS jsonb
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+  v_dzis date := (now() AT TIME ZONE 'Europe/Warsaw')::date;
+  v jsonb;
+BEGIN
+  PERFORM public._analityka_wolno(p_turniej);
+
+  WITH o AS (
+    SELECT * FROM public._odslony_publicznosci(p_turniej, v_dzis - 1, v_dzis)
+  ),
+  ostatnie AS (
+    SELECT DISTINCT ON (o.dzien, o.gosc) o.*, coalesce(o.ostatnio, o.created_at) AS sygnal
+      FROM o
+     ORDER BY o.dzien, o.gosc, coalesce(o.ostatnio, o.created_at) DESC
+  ),
+  teraz AS (SELECT * FROM ostatnie WHERE sygnal > now() - interval '3 minutes')
+  SELECT jsonb_build_object(
+    'teraz', (SELECT count(*) FROM teraz),
+    'ostatnia_godzina', (SELECT count(*) FROM ostatnie WHERE sygnal > now() - interval '1 hour'),
+    'dzis', (SELECT count(DISTINCT o.gosc) FROM o WHERE o.dzien = v_dzis),
+    'ekrany', (SELECT count(*) FROM teraz WHERE teraz.podstrona = 'ekran'),
+    'turnieje', coalesce((
+      SELECT jsonb_agg(r ORDER BY (r->>'teraz')::int DESC) FROM (
+        SELECT jsonb_build_object('id', t.id, 'nazwa', t.nazwa, 'teraz', count(*)) AS r
+          FROM teraz JOIN turnieje t ON t.id = teraz.turniej_id
+         GROUP BY t.id, t.nazwa) q), '[]'::jsonb),
+    'strony', coalesce((
+      SELECT jsonb_agg(r ORDER BY (r->>'teraz')::int DESC) FROM (
+        SELECT jsonb_build_object('strona', x.strona, 'teraz', count(*)) AS r
+          FROM (SELECT CASE WHEN p_turniej IS NOT NULL
+                            THEN coalesce(teraz.podstrona, 'info') || coalesce(' · ' || teraz.zakladka, '')
+                            ELSE teraz.sciezka END AS strona
+                  FROM teraz) x
+         GROUP BY x.strona ORDER BY count(*) DESC LIMIT 15) q), '[]'::jsonb),
+    'urzadzenia', coalesce((
+      SELECT jsonb_object_agg(x.u, x.ile) FROM (
+        SELECT coalesce(teraz.urzadzenie, 'nieznane') AS u, count(*) AS ile FROM teraz GROUP BY 1) x), '{}'::jsonb),
+    'minuty', coalesce((
+      -- Ostatnia godzina minuta po minucie: ile osób dało znak życia.
+      SELECT jsonb_agg(jsonb_build_object('minuta', m.minuta, 'osoby', coalesce(x.ile, 0)) ORDER BY m.minuta)
+        FROM generate_series(date_trunc('minute', now()) - interval '59 minutes',
+                             date_trunc('minute', now()), interval '1 minute') AS m(minuta)
+        LEFT JOIN (
+          SELECT date_trunc('minute', coalesce(o.ostatnio, o.created_at)) AS minuta, count(DISTINCT o.gosc) AS ile
+            FROM o WHERE coalesce(o.ostatnio, o.created_at) > now() - interval '1 hour'
+           GROUP BY 1) x ON x.minuta = m.minuta), '[]'::jsonb)
+  ) INTO v;
+  RETURN v;
+END $$;
+REVOKE ALL ON FUNCTION public.analityka_teraz(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.analityka_teraz(uuid) TO authenticated;
+
+-- ── 6. Zaangażowanie: jak długo i ile stron ─────────────────────────────────
+CREATE OR REPLACE FUNCTION public.analityka_zaangazowanie(p_od date, p_do date, p_turniej uuid DEFAULT NULL)
+RETURNS jsonb
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+  v jsonb;
+BEGIN
+  PERFORM public._analityka_wolno(p_turniej);
+
+  WITH o AS (
+    SELECT * FROM public._odslony_publicznosci(p_turniej, p_od, p_do)
+  ),
+  wizyty AS (
+    SELECT o.dzien, o.gosc, count(*) AS stron, sum(coalesce(o.czas_s, 0)) AS czas,
+           bool_or(coalesce(o.pwa, false)) AS pwa
+      FROM o GROUP BY o.dzien, o.gosc
+  )
+  SELECT jsonb_build_object(
+    'wizyty', (SELECT count(*) FROM wizyty),
+    'z_pomiarem', (SELECT count(*) FROM o WHERE o.czas_s IS NOT NULL),
+    'mediana_s', (SELECT round(percentile_cont(0.5) WITHIN GROUP (ORDER BY o.czas_s)::numeric)
+                    FROM o WHERE o.czas_s IS NOT NULL),
+    'mediana_wizyty_s', (SELECT round(percentile_cont(0.5) WITHIN GROUP (ORDER BY w.czas)::numeric)
+                           FROM wizyty w WHERE w.czas > 0),
+    'czas_laczny_s', (SELECT coalesce(sum(w.czas), 0) FROM wizyty w),
+    'srednio_stron', (SELECT round(avg(w.stron), 1) FROM wizyty w),
+    'jedna_strona', (SELECT count(*) FROM wizyty w WHERE w.stron = 1),
+    'ponad_minute', (SELECT count(*) FROM wizyty w WHERE w.czas >= 60),
+    'pwa', (SELECT count(*) FROM wizyty w WHERE w.pwa),
+    'strony', coalesce((
+      SELECT jsonb_agg(r ORDER BY (r->>'goscie')::int DESC) FROM (
+        -- Dla turnieju: podstrona i zakładka (podpisy robi `nazwaPodstrony()`);
+        -- dla całego serwisu: rodzaj strony.
+        SELECT jsonb_build_object(
+                 'strona', x.strona, 'podstrona', x.ps, 'zakladka', x.zk,
+                 'goscie', count(DISTINCT (x.dzien, x.gosc)),
+                 'mediana_s', round(percentile_cont(0.5) WITHIN GROUP (ORDER BY x.czas_s)::numeric),
+                 'czas_laczny_s', coalesce(sum(x.czas_s), 0)) AS r
+          FROM (SELECT o.dzien, o.gosc, o.czas_s,
+                       CASE WHEN p_turniej IS NOT NULL THEN NULL ELSE o.rodzaj END AS strona,
+                       CASE WHEN p_turniej IS NOT NULL THEN o.podstrona END AS ps,
+                       CASE WHEN p_turniej IS NOT NULL THEN o.zakladka END AS zk
+                  FROM o) x
+         GROUP BY x.strona, x.ps, x.zk ORDER BY count(DISTINCT (x.dzien, x.gosc)) DESC LIMIT 15) q), '[]'::jsonb)
+  ) INTO v;
+  RETURN v;
+END $$;
+REVOKE ALL ON FUNCTION public.analityka_zaangazowanie(date, date, uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.analityka_zaangazowanie(date, date, uuid) TO authenticated;
+
+-- ── 7. Akcje (lejek) liczone w bazie ────────────────────────────────────────
+-- Zastępuje pobieranie surowych zdarzeń do przeglądarki (limit 10 000, który
+-- panel pokazywał jako „9999 zdarzeń”). Reguły jak w `lib/analytics.ts`
+-- (`powtarzalnoscOrganizatora`, `konwersjaGoscia`, `zrodloZdarzenia`).
+CREATE OR REPLACE FUNCTION public.analityka_akcje(p_dni integer DEFAULT 30)
+RETURNS jsonb
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+  v_dni integer := least(greatest(coalesce(p_dni, 30), 1), 366);
+  v_od  timestamptz := now() - make_interval(days => least(greatest(coalesce(p_dni, 30), 1), 366));
+  v     jsonb;
+BEGIN
+  PERFORM public._analityka_wolno(NULL);
+
+  WITH e AS (
+    SELECT a.*, (a.created_at AT TIME ZONE 'Europe/Warsaw')::date AS dzien
+      FROM analytics_events a WHERE a.created_at >= v_od
+  ),
+  dni_osob AS (
+    SELECT e.user_id, count(DISTINCT e.dzien) AS dni FROM e WHERE e.user_id IS NOT NULL GROUP BY 1
+  ),
+  org AS (
+    SELECT e.user_id, array_agg(e.created_at ORDER BY e.created_at) AS czasy
+      FROM e WHERE e.event_type = 'event_created' AND e.user_id IS NOT NULL GROUP BY 1
+  )
+  SELECT jsonb_build_object(
+    'dni_okna', v_dni,
+    'zdarzenia', (SELECT count(*) FROM e),
+    'aktywni_dzis', (SELECT count(DISTINCT e.user_id) FROM e WHERE e.created_at >= now() - interval '1 day'),
+    'aktywni_7', (SELECT count(DISTINCT e.user_id) FROM e WHERE e.created_at >= now() - interval '7 days'),
+    'aktywni_okno', (SELECT count(*) FROM dni_osob),
+    'powracajacy', (SELECT count(*) FROM dni_osob WHERE dni >= 2),
+    'typy', coalesce((
+      SELECT jsonb_agg(r ORDER BY (r->>'okno')::int DESC) FROM (
+        SELECT jsonb_build_object(
+                 'typ', e.event_type,
+                 'dzis', count(*) FILTER (WHERE e.created_at >= now() - interval '1 day'),
+                 'd7', count(*) FILTER (WHERE e.created_at >= now() - interval '7 days'),
+                 'okno', count(*),
+                 'osoby', count(DISTINCT e.user_id)) AS r
+          FROM e GROUP BY e.event_type) q), '[]'::jsonb),
+    'dni', coalesce((
+      SELECT jsonb_agg(jsonb_build_object('dzien', d.dzien::date, 'zdarzenia', coalesce(x.ile, 0),
+                                          'osoby', coalesce(x.osoby, 0)) ORDER BY d.dzien)
+        FROM generate_series((now() AT TIME ZONE 'Europe/Warsaw')::date - 13,
+                             (now() AT TIME ZONE 'Europe/Warsaw')::date, interval '1 day') AS d(dzien)
+        LEFT JOIN (SELECT e.dzien, count(*) AS ile, count(DISTINCT e.user_id) AS osoby
+                     FROM e GROUP BY e.dzien) x ON x.dzien = d.dzien::date), '[]'::jsonb),
+    'organizatorzy', (SELECT jsonb_build_object(
+        'organizatorzy', count(*),
+        'z_drugim', count(*) FILTER (WHERE array_length(org.czasy, 1) >= 2),
+        'mediana_dni', (SELECT round(percentile_cont(0.5) WITHIN GROUP (
+                                 ORDER BY round(extract(epoch FROM o2.czasy[2] - o2.czasy[1]) / 86400))::numeric)
+                          FROM org o2 WHERE array_length(o2.czasy, 1) >= 2))
+      FROM org),
+    'goscie', jsonb_build_object(
+        'zapisy', (SELECT count(*) FROM e WHERE e.event_type = 'guest_joined'),
+        'przejecia', (SELECT count(*) FROM e WHERE e.event_type = 'guest_claimed')),
+    'boisko_zrodla_7', coalesce((
+      SELECT jsonb_agg(jsonb_build_object('zrodlo', x.zrodlo, 'ile', x.ile) ORDER BY x.ile DESC, x.zrodlo)
+        FROM (SELECT CASE WHEN e.metadata->>'zrodlo' IN ('wyszukiwarka', 'model', 'zewnetrzne', 'bezposrednie', 'wewnetrzne')
+                          THEN e.metadata->>'zrodlo' ELSE 'nieznane' END AS zrodlo, count(*) AS ile
+                FROM e WHERE e.event_type = 'boisko_otwarte' AND e.created_at >= now() - interval '7 days'
+               GROUP BY 1) x), '[]'::jsonb),
+    'ostatnie', coalesce((
+      SELECT jsonb_agg(jsonb_build_object('id', x.id, 'typ', x.event_type, 'email', x.user_email,
+                                          'sciezka', x.path, 'metadata', x.metadata, 'created_at', x.created_at)
+                       ORDER BY x.created_at DESC)
+        FROM (SELECT * FROM e ORDER BY e.created_at DESC LIMIT 100) x), '[]'::jsonb)
+  ) INTO v;
+  RETURN v;
+END $$;
+REVOKE ALL ON FUNCTION public.analityka_akcje(integer) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.analityka_akcje(integer) TO authenticated;
+
+-- ── 8. Kohorty kont: czy nowe konta wracają ─────────────────────────────────
+-- Tydzień założenia konta → ilu wróciło w dniach 1–7 i 8–30, ilu założyło mecz,
+-- zagrało, weszło do ekipy. „Wrócił” = jakikolwiek ślad zalogowanego (wejście
+-- z 214 albo akcja z 047) w innym dniu niż założenie. Mianownik każdej stopy to
+-- konta dość stare, żeby okno się domknęło; młodsze nie ciągną procentu w dół.
+CREATE OR REPLACE FUNCTION public.analityka_kohorty(p_tygodni integer DEFAULT 12)
+RETURNS jsonb
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+  v_dzis date := (now() AT TIME ZONE 'Europe/Warsaw')::date;
+  v_od   date := date_trunc('week', (now() AT TIME ZONE 'Europe/Warsaw'))::date
+                 - 7 * (least(greatest(coalesce(p_tygodni, 12), 1), 104) - 1);
+  v      jsonb;
+BEGIN
+  PERFORM public._analityka_wolno(NULL);
+
+  WITH u AS (
+    SELECT u.id, u.created_at, (u.created_at AT TIME ZONE 'Europe/Warsaw')::date AS dz,
+           coalesce(u.raw_app_meta_data->>'provider', 'email') AS dostawca
+      FROM auth.users u
+     WHERE (u.created_at AT TIME ZONE 'Europe/Warsaw')::date >= v_od
+  ),
+  akt AS (
+    SELECT a.user_id, (a.created_at AT TIME ZONE 'Europe/Warsaw')::date AS d
+      FROM analytics_events a WHERE a.user_id IN (SELECT id FROM u)
+    UNION
+    SELECT o.user_id, o.dzien FROM odslony o WHERE o.user_id IN (SELECT id FROM u)
+  ),
+  k AS (
+    SELECT u.id, date_trunc('week', u.dz)::date AS tydzien, u.dz, u.dostawca,
+           EXISTS (SELECT 1 FROM akt WHERE akt.user_id = u.id AND akt.d BETWEEN u.dz + 1 AND u.dz + 7) AS w7,
+           EXISTS (SELECT 1 FROM akt WHERE akt.user_id = u.id AND akt.d BETWEEN u.dz + 8 AND u.dz + 30) AS w30,
+           EXISTS (SELECT 1 FROM events e WHERE e.organizer_id = u.id) AS mecz_zalozyl,
+           EXISTS (SELECT 1 FROM event_participants ep WHERE ep.user_id = u.id) AS zagral,
+           EXISTS (SELECT 1 FROM group_members gm WHERE gm.user_id = u.id) AS ekipa,
+           EXISTS (SELECT 1 FROM turnieje t WHERE t.organizator_id = u.id) AS turniej_zalozyl,
+           (EXISTS (SELECT 1 FROM turniej_zawodnicy z WHERE z.user_id = u.id)
+            OR EXISTS (SELECT 1 FROM turniej_druzyny d WHERE d.kapitan_id = u.id)
+            OR EXISTS (SELECT 1 FROM turniej_obserwujacy ob WHERE ob.user_id = u.id)) AS z_turniejem
+      FROM u
+  ),
+  podsumuj AS (
+    SELECT k.tydzien AS grupa, k.*,
+           (k.dz <= v_dzis - 7) AS dojrzale7, (k.dz <= v_dzis - 30) AS dojrzale30
+      FROM k
+  )
+  SELECT jsonb_build_object(
+    'od', v_od,
+    'tygodnie', coalesce((
+      SELECT jsonb_agg(r ORDER BY r->>'tydzien' DESC) FROM (
+        SELECT jsonb_build_object(
+                 'tydzien', p.grupa,
+                 'nowe', count(*),
+                 'google', count(*) FILTER (WHERE p.dostawca = 'google'),
+                 'z_turniejem', count(*) FILTER (WHERE p.z_turniejem),
+                 'dojrzale7', count(*) FILTER (WHERE p.dojrzale7),
+                 'wrocili7', count(*) FILTER (WHERE p.dojrzale7 AND p.w7),
+                 'dojrzale30', count(*) FILTER (WHERE p.dojrzale30),
+                 'wrocili30', count(*) FILTER (WHERE p.dojrzale30 AND p.w30),
+                 'mecz_zalozyl', count(*) FILTER (WHERE p.mecz_zalozyl),
+                 'zagral', count(*) FILTER (WHERE p.zagral),
+                 'ekipa', count(*) FILTER (WHERE p.ekipa),
+                 'turniej_zalozyl', count(*) FILTER (WHERE p.turniej_zalozyl)) AS r
+          FROM podsumuj p GROUP BY p.grupa) q), '[]'::jsonb),
+    -- To samo w dwóch kupkach: konto związane z turniejem i reszta. Odpowiada na
+    -- pytanie, czy turnieje przyprowadzają ludzi, którzy zostają.
+    'wg_zrodla', coalesce((
+      SELECT jsonb_agg(r ORDER BY r->>'zrodlo') FROM (
+        SELECT jsonb_build_object(
+                 'zrodlo', CASE WHEN p.z_turniejem THEN 'turniej' ELSE 'inne' END,
+                 'nowe', count(*),
+                 'dojrzale7', count(*) FILTER (WHERE p.dojrzale7),
+                 'wrocili7', count(*) FILTER (WHERE p.dojrzale7 AND p.w7),
+                 'dojrzale30', count(*) FILTER (WHERE p.dojrzale30),
+                 'wrocili30', count(*) FILTER (WHERE p.dojrzale30 AND p.w30),
+                 'mecz_zalozyl', count(*) FILTER (WHERE p.mecz_zalozyl),
+                 'zagral', count(*) FILTER (WHERE p.zagral),
+                 'ekipa', count(*) FILTER (WHERE p.ekipa)) AS r
+          FROM podsumuj p GROUP BY p.z_turniejem) q), '[]'::jsonb)
+  ) INTO v;
+  RETURN v;
+END $$;
+REVOKE ALL ON FUNCTION public.analityka_kohorty(integer) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.analityka_kohorty(integer) TO authenticated;
+
+-- ── 9. Turniej: sponsorzy, wysłane linki, lejek, co po turnieju ──────────────
+CREATE OR REPLACE FUNCTION public.analityka_turnieju_wiecej(p_turniej uuid)
+RETURNS jsonb
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+  v_utworzony timestamptz;
+  v_koniec    date;
+  v_po        timestamptz;
+  v           jsonb;
+BEGIN
+  PERFORM public._analityka_wolno(p_turniej);
+  SELECT t.created_at, coalesce(t.data_konca, t.data_startu)
+    INTO v_utworzony, v_koniec
+    FROM turnieje t WHERE t.id = p_turniej;
+  IF v_utworzony IS NULL THEN
+    RETURN NULL;
+  END IF;
+  -- „Po turnieju” zaczyna się o północy po ostatnim dniu (czas polski).
+  v_po := ((v_koniec + 1)::timestamp AT TIME ZONE 'Europe/Warsaw');
+
+  WITH d AS (SELECT * FROM turniej_druzyny WHERE turniej_id = p_turniej),
+  ev AS (
+    SELECT e.* FROM analytics_events e
+     WHERE e.created_at >= v_utworzony
+       AND (e.metadata->>'turniejId' = p_turniej::text
+            OR e.metadata->>'druzynaId' IN (SELECT d.id::text FROM d))
+  ),
+  o AS (SELECT * FROM public._odslony_publicznosci(p_turniej, (v_utworzony AT TIME ZONE 'Europe/Warsaw')::date,
+                                                   (now() AT TIME ZONE 'Europe/Warsaw')::date)),
+  ludzie AS (
+    SELECT z.user_id AS uid FROM turniej_zawodnicy z JOIN d ON d.id = z.druzyna_id
+     WHERE d.status = 'przyjeta' AND z.user_id IS NOT NULL
+    UNION SELECT d.kapitan_id FROM d WHERE d.kapitan_id IS NOT NULL
+    UNION SELECT ob.user_id FROM turniej_obserwujacy ob WHERE ob.turniej_id = p_turniej
+  ),
+  nowe AS (
+    SELECT u.id FROM ludzie l JOIN auth.users u ON u.id = l.uid WHERE u.created_at >= v_utworzony
+  ),
+  po AS (
+    SELECT l.uid,
+           (l.uid IN (SELECT id FROM nowe)) AS nowy,
+           (EXISTS (SELECT 1 FROM odslony x WHERE x.user_id = l.uid AND x.created_at >= v_po)
+            OR EXISTS (SELECT 1 FROM analytics_events a WHERE a.user_id = l.uid AND a.created_at >= v_po)) AS wrocil,
+           EXISTS (SELECT 1 FROM events e WHERE e.organizer_id = l.uid AND e.created_at >= v_po) AS mecz_zalozyl,
+           EXISTS (SELECT 1 FROM event_participants ep WHERE ep.user_id = l.uid AND ep.created_at >= v_po) AS zagral,
+           EXISTS (SELECT 1 FROM group_members gm WHERE gm.user_id = l.uid AND gm.joined_at >= v_po) AS ekipa,
+           EXISTS (SELECT 1 FROM turniej_zawodnicy z2 JOIN turniej_druzyny d2 ON d2.id = z2.druzyna_id
+                    JOIN turnieje t2 ON t2.id = d2.turniej_id
+                    WHERE z2.user_id = l.uid AND t2.id <> p_turniej AND t2.data_startu > v_koniec) AS inny_turniej
+      FROM ludzie l
+  )
+  SELECT jsonb_build_object(
+    'sponsorzy', coalesce((
+      SELECT jsonb_agg(jsonb_build_object('id', s.id, 'nazwa', s.nazwa, 'link', s.link IS NOT NULL,
+                                          'klikniecia', (SELECT count(*) FROM ev
+                                                          WHERE ev.event_type = 'turniej_sponsor_klik'
+                                                            AND ev.metadata->>'sponsorId' = s.id::text))
+                       ORDER BY s.kolejnosc, s.created_at)
+        FROM turniej_sponsorzy s WHERE s.turniej_id = p_turniej), '[]'::jsonb),
+    -- Sponsorzy stoją na zakładce Info: to jest ich realna widownia.
+    'info_goscie', (SELECT count(DISTINCT (o.dzien, o.gosc)) FROM o WHERE o.podstrona = 'info' AND o.zakladka IS NULL),
+    'linki_wyslane', (SELECT count(DISTINCT (o.dzien, o.gosc)) FROM o WHERE o.kampania = 'link'),
+    'pwa', (SELECT count(DISTINCT (o.dzien, o.gosc)) FROM o WHERE o.pwa),
+    'lejek', jsonb_build_object(
+        'zglos_goscie', (SELECT count(DISTINCT (o.dzien, o.gosc)) FROM o WHERE o.podstrona = 'zglos'),
+        'zgloszone_przez_kapitana', (SELECT count(*) FROM d WHERE NOT d.dodana_recznie),
+        'link_druzyny_goscie', (SELECT count(DISTINCT (o.dzien, o.gosc)) FROM o WHERE o.podstrona = 'link_druzyny'),
+        'dolaczyli_linkiem', (SELECT count(DISTINCT ev.user_id) FROM ev WHERE ev.event_type = 'turniej_dolaczyl_do_druzyny'),
+        'link_kapitana_goscie', (SELECT count(DISTINCT (o.dzien, o.gosc)) FROM o WHERE o.podstrona = 'link_kapitana'),
+        'kapitan_przejal', (SELECT count(DISTINCT ev.metadata->>'druzynaId') FROM ev
+                             WHERE ev.event_type = 'turniej_kapitan_przejal_druzyne')),
+    'po_turnieju', jsonb_build_object(
+        'od', v_koniec + 1,
+        'trwa', now() < v_po,
+        'ludzie', (SELECT count(*) FROM po),
+        'nowe', (SELECT count(*) FROM po WHERE po.nowy),
+        'wrocili', (SELECT count(*) FROM po WHERE po.wrocil),
+        'nowe_wrocili', (SELECT count(*) FROM po WHERE po.nowy AND po.wrocil),
+        'mecz_zalozyl', (SELECT count(*) FROM po WHERE po.mecz_zalozyl),
+        'zagral', (SELECT count(*) FROM po WHERE po.zagral),
+        'ekipa', (SELECT count(*) FROM po WHERE po.ekipa),
+        'inny_turniej', (SELECT count(*) FROM po WHERE po.inny_turniej))
+  ) INTO v;
+  RETURN v;
+END $$;
+REVOKE ALL ON FUNCTION public.analityka_turnieju_wiecej(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.analityka_turnieju_wiecej(uuid) TO authenticated;
+
+-- ── 10. Lista turniejów do porównania ───────────────────────────────────────
+-- Te same kolumny co w 216 plus to, po czym porównuje się turnieje: szczyt dnia,
+-- ruch spoza Bojo, wysłane linki, nowe konta, kliknięcia sponsorów, mediana czasu.
+CREATE OR REPLACE FUNCTION public.analityka_lista_turniejow()
+RETURNS jsonb
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+BEGIN
+  PERFORM public._analityka_wolno(NULL);
+  RETURN coalesce((
+    SELECT jsonb_agg(r ORDER BY (r->>'data_startu') DESC, r->>'nazwa') FROM (
+      SELECT jsonb_build_object(
+               'id', t.id, 'nazwa', t.nazwa, 'format', t.format, 'status', t.status,
+               'data_startu', t.data_startu, 'data_konca', t.data_konca, 'miasto', t.miasto,
+               'widocznosc', t.widocznosc,
+               'organizator', coalesce(p.display_name, u.email),
+               'druzyny', (SELECT count(*) FROM turniej_druzyny d WHERE d.turniej_id = t.id AND d.status = 'przyjeta'),
+               'zawodnicy', (SELECT count(*) FROM turniej_zawodnicy z JOIN turniej_druzyny d ON d.id = z.druzyna_id
+                              WHERE d.turniej_id = t.id AND d.status = 'przyjeta'),
+               'z_kontem', (SELECT count(*) FROM turniej_zawodnicy z JOIN turniej_druzyny d ON d.id = z.druzyna_id
+                             WHERE d.turniej_id = t.id AND d.status = 'przyjeta' AND z.user_id IS NOT NULL),
+               'nowe_konta', (SELECT count(DISTINCT au.id)
+                                FROM turniej_zawodnicy z JOIN turniej_druzyny d ON d.id = z.druzyna_id
+                                JOIN auth.users au ON au.id = z.user_id
+                               WHERE d.turniej_id = t.id AND d.status = 'przyjeta' AND au.created_at >= t.created_at),
+               'mecze', (SELECT count(*) FROM turniej_mecze m WHERE m.turniej_id = t.id),
+               'rozegrane', (SELECT count(*) FROM turniej_mecze m WHERE m.turniej_id = t.id AND m.status = 'zakonczony'),
+               'odwiedzajacy', ods.goscie,
+               'odslony', ods.odslony,
+               'z_zewnatrz', ods.z_zewnatrz,
+               'linki_wyslane', ods.linki,
+               'mediana_czasu_s', ods.mediana_s,
+               'szczyt_dnia', (SELECT max(x.ile) FROM (SELECT count(DISTINCT o.gosc) AS ile FROM odslony o
+                                                         WHERE o.turniej_id = t.id GROUP BY o.dzien) x),
+               'sponsor_klik', (SELECT count(*) FROM analytics_events e
+                                 WHERE e.event_type = 'turniej_sponsor_klik' AND e.metadata->>'turniejId' = t.id::text),
+               'udostepnienia', (SELECT count(*) FROM analytics_events e
+                                  WHERE e.event_type = 'turniej_udostepniony' AND e.metadata->>'turniejId' = t.id::text),
+               'udostepnione', EXISTS (SELECT 1 FROM turniej_statystyki_udostepnione s WHERE s.turniej_id = t.id)
+             ) AS r
+        FROM turnieje t
+        LEFT JOIN profiles p ON p.id = t.organizator_id
+        LEFT JOIN auth.users u ON u.id = t.organizator_id
+        LEFT JOIN LATERAL (
+          SELECT count(DISTINCT (o.dzien, o.gosc)) AS goscie, count(*) AS odslony,
+                 count(DISTINCT (o.dzien, o.gosc)) FILTER (WHERE o.zrodlo <> 'wewnetrzne') AS z_zewnatrz,
+                 count(DISTINCT (o.dzien, o.gosc)) FILTER (WHERE o.kampania = 'link') AS linki,
+                 round(percentile_cont(0.5) WITHIN GROUP (ORDER BY o.czas_s)::numeric) AS mediana_s
+            FROM odslony o WHERE o.turniej_id = t.id
+        ) ods ON true
+    ) q), '[]'::jsonb);
+END $$;
+REVOKE ALL ON FUNCTION public.analityka_lista_turniejow() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.analityka_lista_turniejow() TO authenticated;
+
+
+-- ─────────────────────────────────────────────────────────────────────────
+-- 218_lipnica_zasady_setow.sql
+-- ─────────────────────────────────────────────────────────────────────────
+-- 218: III Mikołajkowy Turniej Siatkówki MIX (Lipnica Wielka, 19.12.2026):
+-- zasady setów na produkcji i wyczyszczone mecze próbne.
+--
+-- DLACZEGO: decyzja z 2026-12-06 (zawsze DWA sety do 15 z przewagą dwóch,
+-- 1:1 to remis, 3/1/0 pkt) trafiła do skryptu `turniej_mikolajkowy_lipnica.sql`
+-- tylko jako zakomentowany blok „POPRAWKA ZASAD” do puszczenia ręką. Nikt go
+-- nie puścił: 2026-12-15 próba na produkcji pokazała sety do 25 i trzeci set
+-- po 1:1 (konsola liczyła domyślne 3 sety do 25 z migracji 200). Turniej jest
+-- następnego dnia po tej migracji, więc poprawka idzie automatem przy merge'u,
+-- zamiast czekać na kliknięcie w SQL Editorze.
+--
+-- Mecze próbne: przy tej samej próbie zakończono mecz 1:1. Siatkówka liczy
+-- wynik w kolumnie `sety`, bez zdarzeń, więc wystarczy ten sam UPDATE co
+-- w `resetuj_mecz()` (193). Tylko PRZED dniem turnieju (czas polski): po
+-- 19.12 wyniki są prawdziwe i ta migracja ich nie tknie, także przy
+-- ponownym uruchomieniu albo odtwarzaniu bazy od zera.
+--
+-- Dotyka WYŁĄCZNIE tego turnieju (stały identyfikator ze skryptu). Gdy
+-- turnieju nie ma (świeża baza), nic się nie dzieje. Daje się puścić drugi raz.
+
+UPDATE turnieje SET
+  liczba_setow      = 2,
+  wszystkie_sety    = true,
+  set_do_punktow    = 15,
+  punkty_za_wygrana = 3,
+  punkty_za_remis   = 1,
+  regulamin = 'Mecz to zawsze dwa sety do 15 punktów z przewagą dwóch punktów, bez trzeciego seta. '
+    || 'Punktacja: wygrana 2:0 to 3 punkty, remis 1:1 to 1 punkt, porażka 0:2 to 0 punktów. '
+    || 'O kolejności przy równych punktach decyduje bilans setów, potem bilans małych punktów. '
+    || 'Drużyny grają w składzie mieszanym.'
+ WHERE id = md5('bojo-mikolajkowy-lipnica-2026')::uuid;
+
+UPDATE turniej_mecze m SET
+  status = 'zaplanowany', wynik_a = 0, wynik_b = 0, wynik_recznie = false,
+  karne_a = NULL, karne_b = NULL, zwyciezca_id = NULL, walkower_dla = NULL,
+  mvp_zawodnik_id = NULL, zakonczony_at = NULL, rozpoczety_at = NULL, sety = NULL,
+  zegar_od = NULL, zegar_sekundy = 0, polowa = 1
+ WHERE m.turniej_id = md5('bojo-mikolajkowy-lipnica-2026')::uuid
+   AND m.status <> 'zaplanowany'
+   AND (now() AT TIME ZONE 'Europe/Warsaw')::date < date '2026-12-19';

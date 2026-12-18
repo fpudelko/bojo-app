@@ -458,9 +458,9 @@ export default function EditEventPage() {
           <div>
             <Lock className="w-10 h-10 mx-auto mb-3 text-slate-300" />
             <p className="font-medium text-slate-700">Brak dostępu</p>
-            <p className="text-sm mt-1">Tylko organizator może edytować wydarzenie.</p>
+            <p className="text-sm mt-1">Tylko organizator może edytować mecz.</p>
             <Link href={`/wydarzenia/${id}`} className="text-primary-600 text-sm underline mt-4 inline-block">
-              Wróć do wydarzenia
+              Wróć do meczu
             </Link>
           </div>
         </main>
@@ -479,7 +479,7 @@ export default function EditEventPage() {
           <Link href={`/wydarzenia/${id}`} aria-label="Wróć" className="p-2 rounded-lg text-slate-500 hover:bg-slate-100">
             <ArrowLeft className="w-4 h-4" />
           </Link>
-          <h1 className="text-2xl font-bold text-slate-900">Edytuj wydarzenie</h1>
+          <h1 className="text-2xl font-bold text-slate-900">Edytuj mecz</h1>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-5">

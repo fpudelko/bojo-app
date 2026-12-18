@@ -17,7 +17,7 @@ export default function PrywatnosePage() {
       <main className="flex-1 max-w-2xl mx-auto w-full px-4 py-10">
 
         <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 mb-1">Polityka prywatności</h1>
-        <p className="text-sm text-slate-400 mb-8">Ostatnia aktualizacja: {LEGAL.lastUpdated}</p>
+        <p className="text-sm text-slate-400 mb-8">Ostatnia aktualizacja: {LEGAL.privacyLastUpdated}</p>
 
         <LegalSection title="1. Administrator danych">
           <p>
@@ -197,12 +197,26 @@ export default function PrywatnosePage() {
             Służy to wyłącznie rozwojowi serwisu: pokazuje, które kroki sprawiają trudność.
           </p>
           <p className="mt-2">
-            Dla osób <strong>niezalogowanych zapis nie zawiera żadnego identyfikatora</strong>
-            (ani konta, ani adresu e-mail, ani identyfikatora urządzenia czy przeglądarki),
-            więc poszczególnych wizyt nie da się ze sobą powiązać ani przypisać do konkretnej
-            osoby. Dla osób zalogowanych zdarzenie niesie identyfikator konta, żeby dało się
-            odtworzyć ścieżkę w aplikacji; dotyczą ich te same prawa co pozostałych danych
-            konta, w tym prawo do usunięcia (punkt 9).
+            Liczymy też <strong>wejścia na podstrony</strong> (np. ile osób obejrzało stronę
+            turnieju i o której godzinie), razem z rodzajem urządzenia, stroną, z której ktoś
+            przyszedł, oznaczeniem kodu QR albo wysłanego linku (dopisek{' '}
+            <span className="font-mono">?z=</span> w adresie) i przybliżonym miastem ustalonym
+            z adresu sieci. Do wejścia dopisujemy też, <strong>jak długo strona była widoczna
+            na ekranie</strong> (przeglądarka co minutę wysyła sam licznik sekund, gdy karta jest
+            na wierzchu), czy otwarto ją z aplikacji zainstalowanej na telefonie oraz
+            kliknięcia w logotypy sponsorów turnieju. To te same dane o wejściu, bez nowych
+            identyfikatorów.
+          </p>
+          <p className="mt-2">
+            Dla osób <strong>niezalogowanych zapis nie zawiera konta, adresu e-mail ani adresu
+            IP</strong>, a przeglądarka nie dostaje żadnego identyfikatora (nie zapisujemy
+            ciasteczek ani danych lokalnych w tym celu). Żeby policzyć, ile różnych osób weszło
+            w danym dniu, serwer tworzy z adresu IP, przeglądarki i losowej wartości dnia
+            krótki skrót, z którego nie da się odtworzyć adresu IP. Losowa wartość jest
+            usuwana po upływie dnia, więc wizyt z różnych dni nie da się ze sobą powiązać ani
+            przypisać do konkretnej osoby. Dla osób zalogowanych zdarzenie i wejście niosą
+            identyfikator konta, żeby dało się odtworzyć ścieżkę w aplikacji; dotyczą ich te
+            same prawa co pozostałych danych konta, w tym prawo do usunięcia (punkt 9).
           </p>
         </LegalSection>
 

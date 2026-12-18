@@ -126,7 +126,11 @@ export function validatePayments(v: {
   const errs: FieldErrors = {};
   const cost = parseFloat(v.costPln || '0');
   if (cost <= 0) {
-    if (v.platny) errs.costPln = 'Podaj koszt od osoby (albo wyłącz „Mecz płatny").';
+    // „Wpisz kwotę", nie „Podaj koszt od osoby": kreator domyślnie pyta
+    // o koszt wynajmu obiektu i błąd mówił o innym polu, niż stało nad nim
+    // (audyt Lovable, C4). Ta funkcja nie zna trybu wpisywania, więc zdanie
+    // jest neutralne i pasuje do obu.
+    if (v.platny) errs.costPln = 'Wpisz kwotę (albo wyłącz „Mecz płatny").';
     return errs;
   }
   if (cost > MAX_KOSZT_OD_OSOBY_PLN) {
