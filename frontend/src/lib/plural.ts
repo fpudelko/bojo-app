@@ -30,7 +30,20 @@ export function plural(n: number, one: string, few: string, many: string): strin
   return many;
 }
 
+/**
+ * Liczba zapisana po polsku: od 10 000 w górę grupy po trzy cyfry rozdziela
+ * twarda spacja („17 797”), poniżej bez odstępu („1500”), jak w polskiej
+ * normie i w `toLocaleString('pl-PL')`. Ręcznie, nie przez `Intl`: serwer
+ * i przeglądarka muszą dać ten sam znak, inaczej rozjeżdża się hydracja.
+ * Ułamki i liczby nieskończone zwraca bez zmian.
+ */
+export function liczba(n: number): string {
+  if (!Number.isInteger(n) || Math.abs(n) < 10000) return String(n);
+  const znak = n < 0 ? '-' : '';
+  return znak + String(Math.abs(n)).replace(/\B(?=(\d{3})+$)/g, '\u00a0');
+}
+
 /** To samo, ale z liczbą z przodu: withCount(3, 'mecz', 'mecze', 'meczów') → '3 mecze'. */
 export function withCount(n: number, one: string, few: string, many: string): string {
-  return `${n} ${plural(n, one, few, many)}`;
+  return `${liczba(n)} ${plural(n, one, few, many)}`;
 }

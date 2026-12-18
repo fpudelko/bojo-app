@@ -271,8 +271,16 @@ html[data-bottom-nav='1'] .h-screen {
   height: calc(100svh - var(--bottom-nav-h));
 }
 
+/* Room under the last card for the round "Nowy" button, which rises above
+   the bottom bar (audit 2026-12-10). Only when that bar is there: a guest has
+   neither, and a flat pb-28 left ~110 px of empty dark space under every
+   tournament page (review 2026-12-18). */
+.miejsce-na-przycisk-nowy { padding-bottom: 2rem; }
+html[data-bottom-nav='1'] .miejsce-na-przycisk-nowy { padding-bottom: 7rem; }
+
 @media (min-width: 768px) {
   html[data-bottom-nav='1'] { --bottom-nav-h: 0px; }
+  html[data-bottom-nav='1'] .miejsce-na-przycisk-nowy { padding-bottom: 2rem; }
   html[data-bottom-nav='1'] .min-h-screen { min-height: 100vh; }
   html[data-bottom-nav='1'] .h-screen { height: 100vh; }
 }

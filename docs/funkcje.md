@@ -901,6 +901,11 @@ ich układ, nie tylko kolory.
   pływająca pastylka „Powiadom o nowych meczach” i dymek „Brak meczów dla tych
   filtrów” pokazują się tylko nad niepustą listą. Zdanie z makiety „daj znać, że
   czekasz” NIE weszło, bo takiej funkcji nie ma (pomysł w BACKLOG.md, §8).
+- **Górny pasek gościa: Mecze · Turnieje · Boiska, na telefonie i na komputerze**
+  (`MENU_GOSCIA` w `components/layout/Header.tsx`, decyzja właściciela 2026-12-18).
+  Wcześniej komputer pokazywał gościowi „Szukaj · Turnieje” i nie miał wejścia do
+  katalogu boisk. Zalogowany na komputerze ma dalej `NAV_LINKS` (Mecze, Szukaj,
+  Turnieje, Ekipy), jak w dolnej nawigacji.
 - **Dolna nawigacja: Mecze · Szukaj · ＋ · Turnieje · Ekipy** (decyzja właściciela
   2026-12-05, po rozmowie z Jachem). Turnieje robią dziś najwięcej ruchu, a rozmów
   używa jedna ekipa, więc zakładka Rozmowy oddała miejsce Turniejom. Pływający

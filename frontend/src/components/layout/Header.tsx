@@ -19,7 +19,8 @@ import BanerTurniejuNaZywo from '@/components/turnieje/BanerTurniejuNaZywo';
 // The desktop bar used to split into "Znajdź mecz / Mapa boisk" on the left
 // and "Mecze / Turnieje / Ekipy" on the right: two names for the same
 // places, and a player switching devices had to learn a second map.
-// "Mecze" and "Ekipy" need an account, so a visitor sees Szukaj + Turnieje.
+// This list is for a signed-in player; a visitor gets MENU_GOSCIA on both
+// devices (Mecze / Turnieje / Boiska).
 type PozycjaMenu = { href: string; label: string; aktywne: readonly string[]; dlaZalogowanych?: boolean };
 const NAV_LINKS: readonly PozycjaMenu[] = [
   { href: '/moje-gry', label: 'Mecze', aktywne: ['/moje-gry'], dlaZalogowanych: true },
@@ -165,7 +166,10 @@ export default function Header({
             )}
 
             <nav className="hidden md:flex items-center gap-1" aria-label="Nawigacja główna">
-              {NAV_LINKS.filter((link) => !link.dlaZalogowanych || (!loading && !!user)).map((link) => (
+              {/* A guest gets the same three words as on the phone (owner's call,
+                  2026-12-18): the desktop bar used to say "Szukaj / Turnieje"
+                  and had no way to the venue catalogue at all. */}
+              {(!loading && user ? NAV_LINKS : MENU_GOSCIA).map((link) => (
                 <Link
                   key={link.href}
                   href={link.href}

@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation';
+import { liczba } from '@/lib/plural';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { MapPin, Target, Circle, Trophy, Sun, Zap, Dumbbell, Activity } from 'lucide-react';
@@ -156,7 +157,7 @@ export default async function SportCategoryPage(
         <p className="text-slate-500 text-sm mb-8">
           {wszystkich > 0 ? (
             <>
-              Znalezionych obiektów: <span data-zrzut-maskuj>{wszystkich}</span>
+              Znalezionych obiektów: <span data-zrzut-maskuj>{liczba(wszystkich)}</span>
               {stron > 1 ? ` · strona ${strona} z ${stron}` : ''}
             </>
           ) : (
