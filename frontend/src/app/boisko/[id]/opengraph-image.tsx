@@ -59,11 +59,12 @@ export default async function Image({ params }: { params: { id: string } }) {
       >
         {satelita && (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={satelita} width={1200} height={630} alt="" style={{ position: 'absolute', inset: 0, objectFit: 'cover' }} />
+          <img src={satelita} width={1200} height={630} alt="" style={{ position: 'absolute', top: 0, left: 0, width: '1200px', height: '630px', objectFit: 'cover' }} />
         )}
         <div
           style={{
-            position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', justifyContent: 'space-between',
+            // Satori ignores `inset`; without explicit box the overlay shrank to its content.
+            position: 'absolute', top: 0, left: 0, width: '1200px', height: '630px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between',
             padding: '72px 80px',
             background: satelita
               ? 'linear-gradient(180deg, rgba(8,49,30,0.55) 0%, rgba(8,49,30,0.35) 40%, rgba(8,49,30,0.92) 100%)'
@@ -88,7 +89,7 @@ export default async function Image({ params }: { params: { id: string } }) {
             </p>
             {(f?.city || podpis) && (
               <p style={{ fontSize: '30px', color: 'rgba(255,255,255,0.9)', margin: 0, fontWeight: 600 }}>
-                {[f?.city ? `📍 ${f.city}` : '', podpis].filter(Boolean).join('   ')}
+                {[f?.city ? `📍 ${f.city}` : '', podpis].filter(Boolean).join(' · ')}
               </p>
             )}
           </div>
