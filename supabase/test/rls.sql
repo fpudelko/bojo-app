@@ -2958,6 +2958,76 @@ DELETE FROM turnieje WHERE id = :OD_TURNIEJ::uuid;
 DELETE FROM profiles WHERE id = :OD_ADMIN::uuid;
 DELETE FROM auth.users WHERE id = :OD_ADMIN::uuid;
 
+SELECT _sekcja('Wyniki zgłaszane przez kapitanów (migracja 219)');
+\set WK_T '''ffffffff-0000-4000-8000-000000000501'''
+\set WK_A '''ffffffff-0000-4000-8000-000000000502'''
+\set WK_B '''ffffffff-0000-4000-8000-000000000503'''
+\set WK_M '''ffffffff-0000-4000-8000-000000000504'''
+\set WK_ZA '''ffffffff-0000-4000-8000-000000000505'''
+\set WK_ZB '''ffffffff-0000-4000-8000-000000000506'''
+INSERT INTO turnieje (id, organizator_id, nazwa, sport, format, status, data_startu)
+VALUES (:WK_T::uuid, :ORGANIZATOR::uuid, 'Liga z wynikami od kapitanów', 'piłka nożna', 'liga', 'trwa', CURRENT_DATE);
+INSERT INTO turniej_druzyny (id, turniej_id, nazwa, status, kapitan_id) VALUES
+  (:WK_A::uuid, :WK_T::uuid, 'Gospodarze', 'przyjeta', :CZLONEK::uuid),
+  (:WK_B::uuid, :WK_T::uuid, 'Goście', 'przyjeta', NULL);
+INSERT INTO turniej_zawodnicy (id, druzyna_id, turniej_id, imie) VALUES
+  (:WK_ZA::uuid, :WK_A::uuid, :WK_T::uuid, 'Strzelec gospodarzy'),
+  (:WK_ZB::uuid, :WK_B::uuid, :WK_T::uuid, 'Strzelec gości');
+INSERT INTO turniej_mecze (id, turniej_id, numer, faza, druzyna_a_id, druzyna_b_id)
+VALUES (:WK_M::uuid, :WK_T::uuid, 1, 'liga', :WK_A::uuid, :WK_B::uuid);
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub', :CZLONEK, false);
+SELECT _oczekuj_wyjatek('bez włączonego ustawienia kapitan nie zgłasza wyniku',
+  format('SELECT zglos_wynik_meczu(%L, 2, 1)', :WK_M));
+RESET ROLE;
+UPDATE turnieje SET wyniki_od_kapitanow = true WHERE id = :WK_T::uuid;
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub', :OBCY, false);
+SELECT _oczekuj_wyjatek('postronny nie zgłasza wyniku',
+  format('SELECT zglos_wynik_meczu(%L, 2, 1)', :WK_M));
+SELECT set_config('request.jwt.claim.sub', :CZLONEK, false);
+SELECT _oczekuj_wyjatek('strzelec spoza składu drużyny odbity',
+  format('SELECT zglos_wynik_meczu(%L, 1, 0, NULL, NULL, NULL, ARRAY[%L]::uuid[], ''{}''::uuid[])', :WK_M, :WK_ZB));
+SELECT _oczekuj_wyjatek('więcej strzelców niż goli odbite',
+  format('SELECT zglos_wynik_meczu(%L, 0, 1, NULL, NULL, NULL, ARRAY[%L]::uuid[], ''{}''::uuid[])', :WK_M, :WK_ZA));
+SELECT zglos_wynik_meczu(:WK_M::uuid, 1, 0, NULL, NULL, NULL, ARRAY[:WK_ZA::uuid], '{}'::uuid[]);
+SELECT zglos_wynik_meczu(:WK_M::uuid, 2, 1, NULL, NULL, NULL, ARRAY[:WK_ZA::uuid], ARRAY[:WK_ZB::uuid]);
+SELECT _oczekuj('kapitan widzi swoje zgłoszenia, czeka tylko najnowsze',
+                (SELECT count(*) FROM turniej_wyniki_zgloszone WHERE mecz_id = :WK_M::uuid AND status = 'czeka' AND wynik_a = 2), 1);
+SELECT _oczekuj_odmowe('kapitan nie pisze do tabeli zgłoszeń wprost',
+  format('INSERT INTO turniej_wyniki_zgloszone (turniej_id, mecz_id, druzyna_id, zglosil, wynik_a, wynik_b) VALUES (%L, %L, %L, %L, 9, 0)', :WK_T, :WK_M, :WK_A, :CZLONEK));
+SELECT _oczekuj_wyjatek('kapitan nie zatwierdza własnego wyniku',
+  format('SELECT rozpatrz_wynik_zgloszony((SELECT id FROM turniej_wyniki_zgloszone WHERE mecz_id = %L AND status = ''czeka''), true)', :WK_M));
+RESET ROLE;
+SELECT _oczekuj('kapitan nie zmienił meczu',
+                (SELECT count(*) FROM turniej_mecze WHERE id = :WK_M::uuid AND status = 'zaplanowany' AND wynik_a = 0), 1);
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub', :UCZESTNIK, false);
+SELECT _oczekuj('postronny nie widzi zgłoszonych wyników',
+                (SELECT count(*) FROM turniej_wyniki_zgloszone WHERE turniej_id = :WK_T::uuid), 0);
+SELECT set_config('request.jwt.claim.sub', :ORGANIZATOR, false);
+SELECT _oczekuj('organizator widzi czekające zgłoszenie',
+                (SELECT count(*) FROM turniej_wyniki_zgloszone WHERE turniej_id = :WK_T::uuid AND status = 'czeka'), 1);
+SELECT _oczekuj_wyjatek('przyjęcie bez wyniku w meczu odbite',
+  format('SELECT rozpatrz_wynik_zgloszony((SELECT id FROM turniej_wyniki_zgloszone WHERE mecz_id = %L AND status = ''czeka''), true)', :WK_M));
+RESET ROLE;
+UPDATE turniej_mecze SET wynik_a = 2, wynik_b = 1, status = 'zakonczony', zakonczony_at = now() WHERE id = :WK_M::uuid;
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub', :ORGANIZATOR, false);
+SELECT rozpatrz_wynik_zgloszony((SELECT id FROM turniej_wyniki_zgloszone WHERE mecz_id = :WK_M::uuid AND status = 'czeka'), true);
+SELECT set_config('request.jwt.claim.sub', :CZLONEK, false);
+SELECT _oczekuj_wyjatek('meczu z wynikiem kapitan już nie zgłasza',
+  format('SELECT zglos_wynik_meczu(%L, 3, 1)', :WK_M));
+RESET ROLE;
+SELECT _oczekuj('zgłoszenie przyjęte',
+                (SELECT count(*) FROM turniej_wyniki_zgloszone WHERE mecz_id = :WK_M::uuid AND status = 'przyjete'), 1);
+SELECT _oczekuj('organizator dostał powiadomienie o zgłoszeniach',
+                (SELECT count(*) FROM notifications WHERE user_id = :ORGANIZATOR::uuid AND type = 'turniej_wynik_zgloszony' AND turniej_id = :WK_T::uuid), 2);
+SELECT _oczekuj('kapitan dostał powiadomienie o decyzji',
+                (SELECT count(*) FROM notifications WHERE user_id = :CZLONEK::uuid AND type = 'turniej_wynik_rozpatrzony' AND turniej_id = :WK_T::uuid), 1);
+DELETE FROM notifications WHERE turniej_id = :WK_T::uuid;
+DELETE FROM turnieje WHERE id = :WK_T::uuid;
+
 SELECT _sekcja('Każda tabela w public ma włączone RLS');
 DO $$
 DECLARE

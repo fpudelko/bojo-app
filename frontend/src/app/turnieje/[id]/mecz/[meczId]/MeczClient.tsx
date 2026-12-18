@@ -13,6 +13,10 @@ import { usePotwierdzenie } from '@/lib/usePotwierdzenie';
 import RamkaTurnieju, { SZEROKOSC_TURNIEJU } from '@/components/turnieje/RamkaTurnieju';
 import { withCount } from '@/lib/plural';
 import { getTurniej } from '@/lib/turnieje';
+import { useAuth } from '@/lib/auth';
+import {
+  getZgloszonyWynikMeczu, zglosWynikMeczu, przyjmijZgloszonyWynik, odrzucZgloszonyWynik, type WynikZgloszony,
+} from '@/lib/turniejWynikiZgloszone';
 import { getDruzynyZeSkladem } from '@/lib/turniejDruzyny';
 import {
   getMecz, getMecze, getAreny, getZdarzenia, dodajZdarzenie, cofnijOstatnieZdarzenie,
@@ -73,6 +77,12 @@ export default function MeczClient({ osadzony }: {
   const meczId = osadzony?.meczId ?? parametry.meczId;
   const { toast } = useToast();
   const { potwierdz, oknoPotwierdzenia } = usePotwierdzenie();
+  const { user } = useAuth();
+  const uid = user?.id;
+  // Wynik zgłoszony przez kapitana (219): ostatnie zgłoszenie tego meczu,
+  // które zalogowany widzi (RLS: kapitanowie meczu i zatwierdzający).
+  const [zgloszony, setZgloszony] = useState<WynikZgloszony | null>(null);
+  const [rozpatruje, setRozpatruje] = useState(false);
   // Powrót ZAWSZE na turniej (decyzja właściciela z 2026-11-21): „‹ Mecze”
   // w ramce turnieju (2026-11-25), a do pozostałych zakładek prowadzi ramka.
   const adresTurnieju = useAdres('turniej', id) ?? id;
@@ -159,9 +169,11 @@ export default function MeczClient({ osadzony }: {
     // Jedna runda do bazy, nie dwie: mecz szedł PRZED resztą tylko po to,
     // żeby przy złym adresie nie pytać o resztę, a za tę oszczędność płacił
     // każdy poprawny adres przy każdym wejściu i po każdej akcji.
-    const [m, t, d, a, z, p, g] = await Promise.all([
+    const [m, t, d, a, z, p, g, zg] = await Promise.all([
       getMecz(meczId), getTurniej(id), getDruzynyZeSkladem(id), getAreny(id), getZdarzenia(meczId), czyProwadziMecz(meczId),
       getGrupy(id),
+      // Only signed-in users can see a submitted result (RLS); guests skip the query.
+      uid ? getZgloszonyWynikMeczu(meczId) : Promise.resolve(null),
     ]);
     if (!m) { setNotFound(true); return; }
     setGrupyPoId(new Map(g.map((x) => [x.id, x])));
@@ -174,7 +186,8 @@ export default function MeczClient({ osadzony }: {
     setAreny(a);
     setZdarzenia(z);
     setProwadzi(p);
-  }, [id, meczId]);
+    setZgloszony(zg);
+  }, [id, meczId, uid]);
 
   useEffect(() => {
     let aktualne = true;
@@ -366,6 +379,13 @@ export default function MeczClient({ osadzony }: {
   const turniejPrzedStartem = turniej?.status === 'zapisy' || turniej?.status === 'zamkniete_zapisy';
   const mozeZaczac = mecz.status === 'zaplanowany' && obieDruzynyZnane
     && (turniejTrwa || turniej?.status === 'zakonczony' || turniejPrzedStartem);
+  // KAPITAN ZGŁASZA WYNIK (219, 2026-12-18): w turnieju z „Kapitanowie
+  // zgłaszają wyniki” kapitan jednej z drużyn widzi ten sam formularz co
+  // prowadzący, ale wynik idzie do zatwierdzenia, nie do meczu.
+  const jestKapitanemMeczu = !!uid && (druzynaA?.kapitanId === uid || druzynaB?.kapitanId === uid);
+  const zglaszaKapitan = !!turniej?.wynikiOdKapitanow && !prowadzi && jestKapitanemMeczu
+    && !turniej?.bezWynikow && obieDruzynyZnane && (mecz.status === 'zaplanowany' || trwajacy);
+  const zgloszonyCzeka = zgloszony?.status === 'czeka' ? zgloszony : null;
   const mozePoprawic = !bezWynikow && prowadzi && (mecz.status === 'zakonczony' || mecz.status === 'walkower')
     && !czyWolnyLos(mecz);
   const wszyscyZawodnicy = [...(druzynaA?.zawodnicy ?? []), ...(druzynaB?.zawodnicy ?? [])];
@@ -690,6 +710,27 @@ export default function MeczClient({ osadzony }: {
       });
       if (wynik !== 'tak') return;
     }
+    if (zglaszaKapitan) {
+      setZapisujeWynik(true);
+      try {
+        await zglosWynikMeczu(meczId, {
+          wynikA: wpisWynikA,
+          wynikB: wpisWynikB,
+          karneA: wpisWymagaKarnych ? karneA : undefined,
+          karneB: wpisWymagaKarnych ? karneB : undefined,
+          sety: wynikSetowy?.sety,
+          strzelcyA: strzelcyWpis.a,
+          strzelcyB: strzelcyWpis.b,
+        });
+        setZgloszony(await getZgloszonyWynikMeczu(meczId));
+        toast('Wynik wysłany do organizatora');
+      } catch (e) {
+        toast(e instanceof Error ? e.message : 'Nie udało się wysłać wyniku', 'error');
+      } finally {
+        setZapisujeWynik(false);
+      }
+      return;
+    }
     if (!poprawia && !(await zgodaNaStartTurnieju())) return;
     setZapisujeWynik(true);
     try {
@@ -751,6 +792,39 @@ export default function MeczClient({ osadzony }: {
       toast(`M${mecz.numer} zresetowany`);
     } catch (e) {
       toast(e instanceof Error ? e.message : 'Nie udało się zresetować meczu', 'error');
+    }
+  };
+
+  const przyjmijZgloszonyAkcja = async () => {
+    if (!zgloszonyCzeka || !mecz) return;
+    setRozpatruje(true);
+    try {
+      await przyjmijZgloszonyWynik(zgloszonyCzeka, mecz);
+      await wczytaj();
+      toast(`Wynik ${zgloszonyCzeka.wynikA}:${zgloszonyCzeka.wynikB} zatwierdzony`);
+    } catch (e) {
+      toast(e instanceof Error ? e.message : 'Nie udało się zatwierdzić wyniku', 'error');
+    } finally {
+      setRozpatruje(false);
+    }
+  };
+  const odrzucZgloszonyAkcja = async () => {
+    if (!zgloszonyCzeka) return;
+    const decyzja = await potwierdz({
+      tytul: `Odrzucić wynik ${zgloszonyCzeka.wynikA}:${zgloszonyCzeka.wynikB}?`,
+      konsekwencje: ['Kapitan dostanie powiadomienie i może zgłosić wynik jeszcze raz', 'Wynik możesz też wpisać sam niżej'],
+      potwierdzLabel: 'Odrzuć',
+    });
+    if (decyzja !== 'tak') return;
+    setRozpatruje(true);
+    try {
+      await odrzucZgloszonyWynik(zgloszonyCzeka.id);
+      setZgloszony(await getZgloszonyWynikMeczu(meczId));
+      toast('Zgłoszenie odrzucone');
+    } catch (e) {
+      toast(e instanceof Error ? e.message : 'Nie udało się odrzucić zgłoszenia', 'error');
+    } finally {
+      setRozpatruje(false);
     }
   };
 
@@ -1022,11 +1096,70 @@ export default function MeczClient({ osadzony }: {
             wpisuje „3:1" i gotowe. Gole ze strzelcami to opcja dla chętnych,
             pod przyciskiem niżej, bo przy kilku boiskach naraz nikt nie stoi
             z telefonem przy każdej bramce. */}
-        {prowadzi && !bezWynikow && (mozeZaczac || poprawia) && (
+        {/* ZGŁOSZONY WYNIK DO ZATWIERDZENIA (219): nad formularzem, bo to
+            najkrótsza droga do wyniku: jeden przycisk. */}
+        {prowadzi && zgloszonyCzeka && (
+          <div className="space-y-3 rounded-xl border border-blue-200 bg-blue-50/60 p-4 dark:border-blue-900 dark:bg-blue-950/30" data-wynik-zgloszony>
+            <p className="text-sm font-semibold text-ink">
+              Kapitan {nazwaDruzyny(zgloszonyCzeka.druzynaId)} zgłosił wynik
+            </p>
+            <p className="text-center font-mono text-3xl font-bold text-ink">
+              {zgloszonyCzeka.wynikA}:{zgloszonyCzeka.wynikB}
+            </p>
+            {zgloszonyCzeka.sety && zgloszonyCzeka.sety.length > 0 && (
+              <p className="text-center text-xs text-slate-600 dark:text-slate-300">
+                Sety: {zgloszonyCzeka.sety.map((x) => `${x.a}:${x.b}`).join(', ')}
+              </p>
+            )}
+            {zgloszonyCzeka.karneA !== undefined && zgloszonyCzeka.karneB !== undefined && (
+              <p className="text-center text-xs text-slate-600 dark:text-slate-300">Karne: {zgloszonyCzeka.karneA}:{zgloszonyCzeka.karneB}</p>
+            )}
+            {([['a', zgloszonyCzeka.strzelcyA], ['b', zgloszonyCzeka.strzelcyB]] as const).map(([strona, lista]) => lista.length > 0 && (
+              <p key={strona} className="text-xs text-slate-600 dark:text-slate-300">
+                <span className="font-medium">{strona === 'a' ? druzynaA?.nazwa : druzynaB?.nazwa}:</span>{' '}
+                {lista.map((zid) => wszyscyZawodnicy.find((z) => z.id === zid)?.imie ?? 'zawodnik').join(', ')}
+              </p>
+            ))}
+            {rozstrzygniety ? (
+              <>
+                <p className="text-xs text-slate-600 dark:text-slate-300">Mecz ma już wynik {mecz.wynikA}:{mecz.wynikB}.</p>
+                <Button variant="outline" onClick={odrzucZgloszonyAkcja} disabled={rozpatruje} className="w-full">Zamknij zgłoszenie</Button>
+              </>
+            ) : (
+              <div className="grid grid-cols-2 gap-2">
+                <Button variant="outline" onClick={odrzucZgloszonyAkcja} disabled={rozpatruje}>Odrzuć</Button>
+                <Button onClick={przyjmijZgloszonyAkcja} disabled={rozpatruje}>Zatwierdź</Button>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Kapitan widzi stan swojego zgłoszenia. */}
+        {zglaszaKapitan && zgloszony && zgloszony.status !== 'przyjete' && (
+          <div className="rounded-xl border border-slate-200 bg-white p-4 text-sm dark:border-slate-700 dark:bg-slate-800" data-moje-zgloszenie>
+            {zgloszony.status === 'czeka' ? (
+              <p className="text-ink">
+                Wynik <span className="font-mono font-semibold">{zgloszony.wynikA}:{zgloszony.wynikB}</span> czeka na zatwierdzenie organizatora.
+                <span className="block text-xs text-slate-500 dark:text-slate-400">Nowe zgłoszenie niżej zastąpi to.</span>
+              </p>
+            ) : (
+              <p className="text-ink">
+                Organizator nie przyjął wyniku <span className="font-mono font-semibold">{zgloszony.wynikA}:{zgloszony.wynikB}</span>
+                {zgloszony.powod ? `: ${zgloszony.powod}` : '.'}
+                <span className="block text-xs text-slate-500 dark:text-slate-400">Możesz zgłosić wynik jeszcze raz.</span>
+              </p>
+            )}
+          </div>
+        )}
+
+        {((prowadzi && !bezWynikow && (mozeZaczac || poprawia)) || zglaszaKapitan) && (
           <div id="wynik-koncowy" className={`scroll-mt-40 rounded-xl border p-4 space-y-4 ${poprawia
             ? 'border-primary-300 bg-white dark:border-primary-700 dark:bg-slate-800'
             : 'border-slate-100 bg-white dark:border-slate-700 dark:bg-slate-800'}`}>
-            <p className="text-sm font-semibold text-ink">{poprawia ? 'Popraw wynik' : 'Wpisz wynik końcowy'}</p>
+            <p className="text-sm font-semibold text-ink">{zglaszaKapitan ? 'Zgłoś wynik meczu' : poprawia ? 'Popraw wynik' : 'Wpisz wynik końcowy'}</p>
+            {zglaszaKapitan && (
+              <p className="-mt-2 text-xs text-slate-500 dark:text-slate-400">Organizator zatwierdzi wynik, zanim trafi do tabeli.</p>
+            )}
             {setowy && (
               <div className="space-y-2">
                 <p className="text-xs text-slate-500">{opisZasadSetow(zasadySetow)}. Wpisz punkty w każdym secie.</p>
@@ -1169,9 +1302,11 @@ export default function MeczClient({ osadzony }: {
               </div>
             )}
             <Button onClick={zapiszWynikAkcja} disabled={zapisujeWynik} className="w-full">
-              {poprawia ? `Zapisz poprawiony wynik ${wpisWynikA}:${wpisWynikB}` : `Zapisz wynik ${wpisWynikA}:${wpisWynikB}`}
+              {zglaszaKapitan
+                ? `Wyślij wynik ${wpisWynikA}:${wpisWynikB} do zatwierdzenia`
+                : poprawia ? `Zapisz poprawiony wynik ${wpisWynikA}:${wpisWynikB}` : `Zapisz wynik ${wpisWynikA}:${wpisWynikB}`}
             </Button>
-            {poprawia ? (
+            {zglaszaKapitan ? null : poprawia ? (
               <Button variant="outline" onClick={() => setPoprawia(false)} disabled={zapisujeWynik} className="w-full">
                 Anuluj, zostaw {mecz.wynikA}:{mecz.wynikB}
               </Button>

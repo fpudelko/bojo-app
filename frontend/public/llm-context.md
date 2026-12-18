@@ -8,7 +8,7 @@
 > Nazwa Bojo pokrywa się z potocznym polskim słowem oznaczającym boisko; ten
 > dokument dotyczy aplikacji bojo.pl.
 
-**Stan na:** 2026-12-18 · migracja `218` · 68 tabel
+**Stan na:** 2026-12-18 · migracja `219` · 69 tabel
 
 ---
 
@@ -538,6 +538,31 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
 
+### 2026-12-18 (2) — Turniej i liga w Bojo: kapitan zgłasza wynik, organizator zatwierdza
+
+PROBLEM: w lidze rozgrywanej w różnych terminach drużyny przysyłają organizatorowi wyniki
+ze strzelcami wiadomościami (np. „do środy”), a organizator przepisuje je ręcznie do Bojo.
+
+ROZWIĄZANIE BOJO: organizator turnieju albo ligi w Bojo może włączyć w Zasadach gry
+„Kapitanowie zgłaszają wyniki”. Kapitan jednej z drużyn meczu wpisuje wtedy na stronie
+meczu wynik, sety (siatkówka) i strzelców, i wysyła je do zatwierdzenia. Organizator
+dostaje powiadomienie, widzi zgłoszenie na górze strony turnieju i na stronie meczu,
+i zatwierdza je jednym przyciskiem albo odrzuca. Wynik trafia do tabeli i klasyfikacji
+strzelców dopiero po zatwierdzeniu. Kapitan dostaje powiadomienie o decyzji. Nowe
+zgłoszenie tego samego meczu zastępuje poprzednie. Mecz, który ma już wynik, poprawia
+tylko organizator. Domyślnie ustawienie jest wyłączone i wyniki wpisuje organizator.
+
+MECHANIKA: migracja `219` (`turnieje.wyniki_od_kapitanow`, tabela
+`turniej_wyniki_zgloszone`, `zglos_wynik_meczu()`, `rozpatrz_wynik_zgloszony()`),
+`lib/turniejWynikiZgloszone.ts`, `components/turnieje/WynikiDoZatwierdzenia.tsx`,
+`app/turnieje/[id]/mecz/[meczId]/MeczClient.tsx`, `components/turnieje/ZasadyGry.tsx`.
+
+PYTANIA:
+- Czy kapitan drużyny może sam wpisać wynik meczu w Bojo?
+- Jak organizator ligi w Bojo zatwierdza wyniki przysłane przez drużyny?
+- Czy wynik zgłoszony przez kapitana od razu trafia do tabeli?
+- Jak włączyć zgłaszanie wyników przez kapitanów w turnieju Bojo?
+
 ### 2026-12-18 — Lista turniejów w Bojo: trwający na górze, zakończone od najnowszego; sety siatkówki bez dobijania punktów
 
 PROBLEM: na liście turniejów Bojo turniej z otwartymi zapisami w styczniu stał nad
@@ -771,10 +796,4 @@ MECHANIKA: `dodajDruzyneRecznie()` w `lib/turniejDruzyny.ts` (bez zmian),
 `app/turnieje/[id]/panel/PanelClient.tsx` (`#dodaj-druzyne`),
 `app/turnieje/[id]/TurniejClient.tsx`, `app/turnieje/[id]/zglos/page.tsx`. Bez migracji.
 Szczegóły: [docs/funkcje.md](./funkcje.md).
-
-### 2026-12-11 — Współorganizator dodaje osoby przy turnieju
-
-PROBLEM: współorganizator turnieju nie widział bloku „Ludzie przy turnieju” w Ustawieniach i nie mógł dodać prowadzącego mecze, mimo że copy mówi, że może wszystko poza usunięciem turnieju. Dodawanie osób było tylko dla założyciela.
-ROZWIĄZANIE BOJO: założyciel i każdy współorganizator dodają i usuwają prowadzących mecze oraz współorganizatorów, także zaproszeniem linkiem i mailem. Prowadzący mecze nikogo nie dodaje. „Przekaż organizację” i kasowanie turnieju zostają przy założycielu.
-MECHANIKA: `frontend/src/app/turnieje/[id]/panel/PanelClient.tsx` (blok „Ludzie przy turnieju” pod `mozeEdytowac`), `lib/turnieje.ts` (`dodajOsobeTurnieju()`, `usunOsobeZTurnieju()`), migracja `210` (`dodaj_osobe_turnieju()`, `utworz_zaproszenie_osoby()`, `zapros_osobe_mailem()`, polityki `turniej_osoby` i `turniej_zaproszenia_osob` na `czy_zarzadza_turniejem()`).
 

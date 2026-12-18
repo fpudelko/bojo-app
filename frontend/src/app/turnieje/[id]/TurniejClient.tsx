@@ -49,6 +49,7 @@ import Ogloszenia from '@/components/turnieje/Ogloszenia';
 import Galeria from '@/components/turnieje/Galeria';
 import Sponsorzy from '@/components/turnieje/Sponsorzy';
 import ProsbyDoRozpatrzenia from '@/components/turnieje/ProsbyDoRozpatrzenia';
+import WynikiDoZatwierdzenia from '@/components/turnieje/WynikiDoZatwierdzenia';
 import RamkaTurnieju, { SZEROKOSC_TURNIEJU } from '@/components/turnieje/RamkaTurnieju';
 import TurniejWiecej from '@/components/turnieje/TurniejWiecej';
 import PasekZorganizujMecz from '@/components/turnieje/PasekZorganizujMecz';
@@ -738,6 +739,16 @@ export default function TurniejClient() {
             turniejId={id}
             userId={user.id}
             onZmiana={() => { getDruzynyZeSkladem(id).then(setDruzyny).catch(() => undefined); }}
+          />
+        )}
+        {/* WYNIKI OD KAPITANÓW (219): tylko dla tych, którzy mogą je wpisać. */}
+        {user && turniej.wynikiOdKapitanow && (uprawnienia.mozeProwadzic || uprawnienia.mozeEdytowac) && (
+          <WynikiDoZatwierdzenia
+            turniejId={turniej.id}
+            mecze={mecze}
+            druzynyPoId={druzynyPoId}
+            hrefMeczu={(meczId) => `/${sekcjaUrl}/${id}/mecz/${meczId}`}
+            onZmiana={() => { getMecze(turniej.id).then(setMecze).catch(() => undefined); }}
           />
         )}
         {czyTurniejProbny(turniej) && (

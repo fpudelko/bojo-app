@@ -263,6 +263,19 @@ export const RODZAJE_POWIADOMIEN: RodzajPowiadomienia[] = [
     nazwa: 'Decyzja o Twojej prośbie do drużyny',
     opis: 'Kapitan albo organizator przyjął lub odrzucił Twoją prośbę',
   },
+  // Wyniki od kapitanów (migracja 219). Zgłoszony wynik czeka na decyzję
+  // organizatora, więc `wazne` jak prośba do drużyny.
+  {
+    typ: 'turniej_wynik_zgloszony',
+    nazwa: 'Wynik meczu do zatwierdzenia',
+    opis: 'Kapitan zgłosił wynik meczu w Twoim turnieju',
+    wazne: true,
+  },
+  {
+    typ: 'turniej_wynik_rozpatrzony',
+    nazwa: 'Decyzja o zgłoszonym wyniku',
+    opis: 'Organizator zatwierdził albo odrzucił wynik, który zgłosiłeś',
+  },
   // „To ja” bez zatwierdzenia (migracja 199): kapitan dowiaduje się, że ktoś
   // przypiął się do wpisu w składzie, i może to cofnąć na ekranie drużyny.
   {
