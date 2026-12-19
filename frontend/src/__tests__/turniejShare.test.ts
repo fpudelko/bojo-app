@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { linkDoTurnieju, tekstUdostepnieniaTurnieju } from '@/lib/turniejShare';
+import { doUdostepnieniaTurnieju, linkDoTurnieju } from '@/lib/turniejShare';
 
 describe('linkDoTurnieju', () => {
   it('strips www. from the origin (kanonicznyOrigin)', () => {
@@ -8,38 +8,18 @@ describe('linkDoTurnieju', () => {
   });
 });
 
-describe('tekstUdostepnieniaTurnieju', () => {
-  const t = {
-    nazwa: 'Turniej Osiedlowy',
-    dataStartu: '2026-10-04',
-    godzinaStartu: '10:00',
-    miejsceNazwa: 'Orlik Winogrady',
-    wpisoweGrosze: 0,
-  };
+describe('doUdostepnieniaTurnieju', () => {
   const link = 'https://bojo.pl/turnieje/abc-123';
 
-  it('mentions the tournament name, date, place and link', () => {
-    const tekst = tekstUdostepnieniaTurnieju(t, link);
-    expect(tekst).toContain('Turniej Osiedlowy');
-    expect(tekst).toContain('10:00');
-    expect(tekst).toContain('Orlik Winogrady');
-    expect(tekst).toContain(link);
-    // Bez zachęty do zapisu: link idzie też do kibiców (2026-11-21).
-    expect(tekst).not.toContain('Zgłoś drużynę');
+  it('sends the link alone, with the source marker', () => {
+    const dane = doUdostepnieniaTurnieju({ nazwa: 'Turniej Osiedlowy' }, link);
+    expect(dane.url).toBe('https://bojo.pl/turnieje/abc-123?z=link');
+    // Bez tekstu: nazwę, termin, miejsce i wpisowe pokazuje karta linku
+    // (2026-12-19), a tekst powtarzał je trzeci raz w tej samej wiadomości.
+    expect(Object.keys(dane).sort()).toEqual(['title', 'url']);
   });
 
-  it('says nothing about wpisowe when it is free', () => {
-    const tekst = tekstUdostepnieniaTurnieju(t, link);
-    expect(tekst).not.toMatch(/wpisowe/i);
-  });
-
-  it('shows the entry fee in złoty when set', () => {
-    const tekst = tekstUdostepnieniaTurnieju({ ...t, wpisoweGrosze: 5000 }, link);
-    expect(tekst).toContain('50 zł/drużyna');
-  });
-
-  it('falls back to the raw date if parsing fails', () => {
-    const tekst = tekstUdostepnieniaTurnieju({ ...t, dataStartu: 'nieprawidlowa-data' }, link);
-    expect(tekst).toContain('nieprawidlowa-data');
+  it('names the tournament in the title', () => {
+    expect(doUdostepnieniaTurnieju({ nazwa: 'Turniej Osiedlowy' }, link).title).toBe('Turniej Osiedlowy: turniej w Bojo');
   });
 });

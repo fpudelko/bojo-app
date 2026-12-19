@@ -5828,7 +5828,10 @@ wyliczona jako szary pas z ikoną; legenda awansu nad tabelami; nagłówek stron
   widoczny obszar jest o ponad 120 px niższy niż okno (`klawiaturaZaslania()` w
   `lib/oknoCzatu.ts`), nie tylko przy kursorze w polu. Safari po zamknięciu klawiatury
   albo kółka godzin trzymał okno skurczone i menu wisiało nad terminarzem.
-- Udostępnienie turnieju: sam link, bez dopisku „Zgłoś drużynę” (`tekstUdostepnieniaTurnieju()`).
+- Udostępnienie turnieju: sam link, bez dopisku „Zgłoś drużynę” (`doUdostepnieniaTurnieju()`).
+  Od 2026-12-19 także bez tekstu z nazwą, terminem, miejscem i wpisowym: karta podglądu
+  linku (`turniejMeta.ts`, `opengraph-image.tsx`) pokazuje to samo, więc nazwa turnieju
+  stała w wiadomości trzy razy. Arkusz dostaje `title` i `url`, schowek sam link.
 - **Poprawki z 2026-11-22, druga runda (migracja `182`):**
   - **Strona turnieju bez strzałki na Info**: Info to strona główna turnieju (zawodnik wchodzi
     z linku), więc strzałka jest tylko na Mecze/Tabela/Drużyny i wraca do Info

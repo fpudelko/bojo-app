@@ -163,12 +163,6 @@ export default function NowyTurniejPage() {
   if (utworzony) {
     const formatUtworzonego = innaFormula ? 'grupy_puchar' : format;
     const link = linkDoTurnieju(adresUtworzonego ?? utworzony, undefined, formatUtworzonego);
-    const daneDoUdostepnienia = {
-      nazwa, dataStartu, godzinaStartu, format: formatUtworzonego,
-      miejsceNazwa: location.venue?.name ?? miejsceNazwa,
-      wpisoweGrosze: wpisoweZl.trim() ? Math.round(parseFloat(wpisoweZl.replace(',', '.')) * 100) : 0,
-      wpisoweBezKwoty,
-    };
     return (
       <div className="flex min-h-screen flex-col bg-canvas">
         <Header />
@@ -186,14 +180,14 @@ export default function NowyTurniejPage() {
           {/* ŚWIADOMIE BEZ PODGLĄDU GOTOWEGO TEKSTU. Miał tu blok z treścią
               zaproszenia i gołym adresem w środku; surowy URL w tekście wygląda
               źle i nic nie dodaje, bo arkusz systemowy pod „Wyślij kapitanom"
-              niesie dokładnie tę samą treść (`tekstUdostepnieniaTurnieju`),
-              tylko sformatowaną przez system. Zostaje wysyłka i link do
+              niesie ten sam link (`doUdostepnieniaTurnieju`), a resztę mówi
+              karta podglądu linku. Zostaje wysyłka i link do
               skopiowania. */}
           <div className="mt-6 space-y-2">
             <Button
               onClick={async () => {
-                const wynik = await udostepnijTurniej(daneDoUdostepnienia, link);
-                if (wynik === 'copied') toast('Zaproszenie skopiowane');
+                const wynik = await udostepnijTurniej({ nazwa, format: formatUtworzonego }, link);
+                if (wynik === 'copied') toast('Link skopiowany');
                 else if (wynik === 'failed') toast('Nie udało się udostępnić', 'error');
               }}
               className="w-full inline-flex items-center justify-center gap-2"

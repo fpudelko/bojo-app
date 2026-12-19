@@ -4,7 +4,7 @@ import {
   biezacaKolejka, czyBezTerminu, czyZalegly, kolejkiLigi, ligaWieleDni, stanTurnieju, zakresKolejki,
 } from '@/lib/turniejEtykiety';
 import type { MeczStatus } from '@/types';
-import { linkDoTurnieju, tekstUdostepnieniaTurnieju } from '@/lib/turniejShare';
+import { doUdostepnieniaTurnieju, linkDoTurnieju } from '@/lib/turniejShare';
 import { naglowekTurniejWiecej } from '@/content/turniejWiecej';
 
 // Liga to nie turniej (2026-12-11): sezon trwa miesiącami, mecze idą
@@ -38,10 +38,7 @@ describe('słowo i adres', () => {
   });
 
   it('tekst udostępnienia ligi nie mówi „turniej”', () => {
-    const tekst = tekstUdostepnieniaTurnieju({
-      nazwa: 'Ekstraliga', dataStartu: '2026-09-06', dataKonca: '2027-06-13', godzinaStartu: '10:00',
-      miejsceNazwa: undefined, miasto: 'Zabrze', wpisoweGrosze: 0, format: 'liga',
-    } as unknown as Parameters<typeof tekstUdostepnieniaTurnieju>[0], 'https://bojo.pl/ligi/ekstraliga');
+    const tekst = doUdostepnieniaTurnieju({ nazwa: 'Ekstraliga', format: 'liga' }, 'https://bojo.pl/ligi/ekstraliga').title;
     expect(tekst).toContain('liga w Bojo');
     expect(tekst).not.toMatch(/turniej/i);
   });

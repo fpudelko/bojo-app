@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { etykietaWpisowego, kwotaWpisowego, maWpisowe } from '@/lib/turniejWpisowe';
 import { opisTurnieju } from '@/lib/turniejOpis';
-import { tekstUdostepnieniaTurnieju } from '@/lib/turniejShare';
 import { pulpitPrzedTurniejem } from '@/lib/turniejPulpit';
 
 describe('wpisowe bez podawania kwoty (204)', () => {
@@ -26,20 +25,13 @@ describe('wpisowe bez podawania kwoty (204)', () => {
     expect(etykietaWpisowego({ wpisoweGrosze: 0 })).toBe('Bez wpisowego');
   });
 
-  it('podgląd linku i tekst udostępnienia nie zdradzają kwoty', () => {
+  it('podgląd linku nie zdradza kwoty', () => {
     const opis = opisTurnieju({
       sport: 'siatkówka', max_druzyn: 10, wpisowe_grosz: 5000, wpisowe_bez_kwoty: true,
       data_startu: '2026-12-19', godzina_startu: '08:30', miejsce_nazwa: 'SP 2', miasto: 'Lipnica Wielka', opis: null,
     });
     expect(opis).toContain('wpisowe od drużyny');
     expect(opis).not.toContain('zł');
-
-    const tekst = tekstUdostepnieniaTurnieju({
-      nazwa: 'Mikołajkowy', dataStartu: '2026-12-19', godzinaStartu: '08:30', miejsceNazwa: 'SP 2',
-      wpisoweGrosze: 5000, wpisoweBezKwoty: true,
-    }, 'https://bojo.pl/turnieje/x');
-    expect(tekst).toContain('Wpisowe od drużyny');
-    expect(tekst).not.toContain('zł');
   });
 
   it('pulpit organizatora pilnuje wpisowego i BLIK-a także bez kwoty', () => {
