@@ -55,7 +55,7 @@ describe('punktyTabeliZaMecz', () => {
   });
 });
 
-describe('widoki meczu: sety pod wynikiem, punkty przy drużynach', () => {
+describe('listy meczów: punkty przy drużynach, sety tylko na stronie meczu', () => {
   afterEach(cleanup);
   const m = {
     id: 'm1', turniejId: 't1', numer: 3, faza: 'liga', status: 'zakonczony',
@@ -69,15 +69,15 @@ describe('widoki meczu: sety pod wynikiem, punkty przy drużynach', () => {
   };
   const punktacja = { punktyZaWygrana: 3, punktyZaRemis: 1 };
 
-  it('WierszMeczu: remis 1:1 daje po 1 pkt, sety pod wynikiem', () => {
+  it('WierszMeczu: remis 1:1 daje po 1 pkt, setów na liście nie ma', () => {
     render(<WierszMeczu mecz={m} href="/x" pokazBoisko={false} punktacja={punktacja} {...wspolne} />);
-    expect(screen.getByText('15:12, 13:15')).toBeTruthy();
+    expect(screen.queryByText('15:12, 13:15')).toBeNull();
     expect(screen.getAllByText('1 pkt')).toHaveLength(2);
   });
 
   it('KartaMeczu: wygrana 2:0 daje 3 i 0 pkt', () => {
     render(<KartaMeczu mecz={{ ...m, wynikA: 2, wynikB: 0, zwyciezcaId: 'd1', sety: [{ a: 15, b: 9 }, { a: 15, b: 13 }] }} punktacja={punktacja} {...wspolne} />);
-    expect(screen.getByText('15:9, 15:13')).toBeTruthy();
+    expect(screen.queryByText('15:9, 15:13')).toBeNull();
     expect(screen.getByText('3 pkt')).toBeTruthy();
     expect(screen.getByText('0 pkt')).toBeTruthy();
   });

@@ -11,7 +11,7 @@ import Link from 'next/link';
 import { MapPin } from 'lucide-react';
 import { czyZalegly, terminMeczuNaKarcie, znacznikFazy } from '@/lib/turniejEtykiety';
 import { chwilaWPolsce } from '@/lib/czasPolski';
-import { czyWolnyLos, opisSetow, podpisPunktow, punktyTabeliZaMecz, stronaZwyciezcy } from '@/lib/turniejWynik';
+import { czyWolnyLos, podpisPunktow, punktyTabeliZaMecz, stronaZwyciezcy } from '@/lib/turniejWynik';
 import { nazwaSlotu } from './KartaMeczu';
 import type { TurniejGrupa, TurniejMecz } from '@/types';
 
@@ -63,7 +63,6 @@ export default function WierszMeczu({
   const zalegly = ligowy && czyZalegly(mecz);
   const boisko = pokazBoisko && mecz.arenaId ? arenyPoId.get(mecz.arenaId) : undefined;
   const karne = mecz.karneA !== undefined && mecz.karneB !== undefined ? `k. ${mecz.karneA}:${mecz.karneB}` : null;
-  const sety = !bezWyniku && (rozegrany || naZywo) ? opisSetow(mecz.sety) : null;
   const punkty = !bezWyniku && punktacja ? punktyTabeliZaMecz(mecz, punktacja) : null;
 
   return (
@@ -121,8 +120,8 @@ export default function WierszMeczu({
           </span>
         ))}
         {karne && !bezWyniku && <span className="block text-right font-mono text-[9px] leading-tight text-slate-500">{karne}</span>}
-        {/* Small points (set scores) under the result. */}
-        {sety && <span className="block text-right font-mono text-[11px] leading-tight text-slate-500 dark:text-slate-400" data-male-punkty>{sety}</span>}
+        {/* Set scores live on the match page only (owner, 2026-12-19):
+            on the list they crowded the row. */}
       </span>
       {boisko && (
         <span className="inline-flex max-w-[4.5rem] shrink-0 items-center gap-0.5 truncate text-[11px] text-slate-500 dark:text-slate-400">
