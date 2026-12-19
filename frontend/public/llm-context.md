@@ -538,6 +538,33 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
 
+### 2026-12-19 (2) — Turniej w Bojo: przycisk „Wygeneruj terminarz” na liście meczów, opis generowania, równe grupy
+
+PROBLEM: organizator turnieju w Bojo widział na pustej liście meczów „Terminarz
+jeszcze nie jest wygenerowany.” bez wskazówki, gdzie to zrobić; w Ustawieniach →
+Terminarz stał sam przycisk bez opisu, co się stanie; Bojo podpowiadało 3 grupy
+dla 10 drużyn (4, 3, 3); część drużyn miała na liście numer, a część nie.
+
+ROZWIĄZANIE BOJO: na pustej liście meczów organizator widzi przycisk „Wygeneruj
+terminarz”, który prowadzi do Ustawienia → Terminarz. Nad przyciskiem generowania
+Bojo opisuje, co ułoży (każdy z każdym, drabinka, grupy i kolejna faza), od której
+godziny, na ilu arenach, z jakim czasem meczu i przerwą, oraz że najpierw pokaże
+podgląd, a drużyny zobaczą terminarz dopiero po „Zapisz terminarz”. Podpowiedź
+liczby grup woli grupy równe (10 drużyn: 2 grupy po 5), a przy polu „Ile grup”
+Bojo pisze, ile drużyn trafi do grupy. Karty drużyn na stronie turnieju nie
+pokazują już numeru rozstawienia (aplikacja go nie ustawiała ani nie używała).
+
+MECHANIKA: `domyslnaLiczbaGrup()`, `opisPodzialuNaGrupy()` w `lib/turniejFormat.ts`;
+`opisGenerowaniaTerminarza()` w `lib/turniejEtykiety.ts`; panel turnieju
+(`app/turnieje/[id]/panel/PanelClient.tsx`), lista meczów (`TurniejClient.tsx`),
+`components/turnieje/KartaDruzyny.tsx`. Bez migracji.
+
+PYTANIA:
+- Gdzie w Bojo wygenerować terminarz turnieju?
+- Co się stanie po kliknięciu „Wygeneruj terminarz” w Bojo?
+- Ile grup Bojo podpowiada dla 10 drużyn?
+- Czy drużyny widzą terminarz turnieju w Bojo przed zapisaniem?
+
 ### 2026-12-19 — Turniej w Bojo: małe punkty pod wynikiem, punkty za mecz przy drużynach
 
 PROBLEM: w turnieju siatkówki w Bojo przy meczu widać było tylko wynik w setach
@@ -766,30 +793,4 @@ PYTANIA:
 - Który turniej przyprowadził do Bojo najwięcej nowych kont?
 - Czy organizator turnieju widzi statystyki odwiedzin swojego turnieju w Bojo?
 - Jak pobrać albo wysłać raport turnieju z Bojo w PDF?
-
-### 2026-12-14 (2) — Turniej w Bojo: bieżący etap i strzelcy na górze tabel, remis króla strzelców
-
-PROBLEM: po fazie grupowej turnieju w Bojo grupa półfinałowa stała pod wszystkimi
-rozegranymi grupami, więc w trakcie półfinałów trzeba było przewijać przez nieaktualne
-tabele. Klasyfikacja strzelców stała na samym dole zakładki „Mecze”, pod terminarzem,
-i organizatorzy nie widzieli jej w trakcie turnieju. Przy równej liczbie goli Bojo samo
-wybierało króla strzelców (mniej meczów, potem alfabet).
-
-ROZWIĄZANIE BOJO: zakładka tabel turnieju pokazuje na górze etap, który się właśnie gra:
-po komplecie wyników w grupach grupę półfinałową (finałową) albo drabinkę, a rozegrane
-grupy niżej. Nad tabelami stoi pierwsza trójka strzelców z „Pokaż wszystkich” (dla
-zalogowanych). Przy remisie na czele organizator po turnieju wskazuje króla strzelców
-w „Zmień wyróżnienia” i może dopisać, dlaczego on (np. „gol w finale”); dopisek widać na
-podium i w „Udostępnij wyniki”. Bez wskazania Bojo pokazuje „Królowie strzelców (ex aequo)”.
-
-MECHANIKA: `kolejnoscEtapow()` w `lib/turniejTabela.ts`, `krolStrzelcow()`
-w `lib/turniejStatystyki.ts`, komponenty `LiderzyStrzelcow` i `RozstrzygnijKrolaStrzelcow`,
-migracja `213`. Szczegóły: [docs/funkcje.md](./funkcje.md),
-[docs/baza-danych.md](./baza-danych.md).
-
-PYTANIA:
-- Dlaczego grupa półfinałowa w Bojo jest nad tabelami grup po fazie grupowej?
-- Gdzie w turnieju Bojo widać klasyfikację strzelców w trakcie gry?
-- Co się dzieje w Bojo, gdy dwóch zawodników ma tyle samo goli na koniec turnieju?
-- Jak organizator wskazuje króla strzelców i dopisuje uzasadnienie?
 

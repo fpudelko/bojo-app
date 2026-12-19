@@ -5715,6 +5715,29 @@ Bez migracji: liga dalej jest wierszem `turnieje` z `format = 'liga'`.
   Zapis przez `updateMecz()`. Panel nie przesuwa godzin meczów bez daty.
 - **Wynik wpisuje organizator.** Wpisywanie wyników przez kapitanów to opcja na później.
 
+### Generowanie terminarza i podział na grupy: uwagi z GKS Cup (2026-12-19)
+
+Cztery uwagi organizatora przy zakładaniu GKS Cup (10 drużyn, grupy → puchar):
+
+- **„Wygeneruj terminarz” na pustej liście meczów.** Zakładka „Mecze” u organizatora
+  (`mozeEdytowac`) przy zerze meczów ma przycisk prowadzący do `panel?tab=terminarz`
+  (`data-wygeneruj-terminarz`). Generuje dalej panel, bo tam jest podgląd przed zapisem.
+- **Opis nad przyciskiem generowania** — `opisGenerowaniaTerminarza()`
+  (`lib/turniejEtykiety.ts`): co powstanie według formatu, godzina startu, liczba aren,
+  czas meczu i przerwa z ustawień, oraz że najpierw jest podgląd, a drużyny widzą
+  terminarz dopiero po „Zapisz terminarz”. Przy formacie z grupami bez podziału zdanie
+  odsyła do zakładki Drużyny.
+- **Domyślna liczba grup woli grupy równe.** `domyslnaLiczbaGrup()` liczy koszt każdej
+  liczby grup: odległość średniej wielkości od 4 plus kara 0,75 za grupy nierówne.
+  10 drużyn → 2 × 5 (było 3: 4, 3, 3), 12 → 3 × 4, 9 → 3 × 3, 11 → 4, 4, 3. Ta sama
+  funkcja podpowiada kreatorowi. Przy polu „Ile grup” `opisPodzialuNaGrupy()` pisze
+  „2 grupy po 5 drużyn”.
+- **Karta drużyny bez numeru rozstawienia.** `turniej_druzyny.rozstawienie` ustawiały
+  wyłącznie skrypty SQL zakładające turniej (np. `supabase/zadania/turniej-gks-cup-6-01.sql`);
+  aplikacja go nie ustawia i nie używa przy losowaniu ani drabince. Drużyny dopisane
+  w panelu były bez numeru, więc lista wyglądała na zepsutą. `KartaDruzyny` go nie
+  pokazuje; kolumna zostaje.
+
 ### Harmonogram turnieju w Luboniu (2026-11-18, migracja `175`)
 
 Turniej „Gramy dla Marysi” (28.11.2026): 15 drużyn w grupach A, B, C po pięć, jedno

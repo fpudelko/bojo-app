@@ -4,6 +4,7 @@
 // Kolejność drużyn na wejściu ustala WYWOŁUJĄCY (np. `rozlosujGrupy()` niżej)
 // — te funkcje same niczego nie losują, żeby dało się je testować bez mocków.
 import type { MeczFaza } from '@/types';
+import { plural, withCount } from '@/lib/plural';
 
 /** Kształt jednego meczu do zapisania przez `zapiszTerminarz()`
  *  (`lib/turniejMecze.ts` → RPC `zapisz_terminarz`, migracja 146). Klucze po
@@ -38,12 +39,39 @@ export interface NowyMecz {
  * Ile grup dla danej liczby drużyn — cel: 3-4 drużyny w grupie, żeby każda
  * rozegrała choć 2-3 mecze fazy grupowej. Poniżej 5 drużyn grupa jest jedna
  * (dzielenie nie miałoby sensu).
+ *
+ * RÓWNE GRUPY WYGRYWAJĄ Z IDEALNĄ CZWÓRKĄ (uwaga organizatora, 2026-12-19).
+ * Wcześniej liczba szła z samego `round(n / 4)`, więc 10 drużyn dawało
+ * 3 grupy (4, 3, 3): drużyny z grupy trzyosobowej grają mecz mniej, tabele
+ * nie są porównywalne, a podpowiedź „3 grupy na 10 drużyn” czytała się
+ * jak błąd. Dziś każda liczba grup dostaje koszt: odległość średniej
+ * wielkości grupy od 4 plus kara za grupy nierówne. 10 → 2 × 5, 12 → 3 × 4,
+ * 9 → 3 × 3, 11 → 4, 4, 3 (równo się nie da).
  */
 export function domyslnaLiczbaGrup(liczbaDruzyn: number): number {
   if (liczbaDruzyn <= 4) return 1;
-  let grupy = Math.max(1, Math.round(liczbaDruzyn / 4));
-  while (grupy > 1 && liczbaDruzyn / grupy < 3) grupy--;
-  return grupy;
+  const KARA_ZA_NIEROWNE = 0.75;
+  let najlepsza = 1;
+  let najnizszyKoszt = Infinity;
+  // Co najmniej 3 drużyny w grupie, więc najwyżej n/3 grup.
+  for (let grupy = 1; grupy <= Math.floor(liczbaDruzyn / 3); grupy++) {
+    const koszt = Math.abs(liczbaDruzyn / grupy - 4)
+      + (liczbaDruzyn % grupy === 0 ? 0 : KARA_ZA_NIEROWNE);
+    if (koszt < najnizszyKoszt) { najnizszyKoszt = koszt; najlepsza = grupy; }
+  }
+  return najlepsza;
+}
+
+/** „2 grupy po 5 drużyn”, „3 grupy po 3-4 drużyny”: podpowiedź przy wyborze. */
+export function opisPodzialuNaGrupy(liczbaDruzyn: number, liczbaGrup: number): string {
+  const g = Math.max(1, Math.floor(liczbaGrup));
+  if (liczbaDruzyn < 1) return '';
+  const min = Math.floor(liczbaDruzyn / g);
+  const max = Math.ceil(liczbaDruzyn / g);
+  const grupy = withCount(g, 'grupa', 'grupy', 'grup');
+  if (min === 0) return `${grupy}: za mało drużyn, część grup zostanie pusta`;
+  const wielkosc = min === max ? `${min}` : `${min}-${max}`;
+  return `${grupy} po ${wielkosc} ${max === 1 ? 'drużynie' : plural(max, 'drużyna', 'drużyny', 'drużyn')}`;
 }
 
 /**

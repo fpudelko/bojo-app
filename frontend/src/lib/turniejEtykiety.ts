@@ -1011,3 +1011,41 @@ export function zakresKolejki(mecze: readonly Pick<TurniejMecz, 'zaplanowanyAt'>
   if (od.m === doo.m) return `${od.dd}-${doo.dd} ${miesiace[od.m - 1]}`;
   return `${od.dd} ${miesiace[od.m - 1]} - ${doo.dd} ${miesiace[doo.m - 1]}`;
 }
+
+/**
+ * Co zrobi „Wygeneruj terminarz”, zdanie po zdaniu, pod samym przyciskiem.
+ *
+ * Powstała po uwadze organizatora (2026-12-19): goły przycisk na pustej
+ * zakładce nie mówił, co się stanie, czy od razu zobaczą to drużyny ani skąd
+ * wezmą się godziny. A to jest moment, w którym organizator boi się kliknąć,
+ * bo „może coś roześle”. Liczby (areny, godzina, czas meczu) idą z ustawień
+ * turnieju, więc zdanie przy okazji pokazuje, czego terminarz się trzyma.
+ */
+export function opisGenerowaniaTerminarza(
+  t: Pick<Turniej, 'format' | 'godzinaStartu' | 'czasMeczuMin' | 'przerwaMin'>,
+  o: { liczbaDruzyn: number; liczbaGrup: number; liczbaAren: number },
+): string[] {
+  const zdania: string[] = [];
+  const n = o.liczbaDruzyn;
+  if (t.format === 'liga') {
+    const mecze = (n * (n - 1)) / 2;
+    zdania.push(`Bojo ułoży mecze każdy z każdym: ${withCount(mecze, 'mecz', 'mecze', 'meczów')} dla ${odmienDruzyny(n)}.`);
+  } else if (t.format === 'puchar') {
+    zdania.push('Bojo rozlosuje pary pierwszej rundy i ułoży całą drabinkę aż do finału.');
+  } else {
+    const dalej = t.format === 'grupy_finalowa' ? 'grupę finałową' : 'drabinkę pucharową';
+    zdania.push(
+      o.liczbaGrup > 0
+        ? `Bojo ułoży mecze każdy z każdym w ${o.liczbaGrup === 1 ? 'grupie' : `każdej z ${o.liczbaGrup} grup`}, a po nich ${dalej}. Drużyny do kolejnej fazy wpisze samo, gdy grupy skończą grać.`
+        : 'Najpierw podziel drużyny na grupy (zakładka Drużyny): terminarz układa się z grup.',
+    );
+  }
+  if (o.liczbaAren > 0 && t.godzinaStartu) {
+    zdania.push(
+      `Godziny: od ${bezSekund(t.godzinaStartu)} na ${withCount(o.liczbaAren, 'arenie', 'arenach', 'arenach')}, `
+      + `mecz ${t.czasMeczuMin} min, przerwa ${t.przerwaMin} min. Zmienisz to w Ustawieniach → Ogólne.`,
+    );
+  }
+  zdania.push('Najpierw zobaczysz podgląd. Drużyny i kibice zobaczą terminarz dopiero, gdy klikniesz „Zapisz terminarz”.');
+  return zdania;
+}

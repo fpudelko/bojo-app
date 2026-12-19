@@ -1,4 +1,4 @@
-// Karta drużyny na publicznej stronie turnieju: nazwa, rozstawienie, status,
+// Karta drużyny na publicznej stronie turnieju: nazwa, status,
 // a po rozwinięciu najbliższy mecz i wyniki tej drużyny.
 //
 // WYNIKI, NIE SKŁAD (decyzja właściciela z 2026-11-22). Rozwinięta karta
@@ -56,11 +56,12 @@ export default function KartaDruzyny({
           href={adresDruzyny}
           className="flex min-w-0 flex-1 items-center gap-3 p-3.5 text-left hover:bg-slate-50 dark:hover:bg-slate-700/40"
         >
-          {d.rozstawienie !== undefined && (
-            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-100 dark:bg-slate-700 text-xs font-semibold text-slate-500 dark:text-slate-300">
-              {d.rozstawienie}
-            </span>
-          )}
+          {/* BEZ NUMERU ROZSTAWIENIA (2026-12-19). Karta pokazywała
+              `rozstawienie`, którego aplikacja nigdzie nie ustawia ani nie
+              używa (losowanie i drabinka go nie czytają); wpisywały je tylko
+              skrypty SQL zakładające turniej. Drużyny dopisane potem
+              w panelu były bez numeru, więc lista „część z numerkami, część
+              bez” wyglądała na błąd (GKS Cup). */}
           <div className="min-w-0 flex-1">
             <span className={`block line-clamp-2 break-words leading-snug ${wMojejDruzynie ? 'font-bold text-primary-800 dark:text-primary-300' : 'font-medium text-ink'}`}>{d.nazwa}</span>
             {/* Bez „0 zawodników” (2026-11-28): pusty skład mówi rozwinięta karta. */}
