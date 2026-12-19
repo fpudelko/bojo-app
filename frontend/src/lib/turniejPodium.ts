@@ -153,7 +153,7 @@ export function liniaKrolaStrzelcow(k: KrolStrzelcowPodium): string | undefined 
 }
 
 /** Tekst do udostępnienia wyniku — czysta funkcja, testowalna bez renderowania,
- *  wzorem `tekstUdostepnieniaTurnieju()`. */
+ *  wzorem `doUdostepnieniaTurnieju()`. */
 export function tekstPodium(
   nazwaTurnieju: string,
   podium: readonly MiejsceNaPodium[],
