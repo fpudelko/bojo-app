@@ -2,6 +2,12 @@
 // teams, captains, players with accounts, requests, matches, codes shown.
 // One description of the sections feeds both the stats tab and the PDF report,
 // so the two cannot drift. Pure functions, tested without a browser.
+//
+// Two audiences (owner's decision 2026-12-19): the organizer gets the
+// tournament's statistics (teams, matches, audience, sponsors), while the
+// analytics of Bojo itself (accounts, requests, the road into a team, codes
+// shown, what people did after the tournament) is for the Bojo team only.
+// Rows and sections marked `wewnetrzne` are dropped unless `pelny` (admin).
 import { plural } from './plural';
 import { czasCzytelnie } from './analitykaRaporty';
 
@@ -33,19 +39,45 @@ export interface WierszRaportu {
   wartosc: number | string;
   /** Small print under or next to the value. */
   dopisek?: string;
+  /** Bojo's own analytics: shown to admins only. */
+  wewnetrzne?: boolean;
 }
 
 export interface SekcjaRaportu {
   tytul: string;
   wiersze: WierszRaportu[];
+  /** The whole section is Bojo's own analytics: admins only. */
+  wewnetrzne?: boolean;
+}
+
+/** Drops what is meant for the Bojo team only, unless `pelny`. */
+function dlaOdbiorcy(sekcje: SekcjaRaportu[], pelny: boolean): SekcjaRaportu[] {
+  if (pelny) return sekcje;
+  return sekcje
+    .filter((s) => !s.wewnetrzne)
+    .map((s) => ({ ...s, wiersze: s.wiersze.filter((w) => !w.wewnetrzne) }));
 }
 
 function proc(czesc: number, calosc: number): string | undefined {
   return calosc > 0 ? `${Math.round((czesc / calosc) * 100)}%` : undefined;
 }
 
-/** The few numbers that go on top of the report. */
-export function liczbyGlowne(a: AktywnoscTurnieju, odwiedzajacy: number | null): WierszRaportu[] {
+/** The few numbers that go on top of the report. The organizer gets the
+ *  tournament's own numbers; account numbers are for the Bojo team. */
+export function liczbyGlowne(a: AktywnoscTurnieju, odwiedzajacy: number | null, pelny = false): WierszRaportu[] {
+  if (!pelny) {
+    const punkty = a.zdarzenia.punkty > a.zdarzenia.gole;
+    const wynik: WierszRaportu[] = [
+      { etykieta: 'Drużyny', wartosc: a.druzyny.przyjete },
+      { etykieta: 'Zawodnicy na listach', wartosc: a.zawodnicy.na_listach },
+      { etykieta: 'Mecze rozegrane', wartosc: `${a.mecze.rozegrane}/${a.mecze.wszystkie}` },
+      punkty ? { etykieta: 'Punkty', wartosc: a.zdarzenia.punkty } : { etykieta: 'Gole', wartosc: a.zdarzenia.gole },
+    ];
+    wynik.push(odwiedzajacy !== null
+      ? { etykieta: 'Odwiedzający stronę', wartosc: odwiedzajacy, dopisek: 'osoby w kolejnych dniach' }
+      : { etykieta: 'Obserwujący turniej', wartosc: a.spolecznosc.obserwujacy });
+    return wynik;
+  }
   const wynik: WierszRaportu[] = [
     { etykieta: 'Drużyny', wartosc: a.druzyny.przyjete },
     { etykieta: 'Zawodnicy na listach', wartosc: a.zawodnicy.na_listach },
@@ -65,7 +97,7 @@ export function liczbyGlowne(a: AktywnoscTurnieju, odwiedzajacy: number | null):
 }
 
 /** Report sections, in reading order. Rows with nothing to say are dropped. */
-export function sekcjeRaportu(a: AktywnoscTurnieju): SekcjaRaportu[] {
+export function sekcjeRaportu(a: AktywnoscTurnieju, pelny = false): SekcjaRaportu[] {
   const d = a.druzyny;
   const z = a.zawodnicy;
   const k = a.kody;
@@ -78,22 +110,23 @@ export function sekcjeRaportu(a: AktywnoscTurnieju): SekcjaRaportu[] {
       tytul: 'Drużyny i kapitanowie',
       wiersze: [
         { etykieta: 'Drużyny w turnieju', wartosc: d.przyjete },
+        { etykieta: 'Zawodnicy na listach', wartosc: z.na_listach },
         { etykieta: 'Zgłoszone przez kapitanów', wartosc: d.zgloszone_przez_kapitana },
         { etykieta: 'Dodane przez organizatora', wartosc: d.dodane_przez_organizatora },
         { etykieta: 'Czekają na decyzję', wartosc: d.czekaja },
         { etykieta: 'Na liście rezerwowej', wartosc: d.rezerwa },
         { etykieta: 'Odrzucone albo wycofane', wartosc: d.odrzucone + d.wycofane },
-        { etykieta: 'Drużyny z kapitanem w Bojo', wartosc: d.z_kapitanem, dopisek: proc(d.z_kapitanem, d.przyjete) },
-        { etykieta: 'Linki kapitana przygotowane', wartosc: d.linki_kapitana },
-        { etykieta: 'Kapitan przejął drużynę z linku', wartosc: d.kapitan_przejal_linkiem },
+        { etykieta: 'Drużyny z kapitanem w Bojo', wartosc: d.z_kapitanem, dopisek: proc(d.z_kapitanem, d.przyjete), wewnetrzne: true },
+        { etykieta: 'Linki kapitana przygotowane', wartosc: d.linki_kapitana, wewnetrzne: true },
+        { etykieta: 'Kapitan przejął drużynę z linku', wartosc: d.kapitan_przejal_linkiem, wewnetrzne: true },
         { etykieta: 'Regulamin zaakceptowany', wartosc: d.regulamin, dopisek: proc(d.regulamin, d.przyjete) },
         { etykieta: 'Wpisowe opłacone', wartosc: d.wpisowe_oplacone, dopisek: proc(d.wpisowe_oplacone, d.przyjete) },
       ],
     },
     {
       tytul: 'Zawodnicy i konta',
+      wewnetrzne: true,
       wiersze: [
-        { etykieta: 'Zawodnicy na listach', wartosc: z.na_listach },
         { etykieta: 'Z kontem w Bojo', wartosc: z.z_kontem, dopisek: proc(z.z_kontem, z.na_listach) },
         { etykieta: 'Dopisani bez konta', wartosc: z.bez_konta, dopisek: 'imię wpisane przez kapitana albo organizatora' },
         { etykieta: 'Dołączyli sami z linku drużyny', wartosc: z.dolaczyli_linkiem },
@@ -107,6 +140,7 @@ export function sekcjeRaportu(a: AktywnoscTurnieju): SekcjaRaportu[] {
     },
     {
       tytul: 'Prośby',
+      wewnetrzne: true,
       wiersze: [
         { etykieta: 'O dołączenie do drużyny', wartosc: p.dolaczenie?.wszystkie ?? 0, dopisek: opisProsb(p.dolaczenie) },
         { etykieta: '„To ja” (przejęcie wpisu)', wartosc: p.to_ja?.wszystkie ?? 0, dopisek: opisProsb(p.to_ja) },
@@ -121,18 +155,19 @@ export function sekcjeRaportu(a: AktywnoscTurnieju): SekcjaRaportu[] {
         { etykieta: 'Skany kodu z ekranu na hali', wartosc: skany('qr-ekran') },
         { etykieta: 'Skany kodu z instrukcji', wartosc: skany('qr-instrukcja') },
         { etykieta: 'Skany kodu z telefonu', wartosc: skany('qr-telefon') },
-        { etykieta: 'Kod turnieju pokazany na telefonie', wartosc: pokazane('turniej') },
-        { etykieta: 'Kod kapitana pokazany', wartosc: pokazane('kapitan') },
-        { etykieta: 'Kod drużyny pokazany', wartosc: pokazane('gracze') },
-        { etykieta: 'Kod zbiórki pokazany', wartosc: pokazane('zbiorka') },
-        { etykieta: 'Wejścia z linku drużyny', wartosc: k.linki_druzyn },
-        { etykieta: 'Wejścia z linku kapitana', wartosc: k.linki_kapitana },
-        { etykieta: 'Plakat otwarty', wartosc: k.plakat },
-        { etykieta: 'Instrukcja dla drużyn otwarta', wartosc: k.instrukcja },
+        { etykieta: 'Kod turnieju pokazany na telefonie', wartosc: pokazane('turniej'), wewnetrzne: true },
+        { etykieta: 'Kod kapitana pokazany', wartosc: pokazane('kapitan'), wewnetrzne: true },
+        { etykieta: 'Kod drużyny pokazany', wartosc: pokazane('gracze'), wewnetrzne: true },
+        { etykieta: 'Kod zbiórki pokazany', wartosc: pokazane('zbiorka'), wewnetrzne: true },
+        { etykieta: 'Wejścia z linku drużyny', wartosc: k.linki_druzyn, wewnetrzne: true },
+        { etykieta: 'Wejścia z linku kapitana', wartosc: k.linki_kapitana, wewnetrzne: true },
+        { etykieta: 'Plakat otwarty', wartosc: k.plakat, wewnetrzne: true },
+        { etykieta: 'Instrukcja dla drużyn otwarta', wartosc: k.instrukcja, wewnetrzne: true },
         {
           etykieta: 'Ekran na hali włączony',
           wartosc: k.ekran,
           dopisek: k.ekran_dni ? `w ${k.ekran_dni} ${plural(k.ekran_dni, 'dzień', 'dni', 'dni')}` : undefined,
+          wewnetrzne: true,
         },
       ],
     },
@@ -140,9 +175,9 @@ export function sekcjeRaportu(a: AktywnoscTurnieju): SekcjaRaportu[] {
       tytul: 'Mecze',
       wiersze: [
         { etykieta: 'Rozegrane', wartosc: `${a.mecze.rozegrane}/${a.mecze.wszystkie}` },
-        { etykieta: 'Prowadzone na żywo w Bojo', wartosc: a.mecze.prowadzone_na_zywo },
+        { etykieta: 'Prowadzone na żywo w Bojo', wartosc: a.mecze.prowadzone_na_zywo, wewnetrzne: true },
         { etykieta: 'Walkowery', wartosc: a.mecze.walkowery },
-        { etykieta: 'Osoby prowadzące mecze', wartosc: a.mecze.prowadzacy },
+        { etykieta: 'Osoby prowadzące mecze', wartosc: a.mecze.prowadzacy, wewnetrzne: true },
         { etykieta: 'Gole', wartosc: a.zdarzenia.gole },
         { etykieta: 'Punkty', wartosc: a.zdarzenia.punkty },
         { etykieta: 'Strzelcy', wartosc: a.zdarzenia.strzelcy },
@@ -155,7 +190,7 @@ export function sekcjeRaportu(a: AktywnoscTurnieju): SekcjaRaportu[] {
       wiersze: [
         { etykieta: 'Obserwujący turniej', wartosc: a.spolecznosc.obserwujacy },
         { etykieta: 'Udostępnienia turnieju', wartosc: a.spolecznosc.udostepnienia },
-        { etykieta: 'Zaproszenia do drużyn', wartosc: a.spolecznosc.zaproszenia_do_druzyn },
+        { etykieta: 'Zaproszenia do drużyn', wartosc: a.spolecznosc.zaproszenia_do_druzyn, wewnetrzne: true },
         { etykieta: 'Osoby w obsłudze turnieju', wartosc: a.spolecznosc.obsluga },
         { etykieta: 'Zdjęcia w galerii', wartosc: a.tresci.zdjecia },
         { etykieta: 'Sponsorzy', wartosc: a.tresci.sponsorzy },
@@ -164,7 +199,7 @@ export function sekcjeRaportu(a: AktywnoscTurnieju): SekcjaRaportu[] {
     },
   ];
 
-  return sekcje
+  return dlaOdbiorcy(sekcje, pelny)
     .map((s) => ({ ...s, wiersze: s.wiersze.filter((w) => w.wartosc !== 0 && w.wartosc !== '0/0') }))
     .filter((s) => s.wiersze.length > 0);
 }
@@ -234,7 +269,7 @@ export interface WiecejOTurnieju {
 }
 
 /** Sections from `analityka_turnieju_wiecej`, dropped when empty. */
-export function sekcjeWiecej(w: WiecejOTurnieju | null): SekcjaRaportu[] {
+export function sekcjeWiecej(w: WiecejOTurnieju | null, pelny = false): SekcjaRaportu[] {
   if (!w) return [];
   const l = w.lejek;
   const p = w.po_turnieju;
@@ -258,6 +293,7 @@ export function sekcjeWiecej(w: WiecejOTurnieju | null): SekcjaRaportu[] {
 
   sekcje.push({
     tytul: 'Droga do drużyny',
+    wewnetrzne: true,
     wiersze: [
       { etykieta: 'Weszli na formularz zgłoszenia', wartosc: l.zglos_goscie },
       { etykieta: 'Drużyny zgłoszone przez kapitanów', wartosc: l.zgloszone_przez_kapitana },
@@ -274,6 +310,7 @@ export function sekcjeWiecej(w: WiecejOTurnieju | null): SekcjaRaportu[] {
   if (!p.trwa) {
     sekcje.push({
       tytul: 'Po turnieju',
+      wewnetrzne: true,
       wiersze: [
         { etykieta: 'Uczestnicy z kontem', wartosc: p.ludzie, dopisek: 'zawodnicy, kapitanowie, obserwujący' },
         { etykieta: 'Wrócili do Bojo', wartosc: p.wrocili, dopisek: proc(p.wrocili, p.ludzie) },
@@ -286,7 +323,7 @@ export function sekcjeWiecej(w: WiecejOTurnieju | null): SekcjaRaportu[] {
     });
   }
 
-  return sekcje
+  return dlaOdbiorcy(sekcje, pelny)
     .map((s) => ({ ...s, wiersze: s.wiersze.filter((x) => x.wartosc !== 0) }))
     .filter((s) => s.wiersze.length > 0);
 }
@@ -296,14 +333,15 @@ export function sekcjaOgladalnosci(
   o: OgladalnoscDoRaportu | null,
   krotkaData: (d: string) => string,
   z?: Zaangazowanie | null,
+  pelny = false,
 ): SekcjaRaportu | null {
   if (!o || o.suma.goscie === 0) return null;
   const wiersze: WierszRaportu[] = [
     { etykieta: 'Odwiedzający stronę turnieju', wartosc: o.suma.goscie, dopisek: 'osoby w kolejnych dniach, bez obsługi turnieju' },
     { etykieta: 'Przyszli spoza Bojo', wartosc: o.suma.z_zewnatrz, dopisek: 'link, kod QR, wyszukiwarka' },
     { etykieta: 'Wyświetlenia stron', wartosc: o.suma.odslony },
-    { etykieta: 'Zalogowani', wartosc: o.suma.zalogowani },
-    { etykieta: 'Konta założone po wejściu', wartosc: o.suma.nowe_konta },
+    { etykieta: 'Zalogowani', wartosc: o.suma.zalogowani, wewnetrzne: true },
+    { etykieta: 'Konta założone po wejściu', wartosc: o.suma.nowe_konta, wewnetrzne: true },
   ];
   // Time on page exists only for visits after migration 217.
   if (z && z.z_pomiarem > 0) {
@@ -321,7 +359,7 @@ export function sekcjaOgladalnosci(
   for (const u of o.urzadzenia.slice(0, 2)) wiersze.push({ etykieta: URZADZENIA[u.urzadzenie] ?? u.urzadzenie, wartosc: u.goscie, dopisek: 'urządzenie' });
   for (const m of o.miasta.slice(0, 3)) wiersze.push({ etykieta: m.miasto, wartosc: m.goscie, dopisek: 'miasto (przybliżone)' });
   for (const m of o.mecze.slice(0, 3)) wiersze.push({ etykieta: `Mecz ${m.numer}${m.para ? `: ${m.para}` : ''}`, wartosc: m.goscie, dopisek: 'najczęściej oglądany' });
-  return { tytul: 'Oglądalność', wiersze: wiersze.filter((w) => w.wartosc !== 0) };
+  return { tytul: 'Oglądalność', wiersze: wiersze.filter((w) => w.wartosc !== 0 && (pelny || !w.wewnetrzne)) };
 }
 
 /** Height of a section in row units: the title counts as two rows, a row

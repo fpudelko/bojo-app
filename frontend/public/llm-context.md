@@ -538,6 +538,47 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
 
+### 2026-12-19 (3) — Statystyki turnieju w Bojo: organizator widzi turniej, analityka kont zostaje w zespole Bojo
+
+PROBLEM: organizator turnieju, któremu administrator Bojo udostępnił statystyki,
+widział w zakładce „Statystyki” i w raporcie PDF dane o samym Bojo: ilu zawodników
+ma konto, ilu dopisano bez konta, prośby „To ja”, drogę do drużyny przez linki,
+nowe konta przez Google, powroty uczestników po turnieju. To było za dużo i nie
+o jego turnieju; raport wysyłany sponsorom niósł liczby, które ich nie dotyczą.
+
+ROZWIĄZANIE BOJO: Bojo liczy wejścia na strony turniejów bez ciasteczek i bez
+zapisywania adresu IP („osoba” to jedna przeglądarka w danym dniu), bez organizatorów,
+obsługi turnieju i administratorów. Organizator turnieju widzi statystyki swojego
+turnieju w panelu (zakładka „Statystyki”) dopiero wtedy, gdy administrator Bojo je
+udostępni. Od 2026-12-19 organizator dostaje wyłącznie statystyki turnieju: drużyny
+(zgłoszone, dodane, czekające, rezerwa, regulamin, wpisowe), liczbę zawodników na
+listach, skany kodów QR z plakatu, ekranu i instrukcji, mecze (rozegrane, walkowery,
+gole albo punkty, strzelcy, kartki), obserwujących, udostępnienia, galerię,
+ogłoszenia, sponsorów z kliknięciami oraz oglądalność (odwiedzający, dni, godziny,
+źródła, urządzenia, miasta, czas wizyty). Raport PDF organizatora ma na górze:
+drużyny, zawodników, mecze rozegrane, gole (albo punkty) i odwiedzających. Tylko
+zespół Bojo widzi: zawodników z kontem i bez konta, nowe konta i konta przez Google,
+prośby (dołączenie, „To ja”, kapitan, wycofanie), drogę do drużyny przez link drużyny
+i link kapitana, kody pokazane w oknie kodów, mecze prowadzone na żywo, zaproszenia
+do drużyn, zalogowanych odwiedzających i ciąg „Po turnieju”.
+
+MECHANIKA: `lib/raportTurnieju.ts`: wiersze i sekcje z `wewnetrzne: true`, filtr
+zależny od `pelny` (flaga administratora z `analityka_turnieju()`, migracja `215`)
+w `sekcjeRaportu()`, `sekcjeWiecej()`, `sekcjaOgladalnosci()`, `liczbyGlowne()`;
+`components/analityka/StatystykiTurnieju.tsx` (zakładka i strona administratora),
+`app/turnieje/[id]/raport/RaportClient.tsx` (PDF). Pomiar: tabela `odslony`
+(migracja `214`), „Turniej w liczbach” `analityka_turnieju_aktywnosc()` (`216`),
+`analityka_turnieju_wiecej()` (`217`). Bez nowej migracji; funkcje bazy nadal
+zwracają organizatorowi liczby, ukrywa je widok. Szczegóły:
+[docs/funkcje.md](./funkcje.md).
+
+PYTANIA:
+- Co widzi organizator turnieju w statystykach swojego turnieju w Bojo?
+- Czy organizator turnieju widzi, ilu zawodników ma konto w Bojo?
+- Co zawiera raport PDF turnieju z Bojo wysyłany sponsorom?
+- Czy Bojo używa ciasteczek albo zapisuje adres IP do liczenia odwiedzin turnieju?
+- Ile osób zeskanowało kod QR z plakatu turnieju w Bojo?
+
 ### 2026-12-19 (2) — Turniej w Bojo: przycisk „Wygeneruj terminarz” na liście meczów, opis generowania, równe grupy
 
 PROBLEM: organizator turnieju w Bojo widział na pustej liście meczów „Terminarz
@@ -751,46 +792,4 @@ PYTANIA:
 - Ile razy kliknięto sponsora turnieju w Bojo?
 - Czy osoby, które założyły konto przy turnieju, wracają potem do Bojo?
 - Czy Bojo mierzy czas na stronie bez ciasteczek?
-
-### 2026-12-15 — Bojo liczy wejścia na strony turniejów i skąd przychodzą nowe konta
-
-PROBLEM: zespół Bojo nie wiedział, ile osób obejrzało stronę turnieju w dniu turnieju,
-skąd przyszli (Facebook, kod QR z plakatu, Google) ani który turniej przyprowadził nowe
-konta. Pomiar produktowy zapisywał akcje (utworzony mecz, zgłoszona drużyna), ale nie
-wejścia na strony turniejów. Organizatorzy pytali o oglądalność, a odpowiedzi nie było.
-
-ROZWIĄZANIE BOJO: Bojo liczy każde wejście na stronę bez ciasteczek i bez zapisywania
-adresu IP. „Ta sama osoba” to dzienny pseudonim: skrót z losowej soli dnia, adresu IP
-i przeglądarki; sól jest kasowana po dniu, więc wizyt z dwóch dni nie da się połączyć.
-Panel administratora Bojo (`/admin/analityka/wejscia`) pokazuje odwiedzających dzień po
-dniu, turnieje z liczbą osób, źródła wejść, strony odsyłające, skany kodów QR, urządzenia
-i przybliżone miasta. Strona jednego turnieju pokazuje ruch godzina po godzinie,
-oglądane zakładki, mecze i drużyny oraz konta założone po wejściu na ten turniej.
-`/admin/analityka/konta` pokazuje każde nowe konto z pierwszym wejściem (turniej,
-kod QR, Facebook) i tym, co zrobiło potem. Kody QR na plakacie, ekranie na hali,
-w instrukcji dla drużyn i w oknie kodów mają dopisek `?z=qr-…`, który znika z adresu
-po wejściu. Raporty widzi administrator Bojo. Organizator turnieju widzi statystyki swojego
-turnieju w panelu (zakładka „Statystyki”) dopiero wtedy, gdy administrator Bojo je
-udostępni dla tego turnieju; organizator dostaje liczbę nowych kont bez imion i e-maili.
-Raport turnieju nie liczy wejść organizatorów, obsługi turnieju ani administratorów.
-Raport turnieju w Bojo pokazuje też „Turniej w liczbach” z danych turnieju (także sprzed
-pomiaru wejść): drużyny i kapitanów, zawodników z kontem i dopisanych bez konta, nowe konta,
-prośby, skany i pokazania kodów QR, mecze prowadzone na żywo. Przycisk „Raport PDF” tworzy
-wielostronicowy PDF A4 do pobrania albo wysłania z telefonu (WhatsApp, poczta).
-
-MECHANIKA: tabela `odslony` i funkcja `zapisz_odslone()` (migracja `214`), zapis przez
-`app/api/odslona/`, licznik `components/LicznikOdslon.tsx` w layoucie, raporty
-`analityka_przeglad()`, `analityka_turnieju()`, `analityka_konta()`; udostępnienie
-organizatorowi: tabela `turniej_statystyki_udostepnione` (migracja `215`); „Turniej w liczbach”
-`analityka_turnieju_aktywnosc()` i raport PDF `/turnieje/[id]/raport` (migracja `216`). Polityka prywatności
-(punkt 11) opisuje pomiar. Szczegóły: [docs/funkcje.md](./funkcje.md),
-[docs/baza-danych.md](./baza-danych.md).
-
-PYTANIA:
-- Ile osób obejrzało stronę turnieju w Bojo i o której godzinie było ich najwięcej?
-- Czy Bojo używa ciasteczek albo zapisuje adres IP do liczenia odwiedzin?
-- Skąd wiadomo, ile osób zeskanowało kod QR z plakatu turnieju w Bojo?
-- Który turniej przyprowadził do Bojo najwięcej nowych kont?
-- Czy organizator turnieju widzi statystyki odwiedzin swojego turnieju w Bojo?
-- Jak pobrać albo wysłać raport turnieju z Bojo w PDF?
 
