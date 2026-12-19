@@ -608,7 +608,6 @@ export default function DruzynaClient() {
               meczePoId={meczePoId}
               arenyPoId={arenyPoId}
               bezWyniku={turniej?.bezWynikow}
-              punktacja={turniej ?? undefined}
               onClick={() => router.push(`/${sekcjaUrl}/${id}/mecz/${nastepnyMecz.id}`)}
             />
           </div>
@@ -890,7 +889,6 @@ export default function DruzynaClient() {
                 meczePoId={meczePoId}
                 arenyPoId={arenyPoId}
                 bezWyniku={turniej?.bezWynikow}
-                punktacja={turniej ?? undefined}
                 onClick={() => router.push(`/${sekcjaUrl}/${id}/mecz/${m.id}`)}
               />
             ))}

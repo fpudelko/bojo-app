@@ -3,7 +3,7 @@
 // i stronie drużyny (Etap 2/3), stąd osobny plik zamiast JSX wprost w kliencie.
 import { Clock, MapPin } from 'lucide-react';
 import { STATUS_MECZU, terminMeczuNaKarcie, etykietaFazyMeczu } from '@/lib/turniejEtykiety';
-import { czyWolnyLos, podpisPunktow, punktyTabeliZaMecz, stronaZwyciezcy } from '@/lib/turniejWynik';
+import { czyWolnyLos, stronaZwyciezcy } from '@/lib/turniejWynik';
 import { nazwaMiejscaWGrupie } from '@/lib/turniejFormat';
 import type { TurniejGrupa, TurniejMecz } from '@/types';
 
@@ -44,12 +44,10 @@ export interface KartaMeczuProps {
   przygaszona?: boolean;
   /** Turniej bez wyników (201): zamiast wyniku zawsze „vs”, bez pogrubienia zwycięzcy. */
   bezWyniku?: boolean;
-  /** Punktacja turnieju: „3 pkt / 1 pkt / 0 pkt” pod drużynami w meczu grupy albo ligi. */
-  punktacja?: { punktyZaWygrana: number; punktyZaRemis: number };
   onClick?: () => void;
 }
 
-export default function KartaMeczu({ mecz, druzynyPoId, meczePoId, arenyPoId, grupyPoId, przygaszona, bezWyniku, punktacja, onClick }: KartaMeczuProps) {
+export default function KartaMeczu({ mecz, druzynyPoId, meczePoId, arenyPoId, grupyPoId, przygaszona, bezWyniku, onClick }: KartaMeczuProps) {
   // Wolny los to nie walkower: nikt nie przyszedł, bo nie miał kto. Karta
   // mówiła wcześniej „Walkower · Chaos United 0:0 TBD", co organizator
   // przeczytał jako mecz, który już się odbył (turniej pokazowy, 2026-11-08).
@@ -83,13 +81,7 @@ export default function KartaMeczu({ mecz, druzynyPoId, meczePoId, arenyPoId, gr
     ? `k. ${mecz.karneA}:${mecz.karneB}`
     : null;
 
-  // Table points per team; set scores only on the match page (2026-12-19).
-  const punkty = !bezWyniku && punktacja ? punktyTabeliZaMecz(mecz, punktacja) : null;
-  const plakietkaPunktow = (n: number) => (
-    <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[11px] font-semibold text-slate-600 dark:bg-slate-700 dark:text-slate-200" data-punkty-za-mecz>
-      {podpisPunktow(n)}
-    </span>
-  );
+  // Set scores and table points ("3 pkt") only on the match page (owner, 2026-12-19).
 
   const Wrapper = onClick ? 'button' : 'div';
 
@@ -152,12 +144,6 @@ export default function KartaMeczu({ mecz, druzynyPoId, meczePoId, arenyPoId, gr
         )}
         <span className={`min-w-0 flex-1 line-clamp-3 break-words text-right text-[15px] leading-snug ${tonDruzyny('b')}`}>{nazwaB}</span>
       </div>
-      {punkty && (
-        <div className="mt-1 flex items-center justify-between gap-3">
-          {plakietkaPunktow(punkty.a)}
-          {plakietkaPunktow(punkty.b)}
-        </div>
-      )}
     </Wrapper>
   );
 }
