@@ -35,7 +35,7 @@ import { centrumTurnieju, meczeTejSamejGodziny, postepTurnieju } from '@/lib/tur
 import { tabeleTurnieju, miejscaWTabeli } from '@/lib/turniejTabela';
 import { terminarzZPrzerwami, bezNaglowkowDni, meczPrzed, stanTurnieju, etykietaTerminu, etykietaZdobyczy, etykietaFazyMeczu, czyMeczFazyKoncowej, naglowekFazyKoncowej, tytulGrupy } from '@/lib/turniejEtykiety';
 import { podiumTurnieju, tabelaPodiumGrupFinalowych, medal } from '@/lib/turniejPodium';
-import { jestSportemSetowym } from '@/lib/turniejWynik';
+import { jestSportemSetowym, opisSetow } from '@/lib/turniejWynik';
 import { czasGryMeczu, opisZegara, poCzasiePolowy } from '@/lib/zegarMeczu';
 import { chwilaWPolsce, terazWPolsce } from '@/lib/czasPolski';
 import { useAdres } from '@/lib/useAdres';
@@ -808,6 +808,9 @@ export default function EkranClient() {
                             {m.status === 'walkower' ? 'wo.' : `${m.wynikA}:${m.wynikB}`}
                             {m.karneA !== undefined && m.karneB !== undefined && (
                               <span className="ml-[0.3em] text-[0.7em] font-normal text-[color:var(--e-tekst3)]">k. {m.karneA}:{m.karneB}</span>
+                            )}
+                            {m.status !== 'walkower' && opisSetow(m.sety) && (
+                              <span className="ml-[0.4em] text-[0.6em] font-normal text-[color:var(--e-tekst3)]" data-male-punkty>{opisSetow(m.sety)}</span>
                             )}
                           </span>
                         </div>

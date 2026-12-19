@@ -5089,6 +5089,15 @@ rozstrzygają małe punkty. Strona turnieju opisuje mecz zasadami setów („2 s
 grane oba”). Generator terminarza nie stawia drużynie dwóch meczów pod rząd na styku
 kolejek. Reguły → [domena.md](./domena.md#turniej-siatkówka-sety-i-małe-punkty-200).
 
+**Małe punkty i punkty za mecz (2026-12-19, prośba z turnieju w Lipnicy):** pod
+wynikiem meczu siatkówki stoją wyniki setów („15:12, 13:15”, set w toku w nawiasie),
+a przy drużynach w meczu grupy albo ligi to, co mecz dał im w tabeli („3 pkt”,
+„1 pkt”, „0 pkt”). Widać to na liście meczów turnieju (`WierszMeczu`), w nagłówku
+strony meczu, na karcie meczu (panel, strona drużyny, drabinka), w tablicy „Na żywo”
+i na ekranie hali (widok „Wyniki”, same sety). Punkty liczy
+`punktyTabeliZaMecz()` (`lib/turniejWynik.ts`) tą samą regułą co `obliczTabele()`,
+pilnuje tego `malePunktyIPunktyZaMecz.test.tsx`.
+
 **Etap 3 (bez nowej migracji) — zbudowane:** tabela i statystyki, liczone w
 przeglądarce (`lib/turniejTabela.ts`, `lib/turniejStatystyki.ts`) — patrz
 [domena.md](./domena.md#turniej-tabela-i-statystyki-bez-nowej-migracji). Nowa
