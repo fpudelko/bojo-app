@@ -28,7 +28,7 @@ import {
 import {
   wynikZeZdarzen, wymaganeKarne, jestSportemSetowym, jestKoszykowka, wygranSetow,
   setOsiagnalProg, meczRozstrzygnietySetami, opisZasadSetow, wynikZSetow, rozdzielSety,
-  czyWolnyLos,
+  czyWolnyLos, opisSetow, podpisPunktow, punktyTabeliZaMecz,
 } from '@/lib/turniejWynik';
 import { STATUS_MECZU, etykietaTerminuMeczu, etykietaFazyMeczu, porownajTermin, czyBezTerminu } from '@/lib/turniejEtykiety';
 import ZmianaTerminuMeczu from '@/components/turnieje/ZmianaTerminuMeczu';
@@ -317,6 +317,8 @@ export default function MeczClient({ osadzony }: {
   const setowy = jestSportemSetowym(sport);
   const koszykowka = jestKoszykowka(sport);
   const setyZakonczone = rozdzielSety(mecz.sety).zakonczone;
+  const setyOpis = !(turniej?.bezWynikow && !prowadzi) && mecz.status !== 'zaplanowany' ? opisSetow(mecz.sety) : null;
+  const punktyZaMecz = !(turniej?.bezWynikow && !prowadzi) && turniej ? punktyTabeliZaMecz(mecz, turniej) : null;
   const zasadySetow = {
     liczbaSetow: turniej?.liczbaSetow ?? 3,
     wszystkieSety: turniej?.wszystkieSety ?? false,
@@ -1031,6 +1033,27 @@ export default function MeczClient({ osadzony }: {
               <span className="min-w-0 flex-1 line-clamp-3 break-words text-right text-lg font-semibold leading-6 text-ink sm:text-2xl">{slotZGrupy('b')}</span>
             )}
           </div>
+          {/* MAŁE PUNKTY I PUNKTY DO TABELI (Lipnica 19.12): pod wynikiem
+              sety „15:12, 13:15”, pod drużynami to, co mecz dał im w tabeli. */}
+          {(punktyZaMecz || setyOpis) && (
+            <div className="flex items-start justify-between gap-3 text-xs">
+              <span className="flex-1">
+                {punktyZaMecz && (
+                  <span className="rounded-md bg-slate-100 px-1.5 py-0.5 font-semibold text-slate-600 dark:bg-slate-700 dark:text-slate-200" data-punkty-za-mecz>
+                    {podpisPunktow(punktyZaMecz.a)}
+                  </span>
+                )}
+              </span>
+              {setyOpis && <span className="shrink-0 text-center font-mono text-sm text-slate-500 dark:text-slate-400" data-male-punkty>{setyOpis}</span>}
+              <span className="flex-1 text-right">
+                {punktyZaMecz && (
+                  <span className="rounded-md bg-slate-100 px-1.5 py-0.5 font-semibold text-slate-600 dark:bg-slate-700 dark:text-slate-200" data-punkty-za-mecz>
+                    {podpisPunktow(punktyZaMecz.b)}
+                  </span>
+                )}
+              </span>
+            </div>
+          )}
           {/* PRZYCISKI ZEGARA pod wynikiem: koniec połowy/meczu i start
               2. połowy. Start/Pauza/Wznów stoją obok zegara (2026-12-04).
               Bez połów (197): sam „Koniec meczu”. */}

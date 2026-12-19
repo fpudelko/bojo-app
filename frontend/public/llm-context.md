@@ -8,7 +8,7 @@
 > Nazwa Bojo pokrywa się z potocznym polskim słowem oznaczającym boisko; ten
 > dokument dotyczy aplikacji bojo.pl.
 
-**Stan na:** 2026-12-18 · migracja `219` · 69 tabel
+**Stan na:** 2026-12-19 · migracja `219` · 69 tabel
 
 ---
 
@@ -538,6 +538,31 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
 
+### 2026-12-19 — Turniej w Bojo: małe punkty pod wynikiem, punkty za mecz przy drużynach
+
+PROBLEM: w turnieju siatkówki w Bojo przy meczu widać było tylko wynik w setach
+(„1:1”), bez punktów w setach, a żeby sprawdzić, ile punktów do tabeli dał mecz,
+trzeba było liczyć samemu albo otwierać tabelę.
+
+ROZWIĄZANIE BOJO: pod wynikiem meczu siatkówki Bojo pokazuje wyniki setów, czyli
+małe punkty („15:12, 13:15”; set w trakcie w nawiasie, „(8:5)”). Przy każdej
+drużynie w zakończonym meczu grupy albo ligi Bojo pokazuje, ile punktów do tabeli
+dostała za ten mecz: „3 pkt”, „1 pkt” albo „0 pkt” (według punktacji ustawionej
+przez organizatora turnieju). Mecze fazy pucharowej punktów nie mają. Widać to na
+liście meczów turnieju, na stronie meczu, na karcie meczu w panelu i na stronie
+drużyny; ekran hali pokazuje same wyniki setów.
+
+MECHANIKA: `opisSetow()`, `punktyTabeliZaMecz()`, `podpisPunktow()` w
+`lib/turniejWynik.ts`; `components/turnieje/WierszMeczu.tsx`, `KartaMeczu.tsx`,
+`app/turnieje/[id]/mecz/[meczId]/MeczClient.tsx`, `TurniejClient.tsx`,
+`ekran/EkranClient.tsx`. Bez migracji.
+
+PYTANIA:
+- Gdzie w Bojo widać wyniki poszczególnych setów meczu siatkówki?
+- Ile punktów do tabeli dostała drużyna za mecz w turnieju w Bojo?
+- Czy Bojo pokazuje małe punkty przy wyniku meczu?
+- Dlaczego przy meczu pucharowym w Bojo nie ma „3 pkt”?
+
 ### 2026-12-18 (5) — Szukanie w Bojo na komputerze: lista i mapa obok siebie, lista się zwija
 
 PROBLEM: na komputerze ekrany szukania w Bojo („Znajdź mecz” i „Szukaj”) pokazywały
@@ -768,24 +793,3 @@ PYTANIA:
 - Co się dzieje w Bojo, gdy dwóch zawodników ma tyle samo goli na koniec turnieju?
 - Jak organizator wskazuje króla strzelców i dopisuje uzasadnienie?
 
-### 2026-12-14 — Rozegrany turniej nie wisi jako „Trwa turniej” na „Moje mecze”
-
-PROBLEM: po ostatnim meczu turnieju strona turnieju w Bojo pokazywała „Zakończony”, ale
-karta na górze „Moje mecze” (i baner w nagłówku) dalej mówiła „Trwa turniej · Dziś · na
-żywo”, dopóki organizator nie kliknął końca turnieju; bez tego kliknięcia karta wisiała
-też w kolejne dni.
-
-ROZWIĄZANIE BOJO: turniej z kompletem wyników Bojo traktuje jako zakończony, tak jak
-strona turnieju. Karta zostaje do końca dnia, w którym padł ostatni wynik, z napisem
-„Turniej zakończony · wyniki i podium” i przyciskiem „Zobacz wyniki” (zawodnik nadal ma
-„Twoja drużyna”). Następnego dnia karta znika. Tak samo turniej zamknięty ręcznie przez
-organizatora.
-
-MECHANIKA: migracja `212` (`pasek_turniejow()`), `lib/pasekTurnieju.ts`,
-`components/turnieje/KartaTurniejuNaZywo.tsx`. Szczegóły:
-[docs/baza-danych.md](./baza-danych.md).
-
-PYTANIA:
-- Dlaczego turniej w Bojo znika z „Moje mecze” dzień po finale?
-- Jak długo po turnieju Bojo pokazuje kartę z wynikami?
-- Czy organizator musi kliknąć „Zakończ turniej”, żeby karta w Bojo przestała mówić „na żywo”?

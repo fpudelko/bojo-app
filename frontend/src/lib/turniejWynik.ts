@@ -209,6 +209,42 @@ export function wynikZSetow(sety: readonly { a: number; b: number }[]): {
   return { sety: wpisane, wynikA: w.a, wynikB: w.b, blad };
 }
 
+/**
+ * Małe punkty pod wynikiem (Lipnica 19.12, prośba właściciela): wyniki setów
+ * po przecinku, np. „15:12, 13:15”. Set w toku idzie na końcu w nawiasie,
+ * „15:12, (8:5)”, tak jak zapisuje się go w siatkówce. `null`, gdy setów brak
+ * (każdy sport poza siatkówką i mecz przed pierwszym punktem).
+ */
+export function opisSetow(sety: readonly { a: number; b: number; trwa?: boolean }[] | undefined | null): string | null {
+  const lista = (sety ?? []).filter((s) => !s.trwa || s.a + s.b > 0);
+  if (lista.length === 0) return null;
+  return lista.map((s) => (s.trwa ? `(${s.a}:${s.b})` : `${s.a}:${s.b}`)).join(', ');
+}
+
+/**
+ * Ile punktów do tabeli dostała każda drużyna za ten mecz: 3/1/0 albo
+ * cokolwiek ustawił organizator. TA SAMA reguła co `obliczTabele()`
+ * (`lib/turniejTabela.ts`): zwycięzca po `zwyciezcaId`, bez zwycięzcy remis.
+ * `null` dla meczu, który do tabeli się nie liczy: drabinka, mecz nie
+ * zakończony, brak którejś drużyny.
+ */
+export function punktyTabeliZaMecz(
+  mecz: Pick<TurniejMecz, 'faza' | 'status' | 'druzynaAId' | 'druzynaBId' | 'zwyciezcaId'>,
+  opcje: { punktyZaWygrana: number; punktyZaRemis: number },
+): { a: number; b: number } | null {
+  if (mecz.faza !== 'grupa' && mecz.faza !== 'liga') return null;
+  if (mecz.status !== 'zakonczony' && mecz.status !== 'walkower') return null;
+  if (!mecz.druzynaAId || !mecz.druzynaBId) return null;
+  if (mecz.zwyciezcaId === mecz.druzynaAId) return { a: opcje.punktyZaWygrana, b: 0 };
+  if (mecz.zwyciezcaId === mecz.druzynaBId) return { a: 0, b: opcje.punktyZaWygrana };
+  return { a: opcje.punktyZaRemis, b: opcje.punktyZaRemis };
+}
+
+/** Podpis punktów przy drużynie: „3 pkt”, „1 pkt”, „0 pkt”. */
+export function podpisPunktow(n: number): string {
+  return `${n} pkt`;
+}
+
 const SPORTY_SETOWE = new Set(['siatkówka', 'siatkówka plażowa']);
 
 /** Siatkówka/plażówka liczą się w setach (`turniej_mecze.sety`), nie zdarzeniami
