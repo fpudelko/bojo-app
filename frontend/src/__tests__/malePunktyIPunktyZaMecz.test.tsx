@@ -55,7 +55,7 @@ describe('punktyTabeliZaMecz', () => {
   });
 });
 
-describe('listy meczów: punkty przy drużynach, sety tylko na stronie meczu', () => {
+describe('listy meczów: punkty i sety tylko na stronie meczu', () => {
   afterEach(cleanup);
   const m = {
     id: 'm1', turniejId: 't1', numer: 3, faza: 'liga', status: 'zakonczony',
@@ -67,24 +67,17 @@ describe('listy meczów: punkty przy drużynach, sety tylko na stronie meczu', (
     druzynyPoId: new Map([['d1', 'Srebrne Mikołaje'], ['d2', 'Holni']]),
     meczePoId: new Map(), arenyPoId: new Map(),
   };
-  const punktacja = { punktyZaWygrana: 3, punktyZaRemis: 1 };
-
-  it('WierszMeczu: remis 1:1 daje po 1 pkt, setów na liście nie ma', () => {
-    render(<WierszMeczu mecz={m} href="/x" pokazBoisko={false} punktacja={punktacja} {...wspolne} />);
+  // Owner, 2026-12-19: no "pkt" on the lists either; table points and set
+  // scores live on the match page only (MeczClient).
+  it('WierszMeczu: bez setów i bez punktów za mecz', () => {
+    render(<WierszMeczu mecz={m} href="/x" pokazBoisko={false} {...wspolne} />);
     expect(screen.queryByText('15:12, 13:15')).toBeNull();
-    expect(screen.getAllByText('1 pkt')).toHaveLength(2);
+    expect(screen.queryByText(/pkt/)).toBeNull();
   });
 
-  it('KartaMeczu: wygrana 2:0 daje 3 i 0 pkt', () => {
-    render(<KartaMeczu mecz={{ ...m, wynikA: 2, wynikB: 0, zwyciezcaId: 'd1', sety: [{ a: 15, b: 9 }, { a: 15, b: 13 }] }} punktacja={punktacja} {...wspolne} />);
+  it('KartaMeczu: bez setów i bez punktów za mecz', () => {
+    render(<KartaMeczu mecz={{ ...m, wynikA: 2, wynikB: 0, zwyciezcaId: 'd1', sety: [{ a: 15, b: 9 }, { a: 15, b: 13 }] }} {...wspolne} />);
     expect(screen.queryByText('15:9, 15:13')).toBeNull();
-    expect(screen.getByText('3 pkt')).toBeTruthy();
-    expect(screen.getByText('0 pkt')).toBeTruthy();
-  });
-
-  it('turniej bez wyników: ani setów, ani punktów', () => {
-    render(<WierszMeczu mecz={m} href="/x" pokazBoisko={false} punktacja={punktacja} bezWyniku {...wspolne} />);
-    expect(screen.queryByText('15:12, 13:15')).toBeNull();
-    expect(screen.queryByText('1 pkt')).toBeNull();
+    expect(screen.queryByText(/pkt/)).toBeNull();
   });
 });

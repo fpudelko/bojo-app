@@ -576,9 +576,9 @@ małe punkty („15:12, 13:15”; set w trakcie w nawiasie, „(8:5)”), wyłą
 stronie meczu, nie na liście meczów. Przy każdej
 drużynie w zakończonym meczu grupy albo ligi Bojo pokazuje, ile punktów do tabeli
 dostała za ten mecz: „3 pkt”, „1 pkt” albo „0 pkt” (według punktacji ustawionej
-przez organizatora turnieju). Mecze fazy pucharowej punktów nie mają. Punkty widać
-na liście meczów turnieju, na stronie meczu, na karcie meczu w panelu i na stronie
-drużyny.
+przez organizatora turnieju). Mecze fazy pucharowej punktów nie mają. Punkty za
+mecz, tak jak wyniki setów, widać wyłącznie na stronie meczu; listy meczów
+turnieju, karta meczu w panelu i strona drużyny pokazują sam wynik.
 
 MECHANIKA: `opisSetow()`, `punktyTabeliZaMecz()`, `podpisPunktow()` w
 `lib/turniejWynik.ts`; `components/turnieje/WierszMeczu.tsx`, `KartaMeczu.tsx`,

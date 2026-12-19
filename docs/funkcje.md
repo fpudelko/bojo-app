@@ -5091,10 +5091,10 @@ kolejek. Reguły → [domena.md](./domena.md#turniej-siatkówka-sety-i-małe-pun
 
 **Małe punkty i punkty za mecz (2026-12-19, prośba z turnieju w Lipnicy):** przy
 drużynach w meczu grupy albo ligi to, co mecz dał im w tabeli („3 pkt”, „1 pkt”,
-„0 pkt”): na liście meczów turnieju (`WierszMeczu`), na karcie meczu (panel, strona
-drużyny) i w nagłówku strony meczu. Wyniki setów („15:12, 13:15”, set w toku
-w nawiasie) stoją WYŁĄCZNIE na stronie meczu, pod wynikiem: na liście zaśmiecały
-wiersz (decyzja właściciela tego samego dnia). Punkty liczy
+„0 pkt”) i wyniki setów („15:12, 13:15”, set w toku w nawiasie) stoją WYŁĄCZNIE
+na stronie meczu, w nagłówku pod wynikiem. Z listy meczów (`WierszMeczu`) i karty
+meczu (`KartaMeczu`: panel, strona drużyny) zniknęły tego samego dnia decyzją
+właściciela: zaśmiecały wiersz (sety w #594, „pkt” zaraz po nim). Punkty liczy
 `punktyTabeliZaMecz()` (`lib/turniejWynik.ts`) tą samą regułą co `obliczTabele()`,
 pilnuje tego `malePunktyIPunktyZaMecz.test.tsx`.
 

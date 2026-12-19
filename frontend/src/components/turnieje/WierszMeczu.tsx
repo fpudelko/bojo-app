@@ -11,12 +11,12 @@ import Link from 'next/link';
 import { MapPin } from 'lucide-react';
 import { czyZalegly, terminMeczuNaKarcie, znacznikFazy } from '@/lib/turniejEtykiety';
 import { chwilaWPolsce } from '@/lib/czasPolski';
-import { czyWolnyLos, podpisPunktow, punktyTabeliZaMecz, stronaZwyciezcy } from '@/lib/turniejWynik';
+import { czyWolnyLos, stronaZwyciezcy } from '@/lib/turniejWynik';
 import { nazwaSlotu } from './KartaMeczu';
 import type { TurniejGrupa, TurniejMecz } from '@/types';
 
 export default function WierszMeczu({
-  mecz, href, druzynyPoId, meczePoId, arenyPoId, grupyPoId, pokazBoisko, mojaDruzynaId, bezWyniku, punktacja,
+  mecz, href, druzynyPoId, meczePoId, arenyPoId, grupyPoId, pokazBoisko, mojaDruzynaId, bezWyniku,
 }: {
   mecz: TurniejMecz;
   href: string;
@@ -33,9 +33,6 @@ export default function WierszMeczu({
   /** Turniej bez wyników (201): zamiast wyniku „vs”, bez wyróżnienia zwycięzcy.
    *  Godzina zostaje także po meczu, bo terminarz jest tu jedyną treścią. */
   bezWyniku?: boolean;
-  /** Punktacja turnieju: przy meczu grupy albo ligi „3 pkt / 1 pkt / 0 pkt”
-   *  obok drużyny (Lipnica 19.12). Bez niej wiersz punktów nie pokazuje. */
-  punktacja?: { punktyZaWygrana: number; punktyZaRemis: number };
 }) {
   const wolnyLos = czyWolnyLos(mecz);
   const nazwaA = wolnyLos && !mecz.druzynaAId ? 'awans bez gry' : nazwaSlotu(mecz, 'a', druzynyPoId, meczePoId, grupyPoId);
@@ -63,7 +60,6 @@ export default function WierszMeczu({
   const zalegly = ligowy && czyZalegly(mecz);
   const boisko = pokazBoisko && mecz.arenaId ? arenyPoId.get(mecz.arenaId) : undefined;
   const karne = mecz.karneA !== undefined && mecz.karneB !== undefined ? `k. ${mecz.karneA}:${mecz.karneB}` : null;
-  const punkty = !bezWyniku && punktacja ? punktyTabeliZaMecz(mecz, punktacja) : null;
 
   return (
     <Link prefetch={false}
@@ -109,19 +105,14 @@ export default function WierszMeczu({
         {(['a', 'b'] as const).map((strona) => (
           <span key={strona} className="flex items-baseline gap-2">
             <span className={`min-w-0 flex-1 break-words text-sm leading-snug ${ton(strona)}`}>{strona === 'a' ? nazwaA : nazwaB}</span>
-            {punkty && (
-              <span className="shrink-0 rounded-md bg-slate-100 px-1.5 text-[11px] font-semibold text-slate-600 dark:bg-slate-700 dark:text-slate-200" data-punkty-za-mecz>
-                {podpisPunktow(strona === 'a' ? punkty.a : punkty.b)}
-              </span>
-            )}
             {(rozegrany || naZywo) && !bezWyniku && (
               <span className={`shrink-0 font-mono text-sm font-bold ${ton(strona)}`}>{strona === 'a' ? mecz.wynikA : mecz.wynikB}</span>
             )}
           </span>
         ))}
         {karne && !bezWyniku && <span className="block text-right font-mono text-[9px] leading-tight text-slate-500">{karne}</span>}
-        {/* Set scores live on the match page only (owner, 2026-12-19):
-            on the list they crowded the row. */}
+        {/* Set scores and table points ("3 pkt") live on the match page
+            only (owner, 2026-12-19): on the list they crowded the row. */}
       </span>
       {boisko && (
         <span className="inline-flex max-w-[4.5rem] shrink-0 items-center gap-0.5 truncate text-[11px] text-slate-500 dark:text-slate-400">

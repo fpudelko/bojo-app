@@ -578,7 +578,6 @@ export default function TurniejClient() {
       pokazBoisko={areny.length > 1}
       mojaDruzynaId={mojaDruzyna?.id}
       bezWyniku={bezWynikow}
-      punktacja={turniej ?? undefined}
     />
   );
   const mvpPoMeczach = mecze

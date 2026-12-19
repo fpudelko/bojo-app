@@ -2040,7 +2040,6 @@ export default function PanelClient() {
                                 meczePoId={meczePoId}
                                 arenyPoId={arenyPoId}
                                 grupyPoId={grupyPoId}
-                                punktacja={turniej}
                               />
                             </div>
                           </div>
@@ -2052,7 +2051,6 @@ export default function PanelClient() {
                             arenyPoId={arenyPoId}
                             grupyPoId={grupyPoId}
                             przygaszona={czyWolnyLos(m)}
-                            punktacja={turniej}
                             onClick={godzinyEdycja ? undefined : () => router.push(`/${sekcjaUrl}/${id}/mecz/${m.id}`)}
                           />
                         )}
