@@ -1448,15 +1448,30 @@ export default function TurniejClient() {
             )}
 
             {listaMeczow.length === 0 ? (
-              <p className="py-10 text-center text-sm text-slate-400">
-                {mecze.length > 0 && tylkoNasze
-                  ? (widokMeczow === 'najblizsze'
-                      ? 'Nie macie już meczów w terminarzu.'
-                      : 'Nie rozegraliście jeszcze żadnego meczu.')
-                  : uprawnienia.mozeEdytowac
-                    ? 'Terminarz jeszcze nie jest wygenerowany.'
-                    : 'Terminarz jeszcze nie jest gotowy.'}
-              </p>
+              <div className="py-10 text-center">
+                <p className="text-sm text-slate-400">
+                  {mecze.length > 0 && tylkoNasze
+                    ? (widokMeczow === 'najblizsze'
+                        ? 'Nie macie już meczów w terminarzu.'
+                        : 'Nie rozegraliście jeszcze żadnego meczu.')
+                    : uprawnienia.mozeEdytowac
+                      ? 'Terminarz jeszcze nie jest wygenerowany.'
+                      : 'Terminarz jeszcze nie jest gotowy.'}
+                </p>
+                {/* WEJŚCIE DO GENEROWANIA (uwaga organizatora, 2026-12-19):
+                    pusta lista mówiła „nie jest wygenerowany” i nie mówiła,
+                    gdzie to zrobić. Przycisk prowadzi do Ustawienia →
+                    Terminarz, gdzie jest opis i podgląd przed zapisem. */}
+                {mecze.length === 0 && uprawnienia.mozeEdytowac && (
+                  <Link prefetch={false}
+                    href={`/${sekcjaUrl}/${id}/panel?tab=terminarz`}
+                    className="mt-3 inline-flex min-h-[44px] items-center rounded-xl bg-primary-600 px-4 text-sm font-semibold text-white hover:bg-primary-700"
+                    data-wygeneruj-terminarz
+                  >
+                    Wygeneruj terminarz
+                  </Link>
+                )}
+              </div>
             ) : (
               <div className="space-y-2">
                 {(widokMeczow === 'najblizsze'

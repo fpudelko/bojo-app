@@ -52,7 +52,7 @@ import {
 import WierszPrzerwy from '@/components/turnieje/WierszPrzerwy';
 import WierszDnia from '@/components/turnieje/WierszDnia';
 import {
-  domyslnaLiczbaGrup, rozlosujGrupy, meczeKazdyZKazdym, zbudujDrabinke, ulozHarmonogram,
+  domyslnaLiczbaGrup, opisPodzialuNaGrupy, rozlosujGrupy, meczeKazdyZKazdym, zbudujDrabinke, ulozHarmonogram,
   zamienDruzynyWDrabince, type MiejsceWDrabince,
   szacunekCzasu, type NowyMecz, drabinkaZGrup, grupaFinalowaZGrup, nazwaMiejscaWGrupie,
 } from '@/lib/turniejFormat';
@@ -62,6 +62,7 @@ import {
   nazwaGrupyPelna,
   opisRoliProwadzacego,
   tytulGrupy,
+  opisGenerowaniaTerminarza,
 } from '@/lib/turniejEtykiety';
 import {
   pulpitPrzedTurniejem, postepTurnieju, mozeRozpoczacTurniej, centrumTurnieju,
@@ -1609,6 +1610,11 @@ export default function PanelClient() {
                       onBlur={() => setLiczbaGrupWybor((v) => (v ? Math.max(1, v) : null))}
                       className={`${inputCls} w-20`}
                     />
+                    {wTurnieju.length > 0 && (
+                      <span className="text-xs text-slate-500 dark:text-slate-400" data-opis-podzialu>
+                        {opisPodzialuNaGrupy(wTurnieju.length, liczbaGrupWybor ?? liczbaGrupDomyslna)}
+                      </span>
+                    )}
                     <Button size="sm" onClick={() => losujGrupy()} disabled={wTurnieju.length < 2}>Losuj grupy</Button>
                     <Button size="sm" variant="outline" onClick={() => losujGrupy(true)} disabled={wTurnieju.length < 2}>Ustaw ręcznie</Button>
                     {wTurnieju.length < 2 && (
@@ -1910,6 +1916,17 @@ export default function PanelClient() {
                       zapowiada własną porażkę, wygląda na prowizorkę, a do tego
                       każe organizatorowi zgadywać, czy „nie zadziała" znaczy
                       „stracę wyniki". */}
+                  {/* OPIS PRZED PRZYCISKIEM (2026-12-19): goły przycisk nie
+                      mówił, co się stanie i czy drużyny zobaczą to od razu. */}
+                  {wTurnieju.length >= 2 && rozegranych === 0 && (
+                    <ul className="space-y-1 pb-1 text-sm text-slate-600 dark:text-slate-300" data-opis-generowania>
+                      {opisGenerowaniaTerminarza(turniej, {
+                        liczbaDruzyn: wTurnieju.length,
+                        liczbaGrup: grupyZwykle.length,
+                        liczbaAren: areny.length,
+                      }).map((z) => <li key={z}>{z}</li>)}
+                    </ul>
+                  )}
                   <Button
                     size="sm"
                     onClick={rozpocznijGenerowanie}

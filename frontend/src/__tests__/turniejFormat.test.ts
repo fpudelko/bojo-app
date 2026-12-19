@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   domyslnaLiczbaGrup,
+  opisPodzialuNaGrupy,
   meczeKazdyZKazdym,
   rozlosujGrupy,
   szacunekCzasu,
@@ -33,6 +34,30 @@ describe('domyslnaLiczbaGrup', () => {
       const grupy = domyslnaLiczbaGrup(n);
       expect(n / grupy).toBeGreaterThanOrEqual(3);
     }
+  });
+  it('woli równe grupy: 10 drużyn to 2 × 5, nie 4 + 3 + 3', () => {
+    expect(domyslnaLiczbaGrup(10)).toBe(2);
+    expect(domyslnaLiczbaGrup(9)).toBe(3);
+    expect(domyslnaLiczbaGrup(6)).toBe(2);
+  });
+
+  it('gdy równo się nie da, celuje w grupy po 3-4', () => {
+    expect(domyslnaLiczbaGrup(7)).toBe(2);
+    expect(domyslnaLiczbaGrup(11)).toBe(3);
+    expect(domyslnaLiczbaGrup(14)).toBe(4);
+  });
+});
+
+describe('opisPodzialuNaGrupy', () => {
+  it('mówi, ile drużyn trafi do grupy', () => {
+    expect(opisPodzialuNaGrupy(10, 2)).toBe('2 grupy po 5 drużyn');
+    expect(opisPodzialuNaGrupy(10, 3)).toBe('3 grupy po 3-4 drużyny');
+    expect(opisPodzialuNaGrupy(8, 1)).toBe('1 grupa po 8 drużyn');
+    expect(opisPodzialuNaGrupy(12, 5)).toBe('5 grup po 2-3 drużyny');
+  });
+
+  it('ostrzega, gdy grup jest więcej niż drużyn', () => {
+    expect(opisPodzialuNaGrupy(3, 4)).toMatch(/część grup zostanie pusta/);
   });
 });
 
