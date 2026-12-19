@@ -6688,9 +6688,22 @@ dla jednego turnieju naraz, przyciskiem „Udostępnij organizatorowi” na
 `turniej_statystyki_udostepnione`, pisze tylko admin). Wtedy w panelu turnieju
 (`?tab=statystyki`, podzakładka „Statystyki” obok „Ogólne”) organizator
 i współorganizatorzy z prawem edycji widzą ten sam raport
-(`components/analityka/StatystykiTurnieju.tsx`, wspólny ze stroną admina), ale nowe
-konta tylko jako liczbę, bez imion i e-maili. Prowadzący mecze zakładki nie mają.
+(`components/analityka/StatystykiTurnieju.tsx`, wspólny ze stroną admina), ale bez
+analityki kont i bez imion i e-maili (od 2026-12-19, akapit niżej). Prowadzący mecze zakładki nie mają.
 Admin widzi zakładkę w panelu zawsze.
+
+**Organizator widzi statystyki turnieju, analitykę Bojo widzimy my (2026-12-19).**
+Decyzja właściciela: organizatorowi zostaje to, co mówi o jego turnieju (drużyny,
+zawodnicy na listach, regulamin, wpisowe, skany QR z plakatu/ekranu/instrukcji, mecze,
+gole, kartki, obserwujący, galeria, sponsorzy, oglądalność). Bez `pelny` (admin) znikają:
+sekcje „Zawodnicy i konta”, „Prośby”, „Droga do drużyny”, „Po turnieju”, a w pozostałych
+wiersze o kapitanach w Bojo i linkach kapitana, kodach pokazanych, linkach drużyn,
+plakacie/instrukcji otwartych, ekranie, meczach prowadzonych na żywo, zaproszeniach do
+drużyn, zalogowanych i nowych kontach. Znacznik `wewnetrzne` na wierszu albo sekcji
+w `lib/raportTurnieju.ts`; zakładka i PDF (`pelny` z `analityka_turnieju()`) filtrują tak
+samo. Liczby u góry PDF organizatora: drużyny, zawodnicy, mecze, gole (albo punkty),
+odwiedzający (bez pomiaru: obserwujący). **To podział widoku, nie granica dostępu**:
+`analityka_turnieju_aktywnosc()` i `_wiecej()` nadal zwracają organizatorowi komplet.
 
 Raport turnieju od `215` **nie liczy obsługi**: organizatora, osób z
 `turniej_osoby` i adminów, łącznie z ich wejściami sprzed zalogowania tego dnia

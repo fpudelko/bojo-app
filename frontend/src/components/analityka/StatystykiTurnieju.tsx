@@ -9,7 +9,6 @@ import Link from 'next/link';
 import { FileText, RefreshCw } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { terazWPolsce } from '@/lib/czasPolski';
-import { plural } from '@/lib/plural';
 import {
   ETYKIETY_KAMPANII, ETYKIETY_URZADZEN, ETYKIETY_ZRODEL, czasCzytelnie, dodajDni, godzinyDnia,
   krotkaData, najlepszyDzien, nazwaPodstrony, procent, zbijHosty, type GodzinaRaportu,
@@ -119,7 +118,9 @@ export default function StatystykiTurnieju({ turniejId, onRaport }: {
 
   const pelny = !!dane?.pelny;
 
-  const sekcje = aktywnosc ? [...sekcjeRaportu(aktywnosc), ...sekcjeWiecej(wiecej)] : [];
+  // Organizers get the tournament's statistics; Bojo's own analytics
+  // (accounts, requests, road into a team) stays with admins.
+  const sekcje = aktywnosc ? [...sekcjeRaportu(aktywnosc, pelny), ...sekcjeWiecej(wiecej, pelny)] : [];
   const zPomiarem = !!zaangazowanie && zaangazowanie.z_pomiarem > 0;
 
   return (
@@ -129,7 +130,11 @@ export default function StatystykiTurnieju({ turniejId, onRaport }: {
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="text-lg font-bold text-slate-900">Turniej w liczbach</h2>
-              <p className="text-xs text-slate-500">Z danych turnieju, od jego ogłoszenia: drużyny, kapitanowie, konta, kody, mecze.</p>
+              <p className="text-xs text-slate-500">
+                {pelny
+                  ? 'Z danych turnieju, od jego ogłoszenia: drużyny, kapitanowie, konta, kody, mecze.'
+                  : 'Z danych turnieju, od jego ogłoszenia: drużyny, mecze, kibice, sponsorzy.'}
+              </p>
             </div>
             <Link
               href={`/turnieje/${turniejId}/raport`}
@@ -188,12 +193,16 @@ export default function StatystykiTurnieju({ turniejId, onRaport }: {
 
       {blad && <p className="mb-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">Nie udało się wczytać raportu: {blad}</p>}
 
-      <div className="mb-3 grid grid-cols-2 gap-3 md:grid-cols-5">
+      <div className={`mb-3 grid grid-cols-2 gap-3 ${pelny ? 'md:grid-cols-5' : 'md:grid-cols-3'}`}>
         <Liczba etykieta="Odwiedzający" wartosc={s?.goscie ?? '…'} pod="różne osoby w każdym dniu" wyroznij />
         <Liczba etykieta="Spoza Bojo" wartosc={s?.z_zewnatrz ?? '…'} pod="przyszli linkiem, z QR, z Google" />
         <Liczba etykieta="Wyświetlenia" wartosc={s?.odslony ?? '…'} pod={s?.goscie ? `${(s.odslony / s.goscie).toFixed(1).replace('.', ',')} na osobę` : undefined} />
-        <Liczba etykieta="Zalogowani" wartosc={s?.zalogowani ?? '…'} pod="różne konta" />
-        <Liczba etykieta="Nowe konta" wartosc={s?.nowe_konta ?? '…'} pod="założone po wejściu na turniej" />
+        {pelny && (
+          <>
+            <Liczba etykieta="Zalogowani" wartosc={s?.zalogowani ?? '…'} pod="różne konta" />
+            <Liczba etykieta="Nowe konta" wartosc={s?.nowe_konta ?? '…'} pod="założone po wejściu na turniej" />
+          </>
+        )}
       </div>
       {(teraz || zPomiarem) && (
         <div className="mb-3 grid grid-cols-2 gap-3 md:grid-cols-4">
@@ -219,8 +228,9 @@ export default function StatystykiTurnieju({ turniejId, onRaport }: {
       )}
       {t && (
         <p className="mb-5 text-sm text-slate-600">
-          {t.druzyny} drużyn · {t.zawodnicy} zawodników na listach, z tego {t.zawodnicy_z_kontem} z kontem w Bojo
-          {t.zawodnicy ? ` (${procent(t.zawodnicy_z_kontem, t.zawodnicy)}%)` : ''} · mecze {t.mecze_rozegrane}/{t.mecze}
+          {t.druzyny} drużyn · {t.zawodnicy} zawodników na listach
+          {pelny && <>, z tego {t.zawodnicy_z_kontem} z kontem w Bojo{t.zawodnicy ? ` (${procent(t.zawodnicy_z_kontem, t.zawodnicy)}%)` : ''}</>}
+          {' '}· mecze {t.mecze_rozegrane}/{t.mecze}
           {s?.pierwsze && <> · pierwsze wejście {kiedy(s.pierwsze)}, ostatnie {kiedy(s.ostatnie)}</>}
         </p>
       )}
@@ -337,7 +347,7 @@ export default function StatystykiTurnieju({ turniejId, onRaport }: {
         </Karta>
       </div>
 
-      {pelny ? (
+      {pelny && (
       <Karta
         tytul={`Konta założone po wejściu na turniej (${dane?.konta.length ?? 0})`}
         opis="Konto założone tego samego dnia, po pierwszym wejściu na ten turniej z tej samej przeglądarki."
@@ -360,13 +370,6 @@ export default function StatystykiTurnieju({ turniejId, onRaport }: {
           </ul>
         )}
       </Karta>
-      ) : (
-        <Karta tytul="Nowe konta" opis="Konta założone tego samego dnia, po pierwszym wejściu na ten turniej z tej samej przeglądarki.">
-          <p className="text-sm text-slate-700">
-            <span className="text-2xl font-bold tabular-nums text-slate-900">{s?.nowe_konta ?? '…'}</span>{' '}
-            {s ? plural(s.nowe_konta, 'osoba założyła', 'osoby założyły', 'osób założyło') : ''} konto w Bojo po wejściu na turniej.
-          </p>
-        </Karta>
       )}
     </>
   );

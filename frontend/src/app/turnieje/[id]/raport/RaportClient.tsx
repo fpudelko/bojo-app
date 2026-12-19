@@ -69,6 +69,9 @@ export default function RaportClient() {
   // Migracja 217: sponsorzy, droga do drużyny, po turnieju, czas na stronie.
   // Bez niej raport powstaje jak wcześniej.
   const [wiecej, setWiecej] = useState<WiecejOTurnieju | null>(null);
+  // Admin (`pelny` from `analityka_turnieju`): Bojo's own analytics on top
+  // of the organizer's report.
+  const [pelny, setPelny] = useState(false);
   const [zaangazowanie, setZaangazowanie] = useState<Zaangazowanie | null>(null);
   const [plik, setPlik] = useState<'gotowe' | 'robie' | 'blad' | 'pobrano'>('gotowe');
   const arkusze = useRef<(HTMLElement | null)[]>([]);
@@ -87,9 +90,10 @@ export default function RaportClient() {
       ]);
       if (!aktualne) return;
       if (akt.error || ogl.error) { setStan(akt.error?.code === '42501' || ogl.error?.code === '42501' ? 'brak-dostepu' : 'brak'); return; }
-      const raport = ogl.data as (OgladalnoscDoRaportu & { turniej: MetaTurnieju | null }) | null;
+      const raport = ogl.data as (OgladalnoscDoRaportu & { turniej: MetaTurnieju | null; pelny?: boolean }) | null;
       if (!raport?.turniej || !akt.data) { setStan('brak'); return; }
       setMeta(raport.turniej);
+      setPelny(!!raport.pelny);
       setAktywnosc(akt.data as AktywnoscTurnieju);
       setOgladalnosc(raport);
       setWiecej(wiec.error ? null : (wiec.data as WiecejOTurnieju | null));
@@ -101,19 +105,21 @@ export default function RaportClient() {
 
   const sekcje = useMemo(() => {
     if (!aktywnosc) return [];
-    const lista = sekcjeRaportu(aktywnosc);
-    const ogl = sekcjaOgladalnosci(ogladalnosc, krotkaData, zaangazowanie);
+    const lista = sekcjeRaportu(aktywnosc, pelny);
+    const ogl = sekcjaOgladalnosci(ogladalnosc, krotkaData, zaangazowanie, pelny);
     // Oglądalność zaraz po ludziach: to pierwsze pytanie organizatora i sponsora.
-    if (ogl) lista.splice(Math.min(2, lista.length), 0, ogl);
+    // U organizatora „ludzie” to jedna sekcja (drużyny), u admina dwie (+ konta).
+    const poLudziach = Math.min(pelny ? 2 : 1, lista.length);
+    if (ogl) lista.splice(poLudziach, 0, ogl);
     // Sponsorzy tuż za oglądalnością (to dla nich organizator wysyła raport),
     // reszta na końcu.
-    const dodatki = sekcjeWiecej(wiecej);
+    const dodatki = sekcjeWiecej(wiecej, pelny);
     const sponsorzy = dodatki.filter((d) => d.tytul === 'Sponsorzy');
     const reszta = dodatki.filter((d) => d.tytul !== 'Sponsorzy');
-    const poOgladalnosci = ogl ? lista.indexOf(ogl) + 1 : Math.min(2, lista.length);
+    const poOgladalnosci = ogl ? lista.indexOf(ogl) + 1 : poLudziach;
     lista.splice(poOgladalnosci, 0, ...sponsorzy);
     return [...lista, ...reszta];
-  }, [aktywnosc, ogladalnosc, wiecej, zaangazowanie]);
+  }, [aktywnosc, ogladalnosc, wiecej, zaangazowanie, pelny]);
   const strony = useMemo(() => rozlozNaStrony(sekcje, POJEMNOSC_PIERWSZEJ, POJEMNOSC), [sekcje]);
 
   if (stan === 'laduje') {
@@ -153,7 +159,7 @@ export default function RaportClient() {
   };
 
   const termin = `${krotkaData(meta.data_startu)}${meta.data_konca && meta.data_konca !== meta.data_startu ? ` – ${krotkaData(meta.data_konca)}` : ''}`;
-  const glowne = liczbyGlowne(aktywnosc, ogladalnosc && ogladalnosc.suma.goscie > 0 ? ogladalnosc.suma.goscie : null);
+  const glowne = liczbyGlowne(aktywnosc, ogladalnosc && ogladalnosc.suma.goscie > 0 ? ogladalnosc.suma.goscie : null, pelny);
   const bezPomiaru = !ogladalnosc || ogladalnosc.suma.goscie === 0;
 
   return (
@@ -260,7 +266,7 @@ export default function RaportClient() {
                   {bezPomiaru
                     ? 'Wejścia na strony Bojo liczy od 15.12.2026; dla wcześniejszych dni raport opiera się na danych turnieju (drużyny, składy, mecze).'
                     : 'Oglądalność liczona bez ciasteczek: „osoba” to jedna przeglądarka w danym dniu, bez obsługi turnieju. Wejścia liczone od 15.12.2026.'}
-                  {' '}„Nowe konta” to konta związane z turniejem, założone po jego ogłoszeniu.
+                  {pelny && ' „Nowe konta” to konta związane z turniejem, założone po jego ogłoszeniu.'}
                 </p>
               )}
               <div className="flex items-center justify-between">

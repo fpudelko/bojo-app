@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
-  liczbyGlowne, rozlozNaStrony, sekcjaOgladalnosci, sekcjeRaportu, wysokoscSekcji,
-  type AktywnoscTurnieju, type SekcjaRaportu,
+  liczbyGlowne, rozlozNaStrony, sekcjaOgladalnosci, sekcjeRaportu, sekcjeWiecej, wysokoscSekcji,
+  type AktywnoscTurnieju, type SekcjaRaportu, type WiecejOTurnieju,
 } from '@/lib/raportTurnieju';
 
 const zero: AktywnoscTurnieju = {
@@ -19,6 +19,7 @@ const zero: AktywnoscTurnieju = {
 describe('raport turnieju', () => {
   it('pusty turniej nie ma sekcji z samymi zerami', () => {
     expect(sekcjeRaportu(zero)).toEqual([]);
+    expect(sekcjeRaportu(zero, true)).toEqual([]);
   });
 
   it('liczy procent kont i kapitanów, pokazuje kody i prośby', () => {
@@ -29,7 +30,7 @@ describe('raport turnieju', () => {
       prosby: { to_ja: { wszystkie: 4, przyjete: 3, czekaja: 1, odrzucone: 0 } },
       kody: { ...zero.kody, skany: { 'qr-plakat': 12 }, pokazane: { kapitan: 5 } },
     };
-    const sekcje = sekcjeRaportu(a);
+    const sekcje = sekcjeRaportu(a, true);
     const wiersz = (tytul: string, etykieta: string) =>
       sekcje.find((s) => s.tytul === tytul)?.wiersze.find((w) => w.etykieta === etykieta);
     expect(wiersz('Drużyny i kapitanowie', 'Drużyny z kapitanem w Bojo')).toMatchObject({ wartosc: 6, dopisek: '75%' });
@@ -37,7 +38,44 @@ describe('raport turnieju', () => {
     expect(wiersz('Prośby', '„To ja” (przejęcie wpisu)')).toMatchObject({ wartosc: 4, dopisek: '3 przyjęte, 1 czeka' });
     expect(wiersz('Kody QR i materiały', 'Skany kodu z plakatu')?.wartosc).toBe(12);
     expect(wiersz('Kody QR i materiały', 'Kod kapitana pokazany')?.wartosc).toBe(5);
-    expect(liczbyGlowne(a, null)[2]).toMatchObject({ wartosc: 45, dopisek: '75%' });
+    expect(liczbyGlowne(a, null, true)[2]).toMatchObject({ wartosc: 45, dopisek: '75%' });
+  });
+
+  it('organizator widzi statystyki turnieju, analityka Bojo zostaje dla nas', () => {
+    const a: AktywnoscTurnieju = {
+      ...zero,
+      druzyny: { ...zero.druzyny, przyjete: 8, z_kapitanem: 6, regulamin: 8, linki_kapitana: 7 },
+      zawodnicy: { ...zero.zawodnicy, na_listach: 93, z_kontem: 8, bez_konta: 85, dolaczyli_linkiem: 2 },
+      konta: { zwiazane: 8, nowe: 8, nowe_zawodnicy: 8, nowe_google: 6 },
+      prosby: { dolaczenie: { wszystkie: 2, przyjete: 1, czekaja: 0, odrzucone: 1 } },
+      mecze: { ...zero.mecze, wszystkie: 20, rozegrane: 20, prowadzone_na_zywo: 18 },
+      zdarzenia: { ...zero.zdarzenia, gole: 64 },
+      kody: { ...zero.kody, skany: { 'qr-plakat': 12 }, pokazane: { kapitan: 5 } },
+    };
+    const sekcje = sekcjeRaportu(a);
+    const tytuly = sekcje.map((s) => s.tytul);
+    expect(tytuly).not.toContain('Zawodnicy i konta');
+    expect(tytuly).not.toContain('Prośby');
+    const etykiety = sekcje.flatMap((s) => s.wiersze.map((w) => w.etykieta));
+    expect(etykiety).toEqual(expect.arrayContaining(['Drużyny w turnieju', 'Zawodnicy na listach', 'Regulamin zaakceptowany', 'Skany kodu z plakatu', 'Gole']));
+    for (const wewn of ['Drużyny z kapitanem w Bojo', 'Linki kapitana przygotowane', 'Kod kapitana pokazany', 'Prowadzone na żywo w Bojo']) {
+      expect(etykiety).not.toContain(wewn);
+    }
+    const glowne = liczbyGlowne(a, 120).map((g) => g.etykieta);
+    expect(glowne).toEqual(['Drużyny', 'Zawodnicy na listach', 'Mecze rozegrane', 'Gole', 'Odwiedzający stronę']);
+
+    const wiecej: WiecejOTurnieju = {
+      sponsorzy: [{ id: 's', nazwa: 'Sponsor', link: true, klikniecia: 3 }],
+      info_goscie: 40, linki_wyslane: 5, pwa: 1,
+      lejek: { zglos_goscie: 9, zgloszone_przez_kapitana: 4, link_druzyny_goscie: 10, dolaczyli_linkiem: 2, link_kapitana_goscie: 7, kapitan_przejal: 6 },
+      po_turnieju: { od: '2026-12-14', trwa: false, ludzie: 8, nowe: 8, wrocili: 3, nowe_wrocili: 2, mecz_zalozyl: 1, zagral: 2, ekipa: 1, inny_turniej: 0 },
+    };
+    expect(sekcjeWiecej(wiecej).map((s) => s.tytul)).toEqual(['Sponsorzy']);
+    expect(sekcjeWiecej(wiecej, true).map((s) => s.tytul)).toEqual(['Sponsorzy', 'Droga do drużyny', 'Po turnieju']);
+
+    const ogl = { suma: { odslony: 50, goscie: 20, zalogowani: 5, z_zewnatrz: 12, nowe_konta: 2 }, dni: [], godziny: [], zrodla: [], urzadzenia: [], miasta: [], mecze: [] };
+    expect(sekcjaOgladalnosci(ogl, (d) => d)?.wiersze.map((w) => w.etykieta)).not.toContain('Zalogowani');
+    expect(sekcjaOgladalnosci(ogl, (d) => d, null, true)?.wiersze.map((w) => w.etykieta)).toContain('Zalogowani');
   });
 
   it('oglądalność: nic nie zmierzono, to nie ma sekcji', () => {
