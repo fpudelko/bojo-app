@@ -545,17 +545,17 @@ PROBLEM: w turnieju siatkówki w Bojo przy meczu widać było tylko wynik w seta
 trzeba było liczyć samemu albo otwierać tabelę.
 
 ROZWIĄZANIE BOJO: pod wynikiem meczu siatkówki Bojo pokazuje wyniki setów, czyli
-małe punkty („15:12, 13:15”; set w trakcie w nawiasie, „(8:5)”). Przy każdej
+małe punkty („15:12, 13:15”; set w trakcie w nawiasie, „(8:5)”), wyłącznie na
+stronie meczu, nie na liście meczów. Przy każdej
 drużynie w zakończonym meczu grupy albo ligi Bojo pokazuje, ile punktów do tabeli
 dostała za ten mecz: „3 pkt”, „1 pkt” albo „0 pkt” (według punktacji ustawionej
-przez organizatora turnieju). Mecze fazy pucharowej punktów nie mają. Widać to na
-liście meczów turnieju, na stronie meczu, na karcie meczu w panelu i na stronie
-drużyny; ekran hali pokazuje same wyniki setów.
+przez organizatora turnieju). Mecze fazy pucharowej punktów nie mają. Punkty widać
+na liście meczów turnieju, na stronie meczu, na karcie meczu w panelu i na stronie
+drużyny.
 
 MECHANIKA: `opisSetow()`, `punktyTabeliZaMecz()`, `podpisPunktow()` w
 `lib/turniejWynik.ts`; `components/turnieje/WierszMeczu.tsx`, `KartaMeczu.tsx`,
-`app/turnieje/[id]/mecz/[meczId]/MeczClient.tsx`, `TurniejClient.tsx`,
-`ekran/EkranClient.tsx`. Bez migracji.
+`app/turnieje/[id]/mecz/[meczId]/MeczClient.tsx`. Bez migracji.
 
 PYTANIA:
 - Gdzie w Bojo widać wyniki poszczególnych setów meczu siatkówki?

@@ -3,7 +3,7 @@
 // i stronie drużyny (Etap 2/3), stąd osobny plik zamiast JSX wprost w kliencie.
 import { Clock, MapPin } from 'lucide-react';
 import { STATUS_MECZU, terminMeczuNaKarcie, etykietaFazyMeczu } from '@/lib/turniejEtykiety';
-import { czyWolnyLos, opisSetow, podpisPunktow, punktyTabeliZaMecz, stronaZwyciezcy } from '@/lib/turniejWynik';
+import { czyWolnyLos, podpisPunktow, punktyTabeliZaMecz, stronaZwyciezcy } from '@/lib/turniejWynik';
 import { nazwaMiejscaWGrupie } from '@/lib/turniejFormat';
 import type { TurniejGrupa, TurniejMecz } from '@/types';
 
@@ -83,8 +83,7 @@ export default function KartaMeczu({ mecz, druzynyPoId, meczePoId, arenyPoId, gr
     ? `k. ${mecz.karneA}:${mecz.karneB}`
     : null;
 
-  // Small points (set scores) under the result and table points per team.
-  const sety = rozegrany ? opisSetow(mecz.sety) : null;
+  // Table points per team; set scores only on the match page (2026-12-19).
   const punkty = !bezWyniku && punktacja ? punktyTabeliZaMecz(mecz, punktacja) : null;
   const plakietkaPunktow = (n: number) => (
     <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[11px] font-semibold text-slate-600 dark:bg-slate-700 dark:text-slate-200" data-punkty-za-mecz>
@@ -147,7 +146,6 @@ export default function KartaMeczu({ mecz, druzynyPoId, meczePoId, arenyPoId, gr
           <span className="shrink-0 text-center">
             <span className="block font-mono text-base font-semibold text-ink">{mecz.wynikA}:{mecz.wynikB}</span>
             {karne && <span className="block font-mono text-[10px] leading-tight text-slate-400">{karne}</span>}
-            {sety && <span className="block font-mono text-[10px] leading-tight text-slate-500 dark:text-slate-400" data-male-punkty>{sety}</span>}
           </span>
         ) : wolnyLos ? null : (
           <span className="shrink-0 text-xs text-slate-500 dark:text-slate-300">vs</span>

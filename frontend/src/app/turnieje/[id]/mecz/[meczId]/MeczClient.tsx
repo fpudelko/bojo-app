@@ -317,7 +317,9 @@ export default function MeczClient({ osadzony }: {
   const setowy = jestSportemSetowym(sport);
   const koszykowka = jestKoszykowka(sport);
   const setyZakonczone = rozdzielSety(mecz.sety).zakonczone;
-  const setyOpis = !(turniej?.bezWynikow && !prowadzi) && mecz.status !== 'zaplanowany' ? opisSetow(mecz.sety) : null;
+  const setyOpis = !(turniej?.bezWynikow && !prowadzi) && mecz.status !== 'zaplanowany'
+    // A finished match ignores a leftover set in progress, as the result does.
+    ? opisSetow(mecz.status === 'trwa' ? mecz.sety : mecz.sety?.filter((s) => !s.trwa)) : null;
   const punktyZaMecz = !(turniej?.bezWynikow && !prowadzi) && turniej ? punktyTabeliZaMecz(mecz, turniej) : null;
   const zasadySetow = {
     liczbaSetow: turniej?.liczbaSetow ?? 3,

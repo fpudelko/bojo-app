@@ -58,7 +58,7 @@ import KartaDruzyny from '@/components/turnieje/KartaDruzyny';
 import { nazwaSlotu } from '@/components/turnieje/KartaMeczu';
 import SciankaLogowania from '@/components/turnieje/SciankaLogowania';
 import type { Turniej, TurniejDruzyna, TurniejOsoba, TurniejMecz, TurniejArena, TurniejGrupa, TurniejZdarzenie, TurniejOgloszenie, TurniejZdjecie, TurniejSponsor, TurniejPrzerwa } from '@/types';
-import { czyWolnyLos, jestSportemSetowym, opisSetow, opisZasadSetow } from '@/lib/turniejWynik';
+import { czyWolnyLos, jestSportemSetowym, opisZasadSetow } from '@/lib/turniejWynik';
 import { kluczTurnieju as K, zPamieci, zapamietaj } from '@/lib/turniejPamiec';
 
 // Sześć zakładek zamiast czterech. „Terminarz" i „Wyniki" dzieliły wcześniej
@@ -985,11 +985,8 @@ export default function TurniejClient() {
                     </p>
                   </div>
                   {!bezWynikow && (
-                    <span className="shrink-0 text-right">
-                      <span className="block font-mono text-lg font-bold text-ink">{m.wynikA}:{m.wynikB}</span>
-                      {opisSetow(m.sety) && (
-                        <span className="block font-mono text-[11px] leading-tight text-slate-500 dark:text-slate-400" data-male-punkty>{opisSetow(m.sety)}</span>
-                      )}
+                    <span className="shrink-0 font-mono text-lg font-bold text-ink">
+                      {m.wynikA}:{m.wynikB}
                     </span>
                   )}
                 </button>
