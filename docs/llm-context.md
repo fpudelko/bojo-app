@@ -551,9 +551,8 @@ i niebieski przycisk „Poproś o miejsce →” (zalogowany i gość). Zmiana w
 się wszędzie „publiczny/prywatny”: kafelek „Zmień na publiczny”, okno „Zmienić mecz na
 publiczny?”, przełącznik „Mecz publiczny”, wybór „Publiczny/Prywatny” w kreatorze i edycji.
 Okno zapisu gościa pokazuje dzień, datę i godziny meczu. Gość na „Rozmowie” widzi swój stan
-zapisu i przycisk „Potwierdź zapis kontem”. Do tego: „Zapisz zmiany” w edycji meczu
-przyklejone do dołu ekranu, podpowiedź pod przygaszonym „Dalej” w kroku 2 kreatora,
-legenda kółek na mapie, „Powtórz mecz” proponuje termin co najmniej tydzień po meczu
+zapisu i przycisk „Zaloguj się lub załóż konto”. Do tego: „Zapisz zmiany” w edycji meczu
+przyklejone do dołu ekranu, podpowiedź pod przygaszonym „Dalej” w kroku 2 kreatora, „Powtórz mecz” proponuje termin co najmniej tydzień po meczu
 (wcześniej potrafił zaproponować ten sam dzień), profil gracza dzieli mecze na
 „Nadchodzące” i „Rozegrane”, karta meczu na stronie głównej pokazuje tytuł meczu
 i obiekt pod nim, mniejszy baner cookies.

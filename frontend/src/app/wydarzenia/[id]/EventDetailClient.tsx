@@ -5201,13 +5201,13 @@ export default function EventDetailClient() {
                   : `Jesteś w składzie jako „${wpisGoscia.imie}”.`}
             </p>
             <p className="mx-auto mt-1 max-w-xs">
-              Rozmowę widzą tylko osoby z kontem. Potwierdź zapis kontem, a Twoje miejsce zostanie.
+              Żeby czytać i pisać, potrzebujesz konta. Twój zapis zostaje.
             </p>
             <Link
               href={`/gracz/przejmij/${mojTokenGoscia}`}
               className="mt-4 inline-flex h-11 items-center rounded-2xl bg-accent-500 px-5 text-[15px] font-bold text-[#1a1205]"
             >
-              Potwierdź zapis kontem
+              Zaloguj się lub załóż konto
             </Link>
           </div>
         ) : (
