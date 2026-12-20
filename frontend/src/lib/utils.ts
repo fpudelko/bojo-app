@@ -94,6 +94,57 @@ export function nazwaZAdresu(address?: string | null): string {
 }
 
 /**
+ * Krótki adres z `display_name` Nominatima: „nazwa, ulica, osiedle, miasto".
+ *
+ * Nominatim oddaje adres od najbardziej szczegółowego do kraju, z dzielnicą
+ * i miastem powtórzonymi dwa razy oraz województwem, kodem i „Polska" na
+ * końcu, np. „Orlik, 12, Jana Pawła II, Rataje, Poznań, Rataje, Poznań,
+ * województwo wielkopolskie, 61-131, Polska". Taki napis lądował w nagłówku
+ * meczu, w sekcji „Gdzie" i w tekście zaproszenia (audyt Lovable, C2).
+ *
+ * Działa wyłącznie na napisach, które WYGLĄDAJĄ na Nominatima (kończą się na
+ * „Polska" albo mają województwo/kod): adres z katalogu („ul. Szkolna 4,
+ * Włodawa") zostaje nietknięty. Numer domu stojący osobno przed ulicą wraca
+ * na miejsce za nią („Jana Pawła II 12").
+ */
+export function skrocAdres(adres?: string | null): string {
+  const surowy = (adres ?? '').trim();
+  const czesci = surowy.split(',').map((s) => s.trim()).filter(Boolean);
+  const zNominatima = czesci.length > 2 && czesci.some((c) =>
+    /^polska$/i.test(c) || /^(województwo|powiat|gmina|metropolia)\b/i.test(c));
+  if (!zNominatima) return surowy;
+
+  const widziane = new Set<string>();
+  const bezAdministracji = czesci.filter((c) => {
+    if (/^polska$/i.test(c) || /^\d{2}-\d{3}$/.test(c)) return false;
+    if (/^(województwo|powiat|gmina|metropolia)\b/i.test(c)) return false;
+    const klucz = c.toLowerCase();
+    if (widziane.has(klucz)) return false;
+    widziane.add(klucz);
+    return true;
+  });
+
+  const zNumerami: string[] = [];
+  for (let i = 0; i < bezAdministracji.length; i++) {
+    const c = bezAdministracji[i];
+    const nastepny = bezAdministracji[i + 1];
+    if (isBareNumber(c) && nastepny && !isBareNumber(nastepny)) {
+      zNumerami.push(`${nastepny} ${c}`);
+      i++;
+    } else {
+      zNumerami.push(c);
+    }
+  }
+
+  // Ponad cztery człony to już „osiedle, dzielnica, część miasta": zostają
+  // trzy pierwsze (nazwa, ulica, osiedle) i ostatni, czyli miasto.
+  const krotki = zNumerami.length > 4
+    ? [...zNumerami.slice(0, 3), zNumerami[zNumerami.length - 1]]
+    : zNumerami;
+  return krotki.join(', ') || surowy;
+}
+
+/**
  * Pierwsza litera wielka, RESZTA BEZ ZMIAN.
  *
  * Zastępuje tailwindowe `capitalize` na etykietach dat. `capitalize` to
@@ -151,7 +202,7 @@ interface LocationFields {
 export function eventLocation(e: LocationFields): { primary: string; secondary: string | null } {
   const name    = !isBareNumber(e.fieldName) ? e.fieldName?.trim() : null;
   const custom  = e.customLocationName?.trim() || null;
-  const addr    = e.fieldAddress?.trim() || e.customAddress?.trim() || null;
+  const addr    = skrocAdres(e.fieldAddress || e.customAddress) || null;
   const cleanAddr = addr && !isBareNumber(addr) ? addr : null;
   // `district` bywa wypełniona tylko dla starszych, poznańskich wpisów —
   // doklejanie miasta zaszytego w kodzie dawało „Grunwald, Poznań" przy
@@ -185,7 +236,7 @@ export function eventLocation(e: LocationFields): { primary: string; secondary: 
 export function miastoMeczu(e: { fieldCity?: string | null; fieldAddress?: string | null; customAddress?: string | null }): string | null {
   const zBazy = e.fieldCity?.trim();
   if (zBazy) return zBazy;
-  const czesci = (e.fieldAddress || e.customAddress || '').split(',').map((c) => c.trim()).filter(Boolean);
+  const czesci = skrocAdres(e.fieldAddress || e.customAddress).split(',').map((c) => c.trim()).filter(Boolean);
   if (czesci.length === 0) return null;
   const ostatni = czesci[czesci.length - 1].replace(/\b\d{2}-\d{3}\b/, '').trim();
   if (!ostatni || /\d/.test(ostatni) || /^(ul\.|al\.|pl\.|os\.)/i.test(ostatni)) return null;

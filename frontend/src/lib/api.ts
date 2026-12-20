@@ -324,8 +324,17 @@ export async function searchExplorerFields(term: string, limit = 30): Promise<Fi
   // + adres, małymi literami, bez ogonków) — składaną tak samo jak `foldText()`
   // po tej stronie. Obie strony MUSZĄ składać tekst identycznie, bo filtr
   // lokalny w `VenueExplorer` przepuszcza dalej to, co znajdzie serwer.
-  const { data, error } = await podstawa()
-    .ilike('szukaj_norm', `%${foldText(szukane)}%`);
+  //
+  // SŁOWO PO SŁOWIE, nie cała fraza naraz. „Orlik Poznań" jako jeden ciąg
+  // szuka napisu „orlik poznan" w środku nazwy+adresu, a takiego nie ma:
+  // „poznan" stoi w adresie, „orlik" w nazwie (audyt Lovable, C1). Każde
+  // słowo musi wystąpić gdziekolwiek, kolejność nie gra roli.
+  const slowa = foldText(szukane).split(/\s+/).filter((s) => s.length > 0);
+  let zapytanie = podstawa();
+  for (const slowo of slowa.length > 0 ? slowa : [foldText(szukane)]) {
+    zapytanie = zapytanie.ilike('szukaj_norm', `%${slowo}%`);
+  }
+  const { data, error } = await zapytanie;
   if (!error) return (data ?? []).map(toField);
 
   // Migracje puszcza się w Bojo RĘCZNIE, więc kolumny może jeszcze nie być.
