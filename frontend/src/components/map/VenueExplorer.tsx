@@ -2102,9 +2102,7 @@ export default function VenueExplorer({
             {gamesRows.length > 0 && gamesRows.length <= 3 && liczbaFiltrow === 0 && !search.trim() && (
               <div data-prawie-pusto className="rounded-2xl border border-white/[0.07] bg-white/[0.04] p-4 text-center">
                 <p className="font-semibold text-white">
-                  {promienGier == null
-                    ? `To ${gamesRows.length === 1 ? 'jedyny otwarty mecz' : 'wszystkie otwarte mecze'} w Bojo.`
-                    : `To ${gamesRows.length === 1 ? 'jedyny otwarty mecz' : 'wszystkie otwarte mecze'} w tej okolicy.`}
+                  {`To ${gamesRows.length === 1 ? 'jedyny mecz' : 'wszystkie mecze'} do zapisania ${promienGier == null ? 'w Bojo' : 'w tej okolicy'}.`}
                 </p>
                 <p className="mt-1 text-sm text-slate-300">
                   Bojo dopiero startuje, więc meczów jest na razie mało. Nie ma nic blisko Ciebie?

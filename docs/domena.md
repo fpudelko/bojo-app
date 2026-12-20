@@ -724,6 +724,23 @@ wcale, bo wyzwalacz `072` już powiadamia całą grupę przy `INSERT` nowego mec
 zaproszenie dublowałoby to samo powiadomienie. Pełny opis interfejsu →
 [funkcje.md](./funkcje.md#po-publikacji-mecz-gotowy--wyślij-link).
 
+**„Zaproś skład z poprzedniego meczu" (B4, audyt Lovable, 2026-12-20, bez migracji).**
+`poprzedniSklad()` w `lib/playerInvites.ts` szuka ostatniego WCZEŚNIEJSZEGO,
+nieodwołanego meczu tego samego organizatora w tym samym sporcie (mecz ekipy: tylko
+mecze tej ekipy), bierze odbiorców tą samą regułą co powtórka (`odbiorcyPowtorki()`)
+i odejmuje osoby już zapisane na bieżący mecz oraz już zaproszone. Zaproszenie idzie
+przez `invitePlayers()`, czyli `event_player_invites` (`060`), więc ktoś, kto kiedyś
+zaproszenie odrzucił, nie dostaje go drugi raz (`ignoreDuplicates`). W meczu ekipy
+zaproszenie imienne nie dubluje powiadomienia `072`: tamto przychodzi przy utworzeniu
+meczu, to później, gdy brakuje ludzi, i tylko do osób, które grały ostatnio.
+
+**Krótki adres (C2, 2026-12-20).** `skrocAdres()` w `lib/utils.ts` tnie `display_name`
+Nominatima do „nazwa, ulica z numerem, osiedle, miasto” (bez województwa, kodu,
+„Polska” i powtórzeń). Działa wyłącznie na napisach, które wyglądają na Nominatima,
+więc adres z katalogu zostaje bez zmian. Pickery zapisują już krótką wersję, a
+`eventLocation()`/`miastoMeczu()` skracają też stare `custom_address` przy wyświetlaniu;
+danych w bazie nie przepisujemy.
+
 ---
 
 ## Grupy

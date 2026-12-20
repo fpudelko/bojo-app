@@ -539,6 +539,45 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
 
+### 2026-12-20 (4) — Bojo: jedno pole szukania miejsca, krótki adres, zaproszenie z płatnością, skład z poprzedniego meczu
+
+PROBLEM: w kreatorze meczu Bojo wpisanie „Orlik Poznań” dawało „nie znaleziono”, bo
+katalog szukał całej frazy naraz, a adresy wymagały naciśnięcia lupy, o której nic nie
+mówiło. Wybrany adres zapisywał się jako długi napis z województwem, kodem i „Polska”,
+który lądował w nagłówku meczu i w zaproszeniu. Zaproszenie nie mówiło, jak się płaci
+i czy organizator zatwierdza zapisy. Zapraszanie na stronie meczu miało cztery nazwy
+(„Udostępnij”, „Kopiuj”, „Wyślij link znajomym”), po skopiowaniu przycisk mówił „OK”.
+Organizator, któremu brakowało ludzi, nie mógł jednym ruchem zaprosić składu z
+poprzedniego meczu. Osoba spoza ekipy widziała na stronie ekipy tekst dla założyciela
+(„Wrzuć pierwszy termin…”). Przy jednym meczu w całej Polsce ekran „Szukaj” nie mówił,
+że to wszystko. Tekst „Usuń konto” obiecywał, że mecze organizatora zostaną.
+
+ROZWIĄZANIE BOJO: pole szukania miejsca w kreatorze Bojo szuka słowo po słowie
+w katalogu obiektów, a gdy obiektów jest mniej niż trzy, ta sama lista podpowiada
+adresy (sekcja „Adresy”); obiekty z wybranym sportem i bliższe środkowi mapy stoją
+wyżej. Adres zapisuje się krótko: „nazwa, ulica z numerem, osiedle, miasto”; stare
+długie adresy też wyświetlają się w skrócie. Zaproszenie dopisuje sposób płatności
+(„20 zł od osoby (BLIK lub gotówka)”) i zdanie „Organizator zatwierdza każdy zapis.”
+Karta „Zaproś” ma „Wyślij link”, „Kopiuj link” (po kliknięciu „Skopiowano”) i „Kod QR”.
+Karta „Brakuje N osób do kompletu” ma przycisk „Zaproś skład z poprzedniego meczu (N
+osób)”: imienne zaproszenia dla graczy z kontem z ostatniego wcześniejszego meczu tego
+organizatora w tym samym sporcie (w meczu ekipy: z meczów tej ekipy). Strona ekipy
+u osoby spoza niej mówi „Nie jesteś w tej ekipie” i jak dołączyć; ustawienia ekipy są
+zębatką, żeby zakładki mieściły się na telefonie. Ekran „Szukaj” przy 1–3 meczach bez
+filtrów mówi „To jedyny mecz do zapisania w Bojo” i daje „Zorganizuj mecz” oraz „Zobacz
+turnieje”. Kreator turnieju pokazuje „Kto widzi turniej” nad przyciskiem „Utwórz
+turniej”. Główne przyciski (zapis w oknie, „Opublikuj mecz”, „Udostępnij wyniki”,
+„Powiadom o nowych meczach”) są bursztynowe, zapis z akceptacją niebieski. „Usuń
+konto” mówi, że mecze organizowane przez tę osobę zostaną usunięte.
+
+MECHANIKA: `components/map/UnifiedLocationPickerImpl.tsx`, `searchExplorerFields()`
+w `lib/api.ts`, `skrocAdres()` w `lib/utils.ts` (używana przez `eventLocation()`
+i `miastoMeczu()`), `/api/geocode?q=…&limit=5`, `eventShareText()` w
+`lib/eventShare.ts`, `components/events/ZaprosZnajomychPanel.tsx`, `poprzedniSklad()`
+w `lib/playerInvites.ts`, `app/grupy/[id]/GroupDetailClient.tsx`,
+`components/groups/SkladGrupy.tsx`, `components/map/VenueExplorer.tsx`,
+`app/turnieje/nowe/page.tsx`, `app/profil/page.tsx`. Bez migracji.
+
 ### 2026-12-20 (3) — Bojo: oferta z rezerwy u góry strony meczu, rezerwa włączona w kreatorze, cena na liście meczów
 
 PROBLEM: gość bez konta w Bojo nie widział, czy jest w składzie, na rezerwie, czy czeka
@@ -781,23 +820,3 @@ Link do strony boiska ma obrazek: nazwa i sport na zdjęciu satelitarnym obiektu
 MECHANIKA: `lib/turniejOpis.ts#opisTurnieju()`, `content/opisObiektu.ts#opisObiektu()`,
 `lib/cudzyslowy.ts#polskieCudzyslowy()` w mapperach `lib/api.ts`, `app/boisko/[id]/page.tsx`
 i hubach `app/boiska/**`, `app/boisko/[id]/opengraph-image.tsx`.
-
-### 2026-12-18 (3) — Bojo dla gościa: to samo menu na komputerze i telefonie, porządki w wyglądzie
-
-PROBLEM: gość na komputerze widział w górnym pasku Bojo „Szukaj · Turnieje”, a na
-telefonie „Mecze · Turnieje · Boiska”, więc z komputera nie było wejścia do katalogu
-boisk. Kilka drobiazgów wyglądało na niedokończone: liczba „17797 obiektów”, lista
-meczów zaczynająca się od samego nagłówka „Później”, ikona zepsutego obrazka, gdy
-zdjęcie boiska się nie wczytało, i pusty pas pod treścią strony turnieju na telefonie.
-
-ROZWIĄZANIE BOJO: niezalogowany gość ma w Bojo na każdym urządzeniu to samo menu:
-Mecze, Turnieje, Boiska. Duże liczby mają odstęp tysięcy („17 797”). Gdy najbliższy
-mecz na liście jest dalej niż w tym tygodniu, pierwsza sekcja nazywa się
-„Nadchodzące”. Zdjęcie boiska, które się nie wczyta, znika zamiast ikony błędu.
-Strona logowania i kreator meczu mają własne tytuły w karcie przeglądarki.
-
-MECHANIKA: `components/layout/Header.tsx` (`MENU_GOSCIA` także na komputerze),
-`liczba()` w `lib/plural.ts`, `etykietaGrupyDnia()` w `lib/eventFilters.ts`,
-`app/boisko/[id]/VenueDetailClient.tsx`, `.miejsce-na-przycisk-nowy` w `globals.css`,
-`app/logowanie/layout.tsx`, `app/wydarzenia/nowe/layout.tsx`.
-

@@ -60,6 +60,9 @@ describe('X-11: drobne zdania mówią dokładnie to, co się dzieje', () => {
   });
 
   it('pusty stan ekipy: drugie zdanie „Brak meczów" nie powtarza karty wyżej', () => {
-    expect(grupa).toMatch(/events\.length === 0 && !\(member && !nextMatch && !ostatniMecz\)/);
+    // Od 2026-12-20 (I1) osoba spoza ekipy nie widzi ani karty, ani tego
+    // zdania: ma własną kartę „Nie jesteś w tej ekipie".
+    expect(grupa).toMatch(/member && events\.length === 0 && !\(!nextMatch && !ostatniMecz\)/);
+    expect(grupa).toContain('Nie jesteś w tej ekipie');
   });
 });
