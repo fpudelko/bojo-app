@@ -1,9 +1,9 @@
 # Zrzuty — PR #603 · scenariusze-za-logowaniem
 
-Przebieg [`50621463693`](https://github.com/fpudelko/bojo-app/actions/runs/50621463693)
+Przebieg [`50622073146`](https://github.com/fpudelko/bojo-app/actions/runs/50622073146)
  · [wróć do PR-a](https://github.com/fpudelko/bojo-app/pull/603)
 
-Zmienione widoki: **14** · nowe widoki: **1**
+Zmienione widoki: **18** · nowe widoki: **2**
 
 Raport kasuje się sam po 7 dniach.
 
@@ -53,6 +53,28 @@ w czytelnej skali, potem całe strony obok siebie.
 <details><summary>nakładka z podświetlonymi pikselami</summary>
 
 <img src="roznica__bramkarze-wspolna-licznik__diff.png" width="100%">
+
+</details>
+
+### grupa-nowa-formularz
+
+<table><tr>
+<td width="50%" align="center"><b>było</b><br>
+<img src="wycinek__grupa-nowa-formularz__expected.png" width="100%"></td>
+<td width="50%" align="center"><b>jest</b><br>
+<img src="wycinek__grupa-nowa-formularz__actual.png" width="100%"></td>
+</tr></table>
+
+<table><tr>
+<td width="50%" align="center"><b>cała strona — było</b><br>
+<img src="roznica__grupa-nowa-formularz__expected.png" width="100%"></td>
+<td width="50%" align="center"><b>cała strona — jest</b><br>
+<img src="roznica__grupa-nowa-formularz__actual.png" width="100%"></td>
+</tr></table>
+
+<details><summary>nakładka z podświetlonymi pikselami</summary>
+
+<img src="roznica__grupa-nowa-formularz__diff.png" width="100%">
 
 </details>
 
@@ -232,6 +254,28 @@ w czytelnej skali, potem całe strony obok siebie.
 
 </details>
 
+### okno-filtrow
+
+<table><tr>
+<td width="50%" align="center"><b>było</b><br>
+<img src="wycinek__okno-filtrow__expected.png" width="100%"></td>
+<td width="50%" align="center"><b>jest</b><br>
+<img src="wycinek__okno-filtrow__actual.png" width="100%"></td>
+</tr></table>
+
+<table><tr>
+<td width="50%" align="center"><b>cała strona — było</b><br>
+<img src="roznica__okno-filtrow__expected.png" width="100%"></td>
+<td width="50%" align="center"><b>cała strona — jest</b><br>
+<img src="roznica__okno-filtrow__actual.png" width="100%"></td>
+</tr></table>
+
+<details><summary>nakładka z podświetlonymi pikselami</summary>
+
+<img src="roznica__okno-filtrow__diff.png" width="100%">
+
+</details>
+
 ### okno-platnosci
 
 <table><tr>
@@ -298,6 +342,28 @@ w czytelnej skali, potem całe strony obok siebie.
 
 </details>
 
+### profil
+
+<table><tr>
+<td width="50%" align="center"><b>było</b><br>
+<img src="wycinek__profil__expected.png" width="100%"></td>
+<td width="50%" align="center"><b>jest</b><br>
+<img src="wycinek__profil__actual.png" width="100%"></td>
+</tr></table>
+
+<table><tr>
+<td width="50%" align="center"><b>cała strona — było</b><br>
+<img src="roznica__profil__expected.png" width="100%"></td>
+<td width="50%" align="center"><b>cała strona — jest</b><br>
+<img src="roznica__profil__actual.png" width="100%"></td>
+</tr></table>
+
+<details><summary>nakładka z podświetlonymi pikselami</summary>
+
+<img src="roznica__profil__diff.png" width="100%">
+
+</details>
+
 ### prosby-organizator
 
 <table><tr>
@@ -320,10 +386,36 @@ w czytelnej skali, potem całe strony obok siebie.
 
 </details>
 
+### sklad-oznaczenie-pola
+
+<table><tr>
+<td width="50%" align="center"><b>było</b><br>
+<img src="wycinek__sklad-oznaczenie-pola__expected.png" width="100%"></td>
+<td width="50%" align="center"><b>jest</b><br>
+<img src="wycinek__sklad-oznaczenie-pola__actual.png" width="100%"></td>
+</tr></table>
+
+<table><tr>
+<td width="50%" align="center"><b>cała strona — było</b><br>
+<img src="roznica__sklad-oznaczenie-pola__expected.png" width="100%"></td>
+<td width="50%" align="center"><b>cała strona — jest</b><br>
+<img src="roznica__sklad-oznaczenie-pola__actual.png" width="100%"></td>
+</tr></table>
+
+<details><summary>nakładka z podświetlonymi pikselami</summary>
+
+<img src="roznica__sklad-oznaczenie-pola__diff.png" width="100%">
+
+</details>
+
 ## Nowe widoki
 
 Nie było ich wcześniej, więc nie ma z czym porównywać —
 to jest po prostu to, co widzi użytkownik.
+
+### scenariusze-komputer · profil-historia-pusto
+
+![scenariusze-komputer · profil-historia-pusto](nowy__scenariusze-komputer__profil-historia-pusto.png)
 
 ### scenariusze-telefon · profil-historia-pusto
 
