@@ -35,7 +35,6 @@ export default function EventPaymentFields({
   sportsCardOtherName, setSportsCardOtherName,
   inputCls,
   zawszeWidoczne = false,
-  gotowkaZAutomatu = false,
 }: {
   costPln: string;
   acceptedPaymentMethods: PaymentMethod[];
@@ -55,8 +54,6 @@ export default function EventPaymentFields({
   inputCls: string;
   /** Kreator: sekcja stoi już pod przełącznikiem „Mecz płatny". */
   zawszeWidoczne?: boolean;
-  /** Kreator zaznaczył „Gotówka" sam, po wpisaniu kwoty (audyt Lovable C3). */
-  gotowkaZAutomatu?: boolean;
 }) {
   if (!zawszeWidoczne && !(parseFloat(costPln || '0') > 0)) return null;
 
@@ -90,14 +87,6 @@ export default function EventPaymentFields({
         </div>
         {/* Ostrzeżenie, nie blokada — organizator może świadomie ustalić
             płatność poza aplikacją. */}
-        {/* Lovable audit C3: "Gotówka" turned on by itself after typing the
-            amount, so a tap meant to select it switched it OFF. Saying it was
-            pre-selected makes the state readable before the first tap. */}
-        {gotowkaZAutomatu && acceptedPaymentMethods.length === 1 && acceptedPaymentMethods[0] === 'gotowka' && (
-          <p className="mt-2 text-xs text-slate-500" data-gotowka-z-automatu>
-            Gotówkę zaznaczyliśmy na start. Możesz dodać inne metody albo ją odznaczyć.
-          </p>
-        )}
         {acceptedPaymentMethods.length === 0 && (
           <p className="mt-2 text-xs text-amber-700">
             Bez wybranej metody gracze zobaczą cenę, ale nie dowiedzą się, jak Ci zapłacić.

@@ -558,7 +558,7 @@ widzi kartę „Brakuje N osób do kompletu” na 3 dni przed meczem, „Rozlicz
 (boisko, zebrane od graczy, brakuje), okno przed „Zamknij zapisy” i przed odrzuceniem
 prośby. Kreator Bojo startuje z włączoną listą rezerwową, pyta o „Nazwę meczu” na
 początku ostatniego kroku z podpowiedzią z dnia i miejsca (np. „Sobotnia piłka · Orlik
-Rataje”) i mówi, że gotówkę zaznaczył sam. Edycja meczu pyta o koszt boiska, jak
+Rataje”). Edycja meczu pyta o koszt boiska, jak
 kreator. Karta na liście meczów pokazuje cenę („20 zł / os.” albo „za darmo”)
 i „Brakuje N”; wyszukiwanie znajduje mecze po mieście i przy literówce pyta „Chodziło
 Ci o Poznań?”. Kafelek „Turnieje” na stronie głównej liczy tylko turnieje, które

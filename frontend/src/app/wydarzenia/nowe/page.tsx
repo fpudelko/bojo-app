@@ -256,16 +256,11 @@ function NewEventForm() {
   // Gotówka jest sensownym domyślnym wyborem — i jednorazowym: `useRef`
   // pilnuje, żeby świadome odznaczenie wszystkiego nie zostało nadpisane.
   const domyslnaMetodaUstawiona = useRef(false);
-  const [gotowkaZAutomatu, setGotowkaZAutomatu] = useState(false);
   useEffect(() => {
     if (domyslnaMetodaUstawiona.current) return;
     if (!(parseFloat(costPln || '0') > 0)) return;
     domyslnaMetodaUstawiona.current = true;
-    setAcceptedPaymentMethods((cur) => {
-      if (cur.length) return cur;
-      setGotowkaZAutomatu(true);
-      return ['gotowka'];
-    });
+    setAcceptedPaymentMethods((cur) => (cur.length ? cur : ['gotowka']));
   }, [costPln]);
 
   // Attach the new event to a group when arriving via ?group=
@@ -1052,7 +1047,6 @@ function NewEventForm() {
                     </div>
                     <EventPaymentFields
                       zawszeWidoczne
-                      gotowkaZAutomatu={gotowkaZAutomatu}
                       costPln={costPln}
                       acceptedPaymentMethods={acceptedPaymentMethods}
                       setAcceptedPaymentMethods={setAcceptedPaymentMethods}
