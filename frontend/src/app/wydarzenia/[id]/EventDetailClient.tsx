@@ -1678,6 +1678,20 @@ export default function EventDetailClient() {
    *  naprawia migracja `135`: wyzwalacz przestał wysyłać „Organizator nie
    *  przyjął Twojej prośby" temu, kto sam ją wycofał. */
   const handleReject = async (participantId: string, wlasna = false) => {
+    // Lovable audit B9: rejecting someone was one tap on a small cross next
+    // to "Akceptuj", with no way back. Asking first, as for every other
+    // decision that removes a person from the match.
+    if (!wlasna) {
+      const kto = participants.find((p) => p.id === participantId)?.name ?? 'Ta osoba';
+      if (await potwierdz({
+        tytul: 'Odrzucić prośbę?',
+        konsekwencje: [
+          `${kto} zniknie z listy próśb i nie zagra w tym meczu.`,
+          'Może wysłać prośbę jeszcze raz, dopóki zapisy są otwarte.',
+        ],
+        potwierdzLabel: 'Odrzuć',
+      }) !== 'tak') return;
+    }
     setBusy(true);
     try {
       await rejectParticipant(participantId);
@@ -2743,32 +2757,55 @@ export default function EventDetailClient() {
           faktycznie się rozlicza z ekipą, było błędem. */}
       {event.costGrosze > 0 && (isOwner || canManagePayments) && (
         <div id="podzial-kosztow" className="bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
+          {/* Lovable audit B8: "Zebrano 0 z 20 zł" next to a field for 150 zł
+              read like a calculator error: the old card compared the money
+              against what the squad owes, not against the field. Now the
+              card answers the organiser's question: how much is the field,
+              how much did I get back, how much is still missing. The price per
+              player is untouched (`priceForParticipant`), only the summary. */}
           <h2 className="font-semibold text-ink flex items-center gap-2 mb-4">
-            <Banknote className="w-4 h-4" /> Podział kosztów
+            <Banknote className="w-4 h-4" /> Rozliczenie boiska
           </h2>
-          <div className="flex items-center justify-between text-sm mb-3">
-            <span className="text-slate-500">Koszt / os.</span>
-            <span className="font-semibold text-ink">{zl(event.costGrosze)}</span>
-          </div>
-          <div className="flex items-center justify-between text-sm mb-3">
-            <span className="text-slate-500">Opłaconych</span>
-            <span className="font-semibold text-green-700">
-              {placacy.filter((p) => p.hasPaid).length} / {placacy.length}
-            </span>
-          </div>
           {(() => {
             // Sports-card discounts mean not everyone owes the same amount.
             const owed = (p: EventParticipant) =>
               priceForParticipant(event.costGrosze, event.sportsCardDiscountGrosze, p.hasSportsCard).priceGrosze;
             const collected = placacy.filter((p) => p.hasPaid).reduce((sum, p) => sum + owed(p), 0);
             const expected = placacy.reduce((sum, p) => sum + owed(p), 0);
+            // The database stores the price per person only, so the field is
+            // the price times the places, the same sum the creator showed.
+            const boisko = event.maxPlayers > 0 ? event.costGrosze * event.maxPlayers : 0;
+            const organizatorGra = regulars.some((p) => p.userId === event.organizerId);
+            const czescOrganizatora = organizatorGra ? event.costGrosze : 0;
+            const brakuje = Math.max(0, boisko - collected - czescOrganizatora);
             return (
-              <div className="flex items-center justify-between text-sm">
-                <span className="text-slate-500">Zebrano</span>
-                <span className="font-semibold text-ink">
-                  {zl(collected)}
-                  {' '}<span className="text-slate-400 font-normal">z {zl(expected)}</span>
-                </span>
+              <div className="space-y-2 text-sm" data-rozliczenie-boiska>
+                {boisko > 0 && (
+                  <div className="flex items-center justify-between">
+                    <span className="text-slate-500">Boisko</span>
+                    <span className="font-semibold text-ink">{zl(boisko)}</span>
+                  </div>
+                )}
+                <div className="flex items-center justify-between">
+                  <span className="text-slate-500">Zebrane od graczy</span>
+                  <span className="font-semibold text-ink">
+                    {zl(collected)}
+                    {expected > 0 && <span className="font-normal text-slate-400"> z {zl(expected)}</span>}
+                  </span>
+                </div>
+                {boisko > 0 && (
+                  <div className="flex items-center justify-between">
+                    <span className="text-slate-500">Brakuje</span>
+                    <span className={`font-semibold ${brakuje > 0 ? 'text-accent-600' : 'text-green-700'}`}>{zl(brakuje)}</span>
+                  </div>
+                )}
+                <p className="pt-1 text-xs text-slate-500">
+                  {zl(event.costGrosze)} od osoby{boisko > 0 ? ` × ${event.maxPlayers} miejsc` : ''}.
+                  {organizatorGra ? ' Twoja część jest wliczona, bo to Ty płacisz za boisko.' : ''}
+                  {placacy.length > 0
+                    ? ` Oddało ${placacy.filter((p) => p.hasPaid).length} z ${placacy.length}.`
+                    : ' Na razie nikt w składzie nie płaci.'}
+                </p>
               </div>
             );
           })()}
@@ -2805,7 +2842,7 @@ export default function EventDetailClient() {
                   <div className="min-w-0 flex-1">
                     <p className="text-sm text-ink truncate">
                       {user?.id === organizator.userId ? 'Ty' : organizator.name}
-                      <span className="text-slate-400 font-normal"> · płaci za obiekt</span>
+                      <span className="text-slate-400 font-normal"> · płaci za boisko</span>
                     </p>
                   </div>
                   <span className="shrink-0 text-xs text-slate-400">
@@ -3801,10 +3838,9 @@ export default function EventDetailClient() {
                       <button
                         onClick={() => handleReject(p.id)}
                         disabled={busy}
-                        className="inline-flex items-center justify-center rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:bg-red-50 hover:text-red-600 hover:border-red-200 active:scale-95 transition disabled:opacity-50"
-                        title="Odrzuć"
+                        className="inline-flex items-center justify-center rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:bg-red-50 hover:text-red-600 hover:border-red-200 active:scale-95 transition disabled:opacity-50"
                       >
-                        <X className="w-3.5 h-3.5" />
+                        Odrzuć
                       </button>
                     </div>
                   </li>
