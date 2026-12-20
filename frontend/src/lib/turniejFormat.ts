@@ -5,6 +5,7 @@
 // — te funkcje same niczego nie losują, żeby dało się je testować bez mocków.
 import type { MeczFaza } from '@/types';
 import { plural, withCount } from '@/lib/plural';
+import { czasGryMeczu, czyFazaPucharowa } from '@/lib/zegarMeczu';
 
 /** Kształt jednego meczu do zapisania przez `zapiszTerminarz()`
  *  (`lib/turniejMecze.ts` → RPC `zapisz_terminarz`, migracja 146). Klucze po
@@ -290,7 +291,20 @@ export interface OpcjeHarmonogramu {
   /** ISO — moment pierwszego meczu. */
   startAt: string;
   czasMeczuMin: number;
+  /** Czas meczu w fazie pucharowej (221); brak = `czasMeczuMin`. Kolejka
+   *  drabinki dostaje wtedy dłuższy (albo krótszy) slot niż kolejka grupy. */
+  czasMeczuPucharMin?: number;
   przerwaMin: number;
+}
+
+/** Slot jednej fali kolejki w minutach: czas gry jej meczów + przerwa.
+ *  Kolejka jest jednorodna (cała grupowa albo cała w drabince), więc
+ *  wystarczy spojrzeć na pierwszy mecz. */
+function slotKolejkiMin(
+  mecze: readonly Pick<NowyMecz, 'faza'>[],
+  opcje: { czasMeczuMin: number; czasMeczuPucharMin?: number; przerwaMin: number },
+): number {
+  return czasGryMeczu({ faza: mecze[0]?.faza }, opcje) + opcje.przerwaMin;
 }
 
 /**
@@ -353,7 +367,6 @@ export function ulozHarmonogram(mecze: readonly NowyMecz[], opcje: OpcjeHarmonog
   const kolejki = Array.from(poKolejkach.keys()).sort((a, b) => a - b);
 
   const areny = opcje.arenyId.length > 0 ? opcje.arenyId : [undefined];
-  const czasSlotuMs = (opcje.czasMeczuMin + opcje.przerwaMin) * 60_000;
   let slotStart = new Date(opcje.startAt).getTime();
 
   // Nieprawidłowa data NIE ma po cichu zamienić się w terminarz z NaN.
@@ -375,6 +388,7 @@ export function ulozHarmonogram(mecze: readonly NowyMecz[], opcje: OpcjeHarmonog
   let poprzedniaFala = new Set<string>();
   for (const k of kolejki) {
     const meczeKolejki = bezMeczuPodRzad(poKolejkach.get(k)!, poprzedniaFala, areny.length);
+    const czasSlotuMs = slotKolejkiMin(meczeKolejki, opcje) * 60_000;
     const liczbaFal = Math.ceil(meczeKolejki.length / areny.length);
     for (let fala = 0; fala < liczbaFal; fala++) {
       const czasFali = new Date(slotStart + fala * czasSlotuMs).toISOString();
@@ -406,19 +420,25 @@ export interface SzacunekCzasu {
  */
 export function szacunekCzasu(
   mecze: readonly NowyMecz[],
-  opcje: { liczbaAren: number; czasMeczuMin: number; przerwaMin: number; startAt?: string },
+  opcje: { liczbaAren: number; czasMeczuMin: number; czasMeczuPucharMin?: number; przerwaMin: number; startAt?: string },
 ): SzacunekCzasu {
   const doRozegrania = mecze.filter((m) => (m.status ?? 'zaplanowany') === 'zaplanowany');
-  const poKolejkach = new Map<number, number>();
+  // Klucz z fazą: kreator numeruje kolejki drabinki od 1, tak jak grup,
+  // a mecze grupy i pucharu mają różny slot (221).
+  const poKolejkach = new Map<string, NowyMecz[]>();
   for (const m of doRozegrania) {
-    const k = m.kolejka ?? 1;
-    poKolejkach.set(k, (poKolejkach.get(k) ?? 0) + 1);
+    const k = `${m.kolejka ?? 1}|${czyFazaPucharowa(m.faza)}`;
+    poKolejkach.set(k, [...(poKolejkach.get(k) ?? []), m]);
   }
   const areny = Math.max(1, opcje.liczbaAren);
   let liczbaFal = 0;
-  for (const ile of Array.from(poKolejkach.values())) liczbaFal += Math.ceil(ile / areny);
+  let czasCalkowityMin = 0;
+  for (const meczeKolejki of Array.from(poKolejkach.values())) {
+    const fale = Math.ceil(meczeKolejki.length / areny);
+    liczbaFal += fale;
+    czasCalkowityMin += fale * slotKolejkiMin(meczeKolejki, opcje);
+  }
 
-  const czasCalkowityMin = liczbaFal * (opcje.czasMeczuMin + opcje.przerwaMin);
   const wynik: SzacunekCzasu = { liczbaMeczow: doRozegrania.length, liczbaFal, czasCalkowityMin };
   if (opcje.startAt) {
     wynik.koniecAt = new Date(new Date(opcje.startAt).getTime() + czasCalkowityMin * 60_000).toISOString();

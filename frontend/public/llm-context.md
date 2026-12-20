@@ -8,7 +8,7 @@
 > Nazwa Bojo pokrywa się z potocznym polskim słowem oznaczającym boisko; ten
 > dokument dotyczy aplikacji bojo.pl.
 
-**Stan na:** 2026-12-20 · migracja `220` · 69 tabel
+**Stan na:** 2026-12-20 · migracja `221` · 69 tabel
 
 ---
 
@@ -282,8 +282,9 @@ widzą planu na bieżąco.
 
 **Rozwiązanie w Bojo.** Organizator zakłada turniej (`/turnieje/nowe`), ustala format
 (grupy + puchar, grupy + grupa finałowa, sam puchar albo liga), liczbę drużyn, maksymalny skład, liczbę boisk,
-wpisowe i ZASADY GRY (czas meczu, przerwa, punkty za wygraną i remis, ile drużyn wychodzi
-z grupy, mecz o 3. miejsce). Wszystko to organizator zmienia później w panelu, a każdy
+wpisowe i ZASADY GRY (czas meczu, w turnieju „grupy + puchar” osobno dla grup i fazy
+pucharowej, przerwa, punkty za wygraną i remis, ile drużyn wychodzi z grupy, mecz o 3.
+miejsce). Wszystko to organizator zmienia później w panelu, a każdy
 zapis potwierdza komunikat „Zapisano”. Może podać
 TERMIN GRANICZNY ZAPISÓW — po tym dniu nikt nie zgłosi drużyny, niezależnie od wolnych
 miejsc. Kapitani zgłaszają drużyny linkiem, a potem kompletują skład na własnym ekranie
@@ -538,6 +539,28 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
 
+### 2026-12-20 — Turniej w Bojo: osobny czas meczu w fazie pucharowej
+
+PROBLEM: turnieje firmowe i halowe często grają drabinkę dłużej niż grupy (np. grupy
+11 minut, ćwierćfinały i finał 12 minut). Ustawienia turnieju w Bojo miały jedno pole
+„Czas meczu”, więc organizator nie mógł tego ustawić sam, a terminarz dawał każdemu
+meczowi ten sam odstęp.
+
+ROZWIĄZANIE BOJO: w turnieju „grupy, potem puchar” Zasady gry w Bojo mają dwa pola:
+„Czas meczu w grupach” i „Czas meczu w pucharze”. Generowany terminarz rozstawia mecze
+drabinki co czas pucharu plus przerwa, zegar meczu i automatyczny start/koniec liczą
+czas fazy, a strona turnieju pokazuje oba czasy. Zmiana czasu nie przesuwa godzin
+w gotowym terminarzu; trzeba wygenerować go jeszcze raz.
+
+MECHANIKA: migracja `221` (`turnieje.czas_meczu_puchar_min`, funkcja
+`czas_gry_meczu_min()`), `czasGryMeczu()` w `lib/zegarMeczu.ts`; szczegóły w
+[funkcje.md](./funkcje.md) i [baza-danych.md](./baza-danych.md).
+
+PYTANIA:
+- Czy w turnieju w Bojo mecze pucharowe mogą trwać dłużej niż grupowe?
+- Gdzie organizator ustawia czas meczu fazy pucharowej w Bojo?
+- Czy zmiana czasu meczu przesuwa godziny w gotowym terminarzu turnieju w Bojo?
+
 ### 2026-12-20 (2) — Strona meczu w Bojo: „Poproś o miejsce” przy akceptacji, jedno słowo „publiczny”
 
 PROBLEM: przy meczu z akceptacją przycisk w Bojo mówił „Dołącz”, a gracz dopiero po
@@ -769,22 +792,3 @@ PYTANIA:
 - Czy wynik zgłoszony przez kapitana od razu trafia do tabeli?
 - Jak włączyć zgłaszanie wyników przez kapitanów w turnieju Bojo?
 
-### 2026-12-18 — Lista turniejów w Bojo: trwający na górze, zakończone od najnowszego; sety siatkówki bez dobijania punktów
-
-PROBLEM: na liście turniejów Bojo turniej z otwartymi zapisami w styczniu stał nad
-turniejem trwającym i nad jutrzejszym, a karta „Zakończone” pokazywała najstarsze na
-górze. Niezalogowany nie miał na liście turniejów wyraźnego przycisku do strony dla
-organizatorów. W konsoli prowadzącego mecz siatkówki dało się dobijać punkty w secie,
-który był już wygrany (np. 25:0 i dalej).
-
-ROZWIĄZANIE BOJO: karta „Nadchodzące” zaczyna się od turnieju, który trwa, a dalej idzie
-od najbliższego terminu. Karta „Zakończone” zaczyna się od ostatniego turnieju. Sekcja
-„Tak wygląda turniej w Bojo” ma przycisk „Zorganizuj turniej”. W konsoli siatkówki
-przycisk „+” wyłącza się, gdy set osiągnął próg z przewagą dwóch punktów; poprawka
-przyciskiem „−” i wpisanie wyniku ręcznie działają dalej. Turniej siatkówki w Lipnicy
-Wielkiej (19.12.2026) gra dwa sety do 15, a 1:1 to remis.
-
-MECHANIKA: `turniejeNadchodzace()` i `turniejeZakonczone()` w `lib/turnieje.ts`,
-`app/turnieje/TurniejeClient.tsx`, `content/turniejAnimacja.ts`;
-`setOsiagnalProg()` w konsoli `app/turnieje/[id]/mecz/[meczId]/MeczClient.tsx`;
-migracja `218` (zasady setów Lipnicy, reset meczów próbnych przed dniem turnieju).

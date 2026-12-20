@@ -10,7 +10,11 @@ import type { TurniejFormat, TurniejTrybMeczow } from '@/types';
 import { jestSportemSetowym, opisZasadSetow } from '@/lib/turniejWynik';
 
 export interface WartosciZasad {
+  /** W turnieju „grupy + puchar” to czas meczu w GRUPACH. */
   czasMeczuMin: number;
+  /** Czas meczu w fazie pucharowej (221), tylko „grupy + puchar”.
+   *  `null` = jak w grupach, czyli puchar idzie za `czasMeczuMin`. */
+  czasMeczuPucharMin: number | null;
   przerwaMin: number;
   punktyZaWygrana: number;
   punktyZaRemis: number;
@@ -37,6 +41,7 @@ export interface WartosciZasad {
 
 export const DOMYSLNE_ZASADY: WartosciZasad = {
   czasMeczuMin: 15,
+  czasMeczuPucharMin: null,
   przerwaMin: 5,
   punktyZaWygrana: 3,
   punktyZaRemis: 1,
@@ -52,7 +57,7 @@ export const DOMYSLNE_ZASADY: WartosciZasad = {
 };
 
 /** Granice z CHECK-ów w migracji `145` — pole nie ma prawa wysłać czegoś, co baza odrzuci. */
-export const GRANICE_ZASAD: Record<Exclude<keyof WartosciZasad, 'meczO3Miejsce' | 'meczWPolowach' | 'wszystkieSety' | 'bezWynikow' | 'wynikiOdKapitanow' | 'trybMeczow'>, [number, number]> = {
+export const GRANICE_ZASAD: Record<Exclude<keyof WartosciZasad, 'czasMeczuPucharMin' | 'meczO3Miejsce' | 'meczWPolowach' | 'wszystkieSety' | 'bezWynikow' | 'wynikiOdKapitanow' | 'trybMeczow'>, [number, number]> = {
   czasMeczuMin: [5, 120],
   przerwaMin: [0, 60],
   punktyZaWygrana: [1, 5],
@@ -85,9 +90,13 @@ export interface ZasadyGryProps {
 
 export default function ZasadyGry({ format, sport, wartosci, onChange, onZatwierdz, disabled }: ZasadyGryProps) {
   const setowy = !!sport && jestSportemSetowym(sport);
+  const czasPucharu = wartosci.czasMeczuPucharMin;
   const maGrupy = format === 'grupy_puchar' || format === 'grupy_finalowa';
   const maTabele = format === 'liga' || maGrupy;
   const maDrabinke = format === 'puchar' || format === 'grupy_puchar';
+  // Osobny czas pucharu ma sens tylko, gdy w turnieju są obie fazy (221).
+  // W samym pucharze „Czas meczu” jest czasem pucharu.
+  const dwieFazy = format === 'grupy_puchar';
 
   // Kolumna z polem na dole: gdy podpis obok zawinie się na dwie linie
   // („Przerwa między meczami”), oba pola i tak stoją w jednej linii.
@@ -120,10 +129,48 @@ export default function ZasadyGry({ format, sport, wartosci, onChange, onZatwier
 
   return (
     <div className="space-y-3">
-      <div className="grid grid-cols-2 gap-3">
-        {pole('czasMeczuMin', 'Czas meczu', 'min')}
-        {pole('przerwaMin', 'Przerwa między meczami', 'min')}
-      </div>
+      {dwieFazy ? (
+        <>
+          <div className="grid grid-cols-2 gap-3">
+            {pole('czasMeczuMin', 'Czas meczu w grupach', 'min')}
+            <div className="flex flex-col justify-between">
+              <label className={labelCls} htmlFor="zasada-czasMeczuPucharMin">Czas meczu w pucharze</label>
+              <div className="relative">
+                <input
+                  id="zasada-czasMeczuPucharMin"
+                  type="number"
+                  inputMode="numeric"
+                  min={GRANICE_ZASAD.czasMeczuMin[0]}
+                  max={GRANICE_ZASAD.czasMeczuMin[1]}
+                  // Bez własnej wartości puchar gra jak grupy, więc pole to pokazuje.
+                  value={czasPucharu === null ? wartosci.czasMeczuMin : Number.isFinite(czasPucharu) ? czasPucharu : ''}
+                  disabled={disabled}
+                  onChange={(e) => onChange({ czasMeczuPucharMin: e.target.value === '' ? NaN : Number(e.target.value) })}
+                  onBlur={() => {
+                    if (czasPucharu === null) return;
+                    const przyciete = przytnijZasade('czasMeczuMin', czasPucharu);
+                    onChange({ czasMeczuPucharMin: przyciete });
+                    onZatwierdz?.({ czasMeczuPucharMin: przyciete });
+                  }}
+                  className={`${inputCls} pr-12`}
+                />
+                <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-sm text-slate-400">min</span>
+              </div>
+            </div>
+          </div>
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            Puchar to wszystkie mecze po grupach: ćwierćfinały, półfinały, mecz o 3. miejsce i finał.
+          </p>
+          <div className="grid grid-cols-2 gap-3">
+            {pole('przerwaMin', 'Przerwa między meczami', 'min')}
+          </div>
+        </>
+      ) : (
+        <div className="grid grid-cols-2 gap-3">
+          {pole('czasMeczuMin', 'Czas meczu', 'min')}
+          {pole('przerwaMin', 'Przerwa między meczami', 'min')}
+        </div>
+      )}
       {setowy && (
         <>
           <div className="grid grid-cols-2 gap-3">

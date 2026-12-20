@@ -17,8 +17,8 @@ import { czasGryMeczu } from '@/lib/zegarMeczu';
  * the same, so the calendar updates the entry instead of adding a second one.
  */
 export function turniejDoKalendarza(
-  t: Pick<Turniej, 'id' | 'nazwa' | 'dataStartu' | 'dataKonca' | 'godzinaStartu' | 'czasMeczuMin' | 'miejsceNazwa' | 'miejsceAdres'>,
-  mecze: Pick<TurniejMecz, 'zaplanowanyAt' | 'czasGryMin'>[],
+  t: Pick<Turniej, 'id' | 'nazwa' | 'dataStartu' | 'dataKonca' | 'godzinaStartu' | 'czasMeczuMin' | 'miejsceNazwa' | 'miejsceAdres'> & Partial<Pick<Turniej, 'czasMeczuPucharMin'>>,
+  mecze: (Pick<TurniejMecz, 'zaplanowanyAt' | 'czasGryMin'> & Partial<Pick<TurniejMecz, 'faza'>>)[],
   przerwy: Pick<TurniejPrzerwa, 'doAt'>[],
   url: string,
 ): MeczDoKalendarza {

@@ -105,6 +105,25 @@ SELECT _a_oczekuj('M2 wystartowany 09:20: o 09:30 jeszcze trwa', _a_status(:A_AU
 SELECT przestaw_mecze_automatyczne('2026-12-05 09:32:00+01');
 SELECT _a_oczekuj('M2 wystartowany 09:20: o 09:32 zakończony', _a_status(:A_AUTO::uuid, 2), 'zakonczony');
 
+-- Czas fazy pucharowej z ustawień turnieju (221): finał bez własnego czasu
+-- gra 15 min z `czas_meczu_puchar_min`, nie 12 z `czas_meczu_min`.
+UPDATE turnieje SET czas_meczu_puchar_min = 15 WHERE id = :A_AUTO::uuid;
+INSERT INTO turniej_mecze (turniej_id, numer, faza, druzyna_a_id, druzyna_b_id, zaplanowany_at, wynik_a, wynik_b)
+SELECT :A_AUTO::uuid, 4, 'final', druzyna_a_id, druzyna_b_id, '2026-12-05 10:00+01', 1, 0
+  FROM turniej_mecze WHERE turniej_id = :A_AUTO::uuid AND numer = 1;
+SELECT przestaw_mecze_automatyczne('2026-12-05 10:12:30+01');
+SELECT _a_oczekuj('finał o 10:12 dalej trwa (czas pucharu 15, nie 12)', _a_status(:A_AUTO::uuid, 4), 'trwa');
+SELECT przestaw_mecze_automatyczne('2026-12-05 10:15:00+01');
+SELECT _a_oczekuj('finał o 10:15 zakończony', _a_status(:A_AUTO::uuid, 4), 'zakonczony');
+SELECT _a_oczekuj('zegar finału zatrzymany na 15:00',
+  (SELECT zegar_sekundy::text FROM turniej_mecze WHERE turniej_id = :A_AUTO::uuid AND numer = 4), '900');
+SELECT _a_oczekuj('czas_gry_meczu_min: własny czas meczu wygrywa z pucharem',
+  czas_gry_meczu_min(11, 'final', 12, 15)::text, '11');
+SELECT _a_oczekuj('czas_gry_meczu_min: grupa gra czasem turnieju',
+  czas_gry_meczu_min(NULL, 'grupa', 12, 15)::text, '12');
+SELECT _a_oczekuj('czas_gry_meczu_min: puchar bez ustawienia gra czasem turnieju',
+  czas_gry_meczu_min(NULL, 'cwierc', 12, NULL)::text, '12');
+
 -- Funkcja niedostępna z przeglądarki.
 SELECT _a_oczekuj('anon nie może wołać automatu',
   has_function_privilege('anon', 'przestaw_mecze_automatyczne(timestamptz)', 'EXECUTE')::text, 'false');

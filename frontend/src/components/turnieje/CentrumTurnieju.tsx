@@ -68,7 +68,7 @@ export default function CentrumTurnieju({
   // NAJBLIZSZE_LG meczów i przewija się w swoim okienku; na telefonie
   // zostają cztery, bo tam lista stoi pod meczem w toku, nie obok.
   const c = centrumTurnieju(mecze, teraz, {
-    najblizsze: NAJBLIZSZE_LG, ostatnie: 6, liczbaAren, czasMeczuMin: turniej.czasMeczuMin,
+    najblizsze: NAJBLIZSZE_LG, ostatnie: 6, liczbaAren, czasMeczuMin: turniej.czasMeczuMin, czasMeczuPucharMin: turniej.czasMeczuPucharMin,
   });
   // Boisko małym drukiem w wierszu meczu, tylko przy kilku arenach: przy
   // jednej powtarzałoby się w każdym wierszu (2026-12-04, Luboń: 3 boiska).

@@ -28,6 +28,8 @@ export interface ParametryTurnieju {
   liczbaDruzyn: number;
   liczbaAren: number;
   czasMeczuMin: number;
+  /** Czas meczu w fazie pucharowej (221); brak = `czasMeczuMin`. */
+  czasMeczuPucharMin?: number;
   przerwaMin: number;
   awansujeZGrupy?: number;
   liczbaGrup?: number;
@@ -97,6 +99,7 @@ export function szacunekZParametrow(p: ParametryTurnieju): SzacunekTurnieju {
   const bazowy = szacunekCzasu(mecze, {
     liczbaAren: p.liczbaAren,
     czasMeczuMin: p.czasMeczuMin,
+    czasMeczuPucharMin: p.czasMeczuPucharMin,
     przerwaMin: p.przerwaMin,
     startAt,
   });

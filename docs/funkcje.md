@@ -5637,8 +5637,22 @@ mecz; na końcu sprawdza 70 meczów, każdy z każdym w turze, brak kolizji o te
 
 **Czas gry na meczu:** `turniej_mecze.czas_gry_min` (NULL = czas turnieju). Każde miejsce,
 które ma w ręku mecz (zegar, „minęło N min”, „trwa za długo” w `centrumTurnieju()`, minuta
-zdarzenia), czyta go przez `czasGryMeczu()` z `lib/zegarMeczu.ts`, nie z turnieju wprost.
-Interfejs nie ma jeszcze pola do ustawienia go ręką: ustawia go skrypt.
+zdarzenia, kalendarz, wyliczone przerwy, kolizja z przerwą), czyta go przez `czasGryMeczu()`
+z `lib/zegarMeczu.ts`, nie z turnieju wprost. Interfejs nie ma pola do ustawienia go na
+pojedynczym meczu: ustawia go skrypt.
+
+**Czas meczu w fazie pucharowej (od 2026-12-20, migracja `221`):** turniej „grupy +
+puchar” ma w „Zasadach gry” dwa pola: „Czas meczu w grupach” (`czas_meczu_min`) i „Czas
+meczu w pucharze” (`turnieje.czas_meczu_puchar_min`, NULL = jak grupy; pole pokazuje wtedy
+czas grup). Puchar to każdy mecz o fazie innej niż `grupa`/`liga`; grupa finałowa gra czasem
+grup. Pozostałe formaty mają jedno pole „Czas meczu”, a panel zdejmuje czas pucharu przy
+zmianie formatu na inny niż „grupy + puchar”. Kolejność w `czasGryMeczu()` (i w SQL
+`czas_gry_meczu_min()`, której używa automat): własny czas meczu → czas pucharu dla meczu
+drabinki → czas turnieju. Generator (`ulozHarmonogram()`) i szacunek (`szacunekCzasu()`,
+także w kreatorze) dają kolejce drabinki slot „czas pucharu + przerwa”. Zmiana w ustawieniach
+nie przesuwa godzin w gotowym terminarzu; zegar i automat liczą nowy czas od razu. Strona
+turnieju i opis generowania mówią „mecz w grupach 11 min, w pucharze 12 min”
+(`opisCzasuMeczu()`).
 
 **Tury:** grupa nazwana `T1`, `T2`… ma krótki znacznik w wierszu meczu („T1”) i pełną
 etykietę „Tura 1” (`nazwaGrupyPelna()` w `lib/turniejEtykiety.ts`, używana na stronie
@@ -6506,7 +6520,7 @@ małego składu). Licznik składu na ekranie drużyny liczy do maksimum („5 z 
 miejsca: 7”). Szacunek czasu w kreatorze to jedna linijka pod formularzem.
 
 **Zasady gry** (`components/turnieje/ZasadyGry.tsx`), w kreatorze i w panelu → Ustawienia:
-czas meczu, przerwa, punkty za wygraną i remis (liga, grupy), ile drużyn wychodzi z grupy
+czas meczu (w „grupy + puchar” osobno dla grup i pucharu, `221`), przerwa, punkty za wygraną i remis (liga, grupy), ile drużyn wychodzi z grupy
 (grupy → puchar), mecz o 3. miejsce (puchar). Kreator pyta też o liczbę boisk i zakłada je
 od razu. Wcześniej kreator wpisywał 15 + 5 min na sztywno, a reszta szła z wartości
 domyślnych bazy bez żadnego pola.
