@@ -170,14 +170,14 @@ export default function TurniejeClient() {
                 <p className="max-w-xs text-sm text-slate-500 dark:text-slate-400">
                   Organizujesz turniej? Bojo poprowadzi zapisy drużyn, terminarz i wyniki na żywo.
                 </p>
-                <Link prefetch={false} href="/turnieje/nowe" className="mt-1"><Button size="sm">Utwórz turniej</Button></Link>
+                <Link prefetch={false} href="/turnieje/nowe" className="mt-1"><Button size="sm" variant="accent">Utwórz turniej</Button></Link>
               </>
             ) : (
               <>
                 <p className="max-w-xs text-sm text-slate-500 dark:text-slate-400">
                   Organizujesz turniej? Bojo poprowadzi zapisy drużyn, terminarz i wyniki na żywo.
                 </p>
-                <Link prefetch={false} href="/logowanie?next=%2Fturnieje%2Fnowe" className="mt-1"><Button size="sm">Utwórz turniej</Button></Link>
+                <Link prefetch={false} href="/logowanie?next=%2Fturnieje%2Fnowe" className="mt-1"><Button size="sm" variant="accent">Utwórz turniej</Button></Link>
               </>
             )}
           </div>
@@ -249,7 +249,7 @@ export default function TurniejeClient() {
               </Link>
             </p>
             <Link prefetch={false} href={ORGANIZUJ_TURNIEJ.sciezka} className="mt-4 inline-block" data-zorganizuj-turniej>
-              <Button size="sm">{TURNIEJ_ANIMACJA.przycisk}</Button>
+              <Button size="sm" variant="outline">{TURNIEJ_ANIMACJA.przycisk}</Button>
             </Link>
             <div className="mt-5" style={{ ['--ha-h' as string]: '520px' }}>
               <TurniejTelefon className="mx-auto w-full" />

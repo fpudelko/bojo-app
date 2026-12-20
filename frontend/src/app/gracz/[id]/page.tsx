@@ -92,7 +92,7 @@ export default function PublicPlayerPage() {
         ) : notFound || !profile ? (
           <div className="text-center py-20">
             <p className="text-slate-500 dark:text-slate-400 mb-4">Nie znaleziono gracza</p>
-            <Link href="/wydarzenia" className="text-primary-700 text-sm font-medium hover:underline">
+            <Link href="/mapa?gry=1" className="text-primary-700 text-sm font-medium hover:underline">
               Wróć do wydarzeń
             </Link>
           </div>

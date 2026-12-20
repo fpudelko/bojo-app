@@ -2137,10 +2137,8 @@ export default function VenueExplorer({
               // Sized to fit a phone screen without scrolling (owner, 2026-12-05:
               // "po co scroll, skoro można zmieścić całość").
               <div className="mx-auto flex max-w-sm flex-col items-center gap-4 px-5 pb-4 pt-6 text-center">
-                <div aria-hidden="true" className="flex items-baseline gap-2 font-display">
-                  <span className="text-[72px] font-extrabold leading-[0.8] text-[#4f7a62]">0</span>
-                  <span className="text-3xl font-semibold text-[#1d4a32]">/ 0</span>
-                </div>
+{/* Review 2026-12-20: the big "0 / 0" read like a score or an empty
+              squad and meant nothing; the headline and the ways out stay. */}
                 <h2 className="font-display text-[24px] font-extrabold leading-tight text-white">
                   {ukryteKomplety > 0
                     ? `${ukryteKomplety === 1 ? 'Jedyny mecz w okolicy ma' : 'Wszystkie mecze w okolicy mają'} komplet.`

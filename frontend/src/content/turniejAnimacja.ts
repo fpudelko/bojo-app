@@ -26,7 +26,9 @@ export const TURNIEJ_ANIMACJA = {
   wiecej: 'Co Bojo robi za organizatora →',
   // Przycisk pod opisem (2026-12-18): niezalogowany nie miał na /turnieje
   // wyraźnej drogi do /organizuj-turniej, tylko link w tekście i w stopce.
-  przycisk: 'Zorganizuj turniej',
+  // Review 2026-12-20: "Zorganizuj turniej" stood next to "Utwórz turniej",
+  // a similar promise leading somewhere else (a page, not the creator).
+  przycisk: 'Zobacz, jak działa',
   przelacznikGrupa: 'Perspektywa',
   paskiGrupa: 'Rozdziały animacji turnieju',
   paskiPrzycisk: 'Przejdź do rozdziału:',

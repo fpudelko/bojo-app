@@ -1,5 +1,6 @@
 'use client';
 
+import { NAPIS_ZAPISY_ZAMKNIETE } from '@/lib/stanZapisow';
 import PoleDaty from '@/components/ui/PoleDaty';
 import { useAdres, useAdresWPasku } from '@/lib/useAdres';
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
@@ -2797,31 +2798,48 @@ export default function EventDetailClient() {
             const boisko = event.maxPlayers > 0 ? event.costGrosze * event.maxPlayers : 0;
             const organizatorGra = regulars.some((p) => p.userId === event.organizerId);
             const czescOrganizatora = organizatorGra ? event.costGrosze : 0;
-            const brakuje = Math.max(0, boisko - collected - czescOrganizatora);
+            const jaOrganizuje = user?.id === event.organizerId;
+            // Review 2026-12-20 (B): one "Brakuje" mixed two different gaps:
+            // money the signed-up players still owe and the cost of places
+            // nobody took yet. With 2/14 it said 260 zł while the list of
+            // debtors showed 20 zł. Now they are two lines.
+            const doWplaty = Math.max(0, expected - collected);
+            const wolneMiejscaKoszt = Math.max(0, boisko - expected - czescOrganizatora);
             return (
               <div className="space-y-2 text-sm" data-rozliczenie-boiska>
                 {boisko > 0 && (
-                  <div className="flex items-center justify-between">
-                    <span className="text-slate-500">Boisko</span>
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="text-slate-500">{jaOrganizuje ? 'Opłacasz obiekt' : 'Koszt obiektu'}</span>
                     <span className="font-semibold text-ink">{zl(boisko)}</span>
                   </div>
                 )}
-                <div className="flex items-center justify-between">
+                {organizatorGra && (
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="text-slate-500">{jaOrganizuje ? 'Twój udział' : 'Udział organizatora'}</span>
+                    <span className="font-semibold text-ink">{zl(czescOrganizatora)}</span>
+                  </div>
+                )}
+                <div className="flex items-center justify-between gap-3">
                   <span className="text-slate-500">Zebrane od graczy</span>
                   <span className="font-semibold text-ink">
                     {zl(collected)}
                     {expected > 0 && <span className="font-normal text-slate-400"> z {zl(expected)}</span>}
                   </span>
                 </div>
-                {boisko > 0 && (
-                  <div className="flex items-center justify-between">
-                    <span className="text-slate-500">Brakuje</span>
-                    <span className={`font-semibold ${brakuje > 0 ? 'text-accent-600' : 'text-green-700'}`}>{zl(brakuje)}</span>
+                {expected > 0 && (
+                  <div className="flex items-center justify-between gap-3" data-do-wplaty>
+                    <span className="text-slate-500">Do wpłaty od zapisanych</span>
+                    <span className={`font-semibold ${doWplaty > 0 ? 'text-accent-600' : 'text-green-700'}`}>{zl(doWplaty)}</span>
+                  </div>
+                )}
+                {wolneMiejscaKoszt > 0 && (
+                  <div className="flex items-center justify-between gap-3" data-koszt-wolnych-miejsc>
+                    <span className="text-slate-500">Niepokryty koszt wolnych miejsc</span>
+                    <span className="font-semibold text-slate-600">{zl(wolneMiejscaKoszt)}</span>
                   </div>
                 )}
                 <p className="pt-1 text-xs text-slate-500">
-                  {zl(event.costGrosze)} od osoby{boisko > 0 ? ` × ${event.maxPlayers} miejsc` : ''}.
-                  {organizatorGra ? ' Twoja część jest wliczona, bo to Ty płacisz za boisko.' : ''}
+                  {zl(event.costGrosze)} od osoby{boisko > 0 ? ` × ${withCount(event.maxPlayers, 'miejsce', 'miejsca', 'miejsc')}` : ''}.
                   {placacy.length > 0
                     ? ` Oddało ${placacy.filter((p) => p.hasPaid).length} z ${placacy.length}.`
                     : ' Na razie nikt w składzie nie płaci.'}
@@ -2862,11 +2880,11 @@ export default function EventDetailClient() {
                   <div className="min-w-0 flex-1">
                     <p className="text-sm text-ink truncate">
                       {user?.id === organizator.userId ? 'Ty' : organizator.name}
-                      <span className="text-slate-400 font-normal"> · płaci za boisko</span>
+                      <span className="text-slate-400 font-normal"> · opłaca obiekt</span>
                     </p>
                   </div>
                   <span className="shrink-0 text-xs text-slate-400">
-                    {price.discountUnspecified ? '' : zl(price.priceGrosze)}
+                    {price.discountUnspecified ? '' : `udział ${zl(price.priceGrosze)}`}
                   </span>
                 </div>
               </div>
@@ -3116,7 +3134,7 @@ export default function EventDetailClient() {
           pod treścią. Na zakładce Rozmowa oba paddingi są zbędne — rozmowa
           ma sięgać do samego dołu ekranu, nie zostawiać pod sobą odstęp. */}
       <main
-        className={`flex-1 w-full max-w-2xl mx-auto space-y-4 ${
+        className={`flex-1 w-full max-w-2xl ${tab === 'sklad' ? 'lg:max-w-5xl' : ''} mx-auto space-y-4 ${
           rozmowaPelnoekranowa ? 'flex min-h-0 flex-col overflow-hidden' : joinBarVisible ? 'pb-32' : 'pb-8'
         }`}
         {...gestSwipe}
@@ -3240,7 +3258,7 @@ export default function EventDetailClient() {
                         <button
                           onClick={handleAcceptClaim}
                           disabled={busy}
-                          className="flex-1 rounded-xl bg-primary-700 px-3 py-2.5 text-sm font-bold text-white transition hover:bg-primary-800 disabled:opacity-50"
+                          className="flex-1 rounded-xl bg-accent-500 px-3 py-2.5 text-sm font-bold text-[#1a1205] transition hover:bg-accent-400 disabled:opacity-50"
                         >
                           Wchodzę
                         </button>
@@ -3652,7 +3670,20 @@ export default function EventDetailClient() {
               {/* Only when it says more than the dots above: full, nearly full or
                   a queue (2026-12-07). "Zostało 8 wolnych miejsc" under 2 / 10
                   and eight empty circles was the same number a third time. */}
-              {!isCancelled && !tylkoBramkarze && (isFull || freeSpots <= 2 || reserves.length > 0) && (
+              {/* Review 2026-12-20 (C): closed sign-ups win over "full" and the
+                  reserve pitch, the same order as the cards (`stanZapisow.ts`).
+                  Before, a full and closed match said "Komplet: dołącz do
+                  rezerwy" right above "Zapisy zamknięte, nikt nowy już nie
+                  dołączy", two answers to "can I join". */}
+              {!isCancelled && event.zapisyZamkniete && (
+              <p className="mt-3 text-sm font-bold text-zinc-300" data-licznik-zamkniete>
+                {NAPIS_ZAPISY_ZAMKNIETE}
+                {reserves.length > 0 && (
+                  <span className="font-normal text-slate-400"> · Rezerwa: {withCount(reserves.length, 'osoba', 'osoby', 'osób')} w kolejce</span>
+                )}
+              </p>
+              )}
+              {!isCancelled && !event.zapisyZamkniete && !tylkoBramkarze && (isFull || freeSpots <= 2 || reserves.length > 0) && (
               <p className={`mt-3 text-sm font-bold ${
                 isFull ? 'text-blue-300' : freeSpots <= 2 ? 'text-accent-500' : 'text-slate-300'
               }`}>
@@ -3683,7 +3714,7 @@ export default function EventDetailClient() {
                   „zostały 2 wolne miejsca" przy komplecie w polu znaczyło
                   „2 miejsca dla bramkarzy", a zawodnik z pola i tak lądował na
                   rezerwie — dowiadując się o tym dopiero po zapisaniu się. */}
-              {!isCancelled && gkEnabled && !isFull && (
+              {!isCancelled && !event.zapisyZamkniete && gkEnabled && !isFull && (
                 tylkoBramkarze ? (
                   // The case that used to fool a field player: free spots exist,
                   // but none of them is theirs.
@@ -3931,6 +3962,11 @@ export default function EventDetailClient() {
           />
         )}
 
+        {/* Review 2026-12-20 (E): at 1280 px the organiser page was one narrow
+            column with empty sides. From `lg:` the squad goes left and the
+            match details right; the phone keeps the same order. */}
+        <div className="space-y-4 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] lg:items-start lg:gap-2 lg:space-y-0" data-uklad-meczu>
+        <div className="min-w-0 space-y-4">
         {/* ── PLAYER COUNT BLOCK ── */}
         {/* id: kotwica dla karty "Po meczu" (PoMeczuCard, "Zaproś do Bojo").
             Też wyłącznie w „Składzie" — patrz komentarz przy nagłówku wyżej. */}
@@ -4534,6 +4570,8 @@ export default function EventDetailClient() {
             gdy powstanie widok „kto odpadł", wejście wraca razem z nim
             (BACKLOG.md). */}
 
+        </div>
+        <div className="min-w-0 space-y-4">
         {/* Since 2026-12-13 Info is part of Skład (owner: "not sure the
             split makes sense, try to fit it"): when/where, schedule and
             features come after the squad, the header carries the date. */}
@@ -4883,6 +4921,9 @@ export default function EventDetailClient() {
             </div>
           </div>
         )}
+
+        </div>
+        </div>
 
         </>)}
 
@@ -6319,9 +6360,14 @@ export default function EventDetailClient() {
                     where, calendar, a friend), the account right under it. */}
                 {newUserEmail && (
                   <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+                    {/* Review 2026-12-20 (D): the reserve was told about a
+                        reminder before the match, as if it had a place. The
+                        guest mail `oferta` (powiadom-goscia) is what matters. */}
                     {newUserPending
                       ? `Gdy organizator przyjmie prośbę, napiszemy na ${newUserEmail}.`
-                      : `Przypomnienie przed meczem wyślemy na ${newUserEmail}.`}
+                      : newUserIsReserve
+                        ? `To jeszcze nie miejsce w składzie. Gdy się zwolni, napiszemy na ${newUserEmail} z ofertą i terminem decyzji.`
+                        : `Przypomnienie przed meczem wyślemy na ${newUserEmail}.`}
                   </p>
                 )}
                 <div className="mt-4 rounded-xl border border-slate-200 p-3 text-sm dark:border-slate-700" data-podsumowanie-zapisu>
@@ -6361,7 +6407,11 @@ export default function EventDetailClient() {
                 {/* Owner, 2026-12-20: "załóż konto" has to stand out, not hide
                     behind a link. A heading of its own, the form right below. */}
                 <p className="text-base font-bold text-ink">Załóż konto w 15 sekund</p>
-                <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">Nie musisz, zapis już jest. Konto daje:</p>
+                <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">{newUserPending
+                    ? 'Nie musisz, prośba już wysłana. Konto daje:'
+                    : newUserIsReserve
+                      ? 'Nie musisz, miejsce w kolejce już masz. Konto daje:'
+                      : 'Nie musisz, zapis już jest. Konto daje:'}</p>
                 <ul className="mt-2.5 space-y-2 text-xs text-slate-700 dark:text-slate-300">
                   {KORZYSCI_KONTA.map((korzysc) => (
                     <li key={korzysc} className="flex gap-2">

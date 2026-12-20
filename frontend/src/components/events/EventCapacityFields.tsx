@@ -1,5 +1,6 @@
 'use client';
 
+import { withCount } from '@/lib/plural';
 import { useState } from 'react';
 import ToggleRow from '@/components/ui/ToggleRow';
 import { GK_SPORTS } from '@/lib/sports';
@@ -25,7 +26,7 @@ const TRYBY = [
     zarezerwowane: false,
     tytul: 'Bez podziału na role',
     opis: (miejsca: number) =>
-      `Wszystkie ${miejsca} miejsc jest wspólnych. Nikt nie deklaruje, czy stoi na bramce.`,
+      `Wszystkie miejsca (${miejsca}) są wspólne. Nikt nie deklaruje, czy stoi na bramce.`,
   },
   {
     id: 'wspolna-pula',
@@ -33,7 +34,7 @@ const TRYBY = [
     zarezerwowane: false,
     tytul: 'Rozróżniaj, ale nie rezerwuj miejsc',
     opis: (miejsca: number, bramkarze: number) =>
-      `Gracze wybierają rolę, ale o ${miejsca} miejsc konkurują wszyscy, kto pierwszy, `
+      `Gracze wybierają rolę, ale o ${withCount(miejsca, 'miejsce', 'miejsca', 'miejsc')} konkurują wszyscy, kto pierwszy, `
       + `ten w składzie. Bramkarzy nie wejdzie więcej niż ${bramkarze}. `
       + `Może się zdarzyć komplet bez bramkarza.`,
   },
@@ -43,7 +44,7 @@ const TRYBY = [
     zarezerwowane: true,
     tytul: 'Rezerwuj miejsca dla bramkarzy',
     opis: (miejsca: number, bramkarze: number) =>
-      `${miejsca} miejsc = ${Math.max(0, miejsca - bramkarze)} w polu + ${bramkarze} dla bramkarzy. `
+      `${withCount(miejsca, 'miejsce', 'miejsca', 'miejsc')} = ${Math.max(0, miejsca - bramkarze)} w polu + ${bramkarze} dla bramkarzy. `
       + `Miejsca bramkarzy czekają na nich do końca, kolejny zawodnik z pola trafi na rezerwę, `
       + `nawet jeśli bramkarz się nie zapisze.`,
   },
@@ -304,7 +305,7 @@ export function UstawieniaBramkarzy({
             </p>
           )}
           <p className="mb-2 text-xs text-slate-500">
-            Zdecyduj, jak Bojo ma dzielić {maxPlayers} miejsc.
+            Zdecyduj, jak Bojo ma dzielić {withCount(maxPlayers, 'miejsce', 'miejsca', 'miejsc')}.
           </p>
 
           <div className="space-y-2">

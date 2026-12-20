@@ -15,6 +15,7 @@ import { PAYMENT_METHOD_LABELS, SPORTS_CARD_LABELS } from './payments';
 import { KROK_KREATORA } from './eventWizard';
 import type { PaymentMethod, SportsCardProvider, Visibility } from '@/types';
 import { zl } from './kwota';
+import { skrocAdres } from './utils';
 
 export interface WierszPodsumowania {
   klucz: 'co' | 'kiedy' | 'gdzie' | 'sklad' | 'koszt' | 'widocznosc';
@@ -29,6 +30,11 @@ export interface WierszPodsumowania {
    *  bezpieczeństwa przed publikacją, zrobionej właśnie dlatego, że zła data to
    *  najczęstsza pomyłka organizatora. */
   krok: 1 | 2 | 3;
+  /** Druga, mniejsza linia pod wartością (dziś: ulica i miasto pod nazwą
+   *  obiektu). Przegląd 2026-12-20: nazwa i pełny adres z geokodera w jednym
+   *  wierszu dawały „Termy Maltańskie, Termy Maltańskie, Termalna 1,
+   *  Komandoria-Pomet, Poznań”, łamane na kilka linii. */
+  podpis?: string;
   /** Bursztynowa linia pod wartością. NIE blokuje publikacji — krok 3 celowo
    *  nie ma pól wymaganych (`validateStep3` zwraca `{}`), a to ma ostrzegać,
    *  nie zatrzymywać. */
@@ -117,13 +123,11 @@ export function zbudujPodsumowanie(v: DanePodsumowania): WierszPodsumowania[] {
   // ── Gdzie ─────────────────────────────────────────────────────────────────
   const nazwa = v.miejsceNazwa?.trim() || null;
   const adres = v.miejsceAdres?.trim() || null;
-  const gdzie = nazwa && adres && adres !== nazwa
-    ? `${nazwa}, ${adres}`
-    : (nazwa || adres || 'Nie wskazano miejsca');
   wiersze.push({
     klucz: 'gdzie',
     etykieta: 'Gdzie',
-    wartosc: gdzie,
+    wartosc: nazwa || adres || 'Nie wskazano miejsca',
+    podpis: nazwa && adres ? ulicaIMiasto(adres, nazwa) : undefined,
     krok: KROK_KREATORA.lokalizacja,
     ostrzezenie: !nazwa && adres && wygladaJakWspolrzedne(adres)
       ? 'Miejsce nie ma nazwy, gracze zobaczą same współrzędne.'
@@ -197,4 +201,19 @@ export function zbudujPodsumowanie(v: DanePodsumowania): WierszPodsumowania[] {
   });
 
   return wiersze;
+}
+
+/**
+ * Ulica i miasto pod nazwą obiektu: bez powtórzonej nazwy i bez części
+ * miasta, osiedla czy województwa z geokodera. Pierwszy człon (zwykle ulica
+ * z numerem) i ostatni (miasto); punkt na mapie się nie zmienia, to tylko
+ * tekst. `undefined`, gdy po odjęciu nazwy nic nie zostaje.
+ */
+export function ulicaIMiasto(adres: string, nazwa: string): string | undefined {
+  const n = nazwa.trim().toLowerCase();
+  const czesci = skrocAdres(adres).split(',').map((c) => c.trim())
+    .filter((c) => c && c.toLowerCase() !== n);
+  if (czesci.length === 0) return undefined;
+  const krotkie = czesci.length > 2 ? [czesci[0], czesci[czesci.length - 1]] : czesci;
+  return krotkie.join(', ');
 }
