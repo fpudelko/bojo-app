@@ -57,6 +57,14 @@ describe('metadataDlaMeczu — próg widoczności', () => {
     });
   }
 
+  it('podgląd prywatnego meczu mówi, że to zaproszenie, nie hasło strony (audyt Lovable D1)', () => {
+    // Bez własnego `openGraph` komunikatory brały og:title z layoutu
+    // („Bojo, zbierz ekipę, zagraj dziś").
+    const meta = metadataDlaMeczu('abc', mecz({ visibility: 'private' }));
+    expect(meta.openGraph?.title).toBe('Zaproszenie na mecz w Bojo');
+    expect(meta.title).toBe('Zaproszenie na mecz w Bojo');
+  });
+
   it('mecz, którego nie ma, wygląda tak samo jak prywatny', () => {
     expect(metadataDlaMeczu('abc', null)).toEqual(metadataDlaMeczu('abc', mecz({ visibility: 'private' })));
   });

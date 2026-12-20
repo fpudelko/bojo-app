@@ -24,7 +24,9 @@ export default function KafleBojo({ liczby, tablica }: { liczby: LiczbyBojo; tab
       href: k.turnieje.href,
       n: liczby.turnieje > 0 ? String(liczby.turnieje) : null,
       label: liczby.turnieje > 0 ? k.turnieje.label : k.turnieje.labelZero,
-      podpis: liczby.turniejeZMiejscami > 0 ? `${liczby.turniejeZMiejscami} z wolnymi miejscami` : k.turnieje.podpis,
+      podpis: liczby.turniejeZMiejscami > 0
+        ? `${liczby.turniejeZMiejscami} z wolnymi miejscami`
+        : liczby.turnieje > 0 ? k.turnieje.podpisTrwaja : k.turnieje.podpis,
     },
     liczby.otwarteMecze > 0
       ? {
