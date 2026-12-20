@@ -1862,7 +1862,7 @@ export default function EventDetailClient() {
    *  nieodwracalna. */
   const handleOtworzDlaOkolicy = async () => {
     if (await potwierdz({
-      tytul: 'Otworzyć mecz dla okolicy?',
+      tytul: 'Zmienić mecz na publiczny?',
       konsekwencje: [
         // F-7 (docs/faza1-organizator-plan.md): „zobaczą go gracze z okolicy"
         // obiecywało podaż, której dziś za mało — landing mówi to samo wprost
@@ -1872,7 +1872,7 @@ export default function EventDetailClient() {
         'Kto ma link, i tak mógł dołączyć, to nie zmienia dostępu, tylko dokłada mecz do listy.',
         'Da się cofnąć: „Kto widzi ten mecz" wraca na prywatny jednym kliknięciem.',
       ],
-      potwierdzLabel: 'Otwórz dla okolicy',
+      potwierdzLabel: 'Zmień na publiczny',
       anulujLabel: 'Zostaw prywatny',
     }) !== 'tak') return;
     await handleSetVisibility('public');
@@ -2583,7 +2583,9 @@ export default function EventDetailClient() {
   const druzynySection = (
     <>
       {/* Published teams — visible to all participants (separate from roster) */}
-      {showTeams && event.teamsPublished && !isOwner && !canManageSquad && (
+      {/* Audit B11: with nobody assigned yet the card showed two empty
+          "Brak graczy" columns; hide it until someone is in a team. */}
+      {showTeams && event.teamsPublished && !isOwner && !canManageSquad && teamA.length + teamB.length > 0 && (
         <div className="px-4">
           <PublishedTeamsCard teamA={teamA} teamB={teamB} unassigned={unassigned} golyMap={golyMap} />
         </div>
@@ -3173,6 +3175,19 @@ export default function EventDetailClient() {
                       <ShieldCheck className="h-4 w-4 shrink-0" strokeWidth={2.5} />
                       <span>Organizujesz, nie grasz w składzie</span>
                     </p>
+                  );
+                }
+                // Lovable audit A4: before joining, say that this is a request,
+                // not a seat. Blue = "needs approval" across the app. Not for a
+                // guest who already has an entry here (the bottom bar covers it).
+                if (event.requireApproval && !myConfirmed && !mojTokenGoscia) {
+                  return (
+                    <div className="mt-3 rounded-2xl border border-blue-400/40 bg-blue-500/10 px-4 py-3" data-status-meczu>
+                      <p className="text-sm font-semibold text-white">Wymaga akceptacji</p>
+                      <p className="mt-0.5 text-xs leading-snug text-slate-300">
+                        Organizator przyjmuje każdego ręcznie. Wysyłasz prośbę, a miejsce dostajesz po zatwierdzeniu.
+                      </p>
+                    </div>
                   );
                 }
                 return null;
@@ -3827,11 +3842,12 @@ export default function EventDetailClient() {
                           </span>
                         )}
                         {gkEnabled && <RolaGracza bramkarz={!!p.isGoalkeeper} />}
-                        {p.userId === event.organizerId && <span className="text-xs text-primary-600 shrink-0">• org.</span>}
+                        {p.userId === event.organizerId && <span className="text-xs text-primary-600 shrink-0">organizator</span>}
                         {p.isCaptain && <OznaczenieKapitana />}
                         {showTeams && p.team && (
                           <span className={`text-xs px-1.5 py-0.5 rounded font-bold shrink-0 ${TEAM_COLOR_CLASSES[p.team].pill}`}>
-                            {TEAM_LETTERS[p.team]}
+                            {/* Audit B11: a bare "N"/"C" meant nothing to a new player. */}
+                            {TEAM_LABELS[p.team]}
                           </span>
                         )}
                         {golyMap[p.id] > 0 && (
@@ -4567,8 +4583,8 @@ export default function EventDetailClient() {
                 ].join(' ')}
               >
                 {event.visibility === 'public'
-                  ? <><Globe className="h-3.5 w-3.5" strokeWidth={2.25} /> Publiczne</>
-                  : <><Lock className="h-3.5 w-3.5" strokeWidth={2.25} /> Prywatne</>}
+                  ? <><Globe className="h-3.5 w-3.5" strokeWidth={2.25} /> Publiczny</>
+                  : <><Lock className="h-3.5 w-3.5" strokeWidth={2.25} /> Prywatny</>}
                 <Pencil className="h-3 w-3 opacity-60" strokeWidth={2.25} />
               </button>
             ) : (
@@ -4577,8 +4593,8 @@ export default function EventDetailClient() {
                 event.visibility === 'public' ? 'bg-primary-50 text-primary-700' : 'bg-slate-100 text-slate-600',
               ].join(' ')}>
                 {event.visibility === 'public'
-                  ? <><Globe className="h-3.5 w-3.5" strokeWidth={2.25} /> Publiczne</>
-                  : <><Lock className="h-3.5 w-3.5" strokeWidth={2.25} /> Prywatne</>}
+                  ? <><Globe className="h-3.5 w-3.5" strokeWidth={2.25} /> Publiczny</>
+                  : <><Lock className="h-3.5 w-3.5" strokeWidth={2.25} /> Prywatny</>}
               </span>
             )}
             {/* wymaga akceptacji — niebieski wyłącznie dla tego znaczenia w całej
@@ -4657,8 +4673,8 @@ export default function EventDetailClient() {
             Pasek stoi w miejscu paska „Dołącz" (ten się wtedy nie renderuje,
             patrz `joinBarVisible`) i prowadzi na stronę wpisu, gdzie widać
             stan meczu i jest „Nie mogę grać". */}
-        {tab !== 'rozmowa' && mojTokenGoscia && !eventStarted && <HideBottomNav />}
-        {tab !== 'rozmowa' && mojTokenGoscia && !eventStarted && (
+        {(tab !== 'rozmowa' || !mozeWidziecRozmowe) && mojTokenGoscia && !eventStarted && <HideBottomNav />}
+        {(tab !== 'rozmowa' || !mozeWidziecRozmowe) && mojTokenGoscia && !eventStarted && (
           <div
             data-pasek-meczu className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-100 bg-canvas/90 px-4 pt-3 backdrop-blur-md dark:border-slate-700"
             style={{ paddingBottom: 'calc(1.5rem + env(safe-area-inset-bottom))' }}
@@ -4758,12 +4774,14 @@ export default function EventDetailClient() {
                 <div className="flex gap-2">
                   <button
                     onClick={otworzOknoZapisuGoscia}
-                    className="flex min-h-[56px] flex-1 items-center justify-center gap-2 rounded-[14px] bg-accent-500 text-[17px] font-bold text-[#1a1205] hover:bg-accent-400 transition active:scale-[0.99]"
+                    className={`flex min-h-[56px] flex-1 items-center justify-center gap-2 rounded-[14px] text-[17px] font-bold transition active:scale-[0.99] ${
+                      event.requireApproval && !isFull ? 'bg-blue-600 text-white hover:bg-blue-500' : 'bg-accent-500 text-[#1a1205] hover:bg-accent-400'
+                    }`}
                   >
                     {/* Przy komplecie mówimy to WPROST na przycisku, a nie
                         dopiero w oknie: „Dołącz bez konta" na pełnym meczu
                         obiecuje miejsce w składzie, którego nie ma. */}
-                    {isFull ? 'Komplet: na rezerwę' : 'Dołącz bez konta →'}
+                    {isFull ? 'Komplet: na rezerwę' : event.requireApproval ? 'Poproś o miejsce →' : 'Dołącz bez konta →'}
                   </button>
                   <button
                     onClick={() => {
@@ -4780,9 +4798,11 @@ export default function EventDetailClient() {
                   <button
                     onClick={() => { setJoinRole('player'); setJoinAsReserve(false); otworzOknoZapisu(); }}
                     disabled={busy}
-                    className="flex min-h-[56px] flex-1 items-center justify-center gap-2 rounded-[14px] bg-accent-500 text-[17px] font-bold text-[#1a1205] hover:bg-accent-400 transition active:scale-[0.99] disabled:opacity-50"
+                    className={`flex min-h-[56px] flex-1 items-center justify-center gap-2 rounded-[14px] text-[17px] font-bold transition active:scale-[0.99] disabled:opacity-50 ${
+                      event.requireApproval ? 'bg-blue-600 text-white hover:bg-blue-500' : 'bg-accent-500 text-[#1a1205] hover:bg-accent-400'
+                    }`}
                   >
-                    Dołącz →
+                    {event.requireApproval ? 'Poproś o miejsce →' : 'Dołącz →'}
                   </button>
                   {myMaybe ? (
                     <button
@@ -4971,7 +4991,7 @@ export default function EventDetailClient() {
                     <div className="my-2 rounded-xl border border-slate-100 bg-slate-50 p-1 divide-y divide-slate-100">
                       <SettingSwitch
                         icon={<Globe className="w-4 h-4" />}
-                        title="Widoczne publicznie"
+                        title="Mecz publiczny"
                         desc="Mecz pojawia się w Otwarte mecze i może do niego dołączyć każdy. Wyłączone = prywatny, tylko przez link."
                         checked={event.visibility === 'public'}
                         disabled={busy}
@@ -5168,6 +5188,28 @@ export default function EventDetailClient() {
               <RozmowaWydarzenia eventId={event.id} klawiatura={oknoCzatu.klawiatura} />
             </div>
           </>
+        ) : mojTokenGoscia && wpisGoscia ? (
+          // Lovable audit A8: a guest who is already signed up read "Dołącz,
+          // żeby pisać" as if the sign-up had failed. Say where they stand and
+          // what unlocks the chat: confirming the entry with an account.
+          <div className="py-10 text-center text-sm text-slate-400">
+            <p className="font-semibold text-white">
+              {wpisGoscia.czekaNaAkceptacje
+                ? `Twoja prośba czeka na akceptację (zapis jako „${wpisGoscia.imie}”).`
+                : wpisGoscia.naRezerwie
+                  ? `Jesteś na liście rezerwowej jako „${wpisGoscia.imie}”.`
+                  : `Jesteś w składzie jako „${wpisGoscia.imie}”.`}
+            </p>
+            <p className="mx-auto mt-1 max-w-xs">
+              Rozmowę widzą tylko osoby z kontem. Potwierdź zapis kontem, a Twoje miejsce zostanie.
+            </p>
+            <Link
+              href={`/gracz/przejmij/${mojTokenGoscia}`}
+              className="mt-4 inline-flex h-11 items-center rounded-2xl bg-accent-500 px-5 text-[15px] font-bold text-[#1a1205]"
+            >
+              Potwierdź zapis kontem
+            </Link>
+          </div>
         ) : (
           <p className="py-10 text-center text-sm text-slate-400">
             Rozmowę widzą uczestnicy meczu, organizator i (jeśli mecz należy do
@@ -5295,13 +5337,13 @@ export default function EventDetailClient() {
                 {
                   value: 'public' as const,
                   icon: <Globe className="h-4 w-4 shrink-0 text-slate-600" strokeWidth={2.25} />,
-                  label: 'Publiczne',
+                  label: 'Publiczny',
                   desc: 'Widoczne na liście meczów, dołączyć może każdy, także bez konta.',
                 },
                 {
                   value: 'private' as const,
                   icon: <Lock className="h-4 w-4 shrink-0 text-slate-600" strokeWidth={2.25} />,
-                  label: 'Prywatne',
+                  label: 'Prywatny',
                   desc: 'Nie pojawia się na liście. Wchodzą zaproszeni, ekipa i osoby z linkiem lub kodem.',
                 },
               ]).map((opt) => {
@@ -5701,7 +5743,12 @@ export default function EventDetailClient() {
             </h3>
             <p className="text-sm text-slate-500 dark:text-slate-400 mb-4">
               {sportEmoji(event.sport)} {eventDisplayTitle(event)}
-              {eventLoc.primary ? ` · ${eventLoc.primary}` : ''}
+              {/* Lovable audit A5: the form covers the page, so the day and hour
+                  have to be visible here, not only behind the overlay. */}
+              <span className="block font-semibold text-slate-700 dark:text-slate-200">
+                {zWielkiejLitery(dataPelna.replace(',', ''))}{timeStr ? `, ${timeStr.replace('–', ' do ')}` : ''}
+              </span>
+              {eventLoc.primary ? <span className="block">{eventLoc.primary}</span> : null}
             </p>
 
             {event.requireApproval && (
@@ -6194,8 +6241,8 @@ export default function EventDetailClient() {
           <div className="bg-white rounded-2xl p-6 w-full max-w-sm max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
             <h3 className="font-semibold text-ink mb-1">Powtórz mecz</h3>
             <p className="text-sm text-slate-500 mb-4">
-              Skopiuje wszystkie ustawienia do nowego wydarzenia. Wybierz nową datę i godzinę,
-              resztę, np. cenę czy widoczność, zmienisz później na nowo utworzonym wydarzeniu.
+              Skopiuje wszystkie ustawienia do nowego meczu. Wybierz nową datę i godzinę,
+              resztę, np. cenę czy widoczność, zmienisz później na nowym meczu.
             </p>
             <div className="space-y-3 mb-5">
               <div>

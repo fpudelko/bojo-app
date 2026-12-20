@@ -51,7 +51,7 @@ describe('ZaprosZnajomychPanel', () => {
     render(<ZaprosZnajomychPanel event={event} />);
     expect(screen.queryByRole('button', { name: 'Zaproś z ekipy' })).toBeNull();
     // „Otwórz dla okolicy” żyje od 2026-12-13 w osobnym kafelku.
-    expect(screen.queryByRole('button', { name: 'Otwórz dla okolicy' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Zmień na publiczny' })).toBeNull();
     // Te dwa zostają zawsze — panel bez nich nie miałby po co istnieć.
     expect(screen.getByRole('button', { name: 'Udostępnij' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Kopiuj' })).toBeTruthy();

@@ -321,6 +321,12 @@ export default function UnifiedLocationPickerImpl({ sport, value, onChange }: Pr
           miasta zaczynał od przewijania cudzego. Lewy dolny róg, bo prawy
           zajmuje ZoomControl. */}
       <LocateMeButton map={mapa} className="absolute bottom-3 left-3 z-[1001]" />
+
+      {/* Audit C7: clusters come in two colors (one sport vs mixed) and nothing
+          said what a numbered circle is. Kept to one line above "my area". */}
+      <p className="pointer-events-none absolute bottom-[3.75rem] left-3 z-[1001] max-w-[16rem] rounded-md bg-white/90 px-2 py-1 text-[11px] leading-snug text-slate-600 shadow-sm" data-legenda-mapy>
+        Kółko z liczbą to kilka miejsc obok siebie, szare: różne sporty. Dotknij, żeby przybliżyć.
+      </p>
     </div>
   );
 }

@@ -36,7 +36,7 @@ export default function KafelekOtworzDlaOkolicy(
         className="flex h-9 shrink-0 items-center gap-1.5 rounded-[10px] border border-slate-600 px-3 text-xs font-semibold text-slate-200 transition hover:bg-white/5 active:scale-95 disabled:opacity-50"
       >
         {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />}
-        Otwórz dla okolicy
+        Zmień na publiczny
       </button>
     </div>
   );

@@ -121,12 +121,12 @@ export function ekranyHtml(d: DatyHero): string {
                 <div class="vp"><div class="in">
                   <span class="lbl" style="margin-top:2px">Widoczność</span>
                   <div class="vis">
-                    <div class="on"><b><svg class="i s"><use href="#ha-ic-globe"/></svg>Publiczne</b>Widoczne dla wszystkich, dołączy każdy chętny</div>
-                    <div><b><svg class="i s"><use href="#ha-ic-lock"/></svg>Prywatne</b>Nie pojawia się na liście, wejdzie tylko ktoś z linkiem</div>
+                    <div class="on"><b><svg class="i s"><use href="#ha-ic-globe"/></svg>Publiczny</b>Widoczne dla wszystkich, dołączy każdy chętny</div>
+                    <div><b><svg class="i s"><use href="#ha-ic-lock"/></svg>Prywatny</b>Nie pojawia się na liście, wejdzie tylko ktoś z linkiem</div>
                   </div>
                   <div class="opt" style="background:var(--card);border-color:var(--bd)"><div class="oh"><div><b>Wymagaj akceptacji</b><p>Każdą prośbę o dołączenie zatwierdzasz ręcznie.</p></div><span class="tog"></span></div></div>
-                  <span class="lbl">Dodaj do grupy <em>(opcjonalnie)</em></span>
-                  <div class="sel" style="background:var(--card)"><span class="v" style="color:var(--mut)">Wybierz grupę</span><svg class="i"><use href="#ha-ic-chr"/></svg></div>
+                  <span class="lbl">Dodaj do ekipy <em>(opcjonalnie)</em></span>
+                  <div class="sel" style="background:var(--card)"><span class="v" style="color:var(--mut)">Wybierz ekipę</span><svg class="i"><use href="#ha-ic-chr"/></svg></div>
                   <span class="lbl">Tytuł <em>(opcjonalnie)</em></span>
                   <div class="inp" id="w3-title"><span class="v"></span></div>
                 </div></div>
@@ -134,7 +134,7 @@ export function ekranyHtml(d: DatyHero): string {
                 <div class="dim" id="w3-dim"></div>
                 <div class="dlg" id="w3-dlg">
                   <h3>Sprawdź mecz przed publikacją</h3>
-                  <div class="sub">Po opublikowaniu mecz od razu jest widoczny.</div>
+                  <div class="sub">Po opublikowaniu mecz od razu jest widoczny na liście meczów.</div>
                   <div class="sum">
                     <div class="h">Tak zobaczą to gracze</div>
                     <div class="r"><span class="k">CO</span><span>Czwartkowa ligówka</span><span class="z">Zmień</span></div>
@@ -184,7 +184,7 @@ export function ekranyHtml(d: DatyHero): string {
                 <div class="site"><span class="lgb">bojo</span><i style="flex:1"></i><svg class="i"><use href="#ha-ic-map"/></svg><span class="dj">Dołącz</span><svg class="i" style="width:28px;height:28px"><use href="#ha-ic-ucirc"/></svg></div>
                 <div class="ttl"><h2><svg class="i"><use href="#ha-ic-back"/></svg>Czwartkowa ligówka</h2><div class="tabs"><span class="on">Mecz</span><span>Rozmowa</span><span>Rozliczenia</span></div></div>
                 <div class="vp"><div class="in">
-                  <div class="chips" style="margin-bottom:12px"><span class="pill a"><svg class="i s"><use href="#ha-ic-tag"/></svg>15 zł / os.</span><span class="pill g"><svg class="i s"><use href="#ha-ic-globe"/></svg>Publiczne</span></div>
+                  <div class="chips" style="margin-bottom:12px"><span class="pill a"><svg class="i s"><use href="#ha-ic-tag"/></svg>15 zł / os.</span><span class="pill g"><svg class="i s"><use href="#ha-ic-globe"/></svg>Publiczny</span></div>
                   <div class="card">
                     <div class="cap2">KIEDY I GDZIE</div>
                     <div class="row2"><svg class="i"><use href="#ha-ic-cal"/></svg><div class="when"><b>${d.celDlugaWielka}</b> · 18:00–19:30</div></div>

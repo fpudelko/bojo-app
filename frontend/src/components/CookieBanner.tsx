@@ -51,18 +51,21 @@ export default function CookieBanner() {
       // przestał być potrzebny.
       style={{ marginBottom: 'var(--dol-bezpieczny)' }}
     >
-      <div className="mx-auto flex max-w-3xl items-center gap-4 px-4 py-3 text-sm">
+      {/* Audit E6: on a phone the banner was ~100 px tall and covered the
+          bottom of the page for longer than needed. One short line plus a
+          small button keeps it at roughly half that. */}
+      <div className="mx-auto flex max-w-3xl items-center gap-3 px-4 py-2 text-xs sm:text-sm">
         <p className="flex-1 text-slate-600 leading-snug">
-          Używamy tylko niezbędnych cookies (logowanie). Bez śledzenia, bez reklam.{' '}
+          Tylko niezbędne cookies (logowanie), bez śledzenia i reklam.{' '}
           <Link href="/prywatnosc" className="font-medium text-primary-700 underline underline-offset-2">
             Szczegóły
           </Link>
         </p>
         <button
           onClick={dismissCookieConsent}
-          className="shrink-0 rounded-xl bg-primary-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-primary-800 active:scale-95"
+          className="shrink-0 min-h-9 rounded-lg bg-primary-700 px-4 py-1.5 text-xs font-semibold sm:text-sm text-white transition hover:bg-primary-800 active:scale-95"
         >
-          OK, rozumiem
+          OK
         </button>
       </div>
     </div>

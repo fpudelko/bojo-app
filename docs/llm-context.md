@@ -170,8 +170,8 @@ stanem („Jesteś w składzie" / „Rezerwa — 2. w kolejce" / „Czekasz na a
 i wyjściem „Wypisz się". Wypisanie się jest odwracalne — można dołączyć ponownie, o ile
 mecz nie ma jeszcze kompletu.
 
-**„Otwórz dla okolicy".** Gdy prywatnemu meczowi brakuje ludzi, organizator jednym
-kliknięciem zamienia go w publiczny, żeby dołączyli ludzie z sąsiedztwa — to jedyna
+**„Zmień na publiczny" (do 2026-12-20 „Otwórz dla okolicy").** Gdy prywatnemu meczowi
+brakuje ludzi, organizator jednym kliknięciem zamienia go w publiczny, żeby dołączyli ludzie z sąsiedztwa — to jedyna
 rzecz z tego zestawu, której żaden komunikator nie potrafi.
 
 Próg minimum graczy (organizator ustawia `min_players`, strona meczu pokazuje werdykt
@@ -538,6 +538,33 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
 
+### 2026-12-20 (2) — Strona meczu w Bojo: „Poproś o miejsce” przy akceptacji, jedno słowo „publiczny”
+
+PROBLEM: przy meczu z akceptacją przycisk w Bojo mówił „Dołącz”, a gracz dopiero po
+kliknięciu dowiadywał się, że czeka na decyzję organizatora. Ta sama zmiana widoczności
+nazywała się w Bojo czterema nazwami („Publiczne”, „Widoczne publicznie”, „Otwórz dla
+okolicy”, „otwarty mecz”). Gość zapisany bez konta trafiał na zakładkę „Rozmowa”, której
+nie widzi, i tracił pasek ze swoim zapisem.
+
+ROZWIĄZANIE BOJO: mecz z akceptacją pokazuje w Bojo niebieską kartę „Wymaga akceptacji”
+i niebieski przycisk „Poproś o miejsce →” (zalogowany i gość). Zmiana widoczności nazywa
+się wszędzie „publiczny/prywatny”: kafelek „Zmień na publiczny”, okno „Zmienić mecz na
+publiczny?”, przełącznik „Mecz publiczny”, wybór „Publiczny/Prywatny” w kreatorze i edycji.
+Okno zapisu gościa pokazuje dzień, datę i godziny meczu. Gość na „Rozmowie” widzi swój stan
+zapisu i przycisk „Potwierdź zapis kontem”. Do tego: „Zapisz zmiany” w edycji meczu
+przyklejone do dołu ekranu, podpowiedź pod przygaszonym „Dalej” w kroku 2 kreatora,
+legenda kółek na mapie, „Powtórz mecz” proponuje termin co najmniej tydzień po meczu
+(wcześniej potrafił zaproponować ten sam dzień), profil gracza dzieli mecze na
+„Nadchodzące” i „Rozegrane”, karta meczu na stronie głównej pokazuje tytuł meczu
+i obiekt pod nim, mniejszy baner cookies.
+
+MECHANIKA: `app/wydarzenia/[id]/EventDetailClient.tsx` (blok `data-status-meczu`,
+pasek gościa, zakładka Rozmowa, `PublishedTeamsCard` chowany bez przydzielonych graczy),
+`components/events/KafelekOtworzDlaOkolicy.tsx`, `components/events/EventVisibilityFields.tsx`,
+`domyslnyTerminPowtorki()` w `lib/recurring.ts`, `opisFormatu()` w `lib/turniejEtykiety.ts`
+(pusta liga bez „0 drużyn gra”), `app/gracz/[id]/page.tsx`,
+`components/home/landing/TablicaHero.tsx`, `components/CookieBanner.tsx`.
+
 ### 2026-12-20 — Turniej w Bojo kończy się sam po ostatnim meczu
 
 PROBLEM: po rozegraniu ostatniego meczu turniej w Bojo pokazywał na swojej stronie
@@ -759,20 +786,3 @@ MECHANIKA: `turniejeNadchodzace()` i `turniejeZakonczone()` w `lib/turnieje.ts`,
 `app/turnieje/TurniejeClient.tsx`, `content/turniejAnimacja.ts`;
 `setOsiagnalProg()` w konsoli `app/turnieje/[id]/mecz/[meczId]/MeczClient.tsx`;
 migracja `218` (zasady setów Lipnicy, reset meczów próbnych przed dniem turnieju).
-
-### 2026-12-16 — Jednodniowa liga w Bojo: mecze dzielą się na „Terminarz” i „Rozegrane”
-
-PROBLEM: turniej rozgrywany systemem każdy z każdym w jeden dzień (III Mikołajkowy
-Turniej Siatkówki MIX w Lipnicy Wielkiej, 45 meczów w 15 kolejkach) pokazywał w zakładce
-„Mecze” wybór kolejki ze strzałkami, zbudowany dla ligi trwającej miesiącami. Kibic
-widział jedną kolejkę z trzema meczami i nie wiedział, co już się odbyło, a co jest przed nim.
-
-ROZWIĄZANIE BOJO: widok kolejka po kolejce Bojo pokazuje tylko lidze, której mecze stoją
-w więcej niż jednym dniu. Jednodniowy turniej każdy z każdym ma ten sam przełącznik co
-każdy turniej: „Terminarz (N)”, czyli mecze trwające i przyszłe z przerwami, oraz
-„Rozegrane (N)”, od najnowszego. Przełącznik dotąd nazywał się „Najbliższe / Rozegrane”.
-
-MECHANIKA: `ligaWieleDni()` w `lib/turniejEtykiety.ts` (dni liczone po polsku przez
-`chwilaWPolsce()`), warunek `terminarzPoKolejkach` w `app/turnieje/[id]/TurniejClient.tsx`.
-Bez migracji.
-
