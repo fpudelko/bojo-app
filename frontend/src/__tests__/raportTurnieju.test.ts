@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   liczbyGlowne, rozlozNaStrony, sekcjaOgladalnosci, sekcjeRaportu, sekcjeWiecej, wysokoscSekcji,
-  type AktywnoscTurnieju, type SekcjaRaportu, type WiecejOTurnieju,
+  type AktywnoscTurnieju, type SekcjaRaportu, type WiecejOTurnieju, type Zaangazowanie,
 } from '@/lib/raportTurnieju';
 
 const zero: AktywnoscTurnieju = {
@@ -76,6 +76,11 @@ describe('raport turnieju', () => {
     const ogl = { suma: { odslony: 50, goscie: 20, zalogowani: 5, z_zewnatrz: 12, nowe_konta: 2 }, dni: [], godziny: [], zrodla: [], urzadzenia: [], miasta: [], mecze: [] };
     expect(sekcjaOgladalnosci(ogl, (d) => d)?.wiersze.map((w) => w.etykieta)).not.toContain('Zalogowani');
     expect(sekcjaOgladalnosci(ogl, (d) => d, null, true)?.wiersze.map((w) => w.etykieta)).toContain('Zalogowani');
+    const z = { wizyty: 136, z_pomiarem: 120, mediana_s: 60, mediana_wizyty_s: 103, czas_laczny_s: 9000, srednio_stron: 3, jedna_strona: 10, ponad_minute: 75, pwa: 1, strony: [] } as unknown as Zaangazowanie;
+    const zCzasem = (pelny: boolean) => sekcjaOgladalnosci(ogl, (d) => d, z, pelny)?.wiersze.map((w) => w.etykieta);
+    expect(zCzasem(false)).not.toContain('Typowa wizyta');
+    expect(zCzasem(false)).toContain('Łączny czas oglądania');
+    expect(zCzasem(true)).toContain('Typowa wizyta');
   });
 
   it('oglądalność: nic nie zmierzono, to nie ma sekcji', () => {

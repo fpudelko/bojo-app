@@ -70,8 +70,17 @@ export default function RaportClient() {
   // Bez niej raport powstaje jak wcześniej.
   const [wiecej, setWiecej] = useState<WiecejOTurnieju | null>(null);
   // Admin (`pelny` from `analityka_turnieju`): Bojo's own analytics on top
-  // of the organizer's report.
-  const [pelny, setPelny] = useState(false);
+  // of the organizer's report. An admin can switch to the organizer's
+  // version before sending the PDF on, so internal numbers do not leak out
+  // with a file the admin forwards.
+  const [admin, setAdmin] = useState(false);
+  const [dlaOrganizatora, setDlaOrganizatora] = useState(false);
+  const pelny = admin && !dlaOrganizatora;
+  // Opened from the organizer panel (`?dla=organizatora`): start with the
+  // organizer's version. Read after mount, not via useSearchParams (see AGENTS.md).
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('dla') === 'organizatora') setDlaOrganizatora(true);
+  }, []);
   const [zaangazowanie, setZaangazowanie] = useState<Zaangazowanie | null>(null);
   const [plik, setPlik] = useState<'gotowe' | 'robie' | 'blad' | 'pobrano'>('gotowe');
   const arkusze = useRef<(HTMLElement | null)[]>([]);
@@ -93,7 +102,7 @@ export default function RaportClient() {
       const raport = ogl.data as (OgladalnoscDoRaportu & { turniej: MetaTurnieju | null; pelny?: boolean }) | null;
       if (!raport?.turniej || !akt.data) { setStan('brak'); return; }
       setMeta(raport.turniej);
-      setPelny(!!raport.pelny);
+      setAdmin(!!raport.pelny);
       setAktywnosc(akt.data as AktywnoscTurnieju);
       setOgladalnosc(raport);
       setWiecej(wiec.error ? null : (wiec.data as WiecejOTurnieju | null));
@@ -135,7 +144,7 @@ export default function RaportClient() {
     );
   }
 
-  const nazwaPliku = nazwaPlikuPdf(meta.nazwa, 'raport');
+  const nazwaPliku = nazwaPlikuPdf(meta.nazwa, pelny ? 'raport-bojo' : 'raport');
   const zrobPlik = async (): Promise<Blob | null> => {
     setPlik('robie');
     try {
@@ -216,6 +225,31 @@ export default function RaportClient() {
               ? `Zapisano ${nazwaPliku}.`
               : '„Wyślij PDF” otwiera udostępnianie telefonu (WhatsApp, Messenger, poczta). Na komputerze plik się pobierze.'}
         </p>
+        {admin && (
+          <div className="w-full rounded-xl border border-slate-300 bg-white p-3" data-testid="wersja-raportu">
+            <div role="group" aria-label="Wersja raportu" className="inline-flex rounded-lg bg-slate-100 p-1">
+              {([
+                { dla: false, etykieta: 'Pełny (Bojo)' },
+                { dla: true, etykieta: 'Dla organizatora' },
+              ] as const).map((w) => (
+                <button
+                  key={w.etykieta}
+                  type="button"
+                  aria-pressed={dlaOrganizatora === w.dla}
+                  onClick={() => { setDlaOrganizatora(w.dla); setPlik('gotowe'); }}
+                  className={`min-h-[36px] rounded-md px-3 text-sm font-semibold ${dlaOrganizatora === w.dla ? 'bg-primary-700 text-white' : 'text-slate-700 hover:bg-slate-200'}`}
+                >
+                  {w.etykieta}
+                </button>
+              ))}
+            </div>
+            <p className="mt-2 text-xs text-slate-600">
+              {dlaOrganizatora
+                ? 'Taki raport widzi organizator: drużyny, mecze, oglądalność, sponsorzy. Ten plik możesz mu wysłać.'
+                : 'Pełny raport z analityką Bojo (konta, prośby, droga do drużyny, po turnieju). Tylko dla nas: nie wysyłaj go organizatorowi.'}
+            </p>
+          </div>
+        )}
       </div>
 
       <div className="rp-ramka mx-auto max-w-[210mm] space-y-4 print:space-y-0">

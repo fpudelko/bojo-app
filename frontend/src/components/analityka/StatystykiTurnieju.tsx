@@ -51,9 +51,13 @@ const OKNA = [
 ] as const;
 type Okno = (typeof OKNA)[number]['klucz'];
 
-export default function StatystykiTurnieju({ turniejId, onRaport }: {
+export default function StatystykiTurnieju({ turniejId, onRaport, dlaOrganizatora = false }: {
   turniejId: string;
   onRaport?: (r: RaportTurnieju | null) => void;
+  /** The organizer panel tab: always the organizer's view, also for an admin
+   *  (owner's decision 2026-12-20), so what an admin sees there is exactly
+   *  what the organizer sees. The full view lives on the admin page. */
+  dlaOrganizatora?: boolean;
 }) {
   const [okno, setOkno] = useState<Okno>('turniej');
   const [dane, setDane] = useState<RaportTurnieju | null>(null);
@@ -116,7 +120,8 @@ export default function StatystykiTurnieju({ turniejId, onRaport }: {
   const sumaZrodel = (dane?.zrodla ?? []).reduce((a, b) => a + b.goscie, 0);
   const sumaUrzadzen = (dane?.urzadzenia ?? []).reduce((a, b) => a + b.goscie, 0);
 
-  const pelny = !!dane?.pelny;
+  const admin = !!dane?.pelny;
+  const pelny = admin && !dlaOrganizatora;
 
   // Organizers get the tournament's statistics; Bojo's own analytics
   // (accounts, requests, road into a team) stays with admins.
@@ -125,6 +130,15 @@ export default function StatystykiTurnieju({ turniejId, onRaport }: {
 
   return (
     <>
+      {admin && dlaOrganizatora && (
+        <p className="mb-4 rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700" data-testid="widok-organizatora">
+          Tak te statystyki widzi organizator. Pełne dane Bojo (konta, prośby, droga do drużyny, czas wizyt):{' '}
+          <Link href={`/admin/analityka/turnieje/${turniejId}`} className="font-semibold text-primary-700 underline">
+            analityka turnieju
+          </Link>
+          .
+        </p>
+      )}
       {sekcje.length > 0 && (
         <section className="mb-6">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -137,7 +151,7 @@ export default function StatystykiTurnieju({ turniejId, onRaport }: {
               </p>
             </div>
             <Link
-              href={`/turnieje/${turniejId}/raport`}
+              href={`/turnieje/${turniejId}/raport${dlaOrganizatora ? '?dla=organizatora' : ''}`}
               className="inline-flex items-center gap-1.5 rounded-lg bg-primary-700 px-3 py-2 text-sm font-semibold text-white hover:bg-primary-800"
             >
               <FileText className="h-4 w-4" aria-hidden /> Raport PDF
@@ -215,13 +229,15 @@ export default function StatystykiTurnieju({ turniejId, onRaport }: {
           )}
           {zPomiarem && (
             <>
-              <Liczba etykieta="Typowa wizyta" wartosc={czasCzytelnie(zaangazowanie.mediana_wizyty_s)} pod="mediana czasu na stronach turnieju" />
+              {pelny && <Liczba etykieta="Typowa wizyta" wartosc={czasCzytelnie(zaangazowanie.mediana_wizyty_s)} pod="mediana czasu na stronach turnieju" />}
               <Liczba etykieta="Łączny czas oglądania" wartosc={czasCzytelnie(zaangazowanie.czas_laczny_s)} pod="wszystkich osób razem" />
-              <Liczba
-                etykieta="Zostali dłużej niż minutę"
-                wartosc={zaangazowanie.ponad_minute}
-                pod={`z ${zaangazowanie.wizyty} wizyt${zaangazowanie.pwa ? `, ${zaangazowanie.pwa} z aplikacji` : ''}`}
-              />
+              {pelny && (
+                <Liczba
+                  etykieta="Zostali dłużej niż minutę"
+                  wartosc={zaangazowanie.ponad_minute}
+                  pod={`z ${zaangazowanie.wizyty} wizyt${zaangazowanie.pwa ? `, ${zaangazowanie.pwa} z aplikacji` : ''}`}
+                />
+              )}
             </>
           )}
         </div>

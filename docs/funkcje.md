@@ -6730,6 +6730,22 @@ samo. Liczby u góry PDF organizatora: drużyny, zawodnicy, mecze, gole (albo pu
 odwiedzający (bez pomiaru: obserwujący). **To podział widoku, nie granica dostępu**:
 `analityka_turnieju_aktywnosc()` i `_wiecej()` nadal zwracają organizatorowi komplet.
 
+**Admin wybiera wersję PDF przed wysłaniem (2026-12-20).** Admin na `/turnieje/[id]/raport`
+domyślnie dostaje pełny raport, czyli z analityką Bojo. Pobrany i przesłany dalej
+wyniósłby ją do organizatora, więc nad arkuszami (tylko dla admina) stoi przełącznik
+„Pełny (Bojo)” / „Dla organizatora”. Druga pozycja liczy `pelny = false`, czyli daje
+dokładnie ten raport, który organizator pobiera sam. Plik pełnej wersji ma końcówkę
+`-raport-bojo.pdf`, organizatorskiej `-raport.pdf`, żeby dało się je odróżnić w Pobranych.
+
+**Zakładka „Statystyki” w panelu turnieju pokazuje wersję organizatora także adminowi
+(2026-12-20).** Wcześniej `pelny` zależało od tego, KTO patrzy, więc admin w panelu widział
+konta z e-mailami, zalogowanych i drogę do drużyny i brał to za widok organizatora. Dziś
+panel przekazuje `dlaOrganizatora` do `StatystykiTurnieju`, a adminowi pokazuje nad liczbami
+odnośnik do `/admin/analityka/turnieje/[id]`, gdzie jest komplet. „Raport PDF” z panelu
+otwiera raport z `?dla=organizatora`, czyli z przełącznikiem ustawionym na organizatora.
+Do analityki Bojo doszły też „Typowa wizyta” (mediana czasu, w zakładce i w PDF) oraz
+„Zostali dłużej niż minutę”; organizatorowi zostaje „Łączny czas oglądania”.
+
 Raport turnieju od `215` **nie liczy obsługi**: organizatora, osób z
 `turniej_osoby` i adminów, łącznie z ich wejściami sprzed zalogowania tego dnia
 (cały pseudonim). Przegląd `/admin/analityka/wejscia` liczy wszystkich, więc
