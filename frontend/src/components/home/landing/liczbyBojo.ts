@@ -11,6 +11,7 @@ import type { Turniej } from '@/types';
 const STATUSY_TURNIEJU = ['zapisy', 'zamkniete_zapisy', 'trwa', 'zakonczony'];
 
 export interface LiczbyBojo {
+  /** Tournaments open for entries, closed for entries or under way (not finished). */
   turnieje: number;
   turniejeZMiejscami: number;
   otwarteMecze: number;
@@ -49,7 +50,9 @@ export const pobierzLiczbyBojo = cache(async (): Promise<LiczbyBojo> => {
     .filter((t) => przyjmujeZgloszenia(t, t.liczbaDruzyn ?? 0))
     .sort((a, b) => a.dataStartu.localeCompare(b.dataStartu));
   return {
-    turnieje: turnieje.length,
+    // Lovable audit G5: the tile counted finished tournaments too, so "5
+    // Turnieje" led to a list where most were over. Ongoing and upcoming only.
+    turnieje: turnieje.filter((t) => t.status !== 'zakonczony').length,
     turniejeZMiejscami: wolneTurnieje.length,
     wolneTurnieje,
     otwarteMecze: otwarte.length,

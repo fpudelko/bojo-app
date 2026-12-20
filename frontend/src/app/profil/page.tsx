@@ -485,11 +485,20 @@ export default function ProfilePage() {
               <h2 className="mb-1 flex items-center gap-2 text-sm font-semibold text-red-700">
                 <AlertTriangle className="h-4 w-4" /> Usunięcie konta
               </h2>
-              <p className="mb-4 text-xs leading-relaxed text-slate-500">
+              <p className="mb-2 text-xs leading-relaxed text-slate-500">
                 Tej operacji nie da się cofnąć. Twoje dane osobowe zostaną zanonimizowane
                 lub usunięte zgodnie z{' '}
                 <a href="/prywatnosc" className="text-primary-600 hover:underline">Polityką prywatności</a>.
-                Zapisane mecze pozostaną widoczne jako „Usunięty użytkownik".
+                Twoje zapisy na mecze zostaną podpisane „Usunięty użytkownik".
+              </p>
+              {/* K1 (audyt Lovable): `delete_account()` kasuje konto z auth.users,
+                  a `events.organizer_id` ma ON DELETE CASCADE (migracja 002),
+                  więc mecze organizatora znikają razem ze składem. Wcześniej
+                  tekst obiecywał, że „pozostaną widoczne", co dotyczyło
+                  wyłącznie zapisów, nie organizowanych meczów. */}
+              <p className="mb-4 text-xs leading-relaxed text-slate-500">
+                Mecze, które organizujesz, także nadchodzące, zostaną usunięte razem z listą
+                zapisanych. Odwołaj je wcześniej, żeby gracze dostali powiadomienie.
               </p>
               <div className="flex gap-2">
                 <Button

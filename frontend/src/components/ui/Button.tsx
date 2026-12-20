@@ -1,7 +1,7 @@
 import React from 'react';
 import { clsx } from 'clsx';
 
-type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'accent';
+type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'accent' | 'akceptacja';
 type ButtonSize = 'sm' | 'md' | 'lg';
 
 interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
@@ -18,6 +18,11 @@ const variantClasses: Record<ButtonVariant, string> = {
     'bg-white dark:bg-slate-800 text-primary-700 hover:bg-primary-50 dark:hover:bg-slate-700 focus:ring-primary-500 border border-transparent shadow-sm',
   accent:
     'bg-accent-500 text-primary-950 hover:bg-accent-400 focus:ring-accent-500 border border-transparent shadow-sm font-semibold',
+  // Niebieski = „wymaga akceptacji” (AGENTS.md, kolory). Osobny wariant, bo
+  // `className` z `bg-blue-*` nie przebija koloru wariantu: klasy są tylko
+  // sklejane, a o wyniku decyduje kolejność w wygenerowanym CSS.
+  akceptacja:
+    'bg-blue-600 text-white hover:bg-blue-500 focus:ring-blue-500 border border-transparent shadow-sm font-semibold',
   outline:
     'bg-transparent text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 focus:ring-slate-400 border border-slate-300 dark:border-slate-600',
   ghost:

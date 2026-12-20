@@ -90,15 +90,14 @@ async function zalogowany(page: Page) {
   });
 }
 
-test('lista rezerwowa jest wyłączona po otwarciu kreatora, a krok 1 o nią nie pyta', async ({ page }) => {
+test('lista rezerwowa jest włączona po otwarciu kreatora, a krok 1 o nią nie pyta', async ({ page }) => {
   await zalogowany(page);
   await page.goto('/wydarzenia/nowe');
 
-  // Podpis pod licznikiem miejsc mówi, co się NAPRAWDĘ stanie przy komplecie.
-  await expect(page.getByText('Przy komplecie zapisy będą zamknięte.').first())
+  // Podpis pod licznikiem miejsc mówi, co się NAPRAWDĘ stanie przy komplecie
+  // (rezerwa domyślnie włączona od 2026-12-20, audyt Lovable C8).
+  await expect(page.getByText('Kolejni chętni trafią na listę rezerwową.').first())
     .toBeVisible({ timeout: 15_000 });
-  // Przy wyłączonej rezerwie pytanie o czas na decyzję nie ma treści.
-  await expect(page.getByText(/Czas na decyzję z rezerwy|Ile czasu/i)).toHaveCount(0);
 
   // The first step asks only what every match needs: no extra settings here.
   await expect(page.getByRole('button', { name: /Więcej ustawień/ })).toHaveCount(0);

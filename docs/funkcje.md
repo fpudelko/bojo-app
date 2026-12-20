@@ -1157,11 +1157,13 @@ wysyła wartość i nadal się waliduje. Wyłączenie „Mecz płatny" CZYŚCI k
 Na dole kroku stoi „Biorę udział" (z wyborem bramkarz/z pola, gdy podział jest
 włączony) — pod przełącznikiem, który tę kontrolkę włącza, nie nad nim.
 
-**„Lista rezerwowa" w kreatorze startuje WYŁĄCZONA — od 2026-12-04, decyzja właściciela**
-(od 2026-08-27 startowała włączona). Wszystkie trzy przełączniki kroku 1 dokładają
-zachowanie, które organizator włącza świadomie. Domyślne `false` dotyczy WYŁĄCZNIE
-kreatora: kolumna ma `DEFAULT true` (migracja `124`), strona edycji i mapper
-`lib/events.ts` czytają `?? true`, więc istniejący mecz nie traci rezerwy po cichu.
+**„Lista rezerwowa" w kreatorze startuje WŁĄCZONA — od 2026-12-20, decyzja właściciela**
+(audyt Lovable C8; od 2026-12-04 do 2026-12-20 startowała wyłączona, wcześniej od
+2026-08-27 włączona). Wyłączona i schowana w „Więcej ustawień” sprawiała, że przy
+komplecie zapisy po prostu się zamykały. Włączona sama rozwija „Więcej ustawień” na
+ostatnim kroku, a pod licznikiem miejsc stoi „Kolejni chętni trafią na listę
+rezerwową.”. Szkic bez tego pola też wchodzi jako włączony. Kolumna ma `DEFAULT true`
+(migracja `124`), strona edycji i mapper `lib/events.ts` czytają `?? true`.
 Pilnuje tego `src/__tests__/listaRezerwowa.test.ts`.
 
 **Krzyżyk w pasku kroków kreatora** (od 2026-12-04) zamyka tworzenie meczu przez
@@ -1432,6 +1434,23 @@ dolnym strony meczu (`P-7`): to jest dosłownie argument, którym organizator pr
 graczy przed zakładaniem konta. Bez `stan` (wywołania z listy, gdzie składu nie ma pod
 ręką) zachowanie jest identyczne jak dotąd — bezpiecznik wsteczny. Wołający: panel
 „Mecz gotowy", `ZaprosZnajomychPanel` (dostaje `stan` jako opcjonalny prop).
+
+**Płatność i akceptacja w zaproszeniu (D3, 2026-12-20).** Przy płatnym meczu czwarta
+linia dostaje w nawiasie sposoby płatności z `acceptedPaymentMethods` („(BLIK lub
+gotówka)”), a mecz z akceptacją dokłada na końcu „Organizator zatwierdza każdy zapis.”
+Gracz pytał o to zaraz po „ile” i „kiedy”, a dowiadywał się dopiero na stronie meczu.
+
+**Karta „Zaproś” (B5, 2026-12-20):** „Wyślij link” (bursztynowy), „Kopiuj link” (po
+kliknięciu „Skopiowano”, wcześniej „OK”) i „Kod QR” (`OknoKoduQr`, ten sam co przy
+turniejach). Ikona w pasku i przycisk w karcie „Brakuje do kompletu” też mówią
+„Wyślij link”, więc jedna czynność ma na stronie meczu jedną nazwę. „Wyślij skład”
+zostaje osobno przy liście, bo wysyła inny tekst.
+
+**Kolor przycisku zapisu (E2, 2026-12-20).** „Zapisz mnie” i „Zapisz się” (gość) w oknie
+potwierdzenia są bursztynowe jak każde główne działanie; przy meczu z akceptacją,
+gdy jest miejsce, niebieskie (wariant `akceptacja` w `Button.tsx`), w kolorze paska
+„Organizator musi zaakceptować”. Wariant zamiast `className`, bo `Button` skleja
+klasy bez rozstrzygania konfliktów i `bg-…` z zewnątrz nie wygrywa z wariantem.
 
 Trasa `/d/[code]` zostaje żywa dla linków już rozesłanych; zniknęła tylko jako drugi,
 konkurencyjny przycisk „Udostępnij" na tej samej stronie.
@@ -6829,6 +6848,15 @@ albo odpowiadasz na pytanie o aplikację, nie zakładaj, że to działa:
 | tabela `games` | zastąpiona przez `events` w `002` |
 
 **Aktywna mapa to `VenueExplorer.tsx`** (strona `/mapa`) oraz pickery lokalizacji.
+
+**Picker miejsca meczu: jedno pole, dwa źródła (C1, 2026-12-20).**
+`UnifiedLocationPickerImpl.tsx` szuka w katalogu (`searchExplorerFields()`, każde słowo
+osobno, więc „Orlik Poznań” trafia w obiekt z „orlik” w nazwie i „poznan” w adresie),
+a gdy obiektów jest mniej niż trzy, po odpowiedzi katalogu pyta Nominatima
+(`/api/geocode?q=…&limit=5`) i dokłada sekcję „Adresy” w tej samej liście. Lupa i Enter
+biorą pierwszą pozycję. Komunikat „żadne ze znalezionych miejsc nie ma w opisie sportu”
+zniknął: obiekty z wybranym sportem i bliżej środka mapy stoją wyżej, reszta niżej.
+„Nie znaleźliśmy…” pada dopiero, gdy oba źródła odpowiedziały pusto.
 
 ## Wydajność: poprawki po audycie z 2026-12-05
 
