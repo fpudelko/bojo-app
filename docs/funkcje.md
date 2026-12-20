@@ -1442,7 +1442,9 @@ Gracz pytał o to zaraz po „ile” i „kiedy”, a dowiadywał się dopiero n
 
 **Karta „Zaproś” (B5, 2026-12-20):** „Wyślij link” (bursztynowy), „Kopiuj link” (po
 kliknięciu „Skopiowano”, wcześniej „OK”) i „Kod QR” (`OknoKoduQr`, ten sam co przy
-turniejach). Ikona w pasku i przycisk w karcie „Brakuje do kompletu” też mówią
+turniejach). Od 2026-12-20 napis „Zaproś” stoi w osobnej linii, a trzy przyciski pod nim
+w jednym rzędzie równej szerokości (środkowa kolumna trochę szersza na „Skopiowano”);
+wcześniej dzieliły wiersz z napisem i „Kod QR” spadał sam do drugiej linii. Ikona w pasku i przycisk w karcie „Brakuje do kompletu” też mówią
 „Wyślij link”, więc jedna czynność ma na stronie meczu jedną nazwę. „Wyślij skład”
 zostaje osobno przy liście, bo wysyła inny tekst.
 
