@@ -361,7 +361,7 @@ test.describe('logowanie bez hasła i reset', () => {
   test('formularz logowania linkiem', async ({ page }) => {
     await page.goto('/logowanie');
     await uspokoj(page);
-    await page.getByRole('button', { name: /zaloguj się linkiem/i }).click();
+    await page.getByRole('button', { name: /wyślij link logowania, bez hasła/i }).click();
     await expect(page.getByRole('heading', { name: 'Logowanie linkiem' })).toBeVisible();
     await expect(karta(page)).toHaveScreenshot('logowanie-linkiem-formularz.png');
   });
@@ -372,7 +372,7 @@ test.describe('logowanie bez hasła i reset', () => {
     );
     await page.goto('/logowanie');
     await uspokoj(page);
-    await page.getByRole('button', { name: /zaloguj się linkiem/i }).click();
+    await page.getByRole('button', { name: /wyślij link logowania, bez hasła/i }).click();
     await page.locator('input[type="email"]').first().fill('ktos@example.com');
     await page.getByRole('button', { name: /wyślij link logowania/i }).click();
     await expect(page.getByText('Sprawdź pocztę')).toBeVisible();
@@ -426,9 +426,12 @@ test.describe('przeglądarka w aplikacji', () => {
 /* ── Mapa ───────────────────────────────────────────────────────────────── */
 
 test.describe('mapa', () => {
-  test('rama widoku mapy', async ({ page }) => {
+  test('rama widoku mapy', async ({ page }, info) => {
     await page.goto('/mapa');
     await uspokoj(page);
+    // On a phone the "Mecze" tab opens as a list (owner, 2026-12-18); the
+    // map is one tap away. On a computer the list and the map sit side by side.
+    if (info.project.name.includes('telefon')) await page.getByRole('radio', { name: 'Mapa' }).click();
     await expect(page.locator('.leaflet-container')).toBeVisible({ timeout: 30_000 });
     // Kafelki mapy przychodzą z zewnętrznego serwera i różnią się między
     // przebiegami — maskujemy je, zostaje nasza nakładka: pasek, pigułki filtrów.
@@ -587,7 +590,9 @@ test.describe('zachęta do instalacji — Android', () => {
     await pokazZachete(page, true);
 
     const pasek = pasekZachety(page);
-    await pasek.getByRole('button', { name: 'Nie teraz' }).click();
+    // Two buttons answer to "Nie teraz": the corner X (aria-label) and the
+    // text button under "Dodaj do ekranu". Either closes it; we press the text one.
+    await pasek.getByText('Nie teraz', { exact: true }).click();
     await expect(pasek).toBeHidden();
 
     // Sedno: druga prośba ma zostać bez odpowiedzi. Nachalny pasek na każdej
