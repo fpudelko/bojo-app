@@ -62,6 +62,19 @@ export function domyslnaLiczbaGrup(liczbaDruzyn: number): number {
   return najlepsza;
 }
 
+/**
+ * Liczba grup, którą panel podpowiada przy losowaniu: ta z ustawień turnieju
+ * (`turnieje.liczba_grup`, kreator albo skrypt), a dopiero bez niej
+ * `domyslnaLiczbaGrup()`. Do 2026-12-20 panel brał wyłącznie wzór, więc
+ * turniej „4 grupy po 5” (Tyczyn) losował się w 5 grup po 4, a pola
+ * „Ile grup” po pierwszym losowaniu już nie było (zgłoszenie właściciela).
+ * Ustawienie spoza zakresu (więcej grup niż drużyn) wraca do wzoru.
+ */
+export function liczbaGrupDoLosowania(ustawiona: number | null | undefined, liczbaDruzyn: number): number {
+  if (ustawiona && ustawiona >= 1 && ustawiona <= Math.max(1, liczbaDruzyn)) return ustawiona;
+  return domyslnaLiczbaGrup(liczbaDruzyn);
+}
+
 /** „2 grupy po 5 drużyn”, „3 grupy po 3-4 drużyny”: podpowiedź przy wyborze. */
 export function opisPodzialuNaGrupy(liczbaDruzyn: number, liczbaGrup: number): string {
   const g = Math.max(1, Math.floor(liczbaGrup));

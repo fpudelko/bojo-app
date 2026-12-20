@@ -5732,6 +5732,12 @@ Cztery uwagi organizatora przy zakładaniu GKS Cup (10 drużyn, grupy → puchar
   10 drużyn → 2 × 5 (było 3: 4, 3, 3), 12 → 3 × 4, 9 → 3 × 3, 11 → 4, 4, 3. Ta sama
   funkcja podpowiada kreatorowi. Przy polu „Ile grup” `opisPodzialuNaGrupy()` pisze
   „2 grupy po 5 drużyn”.
+- **Panel losuje tyle grup, ile ustawiono w turnieju (2026-12-20).**
+  `liczbaGrupDoLosowania()` bierze `turnieje.liczba_grup` (kreator, skrypt), a wzór
+  `domyslnaLiczbaGrup()` dopiero bez niego. Wcześniej panel brał sam wzór: turniej
+  „4 grupy po 5” w Tyczynie losował się w 5 grup po 4. Pole „Ile grup” i „Ustaw ręcznie
+  od nowa” stoją też obok „Losuj ponownie”, bo po pierwszym podziale pole znikało i liczby
+  grup nie dało się już zmienić.
 - **Karta drużyny bez numeru rozstawienia.** `turniej_druzyny.rozstawienie` ustawiały
   wyłącznie skrypty SQL zakładające turniej (np. `supabase/zadania/turniej-gks-cup-6-01.sql`);
   aplikacja go nie ustawia i nie używa przy losowaniu ani drabince. Drużyny dopisane
