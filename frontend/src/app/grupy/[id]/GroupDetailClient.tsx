@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import {
-  Users, ArrowLeft, Loader2, CalendarPlus, Link2, Check, Share2, Info, ChevronDown,
+  Users, ArrowLeft, Loader2, CalendarPlus, Link2, Check, Share2, Info, ChevronDown, Settings,
 } from 'lucide-react';
 import Header from '@/components/layout/Header';
 import { useOknoCzatu, styleOknaCzatu, odstepNadPaskiem, WYSOKOSC_CZATU_BEZ_POMIARU } from '@/lib/oknoCzatu';
@@ -48,7 +48,7 @@ function tabParam(t: Tab): string | null {
 }
 
 function tabCls(active: boolean) {
-  return `flex min-h-10 flex-1 items-center justify-center whitespace-nowrap rounded-[10px] px-3 text-sm transition-colors ${
+  return `flex min-h-10 flex-1 items-center justify-center whitespace-nowrap rounded-[10px] px-2.5 text-sm sm:px-3 transition-colors ${
     active
       ? 'bg-primary-700 font-bold text-white'
       : 'font-semibold text-slate-200 hover:text-white'
@@ -549,8 +549,17 @@ export default function GroupDetailClient() {
                 strona ustawień ma już własne zakładki (Ogólne/Zaproszenia/
                 Uprawnienia), więc nie duplikujemy jej treści tutaj. */}
             {(perms.isFounder || perms.canManageMembers) && (
-              <Link href={`/grupy/${group.id}/edytuj`} className={tabCls(false)}>
-                Ustawienia
+              // Zębatka zamiast słowa (audyt Lovable, E5): piąta zakładka
+              // z napisem „Ustawienia" nie mieściła się na telefonie 360 px
+              // i wystawała ucięta przy krawędzi, jak błąd.
+              <Link
+                href={`/grupy/${group.id}/edytuj`}
+                aria-label="Ustawienia ekipy"
+                title="Ustawienia ekipy"
+                data-zakladka-ustawien
+                className={`${tabCls(false)} flex-none px-3`}
+              >
+                <Settings className="h-4 w-4" />
               </Link>
             )}
             </div>
@@ -570,7 +579,12 @@ export default function GroupDetailClient() {
             najbliższego terminu), nie uniwersalny nagłówek strony. Na
             pozostałych zakładkach (zwłaszcza Rozmowa, gdzie ma być widać
             composer bez przewijania) tylko zajmowała miejsce. */}
-        {tab === 'mecze' && (
+        {/* I1 (audyt Lovable): osoba spoza ekipy widziała tu kartę dla
+            założyciela („Wrzuć pierwszy termin…"), pod nią „Brak meczów."
+            i na dole „Poproś kogoś z ekipy o link". Mecze ekipy są dla niej
+            niewidoczne, więc „brak meczów" było nieprawdą. Teraz jedna karta
+            mówi, czym jest ta strona i jak się do ekipy dostać. */}
+        {tab === 'mecze' && member && (
           <NajblizszyMeczGrupy
             groupId={group.id}
             upcoming={member ? nextMatch : null}
@@ -596,7 +610,7 @@ export default function GroupDetailClient() {
                 `NajblizszyMeczGrupy` wyżej mówi to samo („Ekipa nie ma jeszcze
                 żadnego meczu"/„Wrzuć pierwszy termin…") — to zdanie się wtedy
                 nie powtarza. */}
-            {events.length === 0 && !(member && !nextMatch && !ostatniMecz) && (
+            {member && events.length === 0 && !(!nextMatch && !ostatniMecz) && (
               <p className="py-6 text-center text-sm text-slate-500 dark:text-slate-400">
                 Brak meczów. {perms.canCreateEvents && 'Stwórz pierwszy!'}
               </p>
@@ -701,11 +715,17 @@ export default function GroupDetailClient() {
         ))}
 
         {!member && !legacyBezKodu && (
-          <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50 p-4 text-center text-sm text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400">
+          <div data-ekipa-dla-obcego className="rounded-2xl border border-dashed border-slate-200 bg-slate-50 p-4 text-center text-sm text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400">
             {kodZUrl ? (
               <span className="inline-flex items-center gap-2"><Loader2 className="h-4 w-4 animate-spin" /> Dołączam do ekipy…</span>
             ) : (
-              'Poproś kogoś z ekipy o link, żeby dołączyć.'
+              <>
+                <p className="font-semibold text-slate-700 dark:text-slate-300">Nie jesteś w tej ekipie</p>
+                <p className="mt-1">
+                  Mecze, rozmowę i statystyki ekipy widzą tylko jej członkowie.
+                  Żeby dołączyć, poproś kogoś z ekipy o link z zaproszeniem.
+                </p>
+              </>
             )}
           </div>
         )}

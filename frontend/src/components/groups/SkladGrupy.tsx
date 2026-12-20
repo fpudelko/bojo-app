@@ -36,24 +36,9 @@ export default function SkladGrupy({
 
   return (
     <div className="space-y-4">
-      {members.length > 0 && (
-        <div className="flex items-center">
-          <div className="flex -space-x-2">
-            {members.slice(0, 8).map((m) => (
-              m.avatarUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img key={m.id} src={m.avatarUrl} alt="" className="h-9 w-9 rounded-full object-cover ring-2 ring-canvas" />
-              ) : (
-                <span key={m.id} className="flex h-9 w-9 items-center justify-center rounded-full bg-primary-50 text-xs font-bold text-primary-700 ring-2 ring-canvas">
-                  {m.name.charAt(0).toUpperCase()}
-                </span>
-              )
-            ))}
-          </div>
-          {members.length > 8 && <span className="ml-2 text-xs font-medium text-slate-500">+{members.length - 8}</span>}
-        </div>
-      )}
-
+      {/* Stos awatarów nad listą zniknął (audyt Lovable, E5): przy małej
+          ekipie było to samotne kółko „M" nad listą, która pokazuje te same
+          osoby linijkę niżej; liczbę członków niesie zakładka „Skład". */}
       <ul className="divide-y divide-slate-50 dark:divide-slate-700">
         {members.map((m) => {
           const jestZalozycielem = !!founderId && m.userId === founderId;
