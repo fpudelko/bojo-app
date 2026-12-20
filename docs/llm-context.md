@@ -669,6 +669,13 @@ zespół Bojo widzi: zawodników z kontem i bez konta, nowe konta i konta przez 
 prośby (dołączenie, „To ja”, kapitan, wycofanie), drogę do drużyny przez link drużyny
 i link kapitana, kody pokazane w oknie kodów, mecze prowadzone na żywo, zaproszenia
 do drużyn, zalogowanych odwiedzających i ciąg „Po turnieju”.
+Administrator Bojo na stronie raportu PDF turnieju przełącza „Pełny (Bojo)” albo
+„Dla organizatora”; wersja dla organizatora jest identyczna z raportem, który
+organizator pobiera sam, więc administrator może ją wysłać bez analityki Bojo.
+Zakładka „Statystyki” w panelu turnieju pokazuje wersję organizatora również
+administratorowi Bojo; pełne dane są na stronie analityki turnieju w panelu
+administratora. Typowa wizyta (mediana czasu) i liczba wizyt dłuższych niż minuta
+należą do analityki Bojo; organizator widzi łączny czas oglądania.
 
 MECHANIKA: `lib/raportTurnieju.ts`: wiersze i sekcje z `wewnetrzne: true`, filtr
 zależny od `pelny` (flaga administratora z `analityka_turnieju()`, migracja `215`)

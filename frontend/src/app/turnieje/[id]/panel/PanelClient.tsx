@@ -1458,7 +1458,7 @@ export default function PanelClient() {
         )}
 
         {zakladka === 'statystyki' && (
-          <StatystykiTurnieju turniejId={turniej.id} />
+          <StatystykiTurnieju turniejId={turniej.id} dlaOrganizatora />
         )}
 
         {zakladka === 'druzyny' && (

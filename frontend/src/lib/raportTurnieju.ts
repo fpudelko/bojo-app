@@ -345,7 +345,7 @@ export function sekcjaOgladalnosci(
   ];
   // Time on page exists only for visits after migration 217.
   if (z && z.z_pomiarem > 0) {
-    if (z.mediana_wizyty_s) wiersze.push({ etykieta: 'Typowa wizyta', wartosc: czasCzytelnie(z.mediana_wizyty_s), dopisek: 'mediana czasu na stronach turnieju' });
+    if (z.mediana_wizyty_s) wiersze.push({ etykieta: 'Typowa wizyta', wartosc: czasCzytelnie(z.mediana_wizyty_s), dopisek: 'mediana czasu na stronach turnieju', wewnetrzne: true });
     if (z.czas_laczny_s >= 60) wiersze.push({ etykieta: 'Łączny czas oglądania', wartosc: czasCzytelnie(z.czas_laczny_s) });
   }
   const dzien = [...o.dni].sort((a, b) => b.goscie - a.goscie)[0];
