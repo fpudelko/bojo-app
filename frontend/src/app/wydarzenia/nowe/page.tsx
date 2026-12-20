@@ -1554,6 +1554,7 @@ function NewEventForm() {
                 </Button>
                 <Button
                   type="button"
+                  variant="accent"
                   className="flex-1"
                   isLoading={submitting}
                   onClick={() => handleSubmit()}

@@ -1741,7 +1741,7 @@ export default function VenueExplorer({
           'pointer-events-auto flex max-w-full items-center gap-2 rounded-full px-4 py-3 text-sm font-semibold shadow-xl transition-transform active:scale-[0.98]',
           maAlert
             ? 'border border-primary-200 bg-white text-primary-800'
-            : 'bg-primary-700 text-white',
+            : 'bg-accent-500 text-[#1a1205]',
         )}
       >
         {maAlert
