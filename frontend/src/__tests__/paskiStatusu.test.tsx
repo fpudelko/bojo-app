@@ -37,7 +37,7 @@ describe('oferta miejsca z rezerwy (X-3)', () => {
 describe('pasek gościa przy aktywnej ofercie (X-3, przez X-9)', () => {
   it('gość z ofertą widzi „Zwolniło się miejsce, jest Twoje” i „Przyjmij →”', () => {
     expect(stronaMeczu).toMatch(/wpisGoscia\?\.ofertaDo \? 'Zwolniło się miejsce, jest Twoje' : 'Jesteś zapisany\(a\)'/);
-    expect(stronaMeczu).toMatch(/wpisGoscia\?\.ofertaDo \? 'Przyjmij →' : 'Mój zapis →'/);
+    expect(stronaMeczu).toMatch(/wpisGoscia\?\.ofertaDo \? 'Przyjmij →' : 'Zarządzaj zapisem →'/);
   });
 });
 

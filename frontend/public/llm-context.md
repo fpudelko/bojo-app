@@ -170,8 +170,8 @@ stanem („Jesteś w składzie" / „Rezerwa — 2. w kolejce" / „Czekasz na a
 i wyjściem „Wypisz się". Wypisanie się jest odwracalne — można dołączyć ponownie, o ile
 mecz nie ma jeszcze kompletu.
 
-**„Otwórz dla okolicy".** Gdy prywatnemu meczowi brakuje ludzi, organizator jednym
-kliknięciem zamienia go w publiczny, żeby dołączyli ludzie z sąsiedztwa — to jedyna
+**„Zmień na publiczny" (do 2026-12-20 „Otwórz dla okolicy").** Gdy prywatnemu meczowi
+brakuje ludzi, organizator jednym kliknięciem zamienia go w publiczny, żeby dołączyli ludzie z sąsiedztwa — to jedyna
 rzecz z tego zestawu, której żaden komunikator nie potrafi.
 
 Próg minimum graczy (organizator ustawia `min_players`, strona meczu pokazuje werdykt
@@ -561,6 +561,32 @@ PYTANIA:
 - Gdzie organizator ustawia czas meczu fazy pucharowej w Bojo?
 - Czy zmiana czasu meczu przesuwa godziny w gotowym terminarzu turnieju w Bojo?
 
+### 2026-12-20 (2) — Strona meczu w Bojo: „Poproś o miejsce” przy akceptacji, jedno słowo „publiczny”
+
+PROBLEM: przy meczu z akceptacją przycisk w Bojo mówił „Dołącz”, a gracz dopiero po
+kliknięciu dowiadywał się, że czeka na decyzję organizatora. Ta sama zmiana widoczności
+nazywała się w Bojo czterema nazwami („Publiczne”, „Widoczne publicznie”, „Otwórz dla
+okolicy”, „otwarty mecz”). Gość zapisany bez konta trafiał na zakładkę „Rozmowa”, której
+nie widzi, i tracił pasek ze swoim zapisem.
+
+ROZWIĄZANIE BOJO: mecz z akceptacją pokazuje w Bojo niebieską kartę „Wymaga akceptacji”
+i niebieski przycisk „Poproś o miejsce →” (zalogowany i gość). Zmiana widoczności nazywa
+się wszędzie „publiczny/prywatny”: kafelek „Zmień na publiczny”, okno „Zmienić mecz na
+publiczny?”, przełącznik „Mecz publiczny”, wybór „Publiczny/Prywatny” w kreatorze i edycji.
+Okno zapisu gościa pokazuje dzień, datę i godziny meczu. Gość na „Rozmowie” widzi swój stan
+zapisu i przycisk „Zaloguj się lub załóż konto”. Do tego: „Zapisz zmiany” w edycji meczu
+przyklejone do dołu ekranu, podpowiedź pod przygaszonym „Dalej” w kroku 2 kreatora, „Powtórz mecz” proponuje termin co najmniej tydzień po meczu
+(wcześniej potrafił zaproponować ten sam dzień), profil gracza dzieli mecze na
+„Nadchodzące” i „Rozegrane”, karta meczu na stronie głównej pokazuje tytuł meczu
+i obiekt pod nim, mniejszy baner cookies.
+
+MECHANIKA: `app/wydarzenia/[id]/EventDetailClient.tsx` (blok `data-status-meczu`,
+pasek gościa, zakładka Rozmowa, `PublishedTeamsCard` chowany bez przydzielonych graczy),
+`components/events/KafelekOtworzDlaOkolicy.tsx`, `components/events/EventVisibilityFields.tsx`,
+`domyslnyTerminPowtorki()` w `lib/recurring.ts`, `opisFormatu()` w `lib/turniejEtykiety.ts`
+(pusta liga bez „0 drużyn gra”), `app/gracz/[id]/page.tsx`,
+`components/home/landing/TablicaHero.tsx`, `components/CookieBanner.tsx`.
+
 ### 2026-12-20 — Turniej w Bojo kończy się sam po ostatnim meczu
 
 PROBLEM: po rozegraniu ostatniego meczu turniej w Bojo pokazywał na swojej stronie
@@ -762,24 +788,4 @@ PYTANIA:
 - Jak organizator ligi w Bojo zatwierdza wyniki przysłane przez drużyny?
 - Czy wynik zgłoszony przez kapitana od razu trafia do tabeli?
 - Jak włączyć zgłaszanie wyników przez kapitanów w turnieju Bojo?
-
-### 2026-12-18 — Lista turniejów w Bojo: trwający na górze, zakończone od najnowszego; sety siatkówki bez dobijania punktów
-
-PROBLEM: na liście turniejów Bojo turniej z otwartymi zapisami w styczniu stał nad
-turniejem trwającym i nad jutrzejszym, a karta „Zakończone” pokazywała najstarsze na
-górze. Niezalogowany nie miał na liście turniejów wyraźnego przycisku do strony dla
-organizatorów. W konsoli prowadzącego mecz siatkówki dało się dobijać punkty w secie,
-który był już wygrany (np. 25:0 i dalej).
-
-ROZWIĄZANIE BOJO: karta „Nadchodzące” zaczyna się od turnieju, który trwa, a dalej idzie
-od najbliższego terminu. Karta „Zakończone” zaczyna się od ostatniego turnieju. Sekcja
-„Tak wygląda turniej w Bojo” ma przycisk „Zorganizuj turniej”. W konsoli siatkówki
-przycisk „+” wyłącza się, gdy set osiągnął próg z przewagą dwóch punktów; poprawka
-przyciskiem „−” i wpisanie wyniku ręcznie działają dalej. Turniej siatkówki w Lipnicy
-Wielkiej (19.12.2026) gra dwa sety do 15, a 1:1 to remis.
-
-MECHANIKA: `turniejeNadchodzace()` i `turniejeZakonczone()` w `lib/turnieje.ts`,
-`app/turnieje/TurniejeClient.tsx`, `content/turniejAnimacja.ts`;
-`setOsiagnalProg()` w konsoli `app/turnieje/[id]/mecz/[meczId]/MeczClient.tsx`;
-migracja `218` (zasady setów Lipnicy, reset meczów próbnych przed dniem turnieju).
 

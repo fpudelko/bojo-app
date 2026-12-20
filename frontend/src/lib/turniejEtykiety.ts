@@ -193,6 +193,8 @@ export const FAZA_LABEL: Record<MeczFaza, string> = {
 export function opisFormatu(t: Pick<Turniej, 'format'>, liczbaDruzyn: number): string {
   const baza = FORMAT_OPIS[t.format];
   if (t.format === 'liga') {
+    // No accepted teams yet: "0 drużyn gra między sobą" said nothing (audit J4).
+    if (liczbaDruzyn <= 0) return baza;
     // Czasownik idzie za liczbą: „4 drużyny grają”, „6 drużyn gra” (audyt
     // Lovable, J4: było „4 drużyny gra”).
     return `${baza} ${odmienDruzyny(liczbaDruzyn)} ${plural(liczbaDruzyn, 'gra', 'grają', 'gra')} między sobą.`;

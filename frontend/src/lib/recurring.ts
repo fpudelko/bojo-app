@@ -41,7 +41,14 @@ export function domyslnyTerminPowtorki(date: string, time: string, teraz = new D
   const [y, m, d] = date.split('-').map(Number);
   const zrodlo = new Date(y, (m || 1) - 1, d || 1);
   const dayOfWeek = zrodlo.getDay() === 0 ? 7 : zrodlo.getDay();
-  return nastepnyTermin(dayOfWeek, time, teraz);
+  const termin = nastepnyTermin(dayOfWeek, time, teraz);
+  // Audit B11: a match today (or next week) that has not started yet gave its
+  // OWN date, so "Powtórz mecz" proposed a copy on top of the original. The
+  // repeat is always at least a week after the source match.
+  if (termin > date) return termin;
+  const tydzienPozniej = new Date(zrodlo);
+  tydzienPozniej.setDate(zrodlo.getDate() + 7);
+  return jakoData(tydzienPozniej);
 }
 
 /** Ile dni dzieli dziś od podanej daty (ujemne = przeszłość). */

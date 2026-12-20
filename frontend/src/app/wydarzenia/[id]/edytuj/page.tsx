@@ -474,7 +474,7 @@ export default function EditEventPage() {
       {/* Like the wizard: the phone's bottom bar covered "Anuluj" and
           "Zapisz zmiany" (review 2026-12-08, 8.1), so a tap landed on the bar. */}
       <HideBottomNav />
-      <main className="flex-1 max-w-2xl mx-auto w-full px-4 py-8">
+      <main className="flex-1 max-w-2xl mx-auto w-full px-4 pt-8 pb-0">
         <div className="flex items-center gap-3 mb-6">
           <Link href={`/wydarzenia/${id}`} aria-label="Wróć" className="p-2 rounded-lg text-slate-500 hover:bg-slate-100">
             <ArrowLeft className="w-4 h-4" />
@@ -744,7 +744,13 @@ export default function EditEventPage() {
             </div>
           )}
 
-          <div className="flex gap-3">
+          {/* Sticky like the wizard's action bar: on a long form "Zapisz zmiany"
+              sat below the fold and it was unclear how to save (audit B10). */}
+          <div
+            className="sticky bottom-0 z-30 -mx-4 flex gap-3 border-t border-slate-200 bg-canvas px-4 pt-3 shadow-[0_-2px_12px_rgba(0,0,0,0.06)] dark:border-slate-700"
+            style={{ paddingBottom: 'calc(0.75rem + env(safe-area-inset-bottom))' }}
+            data-pasek-zapisu
+          >
             <Link href={`/wydarzenia/${id}`} className="flex-1">
               <Button type="button" variant="outline" className="w-full" size="lg">Anuluj</Button>
             </Link>
