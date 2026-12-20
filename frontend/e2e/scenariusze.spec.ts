@@ -632,7 +632,7 @@ test.describe('mecz w stanie szczególnym', () => {
 /* ── Udostępnianie ──────────────────────────────────────────────────────── */
 
 test.describe('udostępnianie meczu', () => {
-  test('„Kopiuj" potwierdza skopiowanie linku', async ({ page, context }) => {
+  test('„Kopiuj link" potwierdza skopiowanie linku', async ({ page, context }) => {
     // Bez tego pozwolenia `navigator.clipboard.writeText()` rzuca wyjątkiem
     // i przycisk milczy — co wyglądałoby na regresję, a byłoby ustawieniem
     // przeglądarki testowej.
@@ -655,11 +655,11 @@ test.describe('udostępnianie meczu', () => {
     // przycisku „Kopiuj" tam, gdzie go z definicji nie ma.
     const panel = tresc(page).locator('[data-zapros-znajomych]');
     await pokazSie(page, panel, 'panel „Zaproś"');
-    await panel.getByRole('button', { name: 'Kopiuj', exact: true }).click();
-    // Potwierdzenie siedzi w SAMYM przycisku (napis zmienia się na „OK"),
-    // nie w chmurce — panel nie woła toasta.
-    await pokazSie(page, panel.getByRole('button', { name: 'OK', exact: true }),
-      'potwierdzenie „OK" na przycisku kopiowania');
+    await panel.getByRole('button', { name: 'Kopiuj link', exact: true }).click();
+    // Potwierdzenie siedzi w SAMYM przycisku (napis zmienia się na
+    // „Skopiowano", do 2026-12-20 „OK"), nie w chmurce: panel nie woła toasta.
+    await pokazSie(page, panel.getByRole('button', { name: 'Skopiowano', exact: true }),
+      'potwierdzenie „Skopiowano" na przycisku kopiowania');
   });
 });
 

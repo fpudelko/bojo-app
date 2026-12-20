@@ -2,7 +2,8 @@
 
 import { useAdres } from '@/lib/useAdres';
 import { useState } from 'react';
-import { Check, Copy, Share2, Users } from 'lucide-react';
+import { Check, Copy, QrCode, Share2, Users } from 'lucide-react';
+import OknoKoduQr from '@/components/turnieje/OknoKoduQr';
 import { eventUrl, shareEvent, textDoKopiowania, type StanUdostepnienia } from '@/lib/eventShare';
 import type { EventItem } from '@/types';
 
@@ -48,6 +49,7 @@ export default function ZaprosZnajomychPanel(
   },
 ) {
   const [copied, setCopied] = useState(false);
+  const [qrOtwarty, setQrOtwarty] = useState(false);
 
   const adresMeczu = useAdres('mecz', event.id) ?? event.id;
   const link = () => eventUrl(
@@ -92,19 +94,38 @@ export default function ZaprosZnajomychPanel(
         <p className="mr-auto flex items-center gap-2 text-sm font-semibold text-white">
           <Share2 className="h-4 w-4 shrink-0 text-slate-400" /> Zaproś
         </p>
+        {/* B5 (audyt Lovable): te same nazwy co w reszcie strony meczu
+            („Wyślij link" w pasku i w karcie „Brakuje do kompletu"), po
+            skopiowaniu „Skopiowano" zamiast „OK", i kod QR do pokazania
+            na boisku, jak przy turniejach. */}
         <button
           onClick={share}
-          className="flex h-9 items-center gap-1.5 rounded-[10px] bg-primary-700 px-3 text-xs font-semibold text-white transition hover:bg-primary-800 active:scale-95"
+          className="flex h-9 items-center gap-1.5 rounded-[10px] bg-accent-500 px-3 text-xs font-bold text-[#1a1205] transition hover:bg-accent-400 active:scale-95"
         >
-          <Share2 className="h-3.5 w-3.5" /> Udostępnij
+          <Share2 className="h-3.5 w-3.5" /> Wyślij link
         </button>
         <button
           onClick={copyLink}
           className="flex h-9 items-center gap-1.5 rounded-[10px] border border-slate-600 px-3 text-xs font-semibold text-slate-200 transition hover:bg-white/5 active:scale-95"
         >
-          {copied ? <><Check className="h-3.5 w-3.5 text-green-500" /> OK</> : <><Copy className="h-3.5 w-3.5" /> Kopiuj</>}
+          {copied ? <><Check className="h-3.5 w-3.5 text-green-500" /> Skopiowano</> : <><Copy className="h-3.5 w-3.5" /> Kopiuj link</>}
+        </button>
+        <button
+          onClick={() => setQrOtwarty(true)}
+          aria-label="Pokaż kod QR meczu"
+          className="flex h-9 items-center gap-1.5 rounded-[10px] border border-slate-600 px-3 text-xs font-semibold text-slate-200 transition hover:bg-white/5 active:scale-95"
+        >
+          <QrCode className="h-3.5 w-3.5" /> Kod QR
         </button>
       </div>
+      {qrOtwarty && (
+        <OknoKoduQr
+          tytul="Kod QR meczu"
+          opis="Pokaż ekran telefonu: po zeskanowaniu otworzy się ten mecz."
+          link={link()}
+          onZamknij={() => setQrOtwarty(false)}
+        />
+      )}
       {onZaprosZGrupy && (
       <div className="mt-2.5 flex flex-wrap gap-2">
         {onZaprosZGrupy && (

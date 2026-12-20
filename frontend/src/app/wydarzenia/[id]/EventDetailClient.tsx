@@ -3156,8 +3156,8 @@ export default function EventDetailClient() {
               <button
                 type="button"
                 onClick={handleShare}
-                aria-label="Wyślij link znajomym"
-                title="Wyślij link znajomym"
+                aria-label="Wyślij link"
+                title="Wyślij link"
                 className="-mr-2 shrink-0 inline-flex items-center rounded-xl p-2 text-slate-600 transition hover:bg-slate-100 hover:text-primary-700 active:scale-95"
               >
                 <Share2 className="h-5 w-5" strokeWidth={2.25} />
@@ -3488,7 +3488,7 @@ export default function EventDetailClient() {
                   onClick={handleShare}
                   className="flex min-h-[44px] items-center gap-2 rounded-xl border border-slate-300 px-3 text-left text-sm font-semibold text-ink transition hover:bg-slate-50 dark:border-slate-600 dark:hover:bg-slate-800"
                 >
-                  <Share2 className="h-4 w-4 shrink-0" /> Wyślij link znajomym
+                  <Share2 className="h-4 w-4 shrink-0" /> Wyślij link
                 </button>
                 {user && (
                   <button
