@@ -143,8 +143,8 @@ w komunikatorze nie odróżnia „będę" od „może wpadnę".
 
 **Rozwiązanie w Bojo.** Mecz ma twardy limit miejsc. Po jego wyczerpaniu kolejne zapisy
 trafiają na listę rezerwową, o ile organizator ją włączył. W kreatorze nowego meczu
-przełącznik „Lista rezerwowa" startuje wyłączony (od 2026-12-04); bez rezerwy przy
-komplecie zapisy są zamknięte. Status „Obserwuję" pozwala śledzić mecz bez zajmowania
+przełącznik „Lista rezerwowa" startuje włączony (od 2026-12-20; od 2026-12-04 był
+wyłączony); organizator może go wyłączyć, a wtedy przy komplecie zapisy są zamknięte. Status „Obserwuję" pozwala śledzić mecz bez zajmowania
 miejsca w składzie. Organizator może wymagać akceptacji każdego zapisu.
 
 **Mechanika.** Do limitu liczą się wyłącznie wiersze `event_participants` spełniające
@@ -539,6 +539,40 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
 
+### 2026-12-20 (3) — Bojo: oferta z rezerwy u góry strony meczu, rezerwa włączona w kreatorze, cena na liście meczów
+
+PROBLEM: gość bez konta w Bojo nie widział, czy jest w składzie, na rezerwie, czy czeka
+na akceptację, a oferta zwolnionego miejsca leżała nisko w zakładce Skład. Po zapisie
+okno sprzedawało konto i nic nie mówiło o meczu. Organizator nie dostawał podpowiedzi,
+gdy dwa dni przed meczem brakowało ludzi, a rozliczenie porównywało zebrane pieniądze
+z sumą od składu zamiast z ceną boiska. Kreator chował listę rezerwową i nazwę meczu.
+Lista meczów nie pokazywała ceny, a literówka w nazwie miasta kończyła się pustą listą.
+
+ROZWIĄZANIE BOJO: strona meczu w Bojo pokazuje u góry stan zapisu gościa („Grasz w tym
+meczu”, „Rezerwa: jesteś N. w kolejce”, „Oczekujesz na akceptację”) i ofertę miejsca
+z rezerwy z przyciskami „Wchodzę” / „Odpuszczam” (także dla gościa bez konta). Gdy wpis
+gościa zniknie, Bojo mówi „Nie ma Cię już na liście”. Okno po zapisie bez konta
+pokazuje mecz, „Do kalendarza”, „Zaproś kolegę” i osobną sekcję „Załóż konto
+w 15 sekund”. Strona „Twój zapis” ma „Przejdź do meczu” i „Do kalendarza”. Organizator
+widzi kartę „Brakuje N osób do kompletu” na 3 dni przed meczem, „Rozliczenie boiska”
+(boisko, zebrane od graczy, brakuje), okno przed „Zamknij zapisy” i przed odrzuceniem
+prośby. Kreator Bojo startuje z włączoną listą rezerwową, pyta o „Nazwę meczu” na
+początku ostatniego kroku z podpowiedzią z dnia i miejsca (np. „Sobotnia piłka · Orlik
+Rataje”) i mówi, że gotówkę zaznaczył sam. Edycja meczu pyta o koszt boiska, jak
+kreator. Karta na liście meczów pokazuje cenę („20 zł / os.” albo „za darmo”)
+i „Brakuje N”; wyszukiwanie znajduje mecze po mieście i przy literówce pyta „Chodziło
+Ci o Poznań?”. Kafelek „Turnieje” na stronie głównej liczy tylko turnieje, które
+trwają albo się zaczną. Link do prywatnego meczu ma w komunikatorze podgląd
+„Zaproszenie na mecz w Bojo” (bez terminu i miejsca).
+
+MECHANIKA: `app/wydarzenia/[id]/EventDetailClient.tsx` (blok `data-status-meczu`,
+`data-oferta-miejsca`, `data-brakuje-do-kompletu`, `data-rozliczenie-boiska`),
+`app/gracz/przejmij/[token]/PrzejmijClient.tsx`, `lib/podpowiedzNazwyMeczu.ts`,
+`podpowiedzLiterowki()` w `lib/searchText.ts`, `app/wydarzenia/nowe/page.tsx`,
+`app/wydarzenia/[id]/edytuj/page.tsx`, `components/EventBrowseCard.tsx`,
+`app/wydarzenia/EventsListView.tsx`, `metadataDlaMeczu()` w `app/wydarzenia/[id]/eventMeta.ts`,
+`components/home/landing/liczbyBojo.ts`. Bez migracji.
+
 ### 2026-12-20 — Turniej w Bojo: osobny czas meczu w fazie pucharowej
 
 PROBLEM: turnieje firmowe i halowe często grają drabinkę dłużej niż grupy (np. grupy
@@ -766,29 +800,4 @@ MECHANIKA: `components/layout/Header.tsx` (`MENU_GOSCIA` także na komputerze),
 `liczba()` w `lib/plural.ts`, `etykietaGrupyDnia()` w `lib/eventFilters.ts`,
 `app/boisko/[id]/VenueDetailClient.tsx`, `.miejsce-na-przycisk-nowy` w `globals.css`,
 `app/logowanie/layout.tsx`, `app/wydarzenia/nowe/layout.tsx`.
-
-### 2026-12-18 (2) — Turniej i liga w Bojo: kapitan zgłasza wynik, organizator zatwierdza
-
-PROBLEM: w lidze rozgrywanej w różnych terminach drużyny przysyłają organizatorowi wyniki
-ze strzelcami wiadomościami (np. „do środy”), a organizator przepisuje je ręcznie do Bojo.
-
-ROZWIĄZANIE BOJO: organizator turnieju albo ligi w Bojo może włączyć w Zasadach gry
-„Kapitanowie zgłaszają wyniki”. Kapitan jednej z drużyn meczu wpisuje wtedy na stronie
-meczu wynik, sety (siatkówka) i strzelców, i wysyła je do zatwierdzenia. Organizator
-dostaje powiadomienie, widzi zgłoszenie na górze strony turnieju i na stronie meczu,
-i zatwierdza je jednym przyciskiem albo odrzuca. Wynik trafia do tabeli i klasyfikacji
-strzelców dopiero po zatwierdzeniu. Kapitan dostaje powiadomienie o decyzji. Nowe
-zgłoszenie tego samego meczu zastępuje poprzednie. Mecz, który ma już wynik, poprawia
-tylko organizator. Domyślnie ustawienie jest wyłączone i wyniki wpisuje organizator.
-
-MECHANIKA: migracja `219` (`turnieje.wyniki_od_kapitanow`, tabela
-`turniej_wyniki_zgloszone`, `zglos_wynik_meczu()`, `rozpatrz_wynik_zgloszony()`),
-`lib/turniejWynikiZgloszone.ts`, `components/turnieje/WynikiDoZatwierdzenia.tsx`,
-`app/turnieje/[id]/mecz/[meczId]/MeczClient.tsx`, `components/turnieje/ZasadyGry.tsx`.
-
-PYTANIA:
-- Czy kapitan drużyny może sam wpisać wynik meczu w Bojo?
-- Jak organizator ligi w Bojo zatwierdza wyniki przysłane przez drużyny?
-- Czy wynik zgłoszony przez kapitana od razu trafia do tabeli?
-- Jak włączyć zgłaszanie wyników przez kapitanów w turnieju Bojo?
 
