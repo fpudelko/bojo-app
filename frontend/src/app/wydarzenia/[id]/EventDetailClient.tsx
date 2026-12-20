@@ -6202,7 +6202,10 @@ export default function EventDetailClient() {
               if (!guestName.trim()) braki.push('imię');
               if (!guestEmail.trim()) braki.push('e-mail');
               if (event.requirePhone && !guestPhone.trim()) braki.push('numer telefonu');
-              if (event.costGrosze > 0 && !guestPaymentMethod) braki.push('sposób płatności');
+              // Only when there is something to choose: a paid match with no
+              // payment method (the creator warns, it does not block) used to
+              // leave a guest with a disabled button and nothing to pick.
+              if (event.costGrosze > 0 && event.acceptedPaymentMethods.length > 0 && !guestPaymentMethod) braki.push('sposób płatności');
               if (braki.length === 0) return null;
               const lista = braki.length === 1
                 ? braki[0]
@@ -6225,7 +6228,7 @@ export default function EventDetailClient() {
               <Button
                 onClick={handleJoinAsGuest}
                 isLoading={guestBusy}
-                disabled={!guestName.trim() || !guestEmail.trim() || (event.costGrosze > 0 && !guestPaymentMethod)
+                disabled={!guestName.trim() || !guestEmail.trim() || (event.costGrosze > 0 && event.acceptedPaymentMethods.length > 0 && !guestPaymentMethod)
                   || (event.requirePhone && !guestPhone.trim())
                   || (guestRolaPelna && !event.reserveEnabled)}
                 className="flex-1 bg-primary-700 hover:bg-primary-800 dark:bg-primary-600 dark:hover:bg-primary-700"
