@@ -93,7 +93,7 @@ import {
   type MyDelegatePermissions, type DelegateCandidate, type EventDelegate,
 } from '@/lib/eventDelegates';
 import { getNieobecni, oznaczNieobecnosc, cofnijNieobecnosc, type NieobecnyWpis } from '@/lib/attendance';
-import { withCount } from '@/lib/plural';
+import { withCount, plural } from '@/lib/plural';
 import { TEAM_LABELS, TEAM_LETTERS, TEAM_COLOR_CLASSES } from '@/lib/teamLabels';
 import { WARSTWA } from '@/lib/warstwy';
 import { zaproponujInstalacje } from '@/components/ZachetaInstalacji';
@@ -1924,15 +1924,23 @@ export default function EventDetailClient() {
    * „Zamknij zapisy" — trzecia możliwość obok zmniejszania liczby miejsc
    * i odwoływania meczu (migracja `141`).
    *
-   * BEZ OKNA POTWIERDZENIA, w odróżnieniu od odwołania. Okno z listą
-   * konsekwencji (`usePotwierdzenie`) jest w tej aplikacji dla decyzji, które
-   * coś WYSYŁAJĄ albo których nie da się cofnąć jednym kliknięciem. Ta nie
-   * robi ani jednego, ani drugiego: nikomu nic nie przychodzi, nikt nie
-   * wypada ze składu, a przycisk obok otwiera zapisy z powrotem. Pytanie
-   * „czy na pewno" byłoby tu tarciem bez treści — a zamknięcie zapisów to
-   * decyzja podejmowana w biegu, na godzinę przed meczem.
+   * Zamknięcie pyta o potwierdzenie od 2026-12-20 (audyt Lovable B1, decyzja
+   * właściciela). Wcześniej celowo bez okna, bo nic się nie wysyła i da się to
+   * cofnąć; w testach organizatorzy klikali jednak „Zamknij zapisy" przy meczu
+   * z wolnymi miejscami, nie wiedząc, że mecz znika z listy otwartych meczów.
+   * Okno mówi to wprost i podaje liczbę osób w składzie. Otwarcie z powrotem
+   * dalej bez pytania.
    */
   const handleToggleZapisy = async () => {
+    if (!event.zapisyZamkniete && await potwierdz({
+      tytul: 'Zamknąć zapisy?',
+      konsekwencje: [
+        `W składzie ${plural(takenSpots, 'jest', 'są', 'jest')} ${takenSpots} ${plural(takenSpots, 'osoba', 'osoby', 'osób')}. Nikt nowy się nie zapisze.`,
+        'Mecz zniknie z listy otwartych meczów.',
+        'Zapisy otworzysz w każdej chwili.',
+      ],
+      potwierdzLabel: 'Zamknij zapisy',
+    }) !== 'tak') return;
     setBusy(true);
     try {
       await setZapisyZamkniete(event.id, !event.zapisyZamkniete);
@@ -3417,6 +3425,57 @@ export default function EventDetailClient() {
             )}
           </div>
         )}
+
+        {/* ── BRAKUJE DO KOMPLETU (audyt Lovable B4) ──
+            "Mecz gotowy" lives only right after publishing. The moment that
+            really needs help comes later: the match is in two days and two
+            people are missing. The organiser gets the three ways the page
+            already has, in one place: friends by link, people from a crew by
+            name, the public list. "Invite the previous squad" from the
+            mockup needs a new query and stays out of this change. */}
+        {tab === 'sklad' && canManageSquad && !swiezoUtworzony && !isCancelled && !eventStarted
+          && !event.zapisyZamkniete && freeSpots > 0 && (() => {
+          const [y, m, d] = event.date.split('-').map(Number);
+          const [h, min] = (event.time ?? '00:00').split(':').map(Number);
+          const godzinDoStartu = (new Date(y, m - 1, d, h, min).getTime() - Date.now()) / 3_600_000;
+          if (godzinDoStartu > 72) return null;
+          return (
+            <div className="mt-4 rounded-2xl border border-accent-500/60 p-4" data-brakuje-do-kompletu>
+              <p className="font-semibold text-ink">
+                Brakuje {withCount(freeSpots, 'osoby', 'osób', 'osób')} do kompletu
+              </p>
+              <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">Wybierz, jak dobrać skład:</p>
+              <div className="mt-3 flex flex-col gap-2">
+                <button
+                  type="button"
+                  onClick={handleShare}
+                  className="flex min-h-[44px] items-center gap-2 rounded-xl border border-slate-300 px-3 text-left text-sm font-semibold text-ink transition hover:bg-slate-50 dark:border-slate-600 dark:hover:bg-slate-800"
+                >
+                  <Share2 className="h-4 w-4 shrink-0" /> Wyślij link znajomym
+                </button>
+                {user && (
+                  <button
+                    type="button"
+                    onClick={() => setInviteOpen(true)}
+                    className="flex min-h-[44px] items-center gap-2 rounded-xl border border-slate-300 px-3 text-left text-sm font-semibold text-ink transition hover:bg-slate-50 dark:border-slate-600 dark:hover:bg-slate-800"
+                  >
+                    <UserPlus className="h-4 w-4 shrink-0" /> {groupInfo ? `Zaproś z ekipy „${groupInfo.name}”` : 'Zaproś kogoś z ekipy'}
+                  </button>
+                )}
+                {event.visibility === 'private' && (
+                  <button
+                    type="button"
+                    onClick={handleOtworzDlaOkolicy}
+                    disabled={busy}
+                    className="flex min-h-[44px] items-center gap-2 rounded-xl border border-slate-300 px-3 text-left text-sm font-semibold text-ink transition hover:bg-slate-50 disabled:opacity-50 dark:border-slate-600 dark:hover:bg-slate-800"
+                  >
+                    <Globe className="h-4 w-4 shrink-0" /> Zmień na publiczny
+                  </button>
+                )}
+              </div>
+            </div>
+          );
+        })()}
 
               <div className="mt-4">
             <div data-licznik-meczu className="rounded-[20px] border border-slate-700 bg-slate-800 p-[18px] md:p-8">

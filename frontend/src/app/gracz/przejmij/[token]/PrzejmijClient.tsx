@@ -5,7 +5,8 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { format, parseISO } from 'date-fns';
 import { pl } from 'date-fns/locale';
-import { Calendar, Check, MapPin, UserCheck, Loader2, Ban, Users, Wallet, TicketCheck, Mail } from 'lucide-react';
+import { Calendar, CalendarPlus, Check, MapPin, UserCheck, Loader2, Ban, Users, Wallet, TicketCheck, Mail } from 'lucide-react';
+import { pobierzIcs } from '@/lib/kalendarz';
 import Header from '@/components/layout/Header';
 import Button from '@/components/ui/Button';
 import { useAuth, displayName } from '@/lib/auth';
@@ -351,6 +352,33 @@ export default function PrzejmijClient({ token }: { token: string }) {
         )}
       </div>
 
+      {/* Lovable audit A7: the page had no way back to the match itself, and
+          the calendar lived only on the match page. Both go right under the
+          summary, before the e-mail and the account. */}
+      <div className="mt-3 grid grid-cols-2 gap-2">
+        <Link href={`/wydarzenia/${podglad.eventId}`} className="block">
+          <Button className="w-full">Przejdź do meczu →</Button>
+        </Link>
+        {podglad.statusMeczu !== 'cancelled' ? (
+          <Button
+            variant="outline"
+            className="w-full"
+            onClick={() => {
+              pobierzIcs({
+                id: podglad.eventId,
+                tytul: podglad.tytul,
+                data: podglad.data,
+                godzina: podglad.godzina,
+                miejsce: podglad.miejsce || null,
+                url: `${window.location.origin}/wydarzenia/${podglad.eventId}`,
+              });
+            }}
+          >
+            <CalendarPlus className="mr-1.5 h-4 w-4" /> Do kalendarza
+          </Button>
+        ) : <span />}
+      </div>
+
       {/* GOŚĆ ZOSTAWIA E-MAIL (migracja `168`, Z-5). Jedyna droga, jaką ma
           osoba dopisana ręką przez organizatora, żeby dostawać przypomnienia
           i informację o odwołaniu — bez zakładania konta. Token jest
@@ -451,36 +479,33 @@ export default function PrzejmijClient({ token }: { token: string }) {
         </Button>
       ) : (
         <>
-          {/* Po zalogowaniu wracamy dokładnie tutaj: bez tego człowiek ląduje
-              na stronie głównej i musi szukać linku w wiadomościach. */}
-          <Link href={`/logowanie?next=${encodeURIComponent(`/gracz/przejmij/${token}`)}`}>
-            <Button className="mt-5 w-full" size="lg">Zaloguj się i potwierdź</Button>
-          </Link>
-          <p className="mt-2 text-center text-xs text-slate-500">
-            Nie masz konta? Załóż je w tym samym kroku, wrócisz tu automatycznie.
-          </p>
-
-          {/* Po co komu konto. Poprzednia wersja obiecywała „swój udział,
-              statystyki i historię gier" — a skład tego meczu widać bez
-              logowania, więc pierwsza z tych rzeczy nie była żadną zachętą.
-              Tu stoją rzeczy, których bez konta nie ma.
-
-              Lista jest dziś jedno źródło z oknem po zapisie na stronie meczu
-              (`content/kontoGoscia.ts`, F-6, docs/faza1-organizator-plan.md) —
-              dwa ekrany tej samej ścieżki mówiły to samo dwoma różnymi
-              zestawami zdań, w tym dwiema nieprawdziwymi obietnicami
-              („dołączysz do ekipy", „przejrzysz otwarte gry w okolicy" —
-              stąd też plakietka „wczesny etap" tylko tutaj, a nie w oknie na
-              stronie meczu). Nowa lista nie obiecuje niczego z tego, więc
-              plakietka znika razem z nią. */}
-          <ul className="mt-4 space-y-1.5 border-t border-slate-100 pt-4 text-xs text-slate-600">
-            {KORZYSCI_KONTA.map((korzysc) => (
-              <li key={korzysc} className="flex gap-2">
-                <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary-600" />
-                {korzysc}
-              </li>
-            ))}
-          </ul>
+          {/* Lovable audit A7: the account is an offer, not the main action
+              of this page, so it sits in its own card under the match. After
+              logging in we come back right here and the entry gets confirmed. */}
+          <div className="mt-5 rounded-xl border border-slate-200 p-4">
+            <p className="text-sm font-bold text-ink">Chcesz zapisywać się jednym kliknięciem?</p>
+            <ul className="mt-2 space-y-1.5 text-xs text-slate-600">
+              {KORZYSCI_KONTA.map((korzysc) => (
+                <li key={korzysc} className="flex gap-2">
+                  <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary-600" />
+                  {korzysc}
+                </li>
+              ))}
+            </ul>
+            <Link href={`/logowanie?next=${encodeURIComponent(`/gracz/przejmij/${token}`)}`} className="mt-3 block">
+              <Button variant="outline" className="w-full">Załóż konto (30 sekund)</Button>
+            </Link>
+            <p className="mt-2 text-center text-xs text-slate-500">
+              Masz już konto?{' '}
+              <Link
+                href={`/logowanie?next=${encodeURIComponent(`/gracz/przejmij/${token}`)}`}
+                className="font-semibold text-primary-700 underline"
+              >
+                Zaloguj się
+              </Link>
+              , a ten zapis przypiszemy do Ciebie.
+            </p>
+          </div>
         </>
       )}
 
