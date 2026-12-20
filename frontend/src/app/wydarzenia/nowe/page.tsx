@@ -1436,6 +1436,14 @@ function NewEventForm() {
                 </Button>
               )}
             </div>
+            {/* Audit C7: the dimmed "Dalej" did not say why. The line keeps its
+                height on step 2 whether or not the hint shows, so the button
+                does not jump the moment a place is picked. */}
+            {step === 2 && (
+              <p className="mt-1.5 h-4 text-center text-xs leading-4 text-slate-500 dark:text-slate-400" aria-live="polite">
+                {Object.keys(validateStep1(location)).length > 0 ? 'Wybierz miejsce, żeby przejść dalej' : ''}
+              </p>
+            )}
           </div>
 
         </form>

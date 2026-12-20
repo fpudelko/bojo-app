@@ -272,7 +272,9 @@ export default function Header({
                         key={m.href}
                         href={m.href}
                         className={clsx(
-                          'px-2 py-2 text-[14px] font-semibold transition-colors',
+                          // Audit E7: at 360 px the bar overflowed and cut off "Zaloguj się";
+                          // tighter spacing below 400 px keeps it on screen.
+                          'px-1.5 py-2 text-[13px] font-semibold transition-colors min-[400px]:px-2 min-[400px]:text-[14px]',
                           overlay
                             ? 'text-white/85 hover:text-white'
                             : czyAktywne(pathname, m)
@@ -286,7 +288,7 @@ export default function Header({
                   </nav>
                   <Link
                     href={loginHref}
-                    className="inline-flex min-h-[40px] items-center whitespace-nowrap rounded-[12px] bg-white/10 px-4 text-sm font-semibold text-white transition-colors hover:bg-white/15"
+                    className="inline-flex min-h-[40px] shrink-0 items-center whitespace-nowrap rounded-[12px] bg-white/10 px-3 text-sm min-[400px]:px-4 font-semibold text-white transition-colors hover:bg-white/15"
                   >
                     Zaloguj się
                   </Link>

@@ -3411,7 +3411,8 @@ wyłączają gest przez `data-bez-swipe`.
 - **Licznik miejsc mniejszy:** cyfry 60 px zamiast 96 px, kółka 24 px w wyrównanych
   rzędach (`kolumnySlotow()` w `lib/slotyMeczu.ts`, najwyżej 10 w rzędzie: 14 miejsc to
   7 + 7, nie 10 + 4).
-- **„Otwórz dla okolicy” to osobny kafelek** z jednym zdaniem opisu
+- **„Otwórz dla okolicy” to osobny kafelek** (od 2026-12-20 przycisk brzmi „Zmień na publiczny”,
+  a wszystkie miejsca mówią „publiczny/prywatny”, audyt Lovable B6) z jednym zdaniem opisu
   (`components/events/KafelekOtworzDlaOkolicy.tsx`, `data-otworz-dla-okolicy`) pod kartą
   „Zaproś”; z panelu `ZaprosZnajomychPanel` przycisk zniknął.
 - **Karta „Prośby o dołączenie” tylko przy oczekujących prośbach** (wcześniej stała pusta
@@ -6918,7 +6919,8 @@ Poprawione od razu, bo nie wymagały decyzji produktowej:
   niego z ostatniego zapisu na mecz (`getPublicPlayer()` w `lib/players.ts`). Organizator,
   który sam nie zapisał się na mecz, był „Graczem”, choć strona meczu podpisywała go imieniem.
   Gdy gracz nie ma żadnego meczu ani historii, zamiast trzech zer stoi jedno zdanie, a sekcja
-  „Ostatnie mecze” znika. Podpisy kafli odmieniają się („0 goli”, „1 gol”).
+  „Ostatnie mecze” znika (od 2026-12-20 dwie listy: „Nadchodzące mecze” od najbliższego
+  i „Rozegrane mecze”, audyt Lovable L3). Podpisy kafli odmieniają się („0 goli”, „1 gol”).
 - **„Zgłoś drużynę” dla gościa** prowadzi wprost do zakładania konta
   (`adresZgloszeniaGoscia()` w `lib/zgloszenieDruzyny.ts`: `mode=rejestracja`,
   `powod=zgloszenie`, powrót do `/turnieje/[id]/zglos`). Pod przyciskiem na karcie zapisów

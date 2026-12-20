@@ -614,7 +614,7 @@ test.describe('mecz w stanie szczególnym', () => {
     await uspokoj(page);
 
     // Match features are back on Skład since 2026-12-13 (Info tab folded in).
-    await expect(tresc(page).getByText('Prywatne', { exact: true }).first()).toBeVisible();
+    await expect(tresc(page).getByText('Prywatny', { exact: true }).first()).toBeVisible();
   });
 
   test('zagrany — po meczu nie ma czego dołączać', async ({ page }) => {
