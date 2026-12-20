@@ -50,7 +50,7 @@ export const LANDING_HERO = {
 // już rozegrane w Bojo (z turniejowymi, ale bez słowa o turniejach).
 export const LANDING_KAFLE = {
   naglowek: 'Co się dzieje w Bojo',
-  turnieje: { label: 'Turnieje', labelZero: 'Turnieje', podpis: 'terminarze i wyniki', href: '/turnieje' },
+  turnieje: { label: 'Turnieje', labelZero: 'Turnieje', podpis: 'terminarze i wyniki', podpisTrwaja: 'trwają albo zaczną się wkrótce', href: '/turnieje' },
   otwarte: {
     label: 'Otwarty mecz', labelWiele: 'Otwarte mecze', podpis: 'dołącz bez konta', href: '/mapa?gry=1',
   },

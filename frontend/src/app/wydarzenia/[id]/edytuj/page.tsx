@@ -108,6 +108,29 @@ export default function EditEventPage() {
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   const [costPln, setCostPln] = useState('');
+  // Lovable audit C4 (owner, 2026-12-20: "w edycji koszt boiska"): the
+  // creator asks for the field price, the edit page asked for the price per
+  // person, so the same match was described by two different numbers. The
+  // database still stores the price per person; the field price is derived
+  // from it on load and divided back only after the organiser touches it, so
+  // opening and saving the page never changes the price by rounding.
+  const [kosztZaObiekt, setKosztZaObiekt] = useState(true);
+  const [kosztObiektuPln, setKosztObiektuPln] = useState('');
+  const [kosztObiektuDotkniety, setKosztObiektuDotkniety] = useState(false);
+  useEffect(() => {
+    if (!kosztZaObiekt || !kosztObiektuDotkniety) return;
+    const calosc = parseFloat(kosztObiektuPln || '0');
+    setCostPln(calosc > 0 && maxPlayers > 0
+      ? (Math.round((calosc / maxPlayers) * 100) / 100).toFixed(2)
+      : '');
+  }, [kosztZaObiekt, kosztObiektuDotkniety, kosztObiektuPln, maxPlayers]);
+  // Until the organiser types a field price, the per-person price is the one
+  // that holds, and the field price only follows it.
+  useEffect(() => {
+    if (kosztObiektuDotkniety) return;
+    const os = parseFloat(costPln || '0');
+    setKosztObiektuPln(os > 0 ? String(Math.round(os * maxPlayers * 100) / 100) : '');
+  }, [kosztObiektuDotkniety, costPln, maxPlayers]);
   const [acceptedPaymentMethods, setAcceptedPaymentMethods] = useState<PaymentMethod[]>([]);
   const [blikPhone, setBlikPhone] = useState('');
   const [cardDiscountEnabled, setCardDiscountEnabled] = useState(false);
@@ -169,7 +192,10 @@ export default function EditEventPage() {
         setShowPaymentStatus(ev.showPaymentStatus);
         setTrackResults(ev.trackResults);
         setConfirmationDeadlineH(ev.confirmationDeadlineH);
-        if (ev.costGrosze > 0) setCostPln(String(ev.costGrosze / 100));
+        if (ev.costGrosze > 0) {
+          setCostPln(String(ev.costGrosze / 100));
+          setKosztObiektuPln(String((ev.costGrosze * ev.maxPlayers) / 100));
+        }
         setAcceptedPaymentMethods(ev.acceptedPaymentMethods ?? []);
         setBlikPhone(ev.blikPhone ?? '');
         setAcceptedSportsCards(ev.acceptedSportsCards ?? []);
@@ -607,21 +633,33 @@ export default function EditEventPage() {
             zapisanych={wSkladzie}
           />
 
-          {/* Koszt. W bazie trzymamy ZAWSZE kwotę od osoby — etykieta mówi to
-              wprost. Kreator ma tu do wyboru DWA tryby wpisywania (od osoby /
-              za cały obiekt, patrz `wydarzenia/nowe/page.tsx`), bo przy
-              zakładaniu meczu organizator zwykle zna cenę wynajmu, nie cenę
-              od gracza. Tu, przy edycji istniejącego meczu, cena jest już
-              ustalona i nikt nie przelicza jej na nowo — zostaje tylko
-              wpisywanie od osoby, ale etykieta i podpis pod polem MUSZĄ
-              rozstrzygać wprost, o którą kwotę chodzi. „Koszt uczestnictwa
-              (PLN)" tego nie robiło — zgłoszone wprost: sprzeczne z etykietą
-              kreatora („Koszt wynajmu obiektu"), organizator nie wiedział,
-              czy wpisać całość, czy kwotę od osoby. */}
+          {/* Koszt. W bazie trzymamy ZAWSZE kwotę od osoby. Od 2026-12-20
+              (audyt Lovable C4) edycja ma te same dwa tryby wpisywania co
+              kreator, domyślnie „za cały obiekt”: wcześniej kreator pytał
+              o cenę boiska, a edycja o cenę od osoby, więc ten sam mecz
+              opisywały dwie różne liczby. Etykieta i podpis pod polem
+              rozstrzygają wprost, o którą kwotę chodzi. */}
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">
-              Koszt od osoby (zł)
-            </label>
+            <div className="mb-1 flex items-center justify-between gap-2">
+              <label className="text-sm font-medium text-slate-700">
+                {kosztZaObiekt ? 'Koszt wynajmu obiektu (zł)' : 'Koszt od osoby (zł)'}
+              </label>
+              <button
+                type="button"
+                onClick={() => {
+                  // Switching keeps both numbers in step with what is saved.
+                  if (kosztZaObiekt) setKosztObiektuDotkniety(false);
+                  else {
+                    const os = parseFloat(costPln || '0');
+                    setKosztObiektuPln(os > 0 ? String(Math.round(os * maxPlayers * 100) / 100) : '');
+                  }
+                  setKosztZaObiekt((v) => !v);
+                }}
+                className="shrink-0 text-xs font-medium text-primary-700 underline hover:text-primary-800"
+              >
+                {kosztZaObiekt ? 'wpisz od osoby' : 'wpisz za cały obiekt'}
+              </button>
+            </div>
             {/* Bez tego bloku odmowa zapisu przy absurdalnej kwocie
                 (`validatePayments` → `fieldErrors.costPln`) nie miałaby gdzie
                 się pokazać: `handleSubmit` po prostu wychodzi, więc „Zapisz"
@@ -635,16 +673,21 @@ export default function EditEventPage() {
               type="number"
               min={0}
               step={0.5}
-              value={costPln}
-              onChange={(e) => { setCostPln(e.target.value); setFieldErrors((f) => ({ ...f, costPln: '' })); }}
+              value={kosztZaObiekt ? kosztObiektuPln : costPln}
+              onChange={(e) => {
+                if (kosztZaObiekt) { setKosztObiektuPln(e.target.value); setKosztObiektuDotkniety(true); }
+                else setCostPln(e.target.value);
+                setFieldErrors((f) => ({ ...f, costPln: '' }));
+              }}
               placeholder="0 = za darmo"
               className={[inputCls, fieldErrors.costPln ? 'border-red-400 ring-1 ring-red-400' : ''].join(' ')}
+              data-koszt-meczu
             />
             {parseFloat(costPln || '0') > 0 && (
               <p className="mt-1 text-xs text-slate-500">
-                Przy komplecie ({maxPlayers} os.) to{' '}
-                <span className="font-semibold">{zl(Math.round(parseFloat(costPln) * maxPlayers * 100))}</span>
-                {' '}za cały obiekt.
+                {kosztZaObiekt
+                  ? <>Przy {maxPlayers} miejscach wychodzi <span className="font-semibold">{zl(Math.round(parseFloat(costPln) * 100))} od osoby</span>.</>
+                  : <>Przy komplecie ({maxPlayers} os.) to <span className="font-semibold">{zl(Math.round(parseFloat(costPln) * maxPlayers * 100))}</span> za cały obiekt.</>}
               </p>
             )}
           </div>

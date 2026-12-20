@@ -76,16 +76,15 @@ describe('lista rezerwowa jako wybór organizatora', () => {
     expect(kreator).toMatch(/\{reserveEnabled && \(/);
   });
 
-  it('KREATOR startuje z rezerwą WYŁĄCZONĄ — decyzja właściciela z 2026-12-04', () => {
-    // Nowy mecz: organizator włącza rezerwę świadomie. Szkic bez tego pola
-    // też wchodzi jako wyłączony, spójnie z domyślnym stanem kreatora.
-    expect(stronaKreatora).toMatch(/const \[reserveEnabled, setReserveEnabled\] = useState\(false\)/);
-    expect(stronaKreatora).toMatch(/setReserveEnabled\(v\.reserveEnabled \?\? false\)/);
+  it('KREATOR startuje z rezerwą WŁĄCZONĄ — decyzja właściciela z 2026-12-20 (audyt Lovable C8)', () => {
+    // Od 2026-12-04 do 2026-12-20 startowała wyłączona i schowana. Szkic bez
+    // tego pola wchodzi spójnie z domyślnym stanem kreatora.
+    expect(stronaKreatora).toMatch(/const \[reserveEnabled, setReserveEnabled\] = useState\(true\)/);
+    expect(stronaKreatora).toMatch(/setReserveEnabled\(v\.reserveEnabled \?\? true\)/);
   });
 
   it('ISTNIEJĄCE mecze nie tracą rezerwy po cichu (baza, edycja, mapper)', () => {
-    // Domyślne `false` dotyczy wyłącznie kreatora. Mecz bez wartości w bazie
-    // albo sprzed migracji ma dalej prowadzić rezerwę.
+    // Mecz bez wartości w bazie albo sprzed migracji ma dalej prowadzić rezerwę.
     expect(migracja).toMatch(/reserve_enabled\s+BOOLEAN\s+NOT NULL\s+DEFAULT true/i);
     expect(stronaEdycji).toMatch(/setReserveEnabled\(ev\.reserveEnabled \?\? true\)/);
     expect(mapper).toMatch(/reserveEnabled: row\.reserve_enabled \?\? true/);

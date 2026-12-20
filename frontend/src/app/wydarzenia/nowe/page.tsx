@@ -36,6 +36,7 @@ import WybierzGrupeDialog from '@/components/events/WybierzGrupeDialog';
 import EventPaymentFields from '@/components/events/EventPaymentFields';
 import EventVisibilityFields from '@/components/events/EventVisibilityFields';
 import EventTitleDescriptionField from '@/components/events/EventTitleDescriptionField';
+import { podpowiedzNazwyMeczu } from '@/lib/podpowiedzNazwyMeczu';
 import { MiejscaWSkladzie, UstawieniaRezerwy, UstawieniaBramkarzy } from '@/components/events/EventCapacityFields';
 import OpcjaMeczu from '@/components/events/OpcjaMeczu';
 import EventDateTimeField, { addMinutes } from '@/components/events/EventDateTimeField';
@@ -168,13 +169,14 @@ function NewEventForm() {
   // i nie ma czego wymuszać osobnym błędem.
   const [goalkeepersEnabled, setGoalkeepersEnabled] = useState<boolean | null>(false);
   const [reserveClaimMinutes, setReserveClaimMinutes] = useState(DOMYSLNE_MINUTY_REZERWY);
-  // DOMYŚLNIE WYŁĄCZONA w kreatorze — decyzja właściciela z 2026-12-04
-  // (wcześniej, od rundy z migracją `124`, startowała włączona). Organizator
-  // włącza rezerwę świadomie, gdy jej potrzebuje; mecz na zamkniętą ekipę albo
-  // halę opłaconą z góry jej nie potrzebuje. Kolumna w bazie, strona edycji
-  // i mapper zostają z `true`: dotyczą meczów ISTNIEJĄCYCH, a tym nic nie
-  // wyłączamy po cichu.
-  const [reserveEnabled, setReserveEnabled] = useState(false);
+  // DOMYŚLNIE WŁĄCZONA w kreatorze — decyzja właściciela z 2026-12-20
+  // (audyt Lovable C8). Od 2026-12-04 startowała wyłączona i schowana
+  // w „Więcej ustawień”, więc przy komplecie zapisy po prostu się zamykały,
+  // a organizator dowiadywał się o rezerwie dopiero wtedy, gdy ktoś pytał,
+  // czy może się dopisać. Kolumna w bazie, edycja i mapper miały `true`
+  // od początku. Włączona rezerwa sama rozwija „Więcej ustawień”, więc
+  // widać ją na ostatnim kroku, a pod licznikiem miejsc stoi zdanie o niej.
+  const [reserveEnabled, setReserveEnabled] = useState(true);
   // „Więcej ustawień” (reserve list, goalkeepers) folded at the end of step 3.
   const [wiecejUstawien, setWiecejUstawien] = useState(false);
   // Tryb miejsc dla bramkarzy (migracja `077`). Wartość ma znaczenie tylko
@@ -377,7 +379,7 @@ function NewEventForm() {
         setGoalkeepersEnabled(v.goalkeepersEnabled ?? false);
         setSlotyZarezerwowane(v.slotyZarezerwowane ?? true);
         setReserveClaimMinutes(v.reserveClaimMinutes);
-        setReserveEnabled(v.reserveEnabled ?? false);
+        setReserveEnabled(v.reserveEnabled ?? true);
         setTitle(v.title);
         setDescription(v.description);
         setVisibility(v.visibility);
@@ -1212,6 +1214,26 @@ function NewEventForm() {
           {/* ── STEP 3 ── */}
           {step === 3 && (
             <>
+              {/* Name first (Lovable audit C5): it used to sit at the bottom
+                  of this step, after visibility and the crew, so almost
+                  nobody filled it in. The suggestion comes from the day and
+                  place chosen on the earlier steps; the description stays
+                  below. */}
+              <EventTitleDescriptionField
+                title={title}
+                setTitle={setTitle}
+                placeholderTitle={defaultEventTitle(sport, maxPlayers)}
+                podpowiedzTytulu={podpowiedzNazwyMeczu(
+                  sport,
+                  date,
+                  location.venue ? location.venue.name : (nazwaWlasnaMiejsca.trim() || nazwaZAdresu(location.address)),
+                )}
+                description={description}
+                setDescription={setDescription}
+                inputCls={inputCls}
+                bezOpisu
+              />
+
               {/* Visibility — public / private */}
               <EventVisibilityFields
                 visibility={visibility}
@@ -1278,6 +1300,7 @@ function NewEventForm() {
                 description={description}
                 setDescription={setDescription}
                 inputCls={inputCls}
+                bezTytulu
               />
 
               {error && (

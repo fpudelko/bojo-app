@@ -148,6 +148,14 @@ export function EventBrowseCard({ event, distance, relation, unreadMessages, odz
   const location = miejsceZMiastem(event);
   const title = eventDisplayTitle(event);
   const costGrosze = event.costGrosze ?? 0;
+  // Lovable audit F4: the price was only on the match page, so choosing
+  // between two matches meant opening both. Short form, as on the mockups:
+  // "20 zł / os.", whole złoty without ",00".
+  const cena = past || cancelled
+    ? null
+    : costGrosze > 0
+      ? `${(costGrosze / 100).toFixed(costGrosze % 100 === 0 ? 0 : 2).replace('.', ',')} zł / os.`
+      : 'za darmo';
 
   // Po meczu cena traci znaczenie — liczy się rozliczenie. Organizator widzi ile
   // osób jeszcze nie zapłaciło, gracz widzi swój własny status.
@@ -242,6 +250,7 @@ export function EventBrowseCard({ event, distance, relation, unreadMessages, odz
             )}
           </div>
         )}
+        {cena && <span className="text-[13px] font-semibold text-slate-300" data-cena-meczu>{cena}</span>}
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] font-bold">
           {relation?.isOrganizer && (
             <span className="flex items-center gap-1 text-primary-400">
@@ -295,7 +304,9 @@ export function EventBrowseCard({ event, distance, relation, unreadMessages, odz
           <span className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${stanZapisow.klasy}`}>{stanZapisow.napis}</span>
         ) : max > 0 ? (
           <span className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${left <= 2 ? 'bg-accent-500 text-[#1a1205]' : 'border border-slate-600 text-slate-300'}`}>
-            {left <= 2 ? (left === 1 ? 'Ostatnie miejsce' : withCount(left, 'wolne miejsce', 'wolne miejsca', 'wolnych miejsc')) : `Wolne ${left}`}
+            {/* "Brakuje N" (Lovable audit F4): the organiser's word for it, and
+                the reason to join this match rather than another. */}
+            {left <= 2 ? `Brakuje ${left}` : `Wolne ${left}`}
           </span>
         ) : null}
       </div>

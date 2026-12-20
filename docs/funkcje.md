@@ -1157,11 +1157,13 @@ wysyła wartość i nadal się waliduje. Wyłączenie „Mecz płatny" CZYŚCI k
 Na dole kroku stoi „Biorę udział" (z wyborem bramkarz/z pola, gdy podział jest
 włączony) — pod przełącznikiem, który tę kontrolkę włącza, nie nad nim.
 
-**„Lista rezerwowa" w kreatorze startuje WYŁĄCZONA — od 2026-12-04, decyzja właściciela**
-(od 2026-08-27 startowała włączona). Wszystkie trzy przełączniki kroku 1 dokładają
-zachowanie, które organizator włącza świadomie. Domyślne `false` dotyczy WYŁĄCZNIE
-kreatora: kolumna ma `DEFAULT true` (migracja `124`), strona edycji i mapper
-`lib/events.ts` czytają `?? true`, więc istniejący mecz nie traci rezerwy po cichu.
+**„Lista rezerwowa" w kreatorze startuje WŁĄCZONA — od 2026-12-20, decyzja właściciela**
+(audyt Lovable C8; od 2026-12-04 do 2026-12-20 startowała wyłączona, wcześniej od
+2026-08-27 włączona). Wyłączona i schowana w „Więcej ustawień” sprawiała, że przy
+komplecie zapisy po prostu się zamykały. Włączona sama rozwija „Więcej ustawień” na
+ostatnim kroku, a pod licznikiem miejsc stoi „Kolejni chętni trafią na listę
+rezerwową.”. Szkic bez tego pola też wchodzi jako włączony. Kolumna ma `DEFAULT true`
+(migracja `124`), strona edycji i mapper `lib/events.ts` czytają `?? true`.
 Pilnuje tego `src/__tests__/listaRezerwowa.test.ts`.
 
 **Krzyżyk w pasku kroków kreatora** (od 2026-12-04) zamyka tworzenie meczu przez

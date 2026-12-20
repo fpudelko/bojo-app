@@ -182,11 +182,20 @@ export function metadataDlaMeczu(id: string, ev: EventMeta | null, zajete?: numb
   // metadanych nie da się wtedy odróżnić „nie ma takiego meczu" od „jest, ale nie
   // dla ciebie". Neutralna treść — Z-3: dawniej sam tytuł „Mecz" nic nie mówił
   // o tym, co dalej zrobić.
+  //
+  // Lovable audit D1 (2026-12-20): without its own `openGraph` the chat apps
+  // took og:title from the layout, so a link to a private match sent to a
+  // group arrived as "Bojo, zbierz ekipę, zagraj dziś": a slogan, not an
+  // invitation. The preview now says what the link is. Still nothing about
+  // the match itself (name, date, place): the threshold stays as it was.
   if (!ev || ev.visibility !== 'public') {
+    const tytul = 'Zaproszenie na mecz w Bojo';
+    const opis = 'Otwórz link, żeby zobaczyć termin, miejsce i skład.';
     return {
-      title: 'Mecz w Bojo',
-      description: 'Otwórz link, żeby zobaczyć szczegóły meczu.',
+      title: tytul,
+      description: opis,
       robots: { index: false, follow: false },
+      openGraph: { title: tytul, description: opis, type: 'website' },
     };
   }
 
