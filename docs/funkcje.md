@@ -1435,6 +1435,23 @@ graczy przed zakładaniem konta. Bez `stan` (wywołania z listy, gdzie składu n
 ręką) zachowanie jest identyczne jak dotąd — bezpiecznik wsteczny. Wołający: panel
 „Mecz gotowy", `ZaprosZnajomychPanel` (dostaje `stan` jako opcjonalny prop).
 
+**Płatność i akceptacja w zaproszeniu (D3, 2026-12-20).** Przy płatnym meczu czwarta
+linia dostaje w nawiasie sposoby płatności z `acceptedPaymentMethods` („(BLIK lub
+gotówka)”), a mecz z akceptacją dokłada na końcu „Organizator zatwierdza każdy zapis.”
+Gracz pytał o to zaraz po „ile” i „kiedy”, a dowiadywał się dopiero na stronie meczu.
+
+**Karta „Zaproś” (B5, 2026-12-20):** „Wyślij link” (bursztynowy), „Kopiuj link” (po
+kliknięciu „Skopiowano”, wcześniej „OK”) i „Kod QR” (`OknoKoduQr`, ten sam co przy
+turniejach). Ikona w pasku i przycisk w karcie „Brakuje do kompletu” też mówią
+„Wyślij link”, więc jedna czynność ma na stronie meczu jedną nazwę. „Wyślij skład”
+zostaje osobno przy liście, bo wysyła inny tekst.
+
+**Kolor przycisku zapisu (E2, 2026-12-20).** „Zapisz mnie” i „Zapisz się” (gość) w oknie
+potwierdzenia są bursztynowe jak każde główne działanie; przy meczu z akceptacją,
+gdy jest miejsce, niebieskie (wariant `akceptacja` w `Button.tsx`), w kolorze paska
+„Organizator musi zaakceptować”. Wariant zamiast `className`, bo `Button` skleja
+klasy bez rozstrzygania konfliktów i `bg-…` z zewnątrz nie wygrywa z wariantem.
+
 Trasa `/d/[code]` zostaje żywa dla linków już rozesłanych; zniknęła tylko jako drugi,
 konkurencyjny przycisk „Udostępnij" na tej samej stronie.
 
@@ -6831,6 +6848,15 @@ albo odpowiadasz na pytanie o aplikację, nie zakładaj, że to działa:
 | tabela `games` | zastąpiona przez `events` w `002` |
 
 **Aktywna mapa to `VenueExplorer.tsx`** (strona `/mapa`) oraz pickery lokalizacji.
+
+**Picker miejsca meczu: jedno pole, dwa źródła (C1, 2026-12-20).**
+`UnifiedLocationPickerImpl.tsx` szuka w katalogu (`searchExplorerFields()`, każde słowo
+osobno, więc „Orlik Poznań” trafia w obiekt z „orlik” w nazwie i „poznan” w adresie),
+a gdy obiektów jest mniej niż trzy, po odpowiedzi katalogu pyta Nominatima
+(`/api/geocode?q=…&limit=5`) i dokłada sekcję „Adresy” w tej samej liście. Lupa i Enter
+biorą pierwszą pozycję. Komunikat „żadne ze znalezionych miejsc nie ma w opisie sportu”
+zniknął: obiekty z wybranym sportem i bliżej środka mapy stoją wyżej, reszta niżej.
+„Nie znaleźliśmy…” pada dopiero, gdy oba źródła odpowiedziały pusto.
 
 ## Wydajność: poprawki po audycie z 2026-12-05
 

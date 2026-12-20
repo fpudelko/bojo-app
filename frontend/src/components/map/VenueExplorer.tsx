@@ -48,7 +48,7 @@ import AlertSetupDialog from '@/components/home/AlertSetupDialog';
 import {
   domyslneZFiltrow, getMojeAlerty, maAktywnyAlert, logowanieDlaAlertu, zamiarAlertuZAdresu,
 } from '@/lib/alerts';
-import { SHOW_GAME_ALERTS } from '@/lib/features';
+import { SHOW_GAME_ALERTS, SHOW_TURNIEJE } from '@/lib/features';
 import { useAuth } from '@/lib/auth';
 import {
   filterByMinFreeSpots, filterByRadius, filtrujGryMapy, matchesDateFilter,
@@ -1741,7 +1741,7 @@ export default function VenueExplorer({
           'pointer-events-auto flex max-w-full items-center gap-2 rounded-full px-4 py-3 text-sm font-semibold shadow-xl transition-transform active:scale-[0.98]',
           maAlert
             ? 'border border-primary-200 bg-white text-primary-800'
-            : 'bg-primary-700 text-white',
+            : 'bg-accent-500 text-[#1a1205]',
         )}
       >
         {maAlert
@@ -2093,6 +2093,34 @@ export default function VenueExplorer({
                 <EventBrowseCard event={event} distance={distance} relation={statusFor(event)} isNew={jestNowe(event)} />
               </div>
             ))}
+            {/* PRAWIE PUSTO (audyt Lovable, F3): jeden mecz za cztery tygodnie
+                w innym mieście i pusty ekran pod nim. Osoba z Krakowa widziała
+                mecz w Poznaniu i wychodziła, bo nic nie mówiło, że to WSZYSTKO,
+                co jest, ani co może zrobić dalej. Tylko bez filtrów i bez
+                szukania: wtedy mała liczba jest informacją o Bojo, nie
+                o zawężeniu. Alert jest w pływającym przycisku pod listą. */}
+            {gamesRows.length > 0 && gamesRows.length <= 3 && liczbaFiltrow === 0 && !search.trim() && (
+              <div data-prawie-pusto className="rounded-2xl border border-white/[0.07] bg-white/[0.04] p-4 text-center">
+                <p className="font-semibold text-white">
+                  {`To ${gamesRows.length === 1 ? 'jedyny mecz' : 'wszystkie mecze'} do zapisania ${promienGier == null ? 'w Bojo' : 'w tej okolicy'}.`}
+                </p>
+                <p className="mt-1 text-sm text-slate-300">
+                  Bojo dopiero startuje, więc meczów jest na razie mało. Nie ma nic blisko Ciebie?
+                  Zorganizuj własny, gracze zapiszą się z linku bez zakładania konta.
+                </p>
+                <Link
+                  href="/wydarzenia/nowe"
+                  className="mt-3 flex min-h-[48px] w-full items-center justify-center rounded-[12px] bg-accent-500 px-5 text-[15px] font-bold text-[#1a1205]"
+                >
+                  Zorganizuj mecz
+                </Link>
+                {SHOW_TURNIEJE && (
+                  <Link href="/turnieje" className="mt-3 inline-block text-sm font-semibold text-primary-300 underline underline-offset-4">
+                    Zobacz turnieje
+                  </Link>
+                )}
+              </div>
+            )}
             {/* PUSTA LISTA GIER JEST TERAZ EKRANEM POWITALNYM, nie skrajnym
                 przypadkiem: „Szukaj" wchodzi wprost tutaj, więc ktoś bez
                 otwartych meczów w okolicy zobaczy to jako PIERWSZĄ rzecz

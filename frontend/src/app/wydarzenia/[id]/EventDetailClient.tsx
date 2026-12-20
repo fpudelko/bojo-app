@@ -8,7 +8,7 @@ import Link from 'next/link';
 import { format, parseISO } from 'date-fns';
 import { pl } from 'date-fns/locale';
 import {
-  Calendar, CalendarPlus, Clock, MapPin, Users, UserPlus, Trash2, Lock, Globe, Share2, Check, X, Pencil, Banknote, Trophy, Star, BanIcon, RotateCcw, Unlock, AlertTriangle, Copy, ChevronDown, ChevronRight, ArrowLeft, Navigation, Settings, Tag, Eye, Link2 as LinkIcon, ShieldCheck, WifiOff, ListOrdered, Info,
+  Calendar, CalendarPlus, Clock, MapPin, Users, UserPlus, Trash2, Lock, Globe, Share2, Check, X, Pencil, Banknote, Trophy, Star, BanIcon, RotateCcw, Unlock, AlertTriangle, Copy, ChevronDown, ChevronRight, ArrowLeft, Navigation, Settings, Tag, Eye, Link2 as LinkIcon, ShieldCheck, WifiOff, ListOrdered, Info, Loader2, History,
 } from 'lucide-react';
 import Header from '@/components/layout/Header';
 import Button from '@/components/ui/Button';
@@ -60,7 +60,7 @@ import {
 } from '@/lib/events';
 import { mojTelefon, zapiszMojTelefon, telefonySkladu, przygotujTelefon, czyBladBrakuTelefonu } from '@/lib/telefon';
 import TelefonUczestnika from '@/components/events/TelefonUczestnika';
-import { invitePlayers, odbiorcyPowtorki } from '@/lib/playerInvites';
+import { invitePlayers, odbiorcyPowtorki, poprzedniSklad } from '@/lib/playerInvites';
 import {
   updateParticipantTeam, updateParticipantPayment, ustawPlatnoscWszystkim,
   assignTeamsRandomly, clearTeams as clearTeamsDb, setCaptain,
@@ -662,6 +662,12 @@ export default function EventDetailClient() {
   const [czlonekGrupyMeczu, setCzlonekGrupyMeczu] = useState(false);
   const [proposals, setProposals] = useState<TeamProposal[]>([]);
   const [inviteOpen, setInviteOpen] = useState(false);
+  // B4 (audyt Lovable): skład poprzedniego meczu do zaproszenia jednym
+  // kliknięciem z karty „Brakuje do kompletu". `zaproszeniPoprzedni` to liczba
+  // wysłanych zaproszeń, po której przycisk mówi, co się stało.
+  const [poprzedni, setPoprzedni] = useState<{ eventId: string; userIds: string[] } | null>(null);
+  const [zaproszeniPoprzedni, setZaproszeniPoprzedni] = useState<number | null>(null);
+  const [zapraszamPoprzednich, setZapraszamPoprzednich] = useState(false);
   const [groupPickerOpen, setGroupPickerOpen] = useState(false);
   // Panel „Mecz gotowy" — tylko tuż po publikacji z kreatora.
   const [swiezoUtworzony, setSwiezoUtworzony] = useState(false);
@@ -1007,6 +1013,20 @@ export default function EventDetailClient() {
       .catch((e) => console.warn('[telefony_skladu]', e));
     return () => { anulowane = true; };
   }, [widzeTelefonySkladu, event, participants]);
+
+  // Skład poprzedniego meczu (B4). Liczy się tylko u kogoś, kto może
+  // zapraszać do składu, i na nowo po każdej zmianie składu, żeby osoba,
+  // która właśnie się zapisała, zniknęła z liczby.
+  const mogeZapraszacPoprzednich = !!event && !!user
+    && (user.id === event.organizerId || !!myDelegate?.canEdit || !!myDelegate?.canManageSquad);
+  useEffect(() => {
+    if (!mogeZapraszacPoprzednich || !event) { setPoprzedni(null); return; }
+    let anulowane = false;
+    poprzedniSklad(event, participants.map((p) => p.userId).filter((u): u is string => !!u))
+      .then((w) => { if (!anulowane) setPoprzedni(w); })
+      .catch((e) => console.warn('[poprzedni_sklad]', e));
+    return () => { anulowane = true; };
+  }, [mogeZapraszacPoprzednich, event, participants]);
 
   // The strip and the swipe skip Ustawienia: it opens from the gear in the top bar.
   const zakladkiPaska = widoczneZakladkiObiekty.filter(([t]) => t !== 'ustawienia');
@@ -3156,8 +3176,8 @@ export default function EventDetailClient() {
               <button
                 type="button"
                 onClick={handleShare}
-                aria-label="Wyślij link znajomym"
-                title="Wyślij link znajomym"
+                aria-label="Wyślij link"
+                title="Wyślij link"
                 className="-mr-2 shrink-0 inline-flex items-center rounded-xl p-2 text-slate-600 transition hover:bg-slate-100 hover:text-primary-700 active:scale-95"
               >
                 <Share2 className="h-5 w-5" strokeWidth={2.25} />
@@ -3468,8 +3488,8 @@ export default function EventDetailClient() {
             really needs help comes later: the match is in two days and two
             people are missing. The organiser gets the three ways the page
             already has, in one place: friends by link, people from a crew by
-            name, the public list. "Invite the previous squad" from the
-            mockup needs a new query and stays out of this change. */}
+            name, the public list, and since 2026-12-20 (B4) the players of
+            the organiser's previous match (`poprzedniSklad()`). */}
         {tab === 'sklad' && canManageSquad && !swiezoUtworzony && !isCancelled && !eventStarted
           && !event.zapisyZamkniete && freeSpots > 0 && (() => {
           const [y, m, d] = event.date.split('-').map(Number);
@@ -3488,7 +3508,7 @@ export default function EventDetailClient() {
                   onClick={handleShare}
                   className="flex min-h-[44px] items-center gap-2 rounded-xl border border-slate-300 px-3 text-left text-sm font-semibold text-ink transition hover:bg-slate-50 dark:border-slate-600 dark:hover:bg-slate-800"
                 >
-                  <Share2 className="h-4 w-4 shrink-0" /> Wyślij link znajomym
+                  <Share2 className="h-4 w-4 shrink-0" /> Wyślij link
                 </button>
                 {user && (
                   <button
@@ -3497,6 +3517,34 @@ export default function EventDetailClient() {
                     className="flex min-h-[44px] items-center gap-2 rounded-xl border border-slate-300 px-3 text-left text-sm font-semibold text-ink transition hover:bg-slate-50 dark:border-slate-600 dark:hover:bg-slate-800"
                   >
                     <UserPlus className="h-4 w-4 shrink-0" /> {groupInfo ? `Zaproś z ekipy „${groupInfo.name}”` : 'Zaproś kogoś z ekipy'}
+                  </button>
+                )}
+                {user && (zaproszeniPoprzedni !== null || (poprzedni && poprzedni.userIds.length > 0)) && (
+                  <button
+                    type="button"
+                    data-zapros-poprzedni-sklad
+                    disabled={zapraszamPoprzednich || zaproszeniPoprzedni !== null}
+                    onClick={async () => {
+                      if (!poprzedni) return;
+                      setZapraszamPoprzednich(true);
+                      try {
+                        const n = await invitePlayers(event.id, poprzedni.userIds, { invitedBy: user.id, groupId: event.groupId });
+                        setZaproszeniPoprzedni(n);
+                        toast(n > 0 ? `Zaproszono ${withCount(n, 'osobę', 'osoby', 'osób')} z poprzedniego meczu` : 'Wszyscy z poprzedniego meczu są już zaproszeni');
+                      } catch (e) {
+                        toast(e instanceof Error ? e.message : 'Nie udało się wysłać zaproszeń', 'error');
+                      } finally {
+                        setZapraszamPoprzednich(false);
+                      }
+                    }}
+                    className="flex min-h-[44px] items-center gap-2 rounded-xl border border-slate-300 px-3 text-left text-sm font-semibold text-ink transition hover:bg-slate-50 disabled:opacity-60 dark:border-slate-600 dark:hover:bg-slate-800"
+                  >
+                    {zapraszamPoprzednich
+                      ? <Loader2 className="h-4 w-4 shrink-0 animate-spin" />
+                      : zaproszeniPoprzedni !== null ? <Check className="h-4 w-4 shrink-0 text-green-500" /> : <History className="h-4 w-4 shrink-0" />}
+                    {zaproszeniPoprzedni !== null
+                      ? `Zaproszono skład z poprzedniego meczu (${zaproszeniPoprzedni})`
+                      : `Zaproś skład z poprzedniego meczu (${withCount(poprzedni?.userIds.length ?? 0, 'osoba', 'osoby', 'osób')})`}
                   </button>
                 )}
                 {event.visibility === 'private' && (
@@ -5915,7 +5963,10 @@ export default function EventDetailClient() {
                 }}
                 isLoading={busy}
                 disabled={brakWyboruPlatnosci || (wymagaTelefonuOdMnie && mojNumer === undefined)}
-                className="flex-1 bg-primary-700 hover:bg-primary-800"
+                // E2 (audyt Lovable): ten sam kolor co przycisk na pasku, który
+                // otworzył to okno. Zielony był tu drugim „głównym" kolorem.
+                variant={event.requireApproval && !isFull ? 'akceptacja' : 'accent'}
+                className="flex-1"
               >
                 Zapisz mnie
               </Button>
@@ -6231,7 +6282,8 @@ export default function EventDetailClient() {
                 disabled={!guestName.trim() || !guestEmail.trim() || (event.costGrosze > 0 && event.acceptedPaymentMethods.length > 0 && !guestPaymentMethod)
                   || (event.requirePhone && !guestPhone.trim())
                   || (guestRolaPelna && !event.reserveEnabled)}
-                className="flex-1 bg-primary-700 hover:bg-primary-800 dark:bg-primary-600 dark:hover:bg-primary-700"
+                variant={event.requireApproval && !isFull ? 'akceptacja' : 'accent'}
+                className="flex-1"
               >
                 Zapisz się
               </Button>

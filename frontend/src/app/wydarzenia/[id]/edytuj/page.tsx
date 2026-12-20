@@ -31,7 +31,7 @@ import { getField } from '@/lib/api';
 import { surfaceLabel, venueThumbnail } from '@/lib/labels';
 import { defaultEventTitle } from '@/lib/eventTitle';
 import { validatePayments } from '@/lib/eventWizard';
-import { nazwaZAdresu } from '@/lib/utils';
+import { nazwaZAdresu, skrocAdres } from '@/lib/utils';
 import { FOCUS_SPORTS, sportLabel, sportEmoji, GK_SPORTS } from '@/lib/sports';
 import type { Visibility, TeamMode, PaymentMethod, SportsCardProvider, EventCreate, EventItem, EventParticipant } from '@/types';
 import { zl } from '@/lib/kwota';
@@ -234,7 +234,7 @@ export default function EditEventPage() {
             });
           }
         } else if (ev.lat != null && ev.lng != null) {
-          setLocation({ venue: null, lat: ev.lat, lng: ev.lng, address: ev.customAddress ?? ev.fieldName });
+          setLocation({ venue: null, lat: ev.lat, lng: ev.lng, address: skrocAdres(ev.customAddress) || ev.fieldName });
           setNazwaWlasnaMiejsca(ev.customLocationName ?? ev.fieldName ?? '');
         }
       })

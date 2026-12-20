@@ -17,6 +17,7 @@ import { momentZapisu } from './events';
 import { kolejkaRezerwy } from './kolejkaRezerwy';
 import type { EventItem, EventParticipant } from '@/types';
 import { zl } from './kwota';
+import { PAYMENT_METHOD_LABELS } from './payments';
 
 /**
  * Kanoniczny adres meczu.
@@ -38,6 +39,7 @@ export type DaneDoUdostepnienia = Pick<
   'sport' | 'title' | 'maxPlayers' | 'date' | 'time' | 'endTime' | 'costGrosze'
 > & Partial<Pick<EventItem,
   'fieldName' | 'fieldAddress' | 'customLocationName' | 'customAddress' | 'district' | 'goalkeepersEnabled'
+  | 'requireApproval' | 'acceptedPaymentMethods'
 >>;
 
 /** „18:00" z „18:00:00" — baza zwraca godziny z sekundami, czat ich nie potrzebuje. */
@@ -147,12 +149,26 @@ export function eventShareText(e: DaneDoUdostepnienia, stan?: StanUdostepnienia)
   });
   linie.push(gdzie.secondary ? `${gdzie.primary}, ${gdzie.secondary}` : gdzie.primary);
 
-  linie.push(liniaMiejscICeny(e, stan));
+  // Sposób płatności w nawiasie po cenie (audyt Lovable, D3): gracz pyta
+  // „BLIK czy gotówka" zaraz po „ile", więc odpowiedź stoi w tej samej linii.
+  const metody = e.costGrosze > 0 ? opisMetodPlatnosci(e.acceptedPaymentMethods) : null;
+  linie.push(metody ? `${liniaMiejscICeny(e, stan)} (${metody})` : liniaMiejscICeny(e, stan));
 
   const zdanie = zdanieBezKonta(stan);
   if (zdanie) linie.push(zdanie);
+  // Bez tej linii gracz z zaproszenia klikał „Zapisz się" i dopiero na stronie
+  // dowiadywał się, że czeka na decyzję organizatora (D3).
+  if (e.requireApproval) linie.push('Organizator zatwierdza każdy zapis.');
 
   return linie.join('\n');
+}
+
+/** „BLIK lub gotówka" z listy metod; `null`, gdy organizator żadnej nie podał. */
+function opisMetodPlatnosci(metody?: EventItem['acceptedPaymentMethods']): string | null {
+  if (!metody || metody.length === 0) return null;
+  const nazwy = metody.map((m) => (m === 'blik' ? PAYMENT_METHOD_LABELS[m] : PAYMENT_METHOD_LABELS[m].toLowerCase()));
+  if (nazwy.length === 1) return nazwy[0];
+  return `${nazwy.slice(0, -1).join(', ')} lub ${nazwy[nazwy.length - 1]}`;
 }
 
 /**

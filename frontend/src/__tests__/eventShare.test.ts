@@ -370,3 +370,21 @@ describe('tekstSkladu (F-4)', () => {
     expect(tekst.split('\n')[1]).toBe('Orlik Sołacz, ul. Niestachowska 8');
   });
 });
+
+describe('eventShareText: akceptacja i płatność (D3)', () => {
+  it('dopisuje sposoby płatności po cenie', () => {
+    const t = eventShareText({ ...bazowy, acceptedPaymentMethods: ['blik', 'gotowka'] });
+    expect(t.split('\n')[3]).toMatch(/^14 miejsc · .* od osoby \(BLIK lub gotówka\)$/);
+    expect(t).toContain('(BLIK lub gotówka)');
+  });
+
+  it('bez metod i przy darmowym meczu nie dokłada nawiasu', () => {
+    expect(eventShareText({ ...bazowy, acceptedPaymentMethods: [] })).not.toContain('(');
+    expect(eventShareText({ ...bazowy, costGrosze: 0, acceptedPaymentMethods: ['blik'] })).not.toContain('BLIK');
+  });
+
+  it('mówi o akceptacji organizatora', () => {
+    expect(eventShareText({ ...bazowy, requireApproval: true })).toContain('Organizator zatwierdza każdy zapis.');
+    expect(eventShareText(bazowy)).not.toContain('zatwierdza');
+  });
+});

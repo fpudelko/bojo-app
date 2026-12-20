@@ -7,10 +7,11 @@ import ClusteredFieldMarkers from './ClusteredFieldMarkers';
 import LocateMeButton from './LocateMeButton';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { Search, Loader2 } from 'lucide-react';
+import { Search, Loader2, MapPin } from 'lucide-react';
 import type { Field } from '@/types';
 import { getExplorerFields, searchExplorerFields, type Kadr } from '@/lib/api';
-import { sportLabel, sportEmoji } from '@/lib/sports';
+import { sportEmoji } from '@/lib/sports';
+import { skrocAdres } from '@/lib/utils';
 import KadrObserwator from './KadrObserwator';
 import { POZNAN } from './mapIcons';
 
@@ -88,6 +89,32 @@ export interface LocationResult {
   address: string;
 }
 
+/** Podpowiedź adresu z Nominatima, już skrócona do „nazwa, ulica, miasto". */
+interface PodpowiedzAdresu {
+  klucz: string;
+  nazwa: string;
+  reszta: string;
+  adres: string;
+  lat: number;
+  lng: number;
+}
+
+function naPodpowiedz(w: { lat: string; lon: string; display_name?: string; place_id?: number }): PodpowiedzAdresu | null {
+  const adres = skrocAdres(w.display_name);
+  const lat = parseFloat(w.lat);
+  const lng = parseFloat(w.lon);
+  if (!adres || Number.isNaN(lat) || Number.isNaN(lng)) return null;
+  const [nazwa, ...reszta] = adres.split(',').map((c) => c.trim());
+  return { klucz: String(w.place_id ?? `${lat},${lng}`), nazwa, reszta: reszta.join(', '), adres, lat, lng };
+}
+
+/** Odległość w stopniach „na oko" (wystarcza do sortowania w obrębie kraju). */
+function odleglosc2(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
+  const dLat = a.lat - b.lat;
+  const dLng = (a.lng - b.lng) * Math.cos((a.lat * Math.PI) / 180);
+  return dLat * dLat + dLng * dLng;
+}
+
 interface Props {
   sport?: string;
   value: LocationResult;
@@ -104,6 +131,8 @@ export default function UnifiedLocationPickerImpl({ sport, value, onChange }: Pr
   const [znalezione, setZnalezione] = useState<Field[] | null>(null);
   const [szukanieWToku, setSzukanieWToku] = useState(false);
   const [mapa, setMapa] = useState<L.Map | null>(null);
+  const [adresy, setAdresy] = useState<PodpowiedzAdresu[] | null>(null);
+  const [adresyWToku, setAdresyWToku] = useState(false);
 
   // Obiekty z widocznego wycinka mapy.
   useEffect(() => {
@@ -139,37 +168,69 @@ export default function UnifiedLocationPickerImpl({ sport, value, onChange }: Pr
     return () => { cancelled = true; clearTimeout(timer); };
   }, [search]);
 
-  // Live client-side filtering as you type — same behaviour as the general
-  // /mapa search (instant, no network round-trip). The magnifying-glass
-  // button below is a separate, explicit action for addresses that aren't
-  // one of our known venues (geocoded via Nominatim on click/Enter).
-  //
+  // JEDNO POLE, DWA ŹRÓDŁA (audyt Lovable, C1). Wcześniej wpisanie adresu
+  // szukało tylko w katalogu obiektów, a adres z mapy (Nominatim) wymagał
+  // naciśnięcia lupy, o której nic nie mówiło: „Orlik Poznań" dawało „nie
+  // znaleziono" i trzeba było wiedzieć, co dalej. Dziś, gdy katalog zwraca
+  // mniej niż trzy obiekty, ta sama lista dociąga podpowiedzi adresów.
+  // Zapytanie do Nominatima idzie dopiero po wyniku z katalogu, więc pisanie
+  // nie generuje zapytania na każdy klawisz.
+  useEffect(() => {
+    const q = search.trim();
+    if (q.length < 3 || znalezione === null || znalezione.length >= 3) {
+      setAdresy(null); setAdresyWToku(false); return;
+    }
+    let cancelled = false;
+    setAdresyWToku(true);
+    const timer = setTimeout(() => {
+      fetch(`/api/geocode?q=${encodeURIComponent(q)}&limit=5`)
+        .then((r) => r.json())
+        .then((data) => {
+          if (cancelled) return;
+          const lista = Array.isArray(data)
+            ? data.map(naPodpowiedz).filter((p): p is PodpowiedzAdresu => p !== null)
+            : [];
+          setAdresy(lista); setAdresyWToku(false);
+        })
+        .catch(() => { if (!cancelled) { setAdresy([]); setAdresyWToku(false); } });
+    }, 250);
+    return () => { cancelled = true; clearTimeout(timer); };
+  }, [search, znalezione]);
+
   // ZERO WYNIKÓW WRACA DO `fields` (kadr), NIE DO PUSTKI. `znalezione ?? fields`
   // wcześniej podmieniało `zrodlo` na `[]`, gdy szukanie po katalogu trafiło
   // w nic — mapa traciła WSZYSTKIE pinezki z kadru w tej samej chwili, w
   // której pokazywał się komunikat „nie znaleziono". Zgłoszone wprost:
-  // „wpisz «Orlik Poznań» → znikają wszystkie pinezki z mapy". Komunikat
-  // i tak mówi, co zrobić dalej (lupa/Enter) — pinezki w tle nie muszą przy
-  // tym znikać.
+  // „wpisz «Orlik Poznań» → znikają wszystkie pinezki z mapy".
   const zrodlo = znalezione && znalezione.length > 0 ? znalezione : fields;
-  const wSporcie = useMemo(
-    () => (sport ? zrodlo.filter((f) => f.sport.includes(sport)) : zrodlo),
-    [zrodlo, sport],
-  );
 
-  // Filtr sportu potrafił wyzerować wyniki BEZ SŁOWA wyjaśnienia — a przy
-  // danych sportów zanieczyszczonych sąsiedztwem (import z OSM) trafia to też
-  // w prawidłowe boiska. Gdy coś znaleziono, ale filtr wyciął wszystko,
-  // pokazujemy komplet i mówimy o tym wprost, zamiast udawać brak wyników.
-  const filtrOdsial = znalezione !== null && znalezione.length > 0 && wSporcie.length === 0;
+  // Kolejność: najpierw obiekty z wybranym sportem, w każdej grupie od
+  // najbliższego środka mapy. Wcześniej filtr sportu potrafił wyciąć wszystkie
+  // trafienia i dokładał komunikat „żadne ze znalezionych miejsc nie ma
+  // w opisie sportu…, pokazujemy wszystkie", który zasłaniał listę. Teraz nic
+  // nie znika: pasujące stoją wyżej, reszta niżej.
+  const visible = useMemo(() => {
+    if (znalezione === null) return sport ? zrodlo.filter((f) => f.sport.includes(sport)) : zrodlo;
+    const srodek = mapa ? mapa.getCenter() : null;
+    return [...zrodlo].sort((a, b) => {
+      const sa = sport && a.sport.includes(sport) ? 0 : 1;
+      const sb = sport && b.sport.includes(sport) ? 0 : 1;
+      if (sa !== sb) return sa - sb;
+      if (!srodek) return 0;
+      return odleglosc2(a, srodek) - odleglosc2(b, srodek);
+    });
+  }, [zrodlo, sport, znalezione, mapa]);
 
-  // Werdykt „nie znaleziono" dopiero wtedy, gdy jest o czym wyrokować:
-  // zapytanie ustało (nie ma nic w locie) i jest dość długie, żeby brak trafień
-  // coś znaczył. Dwuznakowy prefiks nie trafia w nic bardzo często i nie jest
-  // to informacja o bazie, tylko o tym, że użytkownik jeszcze pisze.
+  // Werdykt „nie znaleziono" dopiero wtedy, gdy jest o czym wyrokować: oba
+  // źródła odpowiedziały i jest dość znaków, żeby brak trafień coś znaczył.
   const brakWynikow = znalezione !== null && znalezione.length === 0
-    && !szukanieWToku && search.trim().length >= 3;
-  const visible = filtrOdsial ? znalezione : wSporcie;
+    && !szukanieWToku && !adresyWToku && adresy !== null && adresy.length === 0
+    && search.trim().length >= 3;
+  // Lista pod polem to WYŁĄCZNIE trafienia szukania. Przy zerze trafień
+  // `visible` wraca do obiektów z kadru (żeby pinezki nie znikały), ale na
+  // liście wyglądałyby jak wyniki dla wpisanej frazy.
+  const obiektyNaLiscie = znalezione !== null && znalezione.length > 0 ? visible.slice(0, 8) : [];
+  const adresyNaLiscie = adresy ?? [];
 
   // fitBounds tylko dla wyników szukania: liczenie go z `fields` kazałoby mapie
   // skakać przy każdym przesunięciu kadru.
@@ -178,20 +239,31 @@ export default function UnifiedLocationPickerImpl({ sport, value, onChange }: Pr
     [znalezione],
   );
 
+  function wybierzAdres(p: PodpowiedzAdresu) {
+    onChange({ venue: null, lat: p.lat, lng: p.lng, address: p.adres });
+    setFlyTarget({ lat: p.lat, lng: p.lng });
+    setSearch('');
+  }
+
+  function wybierzObiekt(field: Field) {
+    onChange({ venue: field, lat: field.lat, lng: field.lng, address: field.address });
+    setFlyTarget({ lat: field.lat, lng: field.lng });
+    setSearch('');
+  }
+
+  // Lupa i Enter: pierwsza pozycja z listy, a gdy lista jeszcze pusta,
+  // bezpośrednie zapytanie o adres.
   async function handleGeocode() {
     const q = search.trim();
     if (!q) return;
+    if (obiektyNaLiscie.length > 0) { wybierzObiekt(obiektyNaLiscie[0]); return; }
+    if (adresyNaLiscie.length > 0) { wybierzAdres(adresyNaLiscie[0]); return; }
     setGeocoding(true);
     try {
       const res = await fetch(`/api/geocode?q=${encodeURIComponent(q)}`);
       const data = await res.json();
-      if (Array.isArray(data) && data.length) {
-        const lat = parseFloat(data[0].lat);
-        const lng = parseFloat(data[0].lon);
-        onChange({ venue: null, lat, lng, address: data[0].display_name });
-        setFlyTarget({ lat, lng });
-        setSearch('');
-      }
+      const p = Array.isArray(data) && data.length ? naPodpowiedz(data[0]) : null;
+      if (p) wybierzAdres(p);
     } catch { /* ignore */ }
     setGeocoding(false);
   }
@@ -201,7 +273,7 @@ export default function UnifiedLocationPickerImpl({ sport, value, onChange }: Pr
     try {
       const res = await fetch(`/api/geocode?lat=${lat}&lon=${lng}`);
       const data = await res.json();
-      if (data.display_name) address = data.display_name;
+      if (data.display_name) address = skrocAdres(data.display_name);
     } catch { /* keep coords */ }
     onChange({ venue: null, lat, lng, address });
   }
@@ -236,18 +308,16 @@ export default function UnifiedLocationPickerImpl({ sport, value, onChange }: Pr
         </button>
       </div>
 
-      {/* Dropdown list of search results */}
-      {znalezione !== null && visible.length > 0 && (
-        <div className="absolute top-14 left-2 right-2 z-[1001] rounded-lg bg-white/95 shadow backdrop-blur-sm border border-slate-200 max-h-64 overflow-y-auto">
-          {visible.slice(0, 8).map((field) => (
+      {/* Jedna lista: obiekty z katalogu, pod nimi adresy. `z-[1002]`, nie
+          1001 jak pole: lista sięga dołu mapy, a przycisk „pokaż moją okolicę"
+          (też 1001, później w DOM) przykrywał wtedy podpowiedzi adresów. */}
+      {(obiektyNaLiscie.length > 0 || adresyNaLiscie.length > 0) && (
+        <div data-podpowiedzi-miejsca className="absolute top-14 left-2 right-2 z-[1002] rounded-lg bg-white/95 shadow backdrop-blur-sm border border-slate-200 max-h-64 overflow-y-auto">
+          {obiektyNaLiscie.map((field) => (
             <button
               key={field.id}
               type="button"
-              onClick={() => {
-                onChange({ venue: field, lat: field.lat, lng: field.lng, address: field.address });
-                setFlyTarget({ lat: field.lat, lng: field.lng });
-                setSearch('');
-              }}
+              onClick={() => wybierzObiekt(field)}
               className="w-full text-left px-3 py-2 hover:bg-slate-100 border-b border-slate-100 last:border-b-0 transition-colors"
             >
               <div className="flex items-start gap-2">
@@ -259,17 +329,33 @@ export default function UnifiedLocationPickerImpl({ sport, value, onChange }: Pr
               </div>
             </button>
           ))}
+          {adresyNaLiscie.length > 0 && (
+            <div className="px-3 pt-2 pb-1 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+              Adresy
+            </div>
+          )}
+          {adresyNaLiscie.map((p) => (
+            <button
+              key={p.klucz}
+              type="button"
+              onClick={() => wybierzAdres(p)}
+              className="w-full text-left px-3 py-2 hover:bg-slate-100 border-b border-slate-100 last:border-b-0 transition-colors"
+            >
+              <div className="flex items-start gap-2">
+                <MapPin className="w-4 h-4 flex-shrink-0 mt-0.5 text-slate-500" />
+                <div className="flex-1 min-w-0">
+                  <div className="font-medium text-sm text-ink truncate">{p.nazwa}</div>
+                  {p.reszta && <div className="text-xs text-slate-600 truncate">{p.reszta}</div>}
+                </div>
+              </div>
+            </button>
+          ))}
         </div>
       )}
 
-      {/* Komunikat o wynikach. Do tej pory szukanie bez trafienia wyglądało
-          identycznie jak szukanie, które jeszcze nie ruszyło — a przycisk lupy
-          (geokoder) był ukrytą afordancją, o której nic nie mówiło. */}
-      {(filtrOdsial || brakWynikow) && (
+      {brakWynikow && (
         <div className="absolute top-14 left-2 right-2 z-[1001] rounded-lg bg-white/95 px-3 py-2 text-xs text-slate-600 shadow backdrop-blur-sm">
-          {filtrOdsial
-            ? `Żadne ze znalezionych miejsc nie ma w opisie sportu „${sportLabel(sport ?? '')}", pokazujemy wszystkie.`
-            : 'Nie znaleziono takiego miejsca. Naciśnij lupę, żeby wyszukać adres, albo dotknij mapy w wybranym punkcie.'}
+          Nie znaleźliśmy takiego miejsca ani adresu. Dotknij mapy w wybranym punkcie, żeby je zaznaczyć.
         </div>
       )}
 
