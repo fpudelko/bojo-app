@@ -8,7 +8,7 @@ import Link from 'next/link';
 import { format, parseISO } from 'date-fns';
 import { pl } from 'date-fns/locale';
 import {
-  Calendar, CalendarPlus, Clock, MapPin, Users, UserPlus, Trash2, Lock, Globe, Share2, Check, X, Pencil, Banknote, Trophy, Star, BanIcon, RotateCcw, Unlock, AlertTriangle, Copy, ChevronDown, ChevronRight, ArrowLeft, Navigation, Settings, Tag, Eye, Link2 as LinkIcon, ShieldCheck, WifiOff, ListOrdered,
+  Calendar, CalendarPlus, Clock, MapPin, Users, UserPlus, Trash2, Lock, Globe, Share2, Check, X, Pencil, Banknote, Trophy, Star, BanIcon, RotateCcw, Unlock, AlertTriangle, Copy, ChevronDown, ChevronRight, ArrowLeft, Navigation, Settings, Tag, Eye, Link2 as LinkIcon, ShieldCheck, WifiOff, ListOrdered, Info,
 } from 'lucide-react';
 import Header from '@/components/layout/Header';
 import Button from '@/components/ui/Button';
@@ -74,7 +74,7 @@ import type {
 import { sportEmoji, sportLabel } from '@/lib/sports';
 import {
   przejmijWpisGoscia, udostepnijZaproszenieGoscia, pobierzTokenGoscia, linkPrzejeciaWpisu,
-  podejrzyjWpisGoscia,
+  podejrzyjWpisGoscia, przyjmijOferteGoscia, odpuscOferteGoscia,
 } from '@/lib/guestClaim';
 import { zapamietajWpisGoscia, mojWpisGoscia, zapomnijWpisGoscia } from '@/lib/mojWpisGoscia';
 import { tekstRozliczenia } from '@/lib/settlementShare';
@@ -675,6 +675,10 @@ export default function EventDetailClient() {
   // Player whose remove / to-reserve choices are open (the red X).
   const [akcjeGracza, setAkcjeGracza] = useState<string | null>(null);
   /** Podgląd wpisu gościa pod `mojTokenGoscia` — patrz useEffect niżej (X-9). */
+  // Lovable audit A3: the entry behind the saved token is gone (request
+  // declined or removed). Kept as a card for this visit instead of a toast
+  // that vanished in seconds and left a page like a stranger's.
+  const [zapisGosciaZniknal, setZapisGosciaZniknal] = useState(false);
   const [wpisGoscia, setWpisGoscia] = useState<Awaited<ReturnType<typeof podejrzyjWpisGoscia>>>(null);
   // Ile osób „Powtórz mecz” zaprosiło z poprzedniego składu (?zaproszono=N,
   // F-5) — panel „Mecz gotowy” dokłada o tym jedną linię.
@@ -859,7 +863,7 @@ export default function EventDetailClient() {
         // wrócił sam (`joinBarVisible` zależy od `!mojTokenGoscia`).
         zapomnijWpisGoscia(id);
         setMojTokenGoscia(null);
-        toast('Twojego zapisu już nie ma na liście (organizator mógł go usunąć albo odrzucić prośbę). Możesz zapisać się ponownie.');
+        setZapisGosciaZniknal(true);
         return;
       }
       setWpisGoscia(wpis);
@@ -1146,8 +1150,23 @@ export default function EventDetailClient() {
     ? pozycjaWKolejce(myConfirmed, reserves, gkEnabled)
     : null;
   // A freed spot currently offered to me (I'm on the reserve and it's my turn).
-  const myClaimOffer = reserves.find((p) => p.userId === user?.id && p.claimOfferedAt);
+  // `p.userId &&`: a guest row has no userId and a logged-out visitor has no
+  // user, so `undefined === undefined` handed every stranger a guest's offer.
+  const myClaimOffer = reserves.find((p) => p.userId && p.userId === user?.id && p.claimOfferedAt);
   const claimDeadline = myClaimOffer ? terminOferty(myClaimOffer, event.reserveClaimMinutes) : null;
+  // An expired offer is not an offer: the card used to read "Masz czas czas
+  // minął" while the guest bar still said "Masz czas do 23:06".
+  const ofertaKontaAktywna = !!myClaimOffer && (!claimDeadline || claimDeadline.getTime() > Date.now());
+  const ofertaGosciaDo = !user && wpisGoscia?.naRezerwie && wpisGoscia.ofertaDo ? new Date(wpisGoscia.ofertaDo) : null;
+  const ofertaGosciaAktywna = !!ofertaGosciaDo && ofertaGosciaDo.getTime() > Date.now();
+  const terminOfertyTeraz = ofertaGosciaAktywna ? ofertaGosciaDo : ofertaKontaAktywna ? claimDeadline : null;
+  // A guest has no userId, so the queue position is found by name, and only
+  // when the name is unique among guests on the reserve.
+  const pozycjaGosciaNaRezerwie = (() => {
+    if (user || !wpisGoscia?.naRezerwie) return 0;
+    const kandydaci = reserves.map((p, i) => ({ p, i })).filter(({ p }) => !p.userId && p.name === wpisGoscia.imie);
+    return kandydaci.length === 1 ? kandydaci[0].i + 1 : 0;
+  })();
   // Rezerwowi z aktywną ofertą trzymają miejsce, choć formalnie są jeszcze na
   // rezerwie (X-4). Bez tego ktoś z zewnątrz widział „Zostało 1 wolne
   // miejsce" i okno „Zapisać się na mecz?", choć baza i tak kierowała zapis
@@ -1241,10 +1260,15 @@ export default function EventDetailClient() {
   };
 
   const handleAcceptClaim = async () => {
-    if (!myClaimOffer) return;
+    if (!ofertaKontaAktywna && !ofertaGosciaAktywna) return;
     setBusy(true);
     try {
-      await acceptReserveClaim(myClaimOffer.id);
+      if (ofertaGosciaAktywna && mojTokenGoscia) {
+        await przyjmijOferteGoscia(mojTokenGoscia);
+        setWpisGoscia(await podejrzyjWpisGoscia(mojTokenGoscia));
+      } else if (myClaimOffer) {
+        await acceptReserveClaim(myClaimOffer.id);
+      }
       await load();
       toast('Jesteś w składzie! ⚽');
     } catch (e) {
@@ -1253,7 +1277,7 @@ export default function EventDetailClient() {
   };
 
   const handleDeclineClaim = async () => {
-    if (!myClaimOffer) return;
+    if (!ofertaKontaAktywna && !ofertaGosciaAktywna) return;
     if (await potwierdz({
       tytul: 'Odpuszczasz to miejsce?',
       konsekwencje: [
@@ -1272,7 +1296,12 @@ export default function EventDetailClient() {
     }) !== 'tak') return;
     setBusy(true);
     try {
-      await declineReserveClaim(myClaimOffer.id, event.id);
+      if (ofertaGosciaAktywna && mojTokenGoscia) {
+        await odpuscOferteGoscia(mojTokenGoscia);
+        setWpisGoscia(await podejrzyjWpisGoscia(mojTokenGoscia));
+      } else if (myClaimOffer) {
+        await declineReserveClaim(myClaimOffer.id, event.id);
+      }
       await load();
       toast('Miejsce przeszło do kolejnej osoby');
     } catch (e) {
@@ -3129,6 +3158,95 @@ export default function EventDetailClient() {
                     </p>
                   );
                 }
+                // Lovable audit A2: the offer of a freed spot is THE thing to do on
+                // this page, so it sits at the top. It used to be under the squad,
+                // hidden behind the bottom bar, with a second "Przyjmij" in the bar
+                // leading to another page.
+                if (terminOfertyTeraz || ofertaKontaAktywna) {
+                  return (
+                    <div className="mt-3 rounded-2xl border-2 border-green-300 bg-green-50 p-4" data-status-meczu data-oferta-miejsca>
+                      <p className="text-sm font-bold text-green-900">Zwolniło się miejsce, jesteś następny!</p>
+                      <p className="mt-0.5 text-xs text-green-800">
+                        {terminOfertyTeraz
+                          ? <>Masz czas <span className="font-semibold">{krotkiTermin(terminOfertyTeraz)}</span>. Później miejsce przejdzie do kolejnej osoby, a Ty wrócisz na koniec kolejki.</>
+                          : <>Potwierdź, żeby wejść do składu.</>}
+                      </p>
+                      <div className="mt-3 flex gap-2">
+                        <button
+                          onClick={handleAcceptClaim}
+                          disabled={busy}
+                          className="flex-1 rounded-xl bg-primary-700 px-3 py-2.5 text-sm font-bold text-white transition hover:bg-primary-800 disabled:opacity-50"
+                        >
+                          Wchodzę
+                        </button>
+                        <button
+                          onClick={handleDeclineClaim}
+                          disabled={busy}
+                          className="rounded-xl border border-green-300 px-3 py-2.5 text-sm font-medium text-green-800 transition hover:bg-green-100 disabled:opacity-50"
+                        >
+                          Odpuszczam
+                        </button>
+                      </div>
+                    </div>
+                  );
+                }
+                // Lovable audit A1: a guest without an account saw the page as a
+                // stranger would; now the same three states as a player with one.
+                if (!user && zapisGosciaZniknal && !mojTokenGoscia) {
+                  return (
+                    <div className="mt-3 rounded-2xl border border-slate-600 bg-slate-800 px-4 py-3.5" data-status-meczu data-zapis-zniknal>
+                      <div className="flex items-start gap-3">
+                        <Info className="mt-0.5 h-5 w-5 shrink-0 text-slate-300" strokeWidth={2.25} />
+                        <div className="min-w-0 flex-1">
+                          <p className="text-sm font-semibold text-white">Nie ma Cię już na liście</p>
+                          <p className="mt-0.5 text-xs leading-snug text-slate-300">
+                            Organizator nie przyjął prośby albo usunął zapis. Jeśli to pomyłka, napisz do niego albo zapisz się jeszcze raz.
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                }
+                if (!user && mojTokenGoscia && wpisGoscia) {
+                  if (wpisGoscia.czekaNaAkceptacje) {
+                    return (
+                      <div className="mt-3 rounded-2xl border border-blue-400/40 bg-blue-500/10 px-4 py-3.5" data-status-meczu>
+                        <div className="flex items-center gap-3">
+                          <Clock className="h-5 w-5 shrink-0 text-blue-300" strokeWidth={2.25} />
+                          <div className="min-w-0 flex-1">
+                            <p className="text-sm font-semibold text-white">Oczekujesz na akceptację</p>
+                            <p className="mt-0.5 text-xs leading-snug text-slate-300">
+                              Gdy organizator zatwierdzi prośbę, napiszemy na e-mail. Stan widać też tutaj.
+                            </p>
+                          </div>
+                          <Link
+                            href={`/gracz/przejmij/${mojTokenGoscia}`}
+                            className="shrink-0 rounded-xl border border-slate-500 px-3 py-1.5 text-xs font-semibold text-slate-100 transition-colors hover:bg-white/10"
+                          >
+                            Anuluj
+                          </Link>
+                        </div>
+                      </div>
+                    );
+                  }
+                  if (wpisGoscia.naRezerwie) {
+                    return (
+                      <p className={`${pill} bg-blue-500/15 text-blue-200`} data-status-meczu>
+                        <Clock className="h-4 w-4 shrink-0" strokeWidth={2.5} />
+                        <span>
+                          Rezerwa{pozycjaGosciaNaRezerwie ? `: jesteś ${pozycjaGosciaNaRezerwie}. w kolejce` : ''}
+                          <span className="block text-xs font-normal text-blue-200/80">Gdy zwolni się miejsce, zaproponujemy je Tobie.</span>
+                        </span>
+                      </p>
+                    );
+                  }
+                  return (
+                    <p className={`${pill} bg-primary-700 text-white`} data-status-meczu>
+                      <Check className="h-4 w-4 shrink-0" strokeWidth={2.75} />
+                      <span>Grasz w tym meczu</span>
+                    </p>
+                  );
+                }
                 if (myPendingRequest) {
                   // One card at the top instead of a pill plus a second box
                   // under the squad (2026-12-08). Blue = "waiting for a
@@ -4088,7 +4206,7 @@ export default function EventDetailClient() {
                               Do składu
                             </button>
                           )}
-                          {p.userId === user?.id ? (
+                          {p.userId && p.userId === user?.id ? (
                             <button onClick={() => handleRemove(p.id, 'Zrezygnowano z rezerwy')} disabled={busy} className="shrink-0 rounded p-1.5 text-slate-400 hover:text-red-500" title="Zrezygnuj z rezerwy">
                               <Trash2 className="h-4 w-4" />
                             </button>
@@ -4216,36 +4334,6 @@ export default function EventDetailClient() {
                     </li>
                   </ul>
                 </div>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* ── OFERTA MIEJSCA Z REZERWY — tylko dla osoby, której dotyczy ── */}
-        {tab === 'sklad' && myClaimOffer && !eventStarted && (
-          <div className="px-4">
-            <div className="rounded-2xl border-2 border-green-300 bg-green-50 p-4">
-              <p className="text-sm font-bold text-green-900">Zwolniło się miejsce, jesteś następny!</p>
-              <p className="mt-0.5 text-xs text-green-800">
-                {claimDeadline
-                  ? <>Masz czas <span className="font-semibold">{krotkiTermin(claimDeadline)}</span>. Później miejsce przejdzie do kolejnej osoby, a Ty wrócisz na koniec kolejki.</>
-                  : <>Potwierdź, żeby wejść do składu.</>}
-              </p>
-              <div className="mt-3 flex gap-2">
-                <button
-                  onClick={handleAcceptClaim}
-                  disabled={busy}
-                  className="flex-1 rounded-xl bg-primary-700 px-3 py-2.5 text-sm font-bold text-white transition hover:bg-primary-800 disabled:opacity-50"
-                >
-                  Wchodzę
-                </button>
-                <button
-                  onClick={handleDeclineClaim}
-                  disabled={busy}
-                  className="rounded-xl border border-green-300 px-3 py-2.5 text-sm font-medium text-green-800 transition hover:bg-green-100 disabled:opacity-50"
-                >
-                  Odpuszczam
-                </button>
               </div>
             </div>
           </div>
@@ -4673,28 +4761,38 @@ export default function EventDetailClient() {
             Pasek stoi w miejscu paska „Dołącz" (ten się wtedy nie renderuje,
             patrz `joinBarVisible`) i prowadzi na stronę wpisu, gdzie widać
             stan meczu i jest „Nie mogę grać". */}
-        {(tab !== 'rozmowa' || !mozeWidziecRozmowe) && mojTokenGoscia && !eventStarted && <HideBottomNav />}
-        {(tab !== 'rozmowa' || !mozeWidziecRozmowe) && mojTokenGoscia && !eventStarted && (
+        {(tab !== 'rozmowa' || !mozeWidziecRozmowe) && mojTokenGoscia && !eventStarted && !ofertaGosciaAktywna && <HideBottomNav />}
+        {/* Hidden while an offer stands: the offer card at the top has the
+            buttons, and a second "Przyjmij" here led to another page (A2). */}
+        {(tab !== 'rozmowa' || !mozeWidziecRozmowe) && mojTokenGoscia && !eventStarted && !ofertaGosciaAktywna && (
           <div
             data-pasek-meczu className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-100 bg-canvas/90 px-4 pt-3 backdrop-blur-md dark:border-slate-700"
             style={{ paddingBottom: 'calc(1.5rem + env(safe-area-inset-bottom))' }}
           >
             <div className="mx-auto flex max-w-2xl items-center gap-3">
               <p className="min-w-0 flex-1 text-sm">
+                {/* Lovable audit A1: the state, not a generic "Jesteś zapisany(a)"
+                    shown alike to the waiting, the reserve and the squad. */}
                 <span className="font-semibold text-ink">
-                  {wpisGoscia?.ofertaDo ? 'Zwolniło się miejsce, jest Twoje' : 'Jesteś zapisany(a)'}
+                  {wpisGoscia?.czekaNaAkceptacje
+                    ? 'Czekasz na akceptację'
+                    : wpisGoscia?.naRezerwie
+                      ? `Rezerwa${pozycjaGosciaNaRezerwie ? `: ${pozycjaGosciaNaRezerwie}. w kolejce` : ''}`
+                      : wpisGoscia ? 'Grasz w tym meczu' : 'Jesteś zapisany(a)'}
                 </span>
                 <span className="block text-xs text-slate-500 dark:text-slate-400">
-                  {wpisGoscia?.ofertaDo
-                    ? `Masz czas do ${format(new Date(wpisGoscia.ofertaDo), 'HH:mm', { locale: pl })}`
-                    : 'Zapis bez konta: zarządzasz nim linkiem'}
+                  {wpisGoscia?.czekaNaAkceptacje
+                    ? 'Organizator jeszcze nie przyjął prośby'
+                    : wpisGoscia?.naRezerwie
+                      ? 'Nie grasz, dopóki nie zwolni się miejsce'
+                      : 'Zapis bez konta'}
                 </span>
               </p>
               <Link
                 href={`/gracz/przejmij/${mojTokenGoscia}`}
                 className="flex h-11 shrink-0 items-center justify-center rounded-2xl bg-primary-700 px-4 text-[15px] font-bold text-white transition active:scale-[0.99]"
               >
-                {wpisGoscia?.ofertaDo ? 'Przyjmij →' : 'Zarządzaj zapisem →'}
+                Zarządzaj zapisem →
               </Link>
             </div>
           </div>
@@ -6050,7 +6148,7 @@ export default function EventDetailClient() {
           className={`fixed inset-0 bg-black/50 flex items-end sm:items-center justify-center ${WARSTWA.modal} p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]`}
           onClick={() => setShowAccountPrompt(false)}
         >
-          <div className="bg-white dark:bg-slate-800 rounded-2xl p-6 w-full max-w-sm" onClick={(e) => e.stopPropagation()}>
+          <div className="bg-white dark:bg-slate-800 rounded-2xl p-6 w-full max-w-sm max-h-[calc(100dvh-2rem)] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
             <h2 className="font-display text-xl font-bold text-ink">
               {newUserAlreadyJoined
                 // Bez rodzaju, jak reszta okna (X-11) — „dołączyłeś" zakłada
@@ -6058,20 +6156,49 @@ export default function EventDetailClient() {
                 ? 'Ten zapis już jest na liście.'
                 : newUserPending
                   ? 'Prośba wysłana, czeka na akceptację.'
-                  : newUserIsReserve ? 'Zapisano! Jesteś na liście rezerwowej.' : 'Świetnie! Jesteś w składzie.'}
+                  : newUserIsReserve ? 'Jesteś na liście rezerwowej' : 'Jesteś w składzie'}
             </h2>
-            <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-              {newUserHasAccount
-                ? 'Ten e-mail ma już konto w Bojo. Zaloguj się, żeby zobaczyć więcej szczegółów, przypiszemy ten zapis do Ciebie.'
-                : newUserAlreadyJoined
-                  ? 'Twój zapis jest już na liście. Konto nie jest potrzebne, a jeśli chcesz, zajmie 15 sekund i daje:'
-                  : newUserPending
-                    ? 'Prośba dotarła do organizatora. Konto nie jest potrzebne, a jeśli chcesz, zajmie 15 sekund i daje:'
-                    // „Ostatni krok” mówiło, że zapis nie jest skończony, choć
-                    // był — rodziło to pytania „czy mnie zapisało?” do
-                    // organizatora (W-6, docs/faza1-przejscie-e2e-plan.md).
-                    : 'Zapis gotowy, organizator Cię widzi. Konto nie jest potrzebne, a jeśli chcesz, zajmie 15 sekund i daje:'}
-            </p>
+            {newUserHasAccount ? (
+              <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+                Ten e-mail ma już konto w Bojo. Zaloguj się, żeby zobaczyć więcej szczegółów, przypiszemy ten zapis do Ciebie.
+              </p>
+            ) : (
+              <>
+                {/* Lovable audit A6: this screen sold the account and said
+                    nothing about the match. Now the match comes first (when,
+                    where, calendar, a friend), the account right under it. */}
+                {newUserEmail && (
+                  <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+                    {newUserPending
+                      ? `Gdy organizator przyjmie prośbę, napiszemy na ${newUserEmail}.`
+                      : `Przypomnienie przed meczem wyślemy na ${newUserEmail}.`}
+                  </p>
+                )}
+                <div className="mt-4 rounded-xl border border-slate-200 p-3 text-sm dark:border-slate-700" data-podsumowanie-zapisu>
+                  <p className="font-semibold text-ink">{eventDisplayTitle(event)}</p>
+                  <p className="mt-0.5 text-slate-600 dark:text-slate-300">
+                    {zWielkiejLitery(dataPelna.replace(',', ''))}{timeStr ? `, ${timeStr.replace('–', ' do ')}` : ''}
+                  </p>
+                  {eventLoc.primary && <p className="text-slate-600 dark:text-slate-300">{eventLoc.primary}</p>}
+                </div>
+                <div className="mt-2 grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={handleDoKalendarza}
+                    className="flex h-10 items-center justify-center gap-1.5 rounded-xl border border-slate-300 text-sm font-semibold text-ink transition hover:bg-slate-50 dark:border-slate-600 dark:hover:bg-slate-700"
+                  >
+                    <CalendarPlus className="h-4 w-4" /> Do kalendarza
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleShare}
+                    className="flex h-10 items-center justify-center gap-1.5 rounded-xl border border-slate-300 text-sm font-semibold text-ink transition hover:bg-slate-50 dark:border-slate-600 dark:hover:bg-slate-700"
+                  >
+                    <Share2 className="h-4 w-4" /> Zaproś kolegę
+                  </button>
+                </div>
+              </>
+            )}
 
             {/* Trzy wartości — tylko dla osób BEZ konta. Właściciela konta nie ma sensu
                 przekonywać do czegoś, co już ma; jemu skracamy ekran do logowania.
@@ -6080,14 +6207,20 @@ export default function EventDetailClient() {
                 treści, w tym dwie nieprawdziwe obietnice ("dołączysz do ekipy",
                 "przejrzysz otwarte gry w okolicy"). */}
             {!newUserHasAccount && (
-              <ul className="mt-4 space-y-2.5 border-t border-slate-100 dark:border-slate-700 pt-4 text-xs text-slate-700 dark:text-slate-300">
-                {KORZYSCI_KONTA.map((korzysc) => (
-                  <li key={korzysc} className="flex gap-2">
-                    <Check className="h-4 w-4 text-primary-600 dark:text-primary-400 shrink-0 mt-0.5" />
-                    <span>{korzysc}</span>
-                  </li>
-                ))}
-              </ul>
+              <div className="mt-5 border-t border-slate-100 pt-4 dark:border-slate-700">
+                {/* Owner, 2026-12-20: "załóż konto" has to stand out, not hide
+                    behind a link. A heading of its own, the form right below. */}
+                <p className="text-base font-bold text-ink">Załóż konto w 15 sekund</p>
+                <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">Nie musisz, zapis już jest. Konto daje:</p>
+                <ul className="mt-2.5 space-y-2 text-xs text-slate-700 dark:text-slate-300">
+                  {KORZYSCI_KONTA.map((korzysc) => (
+                    <li key={korzysc} className="flex gap-2">
+                      <Check className="h-4 w-4 text-primary-600 dark:text-primary-400 shrink-0 mt-0.5" />
+                      <span>{korzysc}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
             )}
 
             {/* Potwierdzenie przez Google — natychmiastowe, jeden klik */}
@@ -6148,7 +6281,7 @@ export default function EventDetailClient() {
               disabled={accountBusy}
               className="mt-3 w-full text-xs text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-300 disabled:opacity-50"
             >
-              {newUserHasAccount ? 'Pomiń i zobacz skład bez logowania' : 'Nie teraz, zostaję bez konta'}
+              {newUserHasAccount ? 'Pomiń i zobacz skład bez logowania' : 'Nie teraz, wracam do meczu'}
             </button>
 
             {/* Fallback link — tylko dla ścieżki zakładania konta; ekran dla właściciela
