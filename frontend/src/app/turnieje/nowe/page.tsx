@@ -76,7 +76,7 @@ export default function NowyTurniejPage() {
   const dataOk = !!dataStartu;
   const zapisyOk = !zapisyDo || !dataStartu || zapisyDo <= dataStartu;
   const skladOk = maxZawodnikow > 0;
-  const zasadyOk = Object.values(zasady).every((v) => typeof v === 'boolean' || typeof v === 'string' || Number.isFinite(v));
+  const zasadyOk = Object.values(zasady).every((v) => v === null || typeof v === 'boolean' || typeof v === 'string' || Number.isFinite(v));
   const formulaOk = !innaFormula || opisFormuly.trim().length > 0;
   const gotowe = nazwaOk && dataOk && zapisyOk && skladOk && zasadyOk && formulaOk && maxDruzyn >= 2;
 
@@ -106,6 +106,8 @@ export default function NowyTurniejPage() {
           minZawodnikow: 1,
           maxZawodnikow,
           ...zasady,
+          // Osobny czas pucharu tylko w „grupy + puchar” (221); brak = jak grupy.
+          czasMeczuPucharMin: format === 'grupy_puchar' ? zasady.czasMeczuPucharMin ?? undefined : undefined,
           wymagaAkceptacji,
           wpisoweGrosze: Number.isFinite(wpisoweGrosze) ? wpisoweGrosze : 0,
           wpisoweBezKwoty,
@@ -145,6 +147,9 @@ export default function NowyTurniejPage() {
     // szacunek przelicza się na prawdziwej liczbie aren.
     liczbaAren: Math.max(1, liczbaBoisk),
     czasMeczuMin: Number.isFinite(zasady.czasMeczuMin) ? zasady.czasMeczuMin : DOMYSLNE_ZASADY.czasMeczuMin,
+    czasMeczuPucharMin: format === 'grupy_puchar' && Number.isFinite(zasady.czasMeczuPucharMin)
+      ? zasady.czasMeczuPucharMin ?? undefined
+      : undefined,
     przerwaMin: Number.isFinite(zasady.przerwaMin) ? zasady.przerwaMin : DOMYSLNE_ZASADY.przerwaMin,
     dataStartu: dataStartu || undefined,
     godzinaStartu,

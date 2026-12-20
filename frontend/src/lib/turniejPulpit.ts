@@ -188,12 +188,12 @@ export interface CentrumTurnieju<T> {
 type MeczCentrum = Pick<
   TurniejMecz,
   'status' | 'numer' | 'zaplanowanyAt' | 'zakonczonyAt' | 'druzynaAId' | 'druzynaBId' | 'arenaId' | 'rozpoczetyAt' | 'czasGryMin'
->;
+> & Partial<Pick<TurniejMecz, 'faza'>>;
 
 export function centrumTurnieju<T extends MeczCentrum>(
   mecze: readonly T[],
   teraz: Date,
-  opcje: { najblizsze?: number; ostatnie?: number; liczbaAren?: number; czasMeczuMin?: number } = {},
+  opcje: { najblizsze?: number; ostatnie?: number; liczbaAren?: number; czasMeczuMin?: number; czasMeczuPucharMin?: number } = {},
 ): CentrumTurnieju<T> {
   // Wolny los (171): nikt w nim nie gra, więc nie jest ani następnym meczem,
   // ani wynikiem. Ta sama reguła co na stronie publicznej.
@@ -220,7 +220,7 @@ export function centrumTurnieju<T extends MeczCentrum>(
     : null;
 
   // Próg „trwa za długo” = dwa czasy gry TEGO meczu (200: mecz może mieć własny).
-  const prog = (m: T) => czasGryMeczu(m, { czasMeczuMin: opcje.czasMeczuMin ?? 0 }) * 2 * 60_000;
+  const prog = (m: T) => czasGryMeczu(m, { czasMeczuMin: opcje.czasMeczuMin ?? 0, czasMeczuPucharMin: opcje.czasMeczuPucharMin }) * 2 * 60_000;
   const przeciagniete = naZywo.filter((m) =>
     prog(m) > 0 && m.rozpoczetyAt && teraz.getTime() - new Date(m.rozpoczetyAt).getTime() > prog(m));
 

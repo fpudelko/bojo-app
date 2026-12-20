@@ -437,6 +437,7 @@ export default function PanelClient() {
 
   const zasadyTurnieju: WartosciZasad = {
     czasMeczuMin: turniej.czasMeczuMin,
+    czasMeczuPucharMin: turniej.czasMeczuPucharMin ?? null,
     przerwaMin: turniej.przerwaMin,
     punktyZaWygrana: turniej.punktyZaWygrana,
     punktyZaRemis: turniej.punktyZaRemis,
@@ -469,6 +470,10 @@ export default function PanelClient() {
 
   const zapiszSzkic = async () => {
     const dane: Partial<TurniejCreate> = { ...szkic, ...zmianyZasad() };
+    // Osobny czas pucharu żyje tylko w „grupy + puchar” (221). Po zmianie
+    // formatu na inny zdejmujemy go, inaczej drabinka samego pucharu grałaby
+    // czasem, którego panel już nie pokazuje.
+    if ((dane.format ?? turniej.format) !== 'grupy_puchar' && turniej.czasMeczuPucharMin) dane.czasMeczuPucharMin = null;
     if (dane.maxDruzyn !== undefined) dane.maxDruzyn = Math.min(64, Math.max(2, Number(dane.maxDruzyn) || 2));
     // Minimalny skład wypadł z modułu; wysyłamy 1, żeby CHECK `min <= max`
     // (145) nie odrzucił małego składu w starym turnieju.
@@ -744,6 +749,7 @@ export default function PanelClient() {
       // Start w czasie POLSKIM, nie w strefie urządzenia organizatora.
       startAt: instantZCzasuPolskiego(turniej.dataStartu, turniej.godzinaStartu),
       czasMeczuMin: turniej.czasMeczuMin,
+      czasMeczuPucharMin: turniej.czasMeczuPucharMin,
       przerwaMin: turniej.przerwaMin,
     });
     setPodglad(ulozone);
@@ -792,7 +798,7 @@ export default function PanelClient() {
     // PRZERWA NA MECZACH (2026-11-21): nie blokujemy, pytamy. Organizator
     // czasem świadomie gra obok przerwy na drugiej arenie; częściej pomylił
     // godzinę albo chce, żeby mecze poszły po przerwie.
-    const kolizje = meczeNachodzaceNaPrzerwe(mecze, dane.odAt, dane.doAt, turniej.czasMeczuMin);
+    const kolizje = meczeNachodzaceNaPrzerwe(mecze, dane.odAt, dane.doAt, turniej);
     let przesun: { id: string; zaplanowanyAt: string }[] = [];
     if (kolizje.length > 0) {
       const numery = [...kolizje].sort((a, b) => a.numer - b.numer).map((m) => `M${m.numer}`).join(', ');
@@ -807,7 +813,7 @@ export default function PanelClient() {
         anulujLabel: 'Popraw godziny',
       });
       if (wynik === 'nie') return;
-      if (wynik === 'tak') przesun = przesuniecieZaPrzerwe(mecze, dane.odAt, dane.doAt, turniej.czasMeczuMin);
+      if (wynik === 'tak') przesun = przesuniecieZaPrzerwe(mecze, dane.odAt, dane.doAt, turniej);
     }
     try {
       if (przerwaEdycja.id) await zmienPrzerwe(przerwaEdycja.id, dane);
@@ -1835,7 +1841,7 @@ export default function PanelClient() {
               {podglad ? (
                 <div className="space-y-3">
                   {(() => {
-                    const szac = szacunekCzasu(podglad, { liczbaAren: Math.max(1, areny.length), czasMeczuMin: turniej.czasMeczuMin, przerwaMin: turniej.przerwaMin });
+                    const szac = szacunekCzasu(podglad, { liczbaAren: Math.max(1, areny.length), czasMeczuMin: turniej.czasMeczuMin, czasMeczuPucharMin: turniej.czasMeczuPucharMin, przerwaMin: turniej.przerwaMin });
                     return (
                       <p className="text-sm text-slate-600 dark:text-slate-300">
                         {/* Bez słowa „fal". To pojęcie z wnętrza generatora:
@@ -2551,7 +2557,7 @@ export default function PanelClient() {
                   return bezZmian ? null : nowe;
                 })}
               />
-              <p className="text-xs text-slate-500">Czas meczu i przerwa liczą orientacyjne godziny w terminarzu. Niczego nie uruchamiają same.</p>
+              <p className="text-xs text-slate-500">Czas meczu i przerwa liczą godziny przy generowaniu terminarza. Zmiana nie przesuwa godzin w gotowym terminarzu, ale zegar meczu od razu liczy nowy czas.</p>
             </div>
 
             {maWpisowe(turniej) && (

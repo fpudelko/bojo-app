@@ -29,7 +29,7 @@ import WierszPrzerwy from '@/components/turnieje/WierszPrzerwy';
 import WierszDnia from '@/components/turnieje/WierszDnia';
 import TerminarzLigi from '@/components/turnieje/TerminarzLigi';
 import { chwilaWPolsce } from '@/lib/czasPolski';
-import { FAZA_LABEL, FORMAT_LABEL, opisFormatu, etykietaTerminuTurnieju, kolejkaDnia, stanTurnieju, stanZapisowTurnieju, liczDruzynyWTurnieju, liczCzekajaceZgloszenia, etykietaZdobyczy, maBramkarza, etykietaTerminuMeczu, porownajTermin, terminarzZPrzerwami, meczPrzed, zawezDoMeczow, nazwaGrupyPelna, tytulGrupy, terminMinal, miejsceTurnieju, ligaWieleDni } from '@/lib/turniejEtykiety';
+import { FAZA_LABEL, FORMAT_LABEL, opisFormatu, etykietaTerminuTurnieju, kolejkaDnia, stanTurnieju, stanZapisowTurnieju, liczDruzynyWTurnieju, liczCzekajaceZgloszenia, etykietaZdobyczy, maBramkarza, etykietaTerminuMeczu, porownajTermin, terminarzZPrzerwami, meczPrzed, zawezDoMeczow, nazwaGrupyPelna, tytulGrupy, terminMinal, miejsceTurnieju, ligaWieleDni, opisCzasuMeczu } from '@/lib/turniejEtykiety';
 import { kolejnoscEtapow, najpierwMoje, opisAwansu, tabeleTurnieju, type EtapTabeli } from '@/lib/turniejTabela';
 import { krolStrzelcow as wyznaczKrolaStrzelcow, obliczKlasyfikacje, posortujKlasyfikacje } from '@/lib/turniejStatystyki';
 import { linkDoTurnieju, udostepnijTurniej } from '@/lib/turniejShare';
@@ -1229,7 +1229,7 @@ export default function TurniejClient() {
                   {/* Siatkówka (200): zasady setów mówią więcej niż minuty. */}
                   {jestSportemSetowym(turniej.sport)
                     ? <>Mecz: {opisZasadSetow(turniej)}</>
-                    : <>Mecz {turniej.czasMeczuMin} min</>}
+                    : <>{opisCzasuMeczu(turniej).replace(/^m/, 'M')}</>}
                   {turniej.przerwaMin > 0 && `, przerwa ${turniej.przerwaMin} min`}
                   {/* Punkty tylko, gdy odbiegają od 3/1, a o karnych wcale: to,
                       co oczywiste, zasłaniało to, co ważne (uwaga właściciela

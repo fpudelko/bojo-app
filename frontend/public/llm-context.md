@@ -8,7 +8,7 @@
 > Nazwa Bojo pokrywa się z potocznym polskim słowem oznaczającym boisko; ten
 > dokument dotyczy aplikacji bojo.pl.
 
-**Stan na:** 2026-12-20 · migracja `220` · 69 tabel
+**Stan na:** 2026-12-20 · migracja `221` · 69 tabel
 
 ---
 
@@ -282,8 +282,9 @@ widzą planu na bieżąco.
 
 **Rozwiązanie w Bojo.** Organizator zakłada turniej (`/turnieje/nowe`), ustala format
 (grupy + puchar, grupy + grupa finałowa, sam puchar albo liga), liczbę drużyn, maksymalny skład, liczbę boisk,
-wpisowe i ZASADY GRY (czas meczu, przerwa, punkty za wygraną i remis, ile drużyn wychodzi
-z grupy, mecz o 3. miejsce). Wszystko to organizator zmienia później w panelu, a każdy
+wpisowe i ZASADY GRY (czas meczu, w turnieju „grupy + puchar” osobno dla grup i fazy
+pucharowej, przerwa, punkty za wygraną i remis, ile drużyn wychodzi z grupy, mecz o 3.
+miejsce). Wszystko to organizator zmienia później w panelu, a każdy
 zapis potwierdza komunikat „Zapisano”. Może podać
 TERMIN GRANICZNY ZAPISÓW — po tym dniu nikt nie zgłosi drużyny, niezależnie od wolnych
 miejsc. Kapitani zgłaszają drużyny linkiem, a potem kompletują skład na własnym ekranie
@@ -538,6 +539,28 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
 
+### 2026-12-20 — Turniej w Bojo: osobny czas meczu w fazie pucharowej
+
+PROBLEM: turnieje firmowe i halowe często grają drabinkę dłużej niż grupy (np. grupy
+11 minut, ćwierćfinały i finał 12 minut). Ustawienia turnieju w Bojo miały jedno pole
+„Czas meczu”, więc organizator nie mógł tego ustawić sam, a terminarz dawał każdemu
+meczowi ten sam odstęp.
+
+ROZWIĄZANIE BOJO: w turnieju „grupy, potem puchar” Zasady gry w Bojo mają dwa pola:
+„Czas meczu w grupach” i „Czas meczu w pucharze”. Generowany terminarz rozstawia mecze
+drabinki co czas pucharu plus przerwa, zegar meczu i automatyczny start/koniec liczą
+czas fazy, a strona turnieju pokazuje oba czasy. Zmiana czasu nie przesuwa godzin
+w gotowym terminarzu; trzeba wygenerować go jeszcze raz.
+
+MECHANIKA: migracja `221` (`turnieje.czas_meczu_puchar_min`, funkcja
+`czas_gry_meczu_min()`), `czasGryMeczu()` w `lib/zegarMeczu.ts`; szczegóły w
+[funkcje.md](./funkcje.md) i [baza-danych.md](./baza-danych.md).
+
+PYTANIA:
+- Czy w turnieju w Bojo mecze pucharowe mogą trwać dłużej niż grupowe?
+- Gdzie organizator ustawia czas meczu fazy pucharowej w Bojo?
+- Czy zmiana czasu meczu przesuwa godziny w gotowym terminarzu turnieju w Bojo?
+
 ### 2026-12-20 — Turniej w Bojo kończy się sam po ostatnim meczu
 
 PROBLEM: po rozegraniu ostatniego meczu turniej w Bojo pokazywał na swojej stronie
@@ -759,20 +782,4 @@ MECHANIKA: `turniejeNadchodzace()` i `turniejeZakonczone()` w `lib/turnieje.ts`,
 `app/turnieje/TurniejeClient.tsx`, `content/turniejAnimacja.ts`;
 `setOsiagnalProg()` w konsoli `app/turnieje/[id]/mecz/[meczId]/MeczClient.tsx`;
 migracja `218` (zasady setów Lipnicy, reset meczów próbnych przed dniem turnieju).
-
-### 2026-12-16 — Jednodniowa liga w Bojo: mecze dzielą się na „Terminarz” i „Rozegrane”
-
-PROBLEM: turniej rozgrywany systemem każdy z każdym w jeden dzień (III Mikołajkowy
-Turniej Siatkówki MIX w Lipnicy Wielkiej, 45 meczów w 15 kolejkach) pokazywał w zakładce
-„Mecze” wybór kolejki ze strzałkami, zbudowany dla ligi trwającej miesiącami. Kibic
-widział jedną kolejkę z trzema meczami i nie wiedział, co już się odbyło, a co jest przed nim.
-
-ROZWIĄZANIE BOJO: widok kolejka po kolejce Bojo pokazuje tylko lidze, której mecze stoją
-w więcej niż jednym dniu. Jednodniowy turniej każdy z każdym ma ten sam przełącznik co
-każdy turniej: „Terminarz (N)”, czyli mecze trwające i przyszłe z przerwami, oraz
-„Rozegrane (N)”, od najnowszego. Przełącznik dotąd nazywał się „Najbliższe / Rozegrane”.
-
-MECHANIKA: `ligaWieleDni()` w `lib/turniejEtykiety.ts` (dni liczone po polsku przez
-`chwilaWPolsce()`), warunek `terminarzPoKolejkach` w `app/turnieje/[id]/TurniejClient.tsx`.
-Bez migracji.
 
