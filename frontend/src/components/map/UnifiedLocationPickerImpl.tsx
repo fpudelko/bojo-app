@@ -226,7 +226,10 @@ export default function UnifiedLocationPickerImpl({ sport, value, onChange }: Pr
   const brakWynikow = znalezione !== null && znalezione.length === 0
     && !szukanieWToku && !adresyWToku && adresy !== null && adresy.length === 0
     && search.trim().length >= 3;
-  const obiektyNaLiscie = znalezione !== null ? visible.slice(0, 8) : [];
+  // Lista pod polem to WYŁĄCZNIE trafienia szukania. Przy zerze trafień
+  // `visible` wraca do obiektów z kadru (żeby pinezki nie znikały), ale na
+  // liście wyglądałyby jak wyniki dla wpisanej frazy.
+  const obiektyNaLiscie = znalezione !== null && znalezione.length > 0 ? visible.slice(0, 8) : [];
   const adresyNaLiscie = adresy ?? [];
 
   // fitBounds tylko dla wyników szukania: liczenie go z `fields` kazałoby mapie
@@ -305,9 +308,11 @@ export default function UnifiedLocationPickerImpl({ sport, value, onChange }: Pr
         </button>
       </div>
 
-      {/* Jedna lista: obiekty z katalogu, pod nimi adresy. */}
+      {/* Jedna lista: obiekty z katalogu, pod nimi adresy. `z-[1002]`, nie
+          1001 jak pole: lista sięga dołu mapy, a przycisk „pokaż moją okolicę"
+          (też 1001, później w DOM) przykrywał wtedy podpowiedzi adresów. */}
       {(obiektyNaLiscie.length > 0 || adresyNaLiscie.length > 0) && (
-        <div data-podpowiedzi-miejsca className="absolute top-14 left-2 right-2 z-[1001] rounded-lg bg-white/95 shadow backdrop-blur-sm border border-slate-200 max-h-64 overflow-y-auto">
+        <div data-podpowiedzi-miejsca className="absolute top-14 left-2 right-2 z-[1002] rounded-lg bg-white/95 shadow backdrop-blur-sm border border-slate-200 max-h-64 overflow-y-auto">
           {obiektyNaLiscie.map((field) => (
             <button
               key={field.id}

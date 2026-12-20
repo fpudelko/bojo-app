@@ -329,7 +329,9 @@ export async function searchExplorerFields(term: string, limit = 30): Promise<Fi
   // szuka napisu „orlik poznan" w środku nazwy+adresu, a takiego nie ma:
   // „poznan" stoi w adresie, „orlik" w nazwie (audyt Lovable, C1). Każde
   // słowo musi wystąpić gdziekolwiek, kolejność nie gra roli.
-  const slowa = foldText(szukane).split(/\s+/).filter((s) => s.length > 0);
+  // Jednoznakowe człony („5" z „Kwiatowa 5") pomijamy: pasują do prawie
+  // każdego adresu i nic nie zawężają.
+  const slowa = foldText(szukane).split(/\s+/).filter((s) => s.length > 1);
   let zapytanie = podstawa();
   for (const slowo of slowa.length > 0 ? slowa : [foldText(szukane)]) {
     zapytanie = zapytanie.ilike('szukaj_norm', `%${slowo}%`);

@@ -5965,7 +5965,8 @@ export default function EventDetailClient() {
                 disabled={brakWyboruPlatnosci || (wymagaTelefonuOdMnie && mojNumer === undefined)}
                 // E2 (audyt Lovable): ten sam kolor co przycisk na pasku, który
                 // otworzył to okno. Zielony był tu drugim „głównym" kolorem.
-                className={`flex-1 font-semibold ${event.requireApproval && !isFull ? 'bg-blue-600 text-white hover:bg-blue-500' : 'bg-accent-500 text-[#1a1205] hover:bg-accent-400'}`}
+                variant={event.requireApproval && !isFull ? 'akceptacja' : 'accent'}
+                className="flex-1"
               >
                 Zapisz mnie
               </Button>
@@ -6281,7 +6282,8 @@ export default function EventDetailClient() {
                 disabled={!guestName.trim() || !guestEmail.trim() || (event.costGrosze > 0 && event.acceptedPaymentMethods.length > 0 && !guestPaymentMethod)
                   || (event.requirePhone && !guestPhone.trim())
                   || (guestRolaPelna && !event.reserveEnabled)}
-                className={`flex-1 font-semibold ${event.requireApproval && !isFull ? 'bg-blue-600 text-white hover:bg-blue-500' : 'bg-accent-500 text-[#1a1205] hover:bg-accent-400'}`}
+                variant={event.requireApproval && !isFull ? 'akceptacja' : 'accent'}
+                className="flex-1"
               >
                 Zapisz się
               </Button>

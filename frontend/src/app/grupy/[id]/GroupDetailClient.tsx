@@ -47,8 +47,11 @@ function tabParam(t: Tab): string | null {
   return t === 'mecze' ? null : t;
 }
 
-function tabCls(active: boolean) {
-  return `flex min-h-10 flex-1 items-center justify-center whitespace-nowrap rounded-[10px] px-2.5 text-sm sm:px-3 transition-colors ${
+function tabCls(active: boolean, ikona = false) {
+  // Węższe na najmniejszym telefonie (E5): cztery zakładki i zębatka mają
+  // się zmieścić w 360 px bez przewijania; od `sm` wraca dawny odstęp.
+  // Zębatka (`ikona`) nie rośnie: `flex-none`, nie `flex-1`.
+  return `flex min-h-10 ${ikona ? 'flex-none px-2.5' : 'flex-1 px-2 sm:px-3'} items-center justify-center whitespace-nowrap rounded-[10px] text-[13px] transition-colors sm:text-sm ${
     active
       ? 'bg-primary-700 font-bold text-white'
       : 'font-semibold text-slate-200 hover:text-white'
@@ -557,7 +560,7 @@ export default function GroupDetailClient() {
                 aria-label="Ustawienia ekipy"
                 title="Ustawienia ekipy"
                 data-zakladka-ustawien
-                className={`${tabCls(false)} flex-none px-3`}
+                className={tabCls(false, true)}
               >
                 <Settings className="h-4 w-4" />
               </Link>

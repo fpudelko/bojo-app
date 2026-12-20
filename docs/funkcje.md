@@ -1446,6 +1446,12 @@ turniejach). Ikona w pasku i przycisk w karcie „Brakuje do kompletu” też m�
 „Wyślij link”, więc jedna czynność ma na stronie meczu jedną nazwę. „Wyślij skład”
 zostaje osobno przy liście, bo wysyła inny tekst.
 
+**Kolor przycisku zapisu (E2, 2026-12-20).** „Zapisz mnie” i „Zapisz się” (gość) w oknie
+potwierdzenia są bursztynowe jak każde główne działanie; przy meczu z akceptacją,
+gdy jest miejsce, niebieskie (wariant `akceptacja` w `Button.tsx`), w kolorze paska
+„Organizator musi zaakceptować”. Wariant zamiast `className`, bo `Button` skleja
+klasy bez rozstrzygania konfliktów i `bg-…` z zewnątrz nie wygrywa z wariantem.
+
 Trasa `/d/[code]` zostaje żywa dla linków już rozesłanych; zniknęła tylko jako drugi,
 konkurencyjny przycisk „Udostępnij" na tej samej stronie.
 
