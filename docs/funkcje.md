@@ -5193,6 +5193,10 @@ potem ściśle od najbliższego terminu** (data i godzina startu). Do tej daty n
 stały otwarte zapisy, przez co turniej ze styczniowymi zapisami wisiał nad jutrzejszym
 (uwaga właściciela 2026-12-15, „kolejność wyświetlania turniejów”). „Zakończone”
 sortuje `turniejeZakonczone()`: najnowszy na górze (wcześniej kolejność z bazy, rosnąco).
+**Od 2026-12-20 zakończony turniej nie wisi w „Moje”, tylko w „Zakończonych”**
+(`turniejeMojeIZakonczone()`, decyzja właściciela po Lipnicy). Moje zakończone
+niepubliczne też tam trafiają (z plakietką roli), żeby po końcu nie znikały ze strony;
+próby nie. Turniej kończy się sam z ostatnim meczem (migracja `220`).
 Niezalogowany i każdy, kto nie organizuje, ma w sekcji „Tak wygląda turniej w Bojo”
 przycisk „Zorganizuj turniej” do `/organizuj-turniej` (2026-12-18). Opis „karta Zapisy zawiera wyłącznie to, co przyjmuje
 zgłoszenia” wyżej jest historyczny: rozróżnienie niesie dziś kolejność i plakietka

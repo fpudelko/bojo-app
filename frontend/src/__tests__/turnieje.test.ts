@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { uprawnieniaTurnieju, przyjmujeZgloszenia, normalizujLinkEkranu, turniejeNadchodzace, turniejeZakonczone } from '@/lib/turnieje';
+import { uprawnieniaTurnieju, przyjmujeZgloszenia, normalizujLinkEkranu, turniejeNadchodzace, turniejeZakonczone, turniejeMojeIZakonczone } from '@/lib/turnieje';
 import type { Turniej } from '@/types';
 
 describe('uprawnieniaTurnieju', () => {
@@ -137,5 +137,32 @@ describe('turniejeZakonczone', () => {
   it('najnowszy na górze', () => {
     const lista = [t('Luboń', '2026-11-28'), t('Tarnowo', '2026-12-13'), t('Międzyrzecz', '2026-12-12')];
     expect(turniejeZakonczone(lista).map((x) => x.nazwa)).toEqual(['Tarnowo', 'Międzyrzecz', 'Luboń']);
+  });
+});
+
+// Zakończony turniej nie wisi w „Moje”, tylko w „Zakończonych” (2026-12-20).
+describe('turniejeMojeIZakonczone', () => {
+  const t = (nazwa: string, status: Turniej['status'], dataStartu = '2026-12-19', opis?: string) =>
+    ({ id: nazwa, nazwa, status, dataStartu, godzinaStartu: '10:00', opis } as Turniej);
+
+  it('zakończony przechodzi z „Moje” do „Zakończonych”', () => {
+    const lipnica = t('Lipnica', 'zakonczony');
+    const { moje, zakonczone } = turniejeMojeIZakonczone([lipnica], [lipnica, t('Liga', 'trwa'), t('Szkic', 'szkic')]);
+    expect(moje.map((x) => x.nazwa)).toEqual(['Liga', 'Szkic']);
+    expect(zakonczone.map((x) => x.nazwa)).toEqual(['Lipnica']);
+  });
+
+  it('mój zakończony niepubliczny nie znika ze strony, próba tak', () => {
+    const { zakonczone } = turniejeMojeIZakonczone([], [
+      t('Prywatny', 'zakonczony', '2026-12-10'),
+      t('Próba', 'zakonczony', '2026-12-11', '[TURNIEJ-TEST] kopia'),
+    ]);
+    expect(zakonczone.map((x) => x.nazwa)).toEqual(['Prywatny']);
+  });
+
+  it('termin minął przy otwartych zapisach: też zakończone', () => {
+    const { moje, zakonczone } = turniejeMojeIZakonczone([], [t('Stary', 'zapisy', '2020-01-01')]);
+    expect(moje).toHaveLength(0);
+    expect(zakonczone.map((x) => x.nazwa)).toEqual(['Stary']);
   });
 });
