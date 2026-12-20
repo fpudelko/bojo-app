@@ -41,6 +41,10 @@ const PUSTE: Record<Karta, string> = {
   zakonczone: 'Żaden turniej jeszcze się nie zakończył.',
 };
 
+/** „Moje” jest puste, bo wszystkie moje turnieje się skończyły (2026-12-20):
+ *  przeszły do „Zakończonych”, więc „Nie masz jeszcze turniejów” kłamało. */
+const PUSTE_MOJE_PO_KONCU = 'Nie masz teraz trwających ani nadchodzących turniejów. Te, które już się skończyły, są w karcie „Zakończone”.';
+
 // Pusty stan jest ekranem, nie awarią: ma mówić, co zrobić dalej. Kapitan
 // przychodzi tu raz, z pytaniem „gdzie mogę zgłosić ósemkę", i do tej pory
 // wychodził bez odpowiedzi i bez śladu po sobie. Zgłoszone z audytu UX.
@@ -201,7 +205,10 @@ export default function TurniejeClient() {
 
             {widoczne.length === 0 ? (
               <div className="flex flex-col items-center gap-3 py-12 text-center">
-                <p className="text-sm text-slate-400">{PUSTE[aktywna]}</p>
+                <p className="text-sm text-slate-400">
+                  {/* All of mine are finished: "no tournaments yet" would be false. */}
+                  {aktywna === 'moje' && moje.length > podzial.moje.length ? PUSTE_MOJE_PO_KONCU : PUSTE[aktywna]}
+                </p>
                 {AKCJA_PUSTEGO[aktywna] && (
                   <Link prefetch={false} href={AKCJA_PUSTEGO[aktywna]!.href}>
                     <Button size="sm" variant="outline">{AKCJA_PUSTEGO[aktywna]!.tekst}</Button>
