@@ -52,7 +52,7 @@ import {
 import WierszPrzerwy from '@/components/turnieje/WierszPrzerwy';
 import WierszDnia from '@/components/turnieje/WierszDnia';
 import {
-  domyslnaLiczbaGrup, opisPodzialuNaGrupy, rozlosujGrupy, meczeKazdyZKazdym, zbudujDrabinke, ulozHarmonogram,
+  liczbaGrupDoLosowania, opisPodzialuNaGrupy, rozlosujGrupy, meczeKazdyZKazdym, zbudujDrabinke, ulozHarmonogram,
   zamienDruzynyWDrabince, type MiejsceWDrabince,
   szacunekCzasu, type NowyMecz, drabinkaZGrup, grupaFinalowaZGrup, nazwaMiejscaWGrupie,
 } from '@/lib/turniejFormat';
@@ -633,7 +633,7 @@ export default function PanelClient() {
   }).filter(({ grupa, wiersze }) => wiersze.some((w) => w.mecze > 0)
     && (!!grupa.kolejnoscReczna || maRemisWTabeli(wiersze)));
   const grupyPoId = new Map(grupy.map((g) => [g.id, g]));
-  const liczbaGrupDomyslna = domyslnaLiczbaGrup(wTurnieju.length);
+  const liczbaGrupDomyslna = liczbaGrupDoLosowania(turniej.liczbaGrup, wTurnieju.length);
 
   /** Przeniesienie drużyny do innej grupy po losowaniu (2026-11-08). */
   const przeniesDoGrupy = async (druzyna: TurniejDruzyna, grupaId: string) => {
@@ -653,9 +653,9 @@ export default function PanelClient() {
     const n = liczbaGrupWybor ?? liczbaGrupDomyslna;
     if (grupy.length > 0) {
       const wynik = await potwierdz({
-        tytul: 'Wylosować grupy jeszcze raz?',
+        tytul: bezLosowania ? 'Ułożyć grupy od nowa?' : 'Wylosować grupy jeszcze raz?',
         konsekwencje: ['Obecny podział na grupy zniknie', 'Wygenerowany wcześniej terminarz trzeba będzie zrobić od nowa'],
-        potwierdzLabel: 'Losuj ponownie',
+        potwierdzLabel: bezLosowania ? 'Ułóż od nowa' : 'Losuj ponownie',
       });
       if (wynik !== 'tak') return;
     }
@@ -1660,7 +1660,22 @@ export default function PanelClient() {
                       <p className="text-xs text-slate-500">Rozegrano już mecze, więc grup nie da się zmienić.</p>
                     ) : (
                       <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                        {/* Liczba grup także PO losowaniu (2026-12-20): wcześniej pole
+                            znikało razem z pierwszym podziałem, więc zły podział
+                            (5 grup zamiast 4) dało się tylko powtórzyć, nie poprawić. */}
+                        <label className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
+                          Ile grup
+                          <input
+                            type="number"
+                            min={1}
+                            value={liczbaGrupWybor ?? liczbaGrupDomyslna}
+                            onChange={(e) => setLiczbaGrupWybor(e.target.value === '' ? null : Number(e.target.value))}
+                            onBlur={() => setLiczbaGrupWybor((v) => (v ? Math.max(1, v) : null))}
+                            className={`${inputCls} w-20`}
+                          />
+                        </label>
                         <button onClick={() => losujGrupy()} className="min-h-[44px] text-sm font-medium text-primary-600">Losuj ponownie</button>
+                        <button onClick={() => losujGrupy(true)} className="min-h-[44px] text-sm font-medium text-primary-600">Ustaw ręcznie od nowa</button>
                         {mecze.length > 0 && <p className="text-xs text-slate-500">Po zmianie grup wygeneruj terminarz od nowa.</p>}
                       </div>
                     )}
