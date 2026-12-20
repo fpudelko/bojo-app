@@ -538,6 +538,23 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
 
+### 2026-12-20 — Turniej w Bojo: „Wygeneruj terminarz” numeruje mecze w kolejności gry
+
+PROBLEM: w turnieju z kilkoma grupami Bojo numerowało mecze grupa po grupie, a godziny
+układało kolejkami przez wszystkie grupy. Mecz M7 grał o 9:00, a M3 o 10:00, więc
+terminarz czytany po numerach (na hali, w panelu organizatora, w podglądzie przed
+zapisem) skakał w czasie.
+
+ROZWIĄZANIE BOJO: po ułożeniu godzin Bojo nadaje numery meczów w kolejności rozegrania:
+M1 jest pierwszy, przy kilku arenach w tej samej godzinie numery idą po arenach. Pary,
+godziny i areny się nie zmieniają, zmieniają się tylko numery. Podpisy w drabince
+(„Zwycięzca M…”) używają nowych numerów. Terminarz zapisany przed zmianą dostaje nowe
+numery po „Wygeneruj terminarz od nowa” (działa, dopóki żaden mecz się nie zaczął).
+
+MECHANIKA: `ulozHarmonogram()` w `lib/turniejFormat.ts` przydziela numery po godzinie
+i arenie; panel turnieju `app/turnieje/[id]/panel/PanelClient.tsx`. Bez migracji.
+Szczegóły: [docs/domena.md](./domena.md).
+
 ### 2026-12-19 (3) — Statystyki turnieju w Bojo: organizator widzi turniej, analityka kont zostaje w zespole Bojo
 
 PROBLEM: organizator turnieju, któremu administrator Bojo udostępnił statystyki,
@@ -753,43 +770,3 @@ każdy turniej: „Terminarz (N)”, czyli mecze trwające i przyszłe z przerwa
 MECHANIKA: `ligaWieleDni()` w `lib/turniejEtykiety.ts` (dni liczone po polsku przez
 `chwilaWPolsce()`), warunek `terminarzPoKolejkach` w `app/turnieje/[id]/TurniejClient.tsx`.
 Bez migracji.
-
-### 2026-12-15 (2) — Bojo mierzy czas na stronie, kto ogląda teraz, kliknięcia sponsorów i powroty nowych kont
-
-PROBLEM: po pierwszym raporcie turnieju zespół Bojo wiedział, ile osób weszło na stronę,
-ale nie: jak długo zostały, ile osób śledzi turniej w tej chwili, czy ekran na hali jest
-włączony, ile razy kliknięto sponsora, ile wejść przyszło z linku wysłanego przez
-organizatora, ani czy nowe konta z turnieju wracają do Bojo. Strona „Akcje (lejek)”
-pobierała najwyżej 10 000 zdarzeń i przy większym ruchu pokazywała zaniżone liczby.
-
-ROZWIĄZANIE BOJO: Bojo dopisuje do każdego wejścia czas, gdy strona była widoczna na
-ekranie (karta w tle się nie liczy), oraz informację, czy otwarto ją z aplikacji
-zainstalowanej na telefonie. Nadal bez ciasteczek i bez nowych identyfikatorów: czas
-przyjmowany jest tylko od tej samej przeglądarki w tym samym dniu. Linki wysyłane
-przyciskiem „Udostępnij” (turniej, mecz, zaproszenie do drużyny) mają dopisek `?z=link`,
-który znika z adresu po wejściu. Panel administratora Bojo ma nowe strony: „Teraz” (ile
-osób ma Bojo otwarte w tej chwili, które turnieje, czy ekran turnieju jest włączony,
-ostatnia godzina minuta po minucie) i „Czy wracają” (konta pogrupowane po tygodniu
-założenia: ilu wróciło w 1-7 i 8-30 dni, ilu założyło mecz lub zagrało, konta z turnieju
-obok pozostałych). Lista turniejów da się sortować i porównywać (szczyt dnia, nowe konta,
-czas wizyty, kliknięcia sponsorów). Tabele analityki mają eksport CSV (konta bez
-e-maili i imion). Statystyki turnieju i raport PDF mają nowe sekcje: „Sponsorzy”
-(widownia i kliknięcia w każdego sponsora), „Droga do drużyny” (formularz zgłoszenia,
-link drużyny, link kapitana) i „Po turnieju” (ilu uczestników wróciło do Bojo, założyło
-mecz, dołączyło do ekipy), a oglądalność pokazuje typową wizytę i łączny czas oglądania.
-
-MECHANIKA: migracja `217`: kolumny `odslony.czas_s`, `ostatnio`, `pwa`;
-`zapisz_odslone()` zwraca numer wejścia; `odslona_trwa()` przez `app/api/odslona/czas/`;
-raporty `analityka_teraz()`, `analityka_zaangazowanie()`, `analityka_akcje()`,
-`analityka_kohorty()`, `analityka_turnieju_wiecej()`, rozszerzona
-`analityka_lista_turniejow()`. Zdarzenia `turniej_sponsor_klik` i `pwa_zainstalowana`.
-Polityka prywatności (punkt 11) opisuje czas na stronie. Szczegóły:
-[docs/funkcje.md](./funkcje.md), [docs/baza-danych.md](./baza-danych.md).
-
-PYTANIA:
-- Jak długo kibice oglądają stronę turnieju w Bojo?
-- Ile osób ogląda turniej w Bojo w tej chwili i czy ekran na hali jest włączony?
-- Ile razy kliknięto sponsora turnieju w Bojo?
-- Czy osoby, które założyły konto przy turnieju, wracają potem do Bojo?
-- Czy Bojo mierzy czas na stronie bez ciasteczek?
-

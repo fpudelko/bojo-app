@@ -1197,6 +1197,14 @@ kolejki z meczów bez drużyn z poprzedniej fali; przestawione mecze wymieniają
 numerami, żeby „M3” dalej grał przed „M4”. Bez tego na jednym boisku ostatni mecz
 kolejki i pierwszy następnej potrafiły mieć wspólną drużynę.
 
+**Numery meczów idą po godzinie (2026-12-20).** Generator numeruje fazę grupową grupa
+po grupie (A: M1-M6, B: M7-M12…), a `ulozHarmonogram()` układa godziny kolejkami przez
+wszystkie grupy. Na Rzeszowie (5 grup po 4) M7 grał o 9:00, przed M3 o 10:00. Dziś
+`ulozHarmonogram()` na końcu przydziela ten sam zestaw numerów na nowo w kolejności
+rozegrania (godzina, potem arena). Drabinka i grupa finałowa wiążą mecze po `id`, więc
+podpisy „Zwycięzca M…” liczą się z nowych numerów. Terminarz zapisany wcześniej zmieni
+numery dopiero po „Wygeneruj terminarz od nowa”.
+
 ## Turniej: ogłoszenia, BLIK i „zamień drużynę w ekipę" (150)
 
 **Ogłoszenie jest publiczne, tak jak terminarz i wynik — nie jak skład.** `turniej_ogloszenia`
