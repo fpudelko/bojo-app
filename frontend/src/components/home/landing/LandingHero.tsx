@@ -34,6 +34,12 @@ export default async function LandingHero() {
             >
               {LANDING_CTA.primary.label} <ArrowRight className="h-[18px] w-[18px]" aria-hidden="true" />
             </Link>
+            <p className="text-center text-[15px] text-slate-300 md:text-left">
+              {LANDING_CTA.gracz.pytanie}{' '}
+              <Link href={LANDING_CTA.gracz.href} className="font-semibold text-white underline underline-offset-2 hover:text-accent-400">
+                {LANDING_CTA.gracz.label}
+              </Link>
+            </p>
           </div>
           <KafleBojo liczby={liczby} tablica={<TablicaHero mecz={mecz} />} />
           {/* Dot before each item, not between: when the row wraps on a phone,

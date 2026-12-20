@@ -623,10 +623,8 @@ export default function EventsListView({ widzianoWczesniej, zarzadzaAdresem = fa
             - otherwise → organise your own game. */}
       {pustaLista && (
         <div className="mx-auto flex max-w-sm flex-col items-center gap-5 px-4 pb-16 pt-12 text-center">
-          <div aria-hidden="true" className="flex items-baseline gap-2 font-display">
-            <span className="text-[96px] font-extrabold leading-[0.8] text-[#4f7a62]">0</span>
-            <span className="text-4xl font-semibold text-[#1d4a32]">/ 0</span>
-          </div>
+{/* Review 2026-12-20: the big "0 / 0" read like a score or an empty
+              squad and meant nothing; the headline and the ways out stay. */}
           {podpowiedzSzukania ? (
             <div data-podpowiedz-szukania>
               <h2 className="font-display text-[28px] font-extrabold leading-tight text-white">

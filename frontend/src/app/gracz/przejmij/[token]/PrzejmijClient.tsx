@@ -222,7 +222,7 @@ export default function PrzejmijClient({ token }: { token: string }) {
           Ten link nie prowadzi do żadnego wpisu. Mógł zostać już użyty albo organizator usunął
           gracza ze składu.
         </p>
-        <Link href="/wydarzenia" className="mt-5 inline-block">
+        <Link href="/mapa?gry=1" className="mt-5 inline-block">
           <Button variant="outline">Zobacz otwarte mecze</Button>
         </Link>
       </div>,

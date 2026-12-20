@@ -160,7 +160,7 @@ export default function RozmowyClient() {
             </p>
             <div className="mt-4 flex justify-center gap-2">
               <Link
-                href="/wydarzenia"
+                href="/mapa?gry=1"
                 className="inline-flex min-h-[44px] items-center rounded-xl bg-primary-700 px-4 text-sm font-semibold text-white transition hover:bg-primary-800"
               >
                 Znajdź mecz

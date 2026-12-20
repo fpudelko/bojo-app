@@ -117,20 +117,28 @@ export default function EditEventPage() {
   const [kosztZaObiekt, setKosztZaObiekt] = useState(true);
   const [kosztObiektuPln, setKosztObiektuPln] = useState('');
   const [kosztObiektuDotkniety, setKosztObiektuDotkniety] = useState(false);
+  // Review 2026-12-20 (P1): in "field price" mode the field price is what the
+  // organiser declared, so changing the number of places must keep it and
+  // recompute the price per person. Before, the field price followed the per
+  // person price, so 14 → 4 places silently turned 280 zł into 80 zł. The
+  // per-person price is recomputed only once the organiser touched the field
+  // price or the number of places, so opening and saving never rounds it.
+  const miejscPrzyWczytaniu = mecz?.maxPlayers;
   useEffect(() => {
-    if (!kosztZaObiekt || !kosztObiektuDotkniety) return;
+    if (!kosztZaObiekt) return;
+    if (!kosztObiektuDotkniety && maxPlayers === miejscPrzyWczytaniu) return;
     const calosc = parseFloat(kosztObiektuPln || '0');
     setCostPln(calosc > 0 && maxPlayers > 0
       ? (Math.round((calosc / maxPlayers) * 100) / 100).toFixed(2)
       : '');
-  }, [kosztZaObiekt, kosztObiektuDotkniety, kosztObiektuPln, maxPlayers]);
-  // Until the organiser types a field price, the per-person price is the one
-  // that holds, and the field price only follows it.
+  }, [kosztZaObiekt, kosztObiektuDotkniety, kosztObiektuPln, maxPlayers, miejscPrzyWczytaniu]);
+  // In "per person" mode the per-person price holds and the field total only
+  // follows it (it is just the sum of payments at a full squad).
   useEffect(() => {
-    if (kosztObiektuDotkniety) return;
+    if (kosztZaObiekt) return;
     const os = parseFloat(costPln || '0');
     setKosztObiektuPln(os > 0 ? String(Math.round(os * maxPlayers * 100) / 100) : '');
-  }, [kosztObiektuDotkniety, costPln, maxPlayers]);
+  }, [kosztZaObiekt, costPln, maxPlayers]);
   const [acceptedPaymentMethods, setAcceptedPaymentMethods] = useState<PaymentMethod[]>([]);
   const [blikPhone, setBlikPhone] = useState('');
   const [cardDiscountEnabled, setCardDiscountEnabled] = useState(false);
@@ -686,8 +694,14 @@ export default function EditEventPage() {
             {parseFloat(costPln || '0') > 0 && (
               <p className="mt-1 text-xs text-slate-500">
                 {kosztZaObiekt
-                  ? <>Przy {maxPlayers} miejscach wychodzi <span className="font-semibold">{zl(Math.round(parseFloat(costPln) * 100))} od osoby</span>.</>
-                  : <>Przy komplecie ({maxPlayers} os.) to <span className="font-semibold">{zl(Math.round(parseFloat(costPln) * maxPlayers * 100))}</span> za cały obiekt.</>}
+                  ? <>Przy {maxPlayers} {maxPlayers === 1 ? 'miejscu' : 'miejscach'} wychodzi <span className="font-semibold">{zl(Math.round(parseFloat(costPln) * 100))} od osoby</span>.</>
+                  : <>Przy komplecie ({maxPlayers} os.) wpłaty dadzą razem <span className="font-semibold">{zl(Math.round(parseFloat(costPln) * maxPlayers * 100))}</span>. To suma opłat graczy, nie cena wynajmu.</>}
+              </p>
+            )}
+            {mecz && mecz.costGrosze > 0
+              && Math.round(parseFloat(costPln || '0') * 100) !== mecz.costGrosze && (
+              <p className="mt-1 text-xs font-medium text-amber-700 dark:text-amber-400" data-zmiana-oplaty>
+                Opłata od osoby zmieni się z {zl(mecz.costGrosze)} na {zl(Math.round(parseFloat(costPln || '0') * 100))}.
               </p>
             )}
           </div>
@@ -797,7 +811,8 @@ export default function EditEventPage() {
             <Link href={`/wydarzenia/${id}`} className="flex-1">
               <Button type="button" variant="outline" className="w-full" size="lg">Anuluj</Button>
             </Link>
-            <Button type="submit" size="lg" isLoading={submitting} className="flex-1">
+            {/* Amber like every main decision (review 2026-12-20, E). */}
+            <Button type="submit" size="lg" variant="accent" isLoading={submitting} className="flex-1">
               Zapisz zmiany
             </Button>
           </div>
