@@ -8,7 +8,7 @@ import TytulEkranu from '@/components/layout/TytulEkranu';
 import MobileIdentityRow from '@/components/layout/MobileIdentityRow';
 import Button from '@/components/ui/Button';
 import { useAuth } from '@/lib/auth';
-import { getTurniejePubliczne, getMojeTurniejeZRola, getWszystkieTurnieje, turniejeNadchodzace, turniejeZakonczone, type RolaWTurnieju } from '@/lib/turnieje';
+import { getTurniejePubliczne, getMojeTurniejeZRola, getWszystkieTurnieje, turniejeNadchodzace, turniejeMojeIZakonczone, type RolaWTurnieju } from '@/lib/turnieje';
 import KartaTurnieju from '@/components/turnieje/KartaTurnieju';
 import { terminMinal } from '@/lib/turniejEtykiety';
 import TurniejTelefon from '@/components/turnieje/animacja/TurniejTelefon';
@@ -126,11 +126,13 @@ export default function TurniejeClient() {
   // dalej mówi „zapisy” (`terminMinal`), idzie do zakończonych, nie wisi jako
   // otwarty (przegląd właściciela 2026-12-05).
   const jestOrganizatorem = Array.from(role.values()).some((r) => r === 'organizujesz' || r === 'wspolorganizujesz' || r === 'prowadzisz');
+  // A finished tournament moves from "Moje" to "Zakończone" (owner, 2026-12-20).
+  const podzial = turniejeMojeIZakonczone(publiczne, moje);
   const zawartosc: Record<Karta, Turniej[]> = {
     wszystkie,
-    moje,
+    moje: podzial.moje,
     nadchodzace: turniejeNadchodzace(publiczne.filter((t) => !terminMinal(t))),
-    zakonczone: turniejeZakonczone(publiczne.filter((t) => t.status === 'zakonczony' || terminMinal(t))),
+    zakonczone: podzial.zakonczone,
   };
 
   // Kolejność kart jest kolejnością pytań, z którymi się tu wchodzi: najpierw
@@ -208,7 +210,7 @@ export default function TurniejeClient() {
               </div>
             ) : (
               <div className="space-y-3">
-                {widoczne.map((t) => <KartaTurnieju key={t.id} t={t} rola={aktywna === 'moje' ? role.get(t.id) : undefined} />)}
+                {widoczne.map((t) => <KartaTurnieju key={t.id} t={t} rola={aktywna === 'moje' || aktywna === 'zakonczone' ? role.get(t.id) : undefined} />)}
               </div>
             )}
           </>

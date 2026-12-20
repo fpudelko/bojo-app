@@ -549,9 +549,11 @@ ROZWIĄZANIE BOJO: gdy wszystkie mecze turnieju albo ligi w Bojo są rozegrane
 „Nadchodzących” i pokazuje się jako „Zakończony” wszędzie. Wyjątek: turniej
 „grupy, potem puchar” po fazie grupowej, zanim powstanie drabinka, nadal trwa.
 Poprawienie wyniku po końcu nie otwiera turnieju z powrotem.
+Na liście turniejów Bojo (`/turnieje`) zakończony turniej przechodzi z karty
+„Moje” do karty „Zakończone”; własne zakończone turnieje niepubliczne też tam są.
 
 MECHANIKA: migracja `220` (wyzwalacz na `turniej_mecze`, funkcja
-`turniej_rozegrany_w_komplecie()`), szczegóły w
+`turniej_rozegrany_w_komplecie()`), `turniejeMojeIZakonczone()` w `lib/turnieje.ts`, szczegóły w
 [baza-danych.md](./baza-danych.md).
 
 PYTANIA:
@@ -559,6 +561,7 @@ PYTANIA:
 - Dlaczego turniej w Bojo pokazywał „Trwa”, choć wszystkie mecze były rozegrane?
 - Kiedy turniej w Bojo przechodzi w stan „Zakończony”?
 - Czy turniej z drabinką kończy się po fazie grupowej?
+- Gdzie w Bojo znaleźć turniej, w którym grałem, gdy już się skończył?
 
 ### 2026-12-19 (3) — Statystyki turnieju w Bojo: organizator widzi turniej, analityka kont zostaje w zespole Bojo
 

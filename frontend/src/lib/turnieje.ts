@@ -338,6 +338,28 @@ const terminTurnieju = (t: Pick<Turniej, 'dataStartu' | 'godzinaStartu'>) => `${
 
 /** Karta „Zakończone” na `/turnieje`: NAJNOWSZE na górze (2026-12-18). Lista
  *  z bazy idzie rosnąco, więc wczorajszy turniej lądował na samym dole. */
+/**
+ * Karty „Moje” i „Zakończone” na `/turnieje` (2026-12-20, decyzja właściciela:
+ * zakończony turniej nie wisi w „Moje”, tylko w „Zakończonych”). Zakończony
+ * to ta sama reguła co karta „Zakończone”: kolumna `zakonczony` albo dzień
+ * startu minął przy otwartych zapisach (`terminMinal`). Moje zakończone idą do
+ * „Zakończonych” także wtedy, gdy turniej nie jest publiczny: inaczej po
+ * końcu znikałby z całej strony. Próba tam nie trafia (to kopia do testów).
+ */
+export function turniejeMojeIZakonczone(
+  publiczne: readonly Turniej[],
+  moje: readonly Turniej[],
+): { moje: Turniej[]; zakonczone: Turniej[] } {
+  const zakonczony = (t: Turniej) => t.status === 'zakonczony' || terminMinal(t);
+  const zakonczone = new Map<string, Turniej>();
+  for (const t of publiczne) if (zakonczony(t)) zakonczone.set(t.id, t);
+  for (const t of moje) if (zakonczony(t) && !czyTurniejProbny(t) && !zakonczone.has(t.id)) zakonczone.set(t.id, t);
+  return {
+    moje: moje.filter((t) => !zakonczony(t)),
+    zakonczone: turniejeZakonczone(Array.from(zakonczone.values())),
+  };
+}
+
 export function turniejeZakonczone(lista: readonly Turniej[]): Turniej[] {
   return [...lista].sort((a, b) =>
     terminTurnieju(b).localeCompare(terminTurnieju(a)) || a.nazwa.localeCompare(b.nazwa, 'pl'));
