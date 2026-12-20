@@ -49,8 +49,15 @@ describe('X-11: drobne zdania mówią dokładnie to, co się dzieje', () => {
   });
 
   it('odwołany mecz: bez „wolne miejsca"/„Komplet" i bez „Wypisz się z meczu" pod banerem', () => {
-    expect(stronaMeczu).toMatch(/\{!isCancelled && !tylkoBramkarze && \(isFull \|\| freeSpots <= 2 \|\| reserves\.length > 0\) && \(\s*<p className=\{`mt-3 text-sm font-bold/);
+    // Closed sign-ups have their own line since 2026-12-20, so the counter also
+    // waits for `!event.zapisyZamkniete`.
+    expect(stronaMeczu).toMatch(/\{!isCancelled && !event\.zapisyZamkniete && !tylkoBramkarze && \(isFull \|\| freeSpots <= 2 \|\| reserves\.length > 0\) && \(\s*<p className=\{`mt-3 text-sm font-bold/);
     expect(stronaMeczu).toContain('{user && myParticipation && !eventStarted && !isCancelled && (');
+  });
+
+  // Review 2026-12-20 (C): closed sign-ups win over "Komplet: dołącz do rezerwy".
+  it('zamknięte zapisy: licznik mówi „Zapisy zamknięte”, nie zaprasza do rezerwy', () => {
+    expect(stronaMeczu).toMatch(/\{!isCancelled && event\.zapisyZamkniete && \(\s*<p[^>]*data-licznik-zamkniete/);
   });
 
   it('okno gościa: „Ten zapis już jest na liście" — bez rodzaju, w obu miejscach', () => {

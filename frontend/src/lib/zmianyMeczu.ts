@@ -60,7 +60,7 @@ export interface DaneDoPorownania {
 }
 
 export type KluczZmiany =
-  | 'termin' | 'miejsce' | 'koszt' | 'miejsca' | 'widocznosc'
+  | 'termin' | 'miejsce' | 'koszt' | 'kosztObiektu' | 'miejsca' | 'widocznosc'
   | 'akceptacja' | 'telefon' | 'rezerwa' | 'bramkarze' | 'tytul' | 'opis' | 'platnosci';
 
 export interface ZmianaPola {
@@ -169,6 +169,23 @@ export function policzZmiany(przed: DaneDoPorownania, po: DaneDoPorownania): Zmi
       przed: kosztTekst(przed.costGrosze),
       po: kosztTekst(po.costGrosze),
       powiadamia: true,
+    });
+  }
+
+  // Review 2026-12-20 (P1): the field price is not stored, it is the price
+  // per person times the number of places. Changing the places changes it
+  // too, and the window used to list "14 → 4" without saying that the money
+  // moved. No notification of its own: the database triggers only watch
+  // `cost_grosz`, which already has the "Koszt" line above when it changes.
+  const obiektPrzed = przed.costGrosze * przed.maxPlayers;
+  const obiektPo = po.costGrosze * po.maxPlayers;
+  if ((przed.costGrosze > 0 || po.costGrosze > 0) && obiektPrzed !== obiektPo) {
+    zmiany.push({
+      klucz: 'kosztObiektu',
+      etykieta: 'Koszt obiektu',
+      przed: obiektPrzed ? zl(obiektPrzed) : 'za darmo',
+      po: obiektPo ? zl(obiektPo) : 'za darmo',
+      powiadamia: false,
     });
   }
 

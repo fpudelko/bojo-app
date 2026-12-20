@@ -1,5 +1,6 @@
 'use client';
 
+import { plural } from '@/lib/plural';
 import { useRef, useState, useEffect, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -278,7 +279,8 @@ export default function ProfilePage() {
             </button>
             <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleAvatarChange} />
             <div className="min-w-0 flex-1">
-              <p className="truncate font-display text-2xl font-extrabold tracking-[-0.02em] text-white">{currentName}</p>
+              {/* Two lines instead of "Michał Kamiń…" next to the photo and "Edytuj" (review 2026-12-20). */}
+              <p className="line-clamp-2 break-words font-display text-2xl font-extrabold leading-tight tracking-[-0.02em] text-white">{currentName}</p>
               <p className="truncate text-sm text-slate-400">{user.email}</p>
               {saved && <span className="mt-0.5 flex items-center gap-1 text-xs text-primary-300"><Check className="h-3 w-3" /> Zapisano</span>}
               {avatarUploading && <span className="text-xs text-slate-400">Przesyłanie zdjęcia…</span>}
@@ -312,8 +314,9 @@ export default function ProfilePage() {
         {/* Stats tiles from the mockup; the full history lives on /gracz/[id]. */}
         <div className="grid grid-cols-3 gap-2.5">
           {[
-            [statystyki ? String(statystyki.matchesPlayed) : '·', 'meczów'],
-            [statystyki ? String(statystyki.goalsTotal) : '·', 'gole'],
+            // Review 2026-12-20: "0 gole" (fixed form); the word follows the number.
+            [statystyki ? String(statystyki.matchesPlayed) : '·', statystyki ? plural(statystyki.matchesPlayed, 'mecz', 'mecze', 'meczów') : 'meczów'],
+            [statystyki ? String(statystyki.goalsTotal) : '·', statystyki ? plural(statystyki.goalsTotal, 'gol', 'gole', 'goli') : 'goli'],
             [statystyki ? (statystyki.eventsJoined > 0 ? `${Math.round(((statystyki.eventsJoined - statystyki.noShows) / statystyki.eventsJoined) * 100)}%` : '–') : '·', 'obecności'],
           ].map(([liczba, podpis]) => (
             <div key={podpis} className="rounded-[18px] border border-slate-700 bg-slate-800 px-2 py-4 text-center">

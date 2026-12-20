@@ -219,7 +219,10 @@ istotne semantycznie: `sports_card_discount_grosz = null` znaczy **„zniżka je
 zapytaj organizatora"**, a nie „brak zniżki".
 
 Koszt organizator podaje **od osoby albo za cały obiekt** — w drugim trybie Bojo dzieli
-kwotę przez liczbę miejsc, bo w bazie zawsze siedzi cena od osoby. Górna granica to
+kwotę przez liczbę miejsc, bo w bazie zawsze siedzi cena od osoby. Przy edycji meczu
+w trybie „za cały obiekt” zmiana liczby miejsc zostawia koszt obiektu i przelicza
+opłatę od osoby (280 zł przy 14 → 4 miejscach daje 70 zł od osoby); okno „Zapisać
+zmiany?” wypisuje wtedy zmianę opłaty i kosztu obiektu. Górna granica to
 **500 zł od osoby**: to łapacz literówek (kolumna `cost_grosz` jest `integer`, a kwota
 w rodzaju 99999999 przekraczała jej zakres i wracała surowym błędem bazy), nie reguła
 biznesowa.
@@ -539,6 +542,39 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
 
+### 2026-12-20 (5) — Bojo: koszt obiektu nie zmienia się przy zmianie liczby miejsc, zamknięte zapisy wygrywają z kompletem
+
+PROBLEM: w edycji meczu Bojo zmniejszenie liczby miejsc z 14 do 4 przy koszcie obiektu
+280 zł samo zmieniało koszt obiektu na 80 zł (opłata zostawała 20 zł od osoby), a okno
+potwierdzenia wymieniało tylko „Liczba miejsc 14 → 4”. Rozliczenie pokazywało jedno
+„Brakuje 260 zł”, mieszając niezapłacone wpłaty zapisanych z kosztem wolnych miejsc,
+a udział organizatora nazywało „płaci za boisko 20 zł”. Strona meczu z kompletem
+i zamkniętymi zapisami mówiła „Komplet: dołącz do rezerwy” nad „Zapisy zamknięte”.
+Kliknięcie jedynej zaznaczonej gotówki w kreatorze zostawiało mecz bez sposobu
+płatności. Podsumowanie kreatora powtarzało nazwę obiektu w adresie.
+
+ROZWIĄZANIE BOJO: w edycji w trybie „za cały obiekt” koszt obiektu stoi, a opłata od
+osoby przelicza się z liczby miejsc; pod polem stoi „Opłata od osoby zmieni się
+z 20,00 zł na 70,00 zł”. Okno „Zapisać zmiany?” ma wiersz „Koszt obiektu: 280,00 zł →
+80,00 zł”, gdy zmienia się iloczyn opłaty i miejsc. W trybie „od osoby” podpis mówi,
+że suma to wpłaty graczy, nie cena wynajmu. Rozliczenie ma wiersze „Opłacasz obiekt”,
+„Twój udział”, „Zebrane od graczy”, „Do wpłaty od zapisanych” i „Niepokryty koszt
+wolnych miejsc”. Licznik miejsc przy zamkniętych zapisach mówi „Zapisy zamknięte”.
+Ostatniego sposobu płatności nie da się odznaczyć; żeby zmienić, wybiera się najpierw
+inny. Podsumowanie kreatora: etykieta nad pełnoszeroką wartością, pod nazwą obiektu
+ulica i miasto. Na komputerze (od 1024 px) zakładka „Skład” ma skład po lewej, dane
+meczu po prawej. Drobne: link „Chcesz po prostu zagrać? Znajdź mecz” na stronie
+głównej, wszystkie wejścia szukania na `/mapa?gry=1`, bez „0 / 0” w pustym wyniku,
+„Zobacz, jak działa” zamiast drugiego „Zorganizuj turniej”, bursztynowe „Utwórz
+turniej”, „Załóż ekipę”, „Wchodzę” i „Zapisz zmiany”, „0 goli” na profilu, potwierdzenie
+rezerwy mówi o ofercie zwolnionego miejsca, nie o przypomnieniu.
+
+MECHANIKA: `app/wydarzenia/[id]/edytuj/page.tsx`, `policzZmiany()` w
+`lib/zmianyMeczu.ts` (klucz `kosztObiektu`, bez powiadomienia), rozliczenie
+w `app/wydarzenia/[id]/EventDetailClient.tsx`, `components/events/EventPaymentFields.tsx`,
+`ulicaIMiasto()` w `lib/eventSummary.ts`, `app/wydarzenia/nowe/PodsumowanieMeczu.tsx`.
+Bez migracji.
+
 ### 2026-12-20 (4) — Bojo: jedno pole szukania miejsca, krótki adres, zaproszenie z płatnością, skład z poprzedniego meczu
 
 PROBLEM: w kreatorze meczu Bojo wpisanie „Orlik Poznań” dawało „nie znaleziono”, bo
@@ -807,23 +843,3 @@ PYTANIA:
 - Gdzie jest przełącznik „Lista | Mapa” w Bojo na komputerze?
 - Jak powiększyć mapę na cały ekran w wyszukiwarce Bojo?
 - Czy Bojo zapamiętuje zwiniętą listę przy szukaniu meczów?
-
-### 2026-12-18 (4) — Opisy turnieju i boiska w Bojo: krótkie, z danych, z polskimi cudzysłowami
-
-PROBLEM: opis turnieju w Google i w podglądzie linku miał 800-1300 znaków (cały tekst
-organizatora z emoji i adresami e-mail), a zdania z danych zaczynały się małą literą.
-Strona boiska mówiła „obiekt sportowy w miejscowości Ursynów”, choć Ursynów to
-dzielnica, nazwy boisk miały raz proste, raz polskie cudzysłowy, a link do boiska
-wysłany w komunikatorze nie miał obrazka.
-
-ROZWIĄZANIE BOJO: opis turnieju w Bojo to trzy krótkie zdania z danych (sport, dzień
-tygodnia, godzina, miejsce; liczba drużyn i wpisowe; „Zapisy, terminarz i wyniki na
-żywo w Bojo.”), najwyżej 160 znaków; tekst organizatora zostaje na stronie turnieju.
-Opis boiska podaje miejscowość w nawiasie („„Orlik” w dzielnicy Wilanów (Ursynów) to
-obiekt na wolnym powietrzu do gry w piłkę nożną.”). Nazwy obiektów z OpenStreetMap
-wyświetlają się z polskimi cudzysłowami („…”); dane w bazie się nie zmieniają.
-Link do strony boiska ma obrazek: nazwa i sport na zdjęciu satelitarnym obiektu.
-
-MECHANIKA: `lib/turniejOpis.ts#opisTurnieju()`, `content/opisObiektu.ts#opisObiektu()`,
-`lib/cudzyslowy.ts#polskieCudzyslowy()` w mapperach `lib/api.ts`, `app/boisko/[id]/page.tsx`
-i hubach `app/boiska/**`, `app/boisko/[id]/opengraph-image.tsx`.

@@ -28,7 +28,7 @@ export default function TablicaHero({ mecz }: { mecz?: EventItem | null }) {
 
   return (
     <Link
-      href={mecz ? `/wydarzenia/${mecz.id}` : '/wydarzenia'}
+      href={mecz ? `/wydarzenia/${mecz.id}` : '/mapa?gry=1'}
       aria-label={mecz ? `Otwarty mecz: ${d!.tytul}${d!.obiekt ? `, ${d!.obiekt}` : ''}, ${d!.kiedy}` : `${T.etykieta}. Zobacz otwarte mecze`}
       className="group flex min-w-0 flex-col gap-4 rounded-[20px] border border-slate-700 bg-slate-800 p-5 shadow-[0_30px_80px_rgba(0,0,0,0.45)] transition-colors hover:border-primary-500 md:p-8"
     >

@@ -715,6 +715,18 @@ PRZEZ Bojo, nie listą ludzi na boisku — mogą grać osoby, których nikt nie 
 do żadnego meczu, więc liczba wierszy w bazie nie mówi, ile osób realnie
 przyszło. Pełne uzasadnienie → [faza1-organizator-plan.md](./faza1-organizator-plan.md#f-2-koszt-obiektu-dzielony-przez-faktyczny-skład--odrzucone).
 
+**Edycja liczby miejsc nie zmienia kosztu obiektu (przegląd 2026-12-20).** Koszt
+obiektu nie ma kolumny: to `cost_grosz × max_players`. Strona edycji w trybie
+„za cały obiekt” trzyma wpisany koszt obiektu i przy zmianie liczby MIEJSC przelicza
+opłatę od osoby (280 zł, 14 → 4 miejsca: 20 → 70 zł). Wcześniej koszt obiektu szedł
+za opłatą, więc ta sama zmiana dawała po cichu 80 zł. To NIE jest odrzucone wyżej
+dzielenie przez faktyczny skład: dzielnikiem zostaje liczba miejsc, jak w kreatorze.
+W trybie „od osoby” opłata stoi, a iloczyn jest tylko sumą wpłat przy komplecie.
+`policzZmiany()` (`lib/zmianyMeczu.ts`) wypisuje zmianę iloczynu jako „Koszt obiektu”
+(klucz `kosztObiektu`, bez powiadomienia: wyzwalacz `114` patrzy wyłącznie na
+`cost_grosz`, który ma własny wiersz „Koszt”). Rozliczenie na stronie meczu rozdziela
+„Do wpłaty od zapisanych” od „Niepokrytego kosztu wolnych miejsc”.
+
 **Kto dostaje zaproszenie, gdy organizator „Powtórzy mecz" (F-5, migracja żadna).**
 `odbiorcyPowtorki()` w `lib/playerInvites.ts` — osoby z kontem z poprzedniego składu,
 bez organizatora (dostaje kopię automatycznie), bez rezerwy/obserwujących/oczekujących
