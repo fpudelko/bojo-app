@@ -1,9 +1,9 @@
 # Zrzuty — PR #606 · scenariusze-za-logowaniem
 
-Przebieg [`50622582444`](https://github.com/fpudelko/bojo-app/actions/runs/50622582444)
+Przebieg [`50623294700`](https://github.com/fpudelko/bojo-app/actions/runs/50623294700)
  · [wróć do PR-a](https://github.com/fpudelko/bojo-app/pull/606)
 
-Zmienione widoki: **18** · nowe widoki: **1**
+Zmienione widoki: **18** · nowe widoki: **2**
 
 Raport kasuje się sam po 7 dniach.
 
@@ -412,6 +412,10 @@ w czytelnej skali, potem całe strony obok siebie.
 
 Nie było ich wcześniej, więc nie ma z czym porównywać —
 to jest po prostu to, co widzi użytkownik.
+
+### scenariusze-komputer · profil-historia-pusto
+
+![scenariusze-komputer · profil-historia-pusto](nowy__scenariusze-komputer__profil-historia-pusto.png)
 
 ### scenariusze-telefon · profil-historia-pusto
 
