@@ -193,7 +193,7 @@ export function ekranyHtml(d: DatyHero): string {
                   <div class="card cnt"><div class="big" id="g-big"></div><div class="bar"><i id="g-bar"></i></div><div class="left" id="g-left"></div></div>
                 </div></div>
                 <div class="gfoot" id="g-foot"><div class="btn am" id="g-join">Dołącz bez konta →</div><div class="btn sl">Zaloguj się</div></div>
-                <div class="gfoot2" id="g-foot2"><div><b>Jesteś zapisany(a)</b><small>Zapis bez konta: zarządzasz nim linkiem</small></div><div class="btn">Mój zapis →</div></div>
+                <div class="gfoot2" id="g-foot2"><div><b>Jesteś zapisany(a)</b><small>Zapis bez konta: zarządzasz nim linkiem</small></div><div class="btn">Zarządzaj zapisem →</div></div>
                 <div class="toast" id="g-toast" style="top:128px"><svg class="i s"><use href="#ha-ic-check"/></svg>Dołączyłeś do meczu!</div>
                 <div class="dim" id="g-dim"></div>
                 <div class="dlg" id="g-dlg">

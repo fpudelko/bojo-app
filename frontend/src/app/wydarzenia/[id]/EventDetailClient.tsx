@@ -4694,7 +4694,7 @@ export default function EventDetailClient() {
                 href={`/gracz/przejmij/${mojTokenGoscia}`}
                 className="flex h-11 shrink-0 items-center justify-center rounded-2xl bg-primary-700 px-4 text-[15px] font-bold text-white transition active:scale-[0.99]"
               >
-                {wpisGoscia?.ofertaDo ? 'Przyjmij →' : 'Mój zapis →'}
+                {wpisGoscia?.ofertaDo ? 'Przyjmij →' : 'Zarządzaj zapisem →'}
               </Link>
             </div>
           </div>
