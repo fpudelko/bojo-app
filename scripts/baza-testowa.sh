@@ -197,6 +197,14 @@ if ! psql -q -v ON_ERROR_STOP=1 -d bojo -f "$KATALOG/supabase/test/kolejka-zegar
 fi
 sed -n 's/^psql:[^ ]* NOTICE:  //p' "$DANE/blad" || true
 
+echo "→ Testy powiadomienia o nowych osobach w składzie (migracja 222)…"
+if ! psql -q -v ON_ERROR_STOP=1 -d bojo -f "$KATALOG/supabase/test/nowy-w-skladzie.sql" 2>"$DANE/blad"; then
+  echo "✗ TESTY NOWYCH W SKŁADZIE PADŁY" >&2
+  sed 's/^/    /' "$DANE/blad" >&2
+  exit 1
+fi
+sed -n 's/^psql:[^ ]* NOTICE:  //p' "$DANE/blad" || true
+
 echo "→ Testy kolejności w grupie turnieju siatkówki (migracja 200)…"
 if ! psql -q -v ON_ERROR_STOP=1 -d bojo -f "$KATALOG/supabase/test/turniej-male-punkty.sql" 2>"$DANE/blad"; then
   echo "✗ TESTY MAŁYCH PUNKTÓW PADŁY" >&2

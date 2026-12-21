@@ -1,6 +1,7 @@
 'use client';
 
 import { Loader2, Radar } from 'lucide-react';
+import { withCount } from '@/lib/plural';
 
 /**
  * „Otwórz dla okolicy" jako OSOBNY kafelek z jednym zdaniem wyjaśnienia
@@ -13,7 +14,7 @@ import { Loader2, Radar } from 'lucide-react';
  * bo to zmiana widoczności; kafelek tylko je wywołuje.
  */
 export default function KafelekOtworzDlaOkolicy(
-  { onOtworz, busy = false }: { onOtworz: () => void; busy?: boolean },
+  { onOtworz, busy = false, brakuje }: { onOtworz: () => void; busy?: boolean; brakuje?: number },
 ) {
   return (
     <div
@@ -24,7 +25,13 @@ export default function KafelekOtworzDlaOkolicy(
         <Radar className="h-4 w-4" aria-hidden />
       </span>
       <div className="min-w-0 flex-1">
-        <p className="text-sm font-semibold text-white">Brakuje ludzi?</p>
+        {/* Lovable review 2026-12-21: the tile did not say how many were
+            missing, so the organiser had to count the squad to judge it. */}
+        <p className="text-sm font-semibold text-white">
+          {brakuje && brakuje > 0
+            ? `Brakuje ${withCount(brakuje, 'osoby', 'osób', 'osób')}?`
+            : 'Brakuje ludzi?'}
+        </p>
         <p className="text-xs text-slate-400">
           Pokaż mecz na publicznej liście. Dołączyć mogą gracze z okolicy.
         </p>

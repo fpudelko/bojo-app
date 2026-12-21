@@ -3435,7 +3435,14 @@ wyłączają gest przez `data-bez-swipe`.
 - **„Otwórz dla okolicy” to osobny kafelek** (od 2026-12-20 przycisk brzmi „Zmień na publiczny”,
   a wszystkie miejsca mówią „publiczny/prywatny”, audyt Lovable B6) z jednym zdaniem opisu
   (`components/events/KafelekOtworzDlaOkolicy.tsx`, `data-otworz-dla-okolicy`) pod kartą
-  „Zaproś”; z panelu `ZaprosZnajomychPanel` przycisk zniknął.
+  „Zaproś”; z panelu `ZaprosZnajomychPanel` przycisk zniknął. Od 2026-12-21 (przegląd
+  Lovable 21.12, 4.1) nagłówek kafelka podaje liczbę: „Brakuje 11 osób?” (prop `brakuje`,
+  wolne miejsca), a nie samo „Brakuje ludzi?”.
+- **Przełącznik „Mecz publiczny” w Ustawieniach pyta jak przycisk** (od 2026-12-21,
+  przegląd Lovable 21.12). Wcześniej jedno dotknięcie przełącznika wystawiało prywatny mecz
+  na publiczną listę, choć przycisk „Zmień na publiczny” o tym samym skutku pytał. Dziś
+  przejście na publiczny idzie przez to samo okno (`handleOtworzDlaOkolicy`); przejście
+  na prywatny zawęża dostęp, więc pytania nie ma.
 - **Karta „Prośby o dołączenie” tylko przy oczekujących prośbach** (wcześniej stała pusta
   z „Na razie nikt nie czeka”).
 - **Kafelek turnieju** (`KartaTurnieju`): bursztynowa data i godzina w górnej linii, nigdy
@@ -4604,6 +4611,24 @@ powiadamiał odrzuconego gracza, nie jego. Nowy wyzwalacz na `event_participants
 (INSERT/UPDATE/DELETE) wysyła `komplet_skladu`, gdy skład przechodzi z niekompletnego
 w pełny, i `zwolnilo_sie_miejsce`, gdy komplet się rozpada — w obie strony wyłącznie
 przy zmianie STANU, nie przy każdym zapisie z osobna.
+
+**Nowe osoby w składzie (migracja `222`, od 2026-12-21).** Decyzja właściciela po
+przeglądzie Lovable 21.12: organizator ma wiedzieć, że skład rośnie, a nie tylko o
+komplecie. Wyzwalacz `powiadom_o_nowym_w_skladzie()` na `event_participants` (INSERT
+i UPDATE: nowy wpis w składzie właściwym albo akceptacja prośby / przyjęcie miejsca
+z rezerwy) wysyła `nowy_w_skladzie` z imieniem i stanem („Skład: 5 z 14, brakuje 9”).
+Argument z `079` przeciw pingowi przy każdym zapisie zostaje uszanowany przez
+ZBIERANIE: dopóki poprzedni wpis tego typu dla meczu jest nieprzeczytany, kolejny zapis
+aktualizuje go („3 nowe osoby w składzie”, licznik w `notifications.ile_zbiorczo`).
+Push wychodzi tylko przy INSERT (`102`), więc partia to jeden push. Pomija zapis, który
+domyka skład (wtedy `komplet_skladu`), zmiany zrobione przez organizatora, jego własny
+zapis, rezerwę, „Obserwuję” i prośby czekające na akceptację.
+
+**Podgląd linku do prywatnego meczu (od 2026-12-21).** `metadataDlaMeczu()` i
+`opengraph-image.tsx` pokazują dla prywatnego meczu to samo co dla publicznego (nazwa,
+termin, miejsce, stan miejsc). Do wyszukiwarki nadal nie wchodzi: `noindex, nofollow`,
+bez canonical, JSON-LD za progiem w `structuredData.ts`. Neutralne „Zaproszenie na mecz
+w Bojo” zostaje tylko dla meczu, którego nie ma.
 
 ---
 

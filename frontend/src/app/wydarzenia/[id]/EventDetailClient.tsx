@@ -5277,7 +5277,13 @@ export default function EventDetailClient() {
                         desc="Mecz pojawia się w Otwarte mecze i może do niego dołączyć każdy. Wyłączone = prywatny, tylko przez link."
                         checked={event.visibility === 'public'}
                         disabled={busy}
-                        onChange={() => handleSetVisibility(event.visibility === 'public' ? 'private' : 'public')}
+                        // Lovable review 2026-12-21: this switch went public on a
+                        // single tap, while the button with the same effect asked
+                        // first. Going public now goes through the same question;
+                        // going private narrows access, so it needs none.
+                        onChange={() => (event.visibility === 'public'
+                          ? handleSetVisibility('private')
+                          : handleOtworzDlaOkolicy())}
                       />
                       <SettingSwitch
                         icon={<UserPlus className="w-4 h-4" />}
@@ -5348,7 +5354,7 @@ export default function EventDetailClient() {
                 places left has a reason to open it. */}
             {canManageSquad && event.visibility === 'private' && freeSpots > 0 && (
               <div className="mt-2">
-                <KafelekOtworzDlaOkolicy onOtworz={handleOtworzDlaOkolicy} busy={busy} />
+                <KafelekOtworzDlaOkolicy onOtworz={handleOtworzDlaOkolicy} busy={busy} brakuje={freeSpots} />
               </div>
             )}
           </div>
