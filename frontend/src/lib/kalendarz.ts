@@ -218,6 +218,36 @@ export function zbudujIcs(m: MeczDoKalendarza, teraz: Date = new Date()): string
   return linie.map(zawin).join('\r\n');
 }
 
+/**
+ * The same match as an "add event" link to Google Calendar (owner,
+ * 2026-12-21). On an iPhone the `.ics` file always opens in Apple Calendar,
+ * so someone who keeps everything in Google had no way in. The link opens the
+ * pre-filled form in the browser (or the app) for the signed-in account.
+ *
+ * Wall-clock times with `ctz=Europe/Warsaw`, no `Z`: the same reasoning as
+ * `VTIMEZONE` above. Google has no UID here, so a second tap adds a second
+ * entry; the `.ics` path keeps the update-in-place behaviour.
+ */
+export function linkGoogleKalendarz(m: MeczDoKalendarza): string {
+  const koniec = m.godzinaKonca?.slice(0, 5) || dodajMinuty(m.godzina, DOMYSLNY_CZAS_MIN);
+  const przezPolnoc = koniec <= m.godzina.slice(0, 5);
+  const dataKonca = m.dataKonca && m.dataKonca !== m.data
+    ? m.dataKonca
+    : przezPolnoc ? nastepnyDzien(m.data) : m.data;
+  const daty = m.calyDzien
+    ? `${m.data.replace(/-/g, '')}/${nastepnyDzien(m.dataKonca ?? m.data).replace(/-/g, '')}`
+    : `${stempelLokalny(m.data, m.godzina)}/${stempelLokalny(dataKonca, koniec)}`;
+  const p = new URLSearchParams({
+    action: 'TEMPLATE',
+    text: m.tytul,
+    dates: daty,
+    details: [m.opis?.trim(), m.url].filter(Boolean).join('\n\n'),
+  });
+  if (!m.calyDzien) p.set('ctz', 'Europe/Warsaw');
+  if (m.miejsce) p.set('location', m.miejsce);
+  return `https://calendar.google.com/calendar/render?${p.toString()}`;
+}
+
 /** Nazwa pobieranego pliku — bez znaków, które psują nazwy na Windowsie
  *  i w Androidzie. Sam mecz i tak ma nazwę w środku pliku. */
 export function nazwaPliku(tytul: string): string {

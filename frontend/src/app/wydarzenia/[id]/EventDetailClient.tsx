@@ -9,7 +9,7 @@ import Link from 'next/link';
 import { format, parseISO } from 'date-fns';
 import { pl } from 'date-fns/locale';
 import {
-  Calendar, CalendarPlus, Clock, MapPin, Users, UserPlus, Trash2, Lock, Globe, Share2, Check, X, Pencil, Banknote, Trophy, Star, BanIcon, RotateCcw, Unlock, AlertTriangle, Copy, ChevronDown, ChevronRight, ArrowLeft, Navigation, Settings, Maximize2, Minimize2, Eye, Link2 as LinkIcon, ShieldCheck, WifiOff, ListOrdered, Info, Loader2, History,
+  Calendar, Clock, MapPin, Users, UserPlus, Trash2, Lock, Globe, Share2, Check, X, Pencil, Banknote, Trophy, Star, BanIcon, RotateCcw, Unlock, AlertTriangle, Copy, ChevronDown, ChevronRight, ArrowLeft, Navigation, Settings, Maximize2, Minimize2, Eye, Link2 as LinkIcon, ShieldCheck, WifiOff, ListOrdered, Info, Loader2, History,
 } from 'lucide-react';
 import Header from '@/components/layout/Header';
 import Button from '@/components/ui/Button';
@@ -37,7 +37,7 @@ import { useAuth, displayName } from '@/lib/auth';
 import TaktykaDruzyny from '@/components/events/TaktykaDruzyny';
 import ZachetaPush, { zaproponujPowiadomienia } from '@/components/events/ZachetaPush';
 import { useToast } from '@/lib/toast';
-import { eventLocation, zWielkiejLitery, linkDojazdu } from '@/lib/utils';
+import { eventLocation, zWielkiejLitery, linkDojazdu, adresZMiastemNaPoczatku, miastoMeczu } from '@/lib/utils';
 import { PASEK_KOMPLET } from '@/lib/komplet';
 import { kolumnySlotow } from '@/lib/slotyMeczu';
 import IkonaRekawicy from '@/components/ui/IkonaRekawicy';
@@ -46,7 +46,8 @@ import { eventUrl, eventShareText, shareEvent, udostepnijOdwolanie, udostepnijPr
 import { KORZYSCI_KONTA } from '@/content/kontoGoscia';
 import TwojaPlatnosc from '@/components/events/TwojaPlatnosc';
 import { zl } from '@/lib/kwota';
-import { pobierzIcs } from '@/lib/kalendarz';
+import { pobierzIcs, linkGoogleKalendarz } from '@/lib/kalendarz';
+import PrzyciskKalendarza from '@/components/events/PrzyciskKalendarza';
 import { komuDojdzie, konsekwencjeOdwolania, konsekwencjeZapisu } from '@/lib/zmianyMeczu';
 import { pozycjaWKolejce, pozycjaPoZapisie, pominietyWKolejce, terminOferty } from '@/lib/kolejkaRezerwy';
 import { HideBottomNav } from '@/lib/bottomNavVisibility';
@@ -2097,18 +2098,23 @@ export default function EventDetailClient() {
    *  Miejsce składamy z obu części `eventLocation()`: `primary` bywa samą nazwą
    *  obiektu („Orlik Rataje"), `secondary` samym adresem — do kalendarza chcemy
    *  jedno i drugie, bo za tydzień sama nazwa nie wystarczy, żeby tam trafić. */
+  const meczDoKalendarza = () => ({
+    id: event.id,
+    tytul: eventDisplayTitle(event),
+    data: event.date,
+    godzina: event.time,
+    godzinaKonca: event.endTime,
+    miejsce: [eventLoc.primary, eventLoc.secondary].filter(Boolean).join(', ') || null,
+    opis: event.description,
+    url: eventUrl(adresMeczu, window.location.origin),
+  });
+  /** Google Calendar: a pre-filled form in a new tab (`lib/kalendarz.ts`). */
+  const handleGoogleKalendarz = () => {
+    window.open(linkGoogleKalendarz(meczDoKalendarza()), '_blank', 'noopener,noreferrer');
+    track('event_do_kalendarza', { eventId: event.id, kalendarz: 'google' });
+  };
   const handleDoKalendarza = () => {
-    const miejsce = [eventLoc.primary, eventLoc.secondary].filter(Boolean).join(', ');
-    const ok = pobierzIcs({
-      id: event.id,
-      tytul: eventDisplayTitle(event),
-      data: event.date,
-      godzina: event.time,
-      godzinaKonca: event.endTime,
-      miejsce: miejsce || null,
-      opis: event.description,
-      url: eventUrl(adresMeczu, window.location.origin),
-    });
+    const ok = pobierzIcs(meczDoKalendarza());
     if (ok) {
       // Potwierdzenie jest potrzebne, bo pobranie pliku na telefonie bywa
       // niewidoczne: Android chowa je w pasku powiadomień, a iOS pokazuje
@@ -3281,22 +3287,17 @@ export default function EventDetailClient() {
                   {/* For everyone, also someone not signed up: it can decide
                       whether they join at all. Gone after kick-off. */}
                   {!eventStarted && !isCancelled && (
-                    <button
-                      type="button"
-                      onClick={handleDoKalendarza}
-                      aria-label="Dodaj mecz do kalendarza"
-                      title="Dodaj do kalendarza"
-                      className="-mr-1 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-900 text-slate-300 transition hover:text-white active:scale-95"
-                    >
-                      <CalendarPlus className="h-5 w-5" strokeWidth={2} />
-                    </button>
+                    <PrzyciskKalendarza onGoogle={handleGoogleKalendarz} onPlik={handleDoKalendarza} />
                   )}
                 </div>
                 {venueBadgeLabel && (() => {
                   // Line 1: town and street; line 2: the venue name, cut to
                   // one line (owner, 2026-12-21). Without an address the name
                   // is the only line.
-                  const gora = eventLoc.secondary ?? eventLoc.primary;
+                  // `miastoMeczu` also reads the town from the address tail.
+                  const gora = eventLoc.secondary
+                    ? adresZMiastemNaPoczatku(eventLoc.secondary, miastoMeczu(event))
+                    : eventLoc.primary;
                   const dol = eventLoc.secondary ? eventLoc.primary : null;
                   const tekst = (
                     <span className="min-w-0 flex-1 py-1 leading-snug">
@@ -6301,13 +6302,13 @@ export default function EventDetailClient() {
                   {eventLoc.primary && <p className="text-slate-600 dark:text-slate-300">{eventLoc.primary}</p>}
                 </div>
                 <div className="mt-2 grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={handleDoKalendarza}
-                    className="flex h-10 items-center justify-center gap-1.5 rounded-xl border border-slate-300 text-sm font-semibold text-ink transition hover:bg-slate-50 dark:border-slate-600 dark:hover:bg-slate-700"
-                  >
-                    <CalendarPlus className="h-4 w-4" /> Do kalendarza
-                  </button>
+                  {/* Same Google / .ics choice as the "Kiedy i gdzie" card. */}
+                  <PrzyciskKalendarza
+                    onGoogle={handleGoogleKalendarz}
+                    onPlik={handleDoKalendarza}
+                    podpis="Do kalendarza"
+                    klasa="flex h-10 w-full items-center justify-center gap-1.5 rounded-xl border border-slate-300 text-sm font-semibold text-ink transition hover:bg-slate-50 dark:border-slate-600 dark:hover:bg-slate-700"
+                  />
                   <button
                     type="button"
                     onClick={handleShare}

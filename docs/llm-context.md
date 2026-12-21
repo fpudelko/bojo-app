@@ -542,6 +542,33 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
 
+### 2026-12-21 (4) — Strona meczu w Bojo: miasto przed ulicą, wybór Kalendarza Google, „Wróć do meczu” w profilu gracza
+
+PROBLEM: na stronie meczu Bojo adres bywał samą ulicą („ul. Pawia”) bez miejscowości.
+Przycisk kalendarza wyglądał na wyłączony, a na iPhonie zawsze otwierał Kalendarz
+Apple, więc gracz z Kalendarzem Google nie miał jak dodać meczu. W profilu gracza
+otwartym ze składu strzałka wstecz miała podpis z nazwą obiektu zamiast meczu.
+Karta „Zaproś” zajmowała trzy linijki z kodem QR, którego nikt nie pokazuje.
+
+ROZWIĄZANIE BOJO: w karcie „Kiedy i gdzie” na stronie meczu Bojo pierwsza linijka
+miejsca to miejscowość i ulica („Gniezno, ul. Pawia”). Zielony przycisk kalendarza
+otwiera menu: „Kalendarz Google” (gotowy formularz wydarzenia w Kalendarzu Google)
+albo „Apple, Outlook (plik .ics)”; ten sam wybór ma przycisk „Do kalendarza” po zapisie
+do meczu i na stronie „Twój zapis”. Profil gracza otwarty z meczu ma przy strzałce
+napis „Wróć do meczu”. Karta „Zaproś” to jedna linijka: napis, „Wyślij link”
+i „Kopiuj link”, bez kodu QR.
+
+MECHANIKA: `getEvent()` w `lib/events.ts` pobiera `fields.city`;
+`adresZMiastemNaPoczatku()` i `miastoMeczu()` w `lib/utils.ts`;
+`linkGoogleKalendarz()` w `lib/kalendarz.ts`; `components/events/PrzyciskKalendarza.tsx`;
+`components/events/ZaprosZnajomychPanel.tsx`; `app/gracz/[id]/page.tsx`;
+`app/gracz/przejmij/[token]/PrzejmijClient.tsx`.
+
+PYTANIA:
+- Jak dodać mecz z Bojo do Kalendarza Google na iPhonie?
+- Czy Bojo pokazuje miejscowość w adresie meczu?
+- Jak wrócić z profilu gracza do meczu w Bojo?
+
 ### 2026-12-21 (3) — Strona meczu w Bojo: rozmowa w stronie jak pozostałe zakładki, wszystkie pigułki w nagłówku
 
 PROBLEM: zakładka Rozmowa na stronie meczu Bojo od razu zasłaniała cały ekran czatem,
@@ -808,52 +835,3 @@ PYTANIA:
 - Kiedy turniej w Bojo przechodzi w stan „Zakończony”?
 - Czy turniej z drabinką kończy się po fazie grupowej?
 - Gdzie w Bojo znaleźć turniej, w którym grałem, gdy już się skończył?
-
-### 2026-12-19 (3) — Statystyki turnieju w Bojo: organizator widzi turniej, analityka kont zostaje w zespole Bojo
-
-PROBLEM: organizator turnieju, któremu administrator Bojo udostępnił statystyki,
-widział w zakładce „Statystyki” i w raporcie PDF dane o samym Bojo: ilu zawodników
-ma konto, ilu dopisano bez konta, prośby „To ja”, drogę do drużyny przez linki,
-nowe konta przez Google, powroty uczestników po turnieju. To było za dużo i nie
-o jego turnieju; raport wysyłany sponsorom niósł liczby, które ich nie dotyczą.
-
-ROZWIĄZANIE BOJO: Bojo liczy wejścia na strony turniejów bez ciasteczek i bez
-zapisywania adresu IP („osoba” to jedna przeglądarka w danym dniu), bez organizatorów,
-obsługi turnieju i administratorów. Organizator turnieju widzi statystyki swojego
-turnieju w panelu (zakładka „Statystyki”) dopiero wtedy, gdy administrator Bojo je
-udostępni. Od 2026-12-19 organizator dostaje wyłącznie statystyki turnieju: drużyny
-(zgłoszone, dodane, czekające, rezerwa, regulamin, wpisowe), liczbę zawodników na
-listach, skany kodów QR z plakatu, ekranu i instrukcji, mecze (rozegrane, walkowery,
-gole albo punkty, strzelcy, kartki), obserwujących, udostępnienia, galerię,
-ogłoszenia, sponsorów z kliknięciami oraz oglądalność (odwiedzający, dni, godziny,
-źródła, urządzenia, miasta, czas wizyty). Raport PDF organizatora ma na górze:
-drużyny, zawodników, mecze rozegrane, gole (albo punkty) i odwiedzających. Tylko
-zespół Bojo widzi: zawodników z kontem i bez konta, nowe konta i konta przez Google,
-prośby (dołączenie, „To ja”, kapitan, wycofanie), drogę do drużyny przez link drużyny
-i link kapitana, kody pokazane w oknie kodów, mecze prowadzone na żywo, zaproszenia
-do drużyn, zalogowanych odwiedzających i ciąg „Po turnieju”.
-Administrator Bojo na stronie raportu PDF turnieju przełącza „Pełny (Bojo)” albo
-„Dla organizatora”; wersja dla organizatora jest identyczna z raportem, który
-organizator pobiera sam, więc administrator może ją wysłać bez analityki Bojo.
-Zakładka „Statystyki” w panelu turnieju pokazuje wersję organizatora również
-administratorowi Bojo; pełne dane są na stronie analityki turnieju w panelu
-administratora. Typowa wizyta (mediana czasu) i liczba wizyt dłuższych niż minuta
-należą do analityki Bojo; organizator widzi łączny czas oglądania.
-
-MECHANIKA: `lib/raportTurnieju.ts`: wiersze i sekcje z `wewnetrzne: true`, filtr
-zależny od `pelny` (flaga administratora z `analityka_turnieju()`, migracja `215`)
-w `sekcjeRaportu()`, `sekcjeWiecej()`, `sekcjaOgladalnosci()`, `liczbyGlowne()`;
-`components/analityka/StatystykiTurnieju.tsx` (zakładka i strona administratora),
-`app/turnieje/[id]/raport/RaportClient.tsx` (PDF). Pomiar: tabela `odslony`
-(migracja `214`), „Turniej w liczbach” `analityka_turnieju_aktywnosc()` (`216`),
-`analityka_turnieju_wiecej()` (`217`). Bez nowej migracji; funkcje bazy nadal
-zwracają organizatorowi liczby, ukrywa je widok. Szczegóły:
-[docs/funkcje.md](./funkcje.md).
-
-PYTANIA:
-- Co widzi organizator turnieju w statystykach swojego turnieju w Bojo?
-- Czy organizator turnieju widzi, ilu zawodników ma konto w Bojo?
-- Co zawiera raport PDF turnieju z Bojo wysyłany sponsorom?
-- Czy Bojo używa ciasteczek albo zapisuje adres IP do liczenia odwiedzin turnieju?
-- Ile osób zeskanowało kod QR z plakatu turnieju w Bojo?
-

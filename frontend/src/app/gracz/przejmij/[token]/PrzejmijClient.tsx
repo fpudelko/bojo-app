@@ -5,8 +5,9 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { format, parseISO } from 'date-fns';
 import { pl } from 'date-fns/locale';
-import { Calendar, CalendarPlus, Check, MapPin, UserCheck, Loader2, Ban, Users, Wallet, TicketCheck, Mail } from 'lucide-react';
-import { pobierzIcs } from '@/lib/kalendarz';
+import { Calendar, Check, MapPin, UserCheck, Loader2, Ban, Users, Wallet, TicketCheck, Mail } from 'lucide-react';
+import { pobierzIcs, linkGoogleKalendarz } from '@/lib/kalendarz';
+import PrzyciskKalendarza from '@/components/events/PrzyciskKalendarza';
 import Header from '@/components/layout/Header';
 import Button from '@/components/ui/Button';
 import { useAuth, displayName } from '@/lib/auth';
@@ -359,24 +360,26 @@ export default function PrzejmijClient({ token }: { token: string }) {
         <Link href={`/wydarzenia/${podglad.eventId}`} className="block">
           <Button className="w-full">Przejdź do meczu →</Button>
         </Link>
-        {podglad.statusMeczu !== 'cancelled' ? (
-          <Button
-            variant="outline"
-            className="w-full"
-            onClick={() => {
-              pobierzIcs({
-                id: podglad.eventId,
-                tytul: podglad.tytul,
-                data: podglad.data,
-                godzina: podglad.godzina,
-                miejsce: podglad.miejsce || null,
-                url: `${window.location.origin}/wydarzenia/${podglad.eventId}`,
-              });
-            }}
-          >
-            <CalendarPlus className="mr-1.5 h-4 w-4" /> Do kalendarza
-          </Button>
-        ) : <span />}
+        {podglad.statusMeczu !== 'cancelled' ? (() => {
+          // Google Calendar or the .ics file, like the match page (2026-12-21):
+          // on an iPhone the file always opens Apple Calendar.
+          const mecz = {
+            id: podglad.eventId,
+            tytul: podglad.tytul,
+            data: podglad.data,
+            godzina: podglad.godzina,
+            miejsce: podglad.miejsce || null,
+            url: `${window.location.origin}/wydarzenia/${podglad.eventId}`,
+          };
+          return (
+            <PrzyciskKalendarza
+              onGoogle={() => { window.open(linkGoogleKalendarz(mecz), '_blank', 'noopener,noreferrer'); }}
+              onPlik={() => { pobierzIcs(mecz); }}
+              podpis="Do kalendarza"
+              klasa="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 active:scale-[0.97] dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-800"
+            />
+          );
+        })() : <span />}
       </div>
 
       {/* GOŚĆ ZOSTAWIA E-MAIL (migracja `168`, Z-5). Jedyna droga, jaką ma
