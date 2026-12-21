@@ -9,7 +9,7 @@ import Link from 'next/link';
 import { format, parseISO } from 'date-fns';
 import { pl } from 'date-fns/locale';
 import {
-  Calendar, CalendarPlus, Clock, MapPin, Users, UserPlus, Trash2, Lock, Globe, Share2, Check, X, Pencil, Banknote, Trophy, Star, BanIcon, RotateCcw, Unlock, AlertTriangle, Copy, ChevronDown, ChevronRight, ArrowLeft, Navigation, Settings, Tag, Eye, Link2 as LinkIcon, ShieldCheck, WifiOff, ListOrdered, Info, Loader2, History,
+  Calendar, CalendarPlus, Clock, MapPin, Users, UserPlus, Trash2, Lock, Globe, Share2, Check, X, Pencil, Banknote, Trophy, Star, BanIcon, RotateCcw, Unlock, AlertTriangle, Copy, ChevronDown, ChevronRight, ArrowLeft, Navigation, Settings, Maximize2, Minimize2, Eye, Link2 as LinkIcon, ShieldCheck, WifiOff, ListOrdered, Info, Loader2, History,
 } from 'lucide-react';
 import Header from '@/components/layout/Header';
 import Button from '@/components/ui/Button';
@@ -499,7 +499,12 @@ export default function EventDetailClient() {
   // wczesnymi returnami niżej (ładowanie, brak meczu), bo hak nie może wisieć
   // za `return`. `rozmowaPelnoekranowa` (dalej) dokłada warunek na prawo do
   // rozmowy; sam pomiar jest tani i nikomu nie szkodzi.
-  const oknoCzatu = useOknoCzatu(tab === 'rozmowa');
+  // Rozmowa sits in the page like Skład and Rozliczenia (owner, 2026-12-21);
+  // the full-screen chat is one tap away and is the only mode that needs the
+  // viewport measurement (fixed height + composer glued above the keyboard).
+  const [czatPelny, setCzatPelny] = useState(false);
+  useEffect(() => { if (tab !== 'rozmowa') setCzatPelny(false); }, [tab]);
+  const oknoCzatu = useOknoCzatu(tab === 'rozmowa' && czatPelny);
 
   // ZEJŚCIE ZE „SKŁADU" DOKŁADA JEDEN WPIS DO HISTORII — reszta przełączeń
   // (w tym swipe między zakładkami) dalej idzie przez `replaceState`.
@@ -2571,7 +2576,7 @@ export default function EventDetailClient() {
   // zakrywa, patrz `lib/oknoCzatu.ts`), żeby kontener rozmowy sięgnął
   // dokładnie nad pasek. Ta sama sztuczka co w GroupDetailClient.
   const mozeWidziecRozmowe = !!myParticipation || isOwner || czlonekGrupyMeczu;
-  const rozmowaPelnoekranowa = tab === 'rozmowa' && mozeWidziecRozmowe;
+  const rozmowaPelnoekranowa = tab === 'rozmowa' && mozeWidziecRozmowe && czatPelny;
   // resultsAvailable: event started + 30 min buffer before result form is shown
   const resultsAvailable = (() => {
     try {
@@ -3154,8 +3159,11 @@ export default function EventDetailClient() {
               // Prosto z kreatora „wstecz" wracałoby do wypełnionego formularza —
               // najgorsze możliwe miejsce tuż po opublikowaniu meczu. `replace`,
               // a nie `push`, żeby kreator zniknął też z historii przeglądarki.
-              onClick={() => { if (swiezoUtworzony) router.replace('/moje-gry'); else wstecz(); }}
-              aria-label="Wróć"
+              onClick={() => {
+                if (rozmowaPelnoekranowa) { setCzatPelny(false); return; }
+                if (swiezoUtworzony) router.replace('/moje-gry'); else wstecz();
+              }}
+              aria-label={rozmowaPelnoekranowa ? 'Zamknij pełny ekran rozmowy' : 'Wróć'}
               className="-ml-2 shrink-0 inline-flex items-center rounded-xl p-2 text-slate-600 transition hover:bg-slate-100 active:scale-95"
             >
               <ArrowLeft className="h-4 w-4" strokeWidth={2.25} />
@@ -3165,9 +3173,21 @@ export default function EventDetailClient() {
                 chat the compact one-line title stays, so the thread keeps
                 the room. */}
             {rozmowaPelnoekranowa ? (
-              <h1 className="min-w-0 flex-1 truncate font-display text-lg font-extrabold tracking-tight text-ink">
-                {eventDisplayTitle(event)}
-              </h1>
+              <>
+                <h1 className="min-w-0 flex-1 truncate font-display text-lg font-extrabold tracking-tight text-ink">
+                  {eventDisplayTitle(event)}
+                </h1>
+                <button
+                  type="button"
+                  onClick={() => setCzatPelny(false)}
+                  aria-label="Zamknij pełny ekran rozmowy"
+                  title="Zamknij pełny ekran"
+                  className="shrink-0 inline-flex items-center rounded-xl p-2 text-slate-600 transition hover:bg-slate-100 active:scale-95"
+                  data-czat-pelny-zamknij
+                >
+                  <Minimize2 className="h-5 w-5" strokeWidth={2.25} />
+                </button>
+              </>
             ) : <span className="flex-1" />}
             {/* Stały skrót do „Wyślij link znajomym". Panel „Mecz gotowy" żyje
                 tylko tuż po publikacji (`?utworzono=1`), a organizator wraca
@@ -3355,11 +3375,20 @@ export default function EventDetailClient() {
                 return (
                   <div className="mt-3 flex flex-wrap items-center gap-1.5" data-pigulki-meczu>
                     {status}
-                    <span className={obrys}>
-                      {event.visibility === 'public'
+                    {(() => {
+                      const tresc = event.visibility === 'public'
                         ? <><Globe className="h-3.5 w-3.5 text-primary-300" strokeWidth={2.25} /> Publiczny</>
-                        : <><Lock className="h-3.5 w-3.5 text-primary-300" strokeWidth={2.25} /> Prywatny</>}
-                    </span>
+                        : <><Lock className="h-3.5 w-3.5 text-primary-300" strokeWidth={2.25} /> Prywatny</>;
+                      // The organiser changes visibility right here (the
+                      // duplicate pill under the squad, which did it before,
+                      // is gone since 2026-12-21).
+                      return (isOrganizer || canEditDelegate) ? (
+                        <button type="button" onClick={() => setVisOpen(true)} disabled={busy} className={`${obrys} transition hover:border-slate-500 disabled:opacity-50`}>
+                          {tresc}
+                          <Pencil className="h-3 w-3 opacity-60" strokeWidth={2.25} />
+                        </button>
+                      ) : <span className={obrys}>{tresc}</span>;
+                    })()}
                     <span className={obrys}>
                       <Banknote className="h-3.5 w-3.5 text-primary-300" strokeWidth={2.25} />
                       {costPln ? `${costPln} / os.` : 'Za darmo'}
@@ -4725,31 +4754,10 @@ export default function EventDetailClient() {
             {/* My relation to this match — the two axes (ownership × participation)
                 shown up front, so nobody has to expand the roster to learn
                 whether they're actually in. */}
-            {isOwner && (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-700 px-3 py-1.5 text-xs font-bold text-white">
-                <Star className="h-3.5 w-3.5" strokeWidth={2.25} /> Organizujesz
-              </span>
-            )}
-            {/* Pigułki „Grasz" tu NIE MA — zdjęta 2026-09-13, zgłoszone wprost.
-                Dolny pasek stanu mówi to samo i mówi więcej: „Jesteś w składzie",
-                rola („· bramkarz") i wyjście
-                („Wypisz się") — a stoi na ekranie przez cały czas, bo jest
-                `fixed`. Pigułka powtarzała status dwa razy na jednym widoku.
-                Pozostałe pigułki w tym rzędzie zostają: niosą cechy MECZU
-                (za darmo, publiczny, ekipa), których nigdzie indziej nie widać,
-                a nie mój stan względem niego. */}
-            {myConfirmed?.isReserve && (
-              // Szary, nie bursztyn: bursztyn znaczy w tej apce „uwaga, coś się
-              // dzieje" (obserwowanie, ostrzeżenia), a niebieski — „wymaga
-              // akceptacji". Rezerwa to stan bierny: masz miejsce w kolejce,
-              // nie w składzie. Jeden kolor dla wszystkich komunikatów o rezerwie
-              // sprawia, że po kilku meczach sam kolor niesie informację.
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-200 px-3 py-1.5 text-xs font-bold text-slate-700">
-                <Clock className="h-3.5 w-3.5" strokeWidth={2.25} />
-                Rezerwa{myReservePosition ? ` · ${myReservePosition}.` : ''}
-                {myConfirmed.isGoalkeeper ? ' · bramkarz' : ''}
-              </span>
-            )}
+            {/* „Organizujesz", „Rezerwa", the price before kick-off and
+                „Publiczny/Prywatny" are gone from here since 2026-12-21: the
+                header (amber line + pill row) says all four right above. What
+                stays is what the header does not say. */}
             {myMaybe && (
               // Bursztyn — tak jak baner „Obserwujesz ten mecz" i przycisk
               // w dolnym pasku. Szary zwolnił się dla rezerwy, a obserwowanie
@@ -4760,18 +4768,7 @@ export default function EventDetailClient() {
             )}
             {/* price — po starcie meczu ustępuje miejsca statusowi rozliczenia:
                 cena "ile trzeba zapłacić" traci sens, gdy już się zapłaciło albo nie */}
-            {!eventStarted ? (
-              event.costGrosze > 0 ? (
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-700">
-                  <Tag className="h-3.5 w-3.5" strokeWidth={2.25} />
-                  {(event.costGrosze / 100).toFixed(0)} zł / os.
-                </span>
-              ) : (
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-green-50 px-3 py-1.5 text-xs font-semibold text-green-700">
-                  <Tag className="h-3.5 w-3.5" strokeWidth={2.25} /> Za darmo
-                </span>
-              )
-            ) : event.costGrosze > 0 ? (
+            {eventStarted && event.costGrosze > 0 ? (
               (isOwner || canManagePayments) ? (() => {
                 const unpaid = placacy.filter((p) => !p.hasPaid).length;
                 return unpaid === 0 ? (
@@ -4795,34 +4792,6 @@ export default function EventDetailClient() {
                 )
               ) : null
             ) : null}
-            {/* visibility — one tap toggles it for the organizer */}
-            {(isOrganizer || canEditDelegate) ? (
-              <button
-                type="button"
-                onClick={() => setVisOpen(true)}
-                disabled={busy}
-                className={[
-                  'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition disabled:opacity-50',
-                  event.visibility === 'public'
-                    ? 'bg-primary-50 text-primary-700 hover:bg-primary-100'
-                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200',
-                ].join(' ')}
-              >
-                {event.visibility === 'public'
-                  ? <><Globe className="h-3.5 w-3.5" strokeWidth={2.25} /> Publiczny</>
-                  : <><Lock className="h-3.5 w-3.5" strokeWidth={2.25} /> Prywatny</>}
-                <Pencil className="h-3 w-3 opacity-60" strokeWidth={2.25} />
-              </button>
-            ) : (
-              <span className={[
-                'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium',
-                event.visibility === 'public' ? 'bg-primary-50 text-primary-700' : 'bg-slate-100 text-slate-600',
-              ].join(' ')}>
-                {event.visibility === 'public'
-                  ? <><Globe className="h-3.5 w-3.5" strokeWidth={2.25} /> Publiczny</>
-                  : <><Lock className="h-3.5 w-3.5" strokeWidth={2.25} /> Prywatny</>}
-              </span>
-            )}
             {/* wymaga akceptacji — niebieski wyłącznie dla tego znaczenia w całej
                 apce (patrz AGENTS.md, Konwencje): bursztyn jest już zajęty przez
                 rezerwę i obserwowanie, więc to jedyny kolor, który tu nic innego
@@ -5429,9 +5398,29 @@ export default function EventDetailClient() {
                 brak własnego wcięcia na kreskę gestów — niesie je pasek.
                 Zostaje tylko `odstepNadPaskiem`: tyle, ile guzik „Nowy"
                 wystaje ponad pasek, i zero przy otwartej klawiaturze. */}
-            <div className={`min-h-0 flex-1 px-4 ${odstepNadPaskiem(oknoCzatu)}`}>
-              <RozmowaWydarzenia eventId={event.id} klawiatura={oknoCzatu.klawiatura} />
-            </div>
+            {czatPelny ? (
+              <div className={`min-h-0 flex-1 px-4 ${odstepNadPaskiem(oknoCzatu)}`}>
+                <RozmowaWydarzenia eventId={event.id} klawiatura={oknoCzatu.klawiatura} />
+              </div>
+            ) : (
+              // In the page, like the other tabs (owner, 2026-12-21): the
+              // header with date, place and pills stays above, the thread is a
+              // fixed-height box and „Pełny ekran" switches to the chat screen.
+              <div className="px-4" data-czat-w-stronie>
+                <div className="mb-2 flex justify-end">
+                  <button
+                    type="button"
+                    onClick={() => setCzatPelny(true)}
+                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-3 text-sm font-semibold text-slate-300 transition hover:bg-slate-800 hover:text-white active:scale-95"
+                  >
+                    <Maximize2 className="h-4 w-4" strokeWidth={2.25} /> Pełny ekran
+                  </button>
+                </div>
+                <div className="h-[60svh] min-h-[340px]">
+                  <RozmowaWydarzenia eventId={event.id} />
+                </div>
+              </div>
+            )}
           </>
         ) : mojTokenGoscia && wpisGoscia ? (
           // Lovable audit A8: a guest who is already signed up read "Dołącz,
