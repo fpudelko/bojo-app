@@ -15,10 +15,15 @@
  *
  * `szeroko` (landing hero, owner 2026-12-21): `meet` sized the pitch by the
  * section's HEIGHT, so on a computer it came out narrower than the content
- * column next to it and the goal lines cut through the text. With `szeroko`
- * the pitch is sized by the WIDTH instead (`slice`, capped at 1440 px so an
- * ultra-wide screen does not blow it up): the goal lines sit outside the
- * content, and the touchlines may fall off the top and bottom of the section.
+ * column next to it and the goal lines cut through the text. The first fix
+ * (`slice` by width) cut the touchlines off at the top and bottom, and the
+ * lines just stopped at the section's edge (owner, same day: "rozjechały się
+ * linie i brakuje dolnej"). Now `szeroko` from `md` is drawn in CSS: the
+ * pitch fills the section (as wide as the content plus grass, at most
+ * 1360 px, 40 px from the top and bottom), so all four lines are always
+ * there. Only the WIDTH of the pitch follows the section (real pitches vary
+ * in width too); boxes, arcs and the centre circle are sized from the
+ * LENGTH, so the circles stay round.
  */
 const DLUGOSC = 1050;
 const SZEROKOSC = 680;
@@ -76,6 +81,49 @@ const KRESKA = {
   vectorEffect: 'non-scaling-stroke' as const,
 };
 
+/** Percent of the pitch LENGTH (all `left`/`width` below are relative to it). */
+const dl = (m: number) => `${(m / DLUGOSC) * 100}%`;
+const LINIA = 'absolute border-[1.5px] border-white/[0.07]';
+
+/** One half in CSS. `strona` = which goal line it hangs on. */
+function PolowaCss({ strona }: { strona: 'left' | 'right' }) {
+  const pole = { gl: 165, szer: 403 };
+  const bramkowe = { gl: 55, szer: 183 };
+  const r = 91.5;
+  // The arc ("D") is the 9.15 m circle around the penalty spot (11 m from
+  // the goal line), clipped to the part outside the penalty box.
+  const odcieteDo = ((pole.gl - (110 - r)) / (2 * r)) * 100;
+  return (
+    <>
+      <div className={`${LINIA} top-1/2 -translate-y-1/2`} style={{ [strona]: 0, width: dl(pole.gl), aspectRatio: `${pole.gl} / ${pole.szer}` }} />
+      <div className={`${LINIA} top-1/2 -translate-y-1/2`} style={{ [strona]: 0, width: dl(bramkowe.gl), aspectRatio: `${bramkowe.gl} / ${bramkowe.szer}` }} />
+      <div
+        className={`${LINIA} top-1/2 aspect-square -translate-y-1/2 rounded-full`}
+        style={{
+          [strona]: dl(110 - r),
+          width: dl(2 * r),
+          clipPath: strona === 'left' ? `inset(0 0 0 ${odcieteDo}%)` : `inset(0 ${odcieteDo}% 0 0)`,
+        }}
+      />
+    </>
+  );
+}
+
+function BoiskoNaSzerokosc() {
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-y-10 left-1/2 hidden w-[calc(100%-80px)] max-w-[1360px] -translate-x-1/2 md:block"
+    >
+      <div className={`${LINIA} inset-0`} />
+      <div className="absolute inset-y-0 left-1/2 w-[1.5px] -translate-x-1/2 bg-white/[0.07]" />
+      <div className={`${LINIA} left-1/2 top-1/2 aspect-square -translate-x-1/2 -translate-y-1/2 rounded-full`} style={{ width: dl(2 * 91.5) }} />
+      <PolowaCss strona="left" />
+      <PolowaCss strona="right" />
+    </div>
+  );
+}
+
 export default function LinieBoiska({ szeroko = false }: { szeroko?: boolean }) {
   return (
     <>
@@ -90,20 +138,20 @@ export default function LinieBoiska({ szeroko = false }: { szeroko?: boolean }) 
           <Rysunek />
         </g>
       </svg>
-      {/* From md: the pitch lies sideways, centred; whole, or (szeroko) as
-          wide as the section. */}
-      <svg
-        aria-hidden="true"
-        className={szeroko
-          ? 'pointer-events-none absolute inset-y-0 left-1/2 hidden h-full w-full max-w-[1440px] -translate-x-1/2 md:block'
-          : 'pointer-events-none absolute inset-0 hidden h-full w-full md:block'}
-        viewBox={`${-MARGINES} ${-MARGINES} ${DLUGOSC + 2 * MARGINES} ${SZEROKOSC + 2 * MARGINES}`}
-        preserveAspectRatio={szeroko ? 'xMidYMid slice' : 'xMidYMid meet'}
-      >
-        <g {...KRESKA}>
-          <Rysunek />
-        </g>
-      </svg>
+      {/* From md: the pitch lies sideways, centred and whole; `szeroko`
+          fills the section (see the note above). */}
+      {szeroko ? <BoiskoNaSzerokosc /> : (
+        <svg
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 hidden h-full w-full md:block"
+          viewBox={`${-MARGINES} ${-MARGINES} ${DLUGOSC + 2 * MARGINES} ${SZEROKOSC + 2 * MARGINES}`}
+          preserveAspectRatio="xMidYMid meet"
+        >
+          <g {...KRESKA}>
+            <Rysunek />
+          </g>
+        </svg>
+      )}
     </>
   );
 }
