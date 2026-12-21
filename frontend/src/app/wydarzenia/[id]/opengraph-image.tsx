@@ -21,13 +21,17 @@ export const contentType = 'image/png';
 export default async function Image({ params }: { params: { id: string } }) {
   const ev = await getEventMeta(params.id);
 
-  // Dwa przypadki, jedna odpowiedź. (1) Mecz, który zniknął — nigdy 500,
-  // generyczna karta zamiast crasha edge functiona. (2) Mecz NIEPUBLICZNY:
-  // ten adres jest publiczny i nie wymaga kodu dołączenia, więc karta z nazwą
-  // obiektu, terminem, ceną i liczbą wolnych miejsc oddawałaby dokładnie to,
-  // czego strzeże link dołączenia. Ten sam próg co w `metadataDlaMeczu()`
-  // (./eventMeta.ts) i w `eventJsonLd()` (lib/structuredData.ts).
-  if (!ev || ev.visibility !== 'public') {
+  // A match that is gone: never a 500, the generic card instead.
+  //
+  // Private matches get the full card since 2026-12-21 (owner's call, Lovable
+  // review 21.12, 2.1). The card used to hide everything for them, so the
+  // link a group actually receives, the core use of Bojo, arrived as an empty
+  // advert while public matches showed name, date and place. The hiding
+  // protected little: the page behind the same link shows those details to
+  // anyone holding it, and `events` is readable by anyone (supabase/test/rls.sql,
+  // "ZNANE, ŚWIADOMIE OTWARTE"). What still keeps private matches out of
+  // search is `noindex` in `metadataDlaMeczu()` and the JSON-LD threshold.
+  if (!ev) {
     return new ImageResponse(<KartaOgolna />, { ...size });
   }
 
@@ -210,9 +214,8 @@ function KartaOgolna() {
         B
       </div>
       <p style={{ fontSize: '44px', fontWeight: 800, color: '#fff', margin: 0 }}>bojo</p>
-      {/* Mecz prywatny albo nieistniejący — ŻADNYCH danych meczu (Z-3): ten
-          adres jest publiczny, więc karta nie może zdradzić nic z tego, co
-          chroni kod dołączenia. */}
+      {/* Match that no longer exists (private ones get the full card since
+          2026-12-21), so there is nothing to describe. */}
       <p style={{ fontSize: '32px', color: 'rgba(255,255,255,0.8)', margin: 0, fontWeight: 500 }}>
         Otwórz link, żeby zobaczyć szczegóły meczu
       </p>

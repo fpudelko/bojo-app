@@ -8,7 +8,7 @@
 > Nazwa Bojo pokrywa się z potocznym polskim słowem oznaczającym boisko; ten
 > dokument dotyczy aplikacji bojo.pl.
 
-**Stan na:** 2026-12-20 · migracja `221` · 69 tabel
+**Stan na:** 2026-12-21 · migracja `222` · 69 tabel
 
 ---
 
@@ -542,6 +542,39 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
 
+### 2026-12-21 — Bojo: podgląd linku do prywatnego meczu z terminem, powiadomienie o nowych osobach, kreator domyślnie prywatny
+
+PROBLEM: link do prywatnego meczu Bojo, czyli ten, który organizator wysyła znajomym
+na grupę, miał w komunikatorze pusty podgląd „Zaproszenie na mecz w Bojo” bez nazwy,
+terminu i miejsca, a mecz publiczny pokazywał wszystko. Organizator nie wiedział, że
+ktoś dołączył, dopóki skład nie był pełny albo sam nie otworzył meczu. Kreator meczu
+zaznaczał domyślnie „Publiczny”, więc kto nie przeczytał kroku 3, wystawiał mecz dla
+znajomych obcym. Przełącznik „Mecz publiczny” w ustawieniach meczu zmieniał widoczność
+jednym dotknięciem, bez pytania.
+
+ROZWIĄZANIE BOJO: podgląd linku do prywatnego meczu Bojo ma nazwę, termin, miejsce
+i stan miejsc, jak mecz publiczny; prywatny mecz nadal nie trafia do wyszukiwarki
+(noindex, bez danych strukturalnych). Organizator dostaje w Bojo powiadomienie „Nowa
+osoba w składzie” z imieniem i stanem składu („Skład: 5 z 14, brakuje 9”). Kolejne
+zapisy przed przeczytaniem łączą się w jeden wpis („3 nowe osoby w składzie”), a gdy
+zapis domyka skład, przychodzi tylko „Masz komplet”. Rodzaj „Nowe osoby w składzie”
+da się wyłączyć w ustawieniach powiadomień. Kreator zaznacza domyślnie „Prywatny”.
+Przełącznik „Mecz publiczny” pyta o potwierdzenie przy przejściu na publiczny, tak jak
+przycisk „Zmień na publiczny”. Kafelek pod kartą „Zaproś” mówi, ilu brakuje („Brakuje
+11 osób?”).
+
+MECHANIKA: `metadataDlaMeczu()` w `app/wydarzenia/[id]/eventMeta.ts`,
+`app/wydarzenia/[id]/opengraph-image.tsx`, wyzwalacz `powiadom_o_nowym_w_skladzie()`
+i kolumna `notifications.ile_zbiorczo` (migracja `222`), typ `nowy_w_skladzie`
+w `lib/ikonyPowiadomien.ts` i `lib/ustawieniaPowiadomien.ts`,
+`app/wydarzenia/nowe/page.tsx`, `components/events/KafelekOtworzDlaOkolicy.tsx`.
+
+PYTANIA:
+- Czy link do prywatnego meczu w Bojo pokazuje na WhatsAppie termin i miejsce?
+- Czy organizator meczu w Bojo dostaje powiadomienie, gdy ktoś dołączy?
+- Czy nowy mecz w Bojo jest domyślnie publiczny czy prywatny?
+- Czy prywatny mecz w Bojo widać w Google?
+
 ### 2026-12-20 (5) — Bojo: koszt obiektu nie zmienia się przy zmianie liczby miejsc, zamknięte zapisy wygrywają z kompletem
 
 PROBLEM: w edycji meczu Bojo zmniejszenie liczby miejsc z 14 do 4 przy koszcie obiektu
@@ -638,7 +671,8 @@ kreator. Karta na liście meczów pokazuje cenę („20 zł / os.” albo „za 
 i „Brakuje N”; wyszukiwanie znajduje mecze po mieście i przy literówce pyta „Chodziło
 Ci o Poznań?”. Kafelek „Turnieje” na stronie głównej liczy tylko turnieje, które
 trwają albo się zaczną. Link do prywatnego meczu ma w komunikatorze podgląd
-„Zaproszenie na mecz w Bojo” (bez terminu i miejsca).
+„Zaproszenie na mecz w Bojo” (od 2026-12-21 z nazwą, terminem i miejscem, patrz
+wpis z tego dnia).
 
 MECHANIKA: `app/wydarzenia/[id]/EventDetailClient.tsx` (blok `data-status-meczu`,
 `data-oferta-miejsca`, `data-brakuje-do-kompletu`, `data-rozliczenie-boiska`),
@@ -820,26 +854,3 @@ PYTANIA:
 - Ile punktów do tabeli dostała drużyna za mecz w turnieju w Bojo?
 - Czy Bojo pokazuje małe punkty przy wyniku meczu?
 - Dlaczego przy meczu pucharowym w Bojo nie ma „3 pkt”?
-
-### 2026-12-18 (5) — Szukanie w Bojo na komputerze: lista i mapa obok siebie, lista się zwija
-
-PROBLEM: na komputerze ekrany szukania w Bojo („Znajdź mecz” i „Szukaj”) pokazywały
-listę albo mapę i trzeba było przełączać „Lista | Mapa”, choć na szerokim ekranie
-mieszczą się obie naraz.
-
-ROZWIĄZANIE BOJO: od szerokości 1024 px lista meczów (albo obiektów) w Bojo stoi
-zawsze po lewej, a mapa po prawej; przełącznika „Lista | Mapa” tam nie ma. Przycisk
-„Zwiń listę” w prawym górnym rogu mapy chowa listę i daje mapie całą szerokość;
-„Pokaż listę” ją przywraca. Przeglądarka pamięta ten wybór dla obu ekranów. Na
-telefonie i tablecie (poniżej 1024 px) przełącznik „Lista | Mapa” działa jak dotąd.
-
-MECHANIKA: `lib/listaObokMapy.ts` (`useListaObokMapy()`, klucz `localStorage`
-`bojo-szukaj-lista-zwinieta`, `useMapaDopasowanaDoRozmiaru()`),
-`components/map/PrzyciskZwinieciaListy.tsx`, `app/wydarzenia/EventsListView.tsx`,
-`components/map/VenueExplorer.tsx`, `components/map/GamesMapCanvas.tsx` (prop `nakladka`).
-
-PYTANIA:
-- Jak zobaczyć w Bojo listę meczów i mapę jednocześnie na komputerze?
-- Gdzie jest przełącznik „Lista | Mapa” w Bojo na komputerze?
-- Jak powiększyć mapę na cały ekran w wyszukiwarce Bojo?
-- Czy Bojo zapamiętuje zwiniętą listę przy szukaniu meczów?

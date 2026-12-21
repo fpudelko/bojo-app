@@ -108,7 +108,8 @@ i N zawodników z pola") — kolejny suwak nic tu nie kupuje.
 
 **Zostaje:** tytuł opcjonalny z podglądem domyślnej nazwy, opis za przełącznikiem, dwie
 karty widoczności z uczciwym opisem, akceptacja zapisów jako osobny przełącznik działający
-dla obu widoczności, domyślna widoczność `public`.
+dla obu widoczności, domyślna widoczność `private` (od 2026-12-21; wcześniej `public`,
+patrz pkt 7 niżej).
 
 | # | Ustalenie | Stan |
 |---|---|---|
@@ -592,6 +593,9 @@ Ta lista chroni przed „poprawkami", które przepływ by pogorszyły.
    obowiązek — to już raz poprawiano.
 7. **Domyślna widoczność `public`.** Publiczna półka potrzebuje podaży, a opis na karcie
    jest uczciwy („każdy może dołączyć"), z przełącznikiem akceptacji tuż pod spodem.
+   **Odwrócone 2026-12-21** (decyzja właściciela, przegląd Lovable 21.12, 3.1): główna
+   obietnica Bojo to „wyślij link ekipie”, a kto nie przeczytał kroku 3, wystawiał mecz
+   dla znajomych obcym. Domyślnie `private`; publiczny wybiera się świadomie.
 8. **`maxGoalkeepers = 2` bez kontrolki.**
 9. **Ukrywanie dolnej nawigacji w kreatorze** (`HideBottomNav`) — nie zasłaniać „Dalej".
 10. **Krok 3 bez pól wymaganych.** Podsumowanie ostrzega, nie blokuje.

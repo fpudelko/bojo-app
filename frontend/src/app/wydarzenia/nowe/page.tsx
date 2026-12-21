@@ -184,7 +184,7 @@ function NewEventForm() {
   const [slotyZarezerwowane, setSlotyZarezerwowane] = useState(true);
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
-  const [visibility, setVisibility] = useState<Visibility>('public');
+  const [visibility, setVisibility] = useState<Visibility>('private');
   const [requireApproval, setRequireApproval] = useState(false);
   const [requirePhone, setRequirePhone] = useState(false);
   const [organizerParticipates, setOrganizerParticipates] = useState(true);
@@ -467,7 +467,7 @@ function NewEventForm() {
     setReserveClaimMinutes(DOMYSLNE_MINUTY_REZERWY);
     setTitle('');
     setDescription('');
-    setVisibility('public');
+    setVisibility('private');
     setRequireApproval(false);
     setOrganizerParticipates(true);
     setOrganizerRole('field');

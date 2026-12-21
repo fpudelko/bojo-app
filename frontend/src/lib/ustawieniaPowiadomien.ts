@@ -177,6 +177,13 @@ export const RODZAJE_POWIADOMIEN: RodzajPowiadomienia[] = [
     opis: 'Skład Twojego meczu jest pełny',
   },
   {
+    // Migracja `222`: zapisy zbierane w jeden wpis, dopóki organizator go nie
+    // przeczyta, więc to nie jest ping przy każdej osobie.
+    typ: 'nowy_w_skladzie',
+    nazwa: 'Nowe osoby w składzie',
+    opis: 'Ktoś dołączył do Twojego meczu',
+  },
+  {
     typ: 'zwolnilo_sie_miejsce',
     nazwa: 'Zwolniło się miejsce',
     opis: 'Ktoś wypisał się z Twojego meczu, skład przestał być pełny',

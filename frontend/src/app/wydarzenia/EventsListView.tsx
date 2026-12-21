@@ -601,7 +601,7 @@ export default function EventsListView({ widzianoWczesniej, zarzadzaAdresem = fa
             <div className="mt-5 rounded-2xl border border-slate-200 bg-white p-4 text-center dark:border-slate-700 dark:bg-slate-800">
               <p className="font-semibold text-ink">Nie ma Twojego meczu?</p>
               <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-                Wystaw własną, kreator ma trzy kroki i zajmuje dwie minuty.
+                Wystaw własny, kreator ma trzy kroki i zajmuje dwie minuty.
               </p>
               <Link
                 href="/wydarzenia/nowe"
