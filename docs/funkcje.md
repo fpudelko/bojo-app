@@ -3626,6 +3626,13 @@ właściciela z makiet).** Zastępuje opisy niżej w tym, co dotyczy nagłówka:
   „Zapłać” dla gracza ze składu), niebieskie „Wymaga akceptacji” (nie dla obcego, który
   widzi kartę z wyjaśnieniem tuż pod spodem), ekipa (`canManageEvent`: otwiera
   `WybierzGrupeDialog`, „Dodaj do ekipy”; pozostali: link do `/grupy/[id]`).
+- **Termin zawsze w jednej linii** (`TerminJednaLinia` w `EventDetailClient.tsx`,
+  `data-termin-meczu`). Na wąskim telefonie data z godziną i odliczaniem łamała się na
+  dwie linie. Komponent mierzy po renderze (`scrollWidth > clientWidth`) i schodzi
+  o krok, póki się nie mieści: krótki dzień tygodnia („Śr., 23 grudnia”, pełny miesiąc
+  czyta się lepiej niż „gru”), krótki miesiąc („Śr., 23 gru”), bez godziny końca, bez
+  pigułki „za N h” (ucięta wygląda jak błąd); dopiero potem wielokropek. Zmiana
+  szerokości (obrót, okno) zaczyna od pełnej formy.
 
 **Karta „Kiedy i gdzie" — na górze zakładki Skład, od 2026-08-30 (od 2026-12-21
 w nagłówku, patrz wyżej).** Termin
