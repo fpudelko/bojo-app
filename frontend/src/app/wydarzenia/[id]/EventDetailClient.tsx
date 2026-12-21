@@ -3343,8 +3343,10 @@ export default function EventDetailClient() {
                   );
                 })()}
               </div>
-              {/* ── PIGUŁKI ── status, visibility and price in one row (owner,
-                  2026-12-21, variant „R1"). Status is short on purpose: the
+              {/* ── PIGUŁKI ── every pill of the page in this one row (owner,
+                  2026-12-21: „wszystkie pigułki w jednym miejscu"): status,
+                  visibility, price (after kick-off: payment state), approval,
+                  crew. The second row under the squad is gone. Variant „R1". Status is short on purpose: the
                   reserve has its own section in the squad, the organiser has
                   the amber line above the title. Cards that need a decision
                   (freed-spot offer, pending request) stay as cards below. */}
@@ -3371,7 +3373,42 @@ export default function EventDetailClient() {
                   else if (!user && mojTokenGoscia && wpisGoscia && !wpisGoscia.czekaNaAkceptacje) {
                     status = wpisGoscia.naRezerwie ? rezerwa(pozycjaGosciaNaRezerwie) : grasz;
                   } else if (user && !myPendingRequest && amIReserve) status = rezerwa(myReservePosition);
+                  else if (myMaybe) {
+                    // Amber, like the „Obserwuj" button in the join bar.
+                    status = (
+                      <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-accent-500/50 px-3 py-1.5 text-[13px] font-semibold text-accent-500" data-status-meczu>
+                        <Eye className="h-3.5 w-3.5" strokeWidth={2.25} /> Obserwujesz
+                      </span>
+                    );
+                  }
                 }
+                // Before kick-off the price; after it, where the money stands
+                // (what the row under the squad used to say).
+                const zolta = 'inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-accent-500/15 px-3 py-1.5 text-[13px] font-semibold text-accent-400';
+                let pieniadze: React.ReactNode = (
+                  <span className={obrys}>
+                    <Banknote className="h-3.5 w-3.5 text-primary-300" strokeWidth={2.25} />
+                    {costPln ? `${costPln} / os.` : 'Za darmo'}
+                  </span>
+                );
+                if (eventStarted && event.costGrosze > 0) {
+                  if (isOwner || canManagePayments) {
+                    const nieZaplacili = placacy.filter((p) => !p.hasPaid).length;
+                    pieniadze = nieZaplacili === 0
+                      ? <span className={obrys}><Check className="h-3.5 w-3.5 text-primary-300" strokeWidth={2.5} /> Rozliczono</span>
+                      : <span className={zolta}><Banknote className="h-3.5 w-3.5" strokeWidth={2.25} /> {withCount(nieZaplacili, 'osoba nie zapłaciła', 'osoby nie zapłaciły', 'osób nie zapłaciło')}</span>;
+                  } else if (myConfirmed && !myConfirmed.isReserve) {
+                    pieniadze = myConfirmed.hasPaid
+                      ? <span className={obrys}><Check className="h-3.5 w-3.5 text-primary-300" strokeWidth={2.5} /> Zapłacono</span>
+                      : <span className={zolta}><Clock className="h-3.5 w-3.5" strokeWidth={2.25} /> Zapłać</span>;
+                  } else {
+                    pieniadze = null;
+                  }
+                }
+                // „Wymaga akceptacji": not for someone who sees the card that
+                // explains it right below (stranger before asking).
+                const kartaAkceptacji = !isCancelled && !eventStarted && event.requireApproval && !myConfirmed
+                  && !mojTokenGoscia && !isOrganizer && !myPendingRequest;
                 return (
                   <div className="mt-3 flex flex-wrap items-center gap-1.5" data-pigulki-meczu>
                     {status}
@@ -3389,11 +3426,24 @@ export default function EventDetailClient() {
                         </button>
                       ) : <span className={obrys}>{tresc}</span>;
                     })()}
-                    <span className={obrys}>
-                      <Banknote className="h-3.5 w-3.5 text-primary-300" strokeWidth={2.25} />
-                      {costPln ? `${costPln} / os.` : 'Za darmo'}
-                    </span>
-                    {costPln && event.sportsCardDiscountGrosze != null && (
+                    {pieniadze}
+                    {!eventStarted && event.requireApproval && !kartaAkceptacji && (
+                      <span className={niebieska}>
+                        <UserPlus className="h-3.5 w-3.5" strokeWidth={2.25} /> Wymaga akceptacji
+                      </span>
+                    )}
+                    {/* Crew: the organiser picks it here, others get a link. */}
+                    {canManageEvent ? (
+                      <button type="button" onClick={() => setGroupPickerOpen(true)} disabled={busy} className={`${obrys} transition hover:border-slate-500 disabled:opacity-50`}>
+                        <Users className="h-3.5 w-3.5 text-primary-300" strokeWidth={2.25} /> {groupInfo ? groupInfo.name : 'Dodaj do ekipy'}
+                        <Pencil className="h-3 w-3 opacity-60" strokeWidth={2.25} />
+                      </button>
+                    ) : groupInfo && (
+                      <Link href={`/grupy/${groupInfo.id}`} className={`${obrys} transition hover:border-slate-500`}>
+                        <Users className="h-3.5 w-3.5 text-primary-300" strokeWidth={2.25} /> {groupInfo.name}
+                      </Link>
+                    )}
+                    {!eventStarted && costPln && event.sportsCardDiscountGrosze != null && (
                       <span className="text-xs text-slate-400">z kartą sportową taniej</span>
                     )}
                   </div>
@@ -4749,87 +4799,8 @@ export default function EventDetailClient() {
               czy przejdzie jego Multisport. Reguła dostępu do numeru BLIK
               (`canSeeBlikPhone`) siedzi nietknięta tam, gdzie była. Cenę i tak
               niesie pigułka „7 zł / os." w rzędzie pigułek. */}
-        {tab === 'sklad' && (<div className="px-4">
-          <div className="mt-4 flex flex-wrap gap-2">
-            {/* My relation to this match — the two axes (ownership × participation)
-                shown up front, so nobody has to expand the roster to learn
-                whether they're actually in. */}
-            {/* „Organizujesz", „Rezerwa", the price before kick-off and
-                „Publiczny/Prywatny" are gone from here since 2026-12-21: the
-                header (amber line + pill row) says all four right above. What
-                stays is what the header does not say. */}
-            {myMaybe && (
-              // Bursztyn — tak jak baner „Obserwujesz ten mecz" i przycisk
-              // w dolnym pasku. Szary zwolnił się dla rezerwy, a obserwowanie
-              // miało już swój kolor w dwóch innych miejscach tej samej strony.
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3 py-1.5 text-xs font-bold text-amber-800">
-                <Eye className="h-3.5 w-3.5" strokeWidth={2.25} /> Obserwujesz
-              </span>
-            )}
-            {/* price — po starcie meczu ustępuje miejsca statusowi rozliczenia:
-                cena "ile trzeba zapłacić" traci sens, gdy już się zapłaciło albo nie */}
-            {eventStarted && event.costGrosze > 0 ? (
-              (isOwner || canManagePayments) ? (() => {
-                const unpaid = placacy.filter((p) => !p.hasPaid).length;
-                return unpaid === 0 ? (
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-green-50 px-3 py-1.5 text-xs font-semibold text-green-700">
-                    <Check className="h-3.5 w-3.5" strokeWidth={2.25} /> Rozliczono
-                  </span>
-                ) : (
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-700">
-                    <Banknote className="h-3.5 w-3.5" strokeWidth={2.25} /> {withCount(unpaid, 'osoba nie zapłaciła', 'osoby nie zapłaciły', 'osób nie zapłaciło')}
-                  </span>
-                );
-              })() : myConfirmed && !myConfirmed.isReserve ? (
-                myConfirmed.hasPaid ? (
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-green-50 px-3 py-1.5 text-xs font-semibold text-green-700">
-                    <Check className="h-3.5 w-3.5" strokeWidth={2.25} /> Zapłacono
-                  </span>
-                ) : (
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-700">
-                    <Clock className="h-3.5 w-3.5" strokeWidth={2.25} /> Zapłać
-                  </span>
-                )
-              ) : null
-            ) : null}
-            {/* wymaga akceptacji — niebieski wyłącznie dla tego znaczenia w całej
-                apce (patrz AGENTS.md, Konwencje): bursztyn jest już zajęty przez
-                rezerwę i obserwowanie, więc to jedyny kolor, który tu nic innego
-                nie znaczy */}
-            {!eventStarted && event.requireApproval && (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-3 py-1.5 text-xs font-medium text-blue-700">
-                <UserPlus className="h-3.5 w-3.5" strokeWidth={2.25} /> Wymaga akceptacji
-              </span>
-            )}
-            {/* group — edytowalne wyłącznie dla organizatora (dawniej schowane
-                w "Zarządzaj wydarzeniem", teraz badge na widoku, otwiera
-                WybierzGrupeDialog; patrz sekcja 6a planu). Dla pozostałych:
-                widoczne tylko gdy grupa jest przypisana, sam link do niej. */}
-            {canManageEvent ? (
-              <button
-                type="button"
-                onClick={() => setGroupPickerOpen(true)}
-                disabled={busy}
-                className={[
-                  'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition disabled:opacity-50',
-                  groupInfo ? 'bg-primary-50 text-primary-700 hover:bg-primary-100' : 'bg-slate-100 text-slate-600 hover:bg-slate-200',
-                ].join(' ')}
-              >
-                <Users className="h-3.5 w-3.5" strokeWidth={2.25} /> {groupInfo ? groupInfo.name : 'Dodaj do ekipy'}
-                <Pencil className="h-3 w-3 opacity-60" strokeWidth={2.25} />
-              </button>
-            ) : (
-              groupInfo && (
-                <Link
-                  href={`/grupy/${groupInfo.id}`}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-primary-50 px-3 py-1.5 text-xs font-medium text-primary-700 transition hover:bg-primary-100"
-                >
-                  <Users className="h-3.5 w-3.5" strokeWidth={2.25} /> {groupInfo.name}
-                </Link>
-              )
-            )}
-          </div>
-        </div>)}
+        {/* The second row of pills that stood here moved to the header row
+            (`data-pigulki-meczu`, owner 2026-12-21: all pills in one place). */}
 
         {/* ── O MECZU ── opis od organizatora. Przyjechał tu z samej góry
             zakładki (patrz komentarz przy rzędzie pigułek): to jedyny blok
