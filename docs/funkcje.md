@@ -1028,7 +1028,11 @@ ich układ, nie tylko kolory.
   boisko stoi pionowo i wypełnia sekcję (`slice`), od `md` leży poziomo, całe
   i wyśrodkowane (`meet`). Wcześniej jeden pionowy rysunek z
   `preserveAspectRatio="none"` rozjeżdżał się na szerokim ekranie w płaski pas
-  z owalnym kołem środkowym.
+  z owalnym kołem środkowym. **Hero i zaproszenie biorą wariant `szeroko`**
+  (2026-12-21): `meet` mierzyło boisko WYSOKOŚCIĄ sekcji, więc na komputerze było
+  węższe od kolumny treści i linie bramkowe przecinały tekst. `szeroko` mierzy je
+  szerokością sekcji (`slice`, najwyżej 1440 px), linie boczne mogą wyjść poza
+  górę i dół. Ekran ładowania i logowanie zostają przy całym boisku (`meet`).
 
 ### Pasek znika całkiem na `/`, `/wydarzenia`, `/mapa` (historyczne, do 2026-12-04)
 

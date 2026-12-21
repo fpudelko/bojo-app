@@ -103,6 +103,12 @@
 .dark .hover\:bg-white:hover     { background-color: var(--color-surface-raised); }
 .dark .hover\:bg-slate-50:hover  { background-color: rgba(255, 255, 255, 0.04); }
 .dark .hover\:bg-slate-100:hover { background-color: rgba(255, 255, 255, 0.06); }
+/* An OPAQUE surface must stay opaque on hover. The translucent tint above is
+   meant for rows on a surface; on a solid `bg-white` control floating over the
+   map ("Zwiń listę", locate me) it replaced the fill with 4% white, so the
+   button went see-through under the cursor (owner, 2026-12-21). */
+.dark .bg-white.hover\:bg-slate-50:hover,
+.dark .bg-white.hover\:bg-slate-100:hover { background-color: var(--color-surface-raised); }
 
 /* Text — warm off-white scale */
 .dark .text-slate-900 { color: #F2F7F4; }

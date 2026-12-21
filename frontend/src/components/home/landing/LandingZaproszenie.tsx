@@ -21,7 +21,7 @@ export default function LandingZaproszenie() {
   return (
     <section className="bg-slate-950 px-5 pb-24 pt-8 text-white md:px-12 md:pt-12">
       <div className="relative mx-auto max-w-6xl overflow-hidden rounded-[28px] border border-slate-700 bg-slate-900">
-        <LinieBoiska />
+        <LinieBoiska szeroko />
         <div className="relative mx-auto max-w-2xl px-5 py-16 text-center md:py-24">
           <p className="text-xs font-bold uppercase tracking-[0.1em] text-slate-400">
             {LANDING_ZAPROSZENIE.nadtytul}
