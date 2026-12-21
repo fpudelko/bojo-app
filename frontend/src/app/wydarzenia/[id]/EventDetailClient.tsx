@@ -3213,17 +3213,72 @@ export default function EventDetailClient() {
               <h1 className="font-display text-[32px] font-extrabold leading-[1.04] tracking-[-0.02em] text-white md:text-5xl">
                 {eventDisplayTitle(event)}
               </h1>
-              <p className="text-sm text-slate-400 md:text-base">
-                {sportLabel(event.sport)}
-                {venueBadgeLabel && <> · {eventLoc.primary}</>}
-                {eventLoc.secondary && <>, {eventLoc.secondary}</>}
-              </p>
+              {/* Sport only when the title does not already say it
+                  („Piłka nożna 7v7" · „Piłka nożna" read as a stutter). The
+                  place moved to its own card below (owner, 2026-12-21). */}
+              {!eventDisplayTitle(event).toLowerCase().includes(sportLabel(event.sport).toLowerCase()) && (
+                <p className="text-sm text-slate-400 md:text-base">{sportLabel(event.sport)}</p>
+              )}
               {/* Who runs it: a player opening the link asks "whose game is this"
                   before anything else (Lovable audit, 2026-12-07). */}
               {!isOrganizer && event.organizerName && (
                 <p className="text-sm text-slate-400">
                   Organizuje <span className="font-semibold text-slate-200">{event.organizerName}</span>
                 </p>
+              )}
+              {/* ── GDZIE ── (owner, 2026-12-21: „adres ładniej, z przyciskiem
+                  do nawigacji, bo obiekt nawet nie jest klikalny"). Until now
+                  the place was a grey run-on line under the title, and the
+                  tappable venue + directions lived in the „Kiedy i gdzie" card
+                  BELOW the whole squad, i.e. nowhere a player looks. Now: the
+                  venue name links to its page, the address sits under it and
+                  „Dojazd" opens Google Maps in one tap. Visible on every tab,
+                  like the rest of the header. */}
+              {venueBadgeLabel && (
+                <div className="mt-2 flex items-center gap-2 rounded-2xl border border-slate-700 bg-slate-800 p-2 pl-3" data-miejsce-meczu>
+                  {event.fieldId ? (
+                    <Link
+                      href={`/boisko/${event.fieldId}`}
+                      onClick={() => zapiszPowrot(`/wydarzenia/${event.id}`)}
+                      className="group flex min-w-0 flex-1 items-center gap-2.5 py-1"
+                    >
+                      <MapPin className="h-5 w-5 shrink-0 text-primary-300" strokeWidth={2.25} />
+                      <span className="min-w-0 flex-1">
+                        <span className="line-clamp-2 text-sm font-semibold text-white underline decoration-slate-500 underline-offset-2 group-hover:decoration-white">
+                          {eventLoc.primary}
+                        </span>
+                        {eventLoc.secondary && (
+                          <span className="block truncate text-xs text-slate-400">{eventLoc.secondary}</span>
+                        )}
+                      </span>
+                      <ChevronRight className="h-4 w-4 shrink-0 text-slate-500" strokeWidth={2.25} />
+                    </Link>
+                  ) : (
+                    // A place outside the catalogue has no page, so it does
+                    // not pretend to be a link.
+                    <p className="flex min-w-0 flex-1 items-center gap-2.5 py-1">
+                      <MapPin className="h-5 w-5 shrink-0 text-primary-300" strokeWidth={2.25} />
+                      <span className="min-w-0 flex-1">
+                        <span className="line-clamp-2 text-sm font-semibold text-white">{eventLoc.primary}</span>
+                        {eventLoc.secondary && (
+                          <span className="block truncate text-xs text-slate-400">{eventLoc.secondary}</span>
+                        )}
+                      </span>
+                    </p>
+                  )}
+                  {dojazdHref && (
+                    <a
+                      href={dojazdHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label="Nawiguj do miejsca meczu w Mapach Google"
+                      className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl bg-primary-700 px-3 text-sm font-bold text-white transition hover:bg-primary-600 active:scale-95"
+                    >
+                      <Navigation className="h-4 w-4" strokeWidth={2.25} />
+                      Dojazd
+                    </a>
+                  )}
+                </div>
               )}
               {/* One status line instead of the big "Grasz" card (2026-12-07):
                   the card pushed the counter below the fold and said the same
@@ -4672,55 +4727,8 @@ export default function EventDetailClient() {
               )}
             </div>
 
-            {/* ── GDZIE ── */}
-            {venueBadgeLabel && (
-              <div className="mt-1 flex items-start gap-1">
-                {event.fieldId ? (
-                  <Link
-                    href={`/boisko/${event.fieldId}`}
-                    onClick={() => zapiszPowrot(`/wydarzenia/${event.id}`)}
-                    className="group flex min-w-0 flex-1 items-start gap-2 py-2 text-sm"
-                  >
-                    <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" strokeWidth={2.25} />
-                    {/* Bez `truncate` — to jest miejsce, w którym adres ma się
-                        zmieścić w całości, choćby w dwóch linijkach. */}
-                    <span className="min-w-0 flex-1">
-                      <span className="font-semibold text-primary-700 underline decoration-primary-300 underline-offset-2 group-hover:decoration-primary-600 dark:text-primary-300">
-                        {eventLoc.primary}
-                      </span>
-                      {eventLoc.secondary && (
-                        <span className="block text-slate-500 dark:text-slate-400">{eventLoc.secondary}</span>
-                      )}
-                    </span>
-                    <ChevronRight className="mt-0.5 h-4 w-4 shrink-0 text-primary-400" strokeWidth={2.25} />
-                  </Link>
-                ) : (
-                  // Miejsce spoza katalogu nie ma strony, więc nie udaje
-                  // odnośnika — zostaje zwykłym tekstem.
-                  <p className="flex min-w-0 flex-1 items-start gap-2 py-2 text-sm text-ink">
-                    <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" strokeWidth={2.25} />
-                    <span className="min-w-0">
-                      <span className="font-semibold">{eventLoc.primary}</span>
-                      {eventLoc.secondary && (
-                        <span className="block text-slate-500 dark:text-slate-400">{eventLoc.secondary}</span>
-                      )}
-                    </span>
-                  </p>
-                )}
-                {dojazdHref && (
-                  <a
-                    href={dojazdHref}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label="Nawiguj do miejsca meczu"
-                    title="Nawiguj"
-                    className="-mr-2 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-slate-500 transition hover:bg-slate-100 hover:text-primary-700 active:scale-95 dark:text-slate-400 dark:hover:bg-slate-700"
-                  >
-                    <Navigation className="h-5 w-5" strokeWidth={2} />
-                  </a>
-                )}
-              </div>
-            )}
+            {/* The „where" row moved to the header card (`data-miejsce-meczu`,
+                2026-12-21), so this card is only „when" + calendar now. */}
           </div>
         </div>)}
 
