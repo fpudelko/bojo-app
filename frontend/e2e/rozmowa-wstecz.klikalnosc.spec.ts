@@ -91,7 +91,8 @@ test('wstecz z Rozmowy wraca do zakładki Mecz na tej samej stronie', async ({ p
   // bezpośredni `goto` na mecz (inaczej test niczego by nie sprawdzał: bez
   // wcześniejszego wpisu w historii KAŻDE „wstecz" prowadzi poza aplikację,
   // z tym błędem czy bez niego).
-  await page.goto('/wydarzenia');
+  // `/faq`, nie `/wydarzenia`: ta od 2026-12-21 przekierowuje na `/mapa`.
+  await page.goto('/faq');
   await page.goto('/wydarzenia/e1');
 
   const zakladkaMecz = page.getByRole('button', { name: 'Skład', exact: true }).filter({ visible: true }).first();
@@ -109,5 +110,5 @@ test('wstecz z Rozmowy wraca do zakładki Mecz na tej samej stronie', async ({ p
 
   // Drugie „wstecz" ma dopiero wtedy opuścić stronę meczu.
   await page.goBack();
-  await expect(page).toHaveURL(/\/wydarzenia$/);
+  await expect(page).toHaveURL(/\/faq$/);
 });

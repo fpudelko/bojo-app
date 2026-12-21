@@ -9,8 +9,12 @@ import { test, expect } from '@playwright/test';
  * miejsca. Dziś `CookieBanner` wystawia swoją wysokość w `--cookie-h`,
  * a `<body>` dostaje tyle dopełnienia (`globals.css`).
  *
- * Test NIE ustawia zgody na cookies, w przeciwieństwie do reszty pakietu:
- * chodzi dokładnie o stan, w którym baner jest na ekranie.
+ * Test NIE ustawia zgody na cookies, w przeciwieństwie do reszty pakietu.
+ *
+ * Od 2026-12-21 (przegląd Lovable 21.12, 3.3) baner w ogóle nie pokazuje się
+ * zalogowanemu, a kreator turnieju jest tylko dla zalogowanych. Test pilnuje
+ * więc obu rzeczy naraz: banera nie ma mimo braku zgody, a przycisk na samym
+ * dole jest cały widoczny i dotykalny.
  */
 
 const SESJA = {
@@ -34,7 +38,7 @@ const SESJA = {
 
 test.use({ viewport: { width: 360, height: 800 }, hasTouch: true, isMobile: true });
 
-test('przycisk „Utwórz turniej" jest dotykalny przy widocznym banerze cookies', async ({ page }) => {
+test('przycisk „Utwórz turniej" jest dotykalny, a zalogowany nie dostaje banera cookies', async ({ page }) => {
   await page.addInitScript((sesja) => {
     try { localStorage.setItem('sb-placeholder-auth-token', JSON.stringify(sesja)); } catch { /* tryb prywatny */ }
   }, SESJA);
@@ -56,20 +60,14 @@ test('przycisk „Utwórz turniej" jest dotykalny przy widocznym banerze cookies
   const przycisk = page.getByRole('button', { name: 'Utwórz turniej' });
   await expect(przycisk).toBeVisible({ timeout: 15_000 });
 
-  // Baner pokazuje się po przewinięciu za pierwszy ekran.
+  // Przewinięcie za pierwszy ekran pokazywało baner gościowi; zalogowanemu nie.
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-  const baner = page.getByRole('dialog', { name: 'Informacja o cookies' });
-  await expect(baner).toBeVisible({ timeout: 10_000 });
-  // Dopełnienie liczy się po pokazaniu banera; przewijamy jeszcze raz na sam dół.
-  await page.waitForFunction(() => document.documentElement.dataset.cookieBaner === '1');
+  await page.waitForTimeout(2_500);
+  await expect(page.getByRole('dialog', { name: 'Informacja o cookies' })).toHaveCount(0);
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
 
   const pudelkoPrzycisku = await przycisk.boundingBox();
-  const pudelkoBanera = await baner.boundingBox();
   expect(pudelkoPrzycisku).not.toBeNull();
-  expect(pudelkoBanera).not.toBeNull();
-  // Cały przycisk nad banerem i co najmniej 44 px wysokości.
-  expect(pudelkoPrzycisku!.y + pudelkoPrzycisku!.height).toBeLessThanOrEqual(pudelkoBanera!.y);
   expect(pudelkoPrzycisku!.height).toBeGreaterThanOrEqual(44);
 
   // Środek przycisku należy do przycisku, nie do banera ani menu.

@@ -45,11 +45,11 @@ test.describe('nawigacja dolna nie przykrywa treści', () => {
 });
 
 test.describe('modal jest nad wszystkim', () => {
-  // Filtry na liście gier to jedyny modal osiągalny bez logowania — a chodzi
+  // Filtry na „Szukaj” (/mapa?gry=1) to jedyny modal osiągalny bez logowania — a chodzi
   // o warstwę, nie o konkretne okno: wszystkie modale w repo biorą z-index
   // z tej samej stałej (`WARSTWA.modal` w lib/warstwy.ts).
   test('okno filtrów daje się otworzyć i zamknąć', async ({ page }) => {
-    await page.goto('/wydarzenia');
+    await page.goto('/mapa?gry=1');
 
     const filtry = page.getByRole('button', { name: /filtry/i }).first();
     if ((await filtry.count()) === 0) test.skip(true, 'brak przycisku filtrów w tym widoku');

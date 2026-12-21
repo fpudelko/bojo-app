@@ -3136,7 +3136,7 @@ osobno:
 3. **Pusta mapa tłumaczy się sama** — gdy ani jeden mecz nie ma lokalizacji, na
    kafelkach stoi zdanie, że to brak danych, a nie awaria, i że na liście są wszystkie.
 
-Pilnuje tego `e2e/mapa-bez-wspolrzednych.klikalnosc.spec.ts` (atrapa PostgREST, bez bazy).
+Pilnował tego `e2e/mapa-bez-wspolrzednych.klikalnosc.spec.ts`; usunięty 2026-12-21 razem z listą `/wydarzenia` (przekierowuje na „Szukaj”, które ma własną mapę), więc ta mapa listy nie jest już osiągalna dla gracza.
 
 **Seedy ustawiają współrzędne** — do 2026-08-23 nie robił tego żaden, więc KAŻDY widok
 mapy na danych testowych był pusty (111 ze 112 zaseedowanych meczów bez `lat`). Każdy

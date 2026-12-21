@@ -752,7 +752,7 @@ test.describe('grupy', () => {
 test.describe('powiadomienia', () => {
   test('dzwonek otwiera panel', async ({ page }) => {
     await zaloguj(page, KONTA.drugiGracz);
-    await page.goto('/wydarzenia');
+    await page.goto('/mapa?gry=1');
     await page.getByRole('button', { name: /powiadomienia/i }).first().click();
     await expect(page.getByText('Powiadomienia', { exact: true })).toBeVisible();
     await uspokoj(page);
