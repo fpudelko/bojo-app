@@ -5286,6 +5286,12 @@ sortuje `turniejeZakonczone()`: najnowszy na górze (wcześniej kolejność z ba
 (`turniejeMojeIZakonczone()`, decyzja właściciela po Lipnicy). Moje zakończone
 niepubliczne też tam trafiają (z plakietką roli), żeby po końcu nie znikały ze strony;
 próby nie. Turniej kończy się sam z ostatnim meczem (migracja `220`).
+**Od 2026-12-21 na komputerze (od 1024 px) `/turnieje` ma dwie kolumny** (wariant B,
+decyzja właściciela): po lewej zakładki i karty turniejów (od 1280 px w dwóch
+kolumnach), po prawej panel „Tak wygląda turniej w Bojo” albo wiersz dla organizatora.
+Panel przykleja się przy przewijaniu tylko na ekranie wysokim na co najmniej 960 px,
+bo z telefonem ma ~840 px i na niższym zasłaniałby własny dół. Wcześniej wszystko stało
+w jednej kolumnie 672 px, a telefon na samym dole. Na telefonie układ bez zmian.
 Niezalogowany i każdy, kto nie organizuje, ma w sekcji „Tak wygląda turniej w Bojo”
 przycisk „Zorganizuj turniej” do `/organizuj-turniej` (2026-12-18). Opis „karta Zapisy zawiera wyłącznie to, co przyjmuje
 zgłoszenia” wyżej jest historyczny: rozróżnienie niesie dziś kolejność i plakietka
