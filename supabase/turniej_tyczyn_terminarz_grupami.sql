@@ -28,7 +28,13 @@
 --
 -- URUCHOMIENIE: Supabase → SQL Editor, całość naraz. Można puszczać ile razy
 -- się chce: wynik jest zawsze ten sam. ODMAWIA, gdy któryś mecz już się
--- zaczął albo gdy grup jeszcze nie ma.
+-- zaczął albo gdy meczów w grupach jeszcze nie ma.
+--
+-- KTÓRY TURNIEJ: w bazie bywają dwa „Super Liga Rzeszów”: założony skryptem
+-- #596 (bez losowania, bez meczów) i założony w kreatorze, gdzie organizator
+-- losował i generował terminarz. Skrypt bierze turniej ze stycznia 2027
+-- z meczami w grupach; nie znajdzie, to wypisze kandydatów. Konkretny
+-- turniej: wpisz jego id (z tej listy) w v_turniej.
 -- PO URUCHOMIENIU nie klikaj w panelu „Wygeneruj od nowa”: panel ułoży
 -- kolejkami jeszcze raz.
 -- ============================================================================
@@ -40,7 +46,9 @@ DECLARE
   v_start_pucharu  time := NULL;   -- NULL = zaraz po ostatnim meczu grup (18:30)
   v_slot_pucharu   int  := 20;     -- minuty między meczami fazy pucharowej
   -- ──────────────────────────────────────────────────────────────────────────
-  v_turniej   uuid := md5('bojo-turniej-futsal-super-liga-rzeszow-tyczyn-2027-01-09')::uuid;
+  -- Konkretny turniej (id z listy, którą skrypt wypisuje przy błędzie); NULL = znajdź sam.
+  v_turniej   uuid := NULL;
+  v_kandydaci text;
   t           record;
   v_arena     uuid;
   v_slot_grup int;
@@ -48,15 +56,34 @@ DECLARE
   v_puchar    timestamptz;
   v_grupowych int;
 BEGIN
-  -- Turniej mógł powstać w kreatorze, nie skryptem: wtedy szukamy po nazwie.
-  IF NOT EXISTS (SELECT 1 FROM turnieje WHERE id = v_turniej) THEN
-    SELECT id INTO v_turniej FROM turnieje
-     WHERE nazwa ILIKE '%super liga rzesz%' AND data_startu = '2027-01-09'
-     ORDER BY created_at DESC LIMIT 1;
+  -- Turniejów „Super Liga Rzeszów” może być kilka: założony skryptem
+  -- (stały identyfikator, bez losowania) i założony w kreatorze, gdzie
+  -- organizator losował i generował terminarz. Bierzemy ten z meczami.
+  IF v_turniej IS NULL THEN
+    SELECT tu.id INTO v_turniej
+      FROM turnieje tu
+     WHERE (tu.id = md5('bojo-turniej-futsal-super-liga-rzeszow-tyczyn-2027-01-09')::uuid
+            OR tu.nazwa ILIKE '%super%liga%' OR tu.nazwa ILIKE '%superliga%')
+       AND tu.data_startu BETWEEN '2027-01-01' AND '2027-01-31'
+       AND EXISTS (SELECT 1 FROM turniej_mecze m WHERE m.turniej_id = tu.id AND m.grupa_id IS NOT NULL)
+     ORDER BY (SELECT count(*) FROM turniej_mecze m WHERE m.turniej_id = tu.id) DESC, tu.created_at DESC
+     LIMIT 1;
+  END IF;
+  IF v_turniej IS NULL THEN
+    SELECT string_agg(format('%s | %s | %s | grup: %s, drużyn w grupach: %s, meczów: %s',
+             tu.id, tu.nazwa, tu.data_startu,
+             (SELECT count(*) FROM turniej_grupy g WHERE g.turniej_id = tu.id),
+             (SELECT count(*) FROM turniej_druzyny d WHERE d.turniej_id = tu.id AND d.grupa_id IS NOT NULL),
+             (SELECT count(*) FROM turniej_mecze m WHERE m.turniej_id = tu.id)), E'\n')
+      INTO v_kandydaci
+      FROM turnieje tu
+     WHERE tu.data_startu BETWEEN '2027-01-01' AND '2027-01-31';
+    RAISE EXCEPTION E'Żaden turniej ze stycznia 2027 nie ma meczów w grupach. Najpierw losowanie i „Wygeneruj terminarz” w panelu, potem ten skrypt. Turnieje ze stycznia:\n%',
+      coalesce(v_kandydaci, '(brak)');
   END IF;
   SELECT * INTO t FROM turnieje WHERE id = v_turniej;
   IF NOT FOUND THEN
-    RAISE EXCEPTION 'Nie znalazłem turnieju Super Liga Rzeszów z 9.01.2027.';
+    RAISE EXCEPTION 'Nie ma turnieju o id %.', v_turniej;
   END IF;
 
   IF EXISTS (SELECT 1 FROM turniej_mecze WHERE turniej_id = v_turniej AND status <> 'zaplanowany') THEN
@@ -64,7 +91,7 @@ BEGIN
   END IF;
   SELECT count(*) INTO v_grupowych FROM turniej_mecze WHERE turniej_id = v_turniej AND grupa_id IS NOT NULL;
   IF v_grupowych = 0 THEN
-    RAISE EXCEPTION 'Turniej nie ma jeszcze meczów w grupach: najpierw losowanie i terminarz w panelu.';
+    RAISE EXCEPTION 'Turniej % nie ma jeszcze meczów w grupach: najpierw losowanie i „Wygeneruj terminarz” w panelu.', t.nazwa;
   END IF;
 
   v_slot_grup := coalesce(t.czas_meczu_min, 12) + coalesce(t.przerwa_min, 3);
@@ -158,8 +185,8 @@ BEGIN
     RAISE EXCEPTION 'Wyszedł mecz pod rząd dla tej samej drużyny: sprawdź rozstawienie w grupach.';
   END IF;
 
-  RAISE NOTICE 'Gotowe: % meczów w grupach od %, faza pucharowa od %.',
-    v_grupowych,
+  RAISE NOTICE 'Gotowe (% / %): % meczów w grupach od %, faza pucharowa od %.',
+    t.nazwa, v_turniej, v_grupowych,
     to_char(v_pocz AT TIME ZONE 'Europe/Warsaw', 'HH24:MI'),
     to_char(v_puchar AT TIME ZONE 'Europe/Warsaw', 'HH24:MI');
 END $$;
@@ -174,5 +201,6 @@ SELECT m.numer AS nr,
   LEFT JOIN turniej_grupy g ON g.id = m.grupa_id
   LEFT JOIN turniej_druzyny a ON a.id = m.druzyna_a_id
   LEFT JOIN turniej_druzyny b ON b.id = m.druzyna_b_id
- WHERE t.nazwa ILIKE '%super liga rzesz%' AND t.data_startu = '2027-01-09'
- ORDER BY m.numer;
+ WHERE (t.nazwa ILIKE '%super%liga%' OR t.nazwa ILIKE '%superliga%')
+   AND t.data_startu BETWEEN '2027-01-01' AND '2027-01-31'
+ ORDER BY t.id, m.numer;
