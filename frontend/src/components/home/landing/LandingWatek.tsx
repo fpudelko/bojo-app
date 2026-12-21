@@ -1,11 +1,12 @@
 import { LANDING_WATEK as W } from './content';
 
 /** "Koniec liczenia w wątku.": the group-chat thread next to the same match
- *  as a Bojo card (direction A mockup, 2026-12-04). */
+ *  as a Bojo card (direction A mockup, 2026-12-04). Side by side only from
+ *  lg: at 768 px the headline got a third of the width (owner, 2026-12-21). */
 export default function LandingWatek() {
   return (
     <section className="bg-slate-950 py-16 text-white md:py-24">
-      <div className="mx-auto grid max-w-6xl gap-10 px-5 md:grid-cols-2 md:items-center md:gap-16 md:px-12">
+      <div className="mx-auto grid max-w-6xl gap-10 px-5 lg:grid-cols-2 lg:items-center lg:gap-16 md:px-12">
         <div className="flex flex-col gap-4">
           <h2 className="font-display text-[40px] font-extrabold leading-none tracking-[-0.02em] md:text-[56px]">{W.h2}</h2>
           <p className="text-[17px] leading-relaxed text-slate-200">{W.lead}</p>

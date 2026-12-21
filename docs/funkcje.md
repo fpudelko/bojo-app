@@ -1520,6 +1520,13 @@ po karcie „Brakuje N” wyżej:
   Wyślij link” (ten sam tekst co karta „Brakuje N”).
 - **Komputer.** Przycisk „Zorganizuj mecz” i link „Znajdź mecz” na stronie głównej się
   nie łamią (`whitespace-nowrap`).
+- **Tablet (dopisane 21.12 wieczorem).** Strona główna ma dwie kolumny dopiero od `lg`
+  (1024 px), nie od `md`: przy 768 px tablica meczu (480 px) zostawiała nagłówkowi
+  ~130 px i wchodziła na tekst. To samo „Koniec liczenia w wątku.” i stopka. Pilnuje
+  `e2e/landing-szerokosci.klikalnosc.spec.ts`: 13 szerokości od 360 do 1440 px,
+  nagłówek ma min. 280 px, tablica (`data-tablica-hero`) nie nachodzi na tekst, brak
+  przewijania w bok. Linie boiska w hero (`LinieBoiska szeroko`) od `md` rysuje CSS:
+  boisko wypełnia sekcję ze wszystkimi czterema liniami.
 
 **Kolor przycisku zapisu (E2, 2026-12-20).** „Zapisz mnie” i „Zapisz się” (gość) w oknie
 potwierdzenia są bursztynowe jak każde główne działanie; przy meczu z akceptacją,
