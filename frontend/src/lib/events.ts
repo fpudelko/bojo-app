@@ -441,7 +441,7 @@ export async function getEvent(
 ): Promise<{ event: EventItem; participants: EventParticipant[] }> {
   const { data: eventRow, error } = await supabase
     .from('events')
-    .select('*, fields(address), event_blik(blik_phone)')
+    .select('*, fields(address, city), event_blik(blik_phone)')
     .eq('id', id)
     .single();
   // KOD BŁĘDU JEDZIE DALEJ, nie tylko treść. Strona meczu musi odróżnić
@@ -451,10 +451,14 @@ export async function getEvent(
   // wydarzenia" — czyli link wysłany przez organizatora wyglądał jak martwy.
   if (error) throw new BladWczytania(error.message, error.code);
 
-  // Flatten the joined field address onto the row for toEvent()
+  // Flatten the joined field address and town onto the row for toEvent().
+  // The town was not fetched before 2026-12-21, so the match page showed a
+  // bare "ul. Pawia" with no town in front of it.
   if (eventRow?.fields) {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     eventRow.field_address = (eventRow.fields as any)?.address ?? null;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    eventRow.field_city = (eventRow.fields as any)?.city ?? null;
     delete eventRow.fields;
   }
 

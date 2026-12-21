@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { zbudujIcs, nazwaPliku, type MeczDoKalendarza } from '@/lib/kalendarz';
+import { zbudujIcs, nazwaPliku, linkGoogleKalendarz, type MeczDoKalendarza } from '@/lib/kalendarz';
 
 const TERAZ = new Date('2026-01-05T12:00:00Z');
 
@@ -141,5 +141,23 @@ describe('nazwaPliku', () => {
 
   it('pusty tytuł ma sensowną nazwę zamiast samego rozszerzenia', () => {
     expect(nazwaPliku('???')).toBe('mecz.ics');
+  });
+});
+
+describe('linkGoogleKalendarz', () => {
+  it('składa link do formularza Google z czasem ściennym w strefie Warszawy', () => {
+    const u = new URL(linkGoogleKalendarz(MECZ));
+    expect(u.origin + u.pathname).toBe('https://calendar.google.com/calendar/render');
+    expect(u.searchParams.get('action')).toBe('TEMPLATE');
+    expect(u.searchParams.get('text')).toBe('Piłka nożna 7v7');
+    expect(u.searchParams.get('dates')).toBe('20260107T180000/20260107T193000');
+    expect(u.searchParams.get('ctz')).toBe('Europe/Warsaw');
+    expect(u.searchParams.get('location')).toBe('Ośrodek Przywodny Rataje');
+    expect(u.searchParams.get('details')).toContain('https://bojo.pl/wydarzenia/abc-123');
+  });
+
+  it('mecz przez północ kończy się następnego dnia', () => {
+    const u = new URL(linkGoogleKalendarz({ ...MECZ, godzina: '23:00', godzinaKonca: null }));
+    expect(u.searchParams.get('dates')).toBe('20260107T230000/20260108T003000');
   });
 });

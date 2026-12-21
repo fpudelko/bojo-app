@@ -42,7 +42,7 @@ describe('ZaprosZnajomychPanel', () => {
     expect(karta).not.toBeNull();
 
     const wKarcie = within(karta as HTMLElement);
-    for (const nazwa of ['Wyślij link', 'Kopiuj link', 'Pokaż kod QR meczu', 'Zaproś z ekipy']) {
+    for (const nazwa of ['Wyślij link', 'Kopiuj link', 'Zaproś z ekipy']) {
       expect(wKarcie.getByRole('button', { name: nazwa })).toBeTruthy();
     }
   });
@@ -52,9 +52,10 @@ describe('ZaprosZnajomychPanel', () => {
     expect(screen.queryByRole('button', { name: 'Zaproś z ekipy' })).toBeNull();
     // „Otwórz dla okolicy” żyje od 2026-12-13 w osobnym kafelku.
     expect(screen.queryByRole('button', { name: 'Zmień na publiczny' })).toBeNull();
-    // Te trzy zostają zawsze: panel bez nich nie miałby po co istnieć.
+    // Te dwa zostają zawsze: panel bez nich nie miałby po co istnieć.
     expect(screen.getByRole('button', { name: 'Wyślij link' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Kopiuj link' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Pokaż kod QR meczu' })).toBeTruthy();
+    // Kod QR zniknął z panelu meczu 2026-12-21 (tytuł i przyciski w jednej linii).
+    expect(screen.queryByRole('button', { name: 'Pokaż kod QR meczu' })).toBeNull();
   });
 });

@@ -244,6 +244,23 @@ export function miastoMeczu(e: { fieldCity?: string | null; fieldAddress?: strin
   return ostatni;
 }
 
+/**
+ * Address line on the match page with the town FIRST: "Gniezno, ul. Pawia"
+ * (owner, 2026-12-21). A catalogue address often ends with the town
+ * ("ul. Szkolna 4, Włodawa"), so a trailing town (with a postcode, if any) is
+ * moved to the front instead of being repeated. Without a town the address
+ * stays as it is.
+ */
+export function adresZMiastemNaPoczatku(adres: string, miasto: string | null | undefined): string {
+  const m = miasto?.trim();
+  if (!m) return adres;
+  const czesci = adres.split(',').map((c) => c.trim()).filter(Boolean);
+  const tenSam = (c: string) => c.replace(/\b\d{2}-\d{3}\b/, '').trim().toLowerCase() === m.toLowerCase();
+  if (czesci.length > 0 && tenSam(czesci[0])) return adres;
+  const bezMiasta = czesci.length > 1 && tenSam(czesci[czesci.length - 1]) ? czesci.slice(0, -1) : czesci;
+  return [m, ...bezMiasta].join(', ');
+}
+
 /** "Poznań · Ośrodek Golęcin": town first, then the place, without repeating it. */
 export function miejsceZMiastem(e: LocationFields & { fieldCity?: string | null }): string {
   const { primary } = eventLocation(e);

@@ -1448,7 +1448,10 @@ Gracz pytał o to zaraz po „ile” i „kiedy”, a dowiadywał się dopiero n
 kliknięciu „Skopiowano”, wcześniej „OK”) i „Kod QR” (`OknoKoduQr`, ten sam co przy
 turniejach). Od 2026-12-20 napis „Zaproś” stoi w osobnej linii, a trzy przyciski pod nim
 w jednym rzędzie równej szerokości (środkowa kolumna trochę szersza na „Skopiowano”);
-wcześniej dzieliły wiersz z napisem i „Kod QR” spadał sam do drugiej linii. Ikona w pasku i przycisk w karcie „Brakuje do kompletu” też mówią
+wcześniej dzieliły wiersz z napisem i „Kod QR” spadał sam do drugiej linii.
+**Od 2026-12-21 „Kod QR” zniknął z karty meczu, a napis i dwa przyciski stoją w jednej
+linii** (decyzja właściciela): kodu meczu nikt nie pokazywał na boisku, a trzeci przycisk
+wypychał napis do osobnego wiersza. Kod QR turnieju zostaje (`OknoKoduQr`). Ikona w pasku i przycisk w karcie „Brakuje do kompletu” też mówią
 „Wyślij link”, więc jedna czynność ma na stronie meczu jedną nazwę. „Wyślij skład”
 zostaje osobno przy liście, bo wysyła inny tekst.
 
@@ -3593,7 +3596,8 @@ właściciela z makiet).** Zastępuje opisy niżej w tym, co dotyczy nagłówka:
   Wiersz 1: data (`'EEEE, d MMMM'`) i godziny (`data-termin-meczu`), „za 3 h”,
   przycisk kalendarza; organizator i delegat z edycją dotykają daty, żeby otworzyć
   zmianę terminu (`openEditWhen`). Wiersz 2 (`data-miejsce-meczu`): u góry
-  `eventLoc.secondary` (miasto, ulica), pod nim `eventLoc.primary` (nazwa obiektu)
+  `eventLoc.secondary` (miasto, ulica; miasto z przodu składa `adresZMiastemNaPoczatku()`
+  z `miastoMeczu()`, a `getEvent()` od 2026-12-21 pobiera do tego `fields.city`), pod nim `eventLoc.primary` (nazwa obiektu)
   ucięta do jednej linii; bez adresu sama nazwa. Obiekt z katalogu prowadzi do
   `/boisko/[id]`, przycisk nawigacji składa `linkDojazdu()`.
 - **Linia statusu stała się pigułkami** (`data-pigulki-meczu`): „✓ Grasz” (zielona),
@@ -3660,7 +3664,13 @@ więc warunek przestał być potrzebny.
 
 **Kalendarz pobiera termin jako plik `.ics`** (`lib/kalendarz.ts`, składany
 w przeglądarce, bez backendu i bez paczek); iOS i Android otwierają `text/calendar`
-natywnym kalendarzem. Widoczny dla każdego, także niezapisanego — kalendarz bywa tym,
+natywnym kalendarzem. **Od 2026-12-21 przycisk otwiera menu** (`PrzyciskKalendarza.tsx`):
+„Kalendarz Google” (`linkGoogleKalendarz()`, formularz `calendar.google.com` z czasem
+ściennym i `ctz=Europe/Warsaw`) albo „Apple, Outlook (plik .ics)”. Powód: iPhone
+otwiera `.ics` zawsze w Kalendarzu Apple, a właściciel trzyma wszystko w Google. Link
+Google nie ma `UID`, więc drugie dotknięcie dokłada drugi wpis; aktualizację w miejscu
+daje tylko plik. Przycisk jest wypełniony na zielono jak „Nawiguj”: ciemny kafelek
+z szarą ikoną wyglądał na wyłączony. Widoczny dla każdego, także niezapisanego — kalendarz bywa tym,
 co rozstrzyga, czy da się dołączyć; znika po starcie meczu i przy odwołanym.
 
 Cztery rzeczy w tym pliku są nieoczywiste i mają testy (`__tests__/kalendarz.test.ts`):
@@ -7097,7 +7107,9 @@ Właściciel przeszedł propozycje audytu jedna po drugiej (strona decyzji z kar
 - **Ekran konta po „Zgłoś drużynę”** pokazuje kartę „Zgłaszasz drużynę na” z nazwą i datą
   turnieju (`components/auth/TurniejZgloszenia.tsx`, id z `next`).
 - **Profil organizatora otwarty ze strony meczu** (`/gracz/[id]?z=<id meczu>`) ma przy
-  strzałce „wstecz” nazwę meczu (`getMeczPowrotu()` w `lib/players.ts`). Osobny kafel „Wróć do
+  strzałce „wstecz” napis „Wróć do meczu” (od 2026-12-21; wcześniej tytuł meczu, który
+  zwykle jest nazwą obiektu, więc strzałka wyglądała jak link do obiektu). Tytuł meczu
+  (`getMeczPowrotu()` w `lib/players.ts`) zostaje w `aria-label`. Osobny kafel „Wróć do
   meczu” był w pierwszej wersji i wypadł: mówił to samo co strzałka.
 - **Zakładanie konta ma „Masz już konto? Zaloguj się” zaraz pod opisem**, nie tylko pod
   formularzem: kapitan z kontem nie musi przewijać całej rejestracji.
