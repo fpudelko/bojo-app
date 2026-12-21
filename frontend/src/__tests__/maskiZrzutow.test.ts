@@ -107,6 +107,8 @@ describe('maski zrzutów', () => {
     // Tak samo `data-licznik-meczu`: zaczep licznika na stronie meczu
     // (tablica „2 / 10"), po którym scenariusze robią zrzut licznika.
     // Tak samo `data-pasek-zorganizuj` (`turniej-pasek-zorganizuj.klikalnosc`).
+    // Tak samo `data-status-meczu`: pigułka „Grasz" na stronie meczu, po
+    // której scenariusz sprawdza, że dołączenie się udało (od 2026-12-21).
     const wszystkie = new Set(pliki.flatMap((p) => maskowaneAtrybuty(readFileSync(p, 'utf8'))));
     expect(Array.from(wszystkie).sort())
       .toEqual([
@@ -114,6 +116,7 @@ describe('maski zrzutów', () => {
         'data-pasek-dolny',
         'data-pasek-zorganizuj',
         'data-pole-daty',
+        'data-status-meczu',
         'data-termin-meczu',
         'data-zapros-znajomych',
         'data-zrzut-maskuj',

@@ -408,7 +408,7 @@ test.describe('dołączanie do meczu', () => {
     // stoi jako przycisk NA DOLE zakładki Skład, nie w pasku przyklejonym do
     // ekranu (decyzja właściciela, jak na makiecie). Sprawdzamy oba końce:
     // jest status i jest JEDNO wyjście.
-    await expect(tresc(page).getByText(/^Grasz w tym meczu/).first()).toBeVisible();
+    await expect(tresc(page).locator('[data-status-meczu]').filter({ hasText: /Grasz/ })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Wypisz się z meczu' })).toHaveCount(1);
     await bezChmurki(page);
     await uspokoj(page);

@@ -3581,7 +3581,30 @@ widziałaby przycisku dołączenia do meczu. **Karta „Po meczu" (`PoMeczuCard`
 uniwersalna** — żyje wyłącznie w zakładce Skład, żeby nie duplikować się z jej własną
 treścią (roster, zarządzanie graczami) na każdej innej zakładce.
 
-**Karta „Kiedy i gdzie" — na górze zakładki Skład, od 2026-08-30.** Termin
+**Nagłówek meczu od 2026-12-21 (warianty „B2”, „R1”, „O1”, „L1” wybrane przez
+właściciela z makiet).** Zastępuje opisy niżej w tym, co dotyczy nagłówka:
+- **Karta „Kiedy i gdzie” przeszła do nagłówka**, zaraz pod tytuł (`data-kiedy-gdzie`),
+  widoczna na każdej zakładce. Stara karta na zakładce Skład zniknęła, tak samo
+  bursztynowa linijka z datą nad tytułem i szary wiersz „sport · miejsce, adres”.
+  Wiersz 1: data (`'EEEE, d MMMM'`) i godziny (`data-termin-meczu`), „za 3 h”,
+  przycisk kalendarza; organizator i delegat z edycją dotykają daty, żeby otworzyć
+  zmianę terminu (`openEditWhen`). Wiersz 2 (`data-miejsce-meczu`): u góry
+  `eventLoc.secondary` (miasto, ulica), pod nim `eventLoc.primary` (nazwa obiektu)
+  ucięta do jednej linii; bez adresu sama nazwa. Obiekt z katalogu prowadzi do
+  `/boisko/[id]`, przycisk nawigacji składa `linkDojazdu()`.
+- **Linia statusu stała się pigułkami** (`data-pigulki-meczu`): „✓ Grasz” (zielona),
+  „Rezerwa · N.” (niebieska, bez zdania o powiadomieniu: rezerwa ma własną sekcję
+  w składzie), „Publiczny”/„Prywatny”, cena „X zł / os.” albo „Za darmo” (cena
+  zniknęła z rogu licznika). Karty z decyzją (oferta miejsca, prośba czekająca,
+  „Wymaga akceptacji”, zniknięty wpis gościa) zostają kartami pod pigułkami.
+- **Organizator:** bursztynowe „★ Organizujesz” nad tytułem (`data-organizujesz`)
+  zamiast „Organizujesz i grasz” / „Organizujesz, nie grasz w składzie”. Linijka
+  „Organizuje X” zniknęła z nagłówka; to samo mówi karta „Organizator” na dole Składu.
+- **Licznik:** kółka miejsc stoją OBOK ułamka (siatka `minmax(0, 1.375rem)`, ta sama
+  `kolumnySlotow()`), cyfra 48 px zamiast 60 px. Karta jest mniej więcej o połowę niższa.
+
+**Karta „Kiedy i gdzie" — na górze zakładki Skład, od 2026-08-30 (od 2026-12-21
+w nagłówku, patrz wyżej).** Termin
 i miejsce były wprawdzie w pasku nagłówka, ale w jednej linijce chipów, gdzie adres
 jest `truncate` (urywa się w połowie ulicy), a **dojazdu nie było wcale**: link
 „Nawiguj" siedział wyłącznie w okienku otwieranym po dotknięciu miejsca SPOZA
