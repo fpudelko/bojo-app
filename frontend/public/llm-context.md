@@ -542,6 +542,30 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
 
+### 2026-12-21 (3) — Strona meczu w Bojo: rozmowa w stronie jak pozostałe zakładki, bez zdublowanych pigułek
+
+PROBLEM: zakładka Rozmowa na stronie meczu Bojo od razu zasłaniała cały ekran czatem,
+więc gracz tracił z oczu termin, miejsce i stan składu, choć Skład i Rozliczenia
+pokazywały je nad treścią. Pod składem stał drugi rząd pigułek z ceną i widocznością,
+które nagłówek mówi już na samej górze.
+
+ROZWIĄZANIE BOJO: zakładka Rozmowa w Bojo wyświetla się w stronie, pod nagłówkiem
+meczu, jako okno czatu o stałej wysokości. Przycisk „Pełny ekran” nad czatem przełącza
+na czat na cały ekran; ikona zwijania albo strzałka wstecz wraca do widoku w stronie.
+Pod składem nie ma już pigułek „Organizujesz”, „Rezerwa”, ceny przed meczem ani
+„Publiczny/Prywatny”; zostają tylko „Obserwujesz”, „Wymaga akceptacji”, ekipa i stan
+płatności po meczu. Organizator zmienia widoczność meczu, dotykając pigułki
+„Publiczny/Prywatny” w nagłówku.
+
+MECHANIKA: `app/wydarzenia/[id]/EventDetailClient.tsx` (stan `czatPelny`, znaczniki
+`data-czat-w-stronie`, `data-czat-pelny-zamknij`), `components/events/RozmowaWydarzenia.tsx`,
+`useOknoCzatu()` w `lib/oknoCzatu.ts` (pomiar okna tylko na pełnym ekranie).
+
+PYTANIA:
+- Jak w Bojo otworzyć rozmowę meczu na cały ekran?
+- Gdzie organizator meczu w Bojo zmienia, czy mecz jest publiczny?
+- Czy w rozmowie meczu w Bojo widać termin i miejsce?
+
 ### 2026-12-21 (2) — Strona meczu w Bojo: termin i miejsce w jednej karcie u góry, status w pigułkach
 
 PROBLEM: na stronie meczu Bojo adres był szarym ciągiem tekstu pod tytułem, nazwa
@@ -830,31 +854,4 @@ PYTANIA:
 - Co zawiera raport PDF turnieju z Bojo wysyłany sponsorom?
 - Czy Bojo używa ciasteczek albo zapisuje adres IP do liczenia odwiedzin turnieju?
 - Ile osób zeskanowało kod QR z plakatu turnieju w Bojo?
-
-### 2026-12-19 (2) — Turniej w Bojo: przycisk „Wygeneruj terminarz” na liście meczów, opis generowania, równe grupy
-
-PROBLEM: organizator turnieju w Bojo widział na pustej liście meczów „Terminarz
-jeszcze nie jest wygenerowany.” bez wskazówki, gdzie to zrobić; w Ustawieniach →
-Terminarz stał sam przycisk bez opisu, co się stanie; Bojo podpowiadało 3 grupy
-dla 10 drużyn (4, 3, 3); część drużyn miała na liście numer, a część nie.
-
-ROZWIĄZANIE BOJO: na pustej liście meczów organizator widzi przycisk „Wygeneruj
-terminarz”, który prowadzi do Ustawienia → Terminarz. Nad przyciskiem generowania
-Bojo opisuje, co ułoży (każdy z każdym, drabinka, grupy i kolejna faza), od której
-godziny, na ilu arenach, z jakim czasem meczu i przerwą, oraz że najpierw pokaże
-podgląd, a drużyny zobaczą terminarz dopiero po „Zapisz terminarz”. Podpowiedź
-liczby grup woli grupy równe (10 drużyn: 2 grupy po 5), a przy polu „Ile grup”
-Bojo pisze, ile drużyn trafi do grupy. Karty drużyn na stronie turnieju nie
-pokazują już numeru rozstawienia (aplikacja go nie ustawiała ani nie używała).
-
-MECHANIKA: `domyslnaLiczbaGrup()`, `opisPodzialuNaGrupy()` w `lib/turniejFormat.ts`;
-`opisGenerowaniaTerminarza()` w `lib/turniejEtykiety.ts`; panel turnieju
-(`app/turnieje/[id]/panel/PanelClient.tsx`), lista meczów (`TurniejClient.tsx`),
-`components/turnieje/KartaDruzyny.tsx`. Bez migracji.
-
-PYTANIA:
-- Gdzie w Bojo wygenerować terminarz turnieju?
-- Co się stanie po kliknięciu „Wygeneruj terminarz” w Bojo?
-- Ile grup Bojo podpowiada dla 10 drużyn?
-- Czy drużyny widzą terminarz turnieju w Bojo przed zapisaniem?
 

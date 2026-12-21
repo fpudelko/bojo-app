@@ -3603,6 +3603,18 @@ właściciela z makiet).** Zastępuje opisy niżej w tym, co dotyczy nagłówka:
 - **Licznik:** kółka miejsc stoją OBOK ułamka (siatka `minmax(0, 1.375rem)`, ta sama
   `kolumnySlotow()`), cyfra 48 px zamiast 60 px. Karta jest mniej więcej o połowę niższa.
 
+**Dopisane tego samego dnia (2026-12-21, druga runda):**
+- **Rozmowa w stronie.** Zakładka Rozmowa nie przechodzi już od razu na pełny ekran:
+  pod nagłówkiem stoi okno czatu o stałej wysokości (`h-[60svh] min-h-[340px]`,
+  `data-czat-w-stronie`) z przyciskiem „Pełny ekran”. Dopiero on włącza dawny układ
+  (`czatPelny` → `rozmowaPelnoekranowa`, pomiar `useOknoCzatu` tylko wtedy). Na pełnym
+  ekranie ikona zwijania (`data-czat-pelny-zamknij`) i strzałka wstecz wracają do
+  widoku w stronie; zejście z zakładki zeruje tryb.
+- **Rząd pigułek pod składem bez duplikatów:** zniknęły „Organizujesz”, „Rezerwa”,
+  cena przed meczem i „Publiczny/Prywatny”. Zostają „Obserwujesz”, „Wymaga
+  akceptacji”, ekipa i stan płatności po meczu. Zmiana widoczności (okno `visOpen`)
+  otwiera się z pigułki „Publiczny/Prywatny” w nagłówku (organizator, delegat z edycją).
+
 **Karta „Kiedy i gdzie" — na górze zakładki Skład, od 2026-08-30 (od 2026-12-21
 w nagłówku, patrz wyżej).** Termin
 i miejsce były wprawdzie w pasku nagłówka, ale w jednej linijce chipów, gdzie adres
