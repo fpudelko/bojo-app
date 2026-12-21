@@ -567,7 +567,7 @@ PYTANIA:
 - Czy Bojo pokazuje miejscowość w adresie meczu?
 - Jak wrócić z profilu gracza do meczu w Bojo?
 
-### 2026-12-21 (3) — Strona meczu w Bojo: rozmowa w stronie jak pozostałe zakładki, bez zdublowanych pigułek
+### 2026-12-21 (3) — Strona meczu w Bojo: rozmowa w stronie jak pozostałe zakładki, wszystkie pigułki w nagłówku
 
 PROBLEM: zakładka Rozmowa na stronie meczu Bojo od razu zasłaniała cały ekran czatem,
 więc gracz tracił z oczu termin, miejsce i stan składu, choć Skład i Rozliczenia
@@ -577,10 +577,11 @@ które nagłówek mówi już na samej górze.
 ROZWIĄZANIE BOJO: zakładka Rozmowa w Bojo wyświetla się w stronie, pod nagłówkiem
 meczu, jako okno czatu o stałej wysokości. Przycisk „Pełny ekran” nad czatem przełącza
 na czat na cały ekran; ikona zwijania albo strzałka wstecz wraca do widoku w stronie.
-Pod składem nie ma już pigułek „Organizujesz”, „Rezerwa”, ceny przed meczem ani
-„Publiczny/Prywatny”; zostają tylko „Obserwujesz”, „Wymaga akceptacji”, ekipa i stan
-płatności po meczu. Organizator zmienia widoczność meczu, dotykając pigułki
-„Publiczny/Prywatny” w nagłówku.
+Wszystkie pigułki strony meczu Bojo stoją w jednym wierszu w nagłówku: status
+(„Grasz”, „Rezerwa · 2.”, „Obserwujesz”), „Publiczny/Prywatny”, cena (po meczu stan
+płatności: „Zapłać”, „Zapłacono”, „N osób nie zapłaciło”, „Rozliczono”), „Wymaga
+akceptacji” i ekipa. Drugi rząd pigułek pod składem zniknął. Organizator zmienia
+widoczność meczu i przypina go do ekipy, dotykając tych pigułek w nagłówku.
 
 MECHANIKA: `app/wydarzenia/[id]/EventDetailClient.tsx` (stan `czatPelny`, znaczniki
 `data-czat-w-stronie`, `data-czat-pelny-zamknij`), `components/events/RozmowaWydarzenia.tsx`,
@@ -589,6 +590,7 @@ MECHANIKA: `app/wydarzenia/[id]/EventDetailClient.tsx` (stan `czatPelny`, znaczn
 PYTANIA:
 - Jak w Bojo otworzyć rozmowę meczu na cały ekran?
 - Gdzie organizator meczu w Bojo zmienia, czy mecz jest publiczny?
+- Gdzie na stronie meczu w Bojo widać, kto nie zapłacił po meczu?
 - Czy w rozmowie meczu w Bojo widać termin i miejsce?
 
 ### 2026-12-21 (2) — Strona meczu w Bojo: termin i miejsce w jednej karcie u góry, status w pigułkach
