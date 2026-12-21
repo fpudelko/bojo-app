@@ -1504,8 +1504,12 @@ po karcie „Brakuje N” wyżej:
 - **Wejście do kreatora bez konta (P5).** `AuthForm` z propem `start` otwiera ekran
   wyboru (`data-ekran-startowy`): „Załóż mecz i wyślij link ekipie”, trzy korzyści,
   Google, „Załóż konto e-mailem”, „Mam już konto. Zaloguj się”.
-- **Nagłówek i skład (P6).** Pigułka ceny „20,00 zł / os. · gotówka”
-  (`opisMetodPlatnosci()`); w składzie bez godziny zapisu (na rezerwie zostaje, bo
+- **Nagłówek i skład (P6).** Pigułka ceny bez sposobu płatności: dopisek „· gotówka”
+  był tu jeden dzień i wycofany (właściciel: rozjeżdżał wiersz pigułek, a sposób jest
+  w Rozliczeniach). W Rozliczeniach gracz ze składu i gość mają jedną kartę „Twoja
+  płatność” (kwota, sposób, numer BLIK, karty sportowe przez prop `kartySportowe`);
+  osobna karta „Jak zapłacić” zostaje tylko organizatorowi i osobom bez własnej
+  karty płatności (`maKarteSwojejPlatnosci`). W składzie bez godziny zapisu (na rezerwie zostaje, bo
   ustawia kolejkę); zaproszenie, „Wyślij skład” i „Brakuje N” podają nazwę miejsca
   z miastem (`miejsceKrotko()`), pełny adres tylko bez rozpoznanego miasta.
 - **„Mecz gotowy”.** Pole z zaproszeniem rośnie do wysokości tekstu (wcześniej 5 linii

@@ -568,7 +568,7 @@ szukania, ostatnich trzech boisk i boisk w pobliżu; mapa jest pod „Nie ma na 
 Wskaż na mapie”. Adres `/wydarzenia` przekierowuje na „Szukaj” (`/mapa?gry=1`), a tam
 przy kilku meczach jedyną bursztynową akcją jest „Powiadom o nowych meczach”. Wejście
 do kreatora bez konta pokazuje „Załóż mecz i wyślij link ekipie” z Google, e-mailem
-i „Mam już konto”. Cena w nagłówku meczu ma sposób płatności, lista składu nie ma
+i „Mam już konto”. Cena w nagłówku meczu jest bez sposobu płatności (dopisek się nie mieścił). W zakładce Rozliczenia gracz ze składu ma jedną kartę „Twoja płatność” (kwota, sposób, numer BLIK, karty sportowe), bez osobnej karty „Jak zapłacić”. Lista składu nie ma
 godzin zapisu (na rezerwie zostają), zaproszenie i „Wyślij skład” podają nazwę
 miejsca z miastem zamiast pełnego adresu. „Moje mecze” pokazują tytuł w dwóch
 liniach i przy własnym meczu wiersz „Brakuje N · Wyślij link”. Pasek o cookies nie

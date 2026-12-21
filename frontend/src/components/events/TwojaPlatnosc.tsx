@@ -27,7 +27,7 @@ import { zl } from '@/lib/kwota';
  */
 export default function TwojaPlatnosc({
   kosztGrosze, znizkaKartyGrosze, kartaSportowa, metoda, metodyMeczu,
-  blikTelefon, blikPozniej, pokazStatus, oplacone,
+  blikTelefon, blikPozniej, pokazStatus, oplacone, kartySportowe,
 }: {
   kosztGrosze: number;
   znizkaKartyGrosze: number | null | undefined;
@@ -39,6 +39,9 @@ export default function TwojaPlatnosc({
   /** `events.show_payment_status` — organizator może ukryć, kto już zapłacił. */
   pokazStatus: boolean;
   oplacone: boolean;
+  /** Accepted sports cards ("Medicover Sport (−5 zł)"), so the match page
+   *  needs no second "Jak zapłacić" card for them. */
+  kartySportowe?: string | null;
 }) {
   // Cenę liczy wyłącznie `priceForParticipant()` (AGENTS.md, „Płatności”).
   const cena = priceForParticipant(kosztGrosze, znizkaKartyGrosze, kartaSportowa);
@@ -85,6 +88,12 @@ export default function TwojaPlatnosc({
           ) : (
             <span className="min-w-0 text-right text-slate-400">zobaczysz na godzinę przed meczem</span>
           )}
+        </div>
+      )}
+      {kartySportowe && (
+        <div className="mt-2 flex items-start justify-between gap-3 text-sm">
+          <span className="shrink-0 text-slate-500">Karty sportowe</span>
+          <span className="min-w-0 text-right text-ink">{kartySportowe}</span>
         </div>
       )}
       {pokazStatus && (
