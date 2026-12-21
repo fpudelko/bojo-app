@@ -24,7 +24,7 @@ export default function PublicPlayerPage() {
   // Profil gracza otwiera się ze składu meczu, z awatara w rozmowie i z listy
   // ekipy — a nie miał ŻADNEGO wyjścia poza gestem przeglądarki. `/wydarzenia`
   // jest zapasem na wejście z linku; normalnie wraca się tam, skąd się przyszło.
-  const wstecz = useWstecz('/wydarzenia');
+  const wstecz = useWstecz('/mapa?gry=1');
   const [profile, setProfile] = useState<PublicPlayer | null>(null);
   const [stats, setStats] = useState<PlayerAggregateStats | null>(null);
   const [history, setHistory] = useState<PlayerHistoryItem[]>([]);

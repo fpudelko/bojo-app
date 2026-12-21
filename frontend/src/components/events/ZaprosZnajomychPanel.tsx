@@ -38,8 +38,9 @@ import type { EventItem } from '@/types';
  * nie renderuje — `NajblizszyMeczGrupy.tsx` woła panel bez niego.
  *
  * „Otwórz dla okolicy" stało tu jako czwarty przycisk do 2026-12-13; dziś to
- * osobny kafelek z opisem (`KafelekOtworzDlaOkolicy.tsx`), bo nie wysyła
- * linku, tylko zmienia widoczność meczu.
+ * osobna sekcja „Znajomi nie wystarczą?” w karcie „Brakuje N” na stronie
+ * meczu (`data-otworz-dla-okolicy`), bo nie wysyła linku, tylko zmienia
+ * widoczność meczu.
  */
 export default function ZaprosZnajomychPanel(
   { event, stan, onZaprosZGrupy }: {

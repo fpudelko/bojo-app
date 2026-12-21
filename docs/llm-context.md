@@ -542,6 +542,54 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
 
+### 2026-12-21 (3) — Bojo: karta „Brakuje N” z gotową wiadomością, okno po zapisie z kwotą, kreator zaczyna od listy boisk, jeden ekran szukania
+
+PROBLEM: organizator meczu Bojo, któremu brakowało ludzi, dostawał kafelek „Brakuje
+ludzi?” na samym dole strony i jedyną akcję „Zmień na publiczny”, a karta z liczbą
+brakujących pokazywała się dopiero 72 h przed meczem. Gość po zapisie widział sześć
+przycisków (Google, hasło, „Utwórz profil gracza”, „Nie teraz”, „Lub potwierdź tutaj”,
+„Zapisz sobie link”) i ani słowa o tym, ile i jak płaci. Osoba z kontem dostawała
+dymek „Dołączyłeś do meczu!”, który zasłaniał datę. Krok „Gdzie gracie?” w kreatorze
+zaczynał od mapy, choć większość ekip gra w jednym miejscu. Mecze dało się szukać na
+dwóch różnych ekranach (`/wydarzenia` i „Szukaj”). Nowa osoba po „Zorganizuj mecz”
+lądowała na ekranie logowania.
+
+ROZWIĄZANIE BOJO: organizator widzi w zakładce Skład kartę „Brakuje N” zawsze, gdy są
+wolne miejsca i mecz się nie zaczął: liczba, pasek, gotowa wiadomość w trzech liniach
+(kiedy i gdzie; ilu brakuje z ceną i sposobem płatności; „Wpisujcie się z linku, bez
+zakładania konta.”), bursztynowe „Wyślij na grupę”, „Kopiuj tekst”, „Zaproś z ekipy”
+i „Pokaż kod QR na boisku”; przy meczu prywatnym na dole „Znajomi nie wystarczą?”
+z „Zmień na publiczny”. Gość po zapisie widzi termin, krótkie miejsce, kwotę ze
+sposobem płatności („Płacisz organizatorowi 20 zł · gotówka”), „Do kalendarza”,
+„Zaproś kolegę” i jedną główną akcję „Gotowe, pokaż mecz”; konto to jedna zachęta
+„Grasz częściej? Załóż konto”, szczegóły po dotknięciu. Osoba z kontem dostaje po
+zapisie to samo okno bez części o koncie. Krok „Gdzie gracie?” zaczyna od pola
+szukania, ostatnich trzech boisk i boisk w pobliżu; mapa jest pod „Nie ma na liście?
+Wskaż na mapie”. Adres `/wydarzenia` przekierowuje na „Szukaj” (`/mapa?gry=1`), a tam
+przy kilku meczach jedyną bursztynową akcją jest „Powiadom o nowych meczach”. Wejście
+do kreatora bez konta pokazuje „Załóż mecz i wyślij link ekipie” z Google, e-mailem
+i „Mam już konto”. Cena w nagłówku meczu ma sposób płatności, lista składu nie ma
+godzin zapisu (na rezerwie zostają), zaproszenie i „Wyślij skład” podają nazwę
+miejsca z miastem zamiast pełnego adresu. „Moje mecze” pokazują tytuł w dwóch
+liniach i przy własnym meczu wiersz „Brakuje N · Wyślij link”. Pasek o cookies nie
+wraca po zalogowaniu. Menu gościa mówi „Szukaj” zamiast „Mecze”.
+
+MECHANIKA: `app/wydarzenia/[id]/EventDetailClient.tsx` (`data-brakuje-do-kompletu`,
+`data-tekst-brakujacych`, `data-okno-po-zapisie`, `data-kwota-po-zapisie`),
+`tekstBrakujacych()` w `lib/eventShare.ts`, `miejsceKrotko()` w `lib/utils.ts`,
+`components/events/WyborMiejscaLista.tsx`, `lib/boiskaWPoblizu.ts`,
+`wczytajOstatnieBoiska()` w `lib/lastVenue.ts`, `adresSzukajZListy()`
+w `lib/filtryListy.ts`, `components/auth/AuthForm.tsx` (prop `start`),
+`components/EventBrowseCard.tsx`, `components/CookieBanner.tsx`. Szczegóły w
+[docs/funkcje.md](./funkcje.md).
+
+PYTANIA:
+- Jak w Bojo szybko napisać na grupę, że brakuje ludzi na mecz?
+- Ile płaci gość, który zapisał się na mecz w Bojo, i gdzie to widzi?
+- Czy w kreatorze meczu Bojo trzeba szukać boiska na mapie?
+- Gdzie w Bojo szukać otwartych meczów?
+- Czy do założenia meczu w Bojo potrzebne jest konto?
+
 ### 2026-12-21 (2) — Strona meczu w Bojo: termin i miejsce w jednej karcie u góry, status w pigułkach
 
 PROBLEM: na stronie meczu Bojo adres był szarym ciągiem tekstu pod tytułem, nazwa
@@ -595,7 +643,7 @@ MECHANIKA: `metadataDlaMeczu()` w `app/wydarzenia/[id]/eventMeta.ts`,
 `app/wydarzenia/[id]/opengraph-image.tsx`, wyzwalacz `powiadom_o_nowym_w_skladzie()`
 i kolumna `notifications.ile_zbiorczo` (migracja `222`), typ `nowy_w_skladzie`
 w `lib/ikonyPowiadomien.ts` i `lib/ustawieniaPowiadomien.ts`,
-`app/wydarzenia/nowe/page.tsx`, `components/events/KafelekOtworzDlaOkolicy.tsx`.
+`app/wydarzenia/nowe/page.tsx`, sekcja `data-otworz-dla-okolicy` w karcie „Brakuje N”.
 
 PYTANIA:
 - Czy link do prywatnego meczu w Bojo pokazuje na WhatsAppie termin i miejsce?
@@ -753,7 +801,7 @@ i obiekt pod nim, mniejszy baner cookies.
 
 MECHANIKA: `app/wydarzenia/[id]/EventDetailClient.tsx` (blok `data-status-meczu`,
 pasek gościa, zakładka Rozmowa, `PublishedTeamsCard` chowany bez przydzielonych graczy),
-`components/events/KafelekOtworzDlaOkolicy.tsx`, `components/events/EventVisibilityFields.tsx`,
+sekcja `data-otworz-dla-okolicy` w `EventDetailClient.tsx`, `components/events/EventVisibilityFields.tsx`,
 `domyslnyTerminPowtorki()` w `lib/recurring.ts`, `opisFormatu()` w `lib/turniejEtykiety.ts`
 (pusta liga bez „0 drużyn gra”), `app/gracz/[id]/page.tsx`,
 `components/home/landing/TablicaHero.tsx`, `components/CookieBanner.tsx`.
@@ -830,31 +878,3 @@ PYTANIA:
 - Co zawiera raport PDF turnieju z Bojo wysyłany sponsorom?
 - Czy Bojo używa ciasteczek albo zapisuje adres IP do liczenia odwiedzin turnieju?
 - Ile osób zeskanowało kod QR z plakatu turnieju w Bojo?
-
-### 2026-12-19 (2) — Turniej w Bojo: przycisk „Wygeneruj terminarz” na liście meczów, opis generowania, równe grupy
-
-PROBLEM: organizator turnieju w Bojo widział na pustej liście meczów „Terminarz
-jeszcze nie jest wygenerowany.” bez wskazówki, gdzie to zrobić; w Ustawieniach →
-Terminarz stał sam przycisk bez opisu, co się stanie; Bojo podpowiadało 3 grupy
-dla 10 drużyn (4, 3, 3); część drużyn miała na liście numer, a część nie.
-
-ROZWIĄZANIE BOJO: na pustej liście meczów organizator widzi przycisk „Wygeneruj
-terminarz”, który prowadzi do Ustawienia → Terminarz. Nad przyciskiem generowania
-Bojo opisuje, co ułoży (każdy z każdym, drabinka, grupy i kolejna faza), od której
-godziny, na ilu arenach, z jakim czasem meczu i przerwą, oraz że najpierw pokaże
-podgląd, a drużyny zobaczą terminarz dopiero po „Zapisz terminarz”. Podpowiedź
-liczby grup woli grupy równe (10 drużyn: 2 grupy po 5), a przy polu „Ile grup”
-Bojo pisze, ile drużyn trafi do grupy. Karty drużyn na stronie turnieju nie
-pokazują już numeru rozstawienia (aplikacja go nie ustawiała ani nie używała).
-
-MECHANIKA: `domyslnaLiczbaGrup()`, `opisPodzialuNaGrupy()` w `lib/turniejFormat.ts`;
-`opisGenerowaniaTerminarza()` w `lib/turniejEtykiety.ts`; panel turnieju
-(`app/turnieje/[id]/panel/PanelClient.tsx`), lista meczów (`TurniejClient.tsx`),
-`components/turnieje/KartaDruzyny.tsx`. Bez migracji.
-
-PYTANIA:
-- Gdzie w Bojo wygenerować terminarz turnieju?
-- Co się stanie po kliknięciu „Wygeneruj terminarz” w Bojo?
-- Ile grup Bojo podpowiada dla 10 drużyn?
-- Czy drużyny widzą terminarz turnieju w Bojo przed zapisaniem?
-

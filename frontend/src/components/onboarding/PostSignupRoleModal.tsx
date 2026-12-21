@@ -22,7 +22,7 @@ import { maJuzAktywnosc } from '@/lib/aktywnoscKonta';
  * chroni istniejących użytkowników przed niespodziewanym onboardingiem przy
  * pierwszym logowaniu po wdrożeniu tej funkcji.
  */
-const CELE_NEUTRALNE = new Set(['/', '/wydarzenia', '/moje-gry', '/mapa']);
+const CELE_NEUTRALNE = new Set(['/', '/wydarzenia', '/moje-gry', '/mapa', '/mapa?gry=1']);
 const SWIEZOSC_MS = 10 * 60 * 1000;
 
 /**
@@ -187,7 +187,7 @@ export default function PostSignupRoleModal() {
               </button>
               <button
                 type="button"
-                onClick={() => wybierz('/wydarzenia')}
+                onClick={() => wybierz('/mapa?gry=1')}
                 className="flex-1 rounded-lg border border-slate-300 py-2 text-xs font-medium text-slate-700"
               >
                 Przeglądaj aktywne mecze

@@ -244,6 +244,25 @@ export function miastoMeczu(e: { fieldCity?: string | null; fieldAddress?: strin
   return ostatni;
 }
 
+/**
+ * "Boisko przy Termach Maltańskich, Poznań": the place and its town, for text
+ * sent to a chat (Lovable review 21.12, P6). The full geocoder address
+ * ("…, Termy Maltańskie, Termalna 1, Komandoria-Pomet, Poznań") read like raw
+ * data in an invitation; the link carries the exact spot and navigation.
+ * Without a name the shortened address stays, so a pin outside the catalogue
+ * still says where it is.
+ */
+export function miejsceKrotko(e: LocationFields & { fieldCity?: string | null }): string {
+  const { primary, secondary } = eventLocation(e);
+  const miasto = miastoMeczu(e);
+  const maNazwe = !!((!isBareNumber(e.fieldName) && e.fieldName?.trim()) || e.customLocationName?.trim());
+  // No name, or no town we can tell apart from a street: keep the shortened
+  // address, so "Orlik Sołacz, ul. Niestachowska 8" keeps its street.
+  if (!maNazwe || !miasto) return secondary ? `${primary}, ${secondary}` : primary;
+  if (primary.toLowerCase().includes(miasto.toLowerCase())) return primary;
+  return `${primary}, ${miasto}`;
+}
+
 /** "Poznań · Ośrodek Golęcin": town first, then the place, without repeating it. */
 export function miejsceZMiastem(e: LocationFields & { fieldCity?: string | null }): string {
   const { primary } = eventLocation(e);

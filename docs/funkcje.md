@@ -1448,6 +1448,68 @@ wcześniej dzieliły wiersz z napisem i „Kod QR” spadał sam do drugiej lini
 „Wyślij link”, więc jedna czynność ma na stronie meczu jedną nazwę. „Wyślij skład”
 zostaje osobno przy liście, bo wysyła inny tekst.
 
+**Karta „Brakuje N” (przegląd Lovable 21.12, P3, 2026-12-21).** Organizator widzi ją
+w zakładce Skład zawsze, gdy są wolne miejsca, mecz się nie zaczął, nie jest odwołany
+i zapisy są otwarte (wcześniej dopiero 72 h przed meczem, czyli w praktyce za późno, żeby
+zebrać skład). Duże „Brakuje N”, „X z Y” i pasek zapełnienia, a pod nimi gotowa wiadomość
+(`tekstBrakujacych()` w `lib/eventShare.ts`, `data-tekst-brakujacych`): kiedy i gdzie
+w jednej linii (krótkie miejsce z `miejsceKrotko()` w `lib/utils.ts`: nazwa i miasto
+zamiast pełnego adresu z geokodera), ilu brakuje z ceną i sposobem płatności, „Wpisujcie
+się z linku, bez zakładania konta.”. Jedna bursztynowa akcja „Wyślij na grupę”
+(udostępnianie z tym tekstem, `skad: 'brakuje'`), obok „Kopiuj tekst” i „Zaproś
+z ekipy”/„Zaproś imiennie”, pod spodem „Pokaż kod QR na boisku”. Przy meczu prywatnym
+na dole „Znajomi nie wystarczą?” z „Zmień na publiczny” (to samo potwierdzenie co
+wcześniej). Gdy karta jest widoczna, panel `ZaprosZnajomychPanel` w zakładce Skład się
+chowa, bo robiłby to samo drugi raz.
+
+**Przegląd Lovable 21.12, runda 2 (2026-12-21).** Reszta propozycji z tego przeglądu,
+po karcie „Brakuje N” wyżej:
+
+- **Okno po zapisie (P2).** Gość bez konta: podsumowanie (tytuł, termin, krótkie miejsce
+  z `miejsceKrotko()`, wiersz `data-kwota-po-zapisie` „Płacisz organizatorowi 20 zł ·
+  gotówka”, przy rezerwie i prośbie „Koszt, gdy wejdziesz do składu”), „Do kalendarza”,
+  „Zaproś kolegę”, zdanie o mailu, jedna bursztynowa akcja „Gotowe, pokaż mecz”, pod nią
+  zachęta „Grasz częściej? Załóż konto ›” (`data-zacheta-konta`). Korzyści, Google
+  i hasło pokazują się dopiero po jej dotknięciu (`kontoPoZapisieOtwarte`). Jedna
+  nazwa: „konto” („Załóż konto przez Google”, „Załóż konto”), wszędzie „30 sekund”.
+  Link „Lub potwierdź tutaj” usunięty (nie mówił, co potwierdza); „Zapisz sobie link
+  do swojego zapisu” został jako cichy link. Wariant dla e-maila z kontem bez zmian.
+  Osoba z kontem po zapisie do składu dostaje okno `data-okno-po-zapisie` (te same
+  dane, bez konta) zamiast dymka „Dołączyłeś do meczu!”; rezerwa i prośba dalej dymkiem.
+- **Krok „Gdzie gracie?” od listy (P4).** `components/events/WyborMiejscaLista.tsx`:
+  pole szukania (katalog, obiekty z wybranym sportem wyżej), „Ostatnio” (do trzech
+  boisk, `wczytajOstatnieBoiska()` w `lib/lastVenue.ts`, klucz `bojo_ostatnie_boiska_v2`,
+  stary jednoelementowy v1 czytany dalej), „Boiska w pobliżu” (`lib/boiskaWPoblizu.ts`,
+  kadr 6 km). Środek listy: pozycja, gdy zgoda na lokalizację już jest; inaczej okolica
+  ostatniego boiska („W pobliżu ostatniego boiska”); inaczej przycisk „Pokaż boiska koło
+  mnie”, który dopiero pyta o zgodę. Mapa (`UnifiedLocationPicker`) po „Nie ma na
+  liście? Wskaż na mapie”, z powrotem „← Wróć do listy boisk”. Wyczyszczenie wybranego
+  boiska wraca do listy.
+- **Jeden ekran szukania (1.2, 1.3).** `/wydarzenia` przekierowuje (307) na
+  `/mapa?gry=1`, przenosząc `sport` i `alert=1` (`adresSzukajZListy()`
+  w `lib/filtryListy.ts`); z mapy strony zniknął. `EventsListView` zostaje, bo rysuje
+  tło ekranu logowania. `/gracze`, „Wstecz” z kreatora i profilu gracza, reset hasła
+  i usunięcie meczu prowadzą wprost na `/mapa?gry=1`. Na „Szukaj” przy 1–3 meczach kafel
+  „Bojo dopiero startuje” ma bursztynowe „Powiadom o nowych meczach”, a „Zorganizuj mecz”
+  jest zwykłym przyciskiem; pływająca pigułka alertu chowa się, gdy kafel jest na
+  ekranie. Menu gościa: „Szukaj / Turnieje / Boiska” (wcześniej „Mecze”, a u
+  zalogowanego „Mecze” to `/moje-gry`).
+- **Wejście do kreatora bez konta (P5).** `AuthForm` z propem `start` otwiera ekran
+  wyboru (`data-ekran-startowy`): „Załóż mecz i wyślij link ekipie”, trzy korzyści,
+  Google, „Załóż konto e-mailem”, „Mam już konto. Zaloguj się”.
+- **Nagłówek i skład (P6).** Pigułka ceny „20,00 zł / os. · gotówka”
+  (`opisMetodPlatnosci()`); w składzie bez godziny zapisu (na rezerwie zostaje, bo
+  ustawia kolejkę); zaproszenie, „Wyślij skład” i „Brakuje N” podają nazwę miejsca
+  z miastem (`miejsceKrotko()`), pełny adres tylko bez rozpoznanego miasta.
+- **„Mecz gotowy”.** Pole z zaproszeniem rośnie do wysokości tekstu (wcześniej 5 linii
+  i ucięta linia z ceną). Pasek o cookies nie pokazuje się zalogowanym i po
+  zalogowaniu zapisuje zgodę na urządzeniu (`CookieBanner.tsx`).
+- **„Moje mecze”.** Tytuł karty w dwóch liniach (`line-clamp-2`), przy własnym
+  nadchodzącym meczu z wolnymi miejscami wiersz `data-wyslij-brakujacym` „Brakuje N ·
+  Wyślij link” (ten sam tekst co karta „Brakuje N”).
+- **Komputer.** Przycisk „Zorganizuj mecz” i link „Znajdź mecz” na stronie głównej się
+  nie łamią (`whitespace-nowrap`).
+
 **Kolor przycisku zapisu (E2, 2026-12-20).** „Zapisz mnie” i „Zapisz się” (gość) w oknie
 potwierdzenia są bursztynowe jak każde główne działanie; przy meczu z akceptacją,
 gdy jest miejsce, niebieskie (wariant `akceptacja` w `Button.tsx`), w kolorze paska
@@ -3434,10 +3496,11 @@ wyłączają gest przez `data-bez-swipe`.
   7 + 7, nie 10 + 4).
 - **„Otwórz dla okolicy” to osobny kafelek** (od 2026-12-20 przycisk brzmi „Zmień na publiczny”,
   a wszystkie miejsca mówią „publiczny/prywatny”, audyt Lovable B6) z jednym zdaniem opisu
-  (`components/events/KafelekOtworzDlaOkolicy.tsx`, `data-otworz-dla-okolicy`) pod kartą
-  „Zaproś”; z panelu `ZaprosZnajomychPanel` przycisk zniknął. Od 2026-12-21 (przegląd
-  Lovable 21.12, 4.1) nagłówek kafelka podaje liczbę: „Brakuje 11 osób?” (prop `brakuje`,
-  wolne miejsca), a nie samo „Brakuje ludzi?”.
+  (`data-otworz-dla-okolicy`) pod kartą „Zaproś”; z panelu `ZaprosZnajomychPanel` przycisk
+  zniknął. **Od 2026-12-21 (przegląd Lovable 21.12, P3) kafelka nie ma**: sekcja „Znajomi
+  nie wystarczą?” z przyciskiem „Zmień na publiczny” siedzi na dole karty „Brakuje N”
+  (`data-brakuje-do-kompletu`, tylko mecz prywatny). Komponent `KafelekOtworzDlaOkolicy.tsx`
+  usunięty.
 - **Przełącznik „Mecz publiczny” w Ustawieniach pyta jak przycisk** (od 2026-12-21,
   przegląd Lovable 21.12). Wcześniej jedno dotknięcie przełącznika wystawiało prywatny mecz
   na publiczną listę, choć przycisk „Zmień na publiczny” o tym samym skutku pytał. Dziś

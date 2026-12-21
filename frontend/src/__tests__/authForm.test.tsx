@@ -51,4 +51,24 @@ describe('AuthForm — nowy organizator na ekranie logowania', () => {
     rerender(<AuthForm powod="dolacz" />);
     expect(screen.getByText(/wrócisz do meczu z otwartym oknem zapisu/)).toBeTruthy();
   });
+
+  it('ekran startowy (brama kreatora, P5): po co konto, Google, e-mail, logowanie jako link', () => {
+    const start = { tytul: 'Załóż mecz i wyślij link ekipie', opis: 'Po co konto.', korzysci: ['Za darmo'] };
+    render(<AuthForm powod="kreator" start={start} />);
+    expect(screen.getByRole('heading', { name: start.tytul })).toBeTruthy();
+    expect(screen.getByText('Za darmo')).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Kontynuuj z Google/ })).toBeTruthy();
+    // No password field before the choice: this is not a login screen.
+    expect(screen.queryByPlaceholderText('Hasło')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /Załóż konto e-mailem/ }));
+    expect(screen.getByRole('heading', { name: 'Załóż konto' })).toBeTruthy();
+    fireEvent.click(screen.getAllByRole('button', { name: 'Zaloguj się' })[0]);
+    expect(screen.getByPlaceholderText('Hasło')).toBeTruthy();
+  });
+
+  it('„Mam już konto. Zaloguj się” otwiera logowanie', () => {
+    render(<AuthForm start={{ tytul: 'T', opis: 'O', korzysci: [] }} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Mam już konto. Zaloguj się' }));
+    expect(screen.getByRole('heading', { name: 'Zaloguj się' })).toBeTruthy();
+  });
 });

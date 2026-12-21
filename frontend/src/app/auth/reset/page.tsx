@@ -40,7 +40,7 @@ export default function ResetPasswordPage() {
     try {
       await updatePassword(password);
       setDone(true);
-      setTimeout(() => router.push('/wydarzenia'), 1500);
+      setTimeout(() => router.push('/mapa?gry=1'), 1500);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Nie udało się zmienić hasła.');
     } finally {

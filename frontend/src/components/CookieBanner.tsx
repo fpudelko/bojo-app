@@ -3,13 +3,24 @@ import { useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useCookieBannerVisible, dismissCookieConsent } from '@/lib/cookieConsent';
 import { useJestWidget } from '@/lib/widget';
+import { useAuth } from '@/lib/auth';
 
 export default function CookieBanner() {
   const visible = useCookieBannerVisible();
   const jestWidget = useJestWidget();
 
+  const { user } = useAuth();
+
   const ref = useRef<HTMLDivElement>(null);
-  const pokazany = visible && !jestWidget;
+  // Not for a signed-in player (Lovable 21.12, 3.3): the banner came back
+  // after login and covered the bottom of "Mecz gotowy". It only informs
+  // (necessary cookies, no consent collected) and the account holder accepted
+  // the terms when signing up, so being signed in counts as having seen it,
+  // once per device, the same as tapping "OK".
+  useEffect(() => {
+    if (user) dismissCookieConsent();
+  }, [user]);
+  const pokazany = visible && !jestWidget && !user;
 
   // MIEJSCE NA BANER (audyt 7, 2026-11-11). Baner jest `fixed`, więc treść
   // strony nie wiedziała, że coś ją przykrywa: „Utwórz turniej" na dole

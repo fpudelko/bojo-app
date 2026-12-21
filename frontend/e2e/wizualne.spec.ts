@@ -101,35 +101,8 @@ test.beforeEach(async ({ page }) => {
 /* ── Widoki publiczne ───────────────────────────────────────────────────── */
 
 test.describe('widoki publiczne', () => {
-  test('lista gier', async ({ page }) => {
-    await page.goto('/wydarzenia');
-    await uspokoj(page);
-    // Sama rama widoku: pasek filtrów i układ. Kart meczów nie ma co
-    // porównywać — bez bazy lista jest pusta, a z bazą zmienia się co dzień.
-    await expect(page.locator('header').first()).toHaveScreenshot('lista-gier-naglowek.png');
-  });
-
-  test('lista gier — nic nie znaleziono', async ({ page }) => {
-    await pustaBaza(page);
-    await page.goto('/wydarzenia');
-    // `filter({ visible: true })` nie jest ozdobnikiem: `/wydarzenia` renderuje
-    // listę DWA razy — raz w gałęzi `hidden md:block` (komputer), raz w
-    // `md:hidden` (telefon, z przełącznikiem lista/mapa). Bez filtru zwykłe
-    // `.first()` trafia na kopię ukrytą przez CSS i test czeka na coś, co
-    // w tym rozmiarze okna nigdy się nie pokaże.
-    // „Nic nie pasuje do filtrów." to nagłówek pustego stanu Z FILTRAMI, a ten
-    // test żadnego nie ustawia — bez filtrów `/wydarzenia` mówi „Na razie cisza
-    // na boiskach w okolicy." (od 2026-12-04, wcześniej „Nie ma teraz otwartych
-    // gier w okolicy"). Rozjazd wszedł po cichu razem z rozdzieleniem tych dwóch
-    // komunikatów i od tego czasu test padał na asercji ZACHOWANIA, więc bramka
-    // klasyfikowała cały zestaw jako „nie doszło do porównania" — czyli widoki
-    // publiczne przestały być porównywane, a raport nie miał czego pokazać.
-    await expect(page.getByText('Na razie cisza na boiskach w okolicy.').filter({ visible: true }).first())
-      .toBeVisible({ timeout: 20_000 });
-    await uspokoj(page);
-    await expect(page).toHaveScreenshot('lista-gier-pusto.png', { fullPage: true });
-  });
-
+  // „Lista gier” (`/wydarzenia`) zniknęła 2026-12-21: adres przekierowuje
+  // na „Szukaj” (`/mapa?gry=1`), które ma własne zrzuty.
   test('logowanie', async ({ page }) => {
     await page.goto('/logowanie');
     await uspokoj(page);

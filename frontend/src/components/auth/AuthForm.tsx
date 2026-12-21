@@ -74,11 +74,12 @@ function GoogleBlockedSection() {
   );
 }
 
-type Mode = 'signin' | 'signup' | 'magic' | 'reset';
+type Mode = 'start' | 'signin' | 'signup' | 'magic' | 'reset';
 
 
 
 const TITLES: Record<Mode, string> = {
+  start: 'Zaloguj się',
   signin: 'Zaloguj się',
   signup: 'Załóż konto',
   magic: 'Logowanie linkiem',
@@ -107,6 +108,15 @@ interface Props {
    * ogólnego, więc literówka w adresie niczego nie psuje.
    */
   powod?: string;
+  /**
+   * Choice screen shown BEFORE any form (Lovable review 21.12, P5). The
+   * creator's gate opened straight on "Zaloguj się", so a first-time
+   * organiser, who is most people pressing "Zorganizuj mecz", met a screen
+   * for returning users with sign-up as a small link at the bottom. With
+   * `start` the form opens on: why an account, the benefits, Google, "Załóż
+   * konto e-mailem", and signing in as a link for those who have one.
+   */
+  start?: { tytul: string; opis: string; korzysci: string[] };
 }
 
 /** Zdanie pod nagłówkiem logowania, zależne od tego, skąd ktoś przyszedł. */
@@ -136,11 +146,11 @@ const POWODY_REJESTRACJI: Record<string, string> = {
   zgloszenie: 'Drużynę zgłasza kapitan z kontem, żeby potem móc zmieniać skład. Załóż je, a wrócisz prosto do formularza zgłoszenia.',
 };
 
-export default function AuthForm({ next, onSuccess, initialMode, powod, duzyTytul = false }: Props) {
+export default function AuthForm({ next, onSuccess, initialMode, powod, duzyTytul = false, start }: Props) {
   const router = useRouter();
   const { signInWithGoogle, signInWithEmail, signUpWithEmail, sendMagicLink, sendPasswordReset } = useAuth();
 
-  const [mode, setMode] = useState<Mode>(initialMode ?? 'signin');
+  const [mode, setMode] = useState<Mode>(initialMode ?? (start ? 'start' : 'signin'));
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
@@ -227,6 +237,48 @@ export default function AuthForm({ next, onSuccess, initialMode, powod, duzyTytu
         <button onClick={() => switchMode('signin')} className="mt-6 inline-flex items-center gap-1.5 text-sm font-medium text-primary-700 hover:text-primary-800">
           <ArrowLeft className="h-4 w-4" /> Wróć do logowania
         </button>
+      </div>
+    );
+  }
+
+  if (mode === 'start' && start) {
+    return (
+      <div data-ekran-startowy>
+        <h2 className="font-display text-2xl font-bold tracking-tight text-ink">{start.tytul}</h2>
+        <p className="mt-2 text-sm leading-relaxed text-slate-500">{start.opis}</p>
+        <ul className="mt-4 space-y-2 text-[15px] text-slate-200">
+          {start.korzysci.map((k) => (
+            <li key={k} className="flex items-start gap-2">
+              <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary-300" aria-hidden /> {k}
+            </li>
+          ))}
+        </ul>
+        <div className="mt-6 space-y-3">
+          {inApp ? (
+            <GoogleBlockedSection />
+          ) : (
+            <button
+              type="button"
+              onClick={handleGoogle}
+              className="flex min-h-[56px] w-full items-center justify-center gap-3 rounded-[14px] bg-[#ffffff] text-base font-semibold text-[#0f1a14] transition-colors hover:bg-[#e8f0eb]"
+            >
+              <GoogleIcon /> Kontynuuj z Google
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => switchMode('signup')}
+            className="flex min-h-[56px] w-full items-center justify-center gap-2 rounded-[14px] border border-slate-600 text-base font-semibold text-white transition-colors hover:bg-white/5"
+          >
+            <Mail className="h-4 w-4" aria-hidden /> Załóż konto e-mailem
+          </button>
+        </div>
+        {error && <p className="mt-3 rounded-lg bg-red-50 border border-red-200 px-3 py-2 text-sm text-red-700">{error}</p>}
+        <p className="mt-5 text-center text-sm">
+          <button type="button" onClick={() => switchMode('signin')} className="font-semibold text-primary-300 hover:text-white">
+            Mam już konto. Zaloguj się
+          </button>
+        </p>
       </div>
     );
   }
