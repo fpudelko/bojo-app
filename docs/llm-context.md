@@ -553,14 +553,16 @@ Karta „Zaproś” zajmowała trzy linijki z kodem QR, którego nikt nie pokazu
 ROZWIĄZANIE BOJO: w karcie „Kiedy i gdzie” na stronie meczu Bojo pierwsza linijka
 miejsca to miejscowość i ulica („Gniezno, ul. Pawia”). Zielony przycisk kalendarza
 otwiera menu: „Kalendarz Google” (gotowy formularz wydarzenia w Kalendarzu Google)
-albo „Apple, Outlook (plik .ics)”. Profil gracza otwarty z meczu ma przy strzałce
+albo „Apple, Outlook (plik .ics)”; ten sam wybór ma przycisk „Do kalendarza” po zapisie
+do meczu i na stronie „Twój zapis”. Profil gracza otwarty z meczu ma przy strzałce
 napis „Wróć do meczu”. Karta „Zaproś” to jedna linijka: napis, „Wyślij link”
 i „Kopiuj link”, bez kodu QR.
 
 MECHANIKA: `getEvent()` w `lib/events.ts` pobiera `fields.city`;
 `adresZMiastemNaPoczatku()` i `miastoMeczu()` w `lib/utils.ts`;
 `linkGoogleKalendarz()` w `lib/kalendarz.ts`; `components/events/PrzyciskKalendarza.tsx`;
-`components/events/ZaprosZnajomychPanel.tsx`; `app/gracz/[id]/page.tsx`.
+`components/events/ZaprosZnajomychPanel.tsx`; `app/gracz/[id]/page.tsx`;
+`app/gracz/przejmij/[token]/PrzejmijClient.tsx`.
 
 PYTANIA:
 - Jak dodać mecz z Bojo do Kalendarza Google na iPhonie?

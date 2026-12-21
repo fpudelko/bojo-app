@@ -9,7 +9,7 @@ import Link from 'next/link';
 import { format, parseISO } from 'date-fns';
 import { pl } from 'date-fns/locale';
 import {
-  Calendar, CalendarPlus, Clock, MapPin, Users, UserPlus, Trash2, Lock, Globe, Share2, Check, X, Pencil, Banknote, Trophy, Star, BanIcon, RotateCcw, Unlock, AlertTriangle, Copy, ChevronDown, ChevronRight, ArrowLeft, Navigation, Settings, Maximize2, Minimize2, Eye, Link2 as LinkIcon, ShieldCheck, WifiOff, ListOrdered, Info, Loader2, History,
+  Calendar, Clock, MapPin, Users, UserPlus, Trash2, Lock, Globe, Share2, Check, X, Pencil, Banknote, Trophy, Star, BanIcon, RotateCcw, Unlock, AlertTriangle, Copy, ChevronDown, ChevronRight, ArrowLeft, Navigation, Settings, Maximize2, Minimize2, Eye, Link2 as LinkIcon, ShieldCheck, WifiOff, ListOrdered, Info, Loader2, History,
 } from 'lucide-react';
 import Header from '@/components/layout/Header';
 import Button from '@/components/ui/Button';
@@ -6302,13 +6302,13 @@ export default function EventDetailClient() {
                   {eventLoc.primary && <p className="text-slate-600 dark:text-slate-300">{eventLoc.primary}</p>}
                 </div>
                 <div className="mt-2 grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={handleDoKalendarza}
-                    className="flex h-10 items-center justify-center gap-1.5 rounded-xl border border-slate-300 text-sm font-semibold text-ink transition hover:bg-slate-50 dark:border-slate-600 dark:hover:bg-slate-700"
-                  >
-                    <CalendarPlus className="h-4 w-4" /> Do kalendarza
-                  </button>
+                  {/* Same Google / .ics choice as the "Kiedy i gdzie" card. */}
+                  <PrzyciskKalendarza
+                    onGoogle={handleGoogleKalendarz}
+                    onPlik={handleDoKalendarza}
+                    podpis="Do kalendarza"
+                    klasa="flex h-10 w-full items-center justify-center gap-1.5 rounded-xl border border-slate-300 text-sm font-semibold text-ink transition hover:bg-slate-50 dark:border-slate-600 dark:hover:bg-slate-700"
+                  />
                   <button
                     type="button"
                     onClick={handleShare}

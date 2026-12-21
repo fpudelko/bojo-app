@@ -3673,7 +3673,7 @@ natywnym kalendarzem. **Od 2026-12-21 przycisk otwiera menu** (`PrzyciskKalendar
 ściennym i `ctz=Europe/Warsaw`) albo „Apple, Outlook (plik .ics)”. Powód: iPhone
 otwiera `.ics` zawsze w Kalendarzu Apple, a właściciel trzyma wszystko w Google. Link
 Google nie ma `UID`, więc drugie dotknięcie dokłada drugi wpis; aktualizację w miejscu
-daje tylko plik. Przycisk jest wypełniony na zielono jak „Nawiguj”: ciemny kafelek
+daje tylko plik. Ten sam wybór (wariant z podpisem `podpis="Do kalendarza"`) stoi na ekranie po zapisie gościa i na stronie „Twój zapis” (`/gracz/przejmij/[token]`). Przycisk jest wypełniony na zielono jak „Nawiguj”: ciemny kafelek
 z szarą ikoną wyglądał na wyłączony. Widoczny dla każdego, także niezapisanego — kalendarz bywa tym,
 co rozstrzyga, czy da się dołączyć; znika po starcie meczu i przy odwołanym.
 
