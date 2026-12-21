@@ -1028,7 +1028,11 @@ ich układ, nie tylko kolory.
   boisko stoi pionowo i wypełnia sekcję (`slice`), od `md` leży poziomo, całe
   i wyśrodkowane (`meet`). Wcześniej jeden pionowy rysunek z
   `preserveAspectRatio="none"` rozjeżdżał się na szerokim ekranie w płaski pas
-  z owalnym kołem środkowym.
+  z owalnym kołem środkowym. **Hero i zaproszenie biorą wariant `szeroko`**
+  (2026-12-21): `meet` mierzyło boisko WYSOKOŚCIĄ sekcji, więc na komputerze było
+  węższe od kolumny treści i linie bramkowe przecinały tekst. `szeroko` mierzy je
+  szerokością sekcji (`slice`, najwyżej 1440 px), linie boczne mogą wyjść poza
+  górę i dół. Ekran ładowania i logowanie zostają przy całym boisku (`meet`).
 
 ### Pasek znika całkiem na `/`, `/wydarzenia`, `/mapa` (historyczne, do 2026-12-04)
 
@@ -3665,6 +3669,22 @@ właściciela z makiet).** Zastępuje opisy niżej w tym, co dotyczy nagłówka:
   „Organizuje X” zniknęła z nagłówka; to samo mówi karta „Organizator” na dole Składu.
 - **Licznik:** kółka miejsc stoją OBOK ułamka (siatka `minmax(0, 1.375rem)`, ta sama
   `kolumnySlotow()`), cyfra 48 px zamiast 60 px. Karta jest mniej więcej o połowę niższa.
+
+**Dopisane tego samego dnia (2026-12-21, druga runda):**
+- **Rozmowa w stronie.** Zakładka Rozmowa nie przechodzi już od razu na pełny ekran:
+  pod nagłówkiem stoi okno czatu o stałej wysokości (`h-[60svh] min-h-[340px]`,
+  `data-czat-w-stronie`) z przyciskiem „Pełny ekran”. Dopiero on włącza dawny układ
+  (`czatPelny` → `rozmowaPelnoekranowa`, pomiar `useOknoCzatu` tylko wtedy). Na pełnym
+  ekranie ikona zwijania (`data-czat-pelny-zamknij`) i strzałka wstecz wracają do
+  widoku w stronie; zejście z zakładki zeruje tryb.
+- **Wszystkie pigułki w jednym rzędzie w nagłówku** (`data-pigulki-meczu`), drugi
+  rząd pod składem zniknął. Kolejność: status („Grasz”, „Rezerwa · N.”, bursztynowe
+  „Obserwujesz”), „Publiczny/Prywatny” (organizator i delegat z edycją: otwiera
+  `visOpen`), pieniądze (przed meczem cena albo „Za darmo”; po starcie płatnego meczu
+  „Rozliczono” / „N osób nie zapłaciło” dla `isOwner || canManagePayments`, „Zapłacono” /
+  „Zapłać” dla gracza ze składu), niebieskie „Wymaga akceptacji” (nie dla obcego, który
+  widzi kartę z wyjaśnieniem tuż pod spodem), ekipa (`canManageEvent`: otwiera
+  `WybierzGrupeDialog`, „Dodaj do ekipy”; pozostali: link do `/grupy/[id]`).
 
 **Karta „Kiedy i gdzie" — na górze zakładki Skład, od 2026-08-30 (od 2026-12-21
 w nagłówku, patrz wyżej).** Termin

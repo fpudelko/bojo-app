@@ -18,7 +18,7 @@ export default async function LandingHero() {
     // pt-24 on the phone: the fixed header plus the live-tournament banner
     // (`BanerTurniejuNaZywo`) must not cover the headline.
     <section className="relative overflow-hidden bg-slate-950 pt-24 text-white md:pt-16">
-      <LinieBoiska />
+      <LinieBoiska szeroko />
       <div className="relative mx-auto grid max-w-6xl grid-cols-1 gap-10 px-5 pb-14 pt-6 md:grid-cols-[minmax(0,1fr)_480px] md:items-center md:gap-16 md:px-12 md:pb-24 md:pt-16">
         <div className="flex flex-col gap-5 md:gap-7">
           <h1 className="font-display text-[clamp(34px,11.2vw,44px)] font-extrabold leading-[0.98] tracking-[-0.03em] sm:text-[56px] md:text-[44px] lg:text-[52px] xl:text-[60px]">

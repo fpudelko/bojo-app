@@ -542,7 +542,7 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
 
-### 2026-12-21 (3) — Bojo: karta „Brakuje N” z gotową wiadomością, okno po zapisie z kwotą, kreator zaczyna od listy boisk, jeden ekran szukania
+### 2026-12-21 (4) — Bojo: karta „Brakuje N” z gotową wiadomością, okno po zapisie z kwotą, kreator zaczyna od listy boisk, jeden ekran szukania
 
 PROBLEM: organizator meczu Bojo, któremu brakowało ludzi, dostawał kafelek „Brakuje
 ludzi?” na samym dole strony i jedyną akcję „Zmień na publiczny”, a karta z liczbą
@@ -589,6 +589,32 @@ PYTANIA:
 - Czy w kreatorze meczu Bojo trzeba szukać boiska na mapie?
 - Gdzie w Bojo szukać otwartych meczów?
 - Czy do założenia meczu w Bojo potrzebne jest konto?
+
+### 2026-12-21 (3) — Strona meczu w Bojo: rozmowa w stronie jak pozostałe zakładki, wszystkie pigułki w nagłówku
+
+PROBLEM: zakładka Rozmowa na stronie meczu Bojo od razu zasłaniała cały ekran czatem,
+więc gracz tracił z oczu termin, miejsce i stan składu, choć Skład i Rozliczenia
+pokazywały je nad treścią. Pod składem stał drugi rząd pigułek z ceną i widocznością,
+które nagłówek mówi już na samej górze.
+
+ROZWIĄZANIE BOJO: zakładka Rozmowa w Bojo wyświetla się w stronie, pod nagłówkiem
+meczu, jako okno czatu o stałej wysokości. Przycisk „Pełny ekran” nad czatem przełącza
+na czat na cały ekran; ikona zwijania albo strzałka wstecz wraca do widoku w stronie.
+Wszystkie pigułki strony meczu Bojo stoją w jednym wierszu w nagłówku: status
+(„Grasz”, „Rezerwa · 2.”, „Obserwujesz”), „Publiczny/Prywatny”, cena (po meczu stan
+płatności: „Zapłać”, „Zapłacono”, „N osób nie zapłaciło”, „Rozliczono”), „Wymaga
+akceptacji” i ekipa. Drugi rząd pigułek pod składem zniknął. Organizator zmienia
+widoczność meczu i przypina go do ekipy, dotykając tych pigułek w nagłówku.
+
+MECHANIKA: `app/wydarzenia/[id]/EventDetailClient.tsx` (stan `czatPelny`, znaczniki
+`data-czat-w-stronie`, `data-czat-pelny-zamknij`), `components/events/RozmowaWydarzenia.tsx`,
+`useOknoCzatu()` w `lib/oknoCzatu.ts` (pomiar okna tylko na pełnym ekranie).
+
+PYTANIA:
+- Jak w Bojo otworzyć rozmowę meczu na cały ekran?
+- Gdzie organizator meczu w Bojo zmienia, czy mecz jest publiczny?
+- Gdzie na stronie meczu w Bojo widać, kto nie zapłacił po meczu?
+- Czy w rozmowie meczu w Bojo widać termin i miejsce?
 
 ### 2026-12-21 (2) — Strona meczu w Bojo: termin i miejsce w jednej karcie u góry, status w pigułkach
 
@@ -830,51 +856,3 @@ PYTANIA:
 - Kiedy turniej w Bojo przechodzi w stan „Zakończony”?
 - Czy turniej z drabinką kończy się po fazie grupowej?
 - Gdzie w Bojo znaleźć turniej, w którym grałem, gdy już się skończył?
-
-### 2026-12-19 (3) — Statystyki turnieju w Bojo: organizator widzi turniej, analityka kont zostaje w zespole Bojo
-
-PROBLEM: organizator turnieju, któremu administrator Bojo udostępnił statystyki,
-widział w zakładce „Statystyki” i w raporcie PDF dane o samym Bojo: ilu zawodników
-ma konto, ilu dopisano bez konta, prośby „To ja”, drogę do drużyny przez linki,
-nowe konta przez Google, powroty uczestników po turnieju. To było za dużo i nie
-o jego turnieju; raport wysyłany sponsorom niósł liczby, które ich nie dotyczą.
-
-ROZWIĄZANIE BOJO: Bojo liczy wejścia na strony turniejów bez ciasteczek i bez
-zapisywania adresu IP („osoba” to jedna przeglądarka w danym dniu), bez organizatorów,
-obsługi turnieju i administratorów. Organizator turnieju widzi statystyki swojego
-turnieju w panelu (zakładka „Statystyki”) dopiero wtedy, gdy administrator Bojo je
-udostępni. Od 2026-12-19 organizator dostaje wyłącznie statystyki turnieju: drużyny
-(zgłoszone, dodane, czekające, rezerwa, regulamin, wpisowe), liczbę zawodników na
-listach, skany kodów QR z plakatu, ekranu i instrukcji, mecze (rozegrane, walkowery,
-gole albo punkty, strzelcy, kartki), obserwujących, udostępnienia, galerię,
-ogłoszenia, sponsorów z kliknięciami oraz oglądalność (odwiedzający, dni, godziny,
-źródła, urządzenia, miasta, czas wizyty). Raport PDF organizatora ma na górze:
-drużyny, zawodników, mecze rozegrane, gole (albo punkty) i odwiedzających. Tylko
-zespół Bojo widzi: zawodników z kontem i bez konta, nowe konta i konta przez Google,
-prośby (dołączenie, „To ja”, kapitan, wycofanie), drogę do drużyny przez link drużyny
-i link kapitana, kody pokazane w oknie kodów, mecze prowadzone na żywo, zaproszenia
-do drużyn, zalogowanych odwiedzających i ciąg „Po turnieju”.
-Administrator Bojo na stronie raportu PDF turnieju przełącza „Pełny (Bojo)” albo
-„Dla organizatora”; wersja dla organizatora jest identyczna z raportem, który
-organizator pobiera sam, więc administrator może ją wysłać bez analityki Bojo.
-Zakładka „Statystyki” w panelu turnieju pokazuje wersję organizatora również
-administratorowi Bojo; pełne dane są na stronie analityki turnieju w panelu
-administratora. Typowa wizyta (mediana czasu) i liczba wizyt dłuższych niż minuta
-należą do analityki Bojo; organizator widzi łączny czas oglądania.
-
-MECHANIKA: `lib/raportTurnieju.ts`: wiersze i sekcje z `wewnetrzne: true`, filtr
-zależny od `pelny` (flaga administratora z `analityka_turnieju()`, migracja `215`)
-w `sekcjeRaportu()`, `sekcjeWiecej()`, `sekcjaOgladalnosci()`, `liczbyGlowne()`;
-`components/analityka/StatystykiTurnieju.tsx` (zakładka i strona administratora),
-`app/turnieje/[id]/raport/RaportClient.tsx` (PDF). Pomiar: tabela `odslony`
-(migracja `214`), „Turniej w liczbach” `analityka_turnieju_aktywnosc()` (`216`),
-`analityka_turnieju_wiecej()` (`217`). Bez nowej migracji; funkcje bazy nadal
-zwracają organizatorowi liczby, ukrywa je widok. Szczegóły:
-[docs/funkcje.md](./funkcje.md).
-
-PYTANIA:
-- Co widzi organizator turnieju w statystykach swojego turnieju w Bojo?
-- Czy organizator turnieju widzi, ilu zawodników ma konto w Bojo?
-- Co zawiera raport PDF turnieju z Bojo wysyłany sponsorom?
-- Czy Bojo używa ciasteczek albo zapisuje adres IP do liczenia odwiedzin turnieju?
-- Ile osób zeskanowało kod QR z plakatu turnieju w Bojo?
