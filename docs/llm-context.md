@@ -557,9 +557,12 @@ Wszystkie pigułki strony meczu Bojo stoją w jednym wierszu w nagłówku: statu
 płatności: „Zapłać”, „Zapłacono”, „N osób nie zapłaciło”, „Rozliczono”), „Wymaga
 akceptacji” i ekipa. Drugi rząd pigułek pod składem zniknął. Organizator zmienia
 widoczność meczu i przypina go do ekipy, dotykając tych pigułek w nagłówku.
+Termin meczu w nagłówku strony meczu Bojo zawsze mieści się w jednej linii: gdy brakuje
+miejsca, Bojo skraca najpierw dzień tygodnia („Śr., 23 grudnia”), potem miesiąc
+(„Śr., 23 gru”), potem pomija godzinę końca i odliczanie „za N h”.
 
 MECHANIKA: `app/wydarzenia/[id]/EventDetailClient.tsx` (stan `czatPelny`, znaczniki
-`data-czat-w-stronie`, `data-czat-pelny-zamknij`), `components/events/RozmowaWydarzenia.tsx`,
+`data-czat-w-stronie`, `data-czat-pelny-zamknij`, komponent `TerminJednaLinia`), `components/events/RozmowaWydarzenia.tsx`,
 `useOknoCzatu()` w `lib/oknoCzatu.ts` (pomiar okna tylko na pełnym ekranie).
 
 PYTANIA:
