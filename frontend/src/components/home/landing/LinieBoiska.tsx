@@ -12,6 +12,13 @@
  *  - from `md`: the pitch lies sideways and is drawn whole (`meet`), centred,
  *    so a 1920 px screen gets the same pitch with more grass around it.
  * Strokes stay one pixel at any size (`non-scaling-stroke`).
+ *
+ * `szeroko` (landing hero, owner 2026-12-21): `meet` sized the pitch by the
+ * section's HEIGHT, so on a computer it came out narrower than the content
+ * column next to it and the goal lines cut through the text. With `szeroko`
+ * the pitch is sized by the WIDTH instead (`slice`, capped at 1440 px so an
+ * ultra-wide screen does not blow it up): the goal lines sit outside the
+ * content, and the touchlines may fall off the top and bottom of the section.
  */
 const DLUGOSC = 1050;
 const SZEROKOSC = 680;
@@ -69,7 +76,7 @@ const KRESKA = {
   vectorEffect: 'non-scaling-stroke' as const,
 };
 
-export default function LinieBoiska() {
+export default function LinieBoiska({ szeroko = false }: { szeroko?: boolean }) {
   return (
     <>
       {/* Phone: upright pitch (the landscape drawing turned by 90°). */}
@@ -83,12 +90,15 @@ export default function LinieBoiska() {
           <Rysunek />
         </g>
       </svg>
-      {/* From md: the pitch lies sideways, whole and centred. */}
+      {/* From md: the pitch lies sideways, centred; whole, or (szeroko) as
+          wide as the section. */}
       <svg
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 hidden h-full w-full md:block"
+        className={szeroko
+          ? 'pointer-events-none absolute inset-y-0 left-1/2 hidden h-full w-full max-w-[1440px] -translate-x-1/2 md:block'
+          : 'pointer-events-none absolute inset-0 hidden h-full w-full md:block'}
         viewBox={`${-MARGINES} ${-MARGINES} ${DLUGOSC + 2 * MARGINES} ${SZEROKOSC + 2 * MARGINES}`}
-        preserveAspectRatio="xMidYMid meet"
+        preserveAspectRatio={szeroko ? 'xMidYMid slice' : 'xMidYMid meet'}
       >
         <g {...KRESKA}>
           <Rysunek />
