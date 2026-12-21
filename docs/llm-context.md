@@ -542,6 +542,34 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
 
+### 2026-12-21 (2) — Strona meczu w Bojo: termin i miejsce w jednej karcie u góry, status w pigułkach
+
+PROBLEM: na stronie meczu Bojo adres był szarym ciągiem tekstu pod tytułem, nazwa
+obiektu nie była klikalna, a karta z dojazdem do Map Google stała pod całym składem,
+gdzie nikt jej nie szukał. Pasek „Grasz w tym meczu” i licznik z dwoma rzędami kółek
+pod ułamkiem zajmowały pół ekranu telefonu, zanim gracz zobaczył skład.
+
+ROZWIĄZANIE BOJO: pod tytułem meczu Bojo stoi jedna karta z dwoma wierszami. Pierwszy
+to dzień i godziny z przyciskiem „Dodaj do kalendarza” (organizator dotyka daty, żeby
+zmienić termin). Drugi to miasto i ulica, pod nimi nazwa obiektu ucięta do jednej
+linijki (dotknięcie otwiera stronę obiektu z katalogu) i przycisk nawigacji do Map
+Google. Pod kartą jeden wiersz pigułek: status („Grasz” albo „Rezerwa · 2.”),
+„Publiczny” albo „Prywatny” i cena od osoby albo „Za darmo”. Organizator widzi nad
+tytułem bursztynowy napis „Organizujesz”. Licznik pokazuje kółka miejsc obok ułamka,
+nie pod nim. Imię organizatora jest w karcie „Organizator” na dole zakładki Skład.
+Oferta zwolnionego miejsca i prośba czekająca na akceptację zostają osobnymi kartami.
+
+MECHANIKA: `app/wydarzenia/[id]/EventDetailClient.tsx` (znaczniki `data-kiedy-gdzie`,
+`data-miejsce-meczu`, `data-pigulki-meczu`, `data-status-meczu`, `data-licznik-meczu`),
+`linkDojazdu()` i `eventLocation()` w `lib/utils.ts`, `kolumnySlotow()`
+w `lib/slotyMeczu.ts`.
+
+PYTANIA:
+- Jak w Bojo otworzyć nawigację do boiska, na którym jest mecz?
+- Gdzie na stronie meczu Bojo widać, czy mecz jest publiczny i ile kosztuje?
+- Skąd gracz w Bojo wie, że jest w składzie albo na rezerwie?
+- Gdzie na stronie meczu Bojo jest organizator?
+
 ### 2026-12-21 — Bojo: podgląd linku do prywatnego meczu z terminem, powiadomienie o nowych osobach, kreator domyślnie prywatny
 
 PROBLEM: link do prywatnego meczu Bojo, czyli ten, który organizator wysyła znajomym
@@ -830,27 +858,3 @@ PYTANIA:
 - Ile grup Bojo podpowiada dla 10 drużyn?
 - Czy drużyny widzą terminarz turnieju w Bojo przed zapisaniem?
 
-### 2026-12-19 — Turniej w Bojo: małe punkty pod wynikiem, punkty za mecz przy drużynach
-
-PROBLEM: w turnieju siatkówki w Bojo przy meczu widać było tylko wynik w setach
-(„1:1”), bez punktów w setach, a żeby sprawdzić, ile punktów do tabeli dał mecz,
-trzeba było liczyć samemu albo otwierać tabelę.
-
-ROZWIĄZANIE BOJO: pod wynikiem meczu siatkówki Bojo pokazuje wyniki setów, czyli
-małe punkty („15:12, 13:15”; set w trakcie w nawiasie, „(8:5)”), wyłącznie na
-stronie meczu, nie na liście meczów. Przy każdej
-drużynie w zakończonym meczu grupy albo ligi Bojo pokazuje, ile punktów do tabeli
-dostała za ten mecz: „3 pkt”, „1 pkt” albo „0 pkt” (według punktacji ustawionej
-przez organizatora turnieju). Mecze fazy pucharowej punktów nie mają. Punkty za
-mecz, tak jak wyniki setów, widać wyłącznie na stronie meczu; listy meczów
-turnieju, karta meczu w panelu i strona drużyny pokazują sam wynik.
-
-MECHANIKA: `opisSetow()`, `punktyTabeliZaMecz()`, `podpisPunktow()` w
-`lib/turniejWynik.ts`; `components/turnieje/WierszMeczu.tsx`, `KartaMeczu.tsx`,
-`app/turnieje/[id]/mecz/[meczId]/MeczClient.tsx`. Bez migracji.
-
-PYTANIA:
-- Gdzie w Bojo widać wyniki poszczególnych setów meczu siatkówki?
-- Ile punktów do tabeli dostała drużyna za mecz w turnieju w Bojo?
-- Czy Bojo pokazuje małe punkty przy wyniku meczu?
-- Dlaczego przy meczu pucharowym w Bojo nie ma „3 pkt”?
