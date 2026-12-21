@@ -1,25 +1,14 @@
-import type { Metadata } from 'next';
-import EventsListClient from './EventsListClient';
-import SiteFooter from '@/components/layout/SiteFooter';
+import { redirect } from 'next/navigation';
+import { adresSzukajZListy } from '@/lib/filtryListy';
 
-// Server wrapper: the list is a client component, but the route needs its own
-// metadata — without this it inherits the generic site title from the layout.
-export const metadata: Metadata = {
-  title: 'Otwarte mecze w Polsce: dołącz dziś',
-  description:
-    'Publiczne mecze piłki nożnej, koszykówki i siatkówki w całej Polsce. Zobacz, kto szuka graczy, i dołącz jednym kliknięciem.',
-  alternates: { canonical: '/wydarzenia' },
-};
-
-export default function EventsPage() {
-  // Stopka doklejana tutaj, nie w komponencie klienckim: to jedyne linki
-  // w HTML, jakie ta trasa oddaje robotowi. Sama lista dociąga dane po
-  // zamontowaniu, więc bez tego strona jest ślepym zaułkiem — figuruje
-  // w mapie strony z wysokim priorytetem i nie prowadzi donikąd.
-  return (
-    <>
-      <EventsListClient />
-      <SiteFooter />
-    </>
-  );
+// Jeden ekran szukania (przegląd Lovable 21.12, 1.2). Do 2026-12-21 ten sam
+// mecz dało się szukać w dwóch układach: `/mapa?gry=1` („Szukaj” w menu)
+// i tutaj („Znajdź mecz”), z innym polem i innym tekstem pod spodem. Kto trafił
+// na oba, nie wiedział, który jest właściwy. Lista zostaje jako komponent
+// (`EventsListView` rysuje tło ekranu logowania, `LoginBackdrop`), a adres
+// przenosi na „Szukaj” filtr sportu i zamiar alertu (`?alert=1`), które mają
+// tam to samo znaczenie. Przekierowanie TYMCZASOWE (307): decyzja jest świeża
+// i ma dać się cofnąć bez czekania, aż przeglądarki zapomną 308.
+export default function EventsPage({ searchParams }: { searchParams: Record<string, string | string[] | undefined> }) {
+  redirect(adresSzukajZListy(searchParams));
 }

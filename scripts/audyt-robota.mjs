@@ -62,7 +62,6 @@ const TRASY = [
   { adres: '/regulamin',            h1: true,  linki: true },
   { adres: '/kalkulator-kosztow-boiska', h1: true, linki: true },
   { adres: '/prywatnosc',           h1: true,  linki: true },
-  { adres: '/wydarzenia',           h1: false, linki: true },
   { adres: '/grupy',                h1: false, linki: true },
   { adres: '/boiska/pilka-nozna',   h1: true,  linki: true, wymagaBazy: true },
   { adres: '/boiska/pilka-nozna/poznan', h1: true, linki: true, wymagaBazy: true },

@@ -30,13 +30,15 @@ export default async function LandingHero() {
           <div className="flex flex-col gap-4 md:flex-row md:items-center md:gap-6">
             <Link
               href={LANDING_CTA.primary.href}
-              className="flex min-h-[56px] items-center justify-center gap-2 rounded-[14px] bg-accent-500 px-6 text-[17px] font-bold text-[#1a1205] transition-colors hover:bg-accent-400 active:scale-[0.98]"
+              className="flex min-h-[56px] shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-[14px] bg-accent-500 px-6 text-[17px] font-bold text-[#1a1205] transition-colors hover:bg-accent-400 active:scale-[0.98]"
             >
               {LANDING_CTA.primary.label} <ArrowRight className="h-[18px] w-[18px]" aria-hidden="true" />
             </Link>
             <p className="text-center text-[15px] text-slate-300 md:text-left">
               {LANDING_CTA.gracz.pytanie}{' '}
-              <Link href={LANDING_CTA.gracz.href} className="font-semibold text-white underline underline-offset-2 hover:text-accent-400">
+              {/* No wrap inside the link (Lovable 21.12, desktop): at 1280 px
+                  "Znajdź mecz" broke into two lines next to the button. */}
+              <Link href={LANDING_CTA.gracz.href} className="whitespace-nowrap font-semibold text-white underline underline-offset-2 hover:text-accent-400">
                 {LANDING_CTA.gracz.label}
               </Link>
             </p>

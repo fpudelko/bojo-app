@@ -29,10 +29,13 @@ const NAV_LINKS: readonly PozycjaMenu[] = [
   { href: '/grupy', label: 'Ekipy', aktywne: ['/grupy'], dlaZalogowanych: true },
 ];
 
-// Guest phone bar (audit 2026-12-10): one word per place. "Mecze" and
-// "Boiska" are the two modes of the same search screen.
+// Guest phone bar (audit 2026-12-10): one word per place. "Szukaj" and
+// "Boiska" are the two modes of the same search screen. Until 2026-12-21 the
+// first one said "Mecze", which for a signed-in player is "my matches"
+// (`/moje-gry`): the same word meant two places depending on login
+// (Lovable review 21.12, desktop). Now both menus say "Szukaj" for search.
 const MENU_GOSCIA: readonly PozycjaMenu[] = [
-  { href: '/mapa?gry=1', label: 'Mecze', aktywne: ['/wydarzenia'] },
+  { href: '/mapa?gry=1', label: 'Szukaj', aktywne: ['/wydarzenia', '/szukaj'] },
   ...(SHOW_TURNIEJE ? [{ href: '/turnieje', label: 'Turnieje', aktywne: ['/turnieje'] }] : []),
   { href: '/mapa?gry=0', label: 'Boiska', aktywne: ['/boiska', '/boisko'] },
 ];

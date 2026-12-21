@@ -401,8 +401,12 @@ test.describe('dołączanie do meczu', () => {
     await page.getByRole('button', { name: /^Dołącz/ }).first().click();
     await page.getByRole('button', { name: /zapisz mnie/i }).click();
 
-    // Sedno: komunikat mówi o SKŁADZIE, nie o rezerwie.
-    await expect(chmurka(page).getByText(/dołączyłeś do meczu/i)).toBeVisible();
+    // Sedno: komunikat mówi o SKŁADZIE, nie o rezerwie. Od 2026-12-21
+    // (przegląd Lovable, P2) to okno z terminem i kalendarzem, nie dymek.
+    const okno = page.locator('[data-okno-po-zapisie]');
+    await expect(okno.getByRole('heading', { name: 'Jesteś w składzie' })).toBeVisible();
+    await okno.getByRole('button', { name: 'Gotowe, pokaż mecz' }).click();
+    await expect(okno).toHaveCount(0);
     await expect(tresc(page).getByText('3 / 10')).toBeVisible();
     // Od 2026-12-04 status mówi karta „Grasz" na górze strony, a wyjście
     // stoi jako przycisk NA DOLE zakładki Skład, nie w pasku przyklejonym do
@@ -632,7 +636,7 @@ test.describe('mecz w stanie szczególnym', () => {
 /* ── Udostępnianie ──────────────────────────────────────────────────────── */
 
 test.describe('udostępnianie meczu', () => {
-  test('„Kopiuj link" potwierdza skopiowanie linku', async ({ page, context }) => {
+  test('„Kopiuj tekst" w karcie „Brakuje N" potwierdza skopiowanie', async ({ page, context }) => {
     // Bez tego pozwolenia `navigator.clipboard.writeText()` rzuca wyjątkiem
     // i przycisk milczy — co wyglądałoby na regresję, a byłoby ustawieniem
     // przeglądarki testowej.
@@ -653,11 +657,14 @@ test.describe('udostępnianie meczu', () => {
     // okolicy") przestały mieścić się w jednej linii na telefonie i tytuł
     // dostał własny wiersz. Lokator łapał wtedy sam nagłówek i szukał
     // przycisku „Kopiuj" tam, gdzie go z definicji nie ma.
-    const panel = tresc(page).locator('[data-zapros-znajomych]');
-    await pokazSie(page, panel, 'panel „Zaproś"');
-    await panel.getByRole('button', { name: 'Kopiuj link', exact: true }).click();
-    // Potwierdzenie siedzi w SAMYM przycisku (napis zmienia się na
-    // „Skopiowano", do 2026-12-20 „OK"), nie w chmurce: panel nie woła toasta.
+    // Since 2026-12-21 (Lovable review, P3) the organiser of a match with
+    // free places sees the "Brakuje N" card instead of the "Zaproś" panel:
+    // the same link, QR and invite, plus a ready message with the number.
+    const panel = tresc(page).locator('[data-brakuje-do-kompletu]');
+    await pokazSie(page, panel, 'karta „Brakuje N"');
+    await expect(panel.locator('[data-tekst-brakujacych]')).toContainText('Brakuje nam');
+    await panel.getByRole('button', { name: 'Kopiuj tekst', exact: true }).click();
+    // Potwierdzenie siedzi w SAMYM przycisku („Skopiowano"), nie w chmurce.
     await pokazSie(page, panel.getByRole('button', { name: 'Skopiowano', exact: true }),
       'potwierdzenie „Skopiowano" na przycisku kopiowania');
   });
@@ -745,7 +752,7 @@ test.describe('grupy', () => {
 test.describe('powiadomienia', () => {
   test('dzwonek otwiera panel', async ({ page }) => {
     await zaloguj(page, KONTA.drugiGracz);
-    await page.goto('/wydarzenia');
+    await page.goto('/mapa?gry=1');
     await page.getByRole('button', { name: /powiadomienia/i }).first().click();
     await expect(page.getByText('Powiadomienia', { exact: true })).toBeVisible();
     await uspokoj(page);
@@ -871,9 +878,11 @@ test.describe('skład', () => {
 /* ── Filtrowanie i sortowanie listy ─────────────────────────────────────── */
 
 test.describe('lista gier — narzędzia', () => {
+  // Od 2026-12-21 (przegląd Lovable, 1.2) mecze szuka się na jednym ekranie,
+  // „Szukaj” (`/mapa?gry=1`); `/wydarzenia` tylko tam przekierowuje.
   test('okno filtrów', async ({ page }) => {
     await zaloguj(page, KONTA.gracz);
-    await page.goto('/wydarzenia');
+    await page.goto('/mapa?gry=1');
     await page.getByRole('button', { name: 'Filtry' }).click();
     const okno = page.getByRole('dialog');
     await expect(okno).toBeVisible();
@@ -881,17 +890,14 @@ test.describe('lista gier — narzędzia', () => {
     await expect(okno).toHaveScreenshot('okno-filtrow.png');
   });
 
-  test('menu sortowania', async ({ page }) => {
-    await zaloguj(page, KONTA.gracz);
-    await page.goto('/wydarzenia');
-    // Sortowanie nie ma już własnej pigułki — zjechało do arkusza filtrów
-    // (sekcja „Kolejność"). Sprawdzamy, że arkusz się otwiera i ma pozycję
-    // domyślną.
-    await page.getByRole('button', { name: 'Filtry' }).click();
-    const okno = page.getByRole('dialog');
-    await expect(okno).toBeVisible();
-    await expect(okno.getByText('Kolejność')).toBeVisible();
-    await expect(okno.getByText('Najbliższy termin')).toBeVisible();
+  test('dawna lista /wydarzenia prowadzi na „Szukaj” z tym samym sportem', async ({ page }) => {
+    await page.goto('/wydarzenia?sport=koszyk%C3%B3wka&kiedy=dzisiaj');
+    await page.waitForURL(/\/mapa\?/);
+    const adres = new URL(page.url());
+    expect(adres.searchParams.get('gry')).toBe('1');
+    expect(adres.searchParams.getAll('sport')).toEqual(['koszykówka']);
+    // `kiedy` na mapie nie istnieje, więc nie jedzie dalej.
+    expect(adres.searchParams.has('kiedy')).toBe(false);
   });
 });
 

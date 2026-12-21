@@ -10,15 +10,15 @@ import Link from 'next/link';
 import { format, parseISO } from 'date-fns';
 import { pl } from 'date-fns/locale';
 import {
-  Calendar, Clock, MapPin, Users, UserPlus, Trash2, Lock, Globe, Share2, Check, X, Pencil, Banknote, Trophy, Star, BanIcon, RotateCcw, Unlock, AlertTriangle, Copy, ChevronDown, ChevronRight, ArrowLeft, Navigation, Settings, Maximize2, Minimize2, Eye, Link2 as LinkIcon, ShieldCheck, WifiOff, ListOrdered, Info, Loader2, History,
+  Calendar, Clock, MapPin, Users, UserPlus, Trash2, Lock, Globe, Share2, Check, X, Pencil, Banknote, Trophy, Star, BanIcon, RotateCcw, Unlock, AlertTriangle, Copy, ChevronDown, ChevronRight, ArrowLeft, Navigation, Settings, Maximize2, Minimize2, Eye, Link2 as LinkIcon, ShieldCheck, WifiOff, ListOrdered, Info, Loader2, History, QrCode,
 } from 'lucide-react';
 import Header from '@/components/layout/Header';
 import Button from '@/components/ui/Button';
 import TimeSelect from '@/components/ui/TimeSelect';
 import MatchResultForm from '@/components/events/MatchResultForm';
 import TeamsPanel from '@/components/events/TeamsPanel';
+import OknoKoduQr from '@/components/turnieje/OknoKoduQr';
 import ZaprosZnajomychPanel from '@/components/events/ZaprosZnajomychPanel';
-import KafelekOtworzDlaOkolicy from '@/components/events/KafelekOtworzDlaOkolicy';
 import OznaczenieKapitana from '@/components/events/OznaczenieKapitana';
 import TeamProposals from '@/components/events/TeamProposals';
 import PoMeczuCard from '@/components/events/PoMeczuCard';
@@ -38,12 +38,12 @@ import { useAuth, displayName } from '@/lib/auth';
 import TaktykaDruzyny from '@/components/events/TaktykaDruzyny';
 import ZachetaPush, { zaproponujPowiadomienia } from '@/components/events/ZachetaPush';
 import { useToast } from '@/lib/toast';
-import { eventLocation, zWielkiejLitery, linkDojazdu, adresZMiastemNaPoczatku, miastoMeczu } from '@/lib/utils';
+import { eventLocation, miejsceKrotko, zWielkiejLitery, linkDojazdu, adresZMiastemNaPoczatku, miastoMeczu } from '@/lib/utils';
 import { PASEK_KOMPLET } from '@/lib/komplet';
 import { kolumnySlotow } from '@/lib/slotyMeczu';
 import IkonaRekawicy from '@/components/ui/IkonaRekawicy';
 import { LogoIcon } from '@/components/Logo';
-import { eventUrl, eventShareText, shareEvent, udostepnijOdwolanie, udostepnijPrzywrocenie, udostepnijSklad } from '@/lib/eventShare';
+import { eventUrl, eventShareText, tekstBrakujacych, opisMetodPlatnosci, shareEvent, udostepnijOdwolanie, udostepnijPrzywrocenie, udostepnijSklad } from '@/lib/eventShare';
 import { KORZYSCI_KONTA } from '@/content/kontoGoscia';
 import TwojaPlatnosc from '@/components/events/TwojaPlatnosc';
 import { zl } from '@/lib/kwota';
@@ -276,16 +276,13 @@ function ParticipantsList({
             <PlayerLink p={p} className="flex items-center gap-3 rounded-lg transition-colors hover:bg-white/5">
               <span className="w-5 shrink-0 font-display text-sm font-extrabold text-[#4f7a62]">{i + 1}</span>
               <PlayerAvatar p={p} />
-              {/* Nazwisko i czas zapisu w jednej kolumnie: kolejność zapisów
-                  to jedyna informacja, która tłumaczy skład („kto był
-                  pierwszy") — a przy pełnym meczu jest też odpowiedzią na
-                  „dlaczego jestem na rezerwie". `min-w-0` na kolumnie, bo bez
+              {/* Bez godziny zapisu przy nazwisku (przegląd Lovable 21.12, P6):
+                  przy każdym wierszu wyglądała jak surowe dane, a kolejność
+                  zapisów mówi już numer po lewej. Na rezerwie godzina zostaje,
+                  bo to ona ustawia kolejkę. `min-w-0` na kolumnie, bo bez
                   niego `truncate` na nazwisku przestaje działać. */}
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[15px] text-white">{p.name}</span>
-                {momentZapisu(p) && (
-                  <span className="block text-[11px] text-slate-400">{etykietaZapisu(momentZapisu(p))}</span>
-                )}
               </span>
               {golyMap[p.id] > 0 && (
                 <span className="shrink-0 text-xs font-semibold text-slate-500">⚽ {golyMap[p.id]}</span>
@@ -663,6 +660,10 @@ export default function EventDetailClient() {
   const [guestSportsCardProvider, setGuestSportsCardProvider] = useState<SportsCardProvider | undefined>(undefined);
   const [guestBusy, setGuestBusy] = useState(false);
   const [showAccountPrompt, setShowAccountPrompt] = useState(false);
+  // Guest post-join window: account details only after "Grasz częściej?".
+  const [kontoPoZapisieOtwarte, setKontoPoZapisieOtwarte] = useState(false);
+  // Logged-in post-join window (replaces the "Dołączyłeś do meczu!" toast).
+  const [oknoPoZapisie, setOknoPoZapisie] = useState<{ bramkarz: boolean } | null>(null);
   // Zachęta do zaproszenia dopiero co dodanego gościa do Bojo
   const [nudgeOpen, setNudgeOpen] = useState(false);
   const [nudgeGuest, setNudgeGuest] = useState<{ name: string; claimToken: string; naRezerwie: boolean } | null>(null);
@@ -725,6 +726,8 @@ export default function EventDetailClient() {
   const [poprzedni, setPoprzedni] = useState<{ eventId: string; userIds: string[] } | null>(null);
   const [zaproszeniPoprzedni, setZaproszeniPoprzedni] = useState<number | null>(null);
   const [zapraszamPoprzednich, setZapraszamPoprzednich] = useState(false);
+  const [skopiowanoBrakujacych, setSkopiowanoBrakujacych] = useState(false);
+  const [qrBrakujacych, setQrBrakujacych] = useState(false);
   const [groupPickerOpen, setGroupPickerOpen] = useState(false);
   // Panel „Mecz gotowy" — tylko tuż po publikacji z kreatora.
   const [swiezoUtworzony, setSwiezoUtworzony] = useState(false);
@@ -1527,7 +1530,10 @@ export default function EventDetailClient() {
           ? 'Komplet bramkarzy, jesteś na liście rezerwowej'
           : 'Komplet w polu, jesteś na liście rezerwowej');
       } else {
-        toast(asGoalkeeper ? 'Dołączyłeś jako bramkarz! 🧤' : 'Dołączyłeś do meczu!');
+        // Lovable review 21.12 (P2): instead of a toast that covered the date
+        // for a few seconds, the same window a guest gets (when, where, what
+        // you pay, calendar, invite a friend), without the account part.
+        setOknoPoZapisie({ bramkarz: asGoalkeeper });
       }
       // Moment, w którym proponujemy dodanie Bojo do ekranu głównego: człowiek
       // WŁAŚNIE zapisał się na mecz, więc obietnica „przypomnimy Ci o nim"
@@ -1612,6 +1618,7 @@ export default function EventDetailClient() {
       // Konto już istnieje — to samo pole hasła od razu loguje, zamiast próbować
       // rejestracji, która i tak skończyłaby się błędem „konto już istnieje".
       setAccountEmailTaken(result.hasAccount);
+      setKontoPoZapisieOtwarte(false);
       // BEZ dymka (toastu). Okno, które właśnie wstaje, mówi to samo
       // nagłówkiem („Świetnie! Jesteś w składzie.”, „Zapisano! Jesteś na
       // liście rezerwowej.”…), a dymek przez kilka sekund zasłaniał jego
@@ -2213,6 +2220,7 @@ export default function EventDetailClient() {
   const stanUdostepnienia = { wolneMiejsca: wolne.razem, reserveEnabled: event.reserveEnabled, zapisyZamkniete: event.zapisyZamkniete };
   const tekstZaproszeniaDomyslny = eventShareText(event, stanUdostepnienia);
 
+
   /** "Wyślij na grupę" from the 5A preview: the same share as `handleShare`,
    *  with the wording the organiser just read (and maybe corrected). */
   const wyslijZaproszenieZPodgladu = async () => {
@@ -2315,7 +2323,7 @@ export default function EventDetailClient() {
 
   const handleDelete = async () => {
     setBusy(true);
-    try { await deleteEvent(event.id); router.push('/wydarzenia'); }
+    try { await deleteEvent(event.id); router.push('/mapa?gry=1'); }
     catch (e) { toast(e instanceof Error ? e.message : 'Błąd', 'error'); setBusy(false); }
   };
 
@@ -2665,6 +2673,25 @@ export default function EventDetailClient() {
 
   // `wolne` (z ofertami w toku wliczonymi) liczony wyżej, razem z `isFull`.
   const freeSpots = wolne.razem;
+
+  /** "Brakuje N" card (Lovable review 21.12, P3): shown to whoever manages
+   *  the squad whenever places are left before kick-off, not only in the
+   *  last 72 hours. Not right after publishing: "Mecz gotowy" covers that. */
+  const pokazBrakujacych = tab === 'sklad' && canManageSquad && !swiezoUtworzony && !isCancelled
+    && !eventStarted && !event.zapisyZamkniete && freeSpots > 0;
+  const tekstBrakujacychMeczu = tekstBrakujacych(event, freeSpots);
+  const wyslijBrakujacych = async () => {
+    track('event_shared', { eventId: event.id, skad: 'brakuje' });
+    const wynik = await shareEvent(event, eventUrl(adresMeczu, window.location.origin), stanUdostepnienia, tekstBrakujacychMeczu);
+    if (wynik === 'copied') toast('Skopiowano, wklej na czacie ze znajomymi');
+  };
+  const kopiujBrakujacych = async () => {
+    try {
+      await navigator.clipboard.writeText(`${tekstBrakujacychMeczu}\n${eventUrl(adresMeczu, window.location.origin)}`);
+      setSkopiowanoBrakujacych(true);
+      setTimeout(() => setSkopiowanoBrakujacych(false), 2500);
+    } catch { /* clipboard blocked */ }
+  };
   // Czy rola wybrana w oknie dołączania jest już pełna — i którym z kolei
   // będzie ten zapis. Liczone z tych samych danych, z których liczy je
   // `decydujCzyRezerwa()` po stronie zapisu, żeby zapowiedź zgadzała się
@@ -3441,7 +3468,9 @@ export default function EventDetailClient() {
                 let pieniadze: React.ReactNode = (
                   <span className={obrys}>
                     <Banknote className="h-3.5 w-3.5 text-primary-300" strokeWidth={2.25} />
-                    {costPln ? `${costPln} / os.` : 'Za darmo'}
+                    {costPln
+                      ? `${costPln} / os.${opisMetodPlatnosci(event.acceptedPaymentMethods) ? ` · ${opisMetodPlatnosci(event.acceptedPaymentMethods)}` : ''}`
+                      : 'Za darmo'}
                   </span>
                 );
                 if (eventStarted && event.costGrosze > 0) {
@@ -3685,7 +3714,16 @@ export default function EventDetailClient() {
               rows={5}
               value={tekstZaproszenia ?? tekstZaproszeniaDomyslny}
               onChange={(e) => setTekstZaproszenia(e.target.value)}
-              className="mt-1.5 w-full resize-y rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-[15px] leading-snug text-ink focus:outline-none focus:ring-2 focus:ring-primary-500 dark:border-slate-600 dark:bg-slate-800"
+              // As tall as the text (Lovable 21.12, 3.3): with five fixed rows
+              // the line with places and price was cut off, so the organiser
+              // did not see the whole message they were sending. An inline
+              // ref runs on every render, so the height follows each edit.
+              ref={(el) => {
+                if (!el) return;
+                el.style.height = 'auto';
+                el.style.height = `${el.scrollHeight + 2}px`;
+              }}
+              className="mt-1.5 w-full resize-none overflow-hidden rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-[15px] leading-snug text-ink focus:outline-none focus:ring-2 focus:ring-primary-500 dark:border-slate-600 dark:bg-slate-800"
               data-podglad-zaproszenia
             />
             <div className="mt-1.5 flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-2.5 dark:border-slate-700 dark:bg-slate-800" aria-hidden="true">
@@ -3737,42 +3775,62 @@ export default function EventDetailClient() {
           </div>
         )}
 
-        {/* ── BRAKUJE DO KOMPLETU (audyt Lovable B4) ──
-            "Mecz gotowy" lives only right after publishing. The moment that
-            really needs help comes later: the match is in two days and two
-            people are missing. The organiser gets the three ways the page
-            already has, in one place: friends by link, people from a crew by
-            name, the public list, and since 2026-12-20 (B4) the players of
-            the organiser's previous match (`poprzedniSklad()`). */}
-        {tab === 'sklad' && canManageSquad && !swiezoUtworzony && !isCancelled && !eventStarted
-          && !event.zapisyZamkniete && freeSpots > 0 && (() => {
-          const [y, m, d] = event.date.split('-').map(Number);
-          const [h, min] = (event.time ?? '00:00').split(':').map(Number);
-          const godzinDoStartu = (new Date(y, m - 1, d, h, min).getTime() - Date.now()) / 3_600_000;
-          if (godzinDoStartu > 72) return null;
-          return (
-            <div className="mt-4 rounded-2xl border border-accent-500/60 p-4" data-brakuje-do-kompletu>
-              <p className="font-semibold text-ink">
-                Brakuje {withCount(freeSpots, 'osoby', 'osób', 'osób')} do kompletu
+        {/* ── BRAKUJE N (Lovable review 21.12, P3; earlier audit B4) ──
+            One card, high on the page, with the number, a ready message and
+            one amber action. Until 2026-12-21 it showed only in the last 72
+            hours; a match published weeks ahead got a small tile at the very
+            bottom with "Zmień na publiczny" as the only help, while the thing
+            that works is a message to the group with the gap in it. The
+            public list is the second step, with the same confirmation. */}
+        {pokazBrakujacych && (
+          <div className="mt-4 rounded-2xl border border-slate-700 bg-slate-800 p-4" data-brakuje-do-kompletu>
+            <div className="flex items-start justify-between gap-3">
+              <p className="font-display text-[28px] font-extrabold leading-none text-accent-500">
+                Brakuje {freeSpots}
               </p>
-              <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">Wybierz, jak dobrać skład:</p>
-              <div className="mt-3 flex flex-col gap-2">
+              <p className="shrink-0 text-right text-xs text-slate-400">
+                {takenSpots} z {event.maxPlayers}{zaCzas ? <><br />{zaCzas}</> : null}
+              </p>
+            </div>
+            <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-slate-900" aria-hidden>
+              <div className="h-full rounded-full bg-primary-500" style={{ width: `${Math.min(100, Math.round((takenSpots / Math.max(1, event.maxPlayers)) * 100))}%` }} />
+            </div>
+            <p className="mt-3 whitespace-pre-line rounded-xl bg-slate-900 px-3 py-2.5 text-sm leading-relaxed text-slate-200" data-tekst-brakujacych>
+              {tekstBrakujacychMeczu}
+            </p>
+            <button
+              type="button"
+              onClick={wyslijBrakujacych}
+              className="mt-3 flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-accent-500 text-[15px] font-bold text-[#1a1205] transition hover:bg-accent-400 active:scale-[0.98]"
+            >
+              <Share2 className="h-4 w-4" /> Wyślij na grupę
+            </button>
+            <div className="mt-2 grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={kopiujBrakujacych}
+                className="flex min-h-[44px] items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-600 px-2 text-sm font-semibold text-slate-200 transition hover:bg-white/5"
+              >
+                {skopiowanoBrakujacych ? <><Check className="h-4 w-4 text-green-500" /> Skopiowano</> : <><Copy className="h-4 w-4" /> Kopiuj tekst</>}
+              </button>
+              {user ? (
                 <button
                   type="button"
-                  onClick={handleShare}
-                  className="flex min-h-[44px] items-center gap-2 rounded-xl border border-slate-300 px-3 text-left text-sm font-semibold text-ink transition hover:bg-slate-50 dark:border-slate-600 dark:hover:bg-slate-800"
+                  onClick={() => setInviteOpen(true)}
+                  className="flex min-h-[44px] items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-600 px-2 text-sm font-semibold text-slate-200 transition hover:bg-white/5"
                 >
-                  <Share2 className="h-4 w-4 shrink-0" /> Wyślij link
+                  <UserPlus className="h-4 w-4 shrink-0" /> {groupInfo ? 'Zaproś z ekipy' : 'Zaproś imiennie'}
                 </button>
-                {user && (
-                  <button
-                    type="button"
-                    onClick={() => setInviteOpen(true)}
-                    className="flex min-h-[44px] items-center gap-2 rounded-xl border border-slate-300 px-3 text-left text-sm font-semibold text-ink transition hover:bg-slate-50 dark:border-slate-600 dark:hover:bg-slate-800"
-                  >
-                    <UserPlus className="h-4 w-4 shrink-0" /> {groupInfo ? `Zaproś z ekipy „${groupInfo.name}”` : 'Zaproś kogoś z ekipy'}
-                  </button>
-                )}
+              ) : <span />}
+            </div>
+            <div className="mt-2 flex flex-col gap-2">
+              <button
+                type="button"
+                onClick={() => setQrBrakujacych(true)}
+                className="flex min-h-[44px] items-center gap-2 rounded-xl border border-slate-600 px-3 text-left text-sm font-semibold text-slate-200 transition hover:bg-white/5"
+              >
+                <QrCode className="h-4 w-4 shrink-0" /> Pokaż kod QR na boisku
+              </button>
                 {user && (zaproszeniPoprzedni !== null || (poprzedni && poprzedni.userIds.length > 0)) && (
                   <button
                     type="button"
@@ -3791,7 +3849,7 @@ export default function EventDetailClient() {
                         setZapraszamPoprzednich(false);
                       }
                     }}
-                    className="flex min-h-[44px] items-center gap-2 rounded-xl border border-slate-300 px-3 text-left text-sm font-semibold text-ink transition hover:bg-slate-50 disabled:opacity-60 dark:border-slate-600 dark:hover:bg-slate-800"
+                    className="flex min-h-[44px] items-center gap-2 rounded-xl border border-slate-600 px-3 text-left text-sm font-semibold text-slate-200 transition hover:bg-white/5 disabled:opacity-60"
                   >
                     {zapraszamPoprzednich
                       ? <Loader2 className="h-4 w-4 shrink-0 animate-spin" />
@@ -3801,20 +3859,33 @@ export default function EventDetailClient() {
                       : `Zaproś skład z poprzedniego meczu (${withCount(poprzedni?.userIds.length ?? 0, 'osoba', 'osoby', 'osób')})`}
                   </button>
                 )}
-                {event.visibility === 'private' && (
-                  <button
-                    type="button"
-                    onClick={handleOtworzDlaOkolicy}
-                    disabled={busy}
-                    className="flex min-h-[44px] items-center gap-2 rounded-xl border border-slate-300 px-3 text-left text-sm font-semibold text-ink transition hover:bg-slate-50 disabled:opacity-50 dark:border-slate-600 dark:hover:bg-slate-800"
-                  >
-                    <Globe className="h-4 w-4 shrink-0" /> Zmień na publiczny
-                  </button>
-                )}
-              </div>
             </div>
-          );
-        })()}
+            {qrBrakujacych && (
+              <OknoKoduQr
+                tytul="Kod QR meczu"
+                opis="Pokaż ekran telefonu: po zeskanowaniu otworzy się ten mecz."
+                link={eventUrl(adresMeczu, window.location.origin)}
+                onZamknij={() => setQrBrakujacych(false)}
+              />
+            )}
+            {event.visibility === 'private' && (
+              <div className="mt-4 border-t border-slate-700 pt-3" data-otworz-dla-okolicy>
+                <p className="text-sm font-semibold text-white">Znajomi nie wystarczą?</p>
+                <p className="mt-0.5 text-xs text-slate-400">
+                  Pokaż mecz graczom z okolicy na publicznej liście. Graczy szukających meczu dopiero przybywa, więc najpewniej zbierzesz skład linkiem. Da się cofnąć.
+                </p>
+                <button
+                  type="button"
+                  onClick={handleOtworzDlaOkolicy}
+                  disabled={busy}
+                  className="mt-2 flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-slate-600 text-sm font-semibold text-slate-200 transition hover:bg-white/5 disabled:opacity-50"
+                >
+                  <Globe className="h-4 w-4" /> Zmień na publiczny
+                </button>
+              </div>
+            )}
+          </div>
+        )}
 
               <div className="mt-4">
             <div data-licznik-meczu className="rounded-[20px] border border-slate-700 bg-slate-800 p-[18px] md:p-8">
@@ -5292,21 +5363,18 @@ export default function EventDetailClient() {
             i osobno w karcie „Mecz gotowy"; trzy miejsca z tą samą akcją
             i osobnym opisem każde. `!eventStarted`: po meczu nikogo się już
             nie zaprasza. */}
-        {!isCancelled && !eventStarted && (myParticipation || isOwner || !!myDelegate) && (
+        {/* Hidden while the "Brakuje N" card is up: it carries the same
+            link, QR and invite, and two amber buttons on one page would
+            compete (Lovable review 21.12, P3). */}
+        {!isCancelled && !eventStarted && (myParticipation || isOwner || !!myDelegate) && !pokazBrakujacych && (
           <div className="px-4">
             <ZaprosZnajomychPanel
               event={event}
               stan={{ wolneMiejsca: wolne.razem, reserveEnabled: event.reserveEnabled, zapisyZamkniete: event.zapisyZamkniete }}
             />
-            {/* Separate tile since 2026-12-13: it changes visibility, it does
-                not send a link, so it needs a line saying what it does. Same
-                condition as before: only the organiser of a private game with
-                places left has a reason to open it. */}
-            {canManageSquad && event.visibility === 'private' && freeSpots > 0 && (
-              <div className="mt-2">
-                <KafelekOtworzDlaOkolicy onOtworz={handleOtworzDlaOkolicy} busy={busy} brakuje={freeSpots} />
-              </div>
-            )}
+            {/* The "Brakuje ludzi?" tile that stood here (2026-12-13) moved
+                into the "Brakuje N" card at the top as its second step
+                (Lovable review 21.12, P3). */}
           </div>
         )}
 
@@ -6309,6 +6377,69 @@ export default function EventDetailClient() {
         </div>
       )}
 
+      {/* Window after a logged-in join (Lovable 21.12, P2). */}
+      {oknoPoZapisie && (
+        <div
+          className={`fixed inset-0 bg-black/50 flex items-end sm:items-center justify-center ${WARSTWA.modal} p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]`}
+          onClick={() => setOknoPoZapisie(null)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="okno-po-zapisie-tytul"
+            className="bg-white dark:bg-slate-800 rounded-2xl p-6 w-full max-w-sm max-h-[calc(100dvh-2rem)] overflow-y-auto"
+            onClick={(e) => e.stopPropagation()}
+            data-okno-po-zapisie
+          >
+            <p className="flex items-center gap-1 text-[11px] font-bold uppercase tracking-[0.12em] text-primary-700 dark:text-primary-400">
+              <Check className="h-3.5 w-3.5" /> Zapis przyjęty
+            </p>
+            <h2 id="okno-po-zapisie-tytul" className="mt-1 font-display text-xl font-bold text-ink">
+              {oknoPoZapisie.bramkarz ? 'Jesteś w składzie, na bramce' : 'Jesteś w składzie'}
+            </h2>
+            <div className="mt-4 rounded-xl border border-slate-200 p-3 text-sm dark:border-slate-700">
+              <p className="font-semibold text-ink">{eventDisplayTitle(event)}</p>
+              <p className="mt-0.5 text-slate-600 dark:text-slate-300">
+                {zWielkiejLitery(dataPelna.replace(',', ''))}{timeStr ? `, ${timeStr.replace('–', ' do ')}` : ''}
+              </p>
+              {miejsceKrotko(event) && <p className="text-slate-600 dark:text-slate-300">{miejsceKrotko(event)}</p>}
+              {event.costGrosze > 0 && (
+                <div className="mt-2.5 flex items-baseline justify-between gap-3 border-t border-slate-200 pt-2.5 dark:border-slate-700">
+                  <span className="text-slate-500 dark:text-slate-400">Płacisz organizatorowi</span>
+                  <span className="shrink-0 font-bold text-ink">
+                    {zl(priceForParticipant(event.costGrosze, event.sportsCardDiscountGrosze, joinHasSportsCard).priceGrosze)}
+                    {joinPaymentMethod ? ` · ${joinPaymentMethod === 'blik' ? PAYMENT_METHOD_LABELS.blik : PAYMENT_METHOD_LABELS[joinPaymentMethod].toLowerCase()}` : ''}
+                  </span>
+                </div>
+              )}
+            </div>
+            <div className="mt-2 grid grid-cols-2 gap-2">
+              {/* Same Google / .ics choice as the "Kiedy i gdzie" card. */}
+              <PrzyciskKalendarza
+                onGoogle={handleGoogleKalendarz}
+                onPlik={handleDoKalendarza}
+                podpis="Do kalendarza"
+                klasa="flex h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-slate-300 text-sm font-semibold text-ink transition hover:bg-slate-50 dark:border-slate-600 dark:hover:bg-slate-700"
+              />
+              <button
+                type="button"
+                onClick={handleShare}
+                className="flex h-11 items-center justify-center gap-1.5 rounded-xl border border-slate-300 text-sm font-semibold text-ink transition hover:bg-slate-50 dark:border-slate-600 dark:hover:bg-slate-700"
+              >
+                <Share2 className="h-4 w-4" /> Zaproś kolegę
+              </button>
+            </div>
+            <button
+              type="button"
+              onClick={() => setOknoPoZapisie(null)}
+              className="mt-4 flex min-h-[48px] w-full items-center justify-center rounded-xl bg-accent-500 text-[15px] font-bold text-[#1a1205] transition hover:bg-accent-400 active:scale-[0.98]"
+            >
+              Gotowe, pokaż mecz
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Account prompt after guest join */}
       {showAccountPrompt && newUserClaimToken && (
         <div
@@ -6331,11 +6462,48 @@ export default function EventDetailClient() {
               </p>
             ) : (
               <>
-                {/* Lovable audit A6: this screen sold the account and said
-                    nothing about the match. Now the match comes first (when,
-                    where, calendar, a friend), the account right under it. */}
+                {/* Lovable review 21.12 (P2): the guest has just done what they
+                    came for. They learn what they pay and how, close the window
+                    with ONE main action, and the account is one calm prompt
+                    below (details only after a tap). Before: six stacked
+                    actions and three names for one thing (konto, profil,
+                    profil gracza). */}
+                <div className="mt-4 rounded-xl border border-slate-200 p-3 text-sm dark:border-slate-700" data-podsumowanie-zapisu>
+                  <p className="font-semibold text-ink">{eventDisplayTitle(event)}</p>
+                  <p className="mt-0.5 text-slate-600 dark:text-slate-300">
+                    {zWielkiejLitery(dataPelna.replace(',', ''))}{timeStr ? `, ${timeStr.replace('–', ' do ')}` : ''}
+                  </p>
+                  {miejsceKrotko(event) && <p className="text-slate-600 dark:text-slate-300">{miejsceKrotko(event)}</p>}
+                  {event.costGrosze > 0 && (
+                    <div className="mt-2.5 flex items-baseline justify-between gap-3 border-t border-slate-200 pt-2.5 dark:border-slate-700" data-kwota-po-zapisie>
+                      <span className="text-slate-500 dark:text-slate-400">
+                        {newUserPending || newUserIsReserve ? 'Koszt, gdy wejdziesz do składu' : 'Płacisz organizatorowi'}
+                      </span>
+                      <span className="shrink-0 font-bold text-ink">
+                        {zl(priceForParticipant(event.costGrosze, event.sportsCardDiscountGrosze, false).priceGrosze)}
+                        {guestPaymentMethod ? ` · ${guestPaymentMethod === 'blik' ? PAYMENT_METHOD_LABELS.blik : PAYMENT_METHOD_LABELS[guestPaymentMethod].toLowerCase()}` : ''}
+                      </span>
+                    </div>
+                  )}
+                </div>
+                <div className="mt-2 grid grid-cols-2 gap-2">
+                  {/* Same Google / .ics choice as the "Kiedy i gdzie" card. */}
+                  <PrzyciskKalendarza
+                    onGoogle={handleGoogleKalendarz}
+                    onPlik={handleDoKalendarza}
+                    podpis="Do kalendarza"
+                    klasa="flex h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-slate-300 text-sm font-semibold text-ink transition hover:bg-slate-50 dark:border-slate-600 dark:hover:bg-slate-700"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleShare}
+                    className="flex h-11 items-center justify-center gap-1.5 rounded-xl border border-slate-300 text-sm font-semibold text-ink transition hover:bg-slate-50 dark:border-slate-600 dark:hover:bg-slate-700"
+                  >
+                    <Share2 className="h-4 w-4" /> Zaproś kolegę
+                  </button>
+                </div>
                 {newUserEmail && (
-                  <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+                  <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">
                     {/* Review 2026-12-20 (D): the reserve was told about a
                         reminder before the match, as if it had a place. The
                         guest mail `oferta` (powiadom-goscia) is what matters. */}
@@ -6346,43 +6514,38 @@ export default function EventDetailClient() {
                         : `Przypomnienie przed meczem wyślemy na ${newUserEmail}.`}
                   </p>
                 )}
-                <div className="mt-4 rounded-xl border border-slate-200 p-3 text-sm dark:border-slate-700" data-podsumowanie-zapisu>
-                  <p className="font-semibold text-ink">{eventDisplayTitle(event)}</p>
-                  <p className="mt-0.5 text-slate-600 dark:text-slate-300">
-                    {zWielkiejLitery(dataPelna.replace(',', ''))}{timeStr ? `, ${timeStr.replace('–', ' do ')}` : ''}
-                  </p>
-                  {eventLoc.primary && <p className="text-slate-600 dark:text-slate-300">{eventLoc.primary}</p>}
-                </div>
-                <div className="mt-2 grid grid-cols-2 gap-2">
-                  {/* Same Google / .ics choice as the "Kiedy i gdzie" card. */}
-                  <PrzyciskKalendarza
-                    onGoogle={handleGoogleKalendarz}
-                    onPlik={handleDoKalendarza}
-                    podpis="Do kalendarza"
-                    klasa="flex h-10 w-full items-center justify-center gap-1.5 rounded-xl border border-slate-300 text-sm font-semibold text-ink transition hover:bg-slate-50 dark:border-slate-600 dark:hover:bg-slate-700"
-                  />
+                <button
+                  type="button"
+                  onClick={() => setShowAccountPrompt(false)}
+                  disabled={accountBusy}
+                  className="mt-4 flex min-h-[48px] w-full items-center justify-center rounded-xl bg-accent-500 text-[15px] font-bold text-[#1a1205] transition hover:bg-accent-400 active:scale-[0.98] disabled:opacity-50"
+                  data-gotowe-po-zapisie
+                >
+                  Gotowe, pokaż mecz
+                </button>
+                {!kontoPoZapisieOtwarte && (
                   <button
                     type="button"
-                    onClick={handleShare}
-                    className="flex h-10 items-center justify-center gap-1.5 rounded-xl border border-slate-300 text-sm font-semibold text-ink transition hover:bg-slate-50 dark:border-slate-600 dark:hover:bg-slate-700"
+                    onClick={() => setKontoPoZapisieOtwarte(true)}
+                    className="mt-3 flex w-full items-center justify-between gap-3 rounded-xl border border-slate-200 p-3 text-left transition hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-700/50"
+                    data-zacheta-konta
                   >
-                    <Share2 className="h-4 w-4" /> Zaproś kolegę
+                    <span className="min-w-0">
+                      <span className="block text-sm font-bold text-ink">Grasz częściej?</span>
+                      <span className="block text-xs text-slate-500 dark:text-slate-400">Z kontem zapisujesz się jednym kliknięciem.</span>
+                    </span>
+                    <span className="shrink-0 text-sm font-bold text-primary-700 dark:text-primary-400">Załóż konto ›</span>
                   </button>
-                </div>
+                )}
               </>
             )}
 
-            {/* Trzy wartości — tylko dla osób BEZ konta. Właściciela konta nie ma sensu
-                przekonywać do czegoś, co już ma; jemu skracamy ekran do logowania.
-                Lista jest dziś jedno źródło z `/gracz/przejmij/[token]`
-                (`content/kontoGoscia.ts`, F-6) — dwa ekrany, poprzednio dwie różne
-                treści, w tym dwie nieprawdziwe obietnice ("dołączysz do ekipy",
-                "przejrzysz otwarte gry w okolicy"). */}
-            {!newUserHasAccount && (
+            {/* Benefits only for people WITHOUT an account, and only after they
+                asked for them ("Grasz częściej?"). One source with
+                `/gracz/przejmij/[token]` (`content/kontoGoscia.ts`, F-6). */}
+            {!newUserHasAccount && kontoPoZapisieOtwarte && (
               <div className="mt-5 border-t border-slate-100 pt-4 dark:border-slate-700">
-                {/* Owner, 2026-12-20: "załóż konto" has to stand out, not hide
-                    behind a link. A heading of its own, the form right below. */}
-                <p className="text-base font-bold text-ink">Załóż konto w 15 sekund</p>
+                <p className="text-base font-bold text-ink">Załóż konto w 30 sekund</p>
                 <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">{newUserPending
                     ? 'Nie musisz, prośba już wysłana. Konto daje:'
                     : newUserIsReserve
@@ -6399,6 +6562,7 @@ export default function EventDetailClient() {
               </div>
             )}
 
+            {(newUserHasAccount || kontoPoZapisieOtwarte) && (<>
             {/* Potwierdzenie przez Google — natychmiastowe, jeden klik */}
             <div className="mt-5 space-y-2">
               <button
@@ -6409,7 +6573,7 @@ export default function EventDetailClient() {
                 disabled={accountBusy}
                 className="w-full h-11 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-ink font-semibold transition hover:bg-slate-50 dark:hover:bg-slate-600 disabled:opacity-50"
               >
-                {newUserHasAccount ? 'Zaloguj przez Google' : 'Potwierdź profil przez Google'}
+                {newUserHasAccount ? 'Zaloguj przez Google' : 'Załóż konto przez Google'}
               </button>
 
               <div className="flex items-center gap-2 py-1">
@@ -6447,31 +6611,24 @@ export default function EventDetailClient() {
               >
                 {accountEmailTaken
                   ? (accountBusy ? 'Loguję…' : 'Zaloguj się i przypisz zapis')
-                  : (accountBusy ? 'Tworzę profil…' : 'Utwórz profil gracza')}
+                  : (accountBusy ? 'Zakładam konto…' : 'Załóż konto')}
               </button>
             </div>
 
-            {/* Odrzucenie */}
-            <button
-              onClick={() => setShowAccountPrompt(false)}
-              disabled={accountBusy}
-              className="mt-3 w-full text-xs text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-300 disabled:opacity-50"
-            >
-              {newUserHasAccount ? 'Pomiń i zobacz skład bez logowania' : 'Nie teraz, wracam do meczu'}
-            </button>
+            </>)}
 
-            {/* Fallback link — tylko dla ścieżki zakładania konta; ekran dla właściciela
-                konta ma zostać krótki. */}
-            {!newUserHasAccount && (
-              <p className="mt-3 text-xs text-slate-400 dark:text-slate-500 text-center">
-                Lub{' '}
-                <a
-                  href={`/gracz/przejmij/${newUserClaimToken}`}
-                  className="text-primary-600 dark:text-primary-400 underline hover:text-primary-700"
-                >
-                  potwierdź tutaj
-                </a>
-              </p>
+            {/* Skip, only on the short login screen: for a guest without an
+                account "Gotowe, pokaż mecz" above is the way out. The old
+                "Lub potwierdź tutaj" link is gone: it did not say what it
+                confirmed (Lovable 21.12, P2). */}
+            {newUserHasAccount && (
+              <button
+                onClick={() => setShowAccountPrompt(false)}
+                disabled={accountBusy}
+                className="mt-3 w-full text-xs text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-300 disabled:opacity-50"
+              >
+                Pomiń i zobacz skład bez logowania
+              </button>
             )}
 
             {/* TRZECIE WYJŚCIE: wziąć link ze sobą.
@@ -6494,7 +6651,7 @@ export default function EventDetailClient() {
                   }
                 } catch { /* anulowane — nic nie pokazujemy, jak w shareEvent() */ }
               }}
-              className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl border border-slate-200 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-700"
+              className="mt-3 flex w-full items-center justify-center gap-1.5 py-1 text-xs font-semibold text-slate-500 underline-offset-2 transition hover:underline dark:text-slate-400"
             >
               <LinkIcon className="h-3.5 w-3.5" /> Zapisz sobie link do swojego zapisu
             </button>

@@ -30,7 +30,7 @@
 
 - [Strona główna](/): jak zorganizować mecz gdziekolwiek w Polsce, otwarte mecze, FAQ
 - [Mapa boisk i meczów](/mapa): filtry po sporcie, nawierzchni, dzielnicy
-- [Lista meczów](/wydarzenia): publiczne mecze, sortowanie po odległości
+- [Lista meczów](/wydarzenia): przekierowuje na „Szukaj” (`/mapa?gry=1`), publiczne mecze na mapie i liście
 - [Nowy mecz](/wydarzenia/nowe): sport, miejsce, termin, liczba graczy, widoczność
 - [Moje mecze](/moje-gry): mecze organizowane, te na które jesteś zapisany i zaproszenia na mecz
 - [Rozmowy](/rozmowy): wszystkie rozmowy (mecze, ekipy i wiadomości prywatne) w jednym miejscu, od najnowszej

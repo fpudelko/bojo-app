@@ -71,16 +71,17 @@ test('wybrany sport ląduje w adresie i przeżywa odświeżenie', async ({ page 
 
 test('wejście z gotowym adresem od razu ma te filtry', async ({ page }) => {
   // Druga połowa obietnicy „da się wysłać komuś link": adres przyniesiony
-  // z zewnątrz musi ustawić filtry, a nie tylko dać się zapisać.
+  // z zewnątrz musi ustawić filtry, a nie tylko dać się zapisać. Od
+  // 2026-12-21 stary adres listy (`/wydarzenia`) prowadzi na „Szukaj”
+  // (`/mapa?gry=1`): sport jedzie dalej, `kiedy` mapa nie zna, więc ginie.
   await podstaw(page);
   await page.goto('/wydarzenia?sport=piłka%20nożna&kiedy=trzy-dni');
+  await page.waitForURL(/\/mapa\?/, { timeout: 15_000 });
   await expect(widoczny(page, /Filtry/i)).toBeVisible({ timeout: 15_000 });
-
-  await widoczny(page, /Filtry/i).click();
-  await expect(page.getByText('Najbliższe 3 dni').filter({ visible: true }).first())
-    .toBeVisible({ timeout: 10_000 });
-  // Adres zostaje nietknięty — odczyt nie może go po cichu przepisać.
-  expect(new URL(page.url()).searchParams.get('kiedy')).toBe('trzy-dni');
+  const adres = new URL(page.url()).searchParams;
+  expect(adres.get('gry')).toBe('1');
+  expect(adres.getAll('sport')).toEqual(['piłka nożna']);
+  expect(adres.has('kiedy')).toBe(false);
 });
 
 test('wylogowany klikający „Powiadom mnie" niesie filtry i powód na logowanie', async ({ page }) => {

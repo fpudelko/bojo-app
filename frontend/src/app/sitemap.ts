@@ -16,6 +16,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // Only routes a user can actually reach from the UI. /cykliczne is deliberately
   // absent: recurring games were removed entirely (owner decision, round 9);
   // the route only redirects to /moje-gry for one release, nothing to list.
+  // /wydarzenia od 2026-12-21 tylko przekierowuje na „Szukaj” (/mapa?gry=1),
+  // więc w mapie strony go nie ma.
   // /mapa, /wydarzenia i /grupy mają priorytet NIŻSZY niż strony treści poniżej,
   // mimo że dla człowieka są ważniejsze — bo dla robota nie są tym samym.
   // Wszystkie trzy dociągają listę po zamontowaniu (komentarze w ich page.tsx:
@@ -27,7 +29,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const staticPages: MetadataRoute.Sitemap = [
     { url: base, lastModified: new Date(), changeFrequency: 'daily', priority: 1 },
     { url: `${base}/mapa`, lastModified: new Date(), changeFrequency: 'weekly', priority: 0.3 },
-    { url: `${base}/wydarzenia`, lastModified: new Date(), changeFrequency: 'daily', priority: 0.5 },
     { url: `${base}/grupy`, lastModified: new Date(), changeFrequency: 'weekly', priority: 0.4 },
     { url: `${base}/jak-dziala-bojo`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.8 },
     { url: `${base}/dlaczego-bojo`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.7 },

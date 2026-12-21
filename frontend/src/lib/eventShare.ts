@@ -11,7 +11,7 @@ import { format, parseISO } from 'date-fns';
 import { pl } from 'date-fns/locale';
 import { sportEmoji } from './sports';
 import { eventDisplayTitle } from './eventTitle';
-import { eventLocation } from './utils';
+import { miejsceKrotko } from './utils';
 import { plural, withCount } from './plural';
 import { momentZapisu } from './events';
 import { kolejkaRezerwy } from './kolejkaRezerwy';
@@ -38,7 +38,7 @@ export type DaneDoUdostepnienia = Pick<
   EventItem,
   'sport' | 'title' | 'maxPlayers' | 'date' | 'time' | 'endTime' | 'costGrosze'
 > & Partial<Pick<EventItem,
-  'fieldName' | 'fieldAddress' | 'customLocationName' | 'customAddress' | 'district' | 'goalkeepersEnabled'
+  'fieldName' | 'fieldAddress' | 'fieldCity' | 'customLocationName' | 'customAddress' | 'district' | 'goalkeepersEnabled'
   | 'requireApproval' | 'acceptedPaymentMethods'
 >>;
 
@@ -140,14 +140,8 @@ export function eventShareText(e: DaneDoUdostepnienia, stan?: StanUdostepnienia)
   // Półpauza, nie myślnik — to zakres godzin, a nie dywiz.
   linie.push(`${kiedy} · ${koniec ? `${start}–${koniec}` : start}`);
 
-  const gdzie = eventLocation({
-    fieldName: e.fieldName,
-    fieldAddress: e.fieldAddress,
-    customLocationName: e.customLocationName,
-    customAddress: e.customAddress,
-    district: e.district,
-  });
-  linie.push(gdzie.secondary ? `${gdzie.primary}, ${gdzie.secondary}` : gdzie.primary);
+  const gdzie = miejsceKrotko(e);
+  linie.push(gdzie);
 
   // Sposób płatności w nawiasie po cenie (audyt Lovable, D3): gracz pyta
   // „BLIK czy gotówka" zaraz po „ile", więc odpowiedź stoi w tej samej linii.
@@ -163,10 +157,40 @@ export function eventShareText(e: DaneDoUdostepnienia, stan?: StanUdostepnienia)
   return linie.join('\n');
 }
 
+/**
+ * The message for the "Brakuje N" card (Lovable review 21.12, P3): what an
+ * organiser writes on the group when people are missing, with the number in
+ * it. Shorter than the full invitation on purpose; the group already knows the
+ * match, it needs the gap and the price.
+ *
+ *   ⚽ Czwartek, 11 lutego, 18:00, Boisko przy Termach Maltańskich, Poznań
+ *   Brakuje nam 11 osób, 20 zł od osoby (gotówka).
+ *   Wpisujcie się z linku, bez zakładania konta.
+ */
+export function tekstBrakujacych(e: DaneDoUdostepnienia, brakuje: number): string {
+  let kiedy: string;
+  try {
+    kiedy = format(parseISO(e.date), 'EEEE, d MMMM', { locale: pl });
+  } catch {
+    kiedy = e.date;
+  }
+  kiedy = kiedy.charAt(0).toUpperCase() + kiedy.slice(1);
+  const metody = e.costGrosze > 0 ? opisMetodPlatnosci(e.acceptedPaymentMethods) : null;
+  const cena = e.costGrosze > 0 ? `${zl(e.costGrosze)} od osoby${metody ? ` (${metody})` : ''}` : 'za darmo';
+  return [
+    `${sportEmoji(e.sport)} ${kiedy}, ${hhmm(e.time)}, ${miejsceKrotko(e)}`,
+    `Brakuje nam ${withCount(brakuje, 'osoby', 'osób', 'osób')}, ${cena}.`,
+    'Wpisujcie się z linku, bez zakładania konta.',
+  ].join('\n');
+}
+
 /** „BLIK lub gotówka" z listy metod; `null`, gdy organizator żadnej nie podał. */
-function opisMetodPlatnosci(metody?: EventItem['acceptedPaymentMethods']): string | null {
+export function opisMetodPlatnosci(metody?: EventItem['acceptedPaymentMethods']): string | null {
   if (!metody || metody.length === 0) return null;
-  const nazwy = metody.map((m) => (m === 'blik' ? PAYMENT_METHOD_LABELS[m] : PAYMENT_METHOD_LABELS[m].toLowerCase()));
+  const nazwy = metody
+    .filter((m) => PAYMENT_METHOD_LABELS[m])
+    .map((m) => (m === 'blik' ? PAYMENT_METHOD_LABELS[m] : PAYMENT_METHOD_LABELS[m].toLowerCase()));
+  if (nazwy.length === 0) return null;
   if (nazwy.length === 1) return nazwy[0];
   return `${nazwy.slice(0, -1).join(', ')} lub ${nazwy[nazwy.length - 1]}`;
 }
@@ -192,18 +216,12 @@ export function tekstOdwolania(e: DaneDoUdostepnienia, notatka?: string): string
     kiedy = e.date;
   }
 
-  const gdzie = eventLocation({
-    fieldName: e.fieldName,
-    fieldAddress: e.fieldAddress,
-    customLocationName: e.customLocationName,
-    customAddress: e.customAddress,
-    district: e.district,
-  });
+  const gdzie = miejsceKrotko(e);
 
   const linie = [
     `❌ Odwołane: ${tytul}`,
     `${kiedy} · ${hhmm(e.time)}`,
-    gdzie.secondary ? `${gdzie.primary}, ${gdzie.secondary}` : gdzie.primary,
+    gdzie,
     'Mecz się nie odbędzie.',
   ];
   // Ta sama notatka, którą organizator wpisał w oknie odwołania (migracja
@@ -258,13 +276,7 @@ export function tekstPrzywrocenia(e: DaneDoUdostepnienia): string {
     kiedy = e.date;
   }
 
-  const gdzie = eventLocation({
-    fieldName: e.fieldName,
-    fieldAddress: e.fieldAddress,
-    customLocationName: e.customLocationName,
-    customAddress: e.customAddress,
-    district: e.district,
-  });
+  const gdzie = miejsceKrotko(e);
 
   const start = hhmm(e.time);
   const koniec = hhmm(e.endTime);
@@ -272,7 +284,7 @@ export function tekstPrzywrocenia(e: DaneDoUdostepnienia): string {
   return [
     `✅ Wraca: ${tytul}`,
     `${kiedy} · ${koniec ? `${start}–${koniec}` : start}`,
-    gdzie.secondary ? `${gdzie.primary}, ${gdzie.secondary}` : gdzie.primary,
+    gdzie,
     'Mecz jednak się odbędzie.',
   ].join('\n');
 }
@@ -302,13 +314,7 @@ export function tekstZmiany(
     kiedy = e.date;
   }
 
-  const gdzie = eventLocation({
-    fieldName: e.fieldName,
-    fieldAddress: e.fieldAddress,
-    customLocationName: e.customLocationName,
-    customAddress: e.customAddress,
-    district: e.district,
-  });
+  const gdzie = miejsceKrotko(e);
 
   const start = hhmm(e.time);
   const koniec = hhmm(e.endTime);
@@ -318,7 +324,7 @@ export function tekstZmiany(
     ...zmiany.map((z) => `${z.etykieta}: ${z.przed} → ${z.po}`),
     '',
     `${kiedy} · ${koniec ? `${start}–${koniec}` : start}`,
-    gdzie.secondary ? `${gdzie.primary}, ${gdzie.secondary}` : gdzie.primary,
+    gdzie,
   ].join('\n');
 }
 
@@ -476,14 +482,8 @@ export function tekstSkladu(
     title: e.title, sport: e.sport, maxPlayers: e.maxPlayers,
   })} · ${kiedy} · ${hhmm(e.time)}`);
 
-  const gdzie = eventLocation({
-    fieldName: e.fieldName,
-    fieldAddress: e.fieldAddress,
-    customLocationName: e.customLocationName,
-    customAddress: e.customAddress,
-    district: e.district,
-  });
-  linie.push(gdzie.secondary ? `${gdzie.primary}, ${gdzie.secondary}` : gdzie.primary);
+  const gdzie = miejsceKrotko(e);
+  linie.push(gdzie);
   linie.push('');
 
   const posortowani = [...regulars].sort((a, b) => momentZapisu(a).localeCompare(momentZapisu(b)));
