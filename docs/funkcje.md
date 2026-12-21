@@ -3614,10 +3614,14 @@ właściciela z makiet).** Zastępuje opisy niżej w tym, co dotyczy nagłówka:
   (`czatPelny` → `rozmowaPelnoekranowa`, pomiar `useOknoCzatu` tylko wtedy). Na pełnym
   ekranie ikona zwijania (`data-czat-pelny-zamknij`) i strzałka wstecz wracają do
   widoku w stronie; zejście z zakładki zeruje tryb.
-- **Rząd pigułek pod składem bez duplikatów:** zniknęły „Organizujesz”, „Rezerwa”,
-  cena przed meczem i „Publiczny/Prywatny”. Zostają „Obserwujesz”, „Wymaga
-  akceptacji”, ekipa i stan płatności po meczu. Zmiana widoczności (okno `visOpen`)
-  otwiera się z pigułki „Publiczny/Prywatny” w nagłówku (organizator, delegat z edycją).
+- **Wszystkie pigułki w jednym rzędzie w nagłówku** (`data-pigulki-meczu`), drugi
+  rząd pod składem zniknął. Kolejność: status („Grasz”, „Rezerwa · N.”, bursztynowe
+  „Obserwujesz”), „Publiczny/Prywatny” (organizator i delegat z edycją: otwiera
+  `visOpen`), pieniądze (przed meczem cena albo „Za darmo”; po starcie płatnego meczu
+  „Rozliczono” / „N osób nie zapłaciło” dla `isOwner || canManagePayments`, „Zapłacono” /
+  „Zapłać” dla gracza ze składu), niebieskie „Wymaga akceptacji” (nie dla obcego, który
+  widzi kartę z wyjaśnieniem tuż pod spodem), ekipa (`canManageEvent`: otwiera
+  `WybierzGrupeDialog`, „Dodaj do ekipy”; pozostali: link do `/grupy/[id]`).
 
 **Karta „Kiedy i gdzie" — na górze zakładki Skład, od 2026-08-30 (od 2026-12-21
 w nagłówku, patrz wyżej).** Termin
