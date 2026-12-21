@@ -57,10 +57,10 @@ export default function KafleBojo({ liczby, tablica }: { liczby: LiczbyBojo; tab
         ))}
       </div>
       {/* Phone: the match scoreboard and the nearest tournament under the
-          tiles (owner, 2026-12-11). Computer: both stand in the right
+          tiles (owner, 2026-12-11); a tablet too (single column below lg). Computer: both stand in the right
           column next to the headline (`LandingHero`). */}
       {(tablica || najblizszy) && (
-        <div className="flex flex-col gap-2.5 md:hidden">
+        <div className="flex flex-col gap-2.5 lg:hidden">
           {tablica}
           {najblizszy && <NajblizszyTurniej turniej={najblizszy} />}
         </div>

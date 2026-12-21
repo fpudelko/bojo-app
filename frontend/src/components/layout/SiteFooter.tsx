@@ -9,7 +9,8 @@ import { SHOW_TURNIEJE } from '@/lib/features';
 // dostają najniższy priorytet skanowania, bo nic w serwisie za nimi nie ręczy.
 // Stopka jest jedynym miejscem obecnym na każdej stronie treści.
 
-/** Mobile-first: kolumna grup na telefonie, wiersz od `md:` w górę. Dwie
+/** Mobile-first: kolumna grup na telefonie, wiersz od `lg:` w górę (na
+ *  768 px opis Bojo dostawał wąski pasek po lewej, 2026-12-21). Dwie
  *  grupy linków zamiast jednej płaskiej listy — "Produkt" (co da się zrobić
  *  w aplikacji) i "Bojo" (strony treści dodane pod SEO/GEO/AEO + prawne). */
 function GrupaLinkow({ tytul, children }: { tytul: string; children: React.ReactNode }) {
@@ -31,7 +32,7 @@ export default function SiteFooter() {
     // id is a hook for the landing's sticky CTA, which hides itself once the
     // footer is on screen so it never covers these links.
     <footer id="site-footer" className="bg-slate-900 px-4 py-10 text-slate-400">
-      <div className="mx-auto flex max-w-5xl flex-col gap-8 md:flex-row md:justify-between">
+      <div className="mx-auto flex max-w-5xl flex-col gap-8 lg:flex-row lg:justify-between">
         <div className="flex flex-col gap-3">
           <p className="text-sm font-semibold text-white">Bojo · mecze i boiska w całej Polsce</p>
           <p className="max-w-xs text-xs leading-relaxed text-slate-400">{BOJO_W_JEDNYM_ZDANIU}</p>
