@@ -152,7 +152,13 @@ export default function TurniejeClient() {
   return (
     <div className="flex min-h-screen flex-col bg-canvas">
       <Header />
-      <main className="mx-auto w-full max-w-2xl flex-1 space-y-5 px-4 pb-28 pt-8">
+      {/* From lg (variant B, owner 2026-12-21): the list on the left, the
+          "how a tournament looks" panel in a sticky column on the right.
+          Before, everything stood in one 672 px column and over half of a
+          computer screen was empty, with the phone at the very bottom. On a
+          phone nothing changes: the panel still follows the list. */}
+      <main className="mx-auto w-full max-w-2xl flex-1 px-4 pb-28 pt-8 lg:grid lg:max-w-6xl lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start lg:gap-10 lg:px-8">
+        <div className="min-w-0 space-y-5">
         <TytulEkranu
           tytul="Turnieje"
           className="-mt-6"
@@ -216,13 +222,19 @@ export default function TurniejeClient() {
                 )}
               </div>
             ) : (
-              <div className="space-y-3">
+              <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
                 {widoczne.map((t) => <KartaTurnieju key={t.id} t={t} rola={aktywna === 'moje' || aktywna === 'zakonczone' ? role.get(t.id) : undefined} />)}
               </div>
             )}
           </>
         )}
 
+        </div>
+
+        {/* Sticky only on a screen tall enough for the whole panel (~840 px
+            with the phone): on a lower one a sticky panel would hide its
+            own bottom (captions, chapter bars) until the end of the list. */}
+        <aside className="mt-5 space-y-5 lg:mt-0 lg:top-24 lg:[@media(min-height:960px)]:sticky">
         {/* How a tournament looks from three sides (2026-12-05). Below the
             list, so it never pushes the tournaments themselves down. */}
         {/* Someone who already runs a tournament knows what it looks like: one
@@ -256,6 +268,7 @@ export default function TurniejeClient() {
             </div>
           </section>
         )}
+        </aside>
       </main>
       {/* No floating "Nowy turniej" (owner, 2026-12-10): the "+" in the
           bottom menu creates a tournament too, and the button covered the

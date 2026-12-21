@@ -1448,7 +1448,10 @@ Gracz pytał o to zaraz po „ile” i „kiedy”, a dowiadywał się dopiero n
 kliknięciu „Skopiowano”, wcześniej „OK”) i „Kod QR” (`OknoKoduQr`, ten sam co przy
 turniejach). Od 2026-12-20 napis „Zaproś” stoi w osobnej linii, a trzy przyciski pod nim
 w jednym rzędzie równej szerokości (środkowa kolumna trochę szersza na „Skopiowano”);
-wcześniej dzieliły wiersz z napisem i „Kod QR” spadał sam do drugiej linii. Ikona w pasku i przycisk w karcie „Brakuje do kompletu” też mówią
+wcześniej dzieliły wiersz z napisem i „Kod QR” spadał sam do drugiej linii.
+**Od 2026-12-21 „Kod QR” zniknął z karty meczu, a napis i dwa przyciski stoją w jednej
+linii** (decyzja właściciela): kodu meczu nikt nie pokazywał na boisku, a trzeci przycisk
+wypychał napis do osobnego wiersza. Kod QR turnieju zostaje (`OknoKoduQr`). Ikona w pasku i przycisk w karcie „Brakuje do kompletu” też mówią
 „Wyślij link”, więc jedna czynność ma na stronie meczu jedną nazwę. „Wyślij skład”
 zostaje osobno przy liście, bo wysyła inny tekst.
 
@@ -3656,7 +3659,8 @@ właściciela z makiet).** Zastępuje opisy niżej w tym, co dotyczy nagłówka:
   Wiersz 1: data (`'EEEE, d MMMM'`) i godziny (`data-termin-meczu`), „za 3 h”,
   przycisk kalendarza; organizator i delegat z edycją dotykają daty, żeby otworzyć
   zmianę terminu (`openEditWhen`). Wiersz 2 (`data-miejsce-meczu`): u góry
-  `eventLoc.secondary` (miasto, ulica), pod nim `eventLoc.primary` (nazwa obiektu)
+  `eventLoc.secondary` (miasto, ulica; miasto z przodu składa `adresZMiastemNaPoczatku()`
+  z `miastoMeczu()`, a `getEvent()` od 2026-12-21 pobiera do tego `fields.city`), pod nim `eventLoc.primary` (nazwa obiektu)
   ucięta do jednej linii; bez adresu sama nazwa. Obiekt z katalogu prowadzi do
   `/boisko/[id]`, przycisk nawigacji składa `linkDojazdu()`.
 - **Linia statusu stała się pigułkami** (`data-pigulki-meczu`): „✓ Grasz” (zielona),
@@ -3685,6 +3689,13 @@ właściciela z makiet).** Zastępuje opisy niżej w tym, co dotyczy nagłówka:
   „Zapłać” dla gracza ze składu), niebieskie „Wymaga akceptacji” (nie dla obcego, który
   widzi kartę z wyjaśnieniem tuż pod spodem), ekipa (`canManageEvent`: otwiera
   `WybierzGrupeDialog`, „Dodaj do ekipy”; pozostali: link do `/grupy/[id]`).
+- **Termin zawsze w jednej linii** (`TerminJednaLinia` w `EventDetailClient.tsx`,
+  `data-termin-meczu`). Na wąskim telefonie data z godziną i odliczaniem łamała się na
+  dwie linie. Komponent mierzy po renderze (`scrollWidth > clientWidth`) i schodzi
+  o krok, póki się nie mieści: krótki dzień tygodnia („Śr., 23 grudnia”, pełny miesiąc
+  czyta się lepiej niż „gru”), krótki miesiąc („Śr., 23 gru”), bez godziny końca, bez
+  pigułki „za N h” (ucięta wygląda jak błąd); dopiero potem wielokropek. Zmiana
+  szerokości (obrót, okno) zaczyna od pełnej formy.
 
 **Karta „Kiedy i gdzie" — na górze zakładki Skład, od 2026-08-30 (od 2026-12-21
 w nagłówku, patrz wyżej).** Termin
@@ -3727,7 +3738,13 @@ więc warunek przestał być potrzebny.
 
 **Kalendarz pobiera termin jako plik `.ics`** (`lib/kalendarz.ts`, składany
 w przeglądarce, bez backendu i bez paczek); iOS i Android otwierają `text/calendar`
-natywnym kalendarzem. Widoczny dla każdego, także niezapisanego — kalendarz bywa tym,
+natywnym kalendarzem. **Od 2026-12-21 przycisk otwiera menu** (`PrzyciskKalendarza.tsx`):
+„Kalendarz Google” (`linkGoogleKalendarz()`, formularz `calendar.google.com` z czasem
+ściennym i `ctz=Europe/Warsaw`) albo „Apple, Outlook (plik .ics)”. Powód: iPhone
+otwiera `.ics` zawsze w Kalendarzu Apple, a właściciel trzyma wszystko w Google. Link
+Google nie ma `UID`, więc drugie dotknięcie dokłada drugi wpis; aktualizację w miejscu
+daje tylko plik. Ten sam wybór (wariant z podpisem `podpis="Do kalendarza"`) stoi na ekranie po zapisie gościa i na stronie „Twój zapis” (`/gracz/przejmij/[token]`). Przycisk jest wypełniony na zielono jak „Nawiguj”: ciemny kafelek
+z szarą ikoną wyglądał na wyłączony. Widoczny dla każdego, także niezapisanego — kalendarz bywa tym,
 co rozstrzyga, czy da się dołączyć; znika po starcie meczu i przy odwołanym.
 
 Cztery rzeczy w tym pliku są nieoczywiste i mają testy (`__tests__/kalendarz.test.ts`):
@@ -5349,6 +5366,12 @@ sortuje `turniejeZakonczone()`: najnowszy na górze (wcześniej kolejność z ba
 (`turniejeMojeIZakonczone()`, decyzja właściciela po Lipnicy). Moje zakończone
 niepubliczne też tam trafiają (z plakietką roli), żeby po końcu nie znikały ze strony;
 próby nie. Turniej kończy się sam z ostatnim meczem (migracja `220`).
+**Od 2026-12-21 na komputerze (od 1024 px) `/turnieje` ma dwie kolumny** (wariant B,
+decyzja właściciela): po lewej zakładki i karty turniejów (od 1280 px w dwóch
+kolumnach), po prawej panel „Tak wygląda turniej w Bojo” albo wiersz dla organizatora.
+Panel przykleja się przy przewijaniu tylko na ekranie wysokim na co najmniej 960 px,
+bo z telefonem ma ~840 px i na niższym zasłaniałby własny dół. Wcześniej wszystko stało
+w jednej kolumnie 672 px, a telefon na samym dole. Na telefonie układ bez zmian.
 Niezalogowany i każdy, kto nie organizuje, ma w sekcji „Tak wygląda turniej w Bojo”
 przycisk „Zorganizuj turniej” do `/organizuj-turniej` (2026-12-18). Opis „karta Zapisy zawiera wyłącznie to, co przyjmuje
 zgłoszenia” wyżej jest historyczny: rozróżnienie niesie dziś kolejność i plakietka
@@ -7164,7 +7187,9 @@ Właściciel przeszedł propozycje audytu jedna po drugiej (strona decyzji z kar
 - **Ekran konta po „Zgłoś drużynę”** pokazuje kartę „Zgłaszasz drużynę na” z nazwą i datą
   turnieju (`components/auth/TurniejZgloszenia.tsx`, id z `next`).
 - **Profil organizatora otwarty ze strony meczu** (`/gracz/[id]?z=<id meczu>`) ma przy
-  strzałce „wstecz” nazwę meczu (`getMeczPowrotu()` w `lib/players.ts`). Osobny kafel „Wróć do
+  strzałce „wstecz” napis „Wróć do meczu” (od 2026-12-21; wcześniej tytuł meczu, który
+  zwykle jest nazwą obiektu, więc strzałka wyglądała jak link do obiektu). Tytuł meczu
+  (`getMeczPowrotu()` w `lib/players.ts`) zostaje w `aria-label`. Osobny kafel „Wróć do
   meczu” był w pierwszej wersji i wypadł: mówił to samo co strzałka.
 - **Zakładanie konta ma „Masz już konto? Zaloguj się” zaraz pod opisem**, nie tylko pod
   formularzem: kapitan z kontem nie musi przewijać całej rejestracji.

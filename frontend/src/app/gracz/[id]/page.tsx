@@ -83,7 +83,10 @@ export default function PublicPlayerPage() {
           data-mecz-powrotu={meczPowrotu ? '' : undefined}
         >
           <ChevronLeft className="h-6 w-6 shrink-0" />
-          {meczPowrotu && <span className="min-w-0 truncate text-sm font-semibold text-slate-300">{meczPowrotu.tytul}</span>}
+          {/* "Wróć do meczu", not the match title (owner, 2026-12-21): the
+              title of most matches is the venue name, so the arrow read like
+              a link to the venue. The title stays in the aria-label. */}
+          {meczPowrotu && <span className="min-w-0 truncate text-sm font-semibold text-slate-300">Wróć do meczu</span>}
         </button>
         {loading ? (
           <div className="flex justify-center py-20 text-slate-300 dark:text-slate-600">

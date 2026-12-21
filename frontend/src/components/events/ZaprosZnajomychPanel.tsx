@@ -2,8 +2,7 @@
 
 import { useAdres } from '@/lib/useAdres';
 import { useState } from 'react';
-import { Check, Copy, QrCode, Share2, Users } from 'lucide-react';
-import OknoKoduQr from '@/components/turnieje/OknoKoduQr';
+import { Check, Copy, Share2, Users } from 'lucide-react';
 import { eventUrl, shareEvent, textDoKopiowania, type StanUdostepnienia } from '@/lib/eventShare';
 import type { EventItem } from '@/types';
 
@@ -50,7 +49,6 @@ export default function ZaprosZnajomychPanel(
   },
 ) {
   const [copied, setCopied] = useState(false);
-  const [qrOtwarty, setQrOtwarty] = useState(false);
 
   const adresMeczu = useAdres('mecz', event.id) ?? event.id;
   const link = () => eventUrl(
@@ -86,50 +84,35 @@ export default function ZaprosZnajomychPanel(
       data-zapros-znajomych
       className="rounded-[16px] border border-slate-700 bg-slate-800 px-4 py-3"
     >
-      {/* Title on its own line, the three buttons in ONE equal-width row
-          under it (owner's call, 2026-12-20). Before, the title and the
-          buttons shared a wrapping flex row and, with the third button
-          ("Kod QR"), the row broke unevenly: two buttons next to the title,
-          the third alone below. "Zaproś", not "Zaproś znajomych"
-          (2026-09-13): the card leads to link, copy and QR, mostly for
-          people the organiser does not know. The middle column is a bit wider:
-          "Skopiowano" is the longest label and touched the border at 360 px. */}
-      <p className="flex items-center gap-2 text-sm font-semibold text-white">
-        <Share2 className="h-4 w-4 shrink-0 text-slate-400" /> Zaproś
-      </p>
-      {/* B5 (audyt Lovable): te same nazwy co w reszcie strony meczu
-          („Wyślij link" w pasku i w karcie „Brakuje do kompletu"), po
-          skopiowaniu „Skopiowano" zamiast „OK", i kod QR do pokazania
-          na boisku, jak przy turniejach. */}
-      <div data-przyciski-zaproszenia className="mt-2.5 grid grid-cols-[1fr_1.2fr_1fr] gap-2">
-        <button
-          onClick={share}
-          className="flex h-9 min-w-0 items-center justify-center gap-1 whitespace-nowrap rounded-[10px] bg-accent-500 px-1 text-xs font-bold text-[#1a1205] transition hover:bg-accent-400 active:scale-95"
-        >
-          <Share2 className="h-3.5 w-3.5 shrink-0" /> Wyślij link
-        </button>
-        <button
-          onClick={copyLink}
-          className="flex h-9 min-w-0 items-center justify-center gap-1 whitespace-nowrap rounded-[10px] border border-slate-600 px-1 text-xs font-semibold text-slate-200 transition hover:bg-white/5 active:scale-95"
-        >
-          {copied ? <><Check className="h-3.5 w-3.5 shrink-0 text-green-500" /> Skopiowano</> : <><Copy className="h-3.5 w-3.5 shrink-0" /> Kopiuj link</>}
-        </button>
-        <button
-          onClick={() => setQrOtwarty(true)}
-          aria-label="Pokaż kod QR meczu"
-          className="flex h-9 min-w-0 items-center justify-center gap-1 whitespace-nowrap rounded-[10px] border border-slate-600 px-1 text-xs font-semibold text-slate-200 transition hover:bg-white/5 active:scale-95"
-        >
-          <QrCode className="h-3.5 w-3.5 shrink-0" /> Kod QR
-        </button>
+      {/* Title and the two buttons in ONE row (owner's call, 2026-12-21).
+          The QR button is gone from the match page: nobody shows a match QR
+          on the pitch, it only pushed the title onto its own line. The
+          tournament QR stays in `OknoKoduQr`. "Zaproś", not "Zaproś
+          znajomych" (2026-09-13). Buttons share the remaining width; the
+          copy button is a bit wider because "Skopiowano" is its longest
+          label. */}
+      <div data-przyciski-zaproszenia className="flex items-center gap-2">
+        <p className="flex shrink-0 items-center gap-1.5 text-sm font-semibold text-white">
+          <Share2 className="h-4 w-4 shrink-0 text-slate-400" /> Zaproś
+        </p>
+        <div className="grid min-w-0 flex-1 grid-cols-[1fr_1.15fr] gap-2">
+          {/* B5 (audyt Lovable): te same nazwy co w reszcie strony meczu
+              („Wyślij link" w pasku i w karcie „Brakuje do kompletu"),
+              po skopiowaniu „Skopiowano" zamiast „OK". */}
+          <button
+            onClick={share}
+            className="flex h-9 min-w-0 items-center justify-center gap-1 whitespace-nowrap rounded-[10px] bg-accent-500 px-1 text-xs font-bold text-[#1a1205] transition hover:bg-accent-400 active:scale-95"
+          >
+            <Share2 className="h-3.5 w-3.5 shrink-0" /> Wyślij link
+          </button>
+          <button
+            onClick={copyLink}
+            className="flex h-9 min-w-0 items-center justify-center gap-1 whitespace-nowrap rounded-[10px] border border-slate-600 px-1 text-xs font-semibold text-slate-200 transition hover:bg-white/5 active:scale-95"
+          >
+            {copied ? <><Check className="h-3.5 w-3.5 shrink-0 text-green-500" /> Skopiowano</> : <><Copy className="h-3.5 w-3.5 shrink-0" /> Kopiuj link</>}
+          </button>
+        </div>
       </div>
-      {qrOtwarty && (
-        <OknoKoduQr
-          tytul="Kod QR meczu"
-          opis="Pokaż ekran telefonu: po zeskanowaniu otworzy się ten mecz."
-          link={link()}
-          onZamknij={() => setQrOtwarty(false)}
-        />
-      )}
       {onZaprosZGrupy && (
       <div className="mt-2.5 flex flex-wrap gap-2">
         {onZaprosZGrupy && (

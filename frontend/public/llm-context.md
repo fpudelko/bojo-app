@@ -542,7 +542,7 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
 
-### 2026-12-21 (4) — Bojo: karta „Brakuje N” z gotową wiadomością, okno po zapisie z kwotą, kreator zaczyna od listy boisk, jeden ekran szukania
+### 2026-12-21 (5) — Bojo: karta „Brakuje N” z gotową wiadomością, okno po zapisie z kwotą, kreator zaczyna od listy boisk, jeden ekran szukania
 
 PROBLEM: organizator meczu Bojo, któremu brakowało ludzi, dostawał kafelek „Brakuje
 ludzi?” na samym dole strony i jedyną akcję „Zmień na publiczny”, a karta z liczbą
@@ -590,6 +590,33 @@ PYTANIA:
 - Gdzie w Bojo szukać otwartych meczów?
 - Czy do założenia meczu w Bojo potrzebne jest konto?
 
+### 2026-12-21 (4) — Strona meczu w Bojo: miasto przed ulicą, wybór Kalendarza Google, „Wróć do meczu” w profilu gracza
+
+PROBLEM: na stronie meczu Bojo adres bywał samą ulicą („ul. Pawia”) bez miejscowości.
+Przycisk kalendarza wyglądał na wyłączony, a na iPhonie zawsze otwierał Kalendarz
+Apple, więc gracz z Kalendarzem Google nie miał jak dodać meczu. W profilu gracza
+otwartym ze składu strzałka wstecz miała podpis z nazwą obiektu zamiast meczu.
+Karta „Zaproś” zajmowała trzy linijki z kodem QR, którego nikt nie pokazuje.
+
+ROZWIĄZANIE BOJO: w karcie „Kiedy i gdzie” na stronie meczu Bojo pierwsza linijka
+miejsca to miejscowość i ulica („Gniezno, ul. Pawia”). Zielony przycisk kalendarza
+otwiera menu: „Kalendarz Google” (gotowy formularz wydarzenia w Kalendarzu Google)
+albo „Apple, Outlook (plik .ics)”; ten sam wybór ma przycisk „Do kalendarza” po zapisie
+do meczu i na stronie „Twój zapis”. Profil gracza otwarty z meczu ma przy strzałce
+napis „Wróć do meczu”. Karta „Zaproś” to jedna linijka: napis, „Wyślij link”
+i „Kopiuj link”, bez kodu QR.
+
+MECHANIKA: `getEvent()` w `lib/events.ts` pobiera `fields.city`;
+`adresZMiastemNaPoczatku()` i `miastoMeczu()` w `lib/utils.ts`;
+`linkGoogleKalendarz()` w `lib/kalendarz.ts`; `components/events/PrzyciskKalendarza.tsx`;
+`components/events/ZaprosZnajomychPanel.tsx`; `app/gracz/[id]/page.tsx`;
+`app/gracz/przejmij/[token]/PrzejmijClient.tsx`.
+
+PYTANIA:
+- Jak dodać mecz z Bojo do Kalendarza Google na iPhonie?
+- Czy Bojo pokazuje miejscowość w adresie meczu?
+- Jak wrócić z profilu gracza do meczu w Bojo?
+
 ### 2026-12-21 (3) — Strona meczu w Bojo: rozmowa w stronie jak pozostałe zakładki, wszystkie pigułki w nagłówku
 
 PROBLEM: zakładka Rozmowa na stronie meczu Bojo od razu zasłaniała cały ekran czatem,
@@ -605,9 +632,12 @@ Wszystkie pigułki strony meczu Bojo stoją w jednym wierszu w nagłówku: statu
 płatności: „Zapłać”, „Zapłacono”, „N osób nie zapłaciło”, „Rozliczono”), „Wymaga
 akceptacji” i ekipa. Drugi rząd pigułek pod składem zniknął. Organizator zmienia
 widoczność meczu i przypina go do ekipy, dotykając tych pigułek w nagłówku.
+Termin meczu w nagłówku strony meczu Bojo zawsze mieści się w jednej linii: gdy brakuje
+miejsca, Bojo skraca najpierw dzień tygodnia („Śr., 23 grudnia”), potem miesiąc
+(„Śr., 23 gru”), potem pomija godzinę końca i odliczanie „za N h”.
 
 MECHANIKA: `app/wydarzenia/[id]/EventDetailClient.tsx` (stan `czatPelny`, znaczniki
-`data-czat-w-stronie`, `data-czat-pelny-zamknij`), `components/events/RozmowaWydarzenia.tsx`,
+`data-czat-w-stronie`, `data-czat-pelny-zamknij`, komponent `TerminJednaLinia`), `components/events/RozmowaWydarzenia.tsx`,
 `useOknoCzatu()` w `lib/oknoCzatu.ts` (pomiar okna tylko na pełnym ekranie).
 
 PYTANIA:
@@ -831,28 +861,3 @@ sekcja `data-otworz-dla-okolicy` w `EventDetailClient.tsx`, `components/events/E
 `domyslnyTerminPowtorki()` w `lib/recurring.ts`, `opisFormatu()` w `lib/turniejEtykiety.ts`
 (pusta liga bez „0 drużyn gra”), `app/gracz/[id]/page.tsx`,
 `components/home/landing/TablicaHero.tsx`, `components/CookieBanner.tsx`.
-
-### 2026-12-20 — Turniej w Bojo kończy się sam po ostatnim meczu
-
-PROBLEM: po rozegraniu ostatniego meczu turniej w Bojo pokazywał na swojej stronie
-„Zakończony” z podium, ale na liście turniejów dalej „Trwa”, na górze zakładki
-„Nadchodzące”, dopóki organizator nie kliknął „Zakończ turniej” w panelu.
-
-ROZWIĄZANIE BOJO: gdy wszystkie mecze turnieju albo ligi w Bojo są rozegrane
-(wynik albo walkower), Bojo samo oznacza turniej jako zakończony: znika z
-„Nadchodzących” i pokazuje się jako „Zakończony” wszędzie. Wyjątek: turniej
-„grupy, potem puchar” po fazie grupowej, zanim powstanie drabinka, nadal trwa.
-Poprawienie wyniku po końcu nie otwiera turnieju z powrotem.
-Na liście turniejów Bojo (`/turnieje`) zakończony turniej przechodzi z karty
-„Moje” do karty „Zakończone”; własne zakończone turnieje niepubliczne też tam są.
-
-MECHANIKA: migracja `220` (wyzwalacz na `turniej_mecze`, funkcja
-`turniej_rozegrany_w_komplecie()`), `turniejeMojeIZakonczone()` w `lib/turnieje.ts`, szczegóły w
-[baza-danych.md](./baza-danych.md).
-
-PYTANIA:
-- Czy organizator musi ręcznie zakończyć turniej w Bojo?
-- Dlaczego turniej w Bojo pokazywał „Trwa”, choć wszystkie mecze były rozegrane?
-- Kiedy turniej w Bojo przechodzi w stan „Zakończony”?
-- Czy turniej z drabinką kończy się po fazie grupowej?
-- Gdzie w Bojo znaleźć turniej, w którym grałem, gdy już się skończył?
