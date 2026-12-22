@@ -387,7 +387,8 @@ export function ulozHarmonogram(mecze: readonly NowyMecz[], opcje: OpcjeHarmonog
   // tych drużyn, o ile się da.
   let poprzedniaFala = new Set<string>();
   for (const k of kolejki) {
-    const meczeKolejki = bezMeczuPodRzad(poKolejkach.get(k)!, poprzedniaFala, areny.length);
+    const wKolejce = [...poKolejkach.get(k)!].sort((a, b) => a.numer - b.numer);
+    const meczeKolejki = bezMeczuPodRzad(wKolejce, poprzedniaFala, areny.length);
     const czasSlotuMs = slotKolejkiMin(meczeKolejki, opcje) * 60_000;
     const liczbaFal = Math.ceil(meczeKolejki.length / areny.length);
     for (let fala = 0; fala < liczbaFal; fala++) {
@@ -401,7 +402,17 @@ export function ulozHarmonogram(mecze: readonly NowyMecz[], opcje: OpcjeHarmonog
     slotStart += liczbaFal * czasSlotuMs;
   }
 
-  return [...zaplanowane, ...juzRozstrzygniete].sort((a, b) => a.numer - b.numer);
+  // NUMERY IDĄ PO GODZINIE (2026-12-20, Rzeszów: 5 grup po 4). Generator
+  // numeruje fazę grupową grupa po grupie (A: M1-M6, B: M7-M12…), a godziny
+  // układa kolejkami przez wszystkie grupy, więc M7 grał o 9:00, przed M3
+  // o 10:00. Organizator i hala czytają terminarz po numerach, więc numery
+  // przydzielamy na nowo w kolejności rozegrania (godzina, potem arena).
+  // Ten sam zestaw numerów, tylko w innej kolejności; drabinka i grupa
+  // finałowa wiążą mecze po `id`, nie po numerze.
+  const numery = zaplanowane.map((m) => m.numer).sort((a, b) => a - b);
+  const poGodzinie = zaplanowane.map((m, i) => ({ ...m, numer: numery[i] }));
+
+  return [...poGodzinie, ...juzRozstrzygniete].sort((a, b) => a.numer - b.numer);
 }
 
 export interface SzacunekCzasu {
