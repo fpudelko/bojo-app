@@ -14,7 +14,7 @@ import { odsiejDuplikatyMiejscowosci } from '@/lib/miejscowosci';
 // instead of every visitor's browser hitting Nominatim directly.
 //
 // Usage:
-//   GET /api/geocode?q=<address>            — forward search (jeden wynik)
+//   GET /api/geocode?q=<address>[&limit=5]  — forward search (domyślnie jeden wynik)
 //   GET /api/geocode?lat=<lat>&lon=<lng>     — reverse geocode
 //   GET /api/geocode?miejscowosc=<fraza>     — LISTA miejscowości do podpowiedzi
 
@@ -68,8 +68,11 @@ export async function GET(req: NextRequest) {
     }
 
     if (q?.trim()) {
+      // `limit` (1–5) dla podpowiedzi adresów w pickerze miejsca meczu: lista
+      // pod polem szukania obok obiektów z katalogu. Bez parametru jeden wynik.
+      const limit = Math.min(5, Math.max(1, Number(searchParams.get('limit')) || 1));
       const res = await fetch(
-        `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(q.trim())}&format=json&limit=1&countrycodes=pl`,
+        `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(q.trim())}&format=json&limit=${limit}&countrycodes=pl`,
         { headers: NOMINATIM_HEADERS },
       );
       if (!res.ok) return NextResponse.json({ error: 'upstream' }, { status: 502 });

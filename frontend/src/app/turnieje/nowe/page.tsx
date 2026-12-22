@@ -76,7 +76,7 @@ export default function NowyTurniejPage() {
   const dataOk = !!dataStartu;
   const zapisyOk = !zapisyDo || !dataStartu || zapisyDo <= dataStartu;
   const skladOk = maxZawodnikow > 0;
-  const zasadyOk = Object.values(zasady).every((v) => typeof v === 'boolean' || typeof v === 'string' || Number.isFinite(v));
+  const zasadyOk = Object.values(zasady).every((v) => v === null || typeof v === 'boolean' || typeof v === 'string' || Number.isFinite(v));
   const formulaOk = !innaFormula || opisFormuly.trim().length > 0;
   const gotowe = nazwaOk && dataOk && zapisyOk && skladOk && zasadyOk && formulaOk && maxDruzyn >= 2;
 
@@ -106,6 +106,8 @@ export default function NowyTurniejPage() {
           minZawodnikow: 1,
           maxZawodnikow,
           ...zasady,
+          // Osobny czas pucharu tylko w „grupy + puchar” (221); brak = jak grupy.
+          czasMeczuPucharMin: format === 'grupy_puchar' ? zasady.czasMeczuPucharMin ?? undefined : undefined,
           wymagaAkceptacji,
           wpisoweGrosze: Number.isFinite(wpisoweGrosze) ? wpisoweGrosze : 0,
           wpisoweBezKwoty,
@@ -145,6 +147,9 @@ export default function NowyTurniejPage() {
     // szacunek przelicza się na prawdziwej liczbie aren.
     liczbaAren: Math.max(1, liczbaBoisk),
     czasMeczuMin: Number.isFinite(zasady.czasMeczuMin) ? zasady.czasMeczuMin : DOMYSLNE_ZASADY.czasMeczuMin,
+    czasMeczuPucharMin: format === 'grupy_puchar' && Number.isFinite(zasady.czasMeczuPucharMin)
+      ? zasady.czasMeczuPucharMin ?? undefined
+      : undefined,
     przerwaMin: Number.isFinite(zasady.przerwaMin) ? zasady.przerwaMin : DOMYSLNE_ZASADY.przerwaMin,
     dataStartu: dataStartu || undefined,
     godzinaStartu,
@@ -453,20 +458,6 @@ export default function NowyTurniejPage() {
             </div>
           </div>
 
-          {/* Zapisy */}
-          <div>
-            <label className={labelCls}>Widoczność</label>
-            <SegmentedToggle
-              value={widocznosc}
-              onChange={setWidocznosc}
-              ariaLabel="Widoczność turnieju"
-              options={[
-                { value: 'publiczny', label: 'Publiczny' },
-                { value: 'na_link', label: 'Tylko z linku' },
-              ]}
-            />
-          </div>
-
           <ToggleRow
             label="Zgłoszenia wymagają akceptacji"
             desc="Drużyna zgłasza się i czeka na Twoją decyzję. Wyłącz, żeby wchodziły od razu."
@@ -486,6 +477,29 @@ export default function NowyTurniejPage() {
 
             </div>
           </details>
+
+          {/* WIDOCZNOŚĆ POZA ZWINIĘTĄ SEKCJĄ (audyt Lovable, J1). Siedziała
+              w „Zasady, opcjonalnie", więc organizator nie widział, że turniej
+              domyślnie trafia na publiczną listę, dopóki nie rozwinął sekcji
+              o wpisowym i regulaminie. To jedyna decyzja z tamtej sekcji,
+              której skutku nie widać od razu po utworzeniu. */}
+          <div data-widocznosc-turnieju>
+            <label className={labelCls}>Kto widzi turniej</label>
+            <SegmentedToggle
+              value={widocznosc}
+              onChange={setWidocznosc}
+              ariaLabel="Widoczność turnieju"
+              options={[
+                { value: 'publiczny', label: 'Na liście turniejów' },
+                { value: 'na_link', label: 'Tylko z linku' },
+              ]}
+            />
+            <p className="mt-1 text-xs text-slate-400">
+              {widocznosc === 'publiczny'
+                ? 'Każdy znajdzie go na liście turniejów w Bojo.'
+                : 'Turnieju nie ma na liście w Bojo, ale każdy, kto dostanie link, go zobaczy.'}
+            </p>
+          </div>
 
           {blad && <p className="text-sm text-red-600">{blad}</p>}
 

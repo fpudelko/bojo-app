@@ -656,6 +656,9 @@ export interface Turniej {
   awansujeZGrupy: number;
   meczO3Miejsce: boolean;
   czasMeczuMin: number;
+  /** Czas meczu w fazie pucharowej (221); brak = `czasMeczuMin`. Czytaj przez
+   *  `czasGryMeczu()` z `lib/zegarMeczu.ts`. */
+  czasMeczuPucharMin?: number;
   przerwaMin: number;
   punktyZaWygrana: number;
   punktyZaRemis: number;
@@ -732,6 +735,8 @@ export interface TurniejCreate {
   awansujeZGrupy?: number;
   meczO3Miejsce?: boolean;
   czasMeczuMin?: number;
+  /** `null` = jak w grupach (221). */
+  czasMeczuPucharMin?: number | null;
   meczWPolowach?: boolean;
   bezWynikow?: boolean;
   wynikiOdKapitanow?: boolean;

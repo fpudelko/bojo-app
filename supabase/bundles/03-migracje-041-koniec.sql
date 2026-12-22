@@ -1,7 +1,7 @@
 -- ============================================================================
 -- BOJO — migracje, część 3 z 3
 -- ============================================================================
--- Zawiera 176 migracji: 041_join_code.sql → 219_wyniki_od_kapitanow.sql
+-- Zawiera 179 migracji: 041_join_code.sql → 222_powiadom_o_nowym_w_skladzie.sql
 -- 
 -- Wklej CAŁOŚĆ do Supabase → SQL Editor → Run.
 -- Uruchamiaj części PO KOLEI — późniejsze migracje zakładają wcześniejsze.
@@ -23283,3 +23283,381 @@ END $$;
 
 REVOKE ALL ON FUNCTION rozpatrz_wynik_zgloszony(uuid, boolean, text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION rozpatrz_wynik_zgloszony(uuid, boolean, text) TO authenticated;
+
+
+-- ─────────────────────────────────────────────────────────────────────────
+-- 220_turniej_konczy_sie_z_ostatnim_meczem.sql
+-- ─────────────────────────────────────────────────────────────────────────
+-- ============================================================================
+-- 220_turniej_konczy_sie_z_ostatnim_meczem.sql — turniej kończy się sam, gdy
+-- rozegrany zostaje ostatni mecz.
+-- ----------------------------------------------------------------------------
+-- DLACZEGO. Turniej w Lipnicy (19.12.2026): po ostatnim meczu strona turnieju
+-- mówiła „Zakończony” z podium, a lista `/turnieje` dzień później dalej „Trwa”
+-- i trzymała go na górze „Nadchodzących”. Strona liczy stan z terminarza
+-- (`stanTurnieju()`: komplet rozegranych = koniec), pasek „Moje mecze” też
+-- (212), a lista czyta samą kolumnę `turnieje.status`, bo meczów nie pobiera.
+-- Kolumnę przestawiał wyłącznie „Zakończ turniej” w panelu, o którym po
+-- ostatnim gwizdku nikt nie pamięta, tak jak przed 190 nikt nie pamiętał
+-- o „Rozpocznij turniej”.
+--
+-- Lustro 190: tam pierwszy mecz zaczyna turniej, tu ostatni go kończy.
+-- Wyzwalacz, nie kod w przeglądarce: ostatni wynik zwykle wpisuje prowadzący
+-- mecze (185), który nie ma prawa zmieniać wiersza turnieju.
+--
+-- TA SAMA REGUŁA CO `stanTurnieju()` (lib/turniejEtykiety.ts):
+--   • rozegrany = 'zakonczony' albo 'walkower' (odwołany NIE jest rozegrany),
+--   • „grupy → puchar” bez żadnego meczu fazy pucharowej NIE jest skończony:
+--     to moment po grupach, przed drabinką (`maDrabinke()`).
+-- Tylko w przód: poprawa wyniku po końcu nie otwiera turnieju z powrotem.
+--
+-- Na końcu jednorazowe wyrównanie turniejów, które już dziś mają komplet
+-- wyników, a kolumna mówi 'trwa' (Lipnica i każdy wcześniejszy). Daje się
+-- puścić drugi raz. Same dokładające zmiany + UPDATE statusu, automatem.
+-- ============================================================================
+
+CREATE OR REPLACE FUNCTION turniej_rozegrany_w_komplecie(p_turniej uuid)
+RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT EXISTS (SELECT 1 FROM turniej_mecze m WHERE m.turniej_id = p_turniej)
+     AND NOT EXISTS (SELECT 1 FROM turniej_mecze m
+                      WHERE m.turniej_id = p_turniej
+                        AND m.status NOT IN ('zakonczony', 'walkower'))
+     AND NOT EXISTS (SELECT 1 FROM turnieje t
+                      WHERE t.id = p_turniej
+                        AND t.format = 'grupy_puchar'
+                        AND NOT EXISTS (SELECT 1 FROM turniej_mecze m
+                                         WHERE m.turniej_id = p_turniej
+                                           AND m.faza NOT IN ('grupa', 'liga')));
+$$;
+
+REVOKE ALL ON FUNCTION turniej_rozegrany_w_komplecie(uuid) FROM PUBLIC;
+
+CREATE OR REPLACE FUNCTION turniej_konczy_sie_z_meczem()
+RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+BEGIN
+  -- 'zapisy'/'zamkniete_zapisy' też: turniej z jednym meczem kończy się tym
+  -- samym zapisem, który (wyzwalaczem 190) go zaczyna, a kolejność
+  -- wyzwalaczy idzie po nazwie.
+  UPDATE turnieje t SET status = 'zakonczony'
+   WHERE t.id = NEW.turniej_id
+     AND t.status IN ('zapisy', 'zamkniete_zapisy', 'trwa')
+     AND turniej_rozegrany_w_komplecie(t.id);
+  RETURN NULL;
+END $$;
+
+REVOKE ALL ON FUNCTION turniej_konczy_sie_z_meczem() FROM PUBLIC;
+
+DROP TRIGGER IF EXISTS trg_turniej_konczy_sie_z_meczem ON turniej_mecze;
+CREATE TRIGGER trg_turniej_konczy_sie_z_meczem
+  AFTER UPDATE OF status ON turniej_mecze
+  FOR EACH ROW
+  WHEN (OLD.status IS DISTINCT FROM NEW.status AND NEW.status IN ('zakonczony', 'walkower'))
+  EXECUTE FUNCTION turniej_konczy_sie_z_meczem();
+
+-- Wyrównanie: turnieje z kompletem wyników, które kolumna trzyma w 'trwa'.
+UPDATE turnieje t SET status = 'zakonczony'
+ WHERE t.status = 'trwa'
+   AND turniej_rozegrany_w_komplecie(t.id);
+
+
+-- ─────────────────────────────────────────────────────────────────────────
+-- 221_turniej_czas_meczu_pucharu.sql
+-- ─────────────────────────────────────────────────────────────────────────
+-- ============================================================================
+-- 221: osobny czas meczu w fazie pucharowej — ustawienie turnieju
+-- ============================================================================
+--
+-- DLACZEGO. Turniej „grupy + puchar” często gra drabinkę dłużej niż grupy
+-- (Suchy Las 9.01.2027: grupy 11 min, puchar 12 min). Od `201` da się to
+-- zapisać na MECZU (`turniej_mecze.czas_gry_min`), ale tylko skryptem albo
+-- SQL-em: panel organizatora miał jedno pole „Czas meczu”, a generator
+-- terminarza dawał każdemu meczowi ten sam slot. Prośba organizatora
+-- 2026-12-20: „podziel czasy meczów na fazy w ustawieniach”.
+--
+-- CO.
+-- 1. `turnieje.czas_meczu_puchar_min` — czas meczu drabinki (ćwierćfinały,
+--    półfinały, mecz o 3. miejsce, finał). NULL = jak w grupach, czyli
+--    `czas_meczu_min`. Grupa finałowa gra jako `grupa`, więc liczy się do
+--    fazy grupowej.
+-- 2. `czas_gry_meczu_min()` — JEDNA reguła, ta sama co `czasGryMeczu()`
+--    w `frontend/src/lib/zegarMeczu.ts`: własny czas meczu, potem czas
+--    pucharu dla meczu drabinki, potem czas turnieju.
+-- 3. Automat (`przestaw_mecze_automatyczne()`, 201) liczy koniec meczu tą
+--    funkcją. Ciało przepisane z `201` bez innych zmian.
+-- 4. Przeniesienie: turniej „grupy + puchar”, w którym WSZYSTKIE mecze
+--    drabinki mają ten sam własny czas (tak wgrał je skrypt), dostaje go jako
+--    ustawienie, a mecze tracą nadpisanie. Bez tego organizator zmieniłby
+--    czas pucharu w panelu i nic by się nie stało, bo czas meczu wygrywa.
+--    Wynik dla każdego meczu jest identyczny przed i po.
+--
+-- Same dokładające zmiany (kolumna, funkcje, UPDATE bez zmiany znaczenia).
+-- Daje się puścić drugi raz: po pierwszym przebiegu mecze drabinki nie mają
+-- już własnego czasu, więc przeniesienie nie ma czego ruszyć.
+-- ============================================================================
+
+ALTER TABLE turnieje
+  ADD COLUMN IF NOT EXISTS czas_meczu_puchar_min integer;
+
+ALTER TABLE turnieje DROP CONSTRAINT IF EXISTS turnieje_czas_meczu_puchar_zakres;
+ALTER TABLE turnieje ADD CONSTRAINT turnieje_czas_meczu_puchar_zakres
+  CHECK (czas_meczu_puchar_min IS NULL OR czas_meczu_puchar_min BETWEEN 5 AND 120);
+
+COMMENT ON COLUMN turnieje.czas_meczu_puchar_min IS
+  'Czas meczu w fazie pucharowej w minutach; NULL = czas_meczu_min (221).';
+
+
+-- ── Jedna reguła czasu gry meczu ───────────────────────────────────────────
+
+CREATE OR REPLACE FUNCTION czas_gry_meczu_min(
+  p_czas_gry_min    integer,
+  p_faza            text,
+  p_czas_meczu_min  integer,
+  p_czas_puchar_min integer
+) RETURNS integer LANGUAGE sql IMMUTABLE AS $$
+  SELECT CASE
+    WHEN p_czas_gry_min > 0 THEN p_czas_gry_min
+    WHEN p_faza NOT IN ('grupa', 'liga') AND p_czas_puchar_min > 0 THEN p_czas_puchar_min
+    ELSE p_czas_meczu_min
+  END
+$$;
+
+
+-- ── Automat: koniec meczu z czasem fazy ────────────────────────────────────
+
+CREATE OR REPLACE FUNCTION przestaw_mecze_automatyczne(p_teraz timestamptz DEFAULT now())
+RETURNS integer LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE
+  v_ile_start  integer;
+  v_ile_koniec integer;
+BEGIN
+  -- 1. Koniec: wszystko, czego czas gry minął (także mecz, który automat
+  --    przegapił w całości, np. po przerwie w działaniu crona).
+  WITH do_konca AS (
+    SELECT m.id,
+           greatest(m.zaplanowany_at, coalesce(m.rozpoczety_at, m.zaplanowany_at))
+             + make_interval(mins => czas_gry_meczu_min(m.czas_gry_min, m.faza, t.czas_meczu_min, t.czas_meczu_puchar_min)) AS koniec_at,
+           czas_gry_meczu_min(m.czas_gry_min, m.faza, t.czas_meczu_min, t.czas_meczu_puchar_min) AS minut
+      FROM turniej_mecze m
+      JOIN turnieje t ON t.id = m.turniej_id
+     WHERE t.tryb_meczow = 'automatyczny'
+       AND t.status IN ('zapisy', 'zamkniete_zapisy', 'trwa')
+       AND m.status IN ('zaplanowany', 'trwa')
+       AND m.zaplanowany_at IS NOT NULL
+       AND m.druzyna_a_id IS NOT NULL AND m.druzyna_b_id IS NOT NULL
+       -- Remis w drabince wymaga karnych, a tych automat nie zna.
+       AND (m.faza IN ('grupa', 'liga') OR m.wynik_a <> m.wynik_b)
+  )
+  UPDATE turniej_mecze m SET
+    status        = 'zakonczony',
+    rozpoczety_at = coalesce(m.rozpoczety_at, m.zaplanowany_at),
+    zakonczony_at = d.koniec_at,
+    zegar_od      = NULL,
+    zegar_sekundy = d.minut * 60,
+    zwyciezca_id  = CASE WHEN m.wynik_a > m.wynik_b THEN m.druzyna_a_id
+                         WHEN m.wynik_b > m.wynik_a THEN m.druzyna_b_id END
+    FROM do_konca d
+   WHERE m.id = d.id AND d.koniec_at <= p_teraz;
+  GET DIAGNOSTICS v_ile_koniec = ROW_COUNT;
+
+  -- 2. Start: mecz, którego godzina przyszła. Zegar rusza od planowej
+  --    godziny, nie od chwili przebiegu crona — inaczej każdy mecz miałby
+  --    do minuty „spóźnienia” na zegarze.
+  UPDATE turniej_mecze m SET
+    status        = 'trwa',
+    rozpoczety_at = m.zaplanowany_at,
+    zegar_od      = m.zaplanowany_at,
+    zegar_sekundy = 0,
+    polowa        = 1
+    FROM turnieje t
+   WHERE t.id = m.turniej_id
+     AND t.tryb_meczow = 'automatyczny'
+     AND t.status IN ('zapisy', 'zamkniete_zapisy', 'trwa')
+     AND m.status = 'zaplanowany'
+     AND m.zaplanowany_at IS NOT NULL
+     AND m.zaplanowany_at <= p_teraz
+     AND m.druzyna_a_id IS NOT NULL AND m.druzyna_b_id IS NOT NULL;
+  GET DIAGNOSTICS v_ile_start = ROW_COUNT;
+
+  RETURN v_ile_start + v_ile_koniec;
+END $$;
+
+REVOKE ALL ON FUNCTION przestaw_mecze_automatyczne(timestamptz) FROM PUBLIC;
+REVOKE ALL ON FUNCTION przestaw_mecze_automatyczne(timestamptz) FROM anon, authenticated;
+
+
+-- ── Przeniesienie czasu drabinki z meczów do ustawienia ────────────────────
+
+WITH jednolity AS (
+  SELECT m.turniej_id, min(m.czas_gry_min) AS czas
+    FROM turniej_mecze m
+    JOIN turnieje t ON t.id = m.turniej_id
+   WHERE t.format = 'grupy_puchar'
+     AND t.czas_meczu_puchar_min IS NULL
+     AND m.faza NOT IN ('grupa', 'liga')
+   GROUP BY m.turniej_id
+  HAVING count(*) = count(m.czas_gry_min)              -- każdy mecz drabinki ma własny czas
+     AND min(m.czas_gry_min) = max(m.czas_gry_min)     -- i jest to ten sam czas
+     AND min(m.czas_gry_min) BETWEEN 5 AND 120         -- mieści się w CHECK-u turnieju
+),
+ustawione AS (
+  UPDATE turnieje t SET czas_meczu_puchar_min = j.czas
+    FROM jednolity j
+   WHERE t.id = j.turniej_id
+  RETURNING t.id
+)
+UPDATE turniej_mecze m SET czas_gry_min = NULL
+  FROM ustawione u
+ WHERE m.turniej_id = u.id
+   AND m.faza NOT IN ('grupa', 'liga');
+
+
+-- ─────────────────────────────────────────────────────────────────────────
+-- 222_powiadom_o_nowym_w_skladzie.sql
+-- ─────────────────────────────────────────────────────────────────────────
+-- 222_powiadom_o_nowym_w_skladzie.sql
+--
+-- Organizator dowiaduje się, że skład rośnie (decyzja właściciela 2026-12-21,
+-- przegląd Lovable 21.12, punkt 4.2). Dotąd dostawał wyłącznie zmianę stanu
+-- „komplet / niekomplet” (`079`); między pierwszym linkiem na czacie
+-- a kompletem była cisza, więc nie wiedział, czy ktokolwiek się zapisał,
+-- dopóki sam nie otworzył meczu.
+--
+-- `079` odrzuciło ping przy KAŻDYM zapisie: przy 14 miejscach dawałby
+-- kilkanaście wpisów pod dzwonkiem na jeden mecz. Dlatego ten wyzwalacz
+-- ZBIERA: dopóki organizator nie przeczytał poprzedniego powiadomienia
+-- o nowych osobach w tym meczu, kolejny zapis AKTUALIZUJE ten sam wiersz
+-- („3 nowe osoby w składzie”) zamiast dokładać nowy. Push idzie wyłącznie
+-- przy INSERT (`102`), więc jedna partia to jeden push, a nie kilkanaście.
+-- Typ da się wyłączyć w ustawieniach powiadomień (`lib/ustawieniaPowiadomien.ts`).
+--
+-- Kiedy NIE powiadamiamy:
+--   - zapis domyka skład: wtedy idzie `komplet_skladu` z `079`, dwa wpisy
+--     o tym samym zapisie to szum,
+--   - zmianę zrobił sam organizator (dopisał gościa, przyjął prośbę),
+--   - zapisał się sam organizator,
+--   - mecz odwołany albo miniony,
+--   - wpis czeka na akceptację (to już `prosba_o_dolaczenie`) albo jest na
+--     rezerwie / „Obserwuję”.
+--
+-- Liczy to samo co `079` i interfejs (`regulars`): wpisy potwierdzone
+-- i nierezerwowe.
+--
+-- Migracja wyłącznie DOKŁADA (kolumna, funkcja, wyzwalacz), więc idzie
+-- automatem. Puszczona drugi raz nic nie psuje.
+
+ALTER TABLE notifications
+  ADD COLUMN IF NOT EXISTS ile_zbiorczo int;
+
+COMMENT ON COLUMN notifications.ile_zbiorczo IS
+  'Dla typu nowy_w_skladzie: ile osób zebrało się w tym jednym, jeszcze nieprzeczytanym powiadomieniu (migracja 222).';
+
+CREATE OR REPLACE FUNCTION powiadom_o_nowym_w_skladzie()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_organizer_id UUID;
+  v_tytul        TEXT;
+  v_data         DATE;
+  v_godz         TIME;
+  v_status       TEXT;
+  v_max          INT;
+  v_po           INT;
+  v_imie         TEXT;
+  v_istniejace   UUID;
+  v_ile          INT;
+  v_naglowek     TEXT;
+  v_kto          TEXT;
+  v_stan         TEXT;
+BEGIN
+  -- Interesuje nas wyłącznie wejście do składu właściwego: nowy wpis
+  -- potwierdzony i nierezerwowy albo wpis, który właśnie takim się stał
+  -- (akceptacja prośby, przyjęcie miejsca z rezerwy).
+  IF NEW.pending_approval IS TRUE OR NEW.is_reserve IS TRUE THEN
+    RETURN NULL;
+  END IF;
+  IF TG_OP = 'UPDATE' AND OLD.pending_approval IS NOT TRUE AND OLD.is_reserve IS NOT TRUE THEN
+    RETURN NULL;
+  END IF;
+
+  SELECT organizer_id, coalesce(title, sport), event_date, event_time, status, max_players
+    INTO v_organizer_id, v_tytul, v_data, v_godz, v_status, v_max
+    FROM events WHERE id = NEW.event_id;
+
+  IF v_organizer_id IS NULL OR v_status <> 'active' OR v_data < current_date THEN
+    RETURN NULL;
+  END IF;
+
+  IF NEW.user_id IS NOT NULL AND NEW.user_id = v_organizer_id THEN
+    RETURN NULL;
+  END IF;
+  IF auth.uid() IS NOT NULL AND auth.uid() = v_organizer_id THEN
+    RETURN NULL;
+  END IF;
+
+  SELECT count(*) INTO v_po
+    FROM event_participants
+   WHERE event_id = NEW.event_id
+     AND pending_approval IS NOT TRUE
+     AND is_reserve IS NOT TRUE;
+
+  -- Ten zapis domknął skład: `079` wysyła „Masz komplet”.
+  IF v_po >= v_max AND v_po - 1 < v_max THEN
+    RETURN NULL;
+  END IF;
+
+  v_imie := coalesce(nullif(trim(NEW.name), ''), 'Ktoś');
+  v_stan := 'Skład: ' || v_po || ' z ' || v_max
+    || CASE WHEN v_po < v_max THEN ', brakuje ' || (v_max - v_po) || '.' ELSE '.' END;
+
+  SELECT id, coalesce(ile_zbiorczo, 1) INTO v_istniejace, v_ile
+    FROM notifications
+   WHERE user_id = v_organizer_id
+     AND event_id = NEW.event_id
+     AND type = 'nowy_w_skladzie'
+     AND read_at IS NULL
+   ORDER BY created_at DESC
+   LIMIT 1;
+
+  IF v_istniejace IS NULL THEN
+    INSERT INTO notifications (user_id, type, title, body, event_id, ile_zbiorczo)
+    VALUES (v_organizer_id, 'nowy_w_skladzie', 'Nowa osoba w składzie',
+      v_imie || ' dołącza do meczu: ' || coalesce(v_tytul, 'Mecz') || ', '
+        || to_char(v_data, 'DD.MM') || ', godz. ' || to_char(v_godz, 'HH24:MI') || '. '
+        || v_stan,
+      NEW.event_id, 1);
+    RETURN NULL;
+  END IF;
+
+  v_ile := v_ile + 1;
+  -- Polska odmiana: 2-4 (poza 12-14) „nowe osoby”, reszta „nowych osób”.
+  v_naglowek := v_ile || CASE
+    WHEN v_ile % 10 BETWEEN 2 AND 4 AND v_ile % 100 NOT BETWEEN 12 AND 14
+      THEN ' nowe osoby w składzie'
+    ELSE ' nowych osób w składzie' END;
+  v_kto := 'Ostatnio ' || v_imie || '. ';
+
+  UPDATE notifications
+     SET title = v_naglowek,
+         body = v_kto || coalesce(v_tytul, 'Mecz') || ', '
+           || to_char(v_data, 'DD.MM') || ', godz. ' || to_char(v_godz, 'HH24:MI') || '. '
+           || v_stan,
+         ile_zbiorczo = v_ile,
+         created_at = now()
+   WHERE id = v_istniejace;
+
+  RETURN NULL;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION powiadom_o_nowym_w_skladzie() FROM public;
+
+DROP TRIGGER IF EXISTS trg_powiadom_o_nowym_w_skladzie ON event_participants;
+CREATE TRIGGER trg_powiadom_o_nowym_w_skladzie
+  AFTER INSERT OR UPDATE ON event_participants
+  FOR EACH ROW
+  EXECUTE FUNCTION powiadom_o_nowym_w_skladzie();

@@ -72,7 +72,27 @@ describe('policzZmiany', () => {
     const z = policzZmiany(bazowy, {
       ...bazowy, title: 'Czwartkowa', costGrosze: 3000, date: '2026-08-13',
     });
-    expect(z.map((x) => x.klucz)).toEqual(['termin', 'koszt', 'tytul']);
+    expect(z.map((x) => x.klucz)).toEqual(['termin', 'koszt', 'kosztObiektu', 'tytul']);
+  });
+
+  // Review 2026-12-20 (P1): 14 → 4 places at 20 zł per person turned the field
+  // price 280 zł into 80 zł, and the window only said "Liczba miejsc 14 → 4".
+  it('zmiana liczby miejsc przy stałej opłacie wykazuje zmianę kosztu obiektu', () => {
+    const z = policzZmiany(bazowy, { ...bazowy, maxPlayers: 4 });
+    expect(z.map((x) => x.klucz)).toEqual(['kosztObiektu', 'miejsca']);
+    expect(z[0].przed).toBe('280,00 zł');
+    expect(z[0].po).toBe('80,00 zł');
+  });
+
+  it('koszt obiektu zatrzymany przy mniejszym składzie pokazuje nową opłatę od osoby', () => {
+    const z = policzZmiany(bazowy, { ...bazowy, maxPlayers: 4, costGrosze: 7000 });
+    expect(z.map((x) => x.klucz)).toEqual(['koszt', 'miejsca']);
+    expect(z[0].po).toBe('70,00 zł od osoby');
+  });
+
+  it('darmowy mecz nie dostaje wiersza o koszcie obiektu przy zmianie miejsc', () => {
+    const z = policzZmiany({ ...bazowy, costGrosze: 0 }, { ...bazowy, costGrosze: 0, maxPlayers: 4 });
+    expect(z.map((x) => x.klucz)).toEqual(['miejsca']);
   });
 
   it('sama kolejność metod płatności nie jest zmianą', () => {
@@ -116,7 +136,7 @@ describe('powiadamia — zbiór kluczy zgodny z wyzwalaczami 065 i 114', () => {
 
   it('reszta pól jest cicha', () => {
     expect(wszystkieZmiany.filter((z) => !z.powiadamia).map((z) => z.klucz))
-      .toEqual(['miejsca', 'widocznosc', 'akceptacja', 'rezerwa', 'bramkarze', 'tytul', 'opis', 'platnosci']);
+      .toEqual(['kosztObiektu', 'miejsca', 'widocznosc', 'akceptacja', 'rezerwa', 'bramkarze', 'tytul', 'opis', 'platnosci']);
   });
 
   it('czyPowiadamia jest fałszem, gdy zmienia się sam tytuł', () => {

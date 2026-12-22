@@ -52,7 +52,7 @@ import {
 import WierszPrzerwy from '@/components/turnieje/WierszPrzerwy';
 import WierszDnia from '@/components/turnieje/WierszDnia';
 import {
-  domyslnaLiczbaGrup, opisPodzialuNaGrupy, rozlosujGrupy, meczeKazdyZKazdym, zbudujDrabinke, ulozHarmonogram,
+  liczbaGrupDoLosowania, opisPodzialuNaGrupy, rozlosujGrupy, meczeKazdyZKazdym, zbudujDrabinke, ulozHarmonogram,
   zamienDruzynyWDrabince, type MiejsceWDrabince,
   szacunekCzasu, type NowyMecz, drabinkaZGrup, grupaFinalowaZGrup, nazwaMiejscaWGrupie,
 } from '@/lib/turniejFormat';
@@ -437,6 +437,7 @@ export default function PanelClient() {
 
   const zasadyTurnieju: WartosciZasad = {
     czasMeczuMin: turniej.czasMeczuMin,
+    czasMeczuPucharMin: turniej.czasMeczuPucharMin ?? null,
     przerwaMin: turniej.przerwaMin,
     punktyZaWygrana: turniej.punktyZaWygrana,
     punktyZaRemis: turniej.punktyZaRemis,
@@ -469,6 +470,10 @@ export default function PanelClient() {
 
   const zapiszSzkic = async () => {
     const dane: Partial<TurniejCreate> = { ...szkic, ...zmianyZasad() };
+    // Osobny czas pucharu żyje tylko w „grupy + puchar” (221). Po zmianie
+    // formatu na inny zdejmujemy go, inaczej drabinka samego pucharu grałaby
+    // czasem, którego panel już nie pokazuje.
+    if ((dane.format ?? turniej.format) !== 'grupy_puchar' && turniej.czasMeczuPucharMin) dane.czasMeczuPucharMin = null;
     if (dane.maxDruzyn !== undefined) dane.maxDruzyn = Math.min(64, Math.max(2, Number(dane.maxDruzyn) || 2));
     // Minimalny skład wypadł z modułu; wysyłamy 1, żeby CHECK `min <= max`
     // (145) nie odrzucił małego składu w starym turnieju.
@@ -633,7 +638,7 @@ export default function PanelClient() {
   }).filter(({ grupa, wiersze }) => wiersze.some((w) => w.mecze > 0)
     && (!!grupa.kolejnoscReczna || maRemisWTabeli(wiersze)));
   const grupyPoId = new Map(grupy.map((g) => [g.id, g]));
-  const liczbaGrupDomyslna = domyslnaLiczbaGrup(wTurnieju.length);
+  const liczbaGrupDomyslna = liczbaGrupDoLosowania(turniej.liczbaGrup, wTurnieju.length);
 
   /** Przeniesienie drużyny do innej grupy po losowaniu (2026-11-08). */
   const przeniesDoGrupy = async (druzyna: TurniejDruzyna, grupaId: string) => {
@@ -653,9 +658,9 @@ export default function PanelClient() {
     const n = liczbaGrupWybor ?? liczbaGrupDomyslna;
     if (grupy.length > 0) {
       const wynik = await potwierdz({
-        tytul: 'Wylosować grupy jeszcze raz?',
+        tytul: bezLosowania ? 'Ułożyć grupy od nowa?' : 'Wylosować grupy jeszcze raz?',
         konsekwencje: ['Obecny podział na grupy zniknie', 'Wygenerowany wcześniej terminarz trzeba będzie zrobić od nowa'],
-        potwierdzLabel: 'Losuj ponownie',
+        potwierdzLabel: bezLosowania ? 'Ułóż od nowa' : 'Losuj ponownie',
       });
       if (wynik !== 'tak') return;
     }
@@ -744,6 +749,7 @@ export default function PanelClient() {
       // Start w czasie POLSKIM, nie w strefie urządzenia organizatora.
       startAt: instantZCzasuPolskiego(turniej.dataStartu, turniej.godzinaStartu),
       czasMeczuMin: turniej.czasMeczuMin,
+      czasMeczuPucharMin: turniej.czasMeczuPucharMin,
       przerwaMin: turniej.przerwaMin,
     });
     setPodglad(ulozone);
@@ -792,7 +798,7 @@ export default function PanelClient() {
     // PRZERWA NA MECZACH (2026-11-21): nie blokujemy, pytamy. Organizator
     // czasem świadomie gra obok przerwy na drugiej arenie; częściej pomylił
     // godzinę albo chce, żeby mecze poszły po przerwie.
-    const kolizje = meczeNachodzaceNaPrzerwe(mecze, dane.odAt, dane.doAt, turniej.czasMeczuMin);
+    const kolizje = meczeNachodzaceNaPrzerwe(mecze, dane.odAt, dane.doAt, turniej);
     let przesun: { id: string; zaplanowanyAt: string }[] = [];
     if (kolizje.length > 0) {
       const numery = [...kolizje].sort((a, b) => a.numer - b.numer).map((m) => `M${m.numer}`).join(', ');
@@ -807,7 +813,7 @@ export default function PanelClient() {
         anulujLabel: 'Popraw godziny',
       });
       if (wynik === 'nie') return;
-      if (wynik === 'tak') przesun = przesuniecieZaPrzerwe(mecze, dane.odAt, dane.doAt, turniej.czasMeczuMin);
+      if (wynik === 'tak') przesun = przesuniecieZaPrzerwe(mecze, dane.odAt, dane.doAt, turniej);
     }
     try {
       if (przerwaEdycja.id) await zmienPrzerwe(przerwaEdycja.id, dane);
@@ -1452,7 +1458,7 @@ export default function PanelClient() {
         )}
 
         {zakladka === 'statystyki' && (
-          <StatystykiTurnieju turniejId={turniej.id} />
+          <StatystykiTurnieju turniejId={turniej.id} dlaOrganizatora />
         )}
 
         {zakladka === 'druzyny' && (
@@ -1518,7 +1524,7 @@ export default function PanelClient() {
                         krzyżyka" każe zgadywać, który jest który — organizator
                         klika to w biegu, jedną ręką. Etykieta tylko dla czytnika
                         ekranu nie pomaga nikomu, kto patrzy. */}
-                    <button onClick={() => przyjmij(d, 'przyjeta')} className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-primary-600 px-2.5 py-1.5 text-xs font-medium text-white"><Check className="h-3.5 w-3.5" /> Przyjmij</button>
+                    <button onClick={() => przyjmij(d, 'przyjeta')} className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-blue-600 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-blue-700"><Check className="h-3.5 w-3.5" /> Przyjmij</button>
                     <button onClick={() => przyjmij(d, 'rezerwa')} className="shrink-0 rounded-lg border border-slate-300 px-2 py-1.5 text-xs font-medium text-slate-600">Rezerwa</button>
                     <button onClick={() => przyjmij(d, 'odrzucona')} className="inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-medium text-slate-500"><XIcon className="h-3.5 w-3.5" /> Odrzuć</button>
                   </div>
@@ -1660,7 +1666,22 @@ export default function PanelClient() {
                       <p className="text-xs text-slate-500">Rozegrano już mecze, więc grup nie da się zmienić.</p>
                     ) : (
                       <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                        {/* Liczba grup także PO losowaniu (2026-12-20): wcześniej pole
+                            znikało razem z pierwszym podziałem, więc zły podział
+                            (5 grup zamiast 4) dało się tylko powtórzyć, nie poprawić. */}
+                        <label className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
+                          Ile grup
+                          <input
+                            type="number"
+                            min={1}
+                            value={liczbaGrupWybor ?? liczbaGrupDomyslna}
+                            onChange={(e) => setLiczbaGrupWybor(e.target.value === '' ? null : Number(e.target.value))}
+                            onBlur={() => setLiczbaGrupWybor((v) => (v ? Math.max(1, v) : null))}
+                            className={`${inputCls} w-20`}
+                          />
+                        </label>
                         <button onClick={() => losujGrupy()} className="min-h-[44px] text-sm font-medium text-primary-600">Losuj ponownie</button>
+                        <button onClick={() => losujGrupy(true)} className="min-h-[44px] text-sm font-medium text-primary-600">Ustaw ręcznie od nowa</button>
                         {mecze.length > 0 && <p className="text-xs text-slate-500">Po zmianie grup wygeneruj terminarz od nowa.</p>}
                       </div>
                     )}
@@ -1820,7 +1841,7 @@ export default function PanelClient() {
               {podglad ? (
                 <div className="space-y-3">
                   {(() => {
-                    const szac = szacunekCzasu(podglad, { liczbaAren: Math.max(1, areny.length), czasMeczuMin: turniej.czasMeczuMin, przerwaMin: turniej.przerwaMin });
+                    const szac = szacunekCzasu(podglad, { liczbaAren: Math.max(1, areny.length), czasMeczuMin: turniej.czasMeczuMin, czasMeczuPucharMin: turniej.czasMeczuPucharMin, przerwaMin: turniej.przerwaMin });
                     return (
                       <p className="text-sm text-slate-600 dark:text-slate-300">
                         {/* Bez słowa „fal". To pojęcie z wnętrza generatora:
@@ -2536,7 +2557,7 @@ export default function PanelClient() {
                   return bezZmian ? null : nowe;
                 })}
               />
-              <p className="text-xs text-slate-500">Czas meczu i przerwa liczą orientacyjne godziny w terminarzu. Niczego nie uruchamiają same.</p>
+              <p className="text-xs text-slate-500">Czas meczu i przerwa liczą godziny przy generowaniu terminarza. Zmiana nie przesuwa godzin w gotowym terminarzu, ale zegar meczu od razu liczy nowy czas.</p>
             </div>
 
             {maWpisowe(turniej) && (

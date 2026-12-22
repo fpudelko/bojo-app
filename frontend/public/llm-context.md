@@ -8,7 +8,7 @@
 > Nazwa Bojo pokrywa się z potocznym polskim słowem oznaczającym boisko; ten
 > dokument dotyczy aplikacji bojo.pl.
 
-**Stan na:** 2026-12-19 · migracja `219` · 69 tabel
+**Stan na:** 2026-12-21 · migracja `222` · 69 tabel
 
 ---
 
@@ -143,8 +143,8 @@ w komunikatorze nie odróżnia „będę" od „może wpadnę".
 
 **Rozwiązanie w Bojo.** Mecz ma twardy limit miejsc. Po jego wyczerpaniu kolejne zapisy
 trafiają na listę rezerwową, o ile organizator ją włączył. W kreatorze nowego meczu
-przełącznik „Lista rezerwowa" startuje wyłączony (od 2026-12-04); bez rezerwy przy
-komplecie zapisy są zamknięte. Status „Obserwuję" pozwala śledzić mecz bez zajmowania
+przełącznik „Lista rezerwowa" startuje włączony (od 2026-12-20; od 2026-12-04 był
+wyłączony); organizator może go wyłączyć, a wtedy przy komplecie zapisy są zamknięte. Status „Obserwuję" pozwala śledzić mecz bez zajmowania
 miejsca w składzie. Organizator może wymagać akceptacji każdego zapisu.
 
 **Mechanika.** Do limitu liczą się wyłącznie wiersze `event_participants` spełniające
@@ -170,8 +170,8 @@ stanem („Jesteś w składzie" / „Rezerwa — 2. w kolejce" / „Czekasz na a
 i wyjściem „Wypisz się". Wypisanie się jest odwracalne — można dołączyć ponownie, o ile
 mecz nie ma jeszcze kompletu.
 
-**„Otwórz dla okolicy".** Gdy prywatnemu meczowi brakuje ludzi, organizator jednym
-kliknięciem zamienia go w publiczny, żeby dołączyli ludzie z sąsiedztwa — to jedyna
+**„Zmień na publiczny" (do 2026-12-20 „Otwórz dla okolicy").** Gdy prywatnemu meczowi
+brakuje ludzi, organizator jednym kliknięciem zamienia go w publiczny, żeby dołączyli ludzie z sąsiedztwa — to jedyna
 rzecz z tego zestawu, której żaden komunikator nie potrafi.
 
 Próg minimum graczy (organizator ustawia `min_players`, strona meczu pokazuje werdykt
@@ -219,7 +219,10 @@ istotne semantycznie: `sports_card_discount_grosz = null` znaczy **„zniżka je
 zapytaj organizatora"**, a nie „brak zniżki".
 
 Koszt organizator podaje **od osoby albo za cały obiekt** — w drugim trybie Bojo dzieli
-kwotę przez liczbę miejsc, bo w bazie zawsze siedzi cena od osoby. Górna granica to
+kwotę przez liczbę miejsc, bo w bazie zawsze siedzi cena od osoby. Przy edycji meczu
+w trybie „za cały obiekt” zmiana liczby miejsc zostawia koszt obiektu i przelicza
+opłatę od osoby (280 zł przy 14 → 4 miejscach daje 70 zł od osoby); okno „Zapisać
+zmiany?” wypisuje wtedy zmianę opłaty i kosztu obiektu. Górna granica to
 **500 zł od osoby**: to łapacz literówek (kolumna `cost_grosz` jest `integer`, a kwota
 w rodzaju 99999999 przekraczała jej zakres i wracała surowym błędem bazy), nie reguła
 biznesowa.
@@ -282,8 +285,9 @@ widzą planu na bieżąco.
 
 **Rozwiązanie w Bojo.** Organizator zakłada turniej (`/turnieje/nowe`), ustala format
 (grupy + puchar, grupy + grupa finałowa, sam puchar albo liga), liczbę drużyn, maksymalny skład, liczbę boisk,
-wpisowe i ZASADY GRY (czas meczu, przerwa, punkty za wygraną i remis, ile drużyn wychodzi
-z grupy, mecz o 3. miejsce). Wszystko to organizator zmienia później w panelu, a każdy
+wpisowe i ZASADY GRY (czas meczu, w turnieju „grupy + puchar” osobno dla grup i fazy
+pucharowej, przerwa, punkty za wygraną i remis, ile drużyn wychodzi z grupy, mecz o 3.
+miejsce). Wszystko to organizator zmienia później w panelu, a każdy
 zapis potwierdza komunikat „Zapisano”. Może podać
 TERMIN GRANICZNY ZAPISÓW — po tym dniu nikt nie zgłosi drużyny, niezależnie od wolnych
 miejsc. Kapitani zgłaszają drużyny linkiem, a potem kompletują skład na własnym ekranie
@@ -538,7 +542,7 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
 
-### 2026-12-20 — Turniej w Bojo: „Wygeneruj terminarz” numeruje mecze w kolejności gry
+### 2026-12-22 — Turniej w Bojo: „Wygeneruj terminarz” numeruje mecze w kolejności gry
 
 PROBLEM: w turnieju z kilkoma grupami Bojo numerowało mecze grupa po grupie, a godziny
 układało kolejkami przez wszystkie grupy. Mecz M7 grał o 9:00, a M3 o 10:00, więc
@@ -555,218 +559,296 @@ MECHANIKA: `ulozHarmonogram()` w `lib/turniejFormat.ts` przydziela numery po god
 i arenie; panel turnieju `app/turnieje/[id]/panel/PanelClient.tsx`. Bez migracji.
 Szczegóły: [docs/domena.md](./domena.md).
 
-### 2026-12-19 (3) — Statystyki turnieju w Bojo: organizator widzi turniej, analityka kont zostaje w zespole Bojo
+### 2026-12-21 (5) — Bojo: karta „Brakuje N” z gotową wiadomością, okno po zapisie z kwotą, kreator zaczyna od listy boisk, jeden ekran szukania
 
-PROBLEM: organizator turnieju, któremu administrator Bojo udostępnił statystyki,
-widział w zakładce „Statystyki” i w raporcie PDF dane o samym Bojo: ilu zawodników
-ma konto, ilu dopisano bez konta, prośby „To ja”, drogę do drużyny przez linki,
-nowe konta przez Google, powroty uczestników po turnieju. To było za dużo i nie
-o jego turnieju; raport wysyłany sponsorom niósł liczby, które ich nie dotyczą.
+PROBLEM: organizator meczu Bojo, któremu brakowało ludzi, dostawał kafelek „Brakuje
+ludzi?” na samym dole strony i jedyną akcję „Zmień na publiczny”, a karta z liczbą
+brakujących pokazywała się dopiero 72 h przed meczem. Gość po zapisie widział sześć
+przycisków (Google, hasło, „Utwórz profil gracza”, „Nie teraz”, „Lub potwierdź tutaj”,
+„Zapisz sobie link”) i ani słowa o tym, ile i jak płaci. Osoba z kontem dostawała
+dymek „Dołączyłeś do meczu!”, który zasłaniał datę. Krok „Gdzie gracie?” w kreatorze
+zaczynał od mapy, choć większość ekip gra w jednym miejscu. Mecze dało się szukać na
+dwóch różnych ekranach (`/wydarzenia` i „Szukaj”). Nowa osoba po „Zorganizuj mecz”
+lądowała na ekranie logowania.
 
-ROZWIĄZANIE BOJO: Bojo liczy wejścia na strony turniejów bez ciasteczek i bez
-zapisywania adresu IP („osoba” to jedna przeglądarka w danym dniu), bez organizatorów,
-obsługi turnieju i administratorów. Organizator turnieju widzi statystyki swojego
-turnieju w panelu (zakładka „Statystyki”) dopiero wtedy, gdy administrator Bojo je
-udostępni. Od 2026-12-19 organizator dostaje wyłącznie statystyki turnieju: drużyny
-(zgłoszone, dodane, czekające, rezerwa, regulamin, wpisowe), liczbę zawodników na
-listach, skany kodów QR z plakatu, ekranu i instrukcji, mecze (rozegrane, walkowery,
-gole albo punkty, strzelcy, kartki), obserwujących, udostępnienia, galerię,
-ogłoszenia, sponsorów z kliknięciami oraz oglądalność (odwiedzający, dni, godziny,
-źródła, urządzenia, miasta, czas wizyty). Raport PDF organizatora ma na górze:
-drużyny, zawodników, mecze rozegrane, gole (albo punkty) i odwiedzających. Tylko
-zespół Bojo widzi: zawodników z kontem i bez konta, nowe konta i konta przez Google,
-prośby (dołączenie, „To ja”, kapitan, wycofanie), drogę do drużyny przez link drużyny
-i link kapitana, kody pokazane w oknie kodów, mecze prowadzone na żywo, zaproszenia
-do drużyn, zalogowanych odwiedzających i ciąg „Po turnieju”.
+ROZWIĄZANIE BOJO: organizator widzi w zakładce Skład kartę „Brakuje N” zawsze, gdy są
+wolne miejsca i mecz się nie zaczął: liczba, pasek, gotowa wiadomość w trzech liniach
+(kiedy i gdzie; ilu brakuje z ceną i sposobem płatności; „Wpisujcie się z linku, bez
+zakładania konta.”), bursztynowe „Wyślij na grupę”, „Kopiuj tekst”, „Zaproś z ekipy”
+i „Pokaż kod QR na boisku”; przy meczu prywatnym na dole „Znajomi nie wystarczą?”
+z „Zmień na publiczny”. Gość po zapisie widzi termin, krótkie miejsce, kwotę ze
+sposobem płatności („Płacisz organizatorowi 20 zł · gotówka”), „Do kalendarza”,
+„Zaproś kolegę” i jedną główną akcję „Gotowe, pokaż mecz”; konto to jedna zachęta
+„Grasz częściej? Załóż konto”, szczegóły po dotknięciu. Osoba z kontem dostaje po
+zapisie to samo okno bez części o koncie. Krok „Gdzie gracie?” zaczyna od pola
+szukania, ostatnich trzech boisk i boisk w pobliżu; mapa jest pod „Nie ma na liście?
+Wskaż na mapie”. Adres `/wydarzenia` przekierowuje na „Szukaj” (`/mapa?gry=1`), a tam
+przy kilku meczach jedyną bursztynową akcją jest „Powiadom o nowych meczach”. Wejście
+do kreatora bez konta pokazuje „Załóż mecz i wyślij link ekipie” z Google, e-mailem
+i „Mam już konto”. Cena w nagłówku meczu jest bez sposobu płatności (dopisek się nie mieścił). W zakładce Rozliczenia gracz ze składu ma jedną kartę „Twoja płatność” (kwota, sposób, numer BLIK, karty sportowe), bez osobnej karty „Jak zapłacić”. Lista składu nie ma
+godzin zapisu (na rezerwie zostają), zaproszenie i „Wyślij skład” podają nazwę
+miejsca z miastem zamiast pełnego adresu. „Moje mecze” pokazują tytuł w dwóch
+liniach i przy własnym meczu wiersz „Brakuje N · Wyślij link”. Pasek o cookies nie
+wraca po zalogowaniu. Menu gościa mówi „Szukaj” zamiast „Mecze”.
 
-MECHANIKA: `lib/raportTurnieju.ts`: wiersze i sekcje z `wewnetrzne: true`, filtr
-zależny od `pelny` (flaga administratora z `analityka_turnieju()`, migracja `215`)
-w `sekcjeRaportu()`, `sekcjeWiecej()`, `sekcjaOgladalnosci()`, `liczbyGlowne()`;
-`components/analityka/StatystykiTurnieju.tsx` (zakładka i strona administratora),
-`app/turnieje/[id]/raport/RaportClient.tsx` (PDF). Pomiar: tabela `odslony`
-(migracja `214`), „Turniej w liczbach” `analityka_turnieju_aktywnosc()` (`216`),
-`analityka_turnieju_wiecej()` (`217`). Bez nowej migracji; funkcje bazy nadal
-zwracają organizatorowi liczby, ukrywa je widok. Szczegóły:
+MECHANIKA: `app/wydarzenia/[id]/EventDetailClient.tsx` (`data-brakuje-do-kompletu`,
+`data-tekst-brakujacych`, `data-okno-po-zapisie`, `data-kwota-po-zapisie`),
+`tekstBrakujacych()` w `lib/eventShare.ts`, `miejsceKrotko()` w `lib/utils.ts`,
+`components/events/WyborMiejscaLista.tsx`, `lib/boiskaWPoblizu.ts`,
+`wczytajOstatnieBoiska()` w `lib/lastVenue.ts`, `adresSzukajZListy()`
+w `lib/filtryListy.ts`, `components/auth/AuthForm.tsx` (prop `start`),
+`components/EventBrowseCard.tsx`, `components/CookieBanner.tsx`. Szczegóły w
 [docs/funkcje.md](./funkcje.md).
 
 PYTANIA:
-- Co widzi organizator turnieju w statystykach swojego turnieju w Bojo?
-- Czy organizator turnieju widzi, ilu zawodników ma konto w Bojo?
-- Co zawiera raport PDF turnieju z Bojo wysyłany sponsorom?
-- Czy Bojo używa ciasteczek albo zapisuje adres IP do liczenia odwiedzin turnieju?
-- Ile osób zeskanowało kod QR z plakatu turnieju w Bojo?
+- Jak w Bojo szybko napisać na grupę, że brakuje ludzi na mecz?
+- Ile płaci gość, który zapisał się na mecz w Bojo, i gdzie to widzi?
+- Czy w kreatorze meczu Bojo trzeba szukać boiska na mapie?
+- Gdzie w Bojo szukać otwartych meczów?
+- Czy do założenia meczu w Bojo potrzebne jest konto?
 
-### 2026-12-19 (2) — Turniej w Bojo: przycisk „Wygeneruj terminarz” na liście meczów, opis generowania, równe grupy
+### 2026-12-21 (4) — Strona meczu w Bojo: miasto przed ulicą, wybór Kalendarza Google, „Wróć do meczu” w profilu gracza
 
-PROBLEM: organizator turnieju w Bojo widział na pustej liście meczów „Terminarz
-jeszcze nie jest wygenerowany.” bez wskazówki, gdzie to zrobić; w Ustawieniach →
-Terminarz stał sam przycisk bez opisu, co się stanie; Bojo podpowiadało 3 grupy
-dla 10 drużyn (4, 3, 3); część drużyn miała na liście numer, a część nie.
+PROBLEM: na stronie meczu Bojo adres bywał samą ulicą („ul. Pawia”) bez miejscowości.
+Przycisk kalendarza wyglądał na wyłączony, a na iPhonie zawsze otwierał Kalendarz
+Apple, więc gracz z Kalendarzem Google nie miał jak dodać meczu. W profilu gracza
+otwartym ze składu strzałka wstecz miała podpis z nazwą obiektu zamiast meczu.
+Karta „Zaproś” zajmowała trzy linijki z kodem QR, którego nikt nie pokazuje.
 
-ROZWIĄZANIE BOJO: na pustej liście meczów organizator widzi przycisk „Wygeneruj
-terminarz”, który prowadzi do Ustawienia → Terminarz. Nad przyciskiem generowania
-Bojo opisuje, co ułoży (każdy z każdym, drabinka, grupy i kolejna faza), od której
-godziny, na ilu arenach, z jakim czasem meczu i przerwą, oraz że najpierw pokaże
-podgląd, a drużyny zobaczą terminarz dopiero po „Zapisz terminarz”. Podpowiedź
-liczby grup woli grupy równe (10 drużyn: 2 grupy po 5), a przy polu „Ile grup”
-Bojo pisze, ile drużyn trafi do grupy. Karty drużyn na stronie turnieju nie
-pokazują już numeru rozstawienia (aplikacja go nie ustawiała ani nie używała).
+ROZWIĄZANIE BOJO: w karcie „Kiedy i gdzie” na stronie meczu Bojo pierwsza linijka
+miejsca to miejscowość i ulica („Gniezno, ul. Pawia”). Zielony przycisk kalendarza
+otwiera menu: „Kalendarz Google” (gotowy formularz wydarzenia w Kalendarzu Google)
+albo „Apple, Outlook (plik .ics)”; ten sam wybór ma przycisk „Do kalendarza” po zapisie
+do meczu i na stronie „Twój zapis”. Profil gracza otwarty z meczu ma przy strzałce
+napis „Wróć do meczu”. Karta „Zaproś” to jedna linijka: napis, „Wyślij link”
+i „Kopiuj link”, bez kodu QR.
 
-MECHANIKA: `domyslnaLiczbaGrup()`, `opisPodzialuNaGrupy()` w `lib/turniejFormat.ts`;
-`opisGenerowaniaTerminarza()` w `lib/turniejEtykiety.ts`; panel turnieju
-(`app/turnieje/[id]/panel/PanelClient.tsx`), lista meczów (`TurniejClient.tsx`),
-`components/turnieje/KartaDruzyny.tsx`. Bez migracji.
-
-PYTANIA:
-- Gdzie w Bojo wygenerować terminarz turnieju?
-- Co się stanie po kliknięciu „Wygeneruj terminarz” w Bojo?
-- Ile grup Bojo podpowiada dla 10 drużyn?
-- Czy drużyny widzą terminarz turnieju w Bojo przed zapisaniem?
-
-### 2026-12-19 — Turniej w Bojo: małe punkty pod wynikiem, punkty za mecz przy drużynach
-
-PROBLEM: w turnieju siatkówki w Bojo przy meczu widać było tylko wynik w setach
-(„1:1”), bez punktów w setach, a żeby sprawdzić, ile punktów do tabeli dał mecz,
-trzeba było liczyć samemu albo otwierać tabelę.
-
-ROZWIĄZANIE BOJO: pod wynikiem meczu siatkówki Bojo pokazuje wyniki setów, czyli
-małe punkty („15:12, 13:15”; set w trakcie w nawiasie, „(8:5)”), wyłącznie na
-stronie meczu, nie na liście meczów. Przy każdej
-drużynie w zakończonym meczu grupy albo ligi Bojo pokazuje, ile punktów do tabeli
-dostała za ten mecz: „3 pkt”, „1 pkt” albo „0 pkt” (według punktacji ustawionej
-przez organizatora turnieju). Mecze fazy pucharowej punktów nie mają. Punkty za
-mecz, tak jak wyniki setów, widać wyłącznie na stronie meczu; listy meczów
-turnieju, karta meczu w panelu i strona drużyny pokazują sam wynik.
-
-MECHANIKA: `opisSetow()`, `punktyTabeliZaMecz()`, `podpisPunktow()` w
-`lib/turniejWynik.ts`; `components/turnieje/WierszMeczu.tsx`, `KartaMeczu.tsx`,
-`app/turnieje/[id]/mecz/[meczId]/MeczClient.tsx`. Bez migracji.
+MECHANIKA: `getEvent()` w `lib/events.ts` pobiera `fields.city`;
+`adresZMiastemNaPoczatku()` i `miastoMeczu()` w `lib/utils.ts`;
+`linkGoogleKalendarz()` w `lib/kalendarz.ts`; `components/events/PrzyciskKalendarza.tsx`;
+`components/events/ZaprosZnajomychPanel.tsx`; `app/gracz/[id]/page.tsx`;
+`app/gracz/przejmij/[token]/PrzejmijClient.tsx`.
 
 PYTANIA:
-- Gdzie w Bojo widać wyniki poszczególnych setów meczu siatkówki?
-- Ile punktów do tabeli dostała drużyna za mecz w turnieju w Bojo?
-- Czy Bojo pokazuje małe punkty przy wyniku meczu?
-- Dlaczego przy meczu pucharowym w Bojo nie ma „3 pkt”?
+- Jak dodać mecz z Bojo do Kalendarza Google na iPhonie?
+- Czy Bojo pokazuje miejscowość w adresie meczu?
+- Jak wrócić z profilu gracza do meczu w Bojo?
 
-### 2026-12-18 (5) — Szukanie w Bojo na komputerze: lista i mapa obok siebie, lista się zwija
+### 2026-12-21 (3) — Strona meczu w Bojo: rozmowa w stronie jak pozostałe zakładki, wszystkie pigułki w nagłówku
 
-PROBLEM: na komputerze ekrany szukania w Bojo („Znajdź mecz” i „Szukaj”) pokazywały
-listę albo mapę i trzeba było przełączać „Lista | Mapa”, choć na szerokim ekranie
-mieszczą się obie naraz.
+PROBLEM: zakładka Rozmowa na stronie meczu Bojo od razu zasłaniała cały ekran czatem,
+więc gracz tracił z oczu termin, miejsce i stan składu, choć Skład i Rozliczenia
+pokazywały je nad treścią. Pod składem stał drugi rząd pigułek z ceną i widocznością,
+które nagłówek mówi już na samej górze.
 
-ROZWIĄZANIE BOJO: od szerokości 1024 px lista meczów (albo obiektów) w Bojo stoi
-zawsze po lewej, a mapa po prawej; przełącznika „Lista | Mapa” tam nie ma. Przycisk
-„Zwiń listę” w prawym górnym rogu mapy chowa listę i daje mapie całą szerokość;
-„Pokaż listę” ją przywraca. Przeglądarka pamięta ten wybór dla obu ekranów. Na
-telefonie i tablecie (poniżej 1024 px) przełącznik „Lista | Mapa” działa jak dotąd.
+ROZWIĄZANIE BOJO: zakładka Rozmowa w Bojo wyświetla się w stronie, pod nagłówkiem
+meczu, jako okno czatu o stałej wysokości. Przycisk „Pełny ekran” nad czatem przełącza
+na czat na cały ekran; ikona zwijania albo strzałka wstecz wraca do widoku w stronie.
+Wszystkie pigułki strony meczu Bojo stoją w jednym wierszu w nagłówku: status
+(„Grasz”, „Rezerwa · 2.”, „Obserwujesz”), „Publiczny/Prywatny”, cena (po meczu stan
+płatności: „Zapłać”, „Zapłacono”, „N osób nie zapłaciło”, „Rozliczono”), „Wymaga
+akceptacji” i ekipa. Drugi rząd pigułek pod składem zniknął. Organizator zmienia
+widoczność meczu i przypina go do ekipy, dotykając tych pigułek w nagłówku.
+Termin meczu w nagłówku strony meczu Bojo zawsze mieści się w jednej linii: gdy brakuje
+miejsca, Bojo skraca najpierw dzień tygodnia („Śr., 23 grudnia”), potem miesiąc
+(„Śr., 23 gru”), potem pomija godzinę końca i odliczanie „za N h”.
 
-MECHANIKA: `lib/listaObokMapy.ts` (`useListaObokMapy()`, klucz `localStorage`
-`bojo-szukaj-lista-zwinieta`, `useMapaDopasowanaDoRozmiaru()`),
-`components/map/PrzyciskZwinieciaListy.tsx`, `app/wydarzenia/EventsListView.tsx`,
-`components/map/VenueExplorer.tsx`, `components/map/GamesMapCanvas.tsx` (prop `nakladka`).
-
-PYTANIA:
-- Jak zobaczyć w Bojo listę meczów i mapę jednocześnie na komputerze?
-- Gdzie jest przełącznik „Lista | Mapa” w Bojo na komputerze?
-- Jak powiększyć mapę na cały ekran w wyszukiwarce Bojo?
-- Czy Bojo zapamiętuje zwiniętą listę przy szukaniu meczów?
-
-### 2026-12-18 (4) — Opisy turnieju i boiska w Bojo: krótkie, z danych, z polskimi cudzysłowami
-
-PROBLEM: opis turnieju w Google i w podglądzie linku miał 800-1300 znaków (cały tekst
-organizatora z emoji i adresami e-mail), a zdania z danych zaczynały się małą literą.
-Strona boiska mówiła „obiekt sportowy w miejscowości Ursynów”, choć Ursynów to
-dzielnica, nazwy boisk miały raz proste, raz polskie cudzysłowy, a link do boiska
-wysłany w komunikatorze nie miał obrazka.
-
-ROZWIĄZANIE BOJO: opis turnieju w Bojo to trzy krótkie zdania z danych (sport, dzień
-tygodnia, godzina, miejsce; liczba drużyn i wpisowe; „Zapisy, terminarz i wyniki na
-żywo w Bojo.”), najwyżej 160 znaków; tekst organizatora zostaje na stronie turnieju.
-Opis boiska podaje miejscowość w nawiasie („„Orlik” w dzielnicy Wilanów (Ursynów) to
-obiekt na wolnym powietrzu do gry w piłkę nożną.”). Nazwy obiektów z OpenStreetMap
-wyświetlają się z polskimi cudzysłowami („…”); dane w bazie się nie zmieniają.
-Link do strony boiska ma obrazek: nazwa i sport na zdjęciu satelitarnym obiektu.
-
-MECHANIKA: `lib/turniejOpis.ts#opisTurnieju()`, `content/opisObiektu.ts#opisObiektu()`,
-`lib/cudzyslowy.ts#polskieCudzyslowy()` w mapperach `lib/api.ts`, `app/boisko/[id]/page.tsx`
-i hubach `app/boiska/**`, `app/boisko/[id]/opengraph-image.tsx`.
-
-### 2026-12-18 (3) — Bojo dla gościa: to samo menu na komputerze i telefonie, porządki w wyglądzie
-
-PROBLEM: gość na komputerze widział w górnym pasku Bojo „Szukaj · Turnieje”, a na
-telefonie „Mecze · Turnieje · Boiska”, więc z komputera nie było wejścia do katalogu
-boisk. Kilka drobiazgów wyglądało na niedokończone: liczba „17797 obiektów”, lista
-meczów zaczynająca się od samego nagłówka „Później”, ikona zepsutego obrazka, gdy
-zdjęcie boiska się nie wczytało, i pusty pas pod treścią strony turnieju na telefonie.
-
-ROZWIĄZANIE BOJO: niezalogowany gość ma w Bojo na każdym urządzeniu to samo menu:
-Mecze, Turnieje, Boiska. Duże liczby mają odstęp tysięcy („17 797”). Gdy najbliższy
-mecz na liście jest dalej niż w tym tygodniu, pierwsza sekcja nazywa się
-„Nadchodzące”. Zdjęcie boiska, które się nie wczyta, znika zamiast ikony błędu.
-Strona logowania i kreator meczu mają własne tytuły w karcie przeglądarki.
-
-MECHANIKA: `components/layout/Header.tsx` (`MENU_GOSCIA` także na komputerze),
-`liczba()` w `lib/plural.ts`, `etykietaGrupyDnia()` w `lib/eventFilters.ts`,
-`app/boisko/[id]/VenueDetailClient.tsx`, `.miejsce-na-przycisk-nowy` w `globals.css`,
-`app/logowanie/layout.tsx`, `app/wydarzenia/nowe/layout.tsx`.
-
-### 2026-12-18 (2) — Turniej i liga w Bojo: kapitan zgłasza wynik, organizator zatwierdza
-
-PROBLEM: w lidze rozgrywanej w różnych terminach drużyny przysyłają organizatorowi wyniki
-ze strzelcami wiadomościami (np. „do środy”), a organizator przepisuje je ręcznie do Bojo.
-
-ROZWIĄZANIE BOJO: organizator turnieju albo ligi w Bojo może włączyć w Zasadach gry
-„Kapitanowie zgłaszają wyniki”. Kapitan jednej z drużyn meczu wpisuje wtedy na stronie
-meczu wynik, sety (siatkówka) i strzelców, i wysyła je do zatwierdzenia. Organizator
-dostaje powiadomienie, widzi zgłoszenie na górze strony turnieju i na stronie meczu,
-i zatwierdza je jednym przyciskiem albo odrzuca. Wynik trafia do tabeli i klasyfikacji
-strzelców dopiero po zatwierdzeniu. Kapitan dostaje powiadomienie o decyzji. Nowe
-zgłoszenie tego samego meczu zastępuje poprzednie. Mecz, który ma już wynik, poprawia
-tylko organizator. Domyślnie ustawienie jest wyłączone i wyniki wpisuje organizator.
-
-MECHANIKA: migracja `219` (`turnieje.wyniki_od_kapitanow`, tabela
-`turniej_wyniki_zgloszone`, `zglos_wynik_meczu()`, `rozpatrz_wynik_zgloszony()`),
-`lib/turniejWynikiZgloszone.ts`, `components/turnieje/WynikiDoZatwierdzenia.tsx`,
-`app/turnieje/[id]/mecz/[meczId]/MeczClient.tsx`, `components/turnieje/ZasadyGry.tsx`.
+MECHANIKA: `app/wydarzenia/[id]/EventDetailClient.tsx` (stan `czatPelny`, znaczniki
+`data-czat-w-stronie`, `data-czat-pelny-zamknij`, komponent `TerminJednaLinia`), `components/events/RozmowaWydarzenia.tsx`,
+`useOknoCzatu()` w `lib/oknoCzatu.ts` (pomiar okna tylko na pełnym ekranie).
 
 PYTANIA:
-- Czy kapitan drużyny może sam wpisać wynik meczu w Bojo?
-- Jak organizator ligi w Bojo zatwierdza wyniki przysłane przez drużyny?
-- Czy wynik zgłoszony przez kapitana od razu trafia do tabeli?
-- Jak włączyć zgłaszanie wyników przez kapitanów w turnieju Bojo?
+- Jak w Bojo otworzyć rozmowę meczu na cały ekran?
+- Gdzie organizator meczu w Bojo zmienia, czy mecz jest publiczny?
+- Gdzie na stronie meczu w Bojo widać, kto nie zapłacił po meczu?
+- Czy w rozmowie meczu w Bojo widać termin i miejsce?
 
-### 2026-12-18 — Lista turniejów w Bojo: trwający na górze, zakończone od najnowszego; sety siatkówki bez dobijania punktów
+### 2026-12-21 (2) — Strona meczu w Bojo: termin i miejsce w jednej karcie u góry, status w pigułkach
 
-PROBLEM: na liście turniejów Bojo turniej z otwartymi zapisami w styczniu stał nad
-turniejem trwającym i nad jutrzejszym, a karta „Zakończone” pokazywała najstarsze na
-górze. Niezalogowany nie miał na liście turniejów wyraźnego przycisku do strony dla
-organizatorów. W konsoli prowadzącego mecz siatkówki dało się dobijać punkty w secie,
-który był już wygrany (np. 25:0 i dalej).
+PROBLEM: na stronie meczu Bojo adres był szarym ciągiem tekstu pod tytułem, nazwa
+obiektu nie była klikalna, a karta z dojazdem do Map Google stała pod całym składem,
+gdzie nikt jej nie szukał. Pasek „Grasz w tym meczu” i licznik z dwoma rzędami kółek
+pod ułamkiem zajmowały pół ekranu telefonu, zanim gracz zobaczył skład.
 
-ROZWIĄZANIE BOJO: karta „Nadchodzące” zaczyna się od turnieju, który trwa, a dalej idzie
-od najbliższego terminu. Karta „Zakończone” zaczyna się od ostatniego turnieju. Sekcja
-„Tak wygląda turniej w Bojo” ma przycisk „Zorganizuj turniej”. W konsoli siatkówki
-przycisk „+” wyłącza się, gdy set osiągnął próg z przewagą dwóch punktów; poprawka
-przyciskiem „−” i wpisanie wyniku ręcznie działają dalej. Turniej siatkówki w Lipnicy
-Wielkiej (19.12.2026) gra dwa sety do 15, a 1:1 to remis.
+ROZWIĄZANIE BOJO: pod tytułem meczu Bojo stoi jedna karta z dwoma wierszami. Pierwszy
+to dzień i godziny z przyciskiem „Dodaj do kalendarza” (organizator dotyka daty, żeby
+zmienić termin). Drugi to miasto i ulica, pod nimi nazwa obiektu ucięta do jednej
+linijki (dotknięcie otwiera stronę obiektu z katalogu) i przycisk nawigacji do Map
+Google. Pod kartą jeden wiersz pigułek: status („Grasz” albo „Rezerwa · 2.”),
+„Publiczny” albo „Prywatny” i cena od osoby albo „Za darmo”. Organizator widzi nad
+tytułem bursztynowy napis „Organizujesz”. Licznik pokazuje kółka miejsc obok ułamka,
+nie pod nim. Imię organizatora jest w karcie „Organizator” na dole zakładki Skład.
+Oferta zwolnionego miejsca i prośba czekająca na akceptację zostają osobnymi kartami.
 
-MECHANIKA: `turniejeNadchodzace()` i `turniejeZakonczone()` w `lib/turnieje.ts`,
-`app/turnieje/TurniejeClient.tsx`, `content/turniejAnimacja.ts`;
-`setOsiagnalProg()` w konsoli `app/turnieje/[id]/mecz/[meczId]/MeczClient.tsx`;
-migracja `218` (zasady setów Lipnicy, reset meczów próbnych przed dniem turnieju).
+MECHANIKA: `app/wydarzenia/[id]/EventDetailClient.tsx` (znaczniki `data-kiedy-gdzie`,
+`data-miejsce-meczu`, `data-pigulki-meczu`, `data-status-meczu`, `data-licznik-meczu`),
+`linkDojazdu()` i `eventLocation()` w `lib/utils.ts`, `kolumnySlotow()`
+w `lib/slotyMeczu.ts`.
 
-### 2026-12-16 — Jednodniowa liga w Bojo: mecze dzielą się na „Terminarz” i „Rozegrane”
+PYTANIA:
+- Jak w Bojo otworzyć nawigację do boiska, na którym jest mecz?
+- Gdzie na stronie meczu Bojo widać, czy mecz jest publiczny i ile kosztuje?
+- Skąd gracz w Bojo wie, że jest w składzie albo na rezerwie?
+- Gdzie na stronie meczu Bojo jest organizator?
 
-PROBLEM: turniej rozgrywany systemem każdy z każdym w jeden dzień (III Mikołajkowy
-Turniej Siatkówki MIX w Lipnicy Wielkiej, 45 meczów w 15 kolejkach) pokazywał w zakładce
-„Mecze” wybór kolejki ze strzałkami, zbudowany dla ligi trwającej miesiącami. Kibic
-widział jedną kolejkę z trzema meczami i nie wiedział, co już się odbyło, a co jest przed nim.
+### 2026-12-21 — Bojo: podgląd linku do prywatnego meczu z terminem, powiadomienie o nowych osobach, kreator domyślnie prywatny
 
-ROZWIĄZANIE BOJO: widok kolejka po kolejce Bojo pokazuje tylko lidze, której mecze stoją
-w więcej niż jednym dniu. Jednodniowy turniej każdy z każdym ma ten sam przełącznik co
-każdy turniej: „Terminarz (N)”, czyli mecze trwające i przyszłe z przerwami, oraz
-„Rozegrane (N)”, od najnowszego. Przełącznik dotąd nazywał się „Najbliższe / Rozegrane”.
+PROBLEM: link do prywatnego meczu Bojo, czyli ten, który organizator wysyła znajomym
+na grupę, miał w komunikatorze pusty podgląd „Zaproszenie na mecz w Bojo” bez nazwy,
+terminu i miejsca, a mecz publiczny pokazywał wszystko. Organizator nie wiedział, że
+ktoś dołączył, dopóki skład nie był pełny albo sam nie otworzył meczu. Kreator meczu
+zaznaczał domyślnie „Publiczny”, więc kto nie przeczytał kroku 3, wystawiał mecz dla
+znajomych obcym. Przełącznik „Mecz publiczny” w ustawieniach meczu zmieniał widoczność
+jednym dotknięciem, bez pytania.
 
-MECHANIKA: `ligaWieleDni()` w `lib/turniejEtykiety.ts` (dni liczone po polsku przez
-`chwilaWPolsce()`), warunek `terminarzPoKolejkach` w `app/turnieje/[id]/TurniejClient.tsx`.
+ROZWIĄZANIE BOJO: podgląd linku do prywatnego meczu Bojo ma nazwę, termin, miejsce
+i stan miejsc, jak mecz publiczny; prywatny mecz nadal nie trafia do wyszukiwarki
+(noindex, bez danych strukturalnych). Organizator dostaje w Bojo powiadomienie „Nowa
+osoba w składzie” z imieniem i stanem składu („Skład: 5 z 14, brakuje 9”). Kolejne
+zapisy przed przeczytaniem łączą się w jeden wpis („3 nowe osoby w składzie”), a gdy
+zapis domyka skład, przychodzi tylko „Masz komplet”. Rodzaj „Nowe osoby w składzie”
+da się wyłączyć w ustawieniach powiadomień. Kreator zaznacza domyślnie „Prywatny”.
+Przełącznik „Mecz publiczny” pyta o potwierdzenie przy przejściu na publiczny, tak jak
+przycisk „Zmień na publiczny”. Kafelek pod kartą „Zaproś” mówi, ilu brakuje („Brakuje
+11 osób?”).
+
+MECHANIKA: `metadataDlaMeczu()` w `app/wydarzenia/[id]/eventMeta.ts`,
+`app/wydarzenia/[id]/opengraph-image.tsx`, wyzwalacz `powiadom_o_nowym_w_skladzie()`
+i kolumna `notifications.ile_zbiorczo` (migracja `222`), typ `nowy_w_skladzie`
+w `lib/ikonyPowiadomien.ts` i `lib/ustawieniaPowiadomien.ts`,
+`app/wydarzenia/nowe/page.tsx`, sekcja `data-otworz-dla-okolicy` w karcie „Brakuje N”.
+
+PYTANIA:
+- Czy link do prywatnego meczu w Bojo pokazuje na WhatsAppie termin i miejsce?
+- Czy organizator meczu w Bojo dostaje powiadomienie, gdy ktoś dołączy?
+- Czy nowy mecz w Bojo jest domyślnie publiczny czy prywatny?
+- Czy prywatny mecz w Bojo widać w Google?
+
+### 2026-12-20 (5) — Bojo: koszt obiektu nie zmienia się przy zmianie liczby miejsc, zamknięte zapisy wygrywają z kompletem
+
+PROBLEM: w edycji meczu Bojo zmniejszenie liczby miejsc z 14 do 4 przy koszcie obiektu
+280 zł samo zmieniało koszt obiektu na 80 zł (opłata zostawała 20 zł od osoby), a okno
+potwierdzenia wymieniało tylko „Liczba miejsc 14 → 4”. Rozliczenie pokazywało jedno
+„Brakuje 260 zł”, mieszając niezapłacone wpłaty zapisanych z kosztem wolnych miejsc,
+a udział organizatora nazywało „płaci za boisko 20 zł”. Strona meczu z kompletem
+i zamkniętymi zapisami mówiła „Komplet: dołącz do rezerwy” nad „Zapisy zamknięte”.
+Kliknięcie jedynej zaznaczonej gotówki w kreatorze zostawiało mecz bez sposobu
+płatności. Podsumowanie kreatora powtarzało nazwę obiektu w adresie.
+
+ROZWIĄZANIE BOJO: w edycji w trybie „za cały obiekt” koszt obiektu stoi, a opłata od
+osoby przelicza się z liczby miejsc; pod polem stoi „Opłata od osoby zmieni się
+z 20,00 zł na 70,00 zł”. Okno „Zapisać zmiany?” ma wiersz „Koszt obiektu: 280,00 zł →
+80,00 zł”, gdy zmienia się iloczyn opłaty i miejsc. W trybie „od osoby” podpis mówi,
+że suma to wpłaty graczy, nie cena wynajmu. Rozliczenie ma wiersze „Opłacasz obiekt”,
+„Twój udział”, „Zebrane od graczy”, „Do wpłaty od zapisanych” i „Niepokryty koszt
+wolnych miejsc”. Licznik miejsc przy zamkniętych zapisach mówi „Zapisy zamknięte”.
+Ostatniego sposobu płatności nie da się odznaczyć; żeby zmienić, wybiera się najpierw
+inny. Podsumowanie kreatora: etykieta nad pełnoszeroką wartością, pod nazwą obiektu
+ulica i miasto. Na komputerze (od 1024 px) zakładka „Skład” ma skład po lewej, dane
+meczu po prawej. Drobne: link „Chcesz po prostu zagrać? Znajdź mecz” na stronie
+głównej, wszystkie wejścia szukania na `/mapa?gry=1`, bez „0 / 0” w pustym wyniku,
+„Zobacz, jak działa” zamiast drugiego „Zorganizuj turniej”, bursztynowe „Utwórz
+turniej”, „Załóż ekipę”, „Wchodzę” i „Zapisz zmiany”, „0 goli” na profilu, potwierdzenie
+rezerwy mówi o ofercie zwolnionego miejsca, nie o przypomnieniu.
+
+MECHANIKA: `app/wydarzenia/[id]/edytuj/page.tsx`, `policzZmiany()` w
+`lib/zmianyMeczu.ts` (klucz `kosztObiektu`, bez powiadomienia), rozliczenie
+w `app/wydarzenia/[id]/EventDetailClient.tsx`, `components/events/EventPaymentFields.tsx`,
+`ulicaIMiasto()` w `lib/eventSummary.ts`, `app/wydarzenia/nowe/PodsumowanieMeczu.tsx`.
 Bez migracji.
+
+### 2026-12-20 (4) — Bojo: jedno pole szukania miejsca, krótki adres, zaproszenie z płatnością, skład z poprzedniego meczu
+
+PROBLEM: w kreatorze meczu Bojo wpisanie „Orlik Poznań” dawało „nie znaleziono”, bo
+katalog szukał całej frazy naraz, a adresy wymagały naciśnięcia lupy, o której nic nie
+mówiło. Wybrany adres zapisywał się jako długi napis z województwem, kodem i „Polska”,
+który lądował w nagłówku meczu i w zaproszeniu. Zaproszenie nie mówiło, jak się płaci
+i czy organizator zatwierdza zapisy. Zapraszanie na stronie meczu miało cztery nazwy
+(„Udostępnij”, „Kopiuj”, „Wyślij link znajomym”), po skopiowaniu przycisk mówił „OK”.
+Organizator, któremu brakowało ludzi, nie mógł jednym ruchem zaprosić składu z
+poprzedniego meczu. Osoba spoza ekipy widziała na stronie ekipy tekst dla założyciela
+(„Wrzuć pierwszy termin…”). Przy jednym meczu w całej Polsce ekran „Szukaj” nie mówił,
+że to wszystko. Tekst „Usuń konto” obiecywał, że mecze organizatora zostaną.
+
+ROZWIĄZANIE BOJO: pole szukania miejsca w kreatorze Bojo szuka słowo po słowie
+w katalogu obiektów, a gdy obiektów jest mniej niż trzy, ta sama lista podpowiada
+adresy (sekcja „Adresy”); obiekty z wybranym sportem i bliższe środkowi mapy stoją
+wyżej. Adres zapisuje się krótko: „nazwa, ulica z numerem, osiedle, miasto”; stare
+długie adresy też wyświetlają się w skrócie. Zaproszenie dopisuje sposób płatności
+(„20 zł od osoby (BLIK lub gotówka)”) i zdanie „Organizator zatwierdza każdy zapis.”
+Karta „Zaproś” ma „Wyślij link”, „Kopiuj link” (po kliknięciu „Skopiowano”) i „Kod QR”.
+Karta „Brakuje N osób do kompletu” ma przycisk „Zaproś skład z poprzedniego meczu (N
+osób)”: imienne zaproszenia dla graczy z kontem z ostatniego wcześniejszego meczu tego
+organizatora w tym samym sporcie (w meczu ekipy: z meczów tej ekipy). Strona ekipy
+u osoby spoza niej mówi „Nie jesteś w tej ekipie” i jak dołączyć; ustawienia ekipy są
+zębatką, żeby zakładki mieściły się na telefonie. Ekran „Szukaj” przy 1–3 meczach bez
+filtrów mówi „To jedyny mecz do zapisania w Bojo” i daje „Zorganizuj mecz” oraz „Zobacz
+turnieje”. Kreator turnieju pokazuje „Kto widzi turniej” nad przyciskiem „Utwórz
+turniej”. Główne przyciski (zapis w oknie, „Opublikuj mecz”, „Udostępnij wyniki”,
+„Powiadom o nowych meczach”) są bursztynowe, zapis z akceptacją niebieski. „Usuń
+konto” mówi, że mecze organizowane przez tę osobę zostaną usunięte.
+
+MECHANIKA: `components/map/UnifiedLocationPickerImpl.tsx`, `searchExplorerFields()`
+w `lib/api.ts`, `skrocAdres()` w `lib/utils.ts` (używana przez `eventLocation()`
+i `miastoMeczu()`), `/api/geocode?q=…&limit=5`, `eventShareText()` w
+`lib/eventShare.ts`, `components/events/ZaprosZnajomychPanel.tsx`, `poprzedniSklad()`
+w `lib/playerInvites.ts`, `app/grupy/[id]/GroupDetailClient.tsx`,
+`components/groups/SkladGrupy.tsx`, `components/map/VenueExplorer.tsx`,
+`app/turnieje/nowe/page.tsx`, `app/profil/page.tsx`. Bez migracji.
+
+### 2026-12-20 (3) — Bojo: oferta z rezerwy u góry strony meczu, rezerwa włączona w kreatorze, cena na liście meczów
+
+PROBLEM: gość bez konta w Bojo nie widział, czy jest w składzie, na rezerwie, czy czeka
+na akceptację, a oferta zwolnionego miejsca leżała nisko w zakładce Skład. Po zapisie
+okno sprzedawało konto i nic nie mówiło o meczu. Organizator nie dostawał podpowiedzi,
+gdy dwa dni przed meczem brakowało ludzi, a rozliczenie porównywało zebrane pieniądze
+z sumą od składu zamiast z ceną boiska. Kreator chował listę rezerwową i nazwę meczu.
+Lista meczów nie pokazywała ceny, a literówka w nazwie miasta kończyła się pustą listą.
+
+ROZWIĄZANIE BOJO: strona meczu w Bojo pokazuje u góry stan zapisu gościa („Grasz w tym
+meczu”, „Rezerwa: jesteś N. w kolejce”, „Oczekujesz na akceptację”) i ofertę miejsca
+z rezerwy z przyciskami „Wchodzę” / „Odpuszczam” (także dla gościa bez konta). Gdy wpis
+gościa zniknie, Bojo mówi „Nie ma Cię już na liście”. Okno po zapisie bez konta
+pokazuje mecz, „Do kalendarza”, „Zaproś kolegę” i osobną sekcję „Załóż konto
+w 15 sekund”. Strona „Twój zapis” ma „Przejdź do meczu” i „Do kalendarza”. Organizator
+widzi kartę „Brakuje N osób do kompletu” na 3 dni przed meczem, „Rozliczenie boiska”
+(boisko, zebrane od graczy, brakuje), okno przed „Zamknij zapisy” i przed odrzuceniem
+prośby. Kreator Bojo startuje z włączoną listą rezerwową, pyta o „Nazwę meczu” na
+początku ostatniego kroku z podpowiedzią z dnia i miejsca (np. „Sobotnia piłka · Orlik
+Rataje”). Edycja meczu pyta o koszt boiska, jak
+kreator. Karta na liście meczów pokazuje cenę („20 zł / os.” albo „za darmo”)
+i „Brakuje N”; wyszukiwanie znajduje mecze po mieście i przy literówce pyta „Chodziło
+Ci o Poznań?”. Kafelek „Turnieje” na stronie głównej liczy tylko turnieje, które
+trwają albo się zaczną. Link do prywatnego meczu ma w komunikatorze podgląd
+„Zaproszenie na mecz w Bojo” (od 2026-12-21 z nazwą, terminem i miejscem, patrz
+wpis z tego dnia).
+
+MECHANIKA: `app/wydarzenia/[id]/EventDetailClient.tsx` (blok `data-status-meczu`,
+`data-oferta-miejsca`, `data-brakuje-do-kompletu`, `data-rozliczenie-boiska`),
+`app/gracz/przejmij/[token]/PrzejmijClient.tsx`, `lib/podpowiedzNazwyMeczu.ts`,
+`podpowiedzLiterowki()` w `lib/searchText.ts`, `app/wydarzenia/nowe/page.tsx`,
+`app/wydarzenia/[id]/edytuj/page.tsx`, `components/EventBrowseCard.tsx`,
+`app/wydarzenia/EventsListView.tsx`, `metadataDlaMeczu()` w `app/wydarzenia/[id]/eventMeta.ts`,
+`components/home/landing/liczbyBojo.ts`. Bez migracji.
+
+### 2026-12-20 — Turniej w Bojo: osobny czas meczu w fazie pucharowej
+
+PROBLEM: turnieje firmowe i halowe często grają drabinkę dłużej niż grupy (np. grupy
+11 minut, ćwierćfinały i finał 12 minut). Ustawienia turnieju w Bojo miały jedno pole
+„Czas meczu”, więc organizator nie mógł tego ustawić sam, a terminarz dawał każdemu
+meczowi ten sam odstęp.
+
+ROZWIĄZANIE BOJO: w turnieju „grupy, potem puchar” Zasady gry w Bojo mają dwa pola:
+„Czas meczu w grupach” i „Czas meczu w pucharze”. Generowany terminarz rozstawia mecze
+drabinki co czas pucharu plus przerwa, zegar meczu i automatyczny start/koniec liczą
+czas fazy, a strona turnieju pokazuje oba czasy. Zmiana czasu nie przesuwa godzin
+w gotowym terminarzu; trzeba wygenerować go jeszcze raz.
+
+MECHANIKA: migracja `221` (`turnieje.czas_meczu_puchar_min`, funkcja
+`czas_gry_meczu_min()`), `czasGryMeczu()` w `lib/zegarMeczu.ts`; szczegóły w
+[funkcje.md](./funkcje.md) i [baza-danych.md](./baza-danych.md).
+
+PYTANIA:
+- Czy w turnieju w Bojo mecze pucharowe mogą trwać dłużej niż grupowe?
+- Gdzie organizator ustawia czas meczu fazy pucharowej w Bojo?
+- Czy zmiana czasu meczu przesuwa godziny w gotowym terminarzu turnieju w Bojo?

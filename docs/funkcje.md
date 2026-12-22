@@ -1028,7 +1028,11 @@ ich układ, nie tylko kolory.
   boisko stoi pionowo i wypełnia sekcję (`slice`), od `md` leży poziomo, całe
   i wyśrodkowane (`meet`). Wcześniej jeden pionowy rysunek z
   `preserveAspectRatio="none"` rozjeżdżał się na szerokim ekranie w płaski pas
-  z owalnym kołem środkowym.
+  z owalnym kołem środkowym. **Hero i zaproszenie biorą wariant `szeroko`**
+  (2026-12-21): `meet` mierzyło boisko WYSOKOŚCIĄ sekcji, więc na komputerze było
+  węższe od kolumny treści i linie bramkowe przecinały tekst. `szeroko` mierzy je
+  szerokością sekcji (`slice`, najwyżej 1440 px), linie boczne mogą wyjść poza
+  górę i dół. Ekran ładowania i logowanie zostają przy całym boisku (`meet`).
 
 ### Pasek znika całkiem na `/`, `/wydarzenia`, `/mapa` (historyczne, do 2026-12-04)
 
@@ -1157,11 +1161,13 @@ wysyła wartość i nadal się waliduje. Wyłączenie „Mecz płatny" CZYŚCI k
 Na dole kroku stoi „Biorę udział" (z wyborem bramkarz/z pola, gdy podział jest
 włączony) — pod przełącznikiem, który tę kontrolkę włącza, nie nad nim.
 
-**„Lista rezerwowa" w kreatorze startuje WYŁĄCZONA — od 2026-12-04, decyzja właściciela**
-(od 2026-08-27 startowała włączona). Wszystkie trzy przełączniki kroku 1 dokładają
-zachowanie, które organizator włącza świadomie. Domyślne `false` dotyczy WYŁĄCZNIE
-kreatora: kolumna ma `DEFAULT true` (migracja `124`), strona edycji i mapper
-`lib/events.ts` czytają `?? true`, więc istniejący mecz nie traci rezerwy po cichu.
+**„Lista rezerwowa" w kreatorze startuje WŁĄCZONA — od 2026-12-20, decyzja właściciela**
+(audyt Lovable C8; od 2026-12-04 do 2026-12-20 startowała wyłączona, wcześniej od
+2026-08-27 włączona). Wyłączona i schowana w „Więcej ustawień” sprawiała, że przy
+komplecie zapisy po prostu się zamykały. Włączona sama rozwija „Więcej ustawień” na
+ostatnim kroku, a pod licznikiem miejsc stoi „Kolejni chętni trafią na listę
+rezerwową.”. Szkic bez tego pola też wchodzi jako włączony. Kolumna ma `DEFAULT true`
+(migracja `124`), strona edycji i mapper `lib/events.ts` czytają `?? true`.
 Pilnuje tego `src/__tests__/listaRezerwowa.test.ts`.
 
 **Krzyżyk w pasku kroków kreatora** (od 2026-12-04) zamyka tworzenie meczu przez
@@ -1432,6 +1438,101 @@ dolnym strony meczu (`P-7`): to jest dosłownie argument, którym organizator pr
 graczy przed zakładaniem konta. Bez `stan` (wywołania z listy, gdzie składu nie ma pod
 ręką) zachowanie jest identyczne jak dotąd — bezpiecznik wsteczny. Wołający: panel
 „Mecz gotowy", `ZaprosZnajomychPanel` (dostaje `stan` jako opcjonalny prop).
+
+**Płatność i akceptacja w zaproszeniu (D3, 2026-12-20).** Przy płatnym meczu czwarta
+linia dostaje w nawiasie sposoby płatności z `acceptedPaymentMethods` („(BLIK lub
+gotówka)”), a mecz z akceptacją dokłada na końcu „Organizator zatwierdza każdy zapis.”
+Gracz pytał o to zaraz po „ile” i „kiedy”, a dowiadywał się dopiero na stronie meczu.
+
+**Karta „Zaproś” (B5, 2026-12-20):** „Wyślij link” (bursztynowy), „Kopiuj link” (po
+kliknięciu „Skopiowano”, wcześniej „OK”) i „Kod QR” (`OknoKoduQr`, ten sam co przy
+turniejach). Od 2026-12-20 napis „Zaproś” stoi w osobnej linii, a trzy przyciski pod nim
+w jednym rzędzie równej szerokości (środkowa kolumna trochę szersza na „Skopiowano”);
+wcześniej dzieliły wiersz z napisem i „Kod QR” spadał sam do drugiej linii.
+**Od 2026-12-21 „Kod QR” zniknął z karty meczu, a napis i dwa przyciski stoją w jednej
+linii** (decyzja właściciela): kodu meczu nikt nie pokazywał na boisku, a trzeci przycisk
+wypychał napis do osobnego wiersza. Kod QR turnieju zostaje (`OknoKoduQr`). Ikona w pasku i przycisk w karcie „Brakuje do kompletu” też mówią
+„Wyślij link”, więc jedna czynność ma na stronie meczu jedną nazwę. „Wyślij skład”
+zostaje osobno przy liście, bo wysyła inny tekst.
+
+**Karta „Brakuje N” (przegląd Lovable 21.12, P3, 2026-12-21).** Organizator widzi ją
+w zakładce Skład zawsze, gdy są wolne miejsca, mecz się nie zaczął, nie jest odwołany
+i zapisy są otwarte (wcześniej dopiero 72 h przed meczem, czyli w praktyce za późno, żeby
+zebrać skład). Duże „Brakuje N”, „X z Y” i pasek zapełnienia, a pod nimi gotowa wiadomość
+(`tekstBrakujacych()` w `lib/eventShare.ts`, `data-tekst-brakujacych`): kiedy i gdzie
+w jednej linii (krótkie miejsce z `miejsceKrotko()` w `lib/utils.ts`: nazwa i miasto
+zamiast pełnego adresu z geokodera), ilu brakuje z ceną i sposobem płatności, „Wpisujcie
+się z linku, bez zakładania konta.”. Jedna bursztynowa akcja „Wyślij na grupę”
+(udostępnianie z tym tekstem, `skad: 'brakuje'`), obok „Kopiuj tekst” i „Zaproś
+z ekipy”/„Zaproś imiennie”, pod spodem „Pokaż kod QR na boisku”. Przy meczu prywatnym
+na dole „Znajomi nie wystarczą?” z „Zmień na publiczny” (to samo potwierdzenie co
+wcześniej). Gdy karta jest widoczna, panel `ZaprosZnajomychPanel` w zakładce Skład się
+chowa, bo robiłby to samo drugi raz.
+
+**Przegląd Lovable 21.12, runda 2 (2026-12-21).** Reszta propozycji z tego przeglądu,
+po karcie „Brakuje N” wyżej:
+
+- **Okno po zapisie (P2).** Gość bez konta: podsumowanie (tytuł, termin, krótkie miejsce
+  z `miejsceKrotko()`, wiersz `data-kwota-po-zapisie` „Płacisz organizatorowi 20 zł ·
+  gotówka”, przy rezerwie i prośbie „Koszt, gdy wejdziesz do składu”), „Do kalendarza”,
+  „Zaproś kolegę”, zdanie o mailu, jedna bursztynowa akcja „Gotowe, pokaż mecz”, pod nią
+  zachęta „Grasz częściej? Załóż konto ›” (`data-zacheta-konta`). Korzyści, Google
+  i hasło pokazują się dopiero po jej dotknięciu (`kontoPoZapisieOtwarte`). Jedna
+  nazwa: „konto” („Załóż konto przez Google”, „Załóż konto”), wszędzie „30 sekund”.
+  Link „Lub potwierdź tutaj” usunięty (nie mówił, co potwierdza); „Zapisz sobie link
+  do swojego zapisu” został jako cichy link. Wariant dla e-maila z kontem bez zmian.
+  Osoba z kontem po zapisie do składu dostaje okno `data-okno-po-zapisie` (te same
+  dane, bez konta) zamiast dymka „Dołączyłeś do meczu!”; rezerwa i prośba dalej dymkiem.
+- **Krok „Gdzie gracie?” od listy (P4).** `components/events/WyborMiejscaLista.tsx`:
+  pole szukania (katalog, obiekty z wybranym sportem wyżej), „Ostatnio” (do trzech
+  boisk, `wczytajOstatnieBoiska()` w `lib/lastVenue.ts`, klucz `bojo_ostatnie_boiska_v2`,
+  stary jednoelementowy v1 czytany dalej), „Boiska w pobliżu” (`lib/boiskaWPoblizu.ts`,
+  kadr 6 km). Środek listy: pozycja, gdy zgoda na lokalizację już jest; inaczej okolica
+  ostatniego boiska („W pobliżu ostatniego boiska”); inaczej przycisk „Pokaż boiska koło
+  mnie”, który dopiero pyta o zgodę. Mapa (`UnifiedLocationPicker`) po „Nie ma na
+  liście? Wskaż na mapie”, z powrotem „← Wróć do listy boisk”. Wyczyszczenie wybranego
+  boiska wraca do listy.
+- **Jeden ekran szukania (1.2, 1.3).** `/wydarzenia` przekierowuje (307) na
+  `/mapa?gry=1`, przenosząc `sport` i `alert=1` (`adresSzukajZListy()`
+  w `lib/filtryListy.ts`); z mapy strony zniknął. `EventsListView` zostaje, bo rysuje
+  tło ekranu logowania. `/gracze`, „Wstecz” z kreatora i profilu gracza, reset hasła
+  i usunięcie meczu prowadzą wprost na `/mapa?gry=1`. Na „Szukaj” przy 1–3 meczach kafel
+  „Bojo dopiero startuje” ma bursztynowe „Powiadom o nowych meczach”, a „Zorganizuj mecz”
+  jest zwykłym przyciskiem; pływająca pigułka alertu chowa się, gdy kafel jest na
+  ekranie. Menu gościa: „Szukaj / Turnieje / Boiska” (wcześniej „Mecze”, a u
+  zalogowanego „Mecze” to `/moje-gry`).
+- **Wejście do kreatora bez konta (P5).** `AuthForm` z propem `start` otwiera ekran
+  wyboru (`data-ekran-startowy`): „Załóż mecz i wyślij link ekipie”, trzy korzyści,
+  Google, „Załóż konto e-mailem”, „Mam już konto. Zaloguj się”.
+- **Nagłówek i skład (P6).** Pigułka ceny bez sposobu płatności: dopisek „· gotówka”
+  był tu jeden dzień i wycofany (właściciel: rozjeżdżał wiersz pigułek, a sposób jest
+  w Rozliczeniach). W Rozliczeniach gracz ze składu i gość mają jedną kartę „Twoja
+  płatność” (kwota, sposób, numer BLIK, karty sportowe przez prop `kartySportowe`);
+  osobna karta „Jak zapłacić” zostaje tylko organizatorowi i osobom bez własnej
+  karty płatności (`maKarteSwojejPlatnosci`). W składzie bez godziny zapisu (na rezerwie zostaje, bo
+  ustawia kolejkę); zaproszenie, „Wyślij skład” i „Brakuje N” podają nazwę miejsca
+  z miastem (`miejsceKrotko()`), pełny adres tylko bez rozpoznanego miasta.
+- **„Mecz gotowy”.** Pole z zaproszeniem rośnie do wysokości tekstu (wcześniej 5 linii
+  i ucięta linia z ceną). Pasek o cookies nie pokazuje się zalogowanym i po
+  zalogowaniu zapisuje zgodę na urządzeniu (`CookieBanner.tsx`).
+- **„Moje mecze”.** Tytuł karty w dwóch liniach (`line-clamp-2`), przy własnym
+  nadchodzącym meczu z wolnymi miejscami wiersz `data-wyslij-brakujacym` „Brakuje N ·
+  Wyślij link” (ten sam tekst co karta „Brakuje N”).
+- **Komputer.** Przycisk „Zorganizuj mecz” i link „Znajdź mecz” na stronie głównej się
+  nie łamią (`whitespace-nowrap`).
+- **Tablet (dopisane 21.12 wieczorem).** Strona główna ma dwie kolumny dopiero od `lg`
+  (1024 px), nie od `md`: przy 768 px tablica meczu (480 px) zostawiała nagłówkowi
+  ~130 px i wchodziła na tekst. To samo „Koniec liczenia w wątku.” i stopka. Pilnuje
+  `e2e/landing-szerokosci.klikalnosc.spec.ts`: 13 szerokości od 360 do 1440 px,
+  nagłówek ma min. 280 px, tablica (`data-tablica-hero`) nie nachodzi na tekst, brak
+  przewijania w bok. Linie boiska w hero (`LinieBoiska szeroko`) od `md` rysuje CSS:
+  boisko wypełnia sekcję ze wszystkimi czterema liniami.
+
+**Kolor przycisku zapisu (E2, 2026-12-20).** „Zapisz mnie” i „Zapisz się” (gość) w oknie
+potwierdzenia są bursztynowe jak każde główne działanie; przy meczu z akceptacją,
+gdy jest miejsce, niebieskie (wariant `akceptacja` w `Button.tsx`), w kolorze paska
+„Organizator musi zaakceptować”. Wariant zamiast `className`, bo `Button` skleja
+klasy bez rozstrzygania konfliktów i `bg-…` z zewnątrz nie wygrywa z wariantem.
 
 Trasa `/d/[code]` zostaje żywa dla linków już rozesłanych; zniknęła tylko jako drugi,
 konkurencyjny przycisk „Udostępnij" na tej samej stronie.
@@ -3053,7 +3154,7 @@ osobno:
 3. **Pusta mapa tłumaczy się sama** — gdy ani jeden mecz nie ma lokalizacji, na
    kafelkach stoi zdanie, że to brak danych, a nie awaria, i że na liście są wszystkie.
 
-Pilnuje tego `e2e/mapa-bez-wspolrzednych.klikalnosc.spec.ts` (atrapa PostgREST, bez bazy).
+Pilnował tego `e2e/mapa-bez-wspolrzednych.klikalnosc.spec.ts`; usunięty 2026-12-21 razem z listą `/wydarzenia` (przekierowuje na „Szukaj”, które ma własną mapę), więc ta mapa listy nie jest już osiągalna dla gracza.
 
 **Seedy ustawiają współrzędne** — do 2026-08-23 nie robił tego żaden, więc KAŻDY widok
 mapy na danych testowych był pusty (111 ze 112 zaseedowanych meczów bez `lat`). Każdy
@@ -3411,9 +3512,18 @@ wyłączają gest przez `data-bez-swipe`.
 - **Licznik miejsc mniejszy:** cyfry 60 px zamiast 96 px, kółka 24 px w wyrównanych
   rzędach (`kolumnySlotow()` w `lib/slotyMeczu.ts`, najwyżej 10 w rzędzie: 14 miejsc to
   7 + 7, nie 10 + 4).
-- **„Otwórz dla okolicy” to osobny kafelek** z jednym zdaniem opisu
-  (`components/events/KafelekOtworzDlaOkolicy.tsx`, `data-otworz-dla-okolicy`) pod kartą
-  „Zaproś”; z panelu `ZaprosZnajomychPanel` przycisk zniknął.
+- **„Otwórz dla okolicy” to osobny kafelek** (od 2026-12-20 przycisk brzmi „Zmień na publiczny”,
+  a wszystkie miejsca mówią „publiczny/prywatny”, audyt Lovable B6) z jednym zdaniem opisu
+  (`data-otworz-dla-okolicy`) pod kartą „Zaproś”; z panelu `ZaprosZnajomychPanel` przycisk
+  zniknął. **Od 2026-12-21 (przegląd Lovable 21.12, P3) kafelka nie ma**: sekcja „Znajomi
+  nie wystarczą?” z przyciskiem „Zmień na publiczny” siedzi na dole karty „Brakuje N”
+  (`data-brakuje-do-kompletu`, tylko mecz prywatny). Komponent `KafelekOtworzDlaOkolicy.tsx`
+  usunięty.
+- **Przełącznik „Mecz publiczny” w Ustawieniach pyta jak przycisk** (od 2026-12-21,
+  przegląd Lovable 21.12). Wcześniej jedno dotknięcie przełącznika wystawiało prywatny mecz
+  na publiczną listę, choć przycisk „Zmień na publiczny” o tym samym skutku pytał. Dziś
+  przejście na publiczny idzie przez to samo okno (`handleOtworzDlaOkolicy`); przejście
+  na prywatny zawęża dostęp, więc pytania nie ma.
 - **Karta „Prośby o dołączenie” tylko przy oczekujących prośbach** (wcześniej stała pusta
   z „Na razie nikt nie czeka”).
 - **Kafelek turnieju** (`KartaTurnieju`): bursztynowa data i godzina w górnej linii, nigdy
@@ -3552,7 +3662,54 @@ widziałaby przycisku dołączenia do meczu. **Karta „Po meczu" (`PoMeczuCard`
 uniwersalna** — żyje wyłącznie w zakładce Skład, żeby nie duplikować się z jej własną
 treścią (roster, zarządzanie graczami) na każdej innej zakładce.
 
-**Karta „Kiedy i gdzie" — na górze zakładki Skład, od 2026-08-30.** Termin
+**Nagłówek meczu od 2026-12-21 (warianty „B2”, „R1”, „O1”, „L1” wybrane przez
+właściciela z makiet).** Zastępuje opisy niżej w tym, co dotyczy nagłówka:
+- **Karta „Kiedy i gdzie” przeszła do nagłówka**, zaraz pod tytuł (`data-kiedy-gdzie`),
+  widoczna na każdej zakładce. Stara karta na zakładce Skład zniknęła, tak samo
+  bursztynowa linijka z datą nad tytułem i szary wiersz „sport · miejsce, adres”.
+  Wiersz 1: data (`'EEEE, d MMMM'`) i godziny (`data-termin-meczu`), „za 3 h”,
+  przycisk kalendarza; organizator i delegat z edycją dotykają daty, żeby otworzyć
+  zmianę terminu (`openEditWhen`). Wiersz 2 (`data-miejsce-meczu`): u góry
+  `eventLoc.secondary` (miasto, ulica; miasto z przodu składa `adresZMiastemNaPoczatku()`
+  z `miastoMeczu()`, a `getEvent()` od 2026-12-21 pobiera do tego `fields.city`), pod nim `eventLoc.primary` (nazwa obiektu)
+  ucięta do jednej linii; bez adresu sama nazwa. Obiekt z katalogu prowadzi do
+  `/boisko/[id]`, przycisk nawigacji składa `linkDojazdu()`.
+- **Linia statusu stała się pigułkami** (`data-pigulki-meczu`): „✓ Grasz” (zielona),
+  „Rezerwa · N.” (niebieska, bez zdania o powiadomieniu: rezerwa ma własną sekcję
+  w składzie), „Publiczny”/„Prywatny”, cena „X zł / os.” albo „Za darmo” (cena
+  zniknęła z rogu licznika). Karty z decyzją (oferta miejsca, prośba czekająca,
+  „Wymaga akceptacji”, zniknięty wpis gościa) zostają kartami pod pigułkami.
+- **Organizator:** bursztynowe „★ Organizujesz” nad tytułem (`data-organizujesz`)
+  zamiast „Organizujesz i grasz” / „Organizujesz, nie grasz w składzie”. Linijka
+  „Organizuje X” zniknęła z nagłówka; to samo mówi karta „Organizator” na dole Składu.
+- **Licznik:** kółka miejsc stoją OBOK ułamka (siatka `minmax(0, 1.375rem)`, ta sama
+  `kolumnySlotow()`), cyfra 48 px zamiast 60 px. Karta jest mniej więcej o połowę niższa.
+
+**Dopisane tego samego dnia (2026-12-21, druga runda):**
+- **Rozmowa w stronie.** Zakładka Rozmowa nie przechodzi już od razu na pełny ekran:
+  pod nagłówkiem stoi okno czatu o stałej wysokości (`h-[60svh] min-h-[340px]`,
+  `data-czat-w-stronie`) z przyciskiem „Pełny ekran”. Dopiero on włącza dawny układ
+  (`czatPelny` → `rozmowaPelnoekranowa`, pomiar `useOknoCzatu` tylko wtedy). Na pełnym
+  ekranie ikona zwijania (`data-czat-pelny-zamknij`) i strzałka wstecz wracają do
+  widoku w stronie; zejście z zakładki zeruje tryb.
+- **Wszystkie pigułki w jednym rzędzie w nagłówku** (`data-pigulki-meczu`), drugi
+  rząd pod składem zniknął. Kolejność: status („Grasz”, „Rezerwa · N.”, bursztynowe
+  „Obserwujesz”), „Publiczny/Prywatny” (organizator i delegat z edycją: otwiera
+  `visOpen`), pieniądze (przed meczem cena albo „Za darmo”; po starcie płatnego meczu
+  „Rozliczono” / „N osób nie zapłaciło” dla `isOwner || canManagePayments`, „Zapłacono” /
+  „Zapłać” dla gracza ze składu), niebieskie „Wymaga akceptacji” (nie dla obcego, który
+  widzi kartę z wyjaśnieniem tuż pod spodem), ekipa (`canManageEvent`: otwiera
+  `WybierzGrupeDialog`, „Dodaj do ekipy”; pozostali: link do `/grupy/[id]`).
+- **Termin zawsze w jednej linii** (`TerminJednaLinia` w `EventDetailClient.tsx`,
+  `data-termin-meczu`). Na wąskim telefonie data z godziną i odliczaniem łamała się na
+  dwie linie. Komponent mierzy po renderze (`scrollWidth > clientWidth`) i schodzi
+  o krok, póki się nie mieści: krótki dzień tygodnia („Śr., 23 grudnia”, pełny miesiąc
+  czyta się lepiej niż „gru”), krótki miesiąc („Śr., 23 gru”), bez godziny końca, bez
+  pigułki „za N h” (ucięta wygląda jak błąd); dopiero potem wielokropek. Zmiana
+  szerokości (obrót, okno) zaczyna od pełnej formy.
+
+**Karta „Kiedy i gdzie" — na górze zakładki Skład, od 2026-08-30 (od 2026-12-21
+w nagłówku, patrz wyżej).** Termin
 i miejsce były wprawdzie w pasku nagłówka, ale w jednej linijce chipów, gdzie adres
 jest `truncate` (urywa się w połowie ulicy), a **dojazdu nie było wcale**: link
 „Nawiguj" siedział wyłącznie w okienku otwieranym po dotknięciu miejsca SPOZA
@@ -3592,7 +3749,13 @@ więc warunek przestał być potrzebny.
 
 **Kalendarz pobiera termin jako plik `.ics`** (`lib/kalendarz.ts`, składany
 w przeglądarce, bez backendu i bez paczek); iOS i Android otwierają `text/calendar`
-natywnym kalendarzem. Widoczny dla każdego, także niezapisanego — kalendarz bywa tym,
+natywnym kalendarzem. **Od 2026-12-21 przycisk otwiera menu** (`PrzyciskKalendarza.tsx`):
+„Kalendarz Google” (`linkGoogleKalendarz()`, formularz `calendar.google.com` z czasem
+ściennym i `ctz=Europe/Warsaw`) albo „Apple, Outlook (plik .ics)”. Powód: iPhone
+otwiera `.ics` zawsze w Kalendarzu Apple, a właściciel trzyma wszystko w Google. Link
+Google nie ma `UID`, więc drugie dotknięcie dokłada drugi wpis; aktualizację w miejscu
+daje tylko plik. Ten sam wybór (wariant z podpisem `podpis="Do kalendarza"`) stoi na ekranie po zapisie gościa i na stronie „Twój zapis” (`/gracz/przejmij/[token]`). Przycisk jest wypełniony na zielono jak „Nawiguj”: ciemny kafelek
+z szarą ikoną wyglądał na wyłączony. Widoczny dla każdego, także niezapisanego — kalendarz bywa tym,
 co rozstrzyga, czy da się dołączyć; znika po starcie meczu i przy odwołanym.
 
 Cztery rzeczy w tym pliku są nieoczywiste i mają testy (`__tests__/kalendarz.test.ts`):
@@ -4583,6 +4746,24 @@ powiadamiał odrzuconego gracza, nie jego. Nowy wyzwalacz na `event_participants
 w pełny, i `zwolnilo_sie_miejsce`, gdy komplet się rozpada — w obie strony wyłącznie
 przy zmianie STANU, nie przy każdym zapisie z osobna.
 
+**Nowe osoby w składzie (migracja `222`, od 2026-12-21).** Decyzja właściciela po
+przeglądzie Lovable 21.12: organizator ma wiedzieć, że skład rośnie, a nie tylko o
+komplecie. Wyzwalacz `powiadom_o_nowym_w_skladzie()` na `event_participants` (INSERT
+i UPDATE: nowy wpis w składzie właściwym albo akceptacja prośby / przyjęcie miejsca
+z rezerwy) wysyła `nowy_w_skladzie` z imieniem i stanem („Skład: 5 z 14, brakuje 9”).
+Argument z `079` przeciw pingowi przy każdym zapisie zostaje uszanowany przez
+ZBIERANIE: dopóki poprzedni wpis tego typu dla meczu jest nieprzeczytany, kolejny zapis
+aktualizuje go („3 nowe osoby w składzie”, licznik w `notifications.ile_zbiorczo`).
+Push wychodzi tylko przy INSERT (`102`), więc partia to jeden push. Pomija zapis, który
+domyka skład (wtedy `komplet_skladu`), zmiany zrobione przez organizatora, jego własny
+zapis, rezerwę, „Obserwuję” i prośby czekające na akceptację.
+
+**Podgląd linku do prywatnego meczu (od 2026-12-21).** `metadataDlaMeczu()` i
+`opengraph-image.tsx` pokazują dla prywatnego meczu to samo co dla publicznego (nazwa,
+termin, miejsce, stan miejsc). Do wyszukiwarki nadal nie wchodzi: `noindex, nofollow`,
+bez canonical, JSON-LD za progiem w `structuredData.ts`. Neutralne „Zaproszenie na mecz
+w Bojo” zostaje tylko dla meczu, którego nie ma.
+
 ---
 
 ## Poczta do gościa bez konta (migracja `133`)
@@ -5192,6 +5373,16 @@ potem ściśle od najbliższego terminu** (data i godzina startu). Do tej daty n
 stały otwarte zapisy, przez co turniej ze styczniowymi zapisami wisiał nad jutrzejszym
 (uwaga właściciela 2026-12-15, „kolejność wyświetlania turniejów”). „Zakończone”
 sortuje `turniejeZakonczone()`: najnowszy na górze (wcześniej kolejność z bazy, rosnąco).
+**Od 2026-12-20 zakończony turniej nie wisi w „Moje”, tylko w „Zakończonych”**
+(`turniejeMojeIZakonczone()`, decyzja właściciela po Lipnicy). Moje zakończone
+niepubliczne też tam trafiają (z plakietką roli), żeby po końcu nie znikały ze strony;
+próby nie. Turniej kończy się sam z ostatnim meczem (migracja `220`).
+**Od 2026-12-21 na komputerze (od 1024 px) `/turnieje` ma dwie kolumny** (wariant B,
+decyzja właściciela): po lewej zakładki i karty turniejów (od 1280 px w dwóch
+kolumnach), po prawej panel „Tak wygląda turniej w Bojo” albo wiersz dla organizatora.
+Panel przykleja się przy przewijaniu tylko na ekranie wysokim na co najmniej 960 px,
+bo z telefonem ma ~840 px i na niższym zasłaniałby własny dół. Wcześniej wszystko stało
+w jednej kolumnie 672 px, a telefon na samym dole. Na telefonie układ bez zmian.
 Niezalogowany i każdy, kto nie organizuje, ma w sekcji „Tak wygląda turniej w Bojo”
 przycisk „Zorganizuj turniej” do `/organizuj-turniej` (2026-12-18). Opis „karta Zapisy zawiera wyłącznie to, co przyjmuje
 zgłoszenia” wyżej jest historyczny: rozróżnienie niesie dziś kolejność i plakietka
@@ -5632,8 +5823,22 @@ mecz; na końcu sprawdza 70 meczów, każdy z każdym w turze, brak kolizji o te
 
 **Czas gry na meczu:** `turniej_mecze.czas_gry_min` (NULL = czas turnieju). Każde miejsce,
 które ma w ręku mecz (zegar, „minęło N min”, „trwa za długo” w `centrumTurnieju()`, minuta
-zdarzenia), czyta go przez `czasGryMeczu()` z `lib/zegarMeczu.ts`, nie z turnieju wprost.
-Interfejs nie ma jeszcze pola do ustawienia go ręką: ustawia go skrypt.
+zdarzenia, kalendarz, wyliczone przerwy, kolizja z przerwą), czyta go przez `czasGryMeczu()`
+z `lib/zegarMeczu.ts`, nie z turnieju wprost. Interfejs nie ma pola do ustawienia go na
+pojedynczym meczu: ustawia go skrypt.
+
+**Czas meczu w fazie pucharowej (od 2026-12-20, migracja `221`):** turniej „grupy +
+puchar” ma w „Zasadach gry” dwa pola: „Czas meczu w grupach” (`czas_meczu_min`) i „Czas
+meczu w pucharze” (`turnieje.czas_meczu_puchar_min`, NULL = jak grupy; pole pokazuje wtedy
+czas grup). Puchar to każdy mecz o fazie innej niż `grupa`/`liga`; grupa finałowa gra czasem
+grup. Pozostałe formaty mają jedno pole „Czas meczu”, a panel zdejmuje czas pucharu przy
+zmianie formatu na inny niż „grupy + puchar”. Kolejność w `czasGryMeczu()` (i w SQL
+`czas_gry_meczu_min()`, której używa automat): własny czas meczu → czas pucharu dla meczu
+drabinki → czas turnieju. Generator (`ulozHarmonogram()`) i szacunek (`szacunekCzasu()`,
+także w kreatorze) dają kolejce drabinki slot „czas pucharu + przerwa”. Zmiana w ustawieniach
+nie przesuwa godzin w gotowym terminarzu; zegar i automat liczą nowy czas od razu. Strona
+turnieju i opis generowania mówią „mecz w grupach 11 min, w pucharze 12 min”
+(`opisCzasuMeczu()`).
 
 **Tury:** grupa nazwana `T1`, `T2`… ma krótki znacznik w wierszu meczu („T1”) i pełną
 etykietę „Tura 1” (`nazwaGrupyPelna()` w `lib/turniejEtykiety.ts`, używana na stronie
@@ -5732,6 +5937,12 @@ Cztery uwagi organizatora przy zakładaniu GKS Cup (10 drużyn, grupy → puchar
   10 drużyn → 2 × 5 (było 3: 4, 3, 3), 12 → 3 × 4, 9 → 3 × 3, 11 → 4, 4, 3. Ta sama
   funkcja podpowiada kreatorowi. Przy polu „Ile grup” `opisPodzialuNaGrupy()` pisze
   „2 grupy po 5 drużyn”.
+- **Panel losuje tyle grup, ile ustawiono w turnieju (2026-12-20).**
+  `liczbaGrupDoLosowania()` bierze `turnieje.liczba_grup` (kreator, skrypt), a wzór
+  `domyslnaLiczbaGrup()` dopiero bez niego. Wcześniej panel brał sam wzór: turniej
+  „4 grupy po 5” w Tyczynie losował się w 5 grup po 4. Pole „Ile grup” i „Ustaw ręcznie
+  od nowa” stoją też obok „Losuj ponownie”, bo po pierwszym podziale pole znikało i liczby
+  grup nie dało się już zmienić.
 - **Karta drużyny bez numeru rozstawienia.** `turniej_druzyny.rozstawienie` ustawiały
   wyłącznie skrypty SQL zakładające turniej (np. `supabase/zadania/turniej-gks-cup-6-01.sql`);
   aplikacja go nie ustawia i nie używa przy losowaniu ani drabince. Drużyny dopisane
@@ -6495,7 +6706,7 @@ małego składu). Licznik składu na ekranie drużyny liczy do maksimum („5 z 
 miejsca: 7”). Szacunek czasu w kreatorze to jedna linijka pod formularzem.
 
 **Zasady gry** (`components/turnieje/ZasadyGry.tsx`), w kreatorze i w panelu → Ustawienia:
-czas meczu, przerwa, punkty za wygraną i remis (liga, grupy), ile drużyn wychodzi z grupy
+czas meczu (w „grupy + puchar” osobno dla grup i pucharu, `221`), przerwa, punkty za wygraną i remis (liga, grupy), ile drużyn wychodzi z grupy
 (grupy → puchar), mecz o 3. miejsce (puchar). Kreator pyta też o liczbę boisk i zakłada je
 od razu. Wcześniej kreator wpisywał 15 + 5 min na sztywno, a reszta szła z wartości
 domyślnych bazy bez żadnego pola.
@@ -6705,6 +6916,22 @@ samo. Liczby u góry PDF organizatora: drużyny, zawodnicy, mecze, gole (albo pu
 odwiedzający (bez pomiaru: obserwujący). **To podział widoku, nie granica dostępu**:
 `analityka_turnieju_aktywnosc()` i `_wiecej()` nadal zwracają organizatorowi komplet.
 
+**Admin wybiera wersję PDF przed wysłaniem (2026-12-20).** Admin na `/turnieje/[id]/raport`
+domyślnie dostaje pełny raport, czyli z analityką Bojo. Pobrany i przesłany dalej
+wyniósłby ją do organizatora, więc nad arkuszami (tylko dla admina) stoi przełącznik
+„Pełny (Bojo)” / „Dla organizatora”. Druga pozycja liczy `pelny = false`, czyli daje
+dokładnie ten raport, który organizator pobiera sam. Plik pełnej wersji ma końcówkę
+`-raport-bojo.pdf`, organizatorskiej `-raport.pdf`, żeby dało się je odróżnić w Pobranych.
+
+**Zakładka „Statystyki” w panelu turnieju pokazuje wersję organizatora także adminowi
+(2026-12-20).** Wcześniej `pelny` zależało od tego, KTO patrzy, więc admin w panelu widział
+konta z e-mailami, zalogowanych i drogę do drużyny i brał to za widok organizatora. Dziś
+panel przekazuje `dlaOrganizatora` do `StatystykiTurnieju`, a adminowi pokazuje nad liczbami
+odnośnik do `/admin/analityka/turnieje/[id]`, gdzie jest komplet. „Raport PDF” z panelu
+otwiera raport z `?dla=organizatora`, czyli z przełącznikiem ustawionym na organizatora.
+Do analityki Bojo doszły też „Typowa wizyta” (mediana czasu, w zakładce i w PDF) oraz
+„Zostali dłużej niż minutę”; organizatorowi zostaje „Łączny czas oglądania”.
+
 Raport turnieju od `215` **nie liczy obsługi**: organizatora, osób z
 `turniej_osoby` i adminów, łącznie z ich wejściami sprzed zalogowania tego dnia
 (cały pseudonim). Przegląd `/admin/analityka/wejscia` liczy wszystkich, więc
@@ -6788,6 +7015,15 @@ albo odpowiadasz na pytanie o aplikację, nie zakładaj, że to działa:
 | tabela `games` | zastąpiona przez `events` w `002` |
 
 **Aktywna mapa to `VenueExplorer.tsx`** (strona `/mapa`) oraz pickery lokalizacji.
+
+**Picker miejsca meczu: jedno pole, dwa źródła (C1, 2026-12-20).**
+`UnifiedLocationPickerImpl.tsx` szuka w katalogu (`searchExplorerFields()`, każde słowo
+osobno, więc „Orlik Poznań” trafia w obiekt z „orlik” w nazwie i „poznan” w adresie),
+a gdy obiektów jest mniej niż trzy, po odpowiedzi katalogu pyta Nominatima
+(`/api/geocode?q=…&limit=5`) i dokłada sekcję „Adresy” w tej samej liście. Lupa i Enter
+biorą pierwszą pozycję. Komunikat „żadne ze znalezionych miejsc nie ma w opisie sportu”
+zniknął: obiekty z wybranym sportem i bliżej środka mapy stoją wyżej, reszta niżej.
+„Nie znaleźliśmy…” pada dopiero, gdy oba źródła odpowiedziały pusto.
 
 ## Wydajność: poprawki po audycie z 2026-12-05
 
@@ -6912,7 +7148,8 @@ Poprawione od razu, bo nie wymagały decyzji produktowej:
   niego z ostatniego zapisu na mecz (`getPublicPlayer()` w `lib/players.ts`). Organizator,
   który sam nie zapisał się na mecz, był „Graczem”, choć strona meczu podpisywała go imieniem.
   Gdy gracz nie ma żadnego meczu ani historii, zamiast trzech zer stoi jedno zdanie, a sekcja
-  „Ostatnie mecze” znika. Podpisy kafli odmieniają się („0 goli”, „1 gol”).
+  „Ostatnie mecze” znika (od 2026-12-20 dwie listy: „Nadchodzące mecze” od najbliższego
+  i „Rozegrane mecze”, audyt Lovable L3). Podpisy kafli odmieniają się („0 goli”, „1 gol”).
 - **„Zgłoś drużynę” dla gościa** prowadzi wprost do zakładania konta
   (`adresZgloszeniaGoscia()` w `lib/zgloszenieDruzyny.ts`: `mode=rejestracja`,
   `powod=zgloszenie`, powrót do `/turnieje/[id]/zglos`). Pod przyciskiem na karcie zapisów
@@ -6961,7 +7198,9 @@ Właściciel przeszedł propozycje audytu jedna po drugiej (strona decyzji z kar
 - **Ekran konta po „Zgłoś drużynę”** pokazuje kartę „Zgłaszasz drużynę na” z nazwą i datą
   turnieju (`components/auth/TurniejZgloszenia.tsx`, id z `next`).
 - **Profil organizatora otwarty ze strony meczu** (`/gracz/[id]?z=<id meczu>`) ma przy
-  strzałce „wstecz” nazwę meczu (`getMeczPowrotu()` w `lib/players.ts`). Osobny kafel „Wróć do
+  strzałce „wstecz” napis „Wróć do meczu” (od 2026-12-21; wcześniej tytuł meczu, który
+  zwykle jest nazwą obiektu, więc strzałka wyglądała jak link do obiektu). Tytuł meczu
+  (`getMeczPowrotu()` w `lib/players.ts`) zostaje w `aria-label`. Osobny kafel „Wróć do
   meczu” był w pierwszej wersji i wypadł: mówił to samo co strzałka.
 - **Zakładanie konta ma „Masz już konto? Zaloguj się” zaraz pod opisem**, nie tylko pod
   formularzem: kapitan z kontem nie musi przewijać całej rejestracji.

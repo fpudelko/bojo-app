@@ -32,22 +32,16 @@ function mecz(overrides: Partial<EventMeta> = {}): EventMeta {
   };
 }
 
-/** Wszystko, co w metadanych mogłoby zdradzić prywatny mecz. */
-function ujawnia(meta: unknown): string {
-  return JSON.stringify(meta);
-}
-
-describe('metadataDlaMeczu — próg widoczności', () => {
+describe('metadataDlaMeczu — mecz prywatny', () => {
+  // Since 2026-12-21 (owner's call, Lovable review 21.12, 2.1) the chat
+  // preview of a private match shows name, date and place, like a public one.
+  // What stays private is search: noindex, nofollow, no canonical.
   for (const visibility of ['private', 'group', 'nieznana-wartosc']) {
-    it(`nie ujawnia nazwy, terminu ani miejsca dla visibility="${visibility}"`, () => {
+    it(`podgląd linku opisuje mecz dla visibility="${visibility}"`, () => {
       const meta = metadataDlaMeczu('abc', mecz({ visibility }));
-      const tekst = ujawnia(meta);
-
-      expect(tekst).not.toContain('Gierka na Ratajach');
-      expect(tekst).not.toContain('Orlik Rataje');
-      expect(tekst).not.toContain(jutro());
-      expect(tekst).not.toContain('18:00');
-      expect(tekst).not.toContain('Kwiatowa');
+      expect(String(meta.openGraph?.title)).toContain('Gierka na Ratajach');
+      expect(String(meta.openGraph?.title)).toContain('18:00');
+      expect(String(meta.openGraph?.description)).toContain('Orlik Rataje');
     });
 
     it(`trzyma visibility="${visibility}" poza indeksem`, () => {
@@ -57,8 +51,10 @@ describe('metadataDlaMeczu — próg widoczności', () => {
     });
   }
 
-  it('mecz, którego nie ma, wygląda tak samo jak prywatny', () => {
-    expect(metadataDlaMeczu('abc', null)).toEqual(metadataDlaMeczu('abc', mecz({ visibility: 'private' })));
+  it('mecz, którego nie ma, dostaje neutralne zaproszenie poza indeksem', () => {
+    const meta = metadataDlaMeczu('abc', null);
+    expect(meta.openGraph?.title).toBe('Zaproszenie na mecz w Bojo');
+    expect(meta.robots).toEqual({ index: false, follow: false });
   });
 });
 
@@ -170,13 +166,5 @@ describe('metadataDlaMeczu — argument „bez konta” (Z-3)', () => {
     const meta = metadataDlaMeczu('abc', mecz({ max_players: 14, status: 'cancelled' }), 2);
     expect(meta.description).not.toContain('bez zakładania konta');
     expect(meta.openGraph?.description).not.toContain('zapis bez konta');
-  });
-
-  it('prywatny mecz nie zdradza tytułu, miejsca ani daty', () => {
-    const meta = metadataDlaMeczu('abc', mecz({ visibility: 'private' }));
-    const tekst = ujawnia(meta);
-    expect(tekst).not.toContain('Gierka na Ratajach');
-    expect(tekst).not.toContain('Orlik Rataje');
-    expect(tekst).not.toContain(jutro());
   });
 });

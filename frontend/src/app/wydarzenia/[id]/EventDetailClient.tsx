@@ -1,22 +1,24 @@
 'use client';
 
+import { NAPIS_ZAPISY_ZAMKNIETE } from '@/lib/stanZapisow';
 import PoleDaty from '@/components/ui/PoleDaty';
 import { useAdres, useAdresWPasku } from '@/lib/useAdres';
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { usePrzedMalowaniem } from '@/lib/pamiecEkranu';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { format, parseISO } from 'date-fns';
 import { pl } from 'date-fns/locale';
 import {
-  Calendar, CalendarPlus, Clock, MapPin, Users, UserPlus, Trash2, Lock, Globe, Share2, Check, X, Pencil, Banknote, Trophy, Star, BanIcon, RotateCcw, Unlock, AlertTriangle, Copy, ChevronDown, ChevronRight, ArrowLeft, Navigation, Settings, Tag, Eye, Link2 as LinkIcon, ShieldCheck, WifiOff, ListOrdered,
+  Calendar, Clock, MapPin, Users, UserPlus, Trash2, Lock, Globe, Share2, Check, X, Pencil, Banknote, Trophy, Star, BanIcon, RotateCcw, Unlock, AlertTriangle, Copy, ChevronDown, ChevronRight, ArrowLeft, Navigation, Settings, Maximize2, Minimize2, Eye, Link2 as LinkIcon, ShieldCheck, WifiOff, ListOrdered, Info, Loader2, History, QrCode,
 } from 'lucide-react';
 import Header from '@/components/layout/Header';
 import Button from '@/components/ui/Button';
 import TimeSelect from '@/components/ui/TimeSelect';
 import MatchResultForm from '@/components/events/MatchResultForm';
 import TeamsPanel from '@/components/events/TeamsPanel';
+import OknoKoduQr from '@/components/turnieje/OknoKoduQr';
 import ZaprosZnajomychPanel from '@/components/events/ZaprosZnajomychPanel';
-import KafelekOtworzDlaOkolicy from '@/components/events/KafelekOtworzDlaOkolicy';
 import OznaczenieKapitana from '@/components/events/OznaczenieKapitana';
 import TeamProposals from '@/components/events/TeamProposals';
 import PoMeczuCard from '@/components/events/PoMeczuCard';
@@ -36,16 +38,17 @@ import { useAuth, displayName } from '@/lib/auth';
 import TaktykaDruzyny from '@/components/events/TaktykaDruzyny';
 import ZachetaPush, { zaproponujPowiadomienia } from '@/components/events/ZachetaPush';
 import { useToast } from '@/lib/toast';
-import { eventLocation, zWielkiejLitery, linkDojazdu } from '@/lib/utils';
+import { eventLocation, miejsceKrotko, zWielkiejLitery, linkDojazdu, adresZMiastemNaPoczatku, miastoMeczu } from '@/lib/utils';
 import { PASEK_KOMPLET } from '@/lib/komplet';
 import { kolumnySlotow } from '@/lib/slotyMeczu';
 import IkonaRekawicy from '@/components/ui/IkonaRekawicy';
 import { LogoIcon } from '@/components/Logo';
-import { eventUrl, eventShareText, shareEvent, udostepnijOdwolanie, udostepnijPrzywrocenie, udostepnijSklad } from '@/lib/eventShare';
+import { eventUrl, eventShareText, tekstBrakujacych, shareEvent, udostepnijOdwolanie, udostepnijPrzywrocenie, udostepnijSklad } from '@/lib/eventShare';
 import { KORZYSCI_KONTA } from '@/content/kontoGoscia';
 import TwojaPlatnosc from '@/components/events/TwojaPlatnosc';
 import { zl } from '@/lib/kwota';
-import { pobierzIcs } from '@/lib/kalendarz';
+import { pobierzIcs, linkGoogleKalendarz } from '@/lib/kalendarz';
+import PrzyciskKalendarza from '@/components/events/PrzyciskKalendarza';
 import { komuDojdzie, konsekwencjeOdwolania, konsekwencjeZapisu } from '@/lib/zmianyMeczu';
 import { pozycjaWKolejce, pozycjaPoZapisie, pominietyWKolejce, terminOferty } from '@/lib/kolejkaRezerwy';
 import { HideBottomNav } from '@/lib/bottomNavVisibility';
@@ -60,7 +63,7 @@ import {
 } from '@/lib/events';
 import { mojTelefon, zapiszMojTelefon, telefonySkladu, przygotujTelefon, czyBladBrakuTelefonu } from '@/lib/telefon';
 import TelefonUczestnika from '@/components/events/TelefonUczestnika';
-import { invitePlayers, odbiorcyPowtorki } from '@/lib/playerInvites';
+import { invitePlayers, odbiorcyPowtorki, poprzedniSklad } from '@/lib/playerInvites';
 import {
   updateParticipantTeam, updateParticipantPayment, ustawPlatnoscWszystkim,
   assignTeamsRandomly, clearTeams as clearTeamsDb, setCaptain,
@@ -74,7 +77,7 @@ import type {
 import { sportEmoji, sportLabel } from '@/lib/sports';
 import {
   przejmijWpisGoscia, udostepnijZaproszenieGoscia, pobierzTokenGoscia, linkPrzejeciaWpisu,
-  podejrzyjWpisGoscia,
+  podejrzyjWpisGoscia, przyjmijOferteGoscia, odpuscOferteGoscia,
 } from '@/lib/guestClaim';
 import { zapamietajWpisGoscia, mojWpisGoscia, zapomnijWpisGoscia } from '@/lib/mojWpisGoscia';
 import { tekstRozliczenia } from '@/lib/settlementShare';
@@ -93,7 +96,7 @@ import {
   type MyDelegatePermissions, type DelegateCandidate, type EventDelegate,
 } from '@/lib/eventDelegates';
 import { getNieobecni, oznaczNieobecnosc, cofnijNieobecnosc, type NieobecnyWpis } from '@/lib/attendance';
-import { withCount } from '@/lib/plural';
+import { withCount, plural } from '@/lib/plural';
 import { TEAM_LABELS, TEAM_LETTERS, TEAM_COLOR_CLASSES } from '@/lib/teamLabels';
 import { WARSTWA } from '@/lib/warstwy';
 import { zaproponujInstalacje } from '@/components/ZachetaInstalacji';
@@ -273,16 +276,13 @@ function ParticipantsList({
             <PlayerLink p={p} className="flex items-center gap-3 rounded-lg transition-colors hover:bg-white/5">
               <span className="w-5 shrink-0 font-display text-sm font-extrabold text-[#4f7a62]">{i + 1}</span>
               <PlayerAvatar p={p} />
-              {/* Nazwisko i czas zapisu w jednej kolumnie: kolejność zapisów
-                  to jedyna informacja, która tłumaczy skład („kto był
-                  pierwszy") — a przy pełnym meczu jest też odpowiedzią na
-                  „dlaczego jestem na rezerwie". `min-w-0` na kolumnie, bo bez
+              {/* Bez godziny zapisu przy nazwisku (przegląd Lovable 21.12, P6):
+                  przy każdym wierszu wyglądała jak surowe dane, a kolejność
+                  zapisów mówi już numer po lewej. Na rezerwie godzina zostaje,
+                  bo to ona ustawia kolejkę. `min-w-0` na kolumnie, bo bez
                   niego `truncate` na nazwisku przestaje działać. */}
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[15px] text-white">{p.name}</span>
-                {momentZapisu(p) && (
-                  <span className="block text-[11px] text-slate-400">{etykietaZapisu(momentZapisu(p))}</span>
-                )}
               </span>
               {golyMap[p.id] > 0 && (
                 <span className="shrink-0 text-xs font-semibold text-slate-500">⚽ {golyMap[p.id]}</span>
@@ -457,6 +457,55 @@ function Switch({ checked, onChange, disabled, label }: {
   );
 }
 
+/**
+ * Date row of the header card, always ONE line (owner, 2026-12-21). Measured
+ * after render, so it follows the real width (font, phone, rotation) instead of
+ * a guessed character count. While the line overflows it gives up, in order:
+ * the long weekday („Śr., 23 grudnia": a full month reads better than „gru"),
+ * the long month („Śr., 23 gru"), the end time and finally the countdown pill
+ * (a cut „za …" pill reads as a glitch). Only then an ellipsis.
+ */
+function TerminJednaLinia({ daty, start, koniec, zaCzas }: { daty: string; start: string; koniec: string; zaCzas: string | null }) {
+  // `daty`: the date forms joined with „|" so the prop compares by value.
+  const warianty = useMemo(() => {
+    const w = daty.split('|').map((data) => ({ data, godzina: koniec ? `${start}–${koniec}` : start, zaCzas }));
+    const ost = w[w.length - 1];
+    if (koniec) w.push({ ...ost, godzina: start });
+    if (zaCzas) w.push({ ...w[w.length - 1], zaCzas: null });
+    return w;
+  }, [daty, start, koniec, zaCzas]);
+  const ref = useRef<HTMLSpanElement>(null);
+  const [poziom, setPoziom] = useState(0);
+  useEffect(() => { setPoziom(0); }, [warianty]);
+  // One step down per paint while the line still overflows.
+  usePrzedMalowaniem(() => {
+    const el = ref.current;
+    if (el && el.scrollWidth > el.clientWidth + 1 && poziom < warianty.length - 1) setPoziom(poziom + 1);
+  });
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    let szer = el.clientWidth;
+    const ro = new ResizeObserver(() => {
+      if (el.clientWidth !== szer) { szer = el.clientWidth; setPoziom(0); }
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const w = warianty[Math.min(poziom, warianty.length - 1)];
+  return (
+    // `data-termin-meczu`: everything here changes from day to day, scenario
+    // screenshots mask it.
+    <span ref={ref} className="min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap py-2 text-sm" data-termin-meczu>
+      <span className="font-semibold text-white">{w.data}</span>
+      {w.godzina && <span className="text-slate-400"> · {w.godzina}</span>}
+      {w.zaCzas && (
+        <span className="ml-1.5 rounded-full bg-primary-950 px-2 py-0.5 text-xs font-bold text-primary-300">{w.zaCzas}</span>
+      )}
+    </span>
+  );
+}
+
 export default function EventDetailClient() {
   const { id } = useParams<{ id: string }>();
   // Adres z nazwą (177): do linków udostępniania i do paska przeglądarki.
@@ -498,7 +547,12 @@ export default function EventDetailClient() {
   // wczesnymi returnami niżej (ładowanie, brak meczu), bo hak nie może wisieć
   // za `return`. `rozmowaPelnoekranowa` (dalej) dokłada warunek na prawo do
   // rozmowy; sam pomiar jest tani i nikomu nie szkodzi.
-  const oknoCzatu = useOknoCzatu(tab === 'rozmowa');
+  // Rozmowa sits in the page like Skład and Rozliczenia (owner, 2026-12-21);
+  // the full-screen chat is one tap away and is the only mode that needs the
+  // viewport measurement (fixed height + composer glued above the keyboard).
+  const [czatPelny, setCzatPelny] = useState(false);
+  useEffect(() => { if (tab !== 'rozmowa') setCzatPelny(false); }, [tab]);
+  const oknoCzatu = useOknoCzatu(tab === 'rozmowa' && czatPelny);
 
   // ZEJŚCIE ZE „SKŁADU" DOKŁADA JEDEN WPIS DO HISTORII — reszta przełączeń
   // (w tym swipe między zakładkami) dalej idzie przez `replaceState`.
@@ -606,6 +660,10 @@ export default function EventDetailClient() {
   const [guestSportsCardProvider, setGuestSportsCardProvider] = useState<SportsCardProvider | undefined>(undefined);
   const [guestBusy, setGuestBusy] = useState(false);
   const [showAccountPrompt, setShowAccountPrompt] = useState(false);
+  // Guest post-join window: account details only after "Grasz częściej?".
+  const [kontoPoZapisieOtwarte, setKontoPoZapisieOtwarte] = useState(false);
+  // Logged-in post-join window (replaces the "Dołączyłeś do meczu!" toast).
+  const [oknoPoZapisie, setOknoPoZapisie] = useState<{ bramkarz: boolean } | null>(null);
   // Zachęta do zaproszenia dopiero co dodanego gościa do Bojo
   const [nudgeOpen, setNudgeOpen] = useState(false);
   const [nudgeGuest, setNudgeGuest] = useState<{ name: string; claimToken: string; naRezerwie: boolean } | null>(null);
@@ -662,6 +720,14 @@ export default function EventDetailClient() {
   const [czlonekGrupyMeczu, setCzlonekGrupyMeczu] = useState(false);
   const [proposals, setProposals] = useState<TeamProposal[]>([]);
   const [inviteOpen, setInviteOpen] = useState(false);
+  // B4 (audyt Lovable): skład poprzedniego meczu do zaproszenia jednym
+  // kliknięciem z karty „Brakuje do kompletu". `zaproszeniPoprzedni` to liczba
+  // wysłanych zaproszeń, po której przycisk mówi, co się stało.
+  const [poprzedni, setPoprzedni] = useState<{ eventId: string; userIds: string[] } | null>(null);
+  const [zaproszeniPoprzedni, setZaproszeniPoprzedni] = useState<number | null>(null);
+  const [zapraszamPoprzednich, setZapraszamPoprzednich] = useState(false);
+  const [skopiowanoBrakujacych, setSkopiowanoBrakujacych] = useState(false);
+  const [qrBrakujacych, setQrBrakujacych] = useState(false);
   const [groupPickerOpen, setGroupPickerOpen] = useState(false);
   // Panel „Mecz gotowy" — tylko tuż po publikacji z kreatora.
   const [swiezoUtworzony, setSwiezoUtworzony] = useState(false);
@@ -675,6 +741,10 @@ export default function EventDetailClient() {
   // Player whose remove / to-reserve choices are open (the red X).
   const [akcjeGracza, setAkcjeGracza] = useState<string | null>(null);
   /** Podgląd wpisu gościa pod `mojTokenGoscia` — patrz useEffect niżej (X-9). */
+  // Lovable audit A3: the entry behind the saved token is gone (request
+  // declined or removed). Kept as a card for this visit instead of a toast
+  // that vanished in seconds and left a page like a stranger's.
+  const [zapisGosciaZniknal, setZapisGosciaZniknal] = useState(false);
   const [wpisGoscia, setWpisGoscia] = useState<Awaited<ReturnType<typeof podejrzyjWpisGoscia>>>(null);
   // Ile osób „Powtórz mecz” zaprosiło z poprzedniego składu (?zaproszono=N,
   // F-5) — panel „Mecz gotowy” dokłada o tym jedną linię.
@@ -859,7 +929,7 @@ export default function EventDetailClient() {
         // wrócił sam (`joinBarVisible` zależy od `!mojTokenGoscia`).
         zapomnijWpisGoscia(id);
         setMojTokenGoscia(null);
-        toast('Twojego zapisu już nie ma na liście (organizator mógł go usunąć albo odrzucić prośbę). Możesz zapisać się ponownie.');
+        setZapisGosciaZniknal(true);
         return;
       }
       setWpisGoscia(wpis);
@@ -1004,6 +1074,20 @@ export default function EventDetailClient() {
     return () => { anulowane = true; };
   }, [widzeTelefonySkladu, event, participants]);
 
+  // Skład poprzedniego meczu (B4). Liczy się tylko u kogoś, kto może
+  // zapraszać do składu, i na nowo po każdej zmianie składu, żeby osoba,
+  // która właśnie się zapisała, zniknęła z liczby.
+  const mogeZapraszacPoprzednich = !!event && !!user
+    && (user.id === event.organizerId || !!myDelegate?.canEdit || !!myDelegate?.canManageSquad);
+  useEffect(() => {
+    if (!mogeZapraszacPoprzednich || !event) { setPoprzedni(null); return; }
+    let anulowane = false;
+    poprzedniSklad(event, participants.map((p) => p.userId).filter((u): u is string => !!u))
+      .then((w) => { if (!anulowane) setPoprzedni(w); })
+      .catch((e) => console.warn('[poprzedni_sklad]', e));
+    return () => { anulowane = true; };
+  }, [mogeZapraszacPoprzednich, event, participants]);
+
   // The strip and the swipe skip Ustawienia: it opens from the gear in the top bar.
   const zakladkiPaska = widoczneZakladkiObiekty.filter(([t]) => t !== 'ustawienia');
   const gestSwipe = useSwipeZakladek(zakladkiPaska.map(([t]) => t), tab, goToTab);
@@ -1146,8 +1230,23 @@ export default function EventDetailClient() {
     ? pozycjaWKolejce(myConfirmed, reserves, gkEnabled)
     : null;
   // A freed spot currently offered to me (I'm on the reserve and it's my turn).
-  const myClaimOffer = reserves.find((p) => p.userId === user?.id && p.claimOfferedAt);
+  // `p.userId &&`: a guest row has no userId and a logged-out visitor has no
+  // user, so `undefined === undefined` handed every stranger a guest's offer.
+  const myClaimOffer = reserves.find((p) => p.userId && p.userId === user?.id && p.claimOfferedAt);
   const claimDeadline = myClaimOffer ? terminOferty(myClaimOffer, event.reserveClaimMinutes) : null;
+  // An expired offer is not an offer: the card used to read "Masz czas czas
+  // minął" while the guest bar still said "Masz czas do 23:06".
+  const ofertaKontaAktywna = !!myClaimOffer && (!claimDeadline || claimDeadline.getTime() > Date.now());
+  const ofertaGosciaDo = !user && wpisGoscia?.naRezerwie && wpisGoscia.ofertaDo ? new Date(wpisGoscia.ofertaDo) : null;
+  const ofertaGosciaAktywna = !!ofertaGosciaDo && ofertaGosciaDo.getTime() > Date.now();
+  const terminOfertyTeraz = ofertaGosciaAktywna ? ofertaGosciaDo : ofertaKontaAktywna ? claimDeadline : null;
+  // A guest has no userId, so the queue position is found by name, and only
+  // when the name is unique among guests on the reserve.
+  const pozycjaGosciaNaRezerwie = (() => {
+    if (user || !wpisGoscia?.naRezerwie) return 0;
+    const kandydaci = reserves.map((p, i) => ({ p, i })).filter(({ p }) => !p.userId && p.name === wpisGoscia.imie);
+    return kandydaci.length === 1 ? kandydaci[0].i + 1 : 0;
+  })();
   // Rezerwowi z aktywną ofertą trzymają miejsce, choć formalnie są jeszcze na
   // rezerwie (X-4). Bez tego ktoś z zewnątrz widział „Zostało 1 wolne
   // miejsce" i okno „Zapisać się na mecz?", choć baza i tak kierowała zapis
@@ -1215,6 +1314,18 @@ export default function EventDetailClient() {
   try {
     dataPelna = format(parseISO(event.date), 'EEEE, d MMMM', { locale: pl });
   } catch {}
+  // The header card keeps the date on ONE line (owner, 2026-12-21): when it
+  // does not fit, the weekday shortens first („Śr., 23 grudnia": the full
+  // month reads better than „gru"), then the month too („Śr., 23 gru").
+  // Steps for the one-line date in the header, see `TerminJednaLinia`.
+  const wariantyDatyKlucz = (() => {
+    try {
+      const d = parseISO(event.date);
+      return [dataPelna, format(d, 'EEE, d MMMM', { locale: pl }), format(d, 'EEE, d MMM', { locale: pl })].map(zWielkiejLitery).join('|');
+    } catch {
+      return zWielkiejLitery(dataPelna);
+    }
+  })();
   // Duration ("· 90 min") dropped from the card (owner, 2026-12-08).
   // Adres do dojazdu: `secondary` z `eventLocation()` to adres, `primary` bywa
   // samą nazwą obiektu. Do Map Google lepszy jest adres, ale gdy go nie ma,
@@ -1241,10 +1352,15 @@ export default function EventDetailClient() {
   };
 
   const handleAcceptClaim = async () => {
-    if (!myClaimOffer) return;
+    if (!ofertaKontaAktywna && !ofertaGosciaAktywna) return;
     setBusy(true);
     try {
-      await acceptReserveClaim(myClaimOffer.id);
+      if (ofertaGosciaAktywna && mojTokenGoscia) {
+        await przyjmijOferteGoscia(mojTokenGoscia);
+        setWpisGoscia(await podejrzyjWpisGoscia(mojTokenGoscia));
+      } else if (myClaimOffer) {
+        await acceptReserveClaim(myClaimOffer.id);
+      }
       await load();
       toast('Jesteś w składzie! ⚽');
     } catch (e) {
@@ -1253,7 +1369,7 @@ export default function EventDetailClient() {
   };
 
   const handleDeclineClaim = async () => {
-    if (!myClaimOffer) return;
+    if (!ofertaKontaAktywna && !ofertaGosciaAktywna) return;
     if (await potwierdz({
       tytul: 'Odpuszczasz to miejsce?',
       konsekwencje: [
@@ -1272,7 +1388,12 @@ export default function EventDetailClient() {
     }) !== 'tak') return;
     setBusy(true);
     try {
-      await declineReserveClaim(myClaimOffer.id, event.id);
+      if (ofertaGosciaAktywna && mojTokenGoscia) {
+        await odpuscOferteGoscia(mojTokenGoscia);
+        setWpisGoscia(await podejrzyjWpisGoscia(mojTokenGoscia));
+      } else if (myClaimOffer) {
+        await declineReserveClaim(myClaimOffer.id, event.id);
+      }
       await load();
       toast('Miejsce przeszło do kolejnej osoby');
     } catch (e) {
@@ -1409,7 +1530,10 @@ export default function EventDetailClient() {
           ? 'Komplet bramkarzy, jesteś na liście rezerwowej'
           : 'Komplet w polu, jesteś na liście rezerwowej');
       } else {
-        toast(asGoalkeeper ? 'Dołączyłeś jako bramkarz! 🧤' : 'Dołączyłeś do meczu!');
+        // Lovable review 21.12 (P2): instead of a toast that covered the date
+        // for a few seconds, the same window a guest gets (when, where, what
+        // you pay, calendar, invite a friend), without the account part.
+        setOknoPoZapisie({ bramkarz: asGoalkeeper });
       }
       // Moment, w którym proponujemy dodanie Bojo do ekranu głównego: człowiek
       // WŁAŚNIE zapisał się na mecz, więc obietnica „przypomnimy Ci o nim"
@@ -1494,6 +1618,7 @@ export default function EventDetailClient() {
       // Konto już istnieje — to samo pole hasła od razu loguje, zamiast próbować
       // rejestracji, która i tak skończyłaby się błędem „konto już istnieje".
       setAccountEmailTaken(result.hasAccount);
+      setKontoPoZapisieOtwarte(false);
       // BEZ dymka (toastu). Okno, które właśnie wstaje, mówi to samo
       // nagłówkiem („Świetnie! Jesteś w składzie.”, „Zapisano! Jesteś na
       // liście rezerwowej.”…), a dymek przez kilka sekund zasłaniał jego
@@ -1649,6 +1774,20 @@ export default function EventDetailClient() {
    *  naprawia migracja `135`: wyzwalacz przestał wysyłać „Organizator nie
    *  przyjął Twojej prośby" temu, kto sam ją wycofał. */
   const handleReject = async (participantId: string, wlasna = false) => {
+    // Lovable audit B9: rejecting someone was one tap on a small cross next
+    // to "Akceptuj", with no way back. Asking first, as for every other
+    // decision that removes a person from the match.
+    if (!wlasna) {
+      const kto = participants.find((p) => p.id === participantId)?.name ?? 'Ta osoba';
+      if (await potwierdz({
+        tytul: 'Odrzucić prośbę?',
+        konsekwencje: [
+          `${kto} zniknie z listy próśb i nie zagra w tym meczu.`,
+          'Może wysłać prośbę jeszcze raz, dopóki zapisy są otwarte.',
+        ],
+        potwierdzLabel: 'Odrzuć',
+      }) !== 'tak') return;
+    }
     setBusy(true);
     try {
       await rejectParticipant(participantId);
@@ -1862,7 +2001,7 @@ export default function EventDetailClient() {
    *  nieodwracalna. */
   const handleOtworzDlaOkolicy = async () => {
     if (await potwierdz({
-      tytul: 'Otworzyć mecz dla okolicy?',
+      tytul: 'Zmienić mecz na publiczny?',
       konsekwencje: [
         // F-7 (docs/faza1-organizator-plan.md): „zobaczą go gracze z okolicy"
         // obiecywało podaż, której dziś za mało — landing mówi to samo wprost
@@ -1872,7 +2011,7 @@ export default function EventDetailClient() {
         'Kto ma link, i tak mógł dołączyć, to nie zmienia dostępu, tylko dokłada mecz do listy.',
         'Da się cofnąć: „Kto widzi ten mecz" wraca na prywatny jednym kliknięciem.',
       ],
-      potwierdzLabel: 'Otwórz dla okolicy',
+      potwierdzLabel: 'Zmień na publiczny',
       anulujLabel: 'Zostaw prywatny',
     }) !== 'tak') return;
     await handleSetVisibility('public');
@@ -1895,15 +2034,23 @@ export default function EventDetailClient() {
    * „Zamknij zapisy" — trzecia możliwość obok zmniejszania liczby miejsc
    * i odwoływania meczu (migracja `141`).
    *
-   * BEZ OKNA POTWIERDZENIA, w odróżnieniu od odwołania. Okno z listą
-   * konsekwencji (`usePotwierdzenie`) jest w tej aplikacji dla decyzji, które
-   * coś WYSYŁAJĄ albo których nie da się cofnąć jednym kliknięciem. Ta nie
-   * robi ani jednego, ani drugiego: nikomu nic nie przychodzi, nikt nie
-   * wypada ze składu, a przycisk obok otwiera zapisy z powrotem. Pytanie
-   * „czy na pewno" byłoby tu tarciem bez treści — a zamknięcie zapisów to
-   * decyzja podejmowana w biegu, na godzinę przed meczem.
+   * Zamknięcie pyta o potwierdzenie od 2026-12-20 (audyt Lovable B1, decyzja
+   * właściciela). Wcześniej celowo bez okna, bo nic się nie wysyła i da się to
+   * cofnąć; w testach organizatorzy klikali jednak „Zamknij zapisy" przy meczu
+   * z wolnymi miejscami, nie wiedząc, że mecz znika z listy otwartych meczów.
+   * Okno mówi to wprost i podaje liczbę osób w składzie. Otwarcie z powrotem
+   * dalej bez pytania.
    */
   const handleToggleZapisy = async () => {
+    if (!event.zapisyZamkniete && await potwierdz({
+      tytul: 'Zamknąć zapisy?',
+      konsekwencje: [
+        `W składzie ${plural(takenSpots, 'jest', 'są', 'jest')} ${takenSpots} ${plural(takenSpots, 'osoba', 'osoby', 'osób')}. Nikt nowy się nie zapisze.`,
+        'Mecz zniknie z listy otwartych meczów.',
+        'Zapisy otworzysz w każdej chwili.',
+      ],
+      potwierdzLabel: 'Zamknij zapisy',
+    }) !== 'tak') return;
     setBusy(true);
     try {
       await setZapisyZamkniete(event.id, !event.zapisyZamkniete);
@@ -2020,18 +2167,23 @@ export default function EventDetailClient() {
    *  Miejsce składamy z obu części `eventLocation()`: `primary` bywa samą nazwą
    *  obiektu („Orlik Rataje"), `secondary` samym adresem — do kalendarza chcemy
    *  jedno i drugie, bo za tydzień sama nazwa nie wystarczy, żeby tam trafić. */
+  const meczDoKalendarza = () => ({
+    id: event.id,
+    tytul: eventDisplayTitle(event),
+    data: event.date,
+    godzina: event.time,
+    godzinaKonca: event.endTime,
+    miejsce: [eventLoc.primary, eventLoc.secondary].filter(Boolean).join(', ') || null,
+    opis: event.description,
+    url: eventUrl(adresMeczu, window.location.origin),
+  });
+  /** Google Calendar: a pre-filled form in a new tab (`lib/kalendarz.ts`). */
+  const handleGoogleKalendarz = () => {
+    window.open(linkGoogleKalendarz(meczDoKalendarza()), '_blank', 'noopener,noreferrer');
+    track('event_do_kalendarza', { eventId: event.id, kalendarz: 'google' });
+  };
   const handleDoKalendarza = () => {
-    const miejsce = [eventLoc.primary, eventLoc.secondary].filter(Boolean).join(', ');
-    const ok = pobierzIcs({
-      id: event.id,
-      tytul: eventDisplayTitle(event),
-      data: event.date,
-      godzina: event.time,
-      godzinaKonca: event.endTime,
-      miejsce: miejsce || null,
-      opis: event.description,
-      url: eventUrl(adresMeczu, window.location.origin),
-    });
+    const ok = pobierzIcs(meczDoKalendarza());
     if (ok) {
       // Potwierdzenie jest potrzebne, bo pobranie pliku na telefonie bywa
       // niewidoczne: Android chowa je w pasku powiadomień, a iOS pokazuje
@@ -2067,6 +2219,7 @@ export default function EventDetailClient() {
 
   const stanUdostepnienia = { wolneMiejsca: wolne.razem, reserveEnabled: event.reserveEnabled, zapisyZamkniete: event.zapisyZamkniete };
   const tekstZaproszeniaDomyslny = eventShareText(event, stanUdostepnienia);
+
 
   /** "Wyślij na grupę" from the 5A preview: the same share as `handleShare`,
    *  with the wording the organiser just read (and maybe corrected). */
@@ -2170,7 +2323,7 @@ export default function EventDetailClient() {
 
   const handleDelete = async () => {
     setBusy(true);
-    try { await deleteEvent(event.id); router.push('/wydarzenia'); }
+    try { await deleteEvent(event.id); router.push('/mapa?gry=1'); }
     catch (e) { toast(e instanceof Error ? e.message : 'Błąd', 'error'); setBusy(false); }
   };
 
@@ -2499,7 +2652,7 @@ export default function EventDetailClient() {
   // zakrywa, patrz `lib/oknoCzatu.ts`), żeby kontener rozmowy sięgnął
   // dokładnie nad pasek. Ta sama sztuczka co w GroupDetailClient.
   const mozeWidziecRozmowe = !!myParticipation || isOwner || czlonekGrupyMeczu;
-  const rozmowaPelnoekranowa = tab === 'rozmowa' && mozeWidziecRozmowe;
+  const rozmowaPelnoekranowa = tab === 'rozmowa' && mozeWidziecRozmowe && czatPelny;
   // resultsAvailable: event started + 30 min buffer before result form is shown
   const resultsAvailable = (() => {
     try {
@@ -2520,6 +2673,25 @@ export default function EventDetailClient() {
 
   // `wolne` (z ofertami w toku wliczonymi) liczony wyżej, razem z `isFull`.
   const freeSpots = wolne.razem;
+
+  /** "Brakuje N" card (Lovable review 21.12, P3): shown to whoever manages
+   *  the squad whenever places are left before kick-off, not only in the
+   *  last 72 hours. Not right after publishing: "Mecz gotowy" covers that. */
+  const pokazBrakujacych = tab === 'sklad' && canManageSquad && !swiezoUtworzony && !isCancelled
+    && !eventStarted && !event.zapisyZamkniete && freeSpots > 0;
+  const tekstBrakujacychMeczu = tekstBrakujacych(event, freeSpots);
+  const wyslijBrakujacych = async () => {
+    track('event_shared', { eventId: event.id, skad: 'brakuje' });
+    const wynik = await shareEvent(event, eventUrl(adresMeczu, window.location.origin), stanUdostepnienia, tekstBrakujacychMeczu);
+    if (wynik === 'copied') toast('Skopiowano, wklej na czacie ze znajomymi');
+  };
+  const kopiujBrakujacych = async () => {
+    try {
+      await navigator.clipboard.writeText(`${tekstBrakujacychMeczu}\n${eventUrl(adresMeczu, window.location.origin)}`);
+      setSkopiowanoBrakujacych(true);
+      setTimeout(() => setSkopiowanoBrakujacych(false), 2500);
+    } catch { /* clipboard blocked */ }
+  };
   // Czy rola wybrana w oknie dołączania jest już pełna — i którym z kolei
   // będzie ten zapis. Liczone z tych samych danych, z których liczy je
   // `decydujCzyRezerwa()` po stronie zapisu, żeby zapowiedź zgadzała się
@@ -2583,7 +2755,9 @@ export default function EventDetailClient() {
   const druzynySection = (
     <>
       {/* Published teams — visible to all participants (separate from roster) */}
-      {showTeams && event.teamsPublished && !isOwner && !canManageSquad && (
+      {/* Audit B11: with nobody assigned yet the card showed two empty
+          "Brak graczy" columns; hide it until someone is in a team. */}
+      {showTeams && event.teamsPublished && !isOwner && !canManageSquad && teamA.length + teamB.length > 0 && (
         <div className="px-4">
           <PublishedTeamsCard teamA={teamA} teamB={teamB} unassigned={unassigned} golyMap={golyMap} />
         </div>
@@ -2697,6 +2871,17 @@ export default function EventDetailClient() {
   );
 
 
+  // Lovable review 21.12 (owner): someone who already has their own payment
+  // card ("Twoja płatność") gets everything in that one card. The separate
+  // "Jak zapłacić" card only repeated the method and stays for the organizer.
+  const maKarteSwojejPlatnosci = event.costGrosze > 0 && !isOwner && !canManagePayments && (
+    (!!myConfirmed && !myConfirmed.isReserve)
+    || (!myConfirmed && !!wpisGoscia && !wpisGoscia.naRezerwie && !wpisGoscia.czekaNaAkceptacje)
+  );
+  const kartySportoweMeczu = event.acceptedSportsCards.length > 0
+    ? event.acceptedSportsCards.map((c) => sportsCardLabel(c, event.sportsCardOtherName)).join(', ')
+      + (event.sportsCardDiscountGrosze != null ? ` (−${(event.sportsCardDiscountGrosze / 100).toFixed(0)} zł)` : '')
+    : null;
   const platnosciSection = (
     <>
       {/* Cost split summary — deliberately NOT gated by !eventStarted: rozliczenie
@@ -2704,32 +2889,72 @@ export default function EventDetailClient() {
           faktycznie się rozlicza z ekipą, było błędem. */}
       {event.costGrosze > 0 && (isOwner || canManagePayments) && (
         <div id="podzial-kosztow" className="bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
+          {/* Lovable audit B8: "Zebrano 0 z 20 zł" next to a field for 150 zł
+              read like a calculator error: the old card compared the money
+              against what the squad owes, not against the field. Now the
+              card answers the organiser's question: how much is the field,
+              how much did I get back, how much is still missing. The price per
+              player is untouched (`priceForParticipant`), only the summary. */}
           <h2 className="font-semibold text-ink flex items-center gap-2 mb-4">
-            <Banknote className="w-4 h-4" /> Podział kosztów
+            <Banknote className="w-4 h-4" /> Rozliczenie boiska
           </h2>
-          <div className="flex items-center justify-between text-sm mb-3">
-            <span className="text-slate-500">Koszt / os.</span>
-            <span className="font-semibold text-ink">{zl(event.costGrosze)}</span>
-          </div>
-          <div className="flex items-center justify-between text-sm mb-3">
-            <span className="text-slate-500">Opłaconych</span>
-            <span className="font-semibold text-green-700">
-              {placacy.filter((p) => p.hasPaid).length} / {placacy.length}
-            </span>
-          </div>
           {(() => {
             // Sports-card discounts mean not everyone owes the same amount.
             const owed = (p: EventParticipant) =>
               priceForParticipant(event.costGrosze, event.sportsCardDiscountGrosze, p.hasSportsCard).priceGrosze;
             const collected = placacy.filter((p) => p.hasPaid).reduce((sum, p) => sum + owed(p), 0);
             const expected = placacy.reduce((sum, p) => sum + owed(p), 0);
+            // The database stores the price per person only, so the field is
+            // the price times the places, the same sum the creator showed.
+            const boisko = event.maxPlayers > 0 ? event.costGrosze * event.maxPlayers : 0;
+            const organizatorGra = regulars.some((p) => p.userId === event.organizerId);
+            const czescOrganizatora = organizatorGra ? event.costGrosze : 0;
+            const jaOrganizuje = user?.id === event.organizerId;
+            // Review 2026-12-20 (B): one "Brakuje" mixed two different gaps:
+            // money the signed-up players still owe and the cost of places
+            // nobody took yet. With 2/14 it said 260 zł while the list of
+            // debtors showed 20 zł. Now they are two lines.
+            const doWplaty = Math.max(0, expected - collected);
+            const wolneMiejscaKoszt = Math.max(0, boisko - expected - czescOrganizatora);
             return (
-              <div className="flex items-center justify-between text-sm">
-                <span className="text-slate-500">Zebrano</span>
-                <span className="font-semibold text-ink">
-                  {zl(collected)}
-                  {' '}<span className="text-slate-400 font-normal">z {zl(expected)}</span>
-                </span>
+              <div className="space-y-2 text-sm" data-rozliczenie-boiska>
+                {boisko > 0 && (
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="text-slate-500">{jaOrganizuje ? 'Opłacasz obiekt' : 'Koszt obiektu'}</span>
+                    <span className="font-semibold text-ink">{zl(boisko)}</span>
+                  </div>
+                )}
+                {organizatorGra && (
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="text-slate-500">{jaOrganizuje ? 'Twój udział' : 'Udział organizatora'}</span>
+                    <span className="font-semibold text-ink">{zl(czescOrganizatora)}</span>
+                  </div>
+                )}
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-slate-500">Zebrane od graczy</span>
+                  <span className="font-semibold text-ink">
+                    {zl(collected)}
+                    {expected > 0 && <span className="font-normal text-slate-400"> z {zl(expected)}</span>}
+                  </span>
+                </div>
+                {expected > 0 && (
+                  <div className="flex items-center justify-between gap-3" data-do-wplaty>
+                    <span className="text-slate-500">Do wpłaty od zapisanych</span>
+                    <span className={`font-semibold ${doWplaty > 0 ? 'text-accent-600' : 'text-green-700'}`}>{zl(doWplaty)}</span>
+                  </div>
+                )}
+                {wolneMiejscaKoszt > 0 && (
+                  <div className="flex items-center justify-between gap-3" data-koszt-wolnych-miejsc>
+                    <span className="text-slate-500">Niepokryty koszt wolnych miejsc</span>
+                    <span className="font-semibold text-slate-600">{zl(wolneMiejscaKoszt)}</span>
+                  </div>
+                )}
+                <p className="pt-1 text-xs text-slate-500">
+                  {zl(event.costGrosze)} od osoby{boisko > 0 ? ` × ${withCount(event.maxPlayers, 'miejsce', 'miejsca', 'miejsc')}` : ''}.
+                  {placacy.length > 0
+                    ? ` Oddało ${placacy.filter((p) => p.hasPaid).length} z ${placacy.length}.`
+                    : ' Na razie nikt w składzie nie płaci.'}
+                </p>
               </div>
             );
           })()}
@@ -2766,11 +2991,11 @@ export default function EventDetailClient() {
                   <div className="min-w-0 flex-1">
                     <p className="text-sm text-ink truncate">
                       {user?.id === organizator.userId ? 'Ty' : organizator.name}
-                      <span className="text-slate-400 font-normal"> · płaci za obiekt</span>
+                      <span className="text-slate-400 font-normal"> · opłaca obiekt</span>
                     </p>
                   </div>
                   <span className="shrink-0 text-xs text-slate-400">
-                    {price.discountUnspecified ? '' : zl(price.priceGrosze)}
+                    {price.discountUnspecified ? '' : `udział ${zl(price.priceGrosze)}`}
                   </span>
                 </div>
               </div>
@@ -2911,6 +3136,7 @@ export default function EventDetailClient() {
               kartaSportowa={myConfirmed.hasSportsCard}
               metoda={myConfirmed.paymentMethod}
               metodyMeczu={event.acceptedPaymentMethods}
+              kartySportowe={kartySportoweMeczu}
               blikTelefon={widacBlik ? event.blikPhone : null}
               blikPozniej={!!event.blikPhone && !widacBlik}
               pokazStatus={event.showPaymentStatus}
@@ -2934,6 +3160,7 @@ export default function EventDetailClient() {
               kartaSportowa={wpisGoscia.kartaSportowa}
               metoda={wpisGoscia.metodaPlatnosci}
               metodyMeczu={event.acceptedPaymentMethods}
+              kartySportowe={kartySportoweMeczu}
               blikTelefon={widacBlik ? wpisGoscia.blikTelefon : null}
               blikPozniej={wpisGoscia.blikPozniej}
               pokazStatus={wpisGoscia.pokazStatusPlatnosci}
@@ -2958,9 +3185,11 @@ export default function EventDetailClient() {
           składu go w danych nie ma i wyjaśnienie zniknęłoby przed tym, komu
           jest potrzebne).
 
-          Zapisany gracz, który wybrał BLIK, widzi numer i tutaj, i w „Twojej
-          płatności" — tak samo jak wcześniej stał i w nagłówku, i w karcie. */}
-      {event.costGrosze > 0
+          Od 2026-12-21 (właściciel) NIE pokazuje się temu, kto ma już
+          „Twoją płatność": tam są kwota, sposób, numer BLIK i karty sportowe,
+          a druga karta powtarzała to samo. Zostaje organizatorowi i każdemu
+          bez własnej karty płatności. */}
+      {event.costGrosze > 0 && !maKarteSwojejPlatnosci
         && (event.acceptedPaymentMethods.length > 0 || event.acceptedSportsCards.length > 0) && (
         <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
           <h2 className="font-semibold text-ink flex items-center gap-2 mb-3">
@@ -3020,7 +3249,7 @@ export default function EventDetailClient() {
           pod treścią. Na zakładce Rozmowa oba paddingi są zbędne — rozmowa
           ma sięgać do samego dołu ekranu, nie zostawiać pod sobą odstęp. */}
       <main
-        className={`flex-1 w-full max-w-2xl mx-auto space-y-4 ${
+        className={`flex-1 w-full max-w-2xl ${tab === 'sklad' ? 'lg:max-w-5xl' : ''} mx-auto space-y-4 ${
           rozmowaPelnoekranowa ? 'flex min-h-0 flex-col overflow-hidden' : joinBarVisible ? 'pb-32' : 'pb-8'
         }`}
         {...gestSwipe}
@@ -3040,8 +3269,11 @@ export default function EventDetailClient() {
               // Prosto z kreatora „wstecz" wracałoby do wypełnionego formularza —
               // najgorsze możliwe miejsce tuż po opublikowaniu meczu. `replace`,
               // a nie `push`, żeby kreator zniknął też z historii przeglądarki.
-              onClick={() => { if (swiezoUtworzony) router.replace('/moje-gry'); else wstecz(); }}
-              aria-label="Wróć"
+              onClick={() => {
+                if (rozmowaPelnoekranowa) { setCzatPelny(false); return; }
+                if (swiezoUtworzony) router.replace('/moje-gry'); else wstecz();
+              }}
+              aria-label={rozmowaPelnoekranowa ? 'Zamknij pełny ekran rozmowy' : 'Wróć'}
               className="-ml-2 shrink-0 inline-flex items-center rounded-xl p-2 text-slate-600 transition hover:bg-slate-100 active:scale-95"
             >
               <ArrowLeft className="h-4 w-4" strokeWidth={2.25} />
@@ -3051,9 +3283,21 @@ export default function EventDetailClient() {
                 chat the compact one-line title stays, so the thread keeps
                 the room. */}
             {rozmowaPelnoekranowa ? (
-              <h1 className="min-w-0 flex-1 truncate font-display text-lg font-extrabold tracking-tight text-ink">
-                {eventDisplayTitle(event)}
-              </h1>
+              <>
+                <h1 className="min-w-0 flex-1 truncate font-display text-lg font-extrabold tracking-tight text-ink">
+                  {eventDisplayTitle(event)}
+                </h1>
+                <button
+                  type="button"
+                  onClick={() => setCzatPelny(false)}
+                  aria-label="Zamknij pełny ekran rozmowy"
+                  title="Zamknij pełny ekran"
+                  className="shrink-0 inline-flex items-center rounded-xl p-2 text-slate-600 transition hover:bg-slate-100 active:scale-95"
+                  data-czat-pelny-zamknij
+                >
+                  <Minimize2 className="h-5 w-5" strokeWidth={2.25} />
+                </button>
+              </>
             ) : <span className="flex-1" />}
             {/* Stały skrót do „Wyślij link znajomym". Panel „Mecz gotowy" żyje
                 tylko tuż po publikacji (`?utworzono=1`), a organizator wraca
@@ -3080,8 +3324,8 @@ export default function EventDetailClient() {
               <button
                 type="button"
                 onClick={handleShare}
-                aria-label="Wyślij link znajomym"
-                title="Wyślij link znajomym"
+                aria-label="Wyślij link"
+                title="Wyślij link"
                 className="-mr-2 shrink-0 inline-flex items-center rounded-xl p-2 text-slate-600 transition hover:bg-slate-100 hover:text-primary-700 active:scale-95"
               >
                 <Share2 className="h-5 w-5" strokeWidth={2.25} />
@@ -3091,26 +3335,217 @@ export default function EventDetailClient() {
 
           {!rozmowaPelnoekranowa && (
             <div className="flex flex-col gap-1.5 px-5 pb-4 pt-1" data-termin-meczu-naglowek>
-              {/* Date and place always (owner, 2026-12-13): hiding them on
-                  the old Info tab made the header jump between tabs. */}
-              <p className="text-xs font-bold uppercase tracking-[0.1em] text-accent-500" data-termin-meczu>
-                {dataPelna.replace(',', '')}{timeStr ? ` · ${timeStr.replace('–', ' do ')}` : ''}
-              </p>
+              {/* O1 (owner, 2026-12-21): „Organizujesz" in amber where the date
+                  overline used to be, so the pill row below speaks only about
+                  playing and never wraps for the organiser. */}
+              {isOrganizer && (
+                <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.1em] text-accent-500" data-organizujesz>
+                  <Star className="h-3.5 w-3.5 fill-current" strokeWidth={2.25} />
+                  Organizujesz
+                </p>
+              )}
               <h1 className="font-display text-[32px] font-extrabold leading-[1.04] tracking-[-0.02em] text-white md:text-5xl">
                 {eventDisplayTitle(event)}
               </h1>
-              <p className="text-sm text-slate-400 md:text-base">
-                {sportLabel(event.sport)}
-                {venueBadgeLabel && <> · {eventLoc.primary}</>}
-                {eventLoc.secondary && <>, {eventLoc.secondary}</>}
-              </p>
-              {/* Who runs it: a player opening the link asks "whose game is this"
-                  before anything else (Lovable audit, 2026-12-07). */}
-              {!isOrganizer && event.organizerName && (
-                <p className="text-sm text-slate-400">
-                  Organizuje <span className="font-semibold text-slate-200">{event.organizerName}</span>
-                </p>
+              {/* Sport only when the title does not already say it
+                  („Piłka nożna 7v7" · „Piłka nożna" read as a stutter). */}
+              {!eventDisplayTitle(event).toLowerCase().includes(sportLabel(event.sport).toLowerCase()) && (
+                <p className="text-sm text-slate-400 md:text-base">{sportLabel(event.sport)}</p>
               )}
+              {/* ── KIEDY I GDZIE ── one compact card right under the title
+                  (owner, 2026-12-21, variant „B2"). Replaces three things: the
+                  amber date overline, the grey run-on place line and the
+                  „Kiedy i gdzie" card that sat BELOW the whole squad, where no
+                  one looked. Each row carries its own action: the date adds to
+                  the calendar (organiser: tap to edit), the place opens the
+                  venue page and „Nawiguj" opens Google Maps. The organiser's
+                  name moved to the card at the bottom of Skład. */}
+              <div className="mt-2 rounded-2xl border border-slate-700 bg-slate-800 px-3" data-kiedy-gdzie>
+                <div className={`flex items-center gap-3 py-1.5 ${venueBadgeLabel ? 'border-b border-slate-700' : ''}`}>
+                  {(() => {
+                    const termin = (
+                      <>
+                        <Calendar className="h-[18px] w-[18px] shrink-0 text-accent-500" strokeWidth={2.25} />
+                        <TerminJednaLinia daty={wariantyDatyKlucz} start={event.time?.slice(0, 5) ?? ''} koniec={event.endTime?.slice(0, 5) ?? ''} zaCzas={zaCzas} />
+                      </>
+                    );
+                    return (isOrganizer || canEditDelegate) && !eventStarted ? (
+                      <button type="button" onClick={openEditWhen} aria-label="Zmień termin meczu" className="flex min-w-0 flex-1 items-center gap-3 text-left">
+                        {termin}
+                        <Pencil className="h-3.5 w-3.5 shrink-0 text-slate-500" strokeWidth={2.25} />
+                      </button>
+                    ) : (
+                      <p className="flex min-w-0 flex-1 items-center gap-3">{termin}</p>
+                    );
+                  })()}
+                  {/* For everyone, also someone not signed up: it can decide
+                      whether they join at all. Gone after kick-off. */}
+                  {!eventStarted && !isCancelled && (
+                    <PrzyciskKalendarza onGoogle={handleGoogleKalendarz} onPlik={handleDoKalendarza} />
+                  )}
+                </div>
+                {venueBadgeLabel && (() => {
+                  // Line 1: town and street; line 2: the venue name, cut to
+                  // one line (owner, 2026-12-21). Without an address the name
+                  // is the only line.
+                  // `miastoMeczu` also reads the town from the address tail.
+                  const gora = eventLoc.secondary
+                    ? adresZMiastemNaPoczatku(eventLoc.secondary, miastoMeczu(event))
+                    : eventLoc.primary;
+                  const dol = eventLoc.secondary ? eventLoc.primary : null;
+                  const tekst = (
+                    <span className="min-w-0 flex-1 py-1 leading-snug">
+                      <span className="block truncate text-sm font-semibold text-white">{gora}</span>
+                      {dol && (
+                        <span className={`block truncate text-[13px] text-slate-400 ${event.fieldId ? 'underline decoration-slate-600 underline-offset-2 group-hover:decoration-slate-300' : ''}`}>
+                          {dol}
+                        </span>
+                      )}
+                    </span>
+                  );
+                  return (
+                    <div className="flex items-center gap-3 py-1.5" data-miejsce-meczu>
+                      {event.fieldId ? (
+                        <Link
+                          href={`/boisko/${event.fieldId}`}
+                          onClick={() => zapiszPowrot(`/wydarzenia/${event.id}`)}
+                          className="group flex min-w-0 flex-1 items-center gap-3"
+                        >
+                          <MapPin className="h-[18px] w-[18px] shrink-0 text-accent-500" strokeWidth={2.25} />
+                          {tekst}
+                        </Link>
+                      ) : (
+                        // A place outside the catalogue has no page, so it
+                        // does not pretend to be a link.
+                        <p className="flex min-w-0 flex-1 items-center gap-3">
+                          <MapPin className="h-[18px] w-[18px] shrink-0 text-accent-500" strokeWidth={2.25} />
+                          {tekst}
+                        </p>
+                      )}
+                      {dojazdHref && (
+                        <a
+                          href={dojazdHref}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          aria-label="Nawiguj do miejsca meczu w Mapach Google"
+                          title="Nawiguj"
+                          className="-mr-1 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-700 text-white transition hover:bg-primary-600 active:scale-95"
+                        >
+                          <Navigation className="h-[18px] w-[18px]" strokeWidth={2.25} />
+                        </a>
+                      )}
+                    </div>
+                  );
+                })()}
+              </div>
+              {/* ── PIGUŁKI ── every pill of the page in this one row (owner,
+                  2026-12-21: „wszystkie pigułki w jednym miejscu"): status,
+                  visibility, price (after kick-off: payment state), approval,
+                  crew. The second row under the squad is gone. Variant „R1". Status is short on purpose: the
+                  reserve has its own section in the squad, the organiser has
+                  the amber line above the title. Cards that need a decision
+                  (freed-spot offer, pending request) stay as cards below. */}
+              {(() => {
+                const graMiejsce = myConfirmed && !myConfirmed.isReserve && !myConfirmed.pendingApproval
+                  ? regulars.findIndex((p) => p.id === myConfirmed.id) + 1 : 0;
+                const zielona = 'inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-primary-700 px-3 py-1.5 text-[13px] font-semibold text-white';
+                const niebieska = 'inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-blue-500/15 px-3 py-1.5 text-[13px] font-semibold text-blue-200';
+                const obrys = 'inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-slate-700 px-3 py-1.5 text-[13px] font-semibold text-slate-100';
+                const grasz = (
+                  <span className={zielona} data-status-meczu>
+                    <Check className="h-3.5 w-3.5" strokeWidth={3} /> Grasz
+                  </span>
+                );
+                const rezerwa = (poz: number | null | undefined) => (
+                  <span className={niebieska} data-status-meczu>
+                    <Clock className="h-3.5 w-3.5" strokeWidth={2.5} /> Rezerwa{poz ? ` · ${poz}.` : ''}
+                  </span>
+                );
+                let status: React.ReactNode = null;
+                if (!isCancelled && !eventStarted) {
+                  if (graMiejsce > 0) status = grasz;
+                  else if (terminOfertyTeraz || ofertaKontaAktywna) status = null;
+                  else if (!user && mojTokenGoscia && wpisGoscia && !wpisGoscia.czekaNaAkceptacje) {
+                    status = wpisGoscia.naRezerwie ? rezerwa(pozycjaGosciaNaRezerwie) : grasz;
+                  } else if (user && !myPendingRequest && amIReserve) status = rezerwa(myReservePosition);
+                  else if (myMaybe) {
+                    // Amber, like the „Obserwuj" button in the join bar.
+                    status = (
+                      <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-accent-500/50 px-3 py-1.5 text-[13px] font-semibold text-accent-500" data-status-meczu>
+                        <Eye className="h-3.5 w-3.5" strokeWidth={2.25} /> Obserwujesz
+                      </span>
+                    );
+                  }
+                }
+                // Before kick-off the price; after it, where the money stands
+                // (what the row under the squad used to say).
+                const zolta = 'inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-accent-500/15 px-3 py-1.5 text-[13px] font-semibold text-accent-400';
+                let pieniadze: React.ReactNode = (
+                  <span className={obrys}>
+                    <Banknote className="h-3.5 w-3.5 text-primary-300" strokeWidth={2.25} />
+                    {costPln
+                      ? `${costPln} / os.`
+                      : 'Za darmo'}
+                  </span>
+                );
+                if (eventStarted && event.costGrosze > 0) {
+                  if (isOwner || canManagePayments) {
+                    const nieZaplacili = placacy.filter((p) => !p.hasPaid).length;
+                    pieniadze = nieZaplacili === 0
+                      ? <span className={obrys}><Check className="h-3.5 w-3.5 text-primary-300" strokeWidth={2.5} /> Rozliczono</span>
+                      : <span className={zolta}><Banknote className="h-3.5 w-3.5" strokeWidth={2.25} /> {withCount(nieZaplacili, 'osoba nie zapłaciła', 'osoby nie zapłaciły', 'osób nie zapłaciło')}</span>;
+                  } else if (myConfirmed && !myConfirmed.isReserve) {
+                    pieniadze = myConfirmed.hasPaid
+                      ? <span className={obrys}><Check className="h-3.5 w-3.5 text-primary-300" strokeWidth={2.5} /> Zapłacono</span>
+                      : <span className={zolta}><Clock className="h-3.5 w-3.5" strokeWidth={2.25} /> Zapłać</span>;
+                  } else {
+                    pieniadze = null;
+                  }
+                }
+                // „Wymaga akceptacji": not for someone who sees the card that
+                // explains it right below (stranger before asking).
+                const kartaAkceptacji = !isCancelled && !eventStarted && event.requireApproval && !myConfirmed
+                  && !mojTokenGoscia && !isOrganizer && !myPendingRequest;
+                return (
+                  <div className="mt-3 flex flex-wrap items-center gap-1.5" data-pigulki-meczu>
+                    {status}
+                    {(() => {
+                      const tresc = event.visibility === 'public'
+                        ? <><Globe className="h-3.5 w-3.5 text-primary-300" strokeWidth={2.25} /> Publiczny</>
+                        : <><Lock className="h-3.5 w-3.5 text-primary-300" strokeWidth={2.25} /> Prywatny</>;
+                      // The organiser changes visibility right here (the
+                      // duplicate pill under the squad, which did it before,
+                      // is gone since 2026-12-21).
+                      return (isOrganizer || canEditDelegate) ? (
+                        <button type="button" onClick={() => setVisOpen(true)} disabled={busy} className={`${obrys} transition hover:border-slate-500 disabled:opacity-50`}>
+                          {tresc}
+                          <Pencil className="h-3 w-3 opacity-60" strokeWidth={2.25} />
+                        </button>
+                      ) : <span className={obrys}>{tresc}</span>;
+                    })()}
+                    {pieniadze}
+                    {!eventStarted && event.requireApproval && !kartaAkceptacji && (
+                      <span className={niebieska}>
+                        <UserPlus className="h-3.5 w-3.5" strokeWidth={2.25} /> Wymaga akceptacji
+                      </span>
+                    )}
+                    {/* Crew: the organiser picks it here, others get a link. */}
+                    {canManageEvent ? (
+                      <button type="button" onClick={() => setGroupPickerOpen(true)} disabled={busy} className={`${obrys} transition hover:border-slate-500 disabled:opacity-50`}>
+                        <Users className="h-3.5 w-3.5 text-primary-300" strokeWidth={2.25} /> {groupInfo ? groupInfo.name : 'Dodaj do ekipy'}
+                        <Pencil className="h-3 w-3 opacity-60" strokeWidth={2.25} />
+                      </button>
+                    ) : groupInfo && (
+                      <Link href={`/grupy/${groupInfo.id}`} className={`${obrys} transition hover:border-slate-500`}>
+                        <Users className="h-3.5 w-3.5 text-primary-300" strokeWidth={2.25} /> {groupInfo.name}
+                      </Link>
+                    )}
+                    {!eventStarted && costPln && event.sportsCardDiscountGrosze != null && (
+                      <span className="text-xs text-slate-400">z kartą sportową taniej</span>
+                    )}
+                  </div>
+                );
+              })()}
               {/* One status line instead of the big "Grasz" card (2026-12-07):
                   the card pushed the counter below the fold and said the same
                   thing as the dots. Organiser and player are two facts, so an
@@ -3118,14 +3553,81 @@ export default function EventDetailClient() {
               {!isCancelled && !eventStarted && (() => {
                 const graMiejsce = myConfirmed && !myConfirmed.isReserve && !myConfirmed.pendingApproval
                   ? regulars.findIndex((p) => p.id === myConfirmed.id) + 1 : 0;
-                const pill = 'mt-3 flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-semibold';
-                if (graMiejsce > 0) {
+                // Short states (playing, reserve, organiser) are pills and the
+                // amber line above since 2026-12-21; only cards are left here.
+                if (graMiejsce > 0) return null;
+                // Lovable audit A2: the offer of a freed spot is THE thing to do on
+                // this page, so it sits at the top. It used to be under the squad,
+                // hidden behind the bottom bar, with a second "Przyjmij" in the bar
+                // leading to another page.
+                if (terminOfertyTeraz || ofertaKontaAktywna) {
                   return (
-                    <p className={`${pill} bg-primary-700 text-white`} data-status-meczu>
-                      <Check className="h-4 w-4 shrink-0" strokeWidth={2.75} />
-                      <span>{isOrganizer ? 'Organizujesz i grasz' : 'Grasz w tym meczu'}</span>
-                    </p>
+                    <div className="mt-3 rounded-2xl border-2 border-green-300 bg-green-50 p-4" data-status-meczu data-oferta-miejsca>
+                      <p className="text-sm font-bold text-green-900">Zwolniło się miejsce, jesteś następny!</p>
+                      <p className="mt-0.5 text-xs text-green-800">
+                        {terminOfertyTeraz
+                          ? <>Masz czas <span className="font-semibold">{krotkiTermin(terminOfertyTeraz)}</span>. Później miejsce przejdzie do kolejnej osoby, a Ty wrócisz na koniec kolejki.</>
+                          : <>Potwierdź, żeby wejść do składu.</>}
+                      </p>
+                      <div className="mt-3 flex gap-2">
+                        <button
+                          onClick={handleAcceptClaim}
+                          disabled={busy}
+                          className="flex-1 rounded-xl bg-accent-500 px-3 py-2.5 text-sm font-bold text-[#1a1205] transition hover:bg-accent-400 disabled:opacity-50"
+                        >
+                          Wchodzę
+                        </button>
+                        <button
+                          onClick={handleDeclineClaim}
+                          disabled={busy}
+                          className="rounded-xl border border-green-300 px-3 py-2.5 text-sm font-medium text-green-800 transition hover:bg-green-100 disabled:opacity-50"
+                        >
+                          Odpuszczam
+                        </button>
+                      </div>
+                    </div>
                   );
+                }
+                // Lovable audit A1: a guest without an account saw the page as a
+                // stranger would; now the same three states as a player with one.
+                if (!user && zapisGosciaZniknal && !mojTokenGoscia) {
+                  return (
+                    <div className="mt-3 rounded-2xl border border-slate-600 bg-slate-800 px-4 py-3.5" data-status-meczu data-zapis-zniknal>
+                      <div className="flex items-start gap-3">
+                        <Info className="mt-0.5 h-5 w-5 shrink-0 text-slate-300" strokeWidth={2.25} />
+                        <div className="min-w-0 flex-1">
+                          <p className="text-sm font-semibold text-white">Nie ma Cię już na liście</p>
+                          <p className="mt-0.5 text-xs leading-snug text-slate-300">
+                            Organizator nie przyjął prośby albo usunął zapis. Jeśli to pomyłka, napisz do niego albo zapisz się jeszcze raz.
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                }
+                if (!user && mojTokenGoscia && wpisGoscia) {
+                  if (wpisGoscia.czekaNaAkceptacje) {
+                    return (
+                      <div className="mt-3 rounded-2xl border border-blue-400/40 bg-blue-500/10 px-4 py-3.5" data-status-meczu>
+                        <div className="flex items-center gap-3">
+                          <Clock className="h-5 w-5 shrink-0 text-blue-300" strokeWidth={2.25} />
+                          <div className="min-w-0 flex-1">
+                            <p className="text-sm font-semibold text-white">Oczekujesz na akceptację</p>
+                            <p className="mt-0.5 text-xs leading-snug text-slate-300">
+                              Gdy organizator zatwierdzi prośbę, napiszemy na e-mail. Stan widać też tutaj.
+                            </p>
+                          </div>
+                          <Link
+                            href={`/gracz/przejmij/${mojTokenGoscia}`}
+                            className="shrink-0 rounded-xl border border-slate-500 px-3 py-1.5 text-xs font-semibold text-slate-100 transition-colors hover:bg-white/10"
+                          >
+                            Anuluj
+                          </Link>
+                        </div>
+                      </div>
+                    );
+                  }
+                  return null;
                 }
                 if (myPendingRequest) {
                   // One card at the top instead of a pill plus a second box
@@ -3155,24 +3657,18 @@ export default function EventDetailClient() {
                     </div>
                   );
                 }
-                if (amIReserve) {
+                if (amIReserve || isOrganizer) return null;
+                // Lovable audit A4: before joining, say that this is a request,
+                // not a seat. Blue = "needs approval" across the app. Not for a
+                // guest who already has an entry here (the bottom bar covers it).
+                if (event.requireApproval && !myConfirmed && !mojTokenGoscia) {
                   return (
-                    <p className={`${pill} bg-blue-500/15 text-blue-200`} data-status-meczu>
-                      <Clock className="h-4 w-4 shrink-0" strokeWidth={2.5} />
-                      {/* What happens next, not only where I stand (owner, 2026-12-08). */}
-                      <span>
-                        Rezerwa{myReservePosition ? `: jesteś ${myReservePosition}. w kolejce` : ''}
-                        <span className="block text-xs font-normal text-blue-200/80">Dostaniesz powiadomienie, gdy zwolni się miejsce.</span>
-                      </span>
-                    </p>
-                  );
-                }
-                if (isOrganizer) {
-                  return (
-                    <p className={`${pill} bg-slate-800 text-slate-200`} data-status-meczu>
-                      <ShieldCheck className="h-4 w-4 shrink-0" strokeWidth={2.5} />
-                      <span>Organizujesz, nie grasz w składzie</span>
-                    </p>
+                    <div className="mt-3 rounded-2xl border border-blue-400/40 bg-blue-500/10 px-4 py-3" data-status-meczu>
+                      <p className="text-sm font-semibold text-white">Wymaga akceptacji</p>
+                      <p className="mt-0.5 text-xs leading-snug text-slate-300">
+                        Organizator przyjmuje każdego ręcznie. Wysyłasz prośbę, a miejsce dostajesz po zatwierdzeniu.
+                      </p>
+                    </div>
                   );
                 }
                 return null;
@@ -3233,7 +3729,16 @@ export default function EventDetailClient() {
               rows={5}
               value={tekstZaproszenia ?? tekstZaproszeniaDomyslny}
               onChange={(e) => setTekstZaproszenia(e.target.value)}
-              className="mt-1.5 w-full resize-y rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-[15px] leading-snug text-ink focus:outline-none focus:ring-2 focus:ring-primary-500 dark:border-slate-600 dark:bg-slate-800"
+              // As tall as the text (Lovable 21.12, 3.3): with five fixed rows
+              // the line with places and price was cut off, so the organiser
+              // did not see the whole message they were sending. An inline
+              // ref runs on every render, so the height follows each edit.
+              ref={(el) => {
+                if (!el) return;
+                el.style.height = 'auto';
+                el.style.height = `${el.scrollHeight + 2}px`;
+              }}
+              className="mt-1.5 w-full resize-none overflow-hidden rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-[15px] leading-snug text-ink focus:outline-none focus:ring-2 focus:ring-primary-500 dark:border-slate-600 dark:bg-slate-800"
               data-podglad-zaproszenia
             />
             <div className="mt-1.5 flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-2.5 dark:border-slate-700 dark:bg-slate-800" aria-hidden="true">
@@ -3285,6 +3790,118 @@ export default function EventDetailClient() {
           </div>
         )}
 
+        {/* ── BRAKUJE N (Lovable review 21.12, P3; earlier audit B4) ──
+            One card, high on the page, with the number, a ready message and
+            one amber action. Until 2026-12-21 it showed only in the last 72
+            hours; a match published weeks ahead got a small tile at the very
+            bottom with "Zmień na publiczny" as the only help, while the thing
+            that works is a message to the group with the gap in it. The
+            public list is the second step, with the same confirmation. */}
+        {pokazBrakujacych && (
+          <div className="mt-4 rounded-2xl border border-slate-700 bg-slate-800 p-4" data-brakuje-do-kompletu>
+            <div className="flex items-start justify-between gap-3">
+              <p className="font-display text-[28px] font-extrabold leading-none text-accent-500">
+                Brakuje {freeSpots}
+              </p>
+              <p className="shrink-0 text-right text-xs text-slate-400">
+                {takenSpots} z {event.maxPlayers}{zaCzas ? <><br />{zaCzas}</> : null}
+              </p>
+            </div>
+            <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-slate-900" aria-hidden>
+              <div className="h-full rounded-full bg-primary-500" style={{ width: `${Math.min(100, Math.round((takenSpots / Math.max(1, event.maxPlayers)) * 100))}%` }} />
+            </div>
+            <p className="mt-3 whitespace-pre-line rounded-xl bg-slate-900 px-3 py-2.5 text-sm leading-relaxed text-slate-200" data-tekst-brakujacych>
+              {tekstBrakujacychMeczu}
+            </p>
+            <button
+              type="button"
+              onClick={wyslijBrakujacych}
+              className="mt-3 flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-accent-500 text-[15px] font-bold text-[#1a1205] transition hover:bg-accent-400 active:scale-[0.98]"
+            >
+              <Share2 className="h-4 w-4" /> Wyślij na grupę
+            </button>
+            <div className="mt-2 grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={kopiujBrakujacych}
+                className="flex min-h-[44px] items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-600 px-2 text-sm font-semibold text-slate-200 transition hover:bg-white/5"
+              >
+                {skopiowanoBrakujacych ? <><Check className="h-4 w-4 text-green-500" /> Skopiowano</> : <><Copy className="h-4 w-4" /> Kopiuj tekst</>}
+              </button>
+              {user ? (
+                <button
+                  type="button"
+                  onClick={() => setInviteOpen(true)}
+                  className="flex min-h-[44px] items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-600 px-2 text-sm font-semibold text-slate-200 transition hover:bg-white/5"
+                >
+                  <UserPlus className="h-4 w-4 shrink-0" /> {groupInfo ? 'Zaproś z ekipy' : 'Zaproś imiennie'}
+                </button>
+              ) : <span />}
+            </div>
+            <div className="mt-2 flex flex-col gap-2">
+              <button
+                type="button"
+                onClick={() => setQrBrakujacych(true)}
+                className="flex min-h-[44px] items-center gap-2 rounded-xl border border-slate-600 px-3 text-left text-sm font-semibold text-slate-200 transition hover:bg-white/5"
+              >
+                <QrCode className="h-4 w-4 shrink-0" /> Pokaż kod QR na boisku
+              </button>
+                {user && (zaproszeniPoprzedni !== null || (poprzedni && poprzedni.userIds.length > 0)) && (
+                  <button
+                    type="button"
+                    data-zapros-poprzedni-sklad
+                    disabled={zapraszamPoprzednich || zaproszeniPoprzedni !== null}
+                    onClick={async () => {
+                      if (!poprzedni) return;
+                      setZapraszamPoprzednich(true);
+                      try {
+                        const n = await invitePlayers(event.id, poprzedni.userIds, { invitedBy: user.id, groupId: event.groupId });
+                        setZaproszeniPoprzedni(n);
+                        toast(n > 0 ? `Zaproszono ${withCount(n, 'osobę', 'osoby', 'osób')} z poprzedniego meczu` : 'Wszyscy z poprzedniego meczu są już zaproszeni');
+                      } catch (e) {
+                        toast(e instanceof Error ? e.message : 'Nie udało się wysłać zaproszeń', 'error');
+                      } finally {
+                        setZapraszamPoprzednich(false);
+                      }
+                    }}
+                    className="flex min-h-[44px] items-center gap-2 rounded-xl border border-slate-600 px-3 text-left text-sm font-semibold text-slate-200 transition hover:bg-white/5 disabled:opacity-60"
+                  >
+                    {zapraszamPoprzednich
+                      ? <Loader2 className="h-4 w-4 shrink-0 animate-spin" />
+                      : zaproszeniPoprzedni !== null ? <Check className="h-4 w-4 shrink-0 text-green-500" /> : <History className="h-4 w-4 shrink-0" />}
+                    {zaproszeniPoprzedni !== null
+                      ? `Zaproszono skład z poprzedniego meczu (${zaproszeniPoprzedni})`
+                      : `Zaproś skład z poprzedniego meczu (${withCount(poprzedni?.userIds.length ?? 0, 'osoba', 'osoby', 'osób')})`}
+                  </button>
+                )}
+            </div>
+            {qrBrakujacych && (
+              <OknoKoduQr
+                tytul="Kod QR meczu"
+                opis="Pokaż ekran telefonu: po zeskanowaniu otworzy się ten mecz."
+                link={eventUrl(adresMeczu, window.location.origin)}
+                onZamknij={() => setQrBrakujacych(false)}
+              />
+            )}
+            {event.visibility === 'private' && (
+              <div className="mt-4 border-t border-slate-700 pt-3" data-otworz-dla-okolicy>
+                <p className="text-sm font-semibold text-white">Znajomi nie wystarczą?</p>
+                <p className="mt-0.5 text-xs text-slate-400">
+                  Pokaż mecz graczom z okolicy na publicznej liście. Graczy szukających meczu dopiero przybywa, więc najpewniej zbierzesz skład linkiem. Da się cofnąć.
+                </p>
+                <button
+                  type="button"
+                  onClick={handleOtworzDlaOkolicy}
+                  disabled={busy}
+                  className="mt-2 flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-slate-600 text-sm font-semibold text-slate-200 transition hover:bg-white/5 disabled:opacity-50"
+                >
+                  <Globe className="h-4 w-4" /> Zmień na publiczny
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+
               <div className="mt-4">
             <div data-licznik-meczu className="rounded-[20px] border border-slate-700 bg-slate-800 p-[18px] md:p-8">
               {/* Scoreboard (direction A, 2026-12-04): the headcount is the one
@@ -3294,30 +3911,28 @@ export default function EventDetailClient() {
               {/* Smaller since 2026-12-13 (owner: "the fraction must fit
                   better, the circles take half the screen"): 96 px digits plus
                   a 10-column grid of 31 px circles ate ~230 px of a phone. */}
-              <div className="flex items-baseline gap-1.5 font-display tabular-nums">
-                <span className={`text-[60px] font-extrabold leading-[0.85] tracking-[-0.04em] ${
+              {/* L1 (owner, 2026-12-21): slots NEXT TO the fraction, not
+                  under it, so the card is half as tall. Price moved to the
+                  pill row in the header. */}
+              <div className="flex items-center gap-4">
+              <div className="flex shrink-0 items-baseline gap-1.5 font-display tabular-nums">
+                <span className={`text-[48px] font-extrabold leading-[0.85] tracking-[-0.04em] ${
                   isFull ? 'text-blue-300' : 'text-accent-500'
                 }`}>{takenSpots}</span>
                 {/* A real space between the numbers: the counter must read as
                     "2 / 10" as text too (screen readers, the scenario helper
                     `otworzMecz`), not "2/ 10" glued by flex gap. */}
                 {' '}
-                <span className="text-2xl font-semibold leading-none text-[#4f7a62]">/ {event.maxPlayers}</span>
-                <span className="ml-auto self-center text-right font-sans">
-                  <span className="block font-bold text-white">{costPln ? `${costPln} / os.` : 'Za darmo'}</span>
-                  {costPln && event.sportsCardDiscountGrosze != null && (
-                    <span className="block text-xs text-slate-400">z kartą sportową taniej</span>
-                  )}
-                </span>
+                <span className="text-xl font-semibold leading-none text-[#4f7a62]">/ {event.maxPlayers}</span>
               </div>
               {event.maxPlayers > 0 && event.maxPlayers <= 30 && (
                 <div
-                  className="mt-3 grid gap-1"
+                  className="ml-auto grid min-w-0 flex-1 justify-end gap-1"
                   // 24 px circles, rows balanced: 14 places draw as 7 + 7
                   // instead of 10 + 4, and a 3-spot match no longer stretches
                   // three circles across the card (2026-12-07). See
                   // `kolumnySlotow` for the per-row limit.
-                  style={{ gridTemplateColumns: `repeat(${kolumnySlotow(event.maxPlayers)}, minmax(0, 1.5rem))` }}
+                  style={{ gridTemplateColumns: `repeat(${kolumnySlotow(event.maxPlayers)}, minmax(0, 1.375rem))` }}
                   aria-hidden="true"
                 >
                   {Array.from({ length: event.maxPlayers }, (_, i) => {
@@ -3344,6 +3959,7 @@ export default function EventDetailClient() {
                   })}
                 </div>
               )}
+              </div>
 
               {/* Kolor paska i komplet = NIEBIESKI, nie czerwony — tak jak
                   wszędzie indziej w apce (`lib/komplet.ts`, decyzja właściciela
@@ -3375,7 +3991,20 @@ export default function EventDetailClient() {
               {/* Only when it says more than the dots above: full, nearly full or
                   a queue (2026-12-07). "Zostało 8 wolnych miejsc" under 2 / 10
                   and eight empty circles was the same number a third time. */}
-              {!isCancelled && !tylkoBramkarze && (isFull || freeSpots <= 2 || reserves.length > 0) && (
+              {/* Review 2026-12-20 (C): closed sign-ups win over "full" and the
+                  reserve pitch, the same order as the cards (`stanZapisow.ts`).
+                  Before, a full and closed match said "Komplet: dołącz do
+                  rezerwy" right above "Zapisy zamknięte, nikt nowy już nie
+                  dołączy", two answers to "can I join". */}
+              {!isCancelled && event.zapisyZamkniete && (
+              <p className="mt-3 text-sm font-bold text-zinc-300" data-licznik-zamkniete>
+                {NAPIS_ZAPISY_ZAMKNIETE}
+                {reserves.length > 0 && (
+                  <span className="font-normal text-slate-400"> · Rezerwa: {withCount(reserves.length, 'osoba', 'osoby', 'osób')} w kolejce</span>
+                )}
+              </p>
+              )}
+              {!isCancelled && !event.zapisyZamkniete && !tylkoBramkarze && (isFull || freeSpots <= 2 || reserves.length > 0) && (
               <p className={`mt-3 text-sm font-bold ${
                 isFull ? 'text-blue-300' : freeSpots <= 2 ? 'text-accent-500' : 'text-slate-300'
               }`}>
@@ -3406,7 +4035,7 @@ export default function EventDetailClient() {
                   „zostały 2 wolne miejsca" przy komplecie w polu znaczyło
                   „2 miejsca dla bramkarzy", a zawodnik z pola i tak lądował na
                   rezerwie — dowiadując się o tym dopiero po zapisaniu się. */}
-              {!isCancelled && gkEnabled && !isFull && (
+              {!isCancelled && !event.zapisyZamkniete && gkEnabled && !isFull && (
                 tylkoBramkarze ? (
                   // The case that used to fool a field player: free spots exist,
                   // but none of them is theirs.
@@ -3609,10 +4238,9 @@ export default function EventDetailClient() {
                       <button
                         onClick={() => handleReject(p.id)}
                         disabled={busy}
-                        className="inline-flex items-center justify-center rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:bg-red-50 hover:text-red-600 hover:border-red-200 active:scale-95 transition disabled:opacity-50"
-                        title="Odrzuć"
+                        className="inline-flex items-center justify-center rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:bg-red-50 hover:text-red-600 hover:border-red-200 active:scale-95 transition disabled:opacity-50"
                       >
-                        <X className="w-3.5 h-3.5" />
+                        Odrzuć
                       </button>
                     </div>
                   </li>
@@ -3655,6 +4283,11 @@ export default function EventDetailClient() {
           />
         )}
 
+        {/* Review 2026-12-20 (E): at 1280 px the organiser page was one narrow
+            column with empty sides. From `lg:` the squad goes left and the
+            match details right; the phone keeps the same order. */}
+        <div className="space-y-4 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] lg:items-start lg:gap-2 lg:space-y-0" data-uklad-meczu>
+        <div className="min-w-0 space-y-4">
         {/* ── PLAYER COUNT BLOCK ── */}
         {/* id: kotwica dla karty "Po meczu" (PoMeczuCard, "Zaproś do Bojo").
             Też wyłącznie w „Składzie" — patrz komentarz przy nagłówku wyżej. */}
@@ -3827,11 +4460,12 @@ export default function EventDetailClient() {
                           </span>
                         )}
                         {gkEnabled && <RolaGracza bramkarz={!!p.isGoalkeeper} />}
-                        {p.userId === event.organizerId && <span className="text-xs text-primary-600 shrink-0">• org.</span>}
+                        {p.userId === event.organizerId && <span className="text-xs text-primary-600 shrink-0">organizator</span>}
                         {p.isCaptain && <OznaczenieKapitana />}
                         {showTeams && p.team && (
                           <span className={`text-xs px-1.5 py-0.5 rounded font-bold shrink-0 ${TEAM_COLOR_CLASSES[p.team].pill}`}>
-                            {TEAM_LETTERS[p.team]}
+                            {/* Audit B11: a bare "N"/"C" meant nothing to a new player. */}
+                            {TEAM_LABELS[p.team]}
                           </span>
                         )}
                         {golyMap[p.id] > 0 && (
@@ -4072,7 +4706,7 @@ export default function EventDetailClient() {
                               Do składu
                             </button>
                           )}
-                          {p.userId === user?.id ? (
+                          {p.userId && p.userId === user?.id ? (
                             <button onClick={() => handleRemove(p.id, 'Zrezygnowano z rezerwy')} disabled={busy} className="shrink-0 rounded p-1.5 text-slate-400 hover:text-red-500" title="Zrezygnuj z rezerwy">
                               <Trash2 className="h-4 w-4" />
                             </button>
@@ -4205,36 +4839,6 @@ export default function EventDetailClient() {
           </div>
         )}
 
-        {/* ── OFERTA MIEJSCA Z REZERWY — tylko dla osoby, której dotyczy ── */}
-        {tab === 'sklad' && myClaimOffer && !eventStarted && (
-          <div className="px-4">
-            <div className="rounded-2xl border-2 border-green-300 bg-green-50 p-4">
-              <p className="text-sm font-bold text-green-900">Zwolniło się miejsce, jesteś następny!</p>
-              <p className="mt-0.5 text-xs text-green-800">
-                {claimDeadline
-                  ? <>Masz czas <span className="font-semibold">{krotkiTermin(claimDeadline)}</span>. Później miejsce przejdzie do kolejnej osoby, a Ty wrócisz na koniec kolejki.</>
-                  : <>Potwierdź, żeby wejść do składu.</>}
-              </p>
-              <div className="mt-3 flex gap-2">
-                <button
-                  onClick={handleAcceptClaim}
-                  disabled={busy}
-                  className="flex-1 rounded-xl bg-primary-700 px-3 py-2.5 text-sm font-bold text-white transition hover:bg-primary-800 disabled:opacity-50"
-                >
-                  Wchodzę
-                </button>
-                <button
-                  onClick={handleDeclineClaim}
-                  disabled={busy}
-                  className="rounded-xl border border-green-300 px-3 py-2.5 text-sm font-medium text-green-800 transition hover:bg-green-100 disabled:opacity-50"
-                >
-                  Odpuszczam
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
-
         {/* ── OBSERVING BANNER — RSVP "maybe": watching, not signed up ──
             `!isCancelled && !event.zapisyZamkniete` — obserwujący to jedyna
             osoba, która widzi „Dołącz" POZA dolnym paskiem, więc warunek
@@ -4287,157 +4891,13 @@ export default function EventDetailClient() {
             gdy powstanie widok „kto odpadł", wejście wraca razem z nim
             (BACKLOG.md). */}
 
+        </div>
+        <div className="min-w-0 space-y-4">
         {/* Since 2026-12-13 Info is part of Skład (owner: "not sure the
             split makes sense, try to fit it"): when/where, schedule and
             features come after the squad, the header carries the date. */}
-        {/* ── KIEDY I GDZIE ──────────────────────────────────────────────
-            Termin i miejsce mieszczą się wprawdzie w jednej linijce paska
-            nagłówka, ale tam adres jest `truncate` (urywa się w połowie ulicy),
-            a dojazdu nie ma wcale — link „Nawiguj" siedział wyłącznie w okienku
-            otwieranym po dotknięciu miejsca SPOZA katalogu, więc dla meczu na
-            boisku z katalogu nie istniał w ogóle. Zgłoszone wprost z sesji QA:
-            „brak karty «Kiedy i gdzie» z dojazdem i ucięty adres".
-
-            Karta powtarza te dwa fakty świadomie: pasek nagłówka jest
-            identyfikacją meczu (widoczną na każdej zakładce), a to jest
-            odpowiedź na pytanie, które gracz zadaje przed wyjściem z domu —
-            i musi dać się z niej JEDNYM dotknięciem pojechać na miejsce. */}
-        {tab === 'sklad' && (<div className="px-4">
-          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-800">
-            {/* Bez nagłówka „KIEDY I GDZIE" — zgłoszone wprost: data z ikoną
-                kalendarza i adres z pinezką mówią same, co to za karta, więc
-                etykieta powtarzała treść pod sobą własnymi słowami. */}
-            {/* AKCJA STOI PRZY SWOIM WIERSZU, JAKO IKONA — od 2026-09-13,
-                zgłoszone wprost („te trzy przyciski źle wyglądają").
-
-                Do teraz pod kartą stał rząd trzech przycisków z podpisami:
-                „Nawiguj", „O boisku" i „Do kalendarza". Na telefonie nie
-                mieściły się w jednej linii, więc łamały się na dwa rzędy —
-                a rozmieszczenie 2+1 sugerowało hierarchię, której nie ma.
-                Do tego wszystkie trzy stały pod SPODEM obu wierszy, choć
-                każdy dotyczy tylko jednego z nich.
-
-                Dziś: kalendarz przy DACIE, nawigacja przy MIEJSCU, a „O boisku"
-                znika jako osobny przycisk, bo jego rolę przejmuje sama nazwa
-                obiektu — podkreślona i w kolorze odnośnika, ze strzałką. Rzecz,
-                w którą i tak chce się kliknąć, ma być klikalna; osobny przycisk
-                obok niej był obejściem tego, że nie była.
-
-                Ikony bez podpisów niosą `aria-label` i `title`, a ich pole
-                dotyku to pełne 44 px (WCAG 2.5.5) mimo 20-pikselowej ikony. */}
-
-            {/* ── KIEDY ── */}
-            <div className="mt-2 flex items-start gap-1">
-              {(isOrganizer || canEditDelegate) && !eventStarted ? (
-                <button
-                  type="button"
-                  onClick={openEditWhen}
-                  className="flex min-w-0 flex-1 items-start gap-2 py-2 text-left text-sm text-ink"
-                >
-                  <Calendar className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" strokeWidth={2.25} />
-                  {/* `data-termin-meczu`: wszystko, co w tej karcie zmienia się
-                      z dnia na dzień — data, godzina, „za 3 h". Zrzuty
-                      scenariuszy zasłaniają to maską, bo seed liczy datę jako
-                      ODSTĘP od dnia uruchomienia, więc bez maski ten sam,
-                      niezmieniony widok meldował „zmianę wyglądu" każdego dnia. */}
-                  <span className="min-w-0 flex-1" data-termin-meczu>
-                    {/* Date and time in one row, no duration (owner, 2026-12-08). The
-                        time range is `nowrap`, so on a narrow phone it moves to
-                        the next line whole, never split as „18:00–” / „19:30”. */}
-                    <span className="font-semibold">{zWielkiejLitery(dataPelna)}</span>
-                    {timeStr && <span className="whitespace-nowrap font-semibold"> · {timeStr}</span>}
-                    {zaCzas && (
-                      <span className="ml-1.5 rounded-full bg-primary-50 px-2 py-0.5 text-xs font-bold text-primary-700 dark:bg-primary-950 dark:text-primary-300">
-                        {zaCzas}
-                      </span>
-                    )}
-                  </span>
-                  <Pencil className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400" strokeWidth={2.25} />
-                </button>
-              ) : (
-                <p className="flex min-w-0 flex-1 items-start gap-2 py-2 text-sm text-ink">
-                  <Calendar className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" strokeWidth={2.25} />
-                  <span data-termin-meczu>
-                    {/* Date and time in one row, no duration (owner, 2026-12-08). The
-                        time range is `nowrap`, so on a narrow phone it moves to
-                        the next line whole, never split as „18:00–” / „19:30”. */}
-                    <span className="font-semibold">{zWielkiejLitery(dataPelna)}</span>
-                    {timeStr && <span className="whitespace-nowrap font-semibold"> · {timeStr}</span>}
-                    {zaCzas && (
-                      <span className="ml-1.5 rounded-full bg-primary-50 px-2 py-0.5 text-xs font-bold text-primary-700 dark:bg-primary-950 dark:text-primary-300">
-                        {zaCzas}
-                      </span>
-                    )}
-                  </span>
-                </p>
-              )}
-              {/* Kalendarz widoczny dla KAŻDEGO, także niezapisanego: bywa tym,
-                  co rozstrzyga, czy w ogóle da się dołączyć. Znika po starcie
-                  meczu i przy odwołanym — wtedy wpis już niczego nie planuje. */}
-              {!eventStarted && !isCancelled && (
-                <button
-                  type="button"
-                  onClick={handleDoKalendarza}
-                  aria-label="Dodaj mecz do kalendarza"
-                  title="Dodaj do kalendarza"
-                  className="-mr-2 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-slate-500 transition hover:bg-slate-100 hover:text-primary-700 active:scale-95 dark:text-slate-400 dark:hover:bg-slate-700"
-                >
-                  <CalendarPlus className="h-5 w-5" strokeWidth={2} />
-                </button>
-              )}
-            </div>
-
-            {/* ── GDZIE ── */}
-            {venueBadgeLabel && (
-              <div className="mt-1 flex items-start gap-1">
-                {event.fieldId ? (
-                  <Link
-                    href={`/boisko/${event.fieldId}`}
-                    onClick={() => zapiszPowrot(`/wydarzenia/${event.id}`)}
-                    className="group flex min-w-0 flex-1 items-start gap-2 py-2 text-sm"
-                  >
-                    <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" strokeWidth={2.25} />
-                    {/* Bez `truncate` — to jest miejsce, w którym adres ma się
-                        zmieścić w całości, choćby w dwóch linijkach. */}
-                    <span className="min-w-0 flex-1">
-                      <span className="font-semibold text-primary-700 underline decoration-primary-300 underline-offset-2 group-hover:decoration-primary-600 dark:text-primary-300">
-                        {eventLoc.primary}
-                      </span>
-                      {eventLoc.secondary && (
-                        <span className="block text-slate-500 dark:text-slate-400">{eventLoc.secondary}</span>
-                      )}
-                    </span>
-                    <ChevronRight className="mt-0.5 h-4 w-4 shrink-0 text-primary-400" strokeWidth={2.25} />
-                  </Link>
-                ) : (
-                  // Miejsce spoza katalogu nie ma strony, więc nie udaje
-                  // odnośnika — zostaje zwykłym tekstem.
-                  <p className="flex min-w-0 flex-1 items-start gap-2 py-2 text-sm text-ink">
-                    <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" strokeWidth={2.25} />
-                    <span className="min-w-0">
-                      <span className="font-semibold">{eventLoc.primary}</span>
-                      {eventLoc.secondary && (
-                        <span className="block text-slate-500 dark:text-slate-400">{eventLoc.secondary}</span>
-                      )}
-                    </span>
-                  </p>
-                )}
-                {dojazdHref && (
-                  <a
-                    href={dojazdHref}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label="Nawiguj do miejsca meczu"
-                    title="Nawiguj"
-                    className="-mr-2 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-slate-500 transition hover:bg-slate-100 hover:text-primary-700 active:scale-95 dark:text-slate-400 dark:hover:bg-slate-700"
-                  >
-                    <Navigation className="h-5 w-5" strokeWidth={2} />
-                  </a>
-                )}
-              </div>
-            )}
-          </div>
-        </div>)}
+        {/* The „Kiedy i gdzie" card that stood here moved to the header
+            (`data-kiedy-gdzie`, owner 2026-12-21). */}
 
         {/* ── CO BOJO ZROBI ZA CIEBIE (F-3) ── tylko dla organizatora/delegata
             z pełną edycją, tylko przed startem meczu i tylko na meczu, który
@@ -4478,147 +4938,8 @@ export default function EventDetailClient() {
               czy przejdzie jego Multisport. Reguła dostępu do numeru BLIK
               (`canSeeBlikPhone`) siedzi nietknięta tam, gdzie była. Cenę i tak
               niesie pigułka „7 zł / os." w rzędzie pigułek. */}
-        {tab === 'sklad' && (<div className="px-4">
-          <div className="mt-4 flex flex-wrap gap-2">
-            {/* My relation to this match — the two axes (ownership × participation)
-                shown up front, so nobody has to expand the roster to learn
-                whether they're actually in. */}
-            {isOwner && (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-700 px-3 py-1.5 text-xs font-bold text-white">
-                <Star className="h-3.5 w-3.5" strokeWidth={2.25} /> Organizujesz
-              </span>
-            )}
-            {/* Pigułki „Grasz" tu NIE MA — zdjęta 2026-09-13, zgłoszone wprost.
-                Dolny pasek stanu mówi to samo i mówi więcej: „Jesteś w składzie",
-                rola („· bramkarz") i wyjście
-                („Wypisz się") — a stoi na ekranie przez cały czas, bo jest
-                `fixed`. Pigułka powtarzała status dwa razy na jednym widoku.
-                Pozostałe pigułki w tym rzędzie zostają: niosą cechy MECZU
-                (za darmo, publiczny, ekipa), których nigdzie indziej nie widać,
-                a nie mój stan względem niego. */}
-            {myConfirmed?.isReserve && (
-              // Szary, nie bursztyn: bursztyn znaczy w tej apce „uwaga, coś się
-              // dzieje" (obserwowanie, ostrzeżenia), a niebieski — „wymaga
-              // akceptacji". Rezerwa to stan bierny: masz miejsce w kolejce,
-              // nie w składzie. Jeden kolor dla wszystkich komunikatów o rezerwie
-              // sprawia, że po kilku meczach sam kolor niesie informację.
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-200 px-3 py-1.5 text-xs font-bold text-slate-700">
-                <Clock className="h-3.5 w-3.5" strokeWidth={2.25} />
-                Rezerwa{myReservePosition ? ` · ${myReservePosition}.` : ''}
-                {myConfirmed.isGoalkeeper ? ' · bramkarz' : ''}
-              </span>
-            )}
-            {myMaybe && (
-              // Bursztyn — tak jak baner „Obserwujesz ten mecz" i przycisk
-              // w dolnym pasku. Szary zwolnił się dla rezerwy, a obserwowanie
-              // miało już swój kolor w dwóch innych miejscach tej samej strony.
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3 py-1.5 text-xs font-bold text-amber-800">
-                <Eye className="h-3.5 w-3.5" strokeWidth={2.25} /> Obserwujesz
-              </span>
-            )}
-            {/* price — po starcie meczu ustępuje miejsca statusowi rozliczenia:
-                cena "ile trzeba zapłacić" traci sens, gdy już się zapłaciło albo nie */}
-            {!eventStarted ? (
-              event.costGrosze > 0 ? (
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-700">
-                  <Tag className="h-3.5 w-3.5" strokeWidth={2.25} />
-                  {(event.costGrosze / 100).toFixed(0)} zł / os.
-                </span>
-              ) : (
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-green-50 px-3 py-1.5 text-xs font-semibold text-green-700">
-                  <Tag className="h-3.5 w-3.5" strokeWidth={2.25} /> Za darmo
-                </span>
-              )
-            ) : event.costGrosze > 0 ? (
-              (isOwner || canManagePayments) ? (() => {
-                const unpaid = placacy.filter((p) => !p.hasPaid).length;
-                return unpaid === 0 ? (
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-green-50 px-3 py-1.5 text-xs font-semibold text-green-700">
-                    <Check className="h-3.5 w-3.5" strokeWidth={2.25} /> Rozliczono
-                  </span>
-                ) : (
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-700">
-                    <Banknote className="h-3.5 w-3.5" strokeWidth={2.25} /> {withCount(unpaid, 'osoba nie zapłaciła', 'osoby nie zapłaciły', 'osób nie zapłaciło')}
-                  </span>
-                );
-              })() : myConfirmed && !myConfirmed.isReserve ? (
-                myConfirmed.hasPaid ? (
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-green-50 px-3 py-1.5 text-xs font-semibold text-green-700">
-                    <Check className="h-3.5 w-3.5" strokeWidth={2.25} /> Zapłacono
-                  </span>
-                ) : (
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-700">
-                    <Clock className="h-3.5 w-3.5" strokeWidth={2.25} /> Zapłać
-                  </span>
-                )
-              ) : null
-            ) : null}
-            {/* visibility — one tap toggles it for the organizer */}
-            {(isOrganizer || canEditDelegate) ? (
-              <button
-                type="button"
-                onClick={() => setVisOpen(true)}
-                disabled={busy}
-                className={[
-                  'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition disabled:opacity-50',
-                  event.visibility === 'public'
-                    ? 'bg-primary-50 text-primary-700 hover:bg-primary-100'
-                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200',
-                ].join(' ')}
-              >
-                {event.visibility === 'public'
-                  ? <><Globe className="h-3.5 w-3.5" strokeWidth={2.25} /> Publiczne</>
-                  : <><Lock className="h-3.5 w-3.5" strokeWidth={2.25} /> Prywatne</>}
-                <Pencil className="h-3 w-3 opacity-60" strokeWidth={2.25} />
-              </button>
-            ) : (
-              <span className={[
-                'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium',
-                event.visibility === 'public' ? 'bg-primary-50 text-primary-700' : 'bg-slate-100 text-slate-600',
-              ].join(' ')}>
-                {event.visibility === 'public'
-                  ? <><Globe className="h-3.5 w-3.5" strokeWidth={2.25} /> Publiczne</>
-                  : <><Lock className="h-3.5 w-3.5" strokeWidth={2.25} /> Prywatne</>}
-              </span>
-            )}
-            {/* wymaga akceptacji — niebieski wyłącznie dla tego znaczenia w całej
-                apce (patrz AGENTS.md, Konwencje): bursztyn jest już zajęty przez
-                rezerwę i obserwowanie, więc to jedyny kolor, który tu nic innego
-                nie znaczy */}
-            {!eventStarted && event.requireApproval && (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-3 py-1.5 text-xs font-medium text-blue-700">
-                <UserPlus className="h-3.5 w-3.5" strokeWidth={2.25} /> Wymaga akceptacji
-              </span>
-            )}
-            {/* group — edytowalne wyłącznie dla organizatora (dawniej schowane
-                w "Zarządzaj wydarzeniem", teraz badge na widoku, otwiera
-                WybierzGrupeDialog; patrz sekcja 6a planu). Dla pozostałych:
-                widoczne tylko gdy grupa jest przypisana, sam link do niej. */}
-            {canManageEvent ? (
-              <button
-                type="button"
-                onClick={() => setGroupPickerOpen(true)}
-                disabled={busy}
-                className={[
-                  'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition disabled:opacity-50',
-                  groupInfo ? 'bg-primary-50 text-primary-700 hover:bg-primary-100' : 'bg-slate-100 text-slate-600 hover:bg-slate-200',
-                ].join(' ')}
-              >
-                <Users className="h-3.5 w-3.5" strokeWidth={2.25} /> {groupInfo ? groupInfo.name : 'Dodaj do ekipy'}
-                <Pencil className="h-3 w-3 opacity-60" strokeWidth={2.25} />
-              </button>
-            ) : (
-              groupInfo && (
-                <Link
-                  href={`/grupy/${groupInfo.id}`}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-primary-50 px-3 py-1.5 text-xs font-medium text-primary-700 transition hover:bg-primary-100"
-                >
-                  <Users className="h-3.5 w-3.5" strokeWidth={2.25} /> {groupInfo.name}
-                </Link>
-              )
-            )}
-          </div>
-        </div>)}
+        {/* The second row of pills that stood here moved to the header row
+            (`data-pigulki-meczu`, owner 2026-12-21: all pills in one place). */}
 
         {/* ── O MECZU ── opis od organizatora. Przyjechał tu z samej góry
             zakładki (patrz komentarz przy rzędzie pigułek): to jedyny blok
@@ -4636,6 +4957,9 @@ export default function EventDetailClient() {
             </div>
           </div>
         )}
+
+        </div>
+        </div>
 
         </>)}
 
@@ -4657,28 +4981,38 @@ export default function EventDetailClient() {
             Pasek stoi w miejscu paska „Dołącz" (ten się wtedy nie renderuje,
             patrz `joinBarVisible`) i prowadzi na stronę wpisu, gdzie widać
             stan meczu i jest „Nie mogę grać". */}
-        {tab !== 'rozmowa' && mojTokenGoscia && !eventStarted && <HideBottomNav />}
-        {tab !== 'rozmowa' && mojTokenGoscia && !eventStarted && (
+        {(tab !== 'rozmowa' || !mozeWidziecRozmowe) && mojTokenGoscia && !eventStarted && !ofertaGosciaAktywna && <HideBottomNav />}
+        {/* Hidden while an offer stands: the offer card at the top has the
+            buttons, and a second "Przyjmij" here led to another page (A2). */}
+        {(tab !== 'rozmowa' || !mozeWidziecRozmowe) && mojTokenGoscia && !eventStarted && !ofertaGosciaAktywna && (
           <div
             data-pasek-meczu className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-100 bg-canvas/90 px-4 pt-3 backdrop-blur-md dark:border-slate-700"
             style={{ paddingBottom: 'calc(1.5rem + env(safe-area-inset-bottom))' }}
           >
             <div className="mx-auto flex max-w-2xl items-center gap-3">
               <p className="min-w-0 flex-1 text-sm">
+                {/* Lovable audit A1: the state, not a generic "Jesteś zapisany(a)"
+                    shown alike to the waiting, the reserve and the squad. */}
                 <span className="font-semibold text-ink">
-                  {wpisGoscia?.ofertaDo ? 'Zwolniło się miejsce, jest Twoje' : 'Jesteś zapisany(a)'}
+                  {wpisGoscia?.czekaNaAkceptacje
+                    ? 'Czekasz na akceptację'
+                    : wpisGoscia?.naRezerwie
+                      ? `Rezerwa${pozycjaGosciaNaRezerwie ? `: ${pozycjaGosciaNaRezerwie}. w kolejce` : ''}`
+                      : wpisGoscia ? 'Grasz w tym meczu' : 'Jesteś zapisany(a)'}
                 </span>
                 <span className="block text-xs text-slate-500 dark:text-slate-400">
-                  {wpisGoscia?.ofertaDo
-                    ? `Masz czas do ${format(new Date(wpisGoscia.ofertaDo), 'HH:mm', { locale: pl })}`
-                    : 'Zapis bez konta: zarządzasz nim linkiem'}
+                  {wpisGoscia?.czekaNaAkceptacje
+                    ? 'Organizator jeszcze nie przyjął prośby'
+                    : wpisGoscia?.naRezerwie
+                      ? 'Nie grasz, dopóki nie zwolni się miejsce'
+                      : 'Zapis bez konta'}
                 </span>
               </p>
               <Link
                 href={`/gracz/przejmij/${mojTokenGoscia}`}
                 className="flex h-11 shrink-0 items-center justify-center rounded-2xl bg-primary-700 px-4 text-[15px] font-bold text-white transition active:scale-[0.99]"
               >
-                {wpisGoscia?.ofertaDo ? 'Przyjmij →' : 'Mój zapis →'}
+                Zarządzaj zapisem →
               </Link>
             </div>
           </div>
@@ -4758,12 +5092,14 @@ export default function EventDetailClient() {
                 <div className="flex gap-2">
                   <button
                     onClick={otworzOknoZapisuGoscia}
-                    className="flex min-h-[56px] flex-1 items-center justify-center gap-2 rounded-[14px] bg-accent-500 text-[17px] font-bold text-[#1a1205] hover:bg-accent-400 transition active:scale-[0.99]"
+                    className={`flex min-h-[56px] flex-1 items-center justify-center gap-2 rounded-[14px] text-[17px] font-bold transition active:scale-[0.99] ${
+                      event.requireApproval && !isFull ? 'bg-blue-600 text-white hover:bg-blue-500' : 'bg-accent-500 text-[#1a1205] hover:bg-accent-400'
+                    }`}
                   >
                     {/* Przy komplecie mówimy to WPROST na przycisku, a nie
                         dopiero w oknie: „Dołącz bez konta" na pełnym meczu
                         obiecuje miejsce w składzie, którego nie ma. */}
-                    {isFull ? 'Komplet: na rezerwę' : 'Dołącz bez konta →'}
+                    {isFull ? 'Komplet: na rezerwę' : event.requireApproval ? 'Poproś o miejsce →' : 'Dołącz bez konta →'}
                   </button>
                   <button
                     onClick={() => {
@@ -4780,9 +5116,11 @@ export default function EventDetailClient() {
                   <button
                     onClick={() => { setJoinRole('player'); setJoinAsReserve(false); otworzOknoZapisu(); }}
                     disabled={busy}
-                    className="flex min-h-[56px] flex-1 items-center justify-center gap-2 rounded-[14px] bg-accent-500 text-[17px] font-bold text-[#1a1205] hover:bg-accent-400 transition active:scale-[0.99] disabled:opacity-50"
+                    className={`flex min-h-[56px] flex-1 items-center justify-center gap-2 rounded-[14px] text-[17px] font-bold transition active:scale-[0.99] disabled:opacity-50 ${
+                      event.requireApproval ? 'bg-blue-600 text-white hover:bg-blue-500' : 'bg-accent-500 text-[#1a1205] hover:bg-accent-400'
+                    }`}
                   >
-                    Dołącz →
+                    {event.requireApproval ? 'Poproś o miejsce →' : 'Dołącz →'}
                   </button>
                   {myMaybe ? (
                     <button
@@ -4971,11 +5309,17 @@ export default function EventDetailClient() {
                     <div className="my-2 rounded-xl border border-slate-100 bg-slate-50 p-1 divide-y divide-slate-100">
                       <SettingSwitch
                         icon={<Globe className="w-4 h-4" />}
-                        title="Widoczne publicznie"
+                        title="Mecz publiczny"
                         desc="Mecz pojawia się w Otwarte mecze i może do niego dołączyć każdy. Wyłączone = prywatny, tylko przez link."
                         checked={event.visibility === 'public'}
                         disabled={busy}
-                        onChange={() => handleSetVisibility(event.visibility === 'public' ? 'private' : 'public')}
+                        // Lovable review 2026-12-21: this switch went public on a
+                        // single tap, while the button with the same effect asked
+                        // first. Going public now goes through the same question;
+                        // going private narrows access, so it needs none.
+                        onChange={() => (event.visibility === 'public'
+                          ? handleSetVisibility('private')
+                          : handleOtworzDlaOkolicy())}
                       />
                       <SettingSwitch
                         icon={<UserPlus className="w-4 h-4" />}
@@ -5034,21 +5378,18 @@ export default function EventDetailClient() {
             i osobno w karcie „Mecz gotowy"; trzy miejsca z tą samą akcją
             i osobnym opisem każde. `!eventStarted`: po meczu nikogo się już
             nie zaprasza. */}
-        {!isCancelled && !eventStarted && (myParticipation || isOwner || !!myDelegate) && (
+        {/* Hidden while the "Brakuje N" card is up: it carries the same
+            link, QR and invite, and two amber buttons on one page would
+            compete (Lovable review 21.12, P3). */}
+        {!isCancelled && !eventStarted && (myParticipation || isOwner || !!myDelegate) && !pokazBrakujacych && (
           <div className="px-4">
             <ZaprosZnajomychPanel
               event={event}
               stan={{ wolneMiejsca: wolne.razem, reserveEnabled: event.reserveEnabled, zapisyZamkniete: event.zapisyZamkniete }}
             />
-            {/* Separate tile since 2026-12-13: it changes visibility, it does
-                not send a link, so it needs a line saying what it does. Same
-                condition as before: only the organiser of a private game with
-                places left has a reason to open it. */}
-            {canManageSquad && event.visibility === 'private' && freeSpots > 0 && (
-              <div className="mt-2">
-                <KafelekOtworzDlaOkolicy onOtworz={handleOtworzDlaOkolicy} busy={busy} />
-              </div>
-            )}
+            {/* The "Brakuje ludzi?" tile that stood here (2026-12-13) moved
+                into the "Brakuje N" card at the top as its second step
+                (Lovable review 21.12, P3). */}
           </div>
         )}
 
@@ -5164,10 +5505,52 @@ export default function EventDetailClient() {
                 brak własnego wcięcia na kreskę gestów — niesie je pasek.
                 Zostaje tylko `odstepNadPaskiem`: tyle, ile guzik „Nowy"
                 wystaje ponad pasek, i zero przy otwartej klawiaturze. */}
-            <div className={`min-h-0 flex-1 px-4 ${odstepNadPaskiem(oknoCzatu)}`}>
-              <RozmowaWydarzenia eventId={event.id} klawiatura={oknoCzatu.klawiatura} />
-            </div>
+            {czatPelny ? (
+              <div className={`min-h-0 flex-1 px-4 ${odstepNadPaskiem(oknoCzatu)}`}>
+                <RozmowaWydarzenia eventId={event.id} klawiatura={oknoCzatu.klawiatura} />
+              </div>
+            ) : (
+              // In the page, like the other tabs (owner, 2026-12-21): the
+              // header with date, place and pills stays above, the thread is a
+              // fixed-height box and „Pełny ekran" switches to the chat screen.
+              <div className="px-4" data-czat-w-stronie>
+                <div className="mb-2 flex justify-end">
+                  <button
+                    type="button"
+                    onClick={() => setCzatPelny(true)}
+                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-3 text-sm font-semibold text-slate-300 transition hover:bg-slate-800 hover:text-white active:scale-95"
+                  >
+                    <Maximize2 className="h-4 w-4" strokeWidth={2.25} /> Pełny ekran
+                  </button>
+                </div>
+                <div className="h-[60svh] min-h-[340px]">
+                  <RozmowaWydarzenia eventId={event.id} />
+                </div>
+              </div>
+            )}
           </>
+        ) : mojTokenGoscia && wpisGoscia ? (
+          // Lovable audit A8: a guest who is already signed up read "Dołącz,
+          // żeby pisać" as if the sign-up had failed. Say where they stand and
+          // what unlocks the chat: confirming the entry with an account.
+          <div className="py-10 text-center text-sm text-slate-400">
+            <p className="font-semibold text-white">
+              {wpisGoscia.czekaNaAkceptacje
+                ? `Twoja prośba czeka na akceptację (zapis jako „${wpisGoscia.imie}”).`
+                : wpisGoscia.naRezerwie
+                  ? `Jesteś na liście rezerwowej jako „${wpisGoscia.imie}”.`
+                  : `Jesteś w składzie jako „${wpisGoscia.imie}”.`}
+            </p>
+            <p className="mx-auto mt-1 max-w-xs">
+              Żeby czytać i pisać, potrzebujesz konta. Twój zapis zostaje.
+            </p>
+            <Link
+              href={`/gracz/przejmij/${mojTokenGoscia}`}
+              className="mt-4 inline-flex h-11 items-center rounded-2xl bg-accent-500 px-5 text-[15px] font-bold text-[#1a1205]"
+            >
+              Zaloguj się lub załóż konto
+            </Link>
+          </div>
         ) : (
           <p className="py-10 text-center text-sm text-slate-400">
             Rozmowę widzą uczestnicy meczu, organizator i (jeśli mecz należy do
@@ -5295,13 +5678,13 @@ export default function EventDetailClient() {
                 {
                   value: 'public' as const,
                   icon: <Globe className="h-4 w-4 shrink-0 text-slate-600" strokeWidth={2.25} />,
-                  label: 'Publiczne',
+                  label: 'Publiczny',
                   desc: 'Widoczne na liście meczów, dołączyć może każdy, także bez konta.',
                 },
                 {
                   value: 'private' as const,
                   icon: <Lock className="h-4 w-4 shrink-0 text-slate-600" strokeWidth={2.25} />,
-                  label: 'Prywatne',
+                  label: 'Prywatny',
                   desc: 'Nie pojawia się na liście. Wchodzą zaproszeni, ekipa i osoby z linkiem lub kodem.',
                 },
               ]).map((opt) => {
@@ -5680,7 +6063,10 @@ export default function EventDetailClient() {
                 }}
                 isLoading={busy}
                 disabled={brakWyboruPlatnosci || (wymagaTelefonuOdMnie && mojNumer === undefined)}
-                className="flex-1 bg-primary-700 hover:bg-primary-800"
+                // E2 (audyt Lovable): ten sam kolor co przycisk na pasku, który
+                // otworzył to okno. Zielony był tu drugim „głównym" kolorem.
+                variant={event.requireApproval && !isFull ? 'akceptacja' : 'accent'}
+                className="flex-1"
               >
                 Zapisz mnie
               </Button>
@@ -5701,7 +6087,12 @@ export default function EventDetailClient() {
             </h3>
             <p className="text-sm text-slate-500 dark:text-slate-400 mb-4">
               {sportEmoji(event.sport)} {eventDisplayTitle(event)}
-              {eventLoc.primary ? ` · ${eventLoc.primary}` : ''}
+              {/* Lovable audit A5: the form covers the page, so the day and hour
+                  have to be visible here, not only behind the overlay. */}
+              <span className="block font-semibold text-slate-700 dark:text-slate-200">
+                {zWielkiejLitery(dataPelna.replace(',', ''))}{timeStr ? `, ${timeStr.replace('–', ' do ')}` : ''}
+              </span>
+              {eventLoc.primary ? <span className="block">{eventLoc.primary}</span> : null}
             </p>
 
             {event.requireApproval && (
@@ -5962,7 +6353,10 @@ export default function EventDetailClient() {
               if (!guestName.trim()) braki.push('imię');
               if (!guestEmail.trim()) braki.push('e-mail');
               if (event.requirePhone && !guestPhone.trim()) braki.push('numer telefonu');
-              if (event.costGrosze > 0 && !guestPaymentMethod) braki.push('sposób płatności');
+              // Only when there is something to choose: a paid match with no
+              // payment method (the creator warns, it does not block) used to
+              // leave a guest with a disabled button and nothing to pick.
+              if (event.costGrosze > 0 && event.acceptedPaymentMethods.length > 0 && !guestPaymentMethod) braki.push('sposób płatności');
               if (braki.length === 0) return null;
               const lista = braki.length === 1
                 ? braki[0]
@@ -5985,14 +6379,78 @@ export default function EventDetailClient() {
               <Button
                 onClick={handleJoinAsGuest}
                 isLoading={guestBusy}
-                disabled={!guestName.trim() || !guestEmail.trim() || (event.costGrosze > 0 && !guestPaymentMethod)
+                disabled={!guestName.trim() || !guestEmail.trim() || (event.costGrosze > 0 && event.acceptedPaymentMethods.length > 0 && !guestPaymentMethod)
                   || (event.requirePhone && !guestPhone.trim())
                   || (guestRolaPelna && !event.reserveEnabled)}
-                className="flex-1 bg-primary-700 hover:bg-primary-800 dark:bg-primary-600 dark:hover:bg-primary-700"
+                variant={event.requireApproval && !isFull ? 'akceptacja' : 'accent'}
+                className="flex-1"
               >
                 Zapisz się
               </Button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Window after a logged-in join (Lovable 21.12, P2). */}
+      {oknoPoZapisie && (
+        <div
+          className={`fixed inset-0 bg-black/50 flex items-end sm:items-center justify-center ${WARSTWA.modal} p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]`}
+          onClick={() => setOknoPoZapisie(null)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="okno-po-zapisie-tytul"
+            className="bg-white dark:bg-slate-800 rounded-2xl p-6 w-full max-w-sm max-h-[calc(100dvh-2rem)] overflow-y-auto"
+            onClick={(e) => e.stopPropagation()}
+            data-okno-po-zapisie
+          >
+            <p className="flex items-center gap-1 text-[11px] font-bold uppercase tracking-[0.12em] text-primary-700 dark:text-primary-400">
+              <Check className="h-3.5 w-3.5" /> Zapis przyjęty
+            </p>
+            <h2 id="okno-po-zapisie-tytul" className="mt-1 font-display text-xl font-bold text-ink">
+              {oknoPoZapisie.bramkarz ? 'Jesteś w składzie, na bramce' : 'Jesteś w składzie'}
+            </h2>
+            <div className="mt-4 rounded-xl border border-slate-200 p-3 text-sm dark:border-slate-700">
+              <p className="font-semibold text-ink">{eventDisplayTitle(event)}</p>
+              <p className="mt-0.5 text-slate-600 dark:text-slate-300">
+                {zWielkiejLitery(dataPelna.replace(',', ''))}{timeStr ? `, ${timeStr.replace('–', ' do ')}` : ''}
+              </p>
+              {miejsceKrotko(event) && <p className="text-slate-600 dark:text-slate-300">{miejsceKrotko(event)}</p>}
+              {event.costGrosze > 0 && (
+                <div className="mt-2.5 flex items-baseline justify-between gap-3 border-t border-slate-200 pt-2.5 dark:border-slate-700">
+                  <span className="text-slate-500 dark:text-slate-400">Płacisz organizatorowi</span>
+                  <span className="shrink-0 font-bold text-ink">
+                    {zl(priceForParticipant(event.costGrosze, event.sportsCardDiscountGrosze, joinHasSportsCard).priceGrosze)}
+                    {joinPaymentMethod ? ` · ${joinPaymentMethod === 'blik' ? PAYMENT_METHOD_LABELS.blik : PAYMENT_METHOD_LABELS[joinPaymentMethod].toLowerCase()}` : ''}
+                  </span>
+                </div>
+              )}
+            </div>
+            <div className="mt-2 grid grid-cols-2 gap-2">
+              {/* Same Google / .ics choice as the "Kiedy i gdzie" card. */}
+              <PrzyciskKalendarza
+                onGoogle={handleGoogleKalendarz}
+                onPlik={handleDoKalendarza}
+                podpis="Do kalendarza"
+                klasa="flex h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-slate-300 text-sm font-semibold text-ink transition hover:bg-slate-50 dark:border-slate-600 dark:hover:bg-slate-700"
+              />
+              <button
+                type="button"
+                onClick={handleShare}
+                className="flex h-11 items-center justify-center gap-1.5 rounded-xl border border-slate-300 text-sm font-semibold text-ink transition hover:bg-slate-50 dark:border-slate-600 dark:hover:bg-slate-700"
+              >
+                <Share2 className="h-4 w-4" /> Zaproś kolegę
+              </button>
+            </div>
+            <button
+              type="button"
+              onClick={() => setOknoPoZapisie(null)}
+              className="mt-4 flex min-h-[48px] w-full items-center justify-center rounded-xl bg-accent-500 text-[15px] font-bold text-[#1a1205] transition hover:bg-accent-400 active:scale-[0.98]"
+            >
+              Gotowe, pokaż mecz
+            </button>
           </div>
         </div>
       )}
@@ -6003,7 +6461,7 @@ export default function EventDetailClient() {
           className={`fixed inset-0 bg-black/50 flex items-end sm:items-center justify-center ${WARSTWA.modal} p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]`}
           onClick={() => setShowAccountPrompt(false)}
         >
-          <div className="bg-white dark:bg-slate-800 rounded-2xl p-6 w-full max-w-sm" onClick={(e) => e.stopPropagation()}>
+          <div className="bg-white dark:bg-slate-800 rounded-2xl p-6 w-full max-w-sm max-h-[calc(100dvh-2rem)] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
             <h2 className="font-display text-xl font-bold text-ink">
               {newUserAlreadyJoined
                 // Bez rodzaju, jak reszta okna (X-11) — „dołączyłeś" zakłada
@@ -6011,38 +6469,115 @@ export default function EventDetailClient() {
                 ? 'Ten zapis już jest na liście.'
                 : newUserPending
                   ? 'Prośba wysłana, czeka na akceptację.'
-                  : newUserIsReserve ? 'Zapisano! Jesteś na liście rezerwowej.' : 'Świetnie! Jesteś w składzie.'}
+                  : newUserIsReserve ? 'Jesteś na liście rezerwowej' : 'Jesteś w składzie'}
             </h2>
-            <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-              {newUserHasAccount
-                ? 'Ten e-mail ma już konto w Bojo. Zaloguj się, żeby zobaczyć więcej szczegółów, przypiszemy ten zapis do Ciebie.'
-                : newUserAlreadyJoined
-                  ? 'Twój zapis jest już na liście. Konto nie jest potrzebne, a jeśli chcesz, zajmie 15 sekund i daje:'
-                  : newUserPending
-                    ? 'Prośba dotarła do organizatora. Konto nie jest potrzebne, a jeśli chcesz, zajmie 15 sekund i daje:'
-                    // „Ostatni krok” mówiło, że zapis nie jest skończony, choć
-                    // był — rodziło to pytania „czy mnie zapisało?” do
-                    // organizatora (W-6, docs/faza1-przejscie-e2e-plan.md).
-                    : 'Zapis gotowy, organizator Cię widzi. Konto nie jest potrzebne, a jeśli chcesz, zajmie 15 sekund i daje:'}
-            </p>
-
-            {/* Trzy wartości — tylko dla osób BEZ konta. Właściciela konta nie ma sensu
-                przekonywać do czegoś, co już ma; jemu skracamy ekran do logowania.
-                Lista jest dziś jedno źródło z `/gracz/przejmij/[token]`
-                (`content/kontoGoscia.ts`, F-6) — dwa ekrany, poprzednio dwie różne
-                treści, w tym dwie nieprawdziwe obietnice ("dołączysz do ekipy",
-                "przejrzysz otwarte gry w okolicy"). */}
-            {!newUserHasAccount && (
-              <ul className="mt-4 space-y-2.5 border-t border-slate-100 dark:border-slate-700 pt-4 text-xs text-slate-700 dark:text-slate-300">
-                {KORZYSCI_KONTA.map((korzysc) => (
-                  <li key={korzysc} className="flex gap-2">
-                    <Check className="h-4 w-4 text-primary-600 dark:text-primary-400 shrink-0 mt-0.5" />
-                    <span>{korzysc}</span>
-                  </li>
-                ))}
-              </ul>
+            {newUserHasAccount ? (
+              <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+                Ten e-mail ma już konto w Bojo. Zaloguj się, żeby zobaczyć więcej szczegółów, przypiszemy ten zapis do Ciebie.
+              </p>
+            ) : (
+              <>
+                {/* Lovable review 21.12 (P2): the guest has just done what they
+                    came for. They learn what they pay and how, close the window
+                    with ONE main action, and the account is one calm prompt
+                    below (details only after a tap). Before: six stacked
+                    actions and three names for one thing (konto, profil,
+                    profil gracza). */}
+                <div className="mt-4 rounded-xl border border-slate-200 p-3 text-sm dark:border-slate-700" data-podsumowanie-zapisu>
+                  <p className="font-semibold text-ink">{eventDisplayTitle(event)}</p>
+                  <p className="mt-0.5 text-slate-600 dark:text-slate-300">
+                    {zWielkiejLitery(dataPelna.replace(',', ''))}{timeStr ? `, ${timeStr.replace('–', ' do ')}` : ''}
+                  </p>
+                  {miejsceKrotko(event) && <p className="text-slate-600 dark:text-slate-300">{miejsceKrotko(event)}</p>}
+                  {event.costGrosze > 0 && (
+                    <div className="mt-2.5 flex items-baseline justify-between gap-3 border-t border-slate-200 pt-2.5 dark:border-slate-700" data-kwota-po-zapisie>
+                      <span className="text-slate-500 dark:text-slate-400">
+                        {newUserPending || newUserIsReserve ? 'Koszt, gdy wejdziesz do składu' : 'Płacisz organizatorowi'}
+                      </span>
+                      <span className="shrink-0 font-bold text-ink">
+                        {zl(priceForParticipant(event.costGrosze, event.sportsCardDiscountGrosze, false).priceGrosze)}
+                        {guestPaymentMethod ? ` · ${guestPaymentMethod === 'blik' ? PAYMENT_METHOD_LABELS.blik : PAYMENT_METHOD_LABELS[guestPaymentMethod].toLowerCase()}` : ''}
+                      </span>
+                    </div>
+                  )}
+                </div>
+                <div className="mt-2 grid grid-cols-2 gap-2">
+                  {/* Same Google / .ics choice as the "Kiedy i gdzie" card. */}
+                  <PrzyciskKalendarza
+                    onGoogle={handleGoogleKalendarz}
+                    onPlik={handleDoKalendarza}
+                    podpis="Do kalendarza"
+                    klasa="flex h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-slate-300 text-sm font-semibold text-ink transition hover:bg-slate-50 dark:border-slate-600 dark:hover:bg-slate-700"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleShare}
+                    className="flex h-11 items-center justify-center gap-1.5 rounded-xl border border-slate-300 text-sm font-semibold text-ink transition hover:bg-slate-50 dark:border-slate-600 dark:hover:bg-slate-700"
+                  >
+                    <Share2 className="h-4 w-4" /> Zaproś kolegę
+                  </button>
+                </div>
+                {newUserEmail && (
+                  <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">
+                    {/* Review 2026-12-20 (D): the reserve was told about a
+                        reminder before the match, as if it had a place. The
+                        guest mail `oferta` (powiadom-goscia) is what matters. */}
+                    {newUserPending
+                      ? `Gdy organizator przyjmie prośbę, napiszemy na ${newUserEmail}.`
+                      : newUserIsReserve
+                        ? `To jeszcze nie miejsce w składzie. Gdy się zwolni, napiszemy na ${newUserEmail} z ofertą i terminem decyzji.`
+                        : `Przypomnienie przed meczem wyślemy na ${newUserEmail}.`}
+                  </p>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setShowAccountPrompt(false)}
+                  disabled={accountBusy}
+                  className="mt-4 flex min-h-[48px] w-full items-center justify-center rounded-xl bg-accent-500 text-[15px] font-bold text-[#1a1205] transition hover:bg-accent-400 active:scale-[0.98] disabled:opacity-50"
+                  data-gotowe-po-zapisie
+                >
+                  Gotowe, pokaż mecz
+                </button>
+                {!kontoPoZapisieOtwarte && (
+                  <button
+                    type="button"
+                    onClick={() => setKontoPoZapisieOtwarte(true)}
+                    className="mt-3 flex w-full items-center justify-between gap-3 rounded-xl border border-slate-200 p-3 text-left transition hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-700/50"
+                    data-zacheta-konta
+                  >
+                    <span className="min-w-0">
+                      <span className="block text-sm font-bold text-ink">Grasz częściej?</span>
+                      <span className="block text-xs text-slate-500 dark:text-slate-400">Z kontem zapisujesz się jednym kliknięciem.</span>
+                    </span>
+                    <span className="shrink-0 text-sm font-bold text-primary-700 dark:text-primary-400">Załóż konto ›</span>
+                  </button>
+                )}
+              </>
             )}
 
+            {/* Benefits only for people WITHOUT an account, and only after they
+                asked for them ("Grasz częściej?"). One source with
+                `/gracz/przejmij/[token]` (`content/kontoGoscia.ts`, F-6). */}
+            {!newUserHasAccount && kontoPoZapisieOtwarte && (
+              <div className="mt-5 border-t border-slate-100 pt-4 dark:border-slate-700">
+                <p className="text-base font-bold text-ink">Załóż konto w 30 sekund</p>
+                <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">{newUserPending
+                    ? 'Nie musisz, prośba już wysłana. Konto daje:'
+                    : newUserIsReserve
+                      ? 'Nie musisz, miejsce w kolejce już masz. Konto daje:'
+                      : 'Nie musisz, zapis już jest. Konto daje:'}</p>
+                <ul className="mt-2.5 space-y-2 text-xs text-slate-700 dark:text-slate-300">
+                  {KORZYSCI_KONTA.map((korzysc) => (
+                    <li key={korzysc} className="flex gap-2">
+                      <Check className="h-4 w-4 text-primary-600 dark:text-primary-400 shrink-0 mt-0.5" />
+                      <span>{korzysc}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {(newUserHasAccount || kontoPoZapisieOtwarte) && (<>
             {/* Potwierdzenie przez Google — natychmiastowe, jeden klik */}
             <div className="mt-5 space-y-2">
               <button
@@ -6053,7 +6588,7 @@ export default function EventDetailClient() {
                 disabled={accountBusy}
                 className="w-full h-11 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-ink font-semibold transition hover:bg-slate-50 dark:hover:bg-slate-600 disabled:opacity-50"
               >
-                {newUserHasAccount ? 'Zaloguj przez Google' : 'Potwierdź profil przez Google'}
+                {newUserHasAccount ? 'Zaloguj przez Google' : 'Załóż konto przez Google'}
               </button>
 
               <div className="flex items-center gap-2 py-1">
@@ -6091,31 +6626,24 @@ export default function EventDetailClient() {
               >
                 {accountEmailTaken
                   ? (accountBusy ? 'Loguję…' : 'Zaloguj się i przypisz zapis')
-                  : (accountBusy ? 'Tworzę profil…' : 'Utwórz profil gracza')}
+                  : (accountBusy ? 'Zakładam konto…' : 'Załóż konto')}
               </button>
             </div>
 
-            {/* Odrzucenie */}
-            <button
-              onClick={() => setShowAccountPrompt(false)}
-              disabled={accountBusy}
-              className="mt-3 w-full text-xs text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-300 disabled:opacity-50"
-            >
-              {newUserHasAccount ? 'Pomiń i zobacz skład bez logowania' : 'Nie teraz, zostaję bez konta'}
-            </button>
+            </>)}
 
-            {/* Fallback link — tylko dla ścieżki zakładania konta; ekran dla właściciela
-                konta ma zostać krótki. */}
-            {!newUserHasAccount && (
-              <p className="mt-3 text-xs text-slate-400 dark:text-slate-500 text-center">
-                Lub{' '}
-                <a
-                  href={`/gracz/przejmij/${newUserClaimToken}`}
-                  className="text-primary-600 dark:text-primary-400 underline hover:text-primary-700"
-                >
-                  potwierdź tutaj
-                </a>
-              </p>
+            {/* Skip, only on the short login screen: for a guest without an
+                account "Gotowe, pokaż mecz" above is the way out. The old
+                "Lub potwierdź tutaj" link is gone: it did not say what it
+                confirmed (Lovable 21.12, P2). */}
+            {newUserHasAccount && (
+              <button
+                onClick={() => setShowAccountPrompt(false)}
+                disabled={accountBusy}
+                className="mt-3 w-full text-xs text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-300 disabled:opacity-50"
+              >
+                Pomiń i zobacz skład bez logowania
+              </button>
             )}
 
             {/* TRZECIE WYJŚCIE: wziąć link ze sobą.
@@ -6138,7 +6666,7 @@ export default function EventDetailClient() {
                   }
                 } catch { /* anulowane — nic nie pokazujemy, jak w shareEvent() */ }
               }}
-              className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl border border-slate-200 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-700"
+              className="mt-3 flex w-full items-center justify-center gap-1.5 py-1 text-xs font-semibold text-slate-500 underline-offset-2 transition hover:underline dark:text-slate-400"
             >
               <LinkIcon className="h-3.5 w-3.5" /> Zapisz sobie link do swojego zapisu
             </button>
@@ -6194,8 +6722,8 @@ export default function EventDetailClient() {
           <div className="bg-white rounded-2xl p-6 w-full max-w-sm max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
             <h3 className="font-semibold text-ink mb-1">Powtórz mecz</h3>
             <p className="text-sm text-slate-500 mb-4">
-              Skopiuje wszystkie ustawienia do nowego wydarzenia. Wybierz nową datę i godzinę,
-              resztę, np. cenę czy widoczność, zmienisz później na nowo utworzonym wydarzeniu.
+              Skopiuje wszystkie ustawienia do nowego meczu. Wybierz nową datę i godzinę,
+              resztę, np. cenę czy widoczność, zmienisz później na nowym meczu.
             </p>
             <div className="space-y-3 mb-5">
               <div>

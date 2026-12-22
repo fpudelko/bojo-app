@@ -93,3 +93,18 @@ export function filtryDoAdresu(f: FiltryListy): string {
   const s = p.toString();
   return s ? `?${s}` : '';
 }
+
+/**
+ * Adres „Szukaj” (`/mapa?gry=1`) dla wejścia na dawną listę `/wydarzenia`
+ * (przegląd Lovable 21.12). Przenosi tylko to, co mapa rozumie tak samo:
+ * `sport` (wiele razy) i `alert=1`. Reszta filtrów listy (km, kiedy, sort)
+ * na mapie nie istnieje, więc ginie, zamiast udawać, że działa.
+ */
+export function adresSzukajZListy(params: Record<string, string | string[] | undefined>): string {
+  const p = new URLSearchParams();
+  p.set('gry', '1');
+  const sport = params.sport;
+  (Array.isArray(sport) ? sport : sport ? [sport] : []).filter(Boolean).forEach((s) => p.append('sport', s));
+  if (params.alert === '1') p.set('alert', '1');
+  return `/mapa?${p.toString()}`;
+}

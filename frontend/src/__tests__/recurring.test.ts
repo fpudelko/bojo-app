@@ -59,8 +59,13 @@ describe('domyslnyTerminPowtorki', () => {
     expect(domyslnyTerminPowtorki('2026-08-10', '08:00', PONIEDZIALEK)).toBe('2026-08-17');
   });
 
-  it('mecz dzisiejszy o godzinie jeszcze przyszłej → dziś', () => {
-    expect(domyslnyTerminPowtorki('2026-08-10', '18:00', PONIEDZIALEK)).toBe('2026-08-10');
+  it('mecz dzisiejszy o godzinie jeszcze przyszłej → za tydzień, nie kopia na ten sam dzień', () => {
+    expect(domyslnyTerminPowtorki('2026-08-10', '18:00', PONIEDZIALEK)).toBe('2026-08-17');
+  });
+
+  it('mecz w przyszłym tygodniu → tydzień po nim', () => {
+    // 2026-08-15 to sobota za pięć dni.
+    expect(domyslnyTerminPowtorki('2026-08-15', '18:00', PONIEDZIALEK)).toBe('2026-08-22');
   });
 
   it('zachowuje dzień tygodnia niedzielnego pierwowzoru', () => {

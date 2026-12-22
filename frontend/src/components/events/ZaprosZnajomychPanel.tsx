@@ -37,8 +37,9 @@ import type { EventItem } from '@/types';
  * nie renderuje — `NajblizszyMeczGrupy.tsx` woła panel bez niego.
  *
  * „Otwórz dla okolicy" stało tu jako czwarty przycisk do 2026-12-13; dziś to
- * osobny kafelek z opisem (`KafelekOtworzDlaOkolicy.tsx`), bo nie wysyła
- * linku, tylko zmienia widoczność meczu.
+ * osobna sekcja „Znajomi nie wystarczą?” w karcie „Brakuje N” na stronie
+ * meczu (`data-otworz-dla-okolicy`), bo nie wysyła linku, tylko zmienia
+ * widoczność meczu.
  */
 export default function ZaprosZnajomychPanel(
   { event, stan, onZaprosZGrupy }: {
@@ -83,27 +84,34 @@ export default function ZaprosZnajomychPanel(
       data-zapros-znajomych
       className="rounded-[16px] border border-slate-700 bg-slate-800 px-4 py-3"
     >
-      {/* "Zaproś", "Udostępnij" and "Kopiuj" in ONE line (owner's call,
-          2026-12-04). "Zaproś", not "Zaproś znajomych" (2026-09-13): the card
-          leads to link, copy, squad invite and opening the game to the area,
-          mostly for people the organiser does not know. The extra buttons
-          wrap below on a 360 px phone. */}
-      <div className="flex flex-wrap items-center gap-2">
-        <p className="mr-auto flex items-center gap-2 text-sm font-semibold text-white">
+      {/* Title and the two buttons in ONE row (owner's call, 2026-12-21).
+          The QR button is gone from the match page: nobody shows a match QR
+          on the pitch, it only pushed the title onto its own line. The
+          tournament QR stays in `OknoKoduQr`. "Zaproś", not "Zaproś
+          znajomych" (2026-09-13). Buttons share the remaining width; the
+          copy button is a bit wider because "Skopiowano" is its longest
+          label. */}
+      <div data-przyciski-zaproszenia className="flex items-center gap-2">
+        <p className="flex shrink-0 items-center gap-1.5 text-sm font-semibold text-white">
           <Share2 className="h-4 w-4 shrink-0 text-slate-400" /> Zaproś
         </p>
-        <button
-          onClick={share}
-          className="flex h-9 items-center gap-1.5 rounded-[10px] bg-primary-700 px-3 text-xs font-semibold text-white transition hover:bg-primary-800 active:scale-95"
-        >
-          <Share2 className="h-3.5 w-3.5" /> Udostępnij
-        </button>
-        <button
-          onClick={copyLink}
-          className="flex h-9 items-center gap-1.5 rounded-[10px] border border-slate-600 px-3 text-xs font-semibold text-slate-200 transition hover:bg-white/5 active:scale-95"
-        >
-          {copied ? <><Check className="h-3.5 w-3.5 text-green-500" /> OK</> : <><Copy className="h-3.5 w-3.5" /> Kopiuj</>}
-        </button>
+        <div className="grid min-w-0 flex-1 grid-cols-[1fr_1.15fr] gap-2">
+          {/* B5 (audyt Lovable): te same nazwy co w reszcie strony meczu
+              („Wyślij link" w pasku i w karcie „Brakuje do kompletu"),
+              po skopiowaniu „Skopiowano" zamiast „OK". */}
+          <button
+            onClick={share}
+            className="flex h-9 min-w-0 items-center justify-center gap-1 whitespace-nowrap rounded-[10px] bg-accent-500 px-1 text-xs font-bold text-[#1a1205] transition hover:bg-accent-400 active:scale-95"
+          >
+            <Share2 className="h-3.5 w-3.5 shrink-0" /> Wyślij link
+          </button>
+          <button
+            onClick={copyLink}
+            className="flex h-9 min-w-0 items-center justify-center gap-1 whitespace-nowrap rounded-[10px] border border-slate-600 px-1 text-xs font-semibold text-slate-200 transition hover:bg-white/5 active:scale-95"
+          >
+            {copied ? <><Check className="h-3.5 w-3.5 shrink-0 text-green-500" /> Skopiowano</> : <><Copy className="h-3.5 w-3.5 shrink-0" /> Kopiuj link</>}
+          </button>
+        </div>
       </div>
       {onZaprosZGrupy && (
       <div className="mt-2.5 flex flex-wrap gap-2">

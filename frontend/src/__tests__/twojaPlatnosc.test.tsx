@@ -78,4 +78,11 @@ describe('TwojaPlatnosc', () => {
       expect(screen.getByText('Gotówka')).toBeTruthy();
     });
   });
+  it('lists accepted sports cards in the same card', () => {
+    const { rerender } = render(<TwojaPlatnosc {...baza} kartySportowe="Medicover Sport (−5 zł)" />);
+    expect(screen.getByText('Karty sportowe')).toBeTruthy();
+    expect(screen.getByText('Medicover Sport (−5 zł)')).toBeTruthy();
+    rerender(<TwojaPlatnosc {...baza} />);
+    expect(screen.queryByText('Karty sportowe')).toBeNull();
+  });
 });

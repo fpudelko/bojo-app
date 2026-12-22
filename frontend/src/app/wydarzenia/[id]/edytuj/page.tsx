@@ -31,7 +31,7 @@ import { getField } from '@/lib/api';
 import { surfaceLabel, venueThumbnail } from '@/lib/labels';
 import { defaultEventTitle } from '@/lib/eventTitle';
 import { validatePayments } from '@/lib/eventWizard';
-import { nazwaZAdresu } from '@/lib/utils';
+import { nazwaZAdresu, skrocAdres } from '@/lib/utils';
 import { FOCUS_SPORTS, sportLabel, sportEmoji, GK_SPORTS } from '@/lib/sports';
 import type { Visibility, TeamMode, PaymentMethod, SportsCardProvider, EventCreate, EventItem, EventParticipant } from '@/types';
 import { zl } from '@/lib/kwota';
@@ -108,6 +108,37 @@ export default function EditEventPage() {
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   const [costPln, setCostPln] = useState('');
+  // Lovable audit C4 (owner, 2026-12-20: "w edycji koszt boiska"): the
+  // creator asks for the field price, the edit page asked for the price per
+  // person, so the same match was described by two different numbers. The
+  // database still stores the price per person; the field price is derived
+  // from it on load and divided back only after the organiser touches it, so
+  // opening and saving the page never changes the price by rounding.
+  const [kosztZaObiekt, setKosztZaObiekt] = useState(true);
+  const [kosztObiektuPln, setKosztObiektuPln] = useState('');
+  const [kosztObiektuDotkniety, setKosztObiektuDotkniety] = useState(false);
+  // Review 2026-12-20 (P1): in "field price" mode the field price is what the
+  // organiser declared, so changing the number of places must keep it and
+  // recompute the price per person. Before, the field price followed the per
+  // person price, so 14 → 4 places silently turned 280 zł into 80 zł. The
+  // per-person price is recomputed only once the organiser touched the field
+  // price or the number of places, so opening and saving never rounds it.
+  const miejscPrzyWczytaniu = mecz?.maxPlayers;
+  useEffect(() => {
+    if (!kosztZaObiekt) return;
+    if (!kosztObiektuDotkniety && maxPlayers === miejscPrzyWczytaniu) return;
+    const calosc = parseFloat(kosztObiektuPln || '0');
+    setCostPln(calosc > 0 && maxPlayers > 0
+      ? (Math.round((calosc / maxPlayers) * 100) / 100).toFixed(2)
+      : '');
+  }, [kosztZaObiekt, kosztObiektuDotkniety, kosztObiektuPln, maxPlayers, miejscPrzyWczytaniu]);
+  // In "per person" mode the per-person price holds and the field total only
+  // follows it (it is just the sum of payments at a full squad).
+  useEffect(() => {
+    if (kosztZaObiekt) return;
+    const os = parseFloat(costPln || '0');
+    setKosztObiektuPln(os > 0 ? String(Math.round(os * maxPlayers * 100) / 100) : '');
+  }, [kosztZaObiekt, costPln, maxPlayers]);
   const [acceptedPaymentMethods, setAcceptedPaymentMethods] = useState<PaymentMethod[]>([]);
   const [blikPhone, setBlikPhone] = useState('');
   const [cardDiscountEnabled, setCardDiscountEnabled] = useState(false);
@@ -169,7 +200,10 @@ export default function EditEventPage() {
         setShowPaymentStatus(ev.showPaymentStatus);
         setTrackResults(ev.trackResults);
         setConfirmationDeadlineH(ev.confirmationDeadlineH);
-        if (ev.costGrosze > 0) setCostPln(String(ev.costGrosze / 100));
+        if (ev.costGrosze > 0) {
+          setCostPln(String(ev.costGrosze / 100));
+          setKosztObiektuPln(String((ev.costGrosze * ev.maxPlayers) / 100));
+        }
         setAcceptedPaymentMethods(ev.acceptedPaymentMethods ?? []);
         setBlikPhone(ev.blikPhone ?? '');
         setAcceptedSportsCards(ev.acceptedSportsCards ?? []);
@@ -208,7 +242,7 @@ export default function EditEventPage() {
             });
           }
         } else if (ev.lat != null && ev.lng != null) {
-          setLocation({ venue: null, lat: ev.lat, lng: ev.lng, address: ev.customAddress ?? ev.fieldName });
+          setLocation({ venue: null, lat: ev.lat, lng: ev.lng, address: skrocAdres(ev.customAddress) || ev.fieldName });
           setNazwaWlasnaMiejsca(ev.customLocationName ?? ev.fieldName ?? '');
         }
       })
@@ -474,7 +508,7 @@ export default function EditEventPage() {
       {/* Like the wizard: the phone's bottom bar covered "Anuluj" and
           "Zapisz zmiany" (review 2026-12-08, 8.1), so a tap landed on the bar. */}
       <HideBottomNav />
-      <main className="flex-1 max-w-2xl mx-auto w-full px-4 py-8">
+      <main className="flex-1 max-w-2xl mx-auto w-full px-4 pt-8 pb-0">
         <div className="flex items-center gap-3 mb-6">
           <Link href={`/wydarzenia/${id}`} aria-label="Wróć" className="p-2 rounded-lg text-slate-500 hover:bg-slate-100">
             <ArrowLeft className="w-4 h-4" />
@@ -607,21 +641,33 @@ export default function EditEventPage() {
             zapisanych={wSkladzie}
           />
 
-          {/* Koszt. W bazie trzymamy ZAWSZE kwotę od osoby — etykieta mówi to
-              wprost. Kreator ma tu do wyboru DWA tryby wpisywania (od osoby /
-              za cały obiekt, patrz `wydarzenia/nowe/page.tsx`), bo przy
-              zakładaniu meczu organizator zwykle zna cenę wynajmu, nie cenę
-              od gracza. Tu, przy edycji istniejącego meczu, cena jest już
-              ustalona i nikt nie przelicza jej na nowo — zostaje tylko
-              wpisywanie od osoby, ale etykieta i podpis pod polem MUSZĄ
-              rozstrzygać wprost, o którą kwotę chodzi. „Koszt uczestnictwa
-              (PLN)" tego nie robiło — zgłoszone wprost: sprzeczne z etykietą
-              kreatora („Koszt wynajmu obiektu"), organizator nie wiedział,
-              czy wpisać całość, czy kwotę od osoby. */}
+          {/* Koszt. W bazie trzymamy ZAWSZE kwotę od osoby. Od 2026-12-20
+              (audyt Lovable C4) edycja ma te same dwa tryby wpisywania co
+              kreator, domyślnie „za cały obiekt”: wcześniej kreator pytał
+              o cenę boiska, a edycja o cenę od osoby, więc ten sam mecz
+              opisywały dwie różne liczby. Etykieta i podpis pod polem
+              rozstrzygają wprost, o którą kwotę chodzi. */}
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">
-              Koszt od osoby (zł)
-            </label>
+            <div className="mb-1 flex items-center justify-between gap-2">
+              <label className="text-sm font-medium text-slate-700">
+                {kosztZaObiekt ? 'Koszt wynajmu obiektu (zł)' : 'Koszt od osoby (zł)'}
+              </label>
+              <button
+                type="button"
+                onClick={() => {
+                  // Switching keeps both numbers in step with what is saved.
+                  if (kosztZaObiekt) setKosztObiektuDotkniety(false);
+                  else {
+                    const os = parseFloat(costPln || '0');
+                    setKosztObiektuPln(os > 0 ? String(Math.round(os * maxPlayers * 100) / 100) : '');
+                  }
+                  setKosztZaObiekt((v) => !v);
+                }}
+                className="shrink-0 text-xs font-medium text-primary-700 underline hover:text-primary-800"
+              >
+                {kosztZaObiekt ? 'wpisz od osoby' : 'wpisz za cały obiekt'}
+              </button>
+            </div>
             {/* Bez tego bloku odmowa zapisu przy absurdalnej kwocie
                 (`validatePayments` → `fieldErrors.costPln`) nie miałaby gdzie
                 się pokazać: `handleSubmit` po prostu wychodzi, więc „Zapisz"
@@ -635,16 +681,27 @@ export default function EditEventPage() {
               type="number"
               min={0}
               step={0.5}
-              value={costPln}
-              onChange={(e) => { setCostPln(e.target.value); setFieldErrors((f) => ({ ...f, costPln: '' })); }}
+              value={kosztZaObiekt ? kosztObiektuPln : costPln}
+              onChange={(e) => {
+                if (kosztZaObiekt) { setKosztObiektuPln(e.target.value); setKosztObiektuDotkniety(true); }
+                else setCostPln(e.target.value);
+                setFieldErrors((f) => ({ ...f, costPln: '' }));
+              }}
               placeholder="0 = za darmo"
               className={[inputCls, fieldErrors.costPln ? 'border-red-400 ring-1 ring-red-400' : ''].join(' ')}
+              data-koszt-meczu
             />
             {parseFloat(costPln || '0') > 0 && (
               <p className="mt-1 text-xs text-slate-500">
-                Przy komplecie ({maxPlayers} os.) to{' '}
-                <span className="font-semibold">{zl(Math.round(parseFloat(costPln) * maxPlayers * 100))}</span>
-                {' '}za cały obiekt.
+                {kosztZaObiekt
+                  ? <>Przy {maxPlayers} {maxPlayers === 1 ? 'miejscu' : 'miejscach'} wychodzi <span className="font-semibold">{zl(Math.round(parseFloat(costPln) * 100))} od osoby</span>.</>
+                  : <>Przy komplecie ({maxPlayers} os.) wpłaty dadzą razem <span className="font-semibold">{zl(Math.round(parseFloat(costPln) * maxPlayers * 100))}</span>. To suma opłat graczy, nie cena wynajmu.</>}
+              </p>
+            )}
+            {mecz && mecz.costGrosze > 0
+              && Math.round(parseFloat(costPln || '0') * 100) !== mecz.costGrosze && (
+              <p className="mt-1 text-xs font-medium text-amber-700 dark:text-amber-400" data-zmiana-oplaty>
+                Opłata od osoby zmieni się z {zl(mecz.costGrosze)} na {zl(Math.round(parseFloat(costPln || '0') * 100))}.
               </p>
             )}
           </div>
@@ -744,11 +801,18 @@ export default function EditEventPage() {
             </div>
           )}
 
-          <div className="flex gap-3">
+          {/* Sticky like the wizard's action bar: on a long form "Zapisz zmiany"
+              sat below the fold and it was unclear how to save (audit B10). */}
+          <div
+            className="sticky bottom-0 z-30 -mx-4 flex gap-3 border-t border-slate-200 bg-canvas px-4 pt-3 shadow-[0_-2px_12px_rgba(0,0,0,0.06)] dark:border-slate-700"
+            style={{ paddingBottom: 'calc(0.75rem + env(safe-area-inset-bottom))' }}
+            data-pasek-zapisu
+          >
             <Link href={`/wydarzenia/${id}`} className="flex-1">
               <Button type="button" variant="outline" className="w-full" size="lg">Anuluj</Button>
             </Link>
-            <Button type="submit" size="lg" isLoading={submitting} className="flex-1">
+            {/* Amber like every main decision (review 2026-12-20, E). */}
+            <Button type="submit" size="lg" variant="accent" isLoading={submitting} className="flex-1">
               Zapisz zmiany
             </Button>
           </div>

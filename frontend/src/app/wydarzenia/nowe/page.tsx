@@ -31,11 +31,13 @@ import { nazwaZAdresu } from '@/lib/utils';
 import {
   loadEventDraft, saveEventDraft, clearEventDraft, draftAgeLabel,
 } from '@/lib/eventDraft';
-import { wczytajOstatnieBoisko, zapiszOstatnieBoisko, type OstatnieBoisko } from '@/lib/lastVenue';
+import { wczytajOstatnieBoiska, zapiszOstatnieBoisko, type OstatnieBoisko } from '@/lib/lastVenue';
+import WyborMiejscaLista from '@/components/events/WyborMiejscaLista';
 import WybierzGrupeDialog from '@/components/events/WybierzGrupeDialog';
 import EventPaymentFields from '@/components/events/EventPaymentFields';
 import EventVisibilityFields from '@/components/events/EventVisibilityFields';
 import EventTitleDescriptionField from '@/components/events/EventTitleDescriptionField';
+import { podpowiedzNazwyMeczu } from '@/lib/podpowiedzNazwyMeczu';
 import { MiejscaWSkladzie, UstawieniaRezerwy, UstawieniaBramkarzy } from '@/components/events/EventCapacityFields';
 import OpcjaMeczu from '@/components/events/OpcjaMeczu';
 import EventDateTimeField, { addMinutes } from '@/components/events/EventDateTimeField';
@@ -108,6 +110,19 @@ const EMPTY_LOCATION: LocationResult = { venue: null, lat: null, lng: null, addr
  * kończy się w kreatorze. Logowanie hasłem zostaje na tej samej stronie:
  * po zmianie sesji brama sama ustępuje formularzowi.
  */
+/** Choice screen of the gate (Lovable review 21.12, P5): why an account,
+ *  then how. The benefits used to sit under the login form, off the first
+ *  screen of a phone. */
+const START_KREATORA = {
+  tytul: 'Załóż mecz i wyślij link ekipie',
+  opis: 'Konto jest po to, żeby mecz był Twój i żebyś mógł go potem zmienić. Zajmie chwilę.',
+  korzysci: [
+    'Znajomi zapisują się z linku, bez konta',
+    'Bojo liczy miejsca, rezerwę i koszt boiska',
+    'Za darmo',
+  ],
+};
+
 function LogowanieWKreatorze() {
   const [cel, setCel] = useState<string | undefined>(undefined);
   useEffect(() => {
@@ -116,7 +131,7 @@ function LogowanieWKreatorze() {
   return (
     <div className="mt-6">
       <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-card sm:p-6">
-        <AuthForm next={cel} powod="kreator" />
+        <AuthForm next={cel} powod="kreator" start={START_KREATORA} />
       </div>
       <p className="mt-3 text-center text-xs leading-relaxed text-slate-500">
         Logując się akceptujesz{' '}
@@ -132,7 +147,7 @@ function NewEventForm() {
   // Krzyżyk w pasku kroków wraca tam, skąd organizator przyszedł (lista
   // meczów, ekipa, obiekt); szkic zostaje w localStorage i wraca przy
   // następnym wejściu do kreatora.
-  const zamknijKreator = useWstecz('/wydarzenia');
+  const zamknijKreator = useWstecz('/mapa?gry=1');
   const searchParams = useSearchParams();
   const { user, loading, updateDisplayName } = useAuth();
 
@@ -168,13 +183,14 @@ function NewEventForm() {
   // i nie ma czego wymuszać osobnym błędem.
   const [goalkeepersEnabled, setGoalkeepersEnabled] = useState<boolean | null>(false);
   const [reserveClaimMinutes, setReserveClaimMinutes] = useState(DOMYSLNE_MINUTY_REZERWY);
-  // DOMYŚLNIE WYŁĄCZONA w kreatorze — decyzja właściciela z 2026-12-04
-  // (wcześniej, od rundy z migracją `124`, startowała włączona). Organizator
-  // włącza rezerwę świadomie, gdy jej potrzebuje; mecz na zamkniętą ekipę albo
-  // halę opłaconą z góry jej nie potrzebuje. Kolumna w bazie, strona edycji
-  // i mapper zostają z `true`: dotyczą meczów ISTNIEJĄCYCH, a tym nic nie
-  // wyłączamy po cichu.
-  const [reserveEnabled, setReserveEnabled] = useState(false);
+  // DOMYŚLNIE WŁĄCZONA w kreatorze — decyzja właściciela z 2026-12-20
+  // (audyt Lovable C8). Od 2026-12-04 startowała wyłączona i schowana
+  // w „Więcej ustawień”, więc przy komplecie zapisy po prostu się zamykały,
+  // a organizator dowiadywał się o rezerwie dopiero wtedy, gdy ktoś pytał,
+  // czy może się dopisać. Kolumna w bazie, edycja i mapper miały `true`
+  // od początku. Włączona rezerwa sama rozwija „Więcej ustawień”, więc
+  // widać ją na ostatnim kroku, a pod licznikiem miejsc stoi zdanie o niej.
+  const [reserveEnabled, setReserveEnabled] = useState(true);
   // „Więcej ustawień” (reserve list, goalkeepers) folded at the end of step 3.
   const [wiecejUstawien, setWiecejUstawien] = useState(false);
   // Tryb miejsc dla bramkarzy (migracja `077`). Wartość ma znaczenie tylko
@@ -182,7 +198,7 @@ function NewEventForm() {
   const [slotyZarezerwowane, setSlotyZarezerwowane] = useState(true);
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
-  const [visibility, setVisibility] = useState<Visibility>('public');
+  const [visibility, setVisibility] = useState<Visibility>('private');
   const [requireApproval, setRequireApproval] = useState(false);
   const [requirePhone, setRequirePhone] = useState(false);
   const [organizerParticipates, setOrganizerParticipates] = useState(true);
@@ -324,27 +340,25 @@ function NewEventForm() {
   // po cichu to najgorsza pomyłka do przeoczenia, więc kosztuje jedno
   // dotknięcie. Nie pokazujemy przy wejściu z `?group=`/`?fieldId=` — te mają
   // własny prefill i konkurowałyby o to samo pole.
-  const [propozycjaBoiska, setPropozycjaBoiska] = useState<OstatnieBoisko | null>(null);
+  const [ostatnieBoiska, setOstatnieBoiska] = useState<OstatnieBoisko[]>([]);
   useEffect(() => {
     if (groupId || preFieldId) return;
-    setPropozycjaBoiska(wczytajOstatnieBoisko());
+    setOstatnieBoiska(wczytajOstatnieBoiska());
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  // Krok 2 zaczyna od listy (przegląd Lovable 21.12, P4); mapa po
+  // „Nie ma na liście? Wskaż na mapie”.
+  const [trybMiejsca, setTrybMiejsca] = useState<'lista' | 'mapa'>('lista');
 
-  const uzyjPropozycji = () => {
-    if (!propozycjaBoiska) return;
+  const uzyjOstatniego = (b: OstatnieBoisko) => {
     // Dociągamy pełny wiersz boiska, żeby karta pod mapą miała komplet danych
     // (tak samo jak prefill z `?fieldId=`). Gdy się nie uda, zostają
-    // współrzędne i adres — mecz nadal da się utworzyć.
-    getField(propozycjaBoiska.id)
+    // współrzędne i adres, mecz nadal da się utworzyć.
+    setLocation({ venue: null, lat: b.lat, lng: b.lng, address: b.address });
+    setFieldErrors((f) => ({ ...f, location: '' }));
+    getField(b.id)
       .then((f) => setLocation({ venue: f, lat: f.lat, lng: f.lng, address: f.address }))
-      .catch(() => setLocation({
-        venue: null,
-        lat: propozycjaBoiska.lat,
-        lng: propozycjaBoiska.lng,
-        address: propozycjaBoiska.address,
-      }));
-    setPropozycjaBoiska(null);
+      .catch(() => { /* coordinates and address already set */ });
   };
 
   // Odtwarzanie szkicu — raz, przy montowaniu. Pomijamy całkowicie przy
@@ -377,7 +391,7 @@ function NewEventForm() {
         setGoalkeepersEnabled(v.goalkeepersEnabled ?? false);
         setSlotyZarezerwowane(v.slotyZarezerwowane ?? true);
         setReserveClaimMinutes(v.reserveClaimMinutes);
-        setReserveEnabled(v.reserveEnabled ?? false);
+        setReserveEnabled(v.reserveEnabled ?? true);
         setTitle(v.title);
         setDescription(v.description);
         setVisibility(v.visibility);
@@ -465,7 +479,7 @@ function NewEventForm() {
     setReserveClaimMinutes(DOMYSLNE_MINUTY_REZERWY);
     setTitle('');
     setDescription('');
-    setVisibility('public');
+    setVisibility('private');
     setRequireApproval(false);
     setOrganizerParticipates(true);
     setOrganizerRole('field');
@@ -498,9 +512,6 @@ function NewEventForm() {
           <h1 className="font-display text-2xl sm:text-3xl font-bold text-ink">
             Zorganizuj mecz
           </h1>
-          <p className="mt-2 text-sm text-slate-600">
-            Wybierz boisko, ustaw termin i wrzuć link na grupę.
-          </p>
 
           {/* Formularz logowania od razu na miejscu (2026-12-07, zgłoszenie
               właściciela po audycie: „po co klikać”). Wcześniej stała tu karta
@@ -511,11 +522,8 @@ function NewEventForm() {
               poza pierwszy ekran. */}
           <LogowanieWKreatorze />
 
-          <ul className="mt-6 grid gap-2 text-sm text-slate-700">
-            <li className="flex items-start gap-2"><span aria-hidden="true">✓</span> Lista zapisów aktualizuje się na żywo</li>
-            <li className="flex items-start gap-2"><span aria-hidden="true">✓</span> Skład, rezerwa i podział kosztów liczą się same</li>
-            <li className="flex items-start gap-2"><span aria-hidden="true">✓</span> Mecz publiczny trafia na listę otwartych meczów w Bojo</li>
-          </ul>
+          {/* The three benefits moved into the choice screen above
+              (`START_KREATORA`, Lovable review 21.12, P5). */}
 
           {/* Preview kreatora — prawdziwe etykiety i emoji sportów zamiast
               generycznych szarych belek, żeby faktycznie było widać, co jest
@@ -1110,37 +1118,45 @@ function NewEventForm() {
                     Poprzednie boisko nie obsługuje sportu {sportLabel(sport)}, wybierz miejsce ponownie.
                   </p>
                 )}
-                <p className="text-xs text-slate-500 mb-2">
-                  Wyszukaj adres lub boisko, albo wskaż miejsce na mapie.
-                </p>
-
-                {/* Ostatnio używane boisko — jedno dotknięcie zamiast szukania
-                    po mapie. Znika, gdy miejsce jest już wybrane. */}
-                {propozycjaBoiska && !location.venue && location.lat === null && (
-                  <button
-                    type="button"
-                    onClick={uzyjPropozycji}
-                    className="mb-2 flex w-full items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-left text-sm transition-colors hover:border-primary-300 hover:bg-primary-50"
-                  >
-                    <MapPin className="h-4 w-4 shrink-0 text-slate-400" />
-                    <span className="min-w-0 flex-1 truncate text-slate-600">
-                      Ostatnio: <span className="font-medium text-ink">{propozycjaBoiska.name}</span>
-                    </span>
-                    <span className="shrink-0 text-xs font-semibold text-primary-700">Użyj</span>
-                  </button>
-                )}
-
-                <div className="h-64 sm:h-80 rounded-xl overflow-hidden border border-slate-200">
-                  <UnifiedLocationPicker
+                {trybMiejsca === 'lista' && !location.venue && location.lat === null ? (
+                  <WyborMiejscaLista
                     sport={sport}
-                    value={location}
-                    onChange={(v) => {
-                      setLocation(v);
-                      setFieldErrors((f) => ({ ...f, location: '' }));
+                    ostatnie={ostatnieBoiska}
+                    onWybierz={(f) => {
+                      setLocation({ venue: f, lat: f.lat, lng: f.lng, address: f.address });
+                      setFieldErrors((fe) => ({ ...fe, location: '' }));
                       setSportZmienilMiejsce(false);
                     }}
+                    onWybierzOstatnie={uzyjOstatniego}
+                    onMapa={() => setTrybMiejsca('mapa')}
                   />
-                </div>
+                ) : (
+                  <>
+                    <p className="text-xs text-slate-500 mb-2">
+                      Wyszukaj adres lub boisko, albo wskaż miejsce na mapie.
+                    </p>
+                    <div className="h-64 sm:h-80 rounded-xl overflow-hidden border border-slate-200">
+                      <UnifiedLocationPicker
+                        sport={sport}
+                        value={location}
+                        onChange={(v) => {
+                          setLocation(v);
+                          setFieldErrors((f) => ({ ...f, location: '' }));
+                          setSportZmienilMiejsce(false);
+                        }}
+                      />
+                    </div>
+                    {trybMiejsca === 'mapa' && !location.venue && location.lat === null && (
+                      <button
+                        type="button"
+                        onClick={() => setTrybMiejsca('lista')}
+                        className="mt-2 text-sm font-semibold text-primary-700 hover:underline dark:text-primary-400"
+                      >
+                        ← Wróć do listy boisk
+                      </button>
+                    )}
+                  </>
+                )}
 
                 {/* Selected location summary */}
                 {location.venue && (
@@ -1164,7 +1180,7 @@ function NewEventForm() {
                     </div>
                     <button
                       type="button"
-                      onClick={() => setLocation(EMPTY_LOCATION)}
+                      onClick={() => { setLocation(EMPTY_LOCATION); setTrybMiejsca('lista'); }}
                       className="ml-auto text-slate-300 hover:text-slate-500"
                       aria-label="Wyczyść lokalizację"
                     >
@@ -1212,6 +1228,26 @@ function NewEventForm() {
           {/* ── STEP 3 ── */}
           {step === 3 && (
             <>
+              {/* Name first (Lovable audit C5): it used to sit at the bottom
+                  of this step, after visibility and the crew, so almost
+                  nobody filled it in. The suggestion comes from the day and
+                  place chosen on the earlier steps; the description stays
+                  below. */}
+              <EventTitleDescriptionField
+                title={title}
+                setTitle={setTitle}
+                placeholderTitle={defaultEventTitle(sport, maxPlayers)}
+                podpowiedzTytulu={podpowiedzNazwyMeczu(
+                  sport,
+                  date,
+                  location.venue ? location.venue.name : (nazwaWlasnaMiejsca.trim() || nazwaZAdresu(location.address)),
+                )}
+                description={description}
+                setDescription={setDescription}
+                inputCls={inputCls}
+                bezOpisu
+              />
+
               {/* Visibility — public / private */}
               <EventVisibilityFields
                 visibility={visibility}
@@ -1278,6 +1314,7 @@ function NewEventForm() {
                 description={description}
                 setDescription={setDescription}
                 inputCls={inputCls}
+                bezTytulu
               />
 
               {error && (
@@ -1436,6 +1473,14 @@ function NewEventForm() {
                 </Button>
               )}
             </div>
+            {/* Audit C7: the dimmed "Dalej" did not say why. The line keeps its
+                height on step 2 whether or not the hint shows, so the button
+                does not jump the moment a place is picked. */}
+            {step === 2 && (
+              <p className="mt-1.5 h-4 text-center text-xs leading-4 text-slate-500 dark:text-slate-400" aria-live="polite">
+                {Object.keys(validateStep1(location)).length > 0 ? 'Wybierz miejsce, żeby przejść dalej' : ''}
+              </p>
+            )}
           </div>
 
         </form>
@@ -1523,6 +1568,7 @@ function NewEventForm() {
                 </Button>
                 <Button
                   type="button"
+                  variant="accent"
                   className="flex-1"
                   isLoading={submitting}
                   onClick={() => handleSubmit()}

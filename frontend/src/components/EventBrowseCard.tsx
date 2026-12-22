@@ -1,10 +1,13 @@
 'use client';
 
+import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { format, parseISO } from 'date-fns';
 import { pl } from 'date-fns/locale';
-import { Crown, MessageCircle } from 'lucide-react';
+import { Crown, MessageCircle, Share2 } from 'lucide-react';
+import { eventUrl, shareEvent, tekstBrakujacych } from '@/lib/eventShare';
+import { track } from '@/lib/analytics';
 import type { EventItem } from '@/types';
 import type { MyEventStatus, MyEventRelation } from '@/lib/events';
 import { sportColor, sportLabel } from '@/lib/sports';
@@ -88,6 +91,9 @@ export function EventBrowseCard({ event, distance, relation, unreadMessages, odz
     : 0;
   const color = sportColor(event.sport);
   const router = useRouter();
+  // Not useToast(): the card also renders outside the provider (SSR test,
+  // server-rendered home sections), where that hook throws.
+  const [skopiowano, setSkopiowano] = useState(false);
   // Etykiety WZGLĘDNE („Dzisiaj”, „Jutro”, „za 2 h”) zależą od „teraz” i od
   // strefy czasowej. Karta renderuje się też na serwerze (sekcja „Możesz
   // dołączyć już dziś” na stronie głównej), a serwer liczy w UTC — tekst
@@ -144,10 +150,48 @@ export function EventBrowseCard({ event, distance, relation, unreadMessages, odz
   const past = cancelled || !isUpcoming(event);
   const statusChip = relation ? (past ? PAST_STATUS_CHIP : STATUS_CHIP)[relation.status] : undefined;
 
+  // Own match in "Moje mecze" with free places (Lovable 21.12, 4.3): the
+  // organiser came back and did not see that 11 were missing, nor a way to
+  // send the link. One row "Brakuje N · Wyślij link", the same ready text as
+  // the "Brakuje N" card on the match page (`tekstBrakujacych`). Not a nested
+  // <a>: the whole card is a <Link>, so the row takes the click itself.
+  const pokazWyslij = !!relation?.isOrganizer && !!odznakiOrganizatora && !past
+    && !event.zapisyZamkniete && max > 0 && left > 0;
+  const wyslij = async (e: React.SyntheticEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    track('event_shared', { eventId: event.id, skad: 'moje-mecze' });
+    const wynik = await shareEvent(event, eventUrl(event.id, window.location.origin), undefined, tekstBrakujacych(event, left));
+    if (wynik === 'copied') { setSkopiowano(true); setTimeout(() => setSkopiowano(false), 2500); }
+  };
+  const wyslijBrakujacym = pokazWyslij ? (
+    <span className="mt-1 flex items-center gap-2 text-[13px]" data-wyslij-brakujacym>
+      <span className="font-bold text-accent-500">Brakuje {left}</span>
+      <span aria-hidden className="text-slate-500">·</span>
+      <span
+        role="button"
+        tabIndex={0}
+        onClick={wyslij}
+        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') wyslij(e); }}
+        className="inline-flex cursor-pointer items-center gap-1 font-semibold text-white underline underline-offset-2 hover:text-accent-400"
+      >
+        <Share2 className="h-3.5 w-3.5" aria-hidden /> {skopiowano ? 'Skopiowano' : 'Wyślij link'}
+      </span>
+    </span>
+  ) : null;
+
   // Town first, then the place (owner, 2026-12-05): "Poznań · Ośrodek…".
   const location = miejsceZMiastem(event);
   const title = eventDisplayTitle(event);
   const costGrosze = event.costGrosze ?? 0;
+  // Lovable audit F4: the price was only on the match page, so choosing
+  // between two matches meant opening both. Short form, as on the mockups:
+  // "20 zł / os.", whole złoty without ",00".
+  const cena = past || cancelled
+    ? null
+    : costGrosze > 0
+      ? `${(costGrosze / 100).toFixed(costGrosze % 100 === 0 ? 0 : 2).replace('.', ',')} zł / os.`
+      : 'za darmo';
 
   // Po meczu cena traci znaczenie — liczy się rozliczenie. Organizator widzi ile
   // osób jeszcze nie zapłaciło, gracz widzi swój własny status.
@@ -233,7 +277,9 @@ export function EventBrowseCard({ event, distance, relation, unreadMessages, odz
         {zaproszenie && (
           <span className="text-[11px] font-bold uppercase tracking-[0.1em] text-accent-500">Zaproszenie</span>
         )}
-        <h3 className="truncate text-[15px] font-semibold leading-snug text-white">{title}</h3>
+        {/* Two lines, not one (Lovable 21.12, 4.3): "Czwartkowa piłka na…" was
+            cut although the card had room for the rest. */}
+        <h3 className="line-clamp-2 break-words text-[15px] font-semibold leading-snug text-white">{title}</h3>
         {(location || distance !== undefined) && (
           <div className="flex items-start gap-1.5 text-[13px] text-slate-400">
             {location && <span className="min-w-0 line-clamp-2">{location}</span>}
@@ -242,6 +288,7 @@ export function EventBrowseCard({ event, distance, relation, unreadMessages, odz
             )}
           </div>
         )}
+        {cena && <span className="text-[13px] font-semibold text-slate-300" data-cena-meczu>{cena}</span>}
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] font-bold">
           {relation?.isOrganizer && (
             <span className="flex items-center gap-1 text-primary-400">
@@ -269,6 +316,7 @@ export function EventBrowseCard({ event, distance, relation, unreadMessages, odz
             <div className="h-full rounded-full transition-all" style={{ width: `${pct}%`, backgroundColor: kolorPaska }} />
           </div>
         )}
+        {wyslijBrakujacym}
       </div>
 
       {/* Scoreboard column */}
@@ -295,7 +343,9 @@ export function EventBrowseCard({ event, distance, relation, unreadMessages, odz
           <span className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${stanZapisow.klasy}`}>{stanZapisow.napis}</span>
         ) : max > 0 ? (
           <span className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${left <= 2 ? 'bg-accent-500 text-[#1a1205]' : 'border border-slate-600 text-slate-300'}`}>
-            {left <= 2 ? (left === 1 ? 'Ostatnie miejsce' : withCount(left, 'wolne miejsce', 'wolne miejsca', 'wolnych miejsc')) : `Wolne ${left}`}
+            {/* "Brakuje N" (Lovable audit F4): the organiser's word for it, and
+                the reason to join this match rather than another. */}
+            {left <= 2 ? `Brakuje ${left}` : `Wolne ${left}`}
           </span>
         ) : null}
       </div>

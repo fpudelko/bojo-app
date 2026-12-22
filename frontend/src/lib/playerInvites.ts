@@ -172,3 +172,56 @@ export async function dismissInvite(inviteId: string): Promise<void> {
     .eq('id', inviteId);
   if (error) throw new Error(error.message);
 }
+
+/**
+ * Skład poprzedniego meczu tego organizatora, do zaproszenia jednym
+ * kliknięciem z karty „Brakuje do kompletu" (audyt Lovable, B4).
+ *
+ * „Poprzedni" to ostatni wcześniejszy, nieodwołany mecz tego samego
+ * organizatora w tym samym sporcie; gdy mecz jest przypięty do ekipy, tylko
+ * mecze tej ekipy. Odbiorców wybiera `odbiorcyPowtorki()` (ta sama reguła co
+ * „Powtórz mecz": konta, bez rezerwy, obserwujących i czekających), a potem
+ * odpadają osoby już zapisane na ten mecz i już zaproszone.
+ */
+export async function poprzedniSklad(
+  mecz: Pick<EventItem, 'id' | 'organizerId' | 'sport' | 'date' | 'groupId'>,
+  juzWMeczu: string[],
+): Promise<{ eventId: string; userIds: string[] } | null> {
+  let zapytanie = supabase
+    .from('events')
+    .select('id')
+    .eq('organizer_id', mecz.organizerId)
+    .eq('sport', mecz.sport)
+    .lt('event_date', mecz.date)
+    .neq('status', 'cancelled')
+    .order('event_date', { ascending: false })
+    .order('event_time', { ascending: false })
+    .limit(1);
+  if (mecz.groupId) zapytanie = zapytanie.eq('group_id', mecz.groupId);
+  const { data: ev, error } = await zapytanie;
+  if (error) throw new Error(error.message);
+  const poprzedni = ev?.[0]?.id as string | undefined;
+  if (!poprzedni) return null;
+
+  const [{ data: wpisy, error: bladWpisow }, zaproszeni] = await Promise.all([
+    supabase
+      .from('event_participants')
+      .select('user_id, is_guest, is_reserve, pending_approval, rsvp')
+      .eq('event_id', poprzedni),
+    getEventPlayerInvites(mecz.id),
+  ]);
+  if (bladWpisow) throw new Error(bladWpisow.message);
+
+  const pomin = new Set([...juzWMeczu, ...zaproszeni.map((z) => z.userId)]);
+  const userIds = odbiorcyPowtorki(
+    (wpisy ?? []).map((w) => ({
+      userId: w.user_id ?? undefined,
+      isGuest: !!w.is_guest,
+      isReserve: !!w.is_reserve,
+      pendingApproval: !!w.pending_approval,
+      rsvp: w.rsvp,
+    })),
+    mecz.organizerId,
+  ).filter((id) => !pomin.has(id));
+  return { eventId: poprzedni, userIds: Array.from(new Set(userIds)) };
+}

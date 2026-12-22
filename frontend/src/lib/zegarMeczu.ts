@@ -4,7 +4,7 @@
 //
 // Do 2026-11-22 zegar liczył od `rozpoczetyAt`, więc ruszał w chwili
 // wejścia w tryb na żywo i nie dawał się zatrzymać (zgłoszenie właściciela).
-import type { TurniejMecz } from '@/types';
+import type { MeczFaza, TurniejMecz } from '@/types';
 
 export type FazaZegara = 'czeka' | 'gra' | 'pauza' | 'przerwa';
 
@@ -35,14 +35,30 @@ export function formatZegara(sekundy: number): string {
   return `${String(Math.floor(sekundy / 60)).padStart(2, '0')}:${String(sekundy % 60).padStart(2, '0')}`;
 }
 
+/** Mecz drabinki (ćwierćfinał, finał…), nie grupy ani ligi. Grupa finałowa
+ *  gra jako `grupa`, więc liczy się do fazy grupowej. */
+export function czyFazaPucharowa(faza: MeczFaza | undefined): boolean {
+  return !!faza && faza !== 'grupa' && faza !== 'liga';
+}
+
 /**
- * Czas gry KONKRETNEGO meczu w minutach (migracja 201). Mecz może mieć własny
- * czas (`czas_gry_min`), bo w jednym turnieju tury grają różnie długo, np.
- * 11 i 12 minut; brak = czas z turnieju. Każde miejsce, które ma w ręku mecz,
- * czyta czas stąd, a nie wprost z turnieju.
+ * Czas gry KONKRETNEGO meczu w minutach. Kolejność:
+ *  1. własny czas meczu (`czas_gry_min`, migracja 201), np. tury po 11 i 12 min,
+ *  2. czas fazy pucharowej z ustawień (`czas_meczu_puchar_min`, migracja 221),
+ *     gdy mecz jest w drabince, np. grupy 11 min, puchar 12 min,
+ *  3. czas meczu z turnieju.
+ * Ta sama kolejność w automacie bazy (`czas_gry_meczu_min()`, 221). Każde
+ * miejsce, które ma w ręku mecz, czyta czas stąd, a nie wprost z turnieju.
  */
-export function czasGryMeczu(m: { czasGryMin?: number }, turniej: { czasMeczuMin: number }): number {
-  return m.czasGryMin && m.czasGryMin > 0 ? m.czasGryMin : turniej.czasMeczuMin;
+export function czasGryMeczu(
+  m: { czasGryMin?: number; faza?: MeczFaza },
+  turniej: { czasMeczuMin: number; czasMeczuPucharMin?: number },
+): number {
+  if (m.czasGryMin && m.czasGryMin > 0) return m.czasGryMin;
+  if (czyFazaPucharowa(m.faza) && turniej.czasMeczuPucharMin && turniej.czasMeczuPucharMin > 0) {
+    return turniej.czasMeczuPucharMin;
+  }
+  return turniej.czasMeczuMin;
 }
 
 /** Minuta meczu do zdarzenia (gol, kartka): w 2. połowie dolicza długość 1. */

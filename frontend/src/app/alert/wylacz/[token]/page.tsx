@@ -32,7 +32,7 @@ export default function WylaczAlertPage() {
     <main className="mx-auto flex min-h-screen w-full max-w-md flex-col justify-center px-4 py-10">
       <WylaczAlertClient />
       <Link
-        href="/wydarzenia"
+        href="/mapa?gry=1"
         className="mt-6 text-center text-sm font-semibold text-primary-700 hover:text-primary-800"
       >
         Zobacz mecze w Bojo

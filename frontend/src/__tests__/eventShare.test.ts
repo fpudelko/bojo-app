@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { eventUrl, eventShareText, type DaneDoUdostepnienia, tekstOdwolania, tekstPrzywrocenia, tekstSkladu } from '@/lib/eventShare';
+import { eventUrl, eventShareText, type DaneDoUdostepnienia, tekstOdwolania, tekstPrzywrocenia, tekstSkladu, tekstBrakujacych } from '@/lib/eventShare';
 import type { EventParticipant } from '@/types';
 
 const bazowy: DaneDoUdostepnienia = {
@@ -368,5 +368,53 @@ describe('tekstSkladu (F-4)', () => {
   it('druga linia niesie miejsce', () => {
     const tekst = tekstSkladu(skladowy, [], []);
     expect(tekst.split('\n')[1]).toBe('Orlik Sołacz, ul. Niestachowska 8');
+  });
+});
+
+describe('eventShareText: akceptacja i płatność (D3)', () => {
+  it('dopisuje sposoby płatności po cenie', () => {
+    const t = eventShareText({ ...bazowy, acceptedPaymentMethods: ['blik', 'gotowka'] });
+    expect(t.split('\n')[3]).toMatch(/^14 miejsc · .* od osoby \(BLIK lub gotówka\)$/);
+    expect(t).toContain('(BLIK lub gotówka)');
+  });
+
+  it('bez metod i przy darmowym meczu nie dokłada nawiasu', () => {
+    expect(eventShareText({ ...bazowy, acceptedPaymentMethods: [] })).not.toContain('(');
+    expect(eventShareText({ ...bazowy, costGrosze: 0, acceptedPaymentMethods: ['blik'] })).not.toContain('BLIK');
+  });
+
+  it('mówi o akceptacji organizatora', () => {
+    expect(eventShareText({ ...bazowy, requireApproval: true })).toContain('Organizator zatwierdza każdy zapis.');
+    expect(eventShareText(bazowy)).not.toContain('zatwierdza');
+  });
+});
+
+describe('krótkie miejsce w tekstach (przegląd Lovable 21.12, P6)', () => {
+  const malta: DaneDoUdostepnienia = {
+    ...bazowy,
+    fieldName: 'Boisko przy Termach Maltańskich',
+    fieldAddress: 'Boisko przy Termach Maltańskich, Termy Maltańskie, Termalna 1, Komandoria-Pomet, Poznań',
+    fieldCity: 'Poznań',
+  };
+
+  it('nazwa i miasto zamiast pełnego adresu z geokodera', () => {
+    expect(eventShareText(malta).split('\n')[2]).toBe('Boisko przy Termach Maltańskich, Poznań');
+  });
+
+  it('bez rozpoznanego miasta zostaje ulica', () => {
+    expect(eventShareText(bazowy).split('\n')[2]).toBe('Orlik Sołacz, ul. Niestachowska 8');
+  });
+});
+
+describe('tekstBrakujacych (przegląd Lovable 21.12, P3)', () => {
+  it('trzy linie: kiedy i gdzie, ilu brakuje z ceną, zapis bez konta', () => {
+    const t = tekstBrakujacych({ ...bazowy, fieldCity: 'Poznań', acceptedPaymentMethods: ['gotowka'] }, 11).split('\n');
+    expect(t[0]).toBe('⚽ Środa, 12 sierpnia, 18:00, Orlik Sołacz, Poznań');
+    expect(t[1]).toBe('Brakuje nam 11 osób, 20,00 zł od osoby (gotówka).');
+    expect(t[2]).toBe('Wpisujcie się z linku, bez zakładania konta.');
+  });
+
+  it('odmienia jedną osobę i mówi „za darmo”', () => {
+    expect(tekstBrakujacych({ ...bazowy, costGrosze: 0 }, 1).split('\n')[1]).toBe('Brakuje nam 1 osoby, za darmo.');
   });
 });

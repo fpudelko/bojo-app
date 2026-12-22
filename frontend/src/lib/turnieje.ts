@@ -48,6 +48,8 @@ export function toTurniej(row: any): Turniej {
     awansujeZGrupy: row.awansuje_z_grupy,
     meczO3Miejsce: row.mecz_o_3_miejsce,
     czasMeczuMin: row.czas_meczu_min,
+    // Przed migracją 221 kolumny nie ma: wtedy puchar gra jak grupy.
+    czasMeczuPucharMin: row.czas_meczu_puchar_min ?? undefined,
     przerwaMin: row.przerwa_min,
     punktyZaWygrana: row.punkty_za_wygrana,
     punktyZaRemis: row.punkty_za_remis,
@@ -189,6 +191,7 @@ function toRow(dane: Partial<TurniejCreate>): Record<string, any> {
   if (dane.awansujeZGrupy !== undefined) row.awansuje_z_grupy = dane.awansujeZGrupy;
   if (dane.meczO3Miejsce !== undefined) row.mecz_o_3_miejsce = dane.meczO3Miejsce;
   if (dane.czasMeczuMin !== undefined) row.czas_meczu_min = dane.czasMeczuMin;
+  if (dane.czasMeczuPucharMin !== undefined) row.czas_meczu_puchar_min = dane.czasMeczuPucharMin ?? null;
   if (dane.meczWPolowach !== undefined) row.mecz_w_polowach = dane.meczWPolowach;
   if (dane.bezWynikow !== undefined) row.bez_wynikow = dane.bezWynikow;
   if (dane.wynikiOdKapitanow !== undefined) row.wyniki_od_kapitanow = dane.wynikiOdKapitanow;
@@ -338,6 +341,28 @@ const terminTurnieju = (t: Pick<Turniej, 'dataStartu' | 'godzinaStartu'>) => `${
 
 /** Karta „Zakończone” na `/turnieje`: NAJNOWSZE na górze (2026-12-18). Lista
  *  z bazy idzie rosnąco, więc wczorajszy turniej lądował na samym dole. */
+/**
+ * Karty „Moje” i „Zakończone” na `/turnieje` (2026-12-20, decyzja właściciela:
+ * zakończony turniej nie wisi w „Moje”, tylko w „Zakończonych”). Zakończony
+ * to ta sama reguła co karta „Zakończone”: kolumna `zakonczony` albo dzień
+ * startu minął przy otwartych zapisach (`terminMinal`). Moje zakończone idą do
+ * „Zakończonych” także wtedy, gdy turniej nie jest publiczny: inaczej po
+ * końcu znikałby z całej strony. Próba tam nie trafia (to kopia do testów).
+ */
+export function turniejeMojeIZakonczone(
+  publiczne: readonly Turniej[],
+  moje: readonly Turniej[],
+): { moje: Turniej[]; zakonczone: Turniej[] } {
+  const zakonczony = (t: Turniej) => t.status === 'zakonczony' || terminMinal(t);
+  const zakonczone = new Map<string, Turniej>();
+  for (const t of publiczne) if (zakonczony(t)) zakonczone.set(t.id, t);
+  for (const t of moje) if (zakonczony(t) && !czyTurniejProbny(t) && !zakonczone.has(t.id)) zakonczone.set(t.id, t);
+  return {
+    moje: moje.filter((t) => !zakonczony(t)),
+    zakonczone: turniejeZakonczone(Array.from(zakonczone.values())),
+  };
+}
+
 export function turniejeZakonczone(lista: readonly Turniej[]): Turniej[] {
   return [...lista].sort((a, b) =>
     terminTurnieju(b).localeCompare(terminTurnieju(a)) || a.nazwa.localeCompare(b.nazwa, 'pl'));

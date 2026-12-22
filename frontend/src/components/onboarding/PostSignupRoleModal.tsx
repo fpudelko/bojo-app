@@ -22,7 +22,7 @@ import { maJuzAktywnosc } from '@/lib/aktywnoscKonta';
  * chroni istniejących użytkowników przed niespodziewanym onboardingiem przy
  * pierwszym logowaniu po wdrożeniu tej funkcji.
  */
-const CELE_NEUTRALNE = new Set(['/', '/wydarzenia', '/moje-gry', '/mapa']);
+const CELE_NEUTRALNE = new Set(['/', '/wydarzenia', '/moje-gry', '/mapa', '/mapa?gry=1']);
 const SWIEZOSC_MS = 10 * 60 * 1000;
 
 /**
@@ -165,13 +165,13 @@ export default function PostSignupRoleModal() {
               pojedynczy mecz — tekstowe, drugorzędne, żeby nie konkurowało
               z główną ofertą wyżej. */}
           <p className="text-center text-xs text-slate-500">
-            Masz stałą ekipę?{' '}
+            Gracie stałym składem?{' '}
             <button
               type="button"
               onClick={() => wybierz('/grupy/nowe')}
               className="font-semibold text-primary-700 underline underline-offset-2 hover:text-primary-800"
             >
-              Załóż grupę
+              Załóż ekipę
             </button>
           </p>
 
@@ -183,11 +183,11 @@ export default function PostSignupRoleModal() {
                 onClick={() => wybierz('/grupy')}
                 className="flex-1 rounded-lg border border-slate-300 py-2 text-xs font-medium text-slate-700"
               >
-                Dołącz do swojej grupy
+                Dołącz do swojej ekipy
               </button>
               <button
                 type="button"
-                onClick={() => wybierz('/wydarzenia')}
+                onClick={() => wybierz('/mapa?gry=1')}
                 className="flex-1 rounded-lg border border-slate-300 py-2 text-xs font-medium text-slate-700"
               >
                 Przeglądaj aktywne mecze

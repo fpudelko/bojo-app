@@ -35,7 +35,7 @@ import { useAuth } from '@/lib/auth';
 import { getMyGroupIds } from '@/lib/groups';
 import { useMyInvites } from '@/lib/useMyInvites';
 import { isEventJoinable } from '@/lib/eventDates';
-import { foldText, foldedIncludes } from '@/lib/searchText';
+import { foldText, foldedIncludes, podpowiedzLiterowki } from '@/lib/searchText';
 import { plural } from '@/lib/plural';
 import { distanceKm, getCurrentLocation, geoErrorMessage } from '@/lib/geo';
 import {
@@ -357,7 +357,10 @@ export default function EventsListView({ widzianoWczesniej, zarzadzaAdresem = fa
         foldedIncludes(e.title, q) ||
         foldedIncludes(e.sport, q) ||
         foldedIncludes(e.fieldName, q) ||
-        foldedIncludes(e.district, q),
+        foldedIncludes(e.district, q) ||
+        // The town too (Lovable audit F5): "Poznań" in the search found only
+        // matches with the town in their title.
+        foldedIncludes(e.fieldCity, q),
       );
     }
     return list;
@@ -442,6 +445,16 @@ export default function EventsListView({ widzianoWczesniej, zarzadzaAdresem = fa
     [sports, radiusKm, userPos],
   );
   const pustaLista = !loading && !loadError && sorted.length === 0;
+  // "Did you mean…" for a search that found nothing (Lovable audit F5).
+  // Candidates are the places of matches that are open right now, so the
+  // suggestion always leads somewhere.
+  const podpowiedzSzukania = useMemo(() => {
+    if (!pustaLista || !query.trim()) return null;
+    const miejsca = allEvents
+      .filter((e) => e.status !== 'cancelled' && isEventJoinable(e))
+      .flatMap((e) => [e.fieldCity, e.district, e.fieldName]);
+    return podpowiedzLiterowki(query, miejsca);
+  }, [pustaLista, query, allEvents]);
   // ZAPYTANIA O ALERTY TU JUŻ NIE MA — 2026-09-15. Robiło się przy każdym
   // wejściu na listę tylko po to, żeby wypełnić dzwonek w pasku; dzwonek
   // odszedł, a oba pozostałe wejścia („Powiadom mnie…") wyglądają tak samo
@@ -588,7 +601,7 @@ export default function EventsListView({ widzianoWczesniej, zarzadzaAdresem = fa
             <div className="mt-5 rounded-2xl border border-slate-200 bg-white p-4 text-center dark:border-slate-700 dark:bg-slate-800">
               <p className="font-semibold text-ink">Nie ma Twojego meczu?</p>
               <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-                Wystaw własną, kreator ma trzy kroki i zajmuje dwie minuty.
+                Wystaw własny, kreator ma trzy kroki i zajmuje dwie minuty.
               </p>
               <Link
                 href="/wydarzenia/nowe"
@@ -610,10 +623,25 @@ export default function EventsListView({ widzianoWczesniej, zarzadzaAdresem = fa
             - otherwise → organise your own game. */}
       {pustaLista && (
         <div className="mx-auto flex max-w-sm flex-col items-center gap-5 px-4 pb-16 pt-12 text-center">
-          <div aria-hidden="true" className="flex items-baseline gap-2 font-display">
-            <span className="text-[96px] font-extrabold leading-[0.8] text-[#4f7a62]">0</span>
-            <span className="text-4xl font-semibold text-[#1d4a32]">/ 0</span>
-          </div>
+{/* Review 2026-12-20: the big "0 / 0" read like a score or an empty
+              squad and meant nothing; the headline and the ways out stay. */}
+          {podpowiedzSzukania ? (
+            <div data-podpowiedz-szukania>
+              <h2 className="font-display text-[28px] font-extrabold leading-tight text-white">
+                Nie znamy miejsca „{query.trim()}”
+              </h2>
+              <p className="mt-2 text-slate-200">
+                Chodziło Ci o <span className="font-semibold text-white">{podpowiedzSzukania}</span>?
+              </p>
+              <button
+                type="button"
+                onClick={() => setQuery(podpowiedzSzukania)}
+                className="mt-4 inline-flex min-h-[48px] items-center justify-center rounded-[12px] border border-primary-400 px-5 text-[15px] font-bold text-primary-200 transition hover:bg-white/5"
+              >
+                Szukaj „{podpowiedzSzukania}”
+              </button>
+            </div>
+          ) : (<>
           <h2 className="font-display text-[28px] font-extrabold leading-tight text-white">
             {ukryteKomplety > 0
               ? (ukryteKomplety === 1 ? 'Jedyny mecz w okolicy ma komplet.' : 'Wszystkie mecze w okolicy mają komplet.')
@@ -628,6 +656,7 @@ export default function EventsListView({ widzianoWczesniej, zarzadzaAdresem = fa
                 ? 'Grasz ze stałą ekipą? Wejdź do niej kodem od kolegów, mecze ekipy zobaczysz w „Ekipach".'
                 : 'Załóż mecz jako pierwszy albo włącz powiadomienie: damy znać, gdy ktoś wystawi mecz w okolicy.'}
           </p>
+          </>)}
 
           {!hasFilters && mamEkipe === false ? (
             <Link

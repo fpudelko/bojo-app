@@ -156,11 +156,10 @@ export async function policzZajeteMiejsca(id: string): Promise<number | undefine
  * żeby próg widoczności dało się przetestować tak samo jak `eventJsonLd()`
  * w lib/structuredData.ts.
  *
- * Prywatny mecz jest osiągalny WYŁĄCZNIE przez link dołączenia, więc jego nazwa,
- * termin i miejsce nie mogą wyjść w <title>, <meta name="description"> ani w og:.
- * Wcześniej wychodziły: chroniony był JSON-LD (structuredData.ts), a metadane nie,
- * więc wystarczyło, żeby link raz trafił w publiczne miejsce, i szczegóły meczu
- * mogły wjechać do wyszukiwarki. Ten sam próg obowiązuje w opengraph-image.tsx.
+ * Prywatny mecz: od 2026-12-21 (decyzja właściciela) nazwa, termin i miejsce
+ * wychodzą w podglądzie linku tak samo jak dla publicznego, bo podgląd dostają
+ * znajomi z linkiem. Do wyszukiwarki nie wchodzi: `noindex, nofollow`, bez
+ * canonical, a JSON-LD chroni osobny próg w structuredData.ts.
  *
  * Polityka cyklu życia strony meczu (roadmapa SEO/GEO, poz. 21, decyzja
  * właściciela 2026-08-25): rozegrany PUBLICZNY mecz zostaje widoczny dla
@@ -178,17 +177,23 @@ export async function policzZajeteMiejsca(id: string): Promise<number | undefine
  * zgadywanie kompletu.
  */
 export function metadataDlaMeczu(id: string, ev: EventMeta | null, zajete?: number): Metadata {
-  // Brak meczu i mecz niepubliczny dostają tę samą, bezcechową odpowiedź — po
-  // metadanych nie da się wtedy odróżnić „nie ma takiego meczu" od „jest, ale nie
-  // dla ciebie". Neutralna treść — Z-3: dawniej sam tytuł „Mecz" nic nie mówił
-  // o tym, co dalej zrobić.
-  if (!ev || ev.visibility !== 'public') {
+  // A match that is gone: a neutral answer, nothing to describe.
+  if (!ev) {
+    const tytul = 'Zaproszenie na mecz w Bojo';
+    const opis = 'Otwórz link, żeby zobaczyć termin, miejsce i skład.';
     return {
-      title: 'Mecz w Bojo',
-      description: 'Otwórz link, żeby zobaczyć szczegóły meczu.',
+      title: tytul,
+      description: opis,
       robots: { index: false, follow: false },
+      openGraph: { title: tytul, description: opis, type: 'website' },
     };
   }
+  // Private match (owner's call 2026-12-21, Lovable review 21.12, 2.1): the
+  // chat preview shows name, date and place like a public one. Before, it
+  // said only "Zaproszenie na mecz w Bojo", so friends got a worse preview
+  // than strangers. What stays private is SEARCH: no index, no follow, no
+  // canonical, and no JSON-LD (structuredData.ts keeps its own threshold).
+  const prywatny = ev.visibility !== 'public';
 
   let whenStr = '';
   try {
@@ -205,12 +210,14 @@ export function metadataDlaMeczu(id: string, ev: EventMeta | null, zajete?: numb
     title: `${name}: ${whenStr}${timeStr ? ` ${timeStr}` : ''}`,
     description: `${ev.sport} • ${whenStr}${timeStr ? `, ${timeStr}` : ''} • ${place}.`
       + (bezKonta ? ' Zapisujesz się bez zakładania konta.' : ''),
-    alternates: { canonical: `/wydarzenia/${id}` },
+    ...(prywatny ? {} : { alternates: { canonical: `/wydarzenia/${id}` } }),
     openGraph: {
       title: `${name} • ${whenStr}${timeStr ? ` ${timeStr}` : ''}`,
       description: `📍 ${place}${bezKonta ? ' · zapis bez konta' : ''}`,
       type: 'website',
     },
-    ...(miniony ? { robots: { index: false, follow: true } } : {}),
+    ...(prywatny
+      ? { robots: { index: false, follow: false } }
+      : miniony ? { robots: { index: false, follow: true } } : {}),
   };
 }

@@ -12,6 +12,8 @@ import { BottomNavVisibilityProvider, HideBottomNav } from '@/lib/bottomNavVisib
 // Testy e2e tego nie widziały, bo KAŻDY ustawia zgodę przed wejściem.
 
 vi.mock('@/lib/widget', () => ({ useJestWidget: () => false }));
+let zalogowany: { id: string } | null = null;
+vi.mock('@/lib/auth', () => ({ useAuth: () => ({ user: zalogowany }) }));
 
 const baner = () => screen.queryByRole('dialog', { name: 'Informacja o cookies' });
 
@@ -75,5 +77,19 @@ describe('baner cookies a dolny pasek akcji', () => {
     render(<Strona zPaskiem={false} />);
     act(() => { vi.advanceTimersByTime(7000); });
     expect(baner()).toBeNull();
+  });
+
+  // Przegląd Lovable 21.12 (3.3): baner wracał po zalogowaniu i zasłaniał dół
+  // „Mecz gotowy”. Zalogowany zaakceptował regulamin przy zakładaniu konta.
+  it('zalogowanemu się nie pokazuje i zapamiętuje to na urządzeniu', () => {
+    zalogowany = { id: 'u1' };
+    try {
+      render(<Strona zPaskiem={false} />);
+      act(() => { vi.advanceTimersByTime(7000); });
+      expect(baner()).toBeNull();
+      expect(localStorage.getItem('bojo_cookie_consent_v1')).toBe('1');
+    } finally {
+      zalogowany = null;
+    }
   });
 });

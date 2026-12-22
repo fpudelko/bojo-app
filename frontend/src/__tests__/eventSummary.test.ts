@@ -105,12 +105,26 @@ describe('wiersz „Kiedy"', () => {
 });
 
 describe('wiersz „Gdzie"', () => {
-  it('łączy nazwę z adresem', () => {
-    expect(w({}, 'gdzie').wartosc).toBe('Orlik Sołacz, ul. Niestachowska 8');
+  it('nazwa jako wartość, adres w podpisie pod nią', () => {
+    const wiersz = w({}, 'gdzie');
+    expect(wiersz.wartosc).toBe('Orlik Sołacz');
+    expect(wiersz.podpis).toBe('ul. Niestachowska 8');
   });
 
   it('nie dubluje, gdy nazwa i adres są tym samym', () => {
-    expect(w({ miejsceAdres: 'Orlik Sołacz' }, 'gdzie').wartosc).toBe('Orlik Sołacz');
+    const wiersz = w({ miejsceAdres: 'Orlik Sołacz' }, 'gdzie');
+    expect(wiersz.wartosc).toBe('Orlik Sołacz');
+    expect(wiersz.podpis).toBeUndefined();
+  });
+
+  // Przegląd 2026-12-20: nazwa powtórzona w adresie i dzielnica z geokodera.
+  it('wynik geokodera skraca do ulicy i miasta, bez powtórzonej nazwy', () => {
+    const wiersz = w({
+      miejsceNazwa: 'Termy Maltańskie',
+      miejsceAdres: 'Termy Maltańskie, Termalna 1, Komandoria-Pomet, Poznań',
+    }, 'gdzie');
+    expect(wiersz.wartosc).toBe('Termy Maltańskie');
+    expect(wiersz.podpis).toBe('Termalna 1, Poznań');
   });
 
   it('ostrzega, gdy zostały same współrzędne', () => {

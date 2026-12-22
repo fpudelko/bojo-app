@@ -96,7 +96,7 @@ export default function ZaproszenieOsobyPage() {
               Jesteś zalogowany jako <span className="font-semibold text-ink">{displayName(user)}</span>
               {user.email ? <span className="text-slate-500"> ({user.email})</span> : null}.
             </p>
-            <Button onClick={przyjmij} disabled={wTrakcie} className="w-full">
+            <Button variant="accent" onClick={przyjmij} disabled={wTrakcie} className="w-full">
               {wTrakcie ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Przyjmij zaproszenie'}
             </Button>
             <button

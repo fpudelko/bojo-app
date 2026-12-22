@@ -29,6 +29,9 @@ export const LANDING_DIRECT_ANSWER =
 
 export const LANDING_CTA = {
   primary: { label: 'Zorganizuj mecz', href: '/wydarzenia/nowe' },
+  // Review 2026-12-20: the first screen points at organising; a player had to
+  // find "Mecze" in the menu alone. A small link, not another big section.
+  gracz: { pytanie: 'Chcesz po prostu zagrać?', label: 'Znajdź mecz', href: '/mapa?gry=1' },
 } as const;
 
 export const LANDING_HERO = {
@@ -50,7 +53,7 @@ export const LANDING_HERO = {
 // już rozegrane w Bojo (z turniejowymi, ale bez słowa o turniejach).
 export const LANDING_KAFLE = {
   naglowek: 'Co się dzieje w Bojo',
-  turnieje: { label: 'Turnieje', labelZero: 'Turnieje', podpis: 'terminarze i wyniki', href: '/turnieje' },
+  turnieje: { label: 'Turnieje', labelZero: 'Turnieje', podpis: 'terminarze i wyniki', podpisTrwaja: 'trwają albo zaczną się wkrótce', href: '/turnieje' },
   otwarte: {
     label: 'Otwarty mecz', labelWiele: 'Otwarte mecze', podpis: 'dołącz bez konta', href: '/mapa?gry=1',
   },
@@ -192,9 +195,9 @@ export const LANDING_VALUES = [
   },
   {
     icon: 'UsersRound',
-    title: 'Grupa w grupie',
+    title: 'Ekipa zamiast wątku',
     body:
-      'Grupa z linkiem zaproszenia zamiast wątku na Messengerze. Historia meczów ' +
+      'Ekipa z linkiem zaproszenia zamiast wątku na Messengerze. Historia meczów ' +
       'i składów zostaje w jednym miejscu.',
   },
   {

@@ -209,7 +209,7 @@ export default function GroupsPage() {
               zamiast liczenia plusów w czacie.
             </p>
             <Link href="/grupy/nowe" className="mt-1">
-              <Button size="sm" className="inline-flex items-center gap-1.5"><Plus className="h-4 w-4" /> Załóż ekipę</Button>
+              <Button size="sm" variant="accent" className="inline-flex items-center gap-1.5"><Plus className="h-4 w-4" /> Załóż ekipę</Button>
             </Link>
             <button onClick={() => setKodOtwarty(true)} className="text-sm font-medium text-slate-500 hover:text-primary-700">
               Mam kod

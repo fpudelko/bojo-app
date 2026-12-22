@@ -28,14 +28,20 @@ export default function TablicaHero({ mecz }: { mecz?: EventItem | null }) {
 
   return (
     <Link
-      href={mecz ? `/wydarzenia/${mecz.id}` : '/wydarzenia'}
-      aria-label={mecz ? `Otwarty mecz: ${d!.miejsce}, ${d!.kiedy}` : `${T.etykieta}. Zobacz otwarte mecze`}
+      href={mecz ? `/wydarzenia/${mecz.id}` : '/mapa?gry=1'}
+      aria-label={mecz ? `Otwarty mecz: ${d!.tytul}${d!.obiekt ? `, ${d!.obiekt}` : ''}, ${d!.kiedy}` : `${T.etykieta}. Zobacz otwarte mecze`}
+      data-tablica-hero
       className="group flex min-w-0 flex-col gap-4 rounded-[20px] border border-slate-700 bg-slate-800 p-5 shadow-[0_30px_80px_rgba(0,0,0,0.45)] transition-colors hover:border-primary-500 md:p-8"
     >
       <div className="flex justify-between gap-3 text-xs font-bold uppercase tracking-[0.1em] text-slate-400">
         <span>{d?.kiedy ?? T.kiedy}</span><span className="truncate">{d?.sport ?? T.sport}</span>
       </div>
-      <div className="line-clamp-2 break-words text-lg font-semibold leading-snug text-white md:text-xl">{d?.miejsce ?? T.miejsce}</div>
+      {/* Audit G7: the card showed only the venue, so two matches at one
+          place looked identical. The match title leads, the venue goes under. */}
+      <div className="min-w-0">
+        <div className="line-clamp-2 break-words text-lg font-semibold leading-snug text-white md:text-xl">{d?.tytul ?? T.miejsce}</div>
+        {d?.obiekt && <div className="mt-0.5 truncate text-sm text-slate-400">{d.obiekt}</div>}
+      </div>
       {/* Score never breaks; with a two-digit squad the badge drops below it
           on a narrow phone instead of squeezing "/ 18" onto its own line. */}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-3">
@@ -82,7 +88,8 @@ function daneMeczu(e: EventItem) {
     z: e.maxPlayers,
     kiedy: `${dzien.charAt(0).toUpperCase()}${dzien.slice(1)} · ${e.time.slice(0, 5)}`,
     sport: sportLabel(e.sport),
-    miejsce: e.fieldName || eventDisplayTitle(e),
+    tytul: eventDisplayTitle(e),
+    obiekt: e.fieldName && e.fieldName !== eventDisplayTitle(e) ? e.fieldName : null,
     plakietka: `${czasownikZostalo(wolne)} ${withCount(wolne, 'miejsce', 'miejsca', 'miejsc')}`,
     dzielnica: e.district ?? null,
   };

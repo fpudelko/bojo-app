@@ -21,12 +21,12 @@ describe('oferta miejsca z rezerwy (X-3)', () => {
   });
 
   it('karta oferty ma „Wchodzę” wołające handleAcceptClaim, a nie okno wypisania', () => {
-    expect(stronaMeczu).toContain("{tab === 'sklad' && myClaimOffer && !eventStarted && (");
+    expect(stronaMeczu).toContain('if (terminOfertyTeraz || ofertaKontaAktywna) {');
     expect(stronaMeczu).toMatch(/onClick=\{handleAcceptClaim\}[\s\S]{0,400}Wchodzę/);
   });
 
   it('karta oferty pokazuje termin, nie „Wejdziesz, gdy ktoś się wypisze”', () => {
-    expect(stronaMeczu).toMatch(/claimDeadline\s*\n?\s*\?\s*<>Masz czas <span[^>]*>\{krotkiTermin\(claimDeadline\)\}/);
+    expect(stronaMeczu).toMatch(/terminOfertyTeraz\s*\n?\s*\?\s*<>Masz czas <span[^>]*>\{krotkiTermin\(terminOfertyTeraz\)\}/);
   });
 
   it('przyklejonego paska stanu nie ma', () => {
@@ -34,10 +34,24 @@ describe('oferta miejsca z rezerwy (X-3)', () => {
   });
 });
 
-describe('pasek gościa przy aktywnej ofercie (X-3, przez X-9)', () => {
-  it('gość z ofertą widzi „Zwolniło się miejsce, jest Twoje” i „Przyjmij →”', () => {
-    expect(stronaMeczu).toMatch(/wpisGoscia\?\.ofertaDo \? 'Zwolniło się miejsce, jest Twoje' : 'Jesteś zapisany\(a\)'/);
-    expect(stronaMeczu).toMatch(/wpisGoscia\?\.ofertaDo \? 'Przyjmij →' : 'Mój zapis →'/);
+describe('oferta z rezerwy u góry strony (audyt Lovable A2)', () => {
+  it('gość z ofertą dostaje tę samą kartę „Wchodzę / Odpuszczam” co konto', () => {
+    expect(stronaMeczu).toContain('data-oferta-miejsca');
+    expect(stronaMeczu).toMatch(/przyjmijOferteGoscia\(mojTokenGoscia\)/);
+    expect(stronaMeczu).toMatch(/odpuscOferteGoscia\(mojTokenGoscia\)/);
+  });
+
+  it('wygasła oferta nie jest ofertą („Masz czas czas minął”)', () => {
+    expect(stronaMeczu).toMatch(/ofertaGosciaDo\.getTime\(\) > Date\.now\(\)/);
+    expect(stronaMeczu).toMatch(/claimDeadline\.getTime\(\) > Date\.now\(\)/);
+  });
+
+  it('obcy bez konta nie dostaje oferty gościa (undefined === undefined)', () => {
+    expect(stronaMeczu).toMatch(/reserves\.find\(\(p\) => p\.userId && p\.userId === user\?\.id && p\.claimOfferedAt\)/);
+  });
+
+  it('pasek gościa chowa się, gdy oferta stoi u góry', () => {
+    expect(stronaMeczu).toMatch(/mojTokenGoscia && !eventStarted && !ofertaGosciaAktywna && \(/);
   });
 });
 
@@ -50,10 +64,10 @@ describe('wpis gościa, którego już nie ma na liście (X-9)', () => {
     expect(stronaMeczu).toMatch(/if \(!wpis\) \{[\s\S]{0,300}setMojTokenGoscia\(null\)/);
   });
 
-  it('komunikat mówi, że można zapisać się ponownie', () => {
-    expect(stronaMeczu).toContain(
-      'Twojego zapisu już nie ma na liście (organizator mógł go usunąć albo odrzucić prośbę). Możesz zapisać się ponownie.',
-    );
+  it('stała karta mówi, że można zapisać się ponownie (audyt Lovable A3)', () => {
+    expect(stronaMeczu).toMatch(/if \(!wpis\) \{[\s\S]{0,300}setZapisGosciaZniknal\(true\)/);
+    expect(stronaMeczu).toContain('Nie ma Cię już na liście');
+    expect(stronaMeczu).toContain('albo zapisz się jeszcze raz.');
   });
 });
 

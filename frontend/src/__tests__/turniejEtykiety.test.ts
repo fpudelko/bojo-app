@@ -63,6 +63,12 @@ describe('opisFormatu', () => {
     expect(opisFormatu({ format: 'liga' }, 6)).toContain('6 drużyn gra między sobą');
   });
 
+  it('pusta liga nie pisze „0 drużyn gra”', () => {
+    const opis = opisFormatu({ format: 'liga' }, 0);
+    expect(opis).not.toMatch(/0 drużyn/);
+    expect(opis).toBe(FORMAT_OPIS.liga);
+  });
+
   it('grupy_puchar i puchar nie wspominają liczby drużyn (opis stały)', () => {
     expect(opisFormatu({ format: 'grupy_puchar' }, 8)).toBe(FORMAT_OPIS.grupy_puchar);
     expect(opisFormatu({ format: 'puchar' }, 8)).toBe(FORMAT_OPIS.puchar);

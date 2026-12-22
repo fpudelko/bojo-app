@@ -17,14 +17,11 @@ describe('sitemap — priorytet tras renderowanych po stronie klienta', () => {
 
     const tresc = priorytet('/jak-dziala-bojo')!;
     expect(priorytet('/mapa')).toBeLessThan(tresc);
-    expect(priorytet('/wydarzenia')).toBeLessThan(tresc);
     expect(priorytet('/grupy')).toBeLessThan(tresc);
   });
 
-  it('/mapa (czysty klient, zero treści) ma priorytet niższy niż /wydarzenia (ma serwerowe metadane i stopkę)', async () => {
+  it('/wydarzenia nie figuruje w mapie strony: od 2026-12-21 przekierowuje na „Szukaj”', async () => {
     const wpisy = await sitemap();
-    const priorytet = (url: string) => wpisy.find((w) => w.url.endsWith(url))?.priority;
-
-    expect(priorytet('/mapa')).toBeLessThan(priorytet('/wydarzenia')!);
+    expect(wpisy.find((w) => w.url.endsWith('/wydarzenia'))).toBeUndefined();
   });
 });

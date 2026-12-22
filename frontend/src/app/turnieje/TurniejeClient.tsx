@@ -8,7 +8,7 @@ import TytulEkranu from '@/components/layout/TytulEkranu';
 import MobileIdentityRow from '@/components/layout/MobileIdentityRow';
 import Button from '@/components/ui/Button';
 import { useAuth } from '@/lib/auth';
-import { getTurniejePubliczne, getMojeTurniejeZRola, getWszystkieTurnieje, turniejeNadchodzace, turniejeZakonczone, type RolaWTurnieju } from '@/lib/turnieje';
+import { getTurniejePubliczne, getMojeTurniejeZRola, getWszystkieTurnieje, turniejeNadchodzace, turniejeMojeIZakonczone, type RolaWTurnieju } from '@/lib/turnieje';
 import KartaTurnieju from '@/components/turnieje/KartaTurnieju';
 import { terminMinal } from '@/lib/turniejEtykiety';
 import TurniejTelefon from '@/components/turnieje/animacja/TurniejTelefon';
@@ -40,6 +40,10 @@ const PUSTE: Record<Karta, string> = {
   nadchodzace: 'Nie ma teraz żadnego nadchodzącego turnieju.',
   zakonczone: 'Żaden turniej jeszcze się nie zakończył.',
 };
+
+/** „Moje” jest puste, bo wszystkie moje turnieje się skończyły (2026-12-20):
+ *  przeszły do „Zakończonych”, więc „Nie masz jeszcze turniejów” kłamało. */
+const PUSTE_MOJE_PO_KONCU = 'Nie masz teraz trwających ani nadchodzących turniejów. Te, które już się skończyły, są w karcie „Zakończone”.';
 
 // Pusty stan jest ekranem, nie awarią: ma mówić, co zrobić dalej. Kapitan
 // przychodzi tu raz, z pytaniem „gdzie mogę zgłosić ósemkę", i do tej pory
@@ -126,11 +130,13 @@ export default function TurniejeClient() {
   // dalej mówi „zapisy” (`terminMinal`), idzie do zakończonych, nie wisi jako
   // otwarty (przegląd właściciela 2026-12-05).
   const jestOrganizatorem = Array.from(role.values()).some((r) => r === 'organizujesz' || r === 'wspolorganizujesz' || r === 'prowadzisz');
+  // A finished tournament moves from "Moje" to "Zakończone" (owner, 2026-12-20).
+  const podzial = turniejeMojeIZakonczone(publiczne, moje);
   const zawartosc: Record<Karta, Turniej[]> = {
     wszystkie,
-    moje,
+    moje: podzial.moje,
     nadchodzace: turniejeNadchodzace(publiczne.filter((t) => !terminMinal(t))),
-    zakonczone: turniejeZakonczone(publiczne.filter((t) => t.status === 'zakonczony' || terminMinal(t))),
+    zakonczone: podzial.zakonczone,
   };
 
   // Kolejność kart jest kolejnością pytań, z którymi się tu wchodzi: najpierw
@@ -146,7 +152,13 @@ export default function TurniejeClient() {
   return (
     <div className="flex min-h-screen flex-col bg-canvas">
       <Header />
-      <main className="mx-auto w-full max-w-2xl flex-1 space-y-5 px-4 pb-28 pt-8">
+      {/* From lg (variant B, owner 2026-12-21): the list on the left, the
+          "how a tournament looks" panel in a sticky column on the right.
+          Before, everything stood in one 672 px column and over half of a
+          computer screen was empty, with the phone at the very bottom. On a
+          phone nothing changes: the panel still follows the list. */}
+      <main className="mx-auto w-full max-w-2xl flex-1 px-4 pb-28 pt-8 lg:grid lg:max-w-6xl lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start lg:gap-10 lg:px-8">
+        <div className="min-w-0 space-y-5">
         <TytulEkranu
           tytul="Turnieje"
           className="-mt-6"
@@ -164,14 +176,14 @@ export default function TurniejeClient() {
                 <p className="max-w-xs text-sm text-slate-500 dark:text-slate-400">
                   Organizujesz turniej? Bojo poprowadzi zapisy drużyn, terminarz i wyniki na żywo.
                 </p>
-                <Link prefetch={false} href="/turnieje/nowe" className="mt-1"><Button size="sm">Utwórz turniej</Button></Link>
+                <Link prefetch={false} href="/turnieje/nowe" className="mt-1"><Button size="sm" variant="accent">Utwórz turniej</Button></Link>
               </>
             ) : (
               <>
                 <p className="max-w-xs text-sm text-slate-500 dark:text-slate-400">
                   Organizujesz turniej? Bojo poprowadzi zapisy drużyn, terminarz i wyniki na żywo.
                 </p>
-                <Link prefetch={false} href="/logowanie?next=%2Fturnieje%2Fnowe" className="mt-1"><Button size="sm">Utwórz turniej</Button></Link>
+                <Link prefetch={false} href="/logowanie?next=%2Fturnieje%2Fnowe" className="mt-1"><Button size="sm" variant="accent">Utwórz turniej</Button></Link>
               </>
             )}
           </div>
@@ -199,7 +211,10 @@ export default function TurniejeClient() {
 
             {widoczne.length === 0 ? (
               <div className="flex flex-col items-center gap-3 py-12 text-center">
-                <p className="text-sm text-slate-400">{PUSTE[aktywna]}</p>
+                <p className="text-sm text-slate-400">
+                  {/* All of mine are finished: "no tournaments yet" would be false. */}
+                  {aktywna === 'moje' && moje.length > podzial.moje.length ? PUSTE_MOJE_PO_KONCU : PUSTE[aktywna]}
+                </p>
                 {AKCJA_PUSTEGO[aktywna] && (
                   <Link prefetch={false} href={AKCJA_PUSTEGO[aktywna]!.href}>
                     <Button size="sm" variant="outline">{AKCJA_PUSTEGO[aktywna]!.tekst}</Button>
@@ -207,13 +222,19 @@ export default function TurniejeClient() {
                 )}
               </div>
             ) : (
-              <div className="space-y-3">
-                {widoczne.map((t) => <KartaTurnieju key={t.id} t={t} rola={aktywna === 'moje' ? role.get(t.id) : undefined} />)}
+              <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
+                {widoczne.map((t) => <KartaTurnieju key={t.id} t={t} rola={aktywna === 'moje' || aktywna === 'zakonczone' ? role.get(t.id) : undefined} />)}
               </div>
             )}
           </>
         )}
 
+        </div>
+
+        {/* Sticky only on a screen tall enough for the whole panel (~840 px
+            with the phone): on a lower one a sticky panel would hide its
+            own bottom (captions, chapter bars) until the end of the list. */}
+        <aside className="mt-5 space-y-5 lg:mt-0 lg:top-24 lg:[@media(min-height:960px)]:sticky">
         {/* How a tournament looks from three sides (2026-12-05). Below the
             list, so it never pushes the tournaments themselves down. */}
         {/* Someone who already runs a tournament knows what it looks like: one
@@ -240,13 +261,14 @@ export default function TurniejeClient() {
               </Link>
             </p>
             <Link prefetch={false} href={ORGANIZUJ_TURNIEJ.sciezka} className="mt-4 inline-block" data-zorganizuj-turniej>
-              <Button size="sm">{TURNIEJ_ANIMACJA.przycisk}</Button>
+              <Button size="sm" variant="outline">{TURNIEJ_ANIMACJA.przycisk}</Button>
             </Link>
             <div className="mt-5" style={{ ['--ha-h' as string]: '520px' }}>
               <TurniejTelefon className="mx-auto w-full" />
             </div>
           </section>
         )}
+        </aside>
       </main>
       {/* No floating "Nowy turniej" (owner, 2026-12-10): the "+" in the
           bottom menu creates a tournament too, and the button covered the

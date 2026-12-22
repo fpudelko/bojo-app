@@ -53,7 +53,8 @@ export async function pustaBaza(page: Page) {
 // Trasy dynamiczne dostają wymyślone identyfikatory — przy pustej bazie
 // wychodzi z tego stan „nie ma takiego obiektu", też wart pilnowania.
 //
-// Czego tu NIE MA: `/mapa` (ma własny test z maskowaniem kafelków) oraz
+// Czego tu NIE MA: `/wydarzenia` (od 2026-12-21 przekierowuje na `/mapa?gry=1`),
+// `/mapa` (ma własny test z maskowaniem kafelków) oraz
 // `/auth/*` (przekierowania techniczne, nie widoki).
 export const TRASY: Array<[nazwa: string, adres: string]> = [
   ['strona-glowna',        '/'],
@@ -64,7 +65,6 @@ export const TRASY: Array<[nazwa: string, adres: string]> = [
   ['regulamin',            '/regulamin'],
   ['prywatnosc',           '/prywatnosc'],
   ['logowanie',            '/logowanie'],
-  ['wydarzenia',           '/wydarzenia'],
   ['wydarzenia-nowe',      '/wydarzenia/nowe'],
   ['wydarzenie-nieznane',  '/wydarzenia/00000000-0000-4000-8000-000000000000'],
   ['moje-gry',             '/moje-gry'],

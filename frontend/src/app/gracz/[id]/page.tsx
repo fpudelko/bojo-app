@@ -11,6 +11,7 @@ import Header from '@/components/layout/Header';
 import { useAuth } from '@/lib/auth';
 import { getPublicPlayer, getPlayerStats, getPlayerHistory, getMeczPowrotu, type PublicPlayer, type MeczPowrotu } from '@/lib/players';
 import { sportEmoji } from '@/lib/sports';
+import { terazWPolsce } from '@/lib/czasPolski';
 import type { PlayerAggregateStats, PlayerHistoryItem } from '@/types';
 import { plural, withCount } from '@/lib/plural';
 import { useWstecz } from '@/lib/historia';
@@ -23,7 +24,7 @@ export default function PublicPlayerPage() {
   // Profil gracza otwiera się ze składu meczu, z awatara w rozmowie i z listy
   // ekipy — a nie miał ŻADNEGO wyjścia poza gestem przeglądarki. `/wydarzenia`
   // jest zapasem na wejście z linku; normalnie wraca się tam, skąd się przyszło.
-  const wstecz = useWstecz('/wydarzenia');
+  const wstecz = useWstecz('/mapa?gry=1');
   const [profile, setProfile] = useState<PublicPlayer | null>(null);
   const [stats, setStats] = useState<PlayerAggregateStats | null>(null);
   const [history, setHistory] = useState<PlayerHistoryItem[]>([]);
@@ -82,7 +83,10 @@ export default function PublicPlayerPage() {
           data-mecz-powrotu={meczPowrotu ? '' : undefined}
         >
           <ChevronLeft className="h-6 w-6 shrink-0" />
-          {meczPowrotu && <span className="min-w-0 truncate text-sm font-semibold text-slate-300">{meczPowrotu.tytul}</span>}
+          {/* "Wróć do meczu", not the match title (owner, 2026-12-21): the
+              title of most matches is the venue name, so the arrow read like
+              a link to the venue. The title stays in the aria-label. */}
+          {meczPowrotu && <span className="min-w-0 truncate text-sm font-semibold text-slate-300">Wróć do meczu</span>}
         </button>
         {loading ? (
           <div className="flex justify-center py-20 text-slate-300 dark:text-slate-600">
@@ -91,7 +95,7 @@ export default function PublicPlayerPage() {
         ) : notFound || !profile ? (
           <div className="text-center py-20">
             <p className="text-slate-500 dark:text-slate-400 mb-4">Nie znaleziono gracza</p>
-            <Link href="/wydarzenia" className="text-primary-700 text-sm font-medium hover:underline">
+            <Link href="/mapa?gry=1" className="text-primary-700 text-sm font-medium hover:underline">
               Wróć do wydarzeń
             </Link>
           </div>
@@ -174,44 +178,53 @@ export default function PublicPlayerPage() {
                 Sekcja znika, gdy gracz nie grał w żadnym turnieju. */}
             <SekcjaTurniejeProfilu userId={id} />
 
-            {history.length > 0 && (
-            <div>
-              <h2 className="mb-1 text-xs font-bold uppercase tracking-[0.1em] text-slate-400">Ostatnie mecze</h2>
-              {history.length === 0 ? (
-                <p className="py-2 text-sm text-slate-400">Brak rozegranych meczów.</p>
-              ) : (
-                <ul className="divide-y divide-[#12392577]">
-                  {history.map((h) => (
-                    <li key={h.eventId}>
-                      <Link
-                        href={`/wydarzenia/${h.eventId}`}
-                        className="flex min-h-[52px] items-center gap-3 py-2.5 hover:bg-white/5"
-                      >
-                        <span className="w-[68px] shrink-0 text-[13px] text-slate-400">
-                          {(() => { try { return format(parseISO(h.date), 'EEE d.MM', { locale: pl }).replace('.', ''); } catch { return h.date; } })()}
-                        </span>
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate text-[15px] text-white">
-                            <span aria-hidden="true">{sportEmoji(h.sport)} </span>{h.title || h.fieldName}
-                          </span>
-                          {(h.isOrganizer || h.isReserve) && (
-                            <span className="block text-xs text-slate-400">
-                              {[h.isOrganizer && 'organizator', h.isReserve && 'rezerwa'].filter(Boolean).join(' · ')}
+            {/* Audit L3: "Ostatnie mecze" listed future matches too, newest
+                first, so next week's game sat above last night's result.
+                Split by date in Poland; a match from today counts as played
+                once it has a result. Loaded after mount, so no SSR mismatch. */}
+            {(() => {
+              const dzis = terazWPolsce().data;
+              const nadchodzace = history
+                .filter((h) => h.date > dzis || (h.date === dzis && !h.hasResult))
+                .sort((a, b) => a.date.localeCompare(b.date));
+              const rozegrane = history.filter((h) => !nadchodzace.includes(h));
+              return ([['Nadchodzące mecze', nadchodzace], ['Rozegrane mecze', rozegrane]] as const)
+                .filter(([, lista]) => lista.length > 0)
+                .map(([naglowek, lista]) => (
+                  <div key={naglowek}>
+                    <h2 className="mb-1 text-xs font-bold uppercase tracking-[0.1em] text-slate-400">{naglowek}</h2>
+                    <ul className="divide-y divide-[#12392577]">
+                      {lista.map((h) => (
+                        <li key={h.eventId}>
+                          <Link
+                            href={`/wydarzenia/${h.eventId}`}
+                            className="flex min-h-[52px] items-center gap-3 py-2.5 hover:bg-white/5"
+                          >
+                            <span className="w-[68px] shrink-0 text-[13px] text-slate-400">
+                              {(() => { try { return format(parseISO(h.date), 'EEE d.MM', { locale: pl }).replace('.', ''); } catch { return h.date; } })()}
                             </span>
-                          )}
-                        </span>
-                        {h.goals > 0 && (
-                          <span className="shrink-0 text-[13px] font-bold text-accent-500">
-                            {withCount(h.goals, 'gol', 'gole', 'goli')}
-                          </span>
-                        )}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-            )}
+                            <span className="min-w-0 flex-1">
+                              <span className="block truncate text-[15px] text-white">
+                                <span aria-hidden="true">{sportEmoji(h.sport)} </span>{h.title || h.fieldName}
+                              </span>
+                              {(h.isOrganizer || h.isReserve) && (
+                                <span className="block text-xs text-slate-400">
+                                  {[h.isOrganizer && 'organizator', h.isReserve && 'rezerwa'].filter(Boolean).join(' · ')}
+                                </span>
+                              )}
+                            </span>
+                            {h.goals > 0 && (
+                              <span className="shrink-0 text-[13px] font-bold text-accent-500">
+                                {withCount(h.goals, 'gol', 'gole', 'goli')}
+                              </span>
+                            )}
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ));
+            })()}
 
             {/* Wejście do rozmowy prywatnej (migracja 125). Na WŁASNYM profilu
                 przycisku nie ma: rozmowa z samym sobą nie istnieje. */}

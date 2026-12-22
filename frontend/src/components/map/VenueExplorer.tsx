@@ -48,7 +48,7 @@ import AlertSetupDialog from '@/components/home/AlertSetupDialog';
 import {
   domyslneZFiltrow, getMojeAlerty, maAktywnyAlert, logowanieDlaAlertu, zamiarAlertuZAdresu,
 } from '@/lib/alerts';
-import { SHOW_GAME_ALERTS } from '@/lib/features';
+import { SHOW_GAME_ALERTS, SHOW_TURNIEJE } from '@/lib/features';
 import { useAuth } from '@/lib/auth';
 import {
   filterByMinFreeSpots, filterByRadius, filtrujGryMapy, matchesDateFilter,
@@ -1726,6 +1726,9 @@ export default function VenueExplorer({
    * ciągnie się przez całą szerokość listy i bez tego zjadałaby przewijanie
    * kciukiem tuż nad paskiem nawigacji.
    */
+  // Few games, no filters, no search: the "Bojo dopiero startuje" tile shows,
+  // carrying the alert itself (Lovable 21.12, 1.3).
+  const prawiePusto = gamesRows.length > 0 && gamesRows.length <= 3 && liczbaFiltrow === 0 && !search.trim();
   const przyciskAlertu = SHOW_GAME_ALERTS && showGames ? (
     <div
       className="pointer-events-none absolute inset-x-0 bottom-0 flex justify-center px-3"
@@ -1741,7 +1744,7 @@ export default function VenueExplorer({
           'pointer-events-auto flex max-w-full items-center gap-2 rounded-full px-4 py-3 text-sm font-semibold shadow-xl transition-transform active:scale-[0.98]',
           maAlert
             ? 'border border-primary-200 bg-white text-primary-800'
-            : 'bg-primary-700 text-white',
+            : 'bg-accent-500 text-[#1a1205]',
         )}
       >
         {maAlert
@@ -2093,6 +2096,54 @@ export default function VenueExplorer({
                 <EventBrowseCard event={event} distance={distance} relation={statusFor(event)} isNew={jestNowe(event)} />
               </div>
             ))}
+            {/* PRAWIE PUSTO (audyt Lovable, F3): jeden mecz za cztery tygodnie
+                w innym mieście i pusty ekran pod nim. Osoba z Krakowa widziała
+                mecz w Poznaniu i wychodziła, bo nic nie mówiło, że to WSZYSTKO,
+                co jest, ani co może zrobić dalej. Tylko bez filtrów i bez
+                szukania: wtedy mała liczba jest informacją o Bojo, nie
+                o zawężeniu. Alert jest w pływającym przycisku pod listą. */}
+            {prawiePusto && (
+              <div data-prawie-pusto className="rounded-2xl border border-white/[0.07] bg-white/[0.04] p-4 text-center">
+                <p className="font-semibold text-white">
+                  {`To ${gamesRows.length === 1 ? 'jedyny mecz' : 'wszystkie mecze'} do zapisania ${promienGier == null ? 'w Bojo' : 'w tej okolicy'}.`}
+                </p>
+                <p className="mt-1 text-sm text-slate-300">
+                  Bojo dopiero startuje, więc meczów jest na razie mało. Nie ma nic blisko Ciebie?
+                  Zorganizuj własny, gracze zapiszą się z linku bez zakładania konta.
+                </p>
+                {/* Lovable review 21.12 (1.3): two amber buttons at once here
+                    ("Zorganizuj mecz" in the tile, the floating alert pill),
+                    and the alert, the one that matters to someone searching,
+                    sat under the cookie bar. Now the alert is the one amber
+                    action INSIDE the tile, "Zorganizuj mecz" is a plain button,
+                    and the floating pill steps aside while the tile shows. */}
+                {SHOW_GAME_ALERTS && (
+                  <button
+                    type="button"
+                    onClick={otworzAlert}
+                    className="mt-3 flex min-h-[48px] w-full items-center justify-center gap-2 rounded-[12px] bg-accent-500 px-5 text-[15px] font-bold text-[#1a1205]"
+                    data-alert-w-kaflu
+                  >
+                    <Bell className="h-[18px] w-[18px] shrink-0" aria-hidden />
+                    Powiadom o nowych meczach
+                  </button>
+                )}
+                <Link
+                  href="/wydarzenia/nowe"
+                  className={clsx(
+                    'mt-2 flex min-h-[48px] w-full items-center justify-center rounded-[12px] px-5 text-[15px] font-semibold',
+                    SHOW_GAME_ALERTS ? 'bg-white/10 text-white transition hover:bg-white/15' : 'bg-accent-500 font-bold text-[#1a1205]',
+                  )}
+                >
+                  Zorganizuj mecz
+                </Link>
+                {SHOW_TURNIEJE && (
+                  <Link href="/turnieje" className="mt-3 inline-block text-sm font-semibold text-primary-300 underline underline-offset-4">
+                    Zobacz turnieje
+                  </Link>
+                )}
+              </div>
+            )}
             {/* PUSTA LISTA GIER JEST TERAZ EKRANEM POWITALNYM, nie skrajnym
                 przypadkiem: „Szukaj" wchodzi wprost tutaj, więc ktoś bez
                 otwartych meczów w okolicy zobaczy to jako PIERWSZĄ rzecz
@@ -2109,10 +2160,8 @@ export default function VenueExplorer({
               // Sized to fit a phone screen without scrolling (owner, 2026-12-05:
               // "po co scroll, skoro można zmieścić całość").
               <div className="mx-auto flex max-w-sm flex-col items-center gap-4 px-5 pb-4 pt-6 text-center">
-                <div aria-hidden="true" className="flex items-baseline gap-2 font-display">
-                  <span className="text-[72px] font-extrabold leading-[0.8] text-[#4f7a62]">0</span>
-                  <span className="text-3xl font-semibold text-[#1d4a32]">/ 0</span>
-                </div>
+{/* Review 2026-12-20: the big "0 / 0" read like a score or an empty
+              squad and meant nothing; the headline and the ways out stay. */}
                 <h2 className="font-display text-[24px] font-extrabold leading-tight text-white">
                   {ukryteKomplety > 0
                     ? `${ukryteKomplety === 1 ? 'Jedyny mecz w okolicy ma' : 'Wszystkie mecze w okolicy mają'} komplet.`
@@ -2166,7 +2215,7 @@ export default function VenueExplorer({
             )}
             </>}
             </div>
-            {meczeWczytane && !relacjeLaduja && gamesRows.length > 0 && przyciskAlertu}
+            {meczeWczytane && !relacjeLaduja && gamesRows.length > 0 && !prawiePusto && przyciskAlertu}
           </div>
         ) : (
           <div ref={sidebarRef} className="flex-1 overflow-y-auto p-3 space-y-2.5">

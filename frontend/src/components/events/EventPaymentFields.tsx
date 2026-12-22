@@ -68,8 +68,13 @@ export default function EventPaymentFields({
             <button
               key={m}
               type="button"
+              // Review 2026-12-20: tapping the only chosen method (cash, picked
+              // by default) emptied the list and the summary had no way to pay.
+              // The last method stays; to change it, pick another one first.
               onClick={() => setAcceptedPaymentMethods((cur) =>
-                cur.includes(m) ? cur.filter((x) => x !== m) : [...cur, m])}
+                cur.includes(m)
+                  ? (cur.length === 1 ? cur : cur.filter((x) => x !== m))
+                  : [...cur, m])}
               aria-pressed={acceptedPaymentMethods.includes(m)}
               className={[
                 'inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-sm font-medium transition-colors',
@@ -90,6 +95,11 @@ export default function EventPaymentFields({
         {acceptedPaymentMethods.length === 0 && (
           <p className="mt-2 text-xs text-amber-700">
             Bez wybranej metody gracze zobaczą cenę, ale nie dowiedzą się, jak Ci zapłacić.
+          </p>
+        )}
+        {acceptedPaymentMethods.length === 1 && (
+          <p className="mt-2 text-xs text-slate-500" data-jedna-metoda>
+            Zaznaczone: {acceptedPaymentMethods[0] === 'blik' ? 'BLIK' : PAYMENT_METHOD_LABELS[acceptedPaymentMethods[0]].toLowerCase()}. Żeby zmienić, wybierz najpierw inny sposób.
           </p>
         )}
       </div>

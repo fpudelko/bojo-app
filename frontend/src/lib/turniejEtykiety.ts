@@ -5,6 +5,7 @@
 
 import { plural, withCount } from './plural';
 import { chwilaWPolsce, terazWPolsce } from '@/lib/czasPolski';
+import { czasGryMeczu } from '@/lib/zegarMeczu';
 import type { DruzynaStatus, MeczFaza, MeczStatus, TurniejFormat, TurniejStatus, Turniej, TurniejMecz, TurniejGrupa, TurniejPrzerwa, TurniejZdarzenie } from '@/types';
 
 export const STATUS_TURNIEJU: Record<TurniejStatus, { label: string; ton: string }> = {
@@ -192,6 +193,8 @@ export const FAZA_LABEL: Record<MeczFaza, string> = {
 export function opisFormatu(t: Pick<Turniej, 'format'>, liczbaDruzyn: number): string {
   const baza = FORMAT_OPIS[t.format];
   if (t.format === 'liga') {
+    // No accepted teams yet: "0 drużyn gra między sobą" said nothing (audit J4).
+    if (liczbaDruzyn <= 0) return baza;
     // Czasownik idzie za liczbą: „4 drużyny grają”, „6 drużyn gra” (audyt
     // Lovable, J4: było „4 drużyny gra”).
     return `${baza} ${odmienDruzyny(liczbaDruzyn)} ${plural(liczbaDruzyn, 'gra', 'grają', 'gra')} między sobą.`;
@@ -527,16 +530,16 @@ export function porownajTermin(
  * tuż przed nim na liście posortowanej `porownajTermin()`.
  */
 export function przerwaPrzedMeczem(
-  poprzedni: Pick<TurniejMecz, 'zaplanowanyAt' | 'czasGryMin'> | undefined,
+  poprzedni: Pick<TurniejMecz, 'zaplanowanyAt' | 'czasGryMin'> & Partial<Pick<TurniejMecz, 'faza'>> | undefined,
   mecz: Pick<TurniejMecz, 'zaplanowanyAt'>,
-  opcje: { czasMeczuMin: number; przerwaMin: number },
+  opcje: { czasMeczuMin: number; czasMeczuPucharMin?: number; przerwaMin: number },
 ): { od: string; do: string } | null {
   if (!poprzedni?.zaplanowanyAt || !mecz.zaplanowanyAt) return null;
   // Own duration of the previous match (migration 201) wins over the
   // tournament default: Suchy Las 9.01.2027 plays groups 10 min and the
   // knockout 12 min every 15 min, and the default produced a fake
   // "Przerwa 19:40–19:45" after every quarterfinal.
-  const czasMin = poprzedni.czasGryMin ?? opcje.czasMeczuMin;
+  const czasMin = czasGryMeczu(poprzedni, opcje);
   const koniecPoprzedniego = new Date(poprzedni.zaplanowanyAt).getTime() + czasMin * 60_000;
   const start = new Date(mecz.zaplanowanyAt).getTime();
   const slotMin = czasMin + opcje.przerwaMin;
@@ -674,18 +677,18 @@ const godzinaPl = (iso: string) => chwilaWPolsce(iso).godzina.slice(0, 5);
  * (2026-12-10). Kolejność listy dowolna, liczy się zmiana daty między
  * sąsiednimi meczami, więc działa też na „Rozegranych” od najnowszych.
  */
-export function terminarzZPrzerwami<M extends Pick<TurniejMecz, 'zaplanowanyAt' | 'numer'> & Partial<Pick<TurniejMecz, 'czasGryMin'>>>(
+export function terminarzZPrzerwami<M extends Pick<TurniejMecz, 'zaplanowanyAt' | 'numer'> & Partial<Pick<TurniejMecz, 'czasGryMin' | 'faza'>>>(
   mecze: readonly M[],
   przerwy: readonly TurniejPrzerwa[],
   opcje: {
-    czasMeczuMin: number; przerwaMin: number; zPrzerwamiWyliczonymi?: boolean;
+    czasMeczuMin: number; czasMeczuPucharMin?: number; przerwaMin: number; zPrzerwamiWyliczonymi?: boolean;
     /**
      * Mecz tuż przed pierwszym z listy (trwający albo ostatni rozegrany).
      * Bez niego odstęp przed pierwszym meczem listy znikał: na „Najbliższych”
      * przerwa zaraz po meczu w toku (licytacje 11:44–13:00) nie miała się
      * do czego policzyć (zgłoszenie właściciela 2026-11-22).
      */
-    poprzedni?: Pick<TurniejMecz, 'zaplanowanyAt' | 'czasGryMin'>;
+    poprzedni?: Pick<TurniejMecz, 'zaplanowanyAt' | 'czasGryMin'> & Partial<Pick<TurniejMecz, 'faza'>>;
   },
 ): WierszTerminarza<M>[] {
   const nazwane = [...przerwy].sort((a, b) => a.odAt.localeCompare(b.odAt));
@@ -779,18 +782,19 @@ export function etykietaTerminuTurnieju(
  * których czas gry [start, start + czasMeczuMin) przecina [odAt, doAt).
  * Panel ostrzega przed zapisem takiej przerwy i proponuje przesunięcie.
  */
-export function meczeNachodzaceNaPrzerwe<M extends Pick<TurniejMecz, 'id' | 'zaplanowanyAt' | 'status'>>(
+export function meczeNachodzaceNaPrzerwe<M extends Pick<TurniejMecz, 'id' | 'zaplanowanyAt' | 'status'> & Partial<Pick<TurniejMecz, 'czasGryMin' | 'faza'>>>(
   mecze: readonly M[],
   odAt: string,
   doAt: string,
-  czasMeczuMin: number,
+  czas: number | { czasMeczuMin: number; czasMeczuPucharMin?: number },
 ): M[] {
+  const turniej = typeof czas === 'number' ? { czasMeczuMin: czas } : czas;
   const od = new Date(odAt).getTime();
   const doMs = new Date(doAt).getTime();
   return mecze.filter((m) => {
     if (m.status !== 'zaplanowany' || !m.zaplanowanyAt) return false;
     const start = new Date(m.zaplanowanyAt).getTime();
-    const koniec = start + czasMeczuMin * 60_000;
+    const koniec = start + czasGryMeczu(m, turniej) * 60_000;
     return start < doMs && koniec > od;
   });
 }
@@ -800,13 +804,13 @@ export function meczeNachodzaceNaPrzerwe<M extends Pick<TurniejMecz, 'id' | 'zap
  * końcu przerwy, a wszystkie zaplanowane mecze od niego dalej przesuwają się
  * o tyle samo, więc kolejność i odstępy zostają. Pusta lista = nic nie koliduje.
  */
-export function przesuniecieZaPrzerwe<M extends Pick<TurniejMecz, 'id' | 'zaplanowanyAt' | 'status'>>(
+export function przesuniecieZaPrzerwe<M extends Pick<TurniejMecz, 'id' | 'zaplanowanyAt' | 'status'> & Partial<Pick<TurniejMecz, 'czasGryMin' | 'faza'>>>(
   mecze: readonly M[],
   odAt: string,
   doAt: string,
-  czasMeczuMin: number,
+  czas: number | { czasMeczuMin: number; czasMeczuPucharMin?: number },
 ): { id: string; zaplanowanyAt: string }[] {
-  const kolizje = meczeNachodzaceNaPrzerwe(mecze, odAt, doAt, czasMeczuMin);
+  const kolizje = meczeNachodzaceNaPrzerwe(mecze, odAt, doAt, czas);
   if (kolizje.length === 0) return [];
   const pierwszy = Math.min(...kolizje.map((m) => new Date(m.zaplanowanyAt!).getTime()));
   const delta = new Date(doAt).getTime() - pierwszy;
@@ -1013,6 +1017,20 @@ export function zakresKolejki(mecze: readonly Pick<TurniejMecz, 'zaplanowanyAt'>
 }
 
 /**
+ * „mecz 11 min” albo, gdy puchar gra inaczej niż grupy (221), „mecz w grupach
+ * 11 min, w pucharze 12 min”. Wspólne dla opisu generowania i strony turnieju.
+ */
+export function opisCzasuMeczu(
+  t: Pick<Turniej, 'czasMeczuMin'> & Partial<Pick<Turniej, 'czasMeczuPucharMin' | 'format'>>,
+): string {
+  const puchar = t.czasMeczuPucharMin;
+  const rozne = !!puchar && puchar !== t.czasMeczuMin && (t.format === undefined || t.format === 'grupy_puchar');
+  return rozne
+    ? `mecz w grupach ${t.czasMeczuMin} min, w pucharze ${puchar} min`
+    : `mecz ${t.czasMeczuMin} min`;
+}
+
+/**
  * Co zrobi „Wygeneruj terminarz”, zdanie po zdaniu, pod samym przyciskiem.
  *
  * Powstała po uwadze organizatora (2026-12-19): goły przycisk na pustej
@@ -1022,7 +1040,7 @@ export function zakresKolejki(mecze: readonly Pick<TurniejMecz, 'zaplanowanyAt'>
  * turnieju, więc zdanie przy okazji pokazuje, czego terminarz się trzyma.
  */
 export function opisGenerowaniaTerminarza(
-  t: Pick<Turniej, 'format' | 'godzinaStartu' | 'czasMeczuMin' | 'przerwaMin'>,
+  t: Pick<Turniej, 'format' | 'godzinaStartu' | 'czasMeczuMin' | 'przerwaMin'> & Partial<Pick<Turniej, 'czasMeczuPucharMin'>>,
   o: { liczbaDruzyn: number; liczbaGrup: number; liczbaAren: number },
 ): string[] {
   const zdania: string[] = [];
@@ -1043,7 +1061,7 @@ export function opisGenerowaniaTerminarza(
   if (o.liczbaAren > 0 && t.godzinaStartu) {
     zdania.push(
       `Godziny: od ${bezSekund(t.godzinaStartu)} na ${withCount(o.liczbaAren, 'arenie', 'arenach', 'arenach')}, `
-      + `mecz ${t.czasMeczuMin} min, przerwa ${t.przerwaMin} min. Zmienisz to w Ustawieniach → Ogólne.`,
+      + `${opisCzasuMeczu(t)}, przerwa ${t.przerwaMin} min. Zmienisz to w Ustawieniach → Ogólne.`,
     );
   }
   zdania.push('Najpierw zobaczysz podgląd. Drużyny i kibice zobaczą terminarz dopiero, gdy klikniesz „Zapisz terminarz”.');

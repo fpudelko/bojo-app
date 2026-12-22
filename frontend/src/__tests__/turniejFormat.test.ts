@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   domyslnaLiczbaGrup,
+  liczbaGrupDoLosowania,
   opisPodzialuNaGrupy,
   meczeKazdyZKazdym,
   rozlosujGrupy,
@@ -16,6 +17,21 @@ function idFabryka() {
   let n = 0;
   return () => `m${n++}`;
 }
+
+describe('liczbaGrupDoLosowania', () => {
+  it('bierze liczbę grup z ustawień turnieju, nie ze wzoru', () => {
+    // Tyczyn 2026-12-20: 20 drużyn, regulamin mówi 4 grupy po 5, wzór daje 5.
+    expect(domyslnaLiczbaGrup(20)).toBe(5);
+    expect(liczbaGrupDoLosowania(4, 20)).toBe(4);
+  });
+
+  it('bez ustawienia albo z ustawieniem bez sensu wraca do wzoru', () => {
+    expect(liczbaGrupDoLosowania(undefined, 20)).toBe(5);
+    expect(liczbaGrupDoLosowania(null, 12)).toBe(3);
+    expect(liczbaGrupDoLosowania(0, 12)).toBe(3);
+    expect(liczbaGrupDoLosowania(30, 12)).toBe(3);
+  });
+});
 
 describe('domyslnaLiczbaGrup', () => {
   it('nie dzieli małych turniejów', () => {
