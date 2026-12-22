@@ -57,6 +57,9 @@ Szczegóły → sekcja „Pułapki” w [AGENTS.md](../AGENTS.md) i
 **SMSAPI.pl** = główny dostawca, **Twilio** = fallback. Limit 30 SMS/h na organizatora.
 Funkcje SMS są dziś ukryte flagą `SHOW_SMS_FEATURES`.
 
+> **Plan wdrożenia i nowsze ceny: [sms-plan.md](./sms-plan.md) (2026-12-22).** Stawki SMSAPI
+> w tabeli niżej są zaniżone: na przedpłatę serwisy porównawcze podają 0,17 zł netto.
+
 ### Analiza kosztów (orientacyjnie, PL)
 | Dostawca | Koszt / SMS | Uwagi |
 |----------|-------------|-------|
