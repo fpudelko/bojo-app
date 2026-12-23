@@ -613,7 +613,7 @@ kolumnę. TypeScript tego nie złapie: obiekt insertu nie jest typowany schemate
 
 ---
 
-## Rezerwacje obiektów (226)
+## Rezerwacje obiektów (226, 228)
 
 - **Jedno źródło prawdy o zajętości to EXCLUDE w bazie.** Interfejs podpowiada wolne
   godziny, ale kolizję rozstrzyga `23P01`. Termin zajmują statusy `prosba`
@@ -626,6 +626,11 @@ kolumnę. TypeScript tego nie złapie: obiekt insertu nie jest typowany schemate
   (podpowiedź w formularzu). Zmieniasz jedno, zmień drugie.
 - **Seria to osobne wiersze** ze wspólnym `seria_id`, nie reguła: jeden termin można
   przesunąć albo odwołać bez wyjątków.
+- **Klient widzi, kiedy jest zajęte, nigdy kto zajął.** Tabela jest dla niego zamknięta,
+  zajętość oddaje funkcja. Cenę i status zawsze ustala baza.
+- **Prośba trzyma termin najwyżej 48 godzin** (`wazna_do`). Wygasła przechodzi
+  w `odmowiona`; mail odróżnia ją od odmowy po dacie. Limity z `popros_o_termin()`
+  powtarza `lib/rezerwacjaGracza.ts` (60 dni, start co pół godziny).
 - **Obłożenie** liczy tylko potwierdzone; blokada zdejmuje godziny z mianownika.
 
 ## Płatności

@@ -216,9 +216,11 @@ Jedno miejsce, jeden przełącznik. Pełna tabela z miejscami użycia →
 2026-12-23 panel zarządcy: grafik, cennik, ustawienia, obiekt pokazowy. Dalej, po
 rozmowach z obiektami i w tej kolejności:
 
-- [ ] Rezerwacja przez gracza na stronie obiektu, z wymaganiami z `obiekt_ustawienia`
-      (limit prób i wygasanie próśb przez `wazna_do`, bo bez konta ktoś zablokuje grafik)
-- [ ] Mail i powiadomienie: nowa prośba do obiektu, decyzja i odwołanie do rezerwującego
+- [x] Rezerwacja przez gracza: `/boisko/[id]/rezerwuj`, limit i wygasanie próśb, maile
+      o decyzji (migracja `228`). Na razie tylko admin
+- [ ] Otwarcie dla graczy: treść `rezerwacje_dla_graczy()`, prawa dla `anon`, bramki
+      `TylkoAdmin` i `isAdmin` na stronie obiektu, zgoda na dane w polityce prywatności
+- [ ] Powiadomienie obiektu o nowej prośbie i odwołanie przez klienta (link w mailu)
 - [ ] Konta zarządców (dziś RLS wpuszcza tylko admina) i realtime grafiku
 - [ ] „Zrób z tego mecz”: rezerwacja → mecz ze składem (`event_id` już czeka)
 - [ ] Bramka płatnicza (`platnosc_sposob = 'online'`, stany płatności już są)

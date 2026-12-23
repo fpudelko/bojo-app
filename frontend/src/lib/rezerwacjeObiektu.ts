@@ -44,6 +44,8 @@ export interface RezerwacjaObiektu {
   eventId: string | null;
   cenaGrosze: number;
   oplacona: boolean;
+  /** A player's request: after this moment it expires on its own. */
+  waznaDo: string | null;
 }
 
 export interface PanelObiektuDane {

@@ -4,12 +4,18 @@ import { useState } from 'react';
 import { CalendarDays, Check, Clock, Mail, MapPin, Phone, Repeat, StickyNote } from 'lucide-react';
 import { clsx } from 'clsx';
 import Button from '@/components/ui/Button';
+import { chwilaWPolsce } from '@/lib/czasPolski';
 import { linkTelefonu } from '@/lib/telefon';
 import { OPIS_KAFLA, formatDnia, rodzajKafla, zlKrotko, type BoiskoObiektu, type RezerwacjaObiektu, type ZmianaRezerwacji } from '@/lib/rezerwacjeObiektu';
 import { FOKUS, KAFEL } from './styl';
 
 export const nazwaCzesci = (b: BoiskoObiektu | undefined, czesc: number | null) =>
   !b ? '' : czesc === null ? b.nazwa : `${b.nazwa}, ${b.czesci === 2 ? `połowa ${'AB'[czesc - 1]}` : `część ${czesc}`}`;
+
+const terminOdpowiedzi = (iso: string) => {
+  const { data, godzina } = chwilaWPolsce(iso);
+  return `do ${formatDnia(data, { day: 'numeric', month: 'long' })}, ${godzina}`;
+};
 
 export default function SzczegolyRezerwacji({ r, boisko, onZmien, onEdytuj, onOdwolaj }: {
   r: RezerwacjaObiektu; boisko: BoiskoObiektu | undefined;
@@ -54,6 +60,8 @@ export default function SzczegolyRezerwacji({ r, boisko, onZmien, onEdytuj, onOd
           )}
         </div>
       )}
+
+      {prosba && r.waznaDo && <p className="text-[15px] text-[#cfe3d7]">Odpowiedz {terminOdpowiedzi(r.waznaDo)}. Potem prośba wygaśnie i termin się zwolni.</p>}
 
       {prosba ? (
         <div className="flex gap-2">

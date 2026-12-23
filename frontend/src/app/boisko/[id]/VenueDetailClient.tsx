@@ -5,8 +5,9 @@ import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import { format, parseISO } from 'date-fns';
 import { pl } from 'date-fns/locale';
+import { maRezerwacje } from '@/lib/rezerwacjaGraczaApi';
 import Link from 'next/link';
-import { MapPin, Phone, Globe, ArrowLeft, Mail, Building2, Clock as ClockIcon, Eye, EyeOff, Map as MapIcon, Bell } from 'lucide-react';
+import { CalendarRange, MapPin, Phone, Globe, ArrowLeft, Mail, Building2, Clock as ClockIcon, Eye, EyeOff, Map as MapIcon, Bell } from 'lucide-react';
 import { sportEmoji } from '@/lib/sports';
 import Header from '@/components/layout/Header';
 import SiteFooter from '@/components/layout/SiteFooter';
@@ -304,6 +305,14 @@ export default function VenueDetailClient({
 
   const [field, setField] = useState<Field | null>(null);
   const [fieldLoading, setFieldLoading] = useState(true);
+  // New venue bookings (migration 228): admin only for now, so nobody else
+  // even asks.
+  const [rezerwacjeBojo, setRezerwacjeBojo] = useState(false);
+  const idObiektu = field?.id;
+  useEffect(() => {
+    if (!isAdmin || !idObiektu) return;
+    maRezerwacje(idObiektu).then(setRezerwacjeBojo).catch(() => {});
+  }, [isAdmin, idObiektu]);
   // The photo comes from Mapbox or a player upload; when it fails the browser
   // drew a broken-image icon with the venue name next to it (review
   // 2026-12-18). Better no photo than a broken one: the page reads fine without.
@@ -637,6 +646,13 @@ export default function VenueDetailClient({
             </div>
           </div>
         </div>
+
+        {isAdmin && rezerwacjeBojo && (
+          <Link href={`/boisko/${field.id}/rezerwuj`} className="flex items-center justify-between gap-4 rounded-2xl bg-primary-700 px-5 py-4 text-white transition-colors hover:bg-primary-800">
+            <span><span className="block text-lg font-bold">Zarezerwuj termin</span><span className="block text-sm text-primary-100">Wolne godziny i ceny. Widzą to tylko administratorzy.</span></span>
+            <CalendarRange className="h-6 w-6 shrink-0" aria-hidden="true" />
+          </Link>
+        )}
 
         {/* Booking section — internal */}
         {isAdmin && showBookingForField(field) && field.bookingType === 'internal' && (

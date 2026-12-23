@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, Banknote, CalendarRange, Settings2 } from 'lucide-react';
+import { ArrowLeft, Banknote, CalendarRange, Settings2, Smartphone } from 'lucide-react';
 import { clsx } from 'clsx';
 import { LogoIcon } from '@/components/Logo';
 import Header from '@/components/layout/Header';
@@ -26,7 +26,7 @@ const ZAKLADKI = [
  * left, schedule in the middle, details on the right, and only the grid
  * scrolls. No site header here: matches and teams are the player's side. Below that it is an ordinary scrolling page with tabs on top.
  */
-export default function PanelObiektu({ zrodlo, poczatkowyDzien, pokaz = false }: { zrodlo: ZrodloGrafiku; poczatkowyDzien?: string; pokaz?: boolean }) {
+export default function PanelObiektu({ zrodlo, widokGracza, poczatkowyDzien, pokaz = false }: { zrodlo: ZrodloGrafiku; widokGracza: string; poczatkowyDzien?: string; pokaz?: boolean }) {
   const [dzis] = useState(() => terazWPolsce().data);
   const [dane, setDane] = useState<PanelObiektuDane | null | undefined>(undefined);
   const [blad, setBlad] = useState('');
@@ -63,6 +63,9 @@ export default function PanelObiektu({ zrodlo, poczatkowyDzien, pokaz = false }:
                 <Ikona className="h-[18px] w-[18px]" aria-hidden="true" />{nazwa}
               </button>
             ))}
+            <Link href={widokGracza} className={clsx('flex h-11 shrink-0 items-center gap-2.5 whitespace-nowrap rounded-xl px-3 text-[15px] font-semibold text-[#9dbfab] transition-colors hover:bg-white/[0.05] hover:text-white', FOKUS)}>
+              <Smartphone className="h-[18px] w-[18px]" aria-hidden="true" />Zobacz jako klient
+            </Link>
           </nav>
           {zakladka === 'grafik' && (
             <div className="mt-6 hidden flex-1 flex-col lg:flex">

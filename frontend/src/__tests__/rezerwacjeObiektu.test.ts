@@ -12,7 +12,7 @@ const cennik = [
 const CZW = '2027-01-14';
 const rez = (z: Partial<RezerwacjaObiektu>): RezerwacjaObiektu => ({
   id: 'x', boiskoId: 'h', data: CZW, od: '18:00', do: '19:00', czesc: null, rodzaj: 'rezerwacja', status: 'potwierdzona', seriaId: null,
-  nazwa: 'X', telefon: null, email: null, notatka: null, eventId: null, cenaGrosze: 21000, oplacona: false, ...z,
+  nazwa: 'X', telefon: null, email: null, notatka: null, eventId: null, waznaDo: null, cenaGrosze: 21000, oplacona: false, ...z,
 });
 
 describe('daty', () => {

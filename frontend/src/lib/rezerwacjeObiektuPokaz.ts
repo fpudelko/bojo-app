@@ -4,6 +4,7 @@ import {
   KOMUNIKAT_ZAJETE, cenaTerminu, dodajDni, dzienTygodnia, koliduje, poczatekTygodnia, zajmujeTermin,
   type NowaRezerwacja, type PanelObiektuDane, type PozycjaCennika, type RezerwacjaObiektu, type ZrodloGrafiku,
 } from './rezerwacjeObiektu';
+import type { ZrodloRezerwacji } from './rezerwacjaGracza';
 
 const HALA = 'hala', B1 = 'b1', B2 = 'b2';
 const STAWKI: [number[], string, string, number][] = [
@@ -31,7 +32,7 @@ const TYDZIEN: Wzor[] = [
   [7, HALA, '10:00', '12:00', 'Joga', undefined, { czesc: 1 }], [7, B1, '17:00', '18:30', 'Niedzielni', undefined], [7, B1, '19:00', '20:00', 'Ewa T.', 'mecz'],
 ];
 
-export function zrodloPokazowe(dzis: string): ZrodloGrafiku {
+export function zrodloPokazowe(dzis: string): ZrodloGrafiku & { gracz: ZrodloRezerwacji } {
   let dane: PanelObiektuDane = {
     id: 'pokaz', nazwa: 'Hala Łąkowa', adres: 'ul. Łąkowa 5, obiekt pokazowy',
     ustawienia: { wymagaTelefonu: true, wymagaEmail: true, wymagaKonta: false, autoPotwierdzanie: false },
@@ -40,7 +41,7 @@ export function zrodloPokazowe(dzis: string): ZrodloGrafiku {
   };
   let nr = 0;
   let lista: RezerwacjaObiektu[] = [];
-  const pusta = { czesc: null, seriaId: null, telefon: null, email: null, notatka: null, eventId: null, oplacona: false };
+  const pusta = { czesc: null, seriaId: null, telefon: null, email: null, notatka: null, eventId: null, oplacona: false, waznaDo: null };
   for (let t = -4; t <= 8; t++) {
     const pon = dodajDni(poczatekTygodnia(dzis), t * 7);
     TYDZIEN.forEach(([dzien, boiskoId, od, d, nazwa, typ, dodatki], i) => {
@@ -65,6 +66,24 @@ export function zrodloPokazowe(dzis: string): ZrodloGrafiku {
     !lista.some((r) => r.id !== bez && zajmujeTermin(r) && koliduje(r, n));
 
   return {
+    gracz: {
+      wczytaj: async () => ({
+        ...dane, telefon: '600 555 000',
+        zajete: lista.filter(zajmujeTermin).map(({ boiskoId, data, od, do: d, czesc }) => ({ boiskoId, data, od, do: d, czesc })),
+      }),
+      async popros(p) {
+        if (!wolne(p)) throw new Error('Ten termin ktoś właśnie zajął. Wybierz inny.');
+        const boisko = dane.boiska.find((b) => b.id === p.boiskoId);
+        const status = dane.ustawienia.autoPotwierdzanie ? 'potwierdzona' as const : 'prosba' as const;
+        lista = lista.concat({
+          ...pusta, id: `p${nr++}`, boiskoId: p.boiskoId, data: p.data, od: p.od, do: p.do, czesc: p.czesc, rodzaj: 'rezerwacja', status,
+          nazwa: p.nazwa.trim(), telefon: p.telefon || null, email: p.email || null, notatka: p.notatka || null,
+          cenaGrosze: cenaTerminu(dane.cennik, p.boiskoId, p.data, p.od, p.do, p.czesc ? boisko?.czesci : 1) ?? 0,
+          waznaDo: status === 'prosba' ? new Date(Date.now() + 48 * 3600_000).toISOString() : null,
+        });
+        return { status };
+      },
+    },
     wczytaj: async () => dane,
     rezerwacje: async (od, d) => lista.filter((r) => zajmujeTermin(r) && r.data >= od && r.data <= d)
       .sort((a, b) => (a.data + a.od).localeCompare(b.data + b.od)),
@@ -104,6 +123,11 @@ export function zrodloPokazowe(dzis: string): ZrodloGrafiku {
     },
   };
 }
+
+// One demo venue per visit: a request sent on the client's screen shows up in
+// the owner's schedule, which is the whole point of showing the two together.
+let wspolne: ReturnType<typeof zrodloPokazowe> | null = null;
+export const wspolnePokazowe = (dzis: string) => (wspolne ??= zrodloPokazowe(dzis));
 
 /** Which day to open the demo on: today, unless today is Sunday-quiet. */
 export const dzienPokazu = (dzis: string): string => (dzienTygodnia(dzis) > 5 ? dodajDni(poczatekTygodnia(dzis), 10) : dzis);
