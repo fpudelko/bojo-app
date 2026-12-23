@@ -63,7 +63,7 @@ export default function AsystentOrganizatora({ turniej, adres, druzyny, liczbaMe
   // Zapis stanu odświeża samą kartę: osobno od danych turnieju.
   const odswiez = useCallback(async () => {
     const [s, w] = await Promise.all([
-      // Bez migracji 224 albo bez sieci karta działa dalej, tylko bez pamięci.
+      // Bez migracji 225 albo bez sieci karta działa dalej, tylko bez pamięci.
       wejscieOrganizatora(turniej.id).catch(() => ({ wejscia: 0, linkiOdlozoneDo: null, skladySamodzielnie: false, dzienGotowy: false })),
       getWyslaneLinki(turniej.id).catch(() => new Map<string, string>()),
     ]);

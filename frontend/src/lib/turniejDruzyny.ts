@@ -10,7 +10,7 @@ import { zaktualizujJedenWiersz } from './zapytania';
 import { kluczTurnieju as K, zapamietaj } from './turniejPamiec';
 import type { DruzynaStatus, Turniej, TurniejDruzyna, TurniejZawodnik } from '@/types';
 
-// BEZ `kod_dolaczenia` (migracja 224): kto zna kod, ten dopisuje się do składu,
+// BEZ `kod_dolaczenia` (migracja 225): kto zna kod, ten dopisuje się do składu,
 // a tę listę czyta każdy odwiedzający. Kod dają `getKodyDruzyn()` i `getKodDruzyny()`.
 const DRUZYNA_COLS =
   'id,turniej_id,nazwa,kapitan_id,status,dodana_recznie,grupa_id,' +
@@ -103,7 +103,7 @@ export async function getDruzyna(id: string): Promise<TurniejDruzyna | null> {
   return zapamietaj(K.druzyna(id), data ? toDruzyna(data) : null);
 }
 
-/** Drużyna z linku `/t/<kod>`: kod sprawdza funkcja w bazie (224). */
+/** Drużyna z linku `/t/<kod>`: kod sprawdza funkcja w bazie (225). */
 export async function getDruzynaPoKodzie(kod: string): Promise<TurniejDruzyna | null> {
   const { data, error } = await supabase.rpc('druzyna_po_kodzie', { p_kod: kod });
   if (error) throw new Error(error.message);
@@ -396,7 +396,7 @@ export interface LinkKapitana {
   kod?: string;
   /** Imię obecnego kapitana, gdy jest. */
   kapitan?: string;
-  /** Kiedy organizator wysłał albo skopiował ten link (224). */
+  /** Kiedy organizator wysłał albo skopiował ten link (225). */
   wyslanyAt?: string;
 }
 

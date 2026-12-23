@@ -3071,7 +3071,7 @@ SELECT _oczekuj('skasowanie cyklu nie kasuje turnieju',
                 (SELECT count(*) FROM turnieje WHERE id = :TURNIEJ::uuid AND cykl_id IS NULL), 1);
 UPDATE turnieje SET sklad_ukryty = false WHERE id = :TURNIEJ::uuid;
 
-SELECT _sekcja('Asystent organizatora i kody drużyn (224)');
+SELECT _sekcja('Asystent organizatora i kody drużyn (225)');
 \set AO_T '''cccccccc-0000-4000-8000-0000000223a1'''
 \set AO_D '''cccccccc-0000-4000-8000-0000000223a2'''
 INSERT INTO turnieje (id, organizator_id, nazwa, sport, format, status, data_startu)

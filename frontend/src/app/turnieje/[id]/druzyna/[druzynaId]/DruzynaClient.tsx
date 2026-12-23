@@ -303,7 +303,7 @@ export default function DruzynaClient() {
   // „zmień” ma sens tylko, gdy jest komu przekazać: kapitanem zostaje
   // wyłącznie zawodnik z kontem.
   const moznaZmienicKapitana = !!druzyna?.zawodnicy?.some((z) => !z.kapitan && z.userId);
-  // Kod dołączenia tylko dla tych, którzy mogą go rozsyłać (224).
+  // Kod dołączenia tylko dla tych, którzy mogą go rozsyłać (225).
   const [kodDruzyny, setKodDruzyny] = useState<string | null>(null);
   useEffect(() => {
     if (!prowadziSklad || !druzyna?.id) return;

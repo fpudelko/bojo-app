@@ -1,7 +1,7 @@
 -- ============================================================================
 -- BOJO — migracje, część 3 z 3
 -- ============================================================================
--- Zawiera 181 migracji: 041_join_code.sql → 224_asystent_organizatora_turnieju.sql
+-- Zawiera 181 migracji: 041_join_code.sql → 225_asystent_organizatora_turnieju.sql
 -- 
 -- Wklej CAŁOŚĆ do Supabase → SQL Editor → Run.
 -- Uruchamiaj części PO KOLEI — późniejsze migracje zakładają wcześniejsze.
@@ -23920,7 +23920,7 @@ GRANT EXECUTE ON FUNCTION utworz_probe_turnieju(uuid) TO authenticated;
 
 
 -- ─────────────────────────────────────────────────────────────────────────
--- 224_asystent_organizatora_turnieju.sql
+-- 225_asystent_organizatora_turnieju.sql
 -- ─────────────────────────────────────────────────────────────────────────
 -- ============================================================================
 -- 224_asystent_organizatora_turnieju.sql: to, czego potrzebuje karta

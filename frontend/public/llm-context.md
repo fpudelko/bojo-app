@@ -8,7 +8,7 @@
 > Nazwa Bojo pokrywa się z potocznym polskim słowem oznaczającym boisko; ten
 > dokument dotyczy aplikacji bojo.pl.
 
-**Stan na:** 2026-12-23 · migracja `224` · 71 tabel
+**Stan na:** 2026-12-23 · migracja `225` · 71 tabel
 
 ---
 
@@ -564,7 +564,7 @@ organizator) dostaje powiadomienie, gdy zawodnik dołącza z linku.
 MECHANIKA: `components/turnieje/AsystentOrganizatora.tsx`, `WyslijLinkiKapitanom.tsx`,
 `PokazJakToDziala.tsx`, `WklejListe.tsx`, `components/ui/CoChceszZrobic.tsx`,
 `lib/nastepnyKrok.ts`, `lib/coChceszZrobic.ts`, `content/akcjeTurnieju.ts`, tabela
-`turniej_organizator_stan`, migracja `224`. Szczegóły: [docs/funkcje.md](./funkcje.md).
+`turniej_organizator_stan`, migracja `225`. Szczegóły: [docs/funkcje.md](./funkcje.md).
 
 ### 2026-12-23 — Turniej w Bojo: kilka kategorii pod jednym linkiem i ukryte składy dzieci
 

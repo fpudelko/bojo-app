@@ -1,4 +1,4 @@
-/** Stan podpowiedzi organizatora w bazie (migracja 224), wspólny dla telefonu i laptopa. */
+/** Stan podpowiedzi organizatora w bazie (migracja 225), wspólny dla telefonu i laptopa. */
 import { supabase } from './supabase';
 
 export interface StanOrganizatora {

@@ -5869,7 +5869,7 @@ Testy: `turniejBezWynikow.test.tsx` (Vitest), `supabase/test/turniej-automat.sql
 (start, koniec, czas z meczu, przegapiony mecz, ręczny start później, brak uprawnień
 dla `anon`/`authenticated`).
 
-### Bojo prowadzi organizatora turnieju (2026-12-23, migracja `224`)
+### Bojo prowadzi organizatora turnieju (2026-12-23, migracja `225`)
 
 Powód: przejście organizatora od pustego turnieju do pierwszego gwizdka
 (prośba właściciela). Ustawienia były kompletne, ale nic nie mówiło, co jest następne.
