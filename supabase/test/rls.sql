@@ -3097,11 +3097,14 @@ SET ROLE anon;
 SELECT set_config('request.jwt.claim.sub', '', false);
 SELECT _oczekuj('kto ma kod, widzi, co to za drużyna (też gość)',
   (SELECT count(*) FROM druzyna_po_kodzie('aokod1') WHERE nazwa = 'Asy'), 1);
+SELECT _oczekuj_wyjatek('gość nie czyta kodów z tabeli (228)', 'SELECT kod_dolaczenia FROM turniej_druzyny');
+SELECT _oczekuj('gość dalej widzi listę drużyn (228)', (SELECT count(id) FROM turniej_druzyny WHERE id = :AO_D::uuid AND nazwa = 'Asy'), 1);
 SELECT _oczekuj_wyjatek('gość nie pyta o kody drużyn', format('SELECT * FROM kody_druzyn(ARRAY[%L]::uuid[])', :AO_D));
 RESET ROLE;
 
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', :OBCY, false);
+SELECT _oczekuj_wyjatek('zalogowany nie czyta kodów z tabeli (228)', 'SELECT kod_dolaczenia FROM turniej_druzyny');
 SELECT _oczekuj('postronny nie dostaje kodu drużyny', (SELECT count(*) FROM kody_druzyn(ARRAY[:AO_D]::uuid[])), 0);
 SELECT _oczekuj_wyjatek('postronny nie ma stanu organizatora', format('SELECT * FROM wejscie_organizatora(%L)', :AO_T));
 SELECT _oczekuj_wyjatek('postronny nie zmienia stanu organizatora', format('SELECT ustaw_stan_organizatora(%L, ''samodzielnie'')', :AO_T));

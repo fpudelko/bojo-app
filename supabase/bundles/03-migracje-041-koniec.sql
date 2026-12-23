@@ -1,7 +1,7 @@
 -- ============================================================================
 -- BOJO — migracje, część 3 z 3
 -- ============================================================================
--- Zawiera 184 migracji: 041_join_code.sql → 227_turniej_mecze_o_miejsca.sql
+-- Zawiera 185 migracji: 041_join_code.sql → 228_kody_druzyn_niejawne.sql
 -- 
 -- Wklej CAŁOŚĆ do Supabase → SQL Editor → Run.
 -- Uruchamiaj części PO KOLEI — późniejsze migracje zakładają wcześniejsze.
@@ -25416,3 +25416,25 @@ UPDATE turnieje t SET mecze_o_miejsca = true
  WHERE c.id = t.cykl_id
    AND c.slug = 'tur-jaktorow-cup'
    AND t.kategoria IN ('Rocznik 2013/14', 'Rocznik 2015', 'Rocznik 2016', 'Rocznik 2017', 'Rocznik 2018');
+
+
+-- ─────────────────────────────────────────────────────────────────────────
+-- 228_kody_druzyn_niejawne.sql
+-- ─────────────────────────────────────────────────────────────────────────
+-- ============================================================================
+-- 228_kody_druzyn_niejawne.sql: kod dołączenia do drużyny turniejowej
+-- przestaje być czytelny dla każdego.
+-- ----------------------------------------------------------------------------
+-- DLACZEGO: `turniej_druzyny.kod_dolaczenia` miał od 145 grant SELECT dla
+-- `anon` i `authenticated`. Kto odpytał bazę wprost, dostawał kody wszystkich
+-- drużyn i mógł dopisać się do dowolnego składu. Migracja 225 dała w zamian
+-- `kody_druzyn()` (dla prowadzących drużynę) i `druzyna_po_kodzie()` (dla
+-- kogoś, kto kod już ma), a front przestał czytać kolumnę. Ten plik zabiera
+-- grant dopiero teraz, bo zrobiony razem z 225 wywróciłby listę drużyn
+-- każdemu, kto miał otwartą starszą wersję strony.
+--
+-- Tabela ma granty KOLUMNOWE (145), więc wystarczy zabrać tę jedną kolumnę.
+-- Funkcje SECURITY DEFINER czytają ją dalej. Drugi przebieg nic nie psuje.
+-- ============================================================================
+
+REVOKE SELECT (kod_dolaczenia) ON turniej_druzyny FROM anon, authenticated;
