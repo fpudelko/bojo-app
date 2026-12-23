@@ -1052,6 +1052,20 @@ w `lib/turniejEtykiety.ts`), a „Prowadź” i ekran na halę pokazują w „Fa
 mecze wszystkich tych grup razem z drabinką (`czyMeczFazyKoncowej()`,
 `naglowekFazyKoncowej()`); wcześniej brały tylko PIERWSZĄ grupę finałową.
 
+**Cykl turniejów: jedna impreza, kilka turniejów (223).** Kategorie wiekowe z jednego
+plakatu są OSOBNYMI turniejami spiętymi przez `turnieje.cykl_id`, a nie grupami jednego
+turnieju: konto zgłasza jedną drużynę na turniej (trener dwóch roczników nie zapisałby
+drugiej), a limit drużyn, status zapisów, godzina startu i podium są w turnieju jedne.
+Wspólna jest tylko strona `/cykl/<slug>` (`lib/turniejCykle.ts`) i kafel na `/turnieje`
+(`zwinCykle()`). Cykl zakłada na razie skrypt SQL, nie panel. Wzór:
+`supabase/turniej_tur_jaktorow_cup_2027_02.sql`.
+
+**Ukryty skład (`turnieje.sklad_ukryty`, 223).** Wyjątek od publicznego składu (209),
+dla turniejów dzieci. Granicą jest RLS: obcy dostaje pustą listę, więc ekran nie może
+wtedy mówić „Skład jeszcze pusty”. Zawodnik widzi tylko SWÓJ wpis, nie kolegów, bo kod
+dołączenia drużyny jest publiczny i dołączenie otwierałoby całą listę. Strzelcy znikają
+kibicom razem z nazwiskami.
+
 **Grupy „o miejsca” zamiast półfinałów.** Świąteczny Turniej Funinio, rocznik 2017
 (Ruda Śląska 19.12.2026, `supabase/turniej_swiateczny_funinio_rocznik2017_ruda_slaska_2026_12_19.sql`):
 grupy A i B, potem 1. i 2. miejsca każdy z każdym w grupie finałowej „1-4”, a 3. i 4.

@@ -29,6 +29,7 @@ export interface WartosciZasad {
   /** Kapitanowie zgłaszają wyniki do zatwierdzenia (219), np. liga grana
    *  w różnych terminach. Domyślnie wyłączone. */
   wynikiOdKapitanow: boolean;
+  skladUkryty: boolean;
   /** Kto startuje i kończy mecze (201). */
   trybMeczow: TurniejTrybMeczow;
   /** Siatkówka (200): ile setów najwyżej, albo dokładnie przy `wszystkieSety`. */
@@ -50,6 +51,7 @@ export const DOMYSLNE_ZASADY: WartosciZasad = {
   meczWPolowach: false,
   bezWynikow: false,
   wynikiOdKapitanow: false,
+  skladUkryty: false,
   trybMeczow: 'reczny',
   liczbaSetow: 3,
   wszystkieSety: false,
@@ -57,7 +59,7 @@ export const DOMYSLNE_ZASADY: WartosciZasad = {
 };
 
 /** Granice z CHECK-ów w migracji `145` — pole nie ma prawa wysłać czegoś, co baza odrzuci. */
-export const GRANICE_ZASAD: Record<Exclude<keyof WartosciZasad, 'czasMeczuPucharMin' | 'meczO3Miejsce' | 'meczWPolowach' | 'wszystkieSety' | 'bezWynikow' | 'wynikiOdKapitanow' | 'trybMeczow'>, [number, number]> = {
+export const GRANICE_ZASAD: Record<Exclude<keyof WartosciZasad, 'czasMeczuPucharMin' | 'meczO3Miejsce' | 'meczWPolowach' | 'wszystkieSety' | 'bezWynikow' | 'wynikiOdKapitanow' | 'skladUkryty' | 'trybMeczow'>, [number, number]> = {
   czasMeczuMin: [5, 120],
   przerwaMin: [0, 60],
   punktyZaWygrana: [1, 5],
@@ -237,6 +239,24 @@ export default function ZasadyGry({ format, sport, wartosci, onChange, onZatwier
           Ukryj wyniki przed kibicami
           <span className="block text-xs text-slate-500 dark:text-slate-400">
             Np. turniej dzieci. Wyniki i strzelców wpisujesz normalnie, ale strona turnieju, tablica i plakat pokazują sam terminarz, bez wyników, tabel, strzelców i podium. Wyłączysz to w każdej chwili, a wszystko od razu się pokaże.
+          </span>
+        </span>
+      </label>
+      <label className="flex items-start gap-2.5 text-sm text-slate-700 dark:text-slate-300">
+        <input
+          type="checkbox"
+          checked={wartosci.skladUkryty}
+          disabled={disabled}
+          onChange={(e) => {
+            onChange({ skladUkryty: e.target.checked });
+            onZatwierdz?.({ skladUkryty: e.target.checked });
+          }}
+          className="mt-0.5 h-4 w-4 rounded border-slate-300"
+        />
+        <span>
+          Ukryj składy drużyn
+          <span className="block text-xs text-slate-500 dark:text-slate-400">
+            Np. turniej dzieci. Imiona i nazwiska zawodników widzą tylko kapitan drużyny, organizator i prowadzący mecze. Kibice nie zobaczą też nazwisk strzelców. Nazwy drużyn, terminarz i wyniki zostają publiczne.
           </span>
         </span>
       </label>

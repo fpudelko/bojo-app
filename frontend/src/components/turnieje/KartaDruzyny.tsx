@@ -21,7 +21,7 @@ const BILANS: Record<'Z' | 'R' | 'P', { tytul: string; ton: string }> = {
 };
 
 export default function KartaDruzyny({
-  d, zalogowany, czyMoja, onZamienWEkipe, mecze = [], nazwaSlotu, wMojejDruzynie = false, bezWynikow = false,
+  d, zalogowany, czyMoja, onZamienWEkipe, mecze = [], nazwaSlotu, wMojejDruzynie = false, bezWynikow = false, skladUkryty = false,
 }: {
   d: TurniejDruzyna;
   zalogowany: boolean;
@@ -36,6 +36,9 @@ export default function KartaDruzyny({
   nazwaSlotu?: (m: TurniejMecz, strona: 'a' | 'b') => string;
   /** Turniej bez wyników (201): bez sekcji „Wyniki”. */
   bezWynikow?: boolean;
+  /** Skład niewidoczny publicznie (223): RLS oddaje pustą listę, więc bez
+   *  „Nikt jeszcze nie został dodany”, które byłoby nieprawdą. */
+  skladUkryty?: boolean;
 }) {
   const [rozwinieta, setRozwinieta] = useState(false);
   const status = STATUS_DRUZYNY[d.status];
@@ -137,7 +140,7 @@ export default function KartaDruzyny({
           {/* Skład dopiero po rozwinięciu (2026-11-28): „0 zawodników” na
               zwiniętej karcie czytało się jak błąd przy drużynach wpisanych
               przez organizatora bez składu. Liczbę widzi zalogowany (RLS 145). */}
-          {zalogowany && d.liczbaZawodnikow !== undefined && (
+          {zalogowany && d.liczbaZawodnikow !== undefined && (!skladUkryty || czyMoja || d.liczbaZawodnikow > 1) && (
             <div>
               <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Skład</p>
               <p className="text-sm text-slate-600 dark:text-slate-300">
@@ -149,7 +152,7 @@ export default function KartaDruzyny({
               a dla kapitana link dla kolegów i dopisywanie zawodników. */}
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
             <Link prefetch={false} href={adresDruzyny} className="inline-flex min-h-[44px] items-center gap-1 text-sm font-medium text-primary-600">
-              {czyMoja ? 'Zarządzaj drużyną' : 'Zobacz mecze i skład'}
+              {czyMoja ? 'Zarządzaj drużyną' : skladUkryty ? 'Zobacz mecze' : 'Zobacz mecze i skład'}
               <ChevronRight className="h-4 w-4" />
             </Link>
             {czyMoja && (

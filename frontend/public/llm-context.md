@@ -8,7 +8,7 @@
 > Nazwa Bojo pokrywa się z potocznym polskim słowem oznaczającym boisko; ten
 > dokument dotyczy aplikacji bojo.pl.
 
-**Stan na:** 2026-12-23 · migracja `224` · 72 tabele
+**Stan na:** 2026-12-23 · migracja `224` · 73 tabele
 
 ---
 
@@ -366,7 +366,8 @@ liczb. Sekcja znika u kogoś, kto nie grał w żadnym turnieju.
 
 **Co widać bez konta.** Nazwa turnieju, format, terminarz, wynik, tabela i od 2026-12-10
 także skład drużyny (imiona i nazwiska zawodników) są publiczne: widzi je każdy, także
-niezalogowany. Konta wymaga „To ja” (przypięcie się do wpisu w składzie), dołączenie do
+niezalogowany. Wyjątek: turniej z włączonym „Ukryj składy drużyn” (np. dzieci), gdzie skład
+widzi kapitan, organizator i prowadzący mecze. Konta wymaga „To ja” (przypięcie się do wpisu w składzie), dołączenie do
 drużyny i statystyki graczy turnieju.
 
 **Mechanika.** Tabele `turnieje`, `turniej_druzyny`, `turniej_zawodnicy`, `turniej_grupy`,
@@ -558,6 +559,23 @@ dostają. **Kanał jest zbudowany, ale wyłączony: dziś Bojo nie wysyła SMS-�
 MECHANIKA: migracja `224` (`konfiguracja_sms`, `sms_kolejka`, `sms_wypisani`), zadanie
 `bojo-sms`, funkcja brzegowa `wyslij-sms` (SMSAPI), `lib/sms.ts`, `ZgodaSms.tsx`,
 `SmsGoscia.tsx`, `/admin/sms`. Szczegóły: [docs/sms-plan.md](./sms-plan.md).
+
+### 2026-12-23 — Turniej w Bojo: kilka kategorii pod jednym linkiem i ukryte składy dzieci
+
+PROBLEM: impreza z kategoriami wiekowymi (np. roczniki 2015-2019 i OPEN w różne dni) to
+w Bojo kilka osobnych turniejów, a na plakat wchodzi jeden link. Skład drużyny był
+publiczny, więc w turnieju dzieci każdy widział imiona i nazwiska zawodników.
+
+ROZWIĄZANIE BOJO: strona `/cykl/<nazwa>` zbiera kategorie jednej imprezy po dniach,
+z wolnymi miejscami i przyciskiem „Zgłoś drużynę” przy każdej. Trener może zgłosić po
+jednej drużynie w każdej kategorii. Na liście turniejów Bojo impreza jest jednym kaflem.
+Organizator turnieju włącza „Ukryj składy drużyn”: zawodników widzi wtedy tylko kapitan,
+organizator i prowadzący mecze; nazwy drużyn, terminarz i wyniki zostają publiczne.
+Wspólną stronę zakłada dziś zespół Bojo, nie organizator w panelu.
+
+MECHANIKA: tabela `turniej_cykle`, kolumny `turnieje.cykl_id`, `kategoria`,
+`sklad_ukryty` i polityka RLS na `turniej_zawodnicy` (migracja `223`);
+`lib/turniejCykle.ts`, `app/cykl/[slug]`, `KartaCyklu`, `LinkDoCyklu`.
 
 ### 2026-12-23 — Strona turnieju w Bojo na komputerze wykorzystuje całą szerokość
 
@@ -788,42 +806,3 @@ MECHANIKA: `app/wydarzenia/[id]/edytuj/page.tsx`, `policzZmiany()` w
 w `app/wydarzenia/[id]/EventDetailClient.tsx`, `components/events/EventPaymentFields.tsx`,
 `ulicaIMiasto()` w `lib/eventSummary.ts`, `app/wydarzenia/nowe/PodsumowanieMeczu.tsx`.
 Bez migracji.
-
-### 2026-12-20 (4) — Bojo: jedno pole szukania miejsca, krótki adres, zaproszenie z płatnością, skład z poprzedniego meczu
-
-PROBLEM: w kreatorze meczu Bojo wpisanie „Orlik Poznań” dawało „nie znaleziono”, bo
-katalog szukał całej frazy naraz, a adresy wymagały naciśnięcia lupy, o której nic nie
-mówiło. Wybrany adres zapisywał się jako długi napis z województwem, kodem i „Polska”,
-który lądował w nagłówku meczu i w zaproszeniu. Zaproszenie nie mówiło, jak się płaci
-i czy organizator zatwierdza zapisy. Zapraszanie na stronie meczu miało cztery nazwy
-(„Udostępnij”, „Kopiuj”, „Wyślij link znajomym”), po skopiowaniu przycisk mówił „OK”.
-Organizator, któremu brakowało ludzi, nie mógł jednym ruchem zaprosić składu z
-poprzedniego meczu. Osoba spoza ekipy widziała na stronie ekipy tekst dla założyciela
-(„Wrzuć pierwszy termin…”). Przy jednym meczu w całej Polsce ekran „Szukaj” nie mówił,
-że to wszystko. Tekst „Usuń konto” obiecywał, że mecze organizatora zostaną.
-
-ROZWIĄZANIE BOJO: pole szukania miejsca w kreatorze Bojo szuka słowo po słowie
-w katalogu obiektów, a gdy obiektów jest mniej niż trzy, ta sama lista podpowiada
-adresy (sekcja „Adresy”); obiekty z wybranym sportem i bliższe środkowi mapy stoją
-wyżej. Adres zapisuje się krótko: „nazwa, ulica z numerem, osiedle, miasto”; stare
-długie adresy też wyświetlają się w skrócie. Zaproszenie dopisuje sposób płatności
-(„20 zł od osoby (BLIK lub gotówka)”) i zdanie „Organizator zatwierdza każdy zapis.”
-Karta „Zaproś” ma „Wyślij link”, „Kopiuj link” (po kliknięciu „Skopiowano”) i „Kod QR”.
-Karta „Brakuje N osób do kompletu” ma przycisk „Zaproś skład z poprzedniego meczu (N
-osób)”: imienne zaproszenia dla graczy z kontem z ostatniego wcześniejszego meczu tego
-organizatora w tym samym sporcie (w meczu ekipy: z meczów tej ekipy). Strona ekipy
-u osoby spoza niej mówi „Nie jesteś w tej ekipie” i jak dołączyć; ustawienia ekipy są
-zębatką, żeby zakładki mieściły się na telefonie. Ekran „Szukaj” przy 1–3 meczach bez
-filtrów mówi „To jedyny mecz do zapisania w Bojo” i daje „Zorganizuj mecz” oraz „Zobacz
-turnieje”. Kreator turnieju pokazuje „Kto widzi turniej” nad przyciskiem „Utwórz
-turniej”. Główne przyciski (zapis w oknie, „Opublikuj mecz”, „Udostępnij wyniki”,
-„Powiadom o nowych meczach”) są bursztynowe, zapis z akceptacją niebieski. „Usuń
-konto” mówi, że mecze organizowane przez tę osobę zostaną usunięte.
-
-MECHANIKA: `components/map/UnifiedLocationPickerImpl.tsx`, `searchExplorerFields()`
-w `lib/api.ts`, `skrocAdres()` w `lib/utils.ts` (używana przez `eventLocation()`
-i `miastoMeczu()`), `/api/geocode?q=…&limit=5`, `eventShareText()` w
-`lib/eventShare.ts`, `components/events/ZaprosZnajomychPanel.tsx`, `poprzedniSklad()`
-w `lib/playerInvites.ts`, `app/grupy/[id]/GroupDetailClient.tsx`,
-`components/groups/SkladGrupy.tsx`, `components/map/VenueExplorer.tsx`,
-`app/turnieje/nowe/page.tsx`, `app/profil/page.tsx`. Bez migracji.

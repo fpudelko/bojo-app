@@ -110,6 +110,7 @@ export const TRASY: Array<[nazwa: string, adres: string]> = [
   ['turniej-instrukcja',   '/turnieje/00000000-0000-4000-8000-000000000000/instrukcja'],
   ['turniej-raport',       '/turnieje/00000000-0000-4000-8000-000000000000/raport'],
   ['turniej-jestem',       '/turnieje/00000000-0000-4000-8000-000000000000/jestem'],
+  ['cykl-turniejow-nieznany', '/cykl/nie-ma-takiego-cyklu'],
   ['dolacz-do-druzyny',    '/t/NIEISTNIEJE'],
   ['link-kapitana',        '/k/NIEISTNIEJE'],
   ['zaproszenie-osoby',    '/o/NIEISTNIEJE'],
