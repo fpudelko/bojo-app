@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * Zgoda na SMS i numer (migracja `223`). Domyślnie odznaczone: zgoda ma być
+ * Zgoda na SMS i numer (migracja `224`). Domyślnie odznaczone: zgoda ma być
  * czynnością, a numer pojawia się dopiero po zaznaczeniu, żeby formularz
  * zapisu nie wyglądał, jakby Bojo zbierało telefony.
  */

@@ -1,4 +1,4 @@
--- 223 — SMS do gościa bez konta
+-- 224 — SMS do gościa bez konta
 --
 -- DLACZEGO. Gość bez adresu e-mail nie dostaje od Bojo NICZEGO: ani
 -- wiadomości o odwołaniu meczu, ani o zmianie godziny. Tak wygląda praktycznie
@@ -43,7 +43,7 @@ ALTER TABLE event_participants ADD CONSTRAINT event_participants_sms_zgoda_od_ch
   CHECK (sms_zgoda_od IS NULL OR sms_zgoda_od IN ('gosc', 'organizator'));
 
 COMMENT ON COLUMN event_participants.sms_zgoda_at IS
-  'Kiedy wyrażono zgodę na SMS o tym meczu. NULL = nie wysyłamy, nawet gdy numer jest. Ustawia wyłącznie ustaw_telefon_goscia() / ustaw_sms_goscia() (migracja 223). Nieczytelne przez API.';
+  'Kiedy wyrażono zgodę na SMS o tym meczu. NULL = nie wysyłamy, nawet gdy numer jest. Ustawia wyłącznie ustaw_telefon_goscia() / ustaw_sms_goscia() (migracja 224). Nieczytelne przez API.';
 
 -- Klient ma na tabeli prawo INSERT/UPDATE (dopisywanie gościa), a uprawnień
 -- kolumnowych do zapisu tu nie ma. Bez tego strażnika zgodę dałoby się wpisać

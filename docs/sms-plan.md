@@ -80,7 +80,7 @@ W SMS-ie to byłby wyjazd na złą godzinę. Dlatego:
 - oferta z rezerwy idzie od razu, bo zegar oferty już biegnie,
 - w godzinach 22:00–7:00 czeka do 7:00, chyba że mecz zaczyna się przed 12:00.
 
-### Schemat (migracja `223`, tylko dokłada)
+### Schemat (migracja `224`, tylko dokłada)
 
 | Obiekt | Treść |
 |---|---|
@@ -129,7 +129,7 @@ poczcie, żeby Vitest pilnował długości i znaków.
 
 ## 5. Co zbudowano i co wyszło inaczej niż w planie
 
-Migracja `223` z testem `supabase/test/sms.sql`, funkcja `wyslij-sms` z testem
+Migracja `224` z testem `supabase/test/sms.sql`, funkcja `wyslij-sms` z testem
 `trescSms.test.ts`, pola w interfejsie, `/admin/sms`; stary kod SMS (`send-event-sms`,
 Twilio, przypomnienia, „Potwierdzenie SMS”) usunięty. Kolumny i tabela `event_reminders`
 zostały w bazie, bo ich kasowanie wymagałoby ręcznej migracji.

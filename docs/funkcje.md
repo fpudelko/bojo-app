@@ -21,7 +21,7 @@ schowana.** Zanim uznasz coś za niezbudowane, sprawdź tę tabelę.
 `FEATURE_RESERVATIONS`: `frontend/src/config/features.ts` (zmienna środowiskowa).
 Pozostałe: `frontend/src/lib/features.ts` (stałe w kodzie).
 
-Do 2026-12-23 była tu jeszcze flaga `SHOW_SMS_FEATURES`. **Usunięta:** stan SMS-ów trzyma baza (`konfiguracja_sms.tryb`, migracja `223`), patrz [SMS do gościa bez konta](#sms-do-gościa-bez-konta-223).
+Do 2026-12-23 była tu jeszcze flaga `SHOW_SMS_FEATURES`. **Usunięta:** stan SMS-ów trzyma baza (`konfiguracja_sms.tryb`, migracja `224`), patrz [SMS do gościa bez konta](#sms-do-gościa-bez-konta-224).
 
 **Gry cykliczne (stałe gierki) nie mają już flagi — usunięte całkowicie (decyzja
 właściciela, runda 9, 2026-09-27).** Nie chowamy modułu, tylko go nie ma: tabele
@@ -2863,7 +2863,7 @@ i działa wszędzie; pinezka w nim jest skrótem, nie jedyną drogą.
 |---|---|
 | **Sport** | `SportChip`, ten sam co w arkuszu filtrów i tak samo WIELOKROTNY (migracja `152`) — dotknięcie dokłada sport albo go zdejmuje. Pusty wybór = dowolny sport, dzięki czemu nie trzeba piątej ikony „Wszystkie" |
 | **Gdzie** *(wymagane)* | `WyborMiejscowosci` — pole na nazwę/kod pocztowy z pinezką obok, a po wybraniu suwak promienia po wspólnej skali `PROMIENIE_SUWAK_KM` |
-| **Czym dać znać** | dzwonek (zawsze) / mail (`kanal_email`) / push (stan + włącznik) / SMS do gościa bez konta (`223`, domyślnie wyłączony w bazie) |
+| **Czym dać znać** | dzwonek (zawsze) / mail (`kanal_email`) / push (stan + włącznik) / SMS do gościa bez konta (`224`, domyślnie wyłączony w bazie) |
 
 Wartości z filtrów (`domyslneZFiltrow`) nadal **wypełniają** trzy pierwsze pola przy
 otwarciu — więc kto przyszedł z ustawionych filtrów, sprawdza je wzrokiem zamiast
@@ -2943,7 +2943,7 @@ tylko dla jednego — i to jest celowe:
   STAN (`stanPush()`) i, gdy się da, jedno kliknięcie włączenia; **drugiego przełącznika
   tu nie ma**, bo dwa miejsca na jedną rzecz rozjeżdżają się przy pierwszej zmianie,
 - **mail** — jedyny realny wybór, kolumna `kanal_email`,
-- **SMS** — tylko do gościa bez konta (`223`); do kont nie wysyłamy.
+- **SMS** — tylko do gościa bez konta (`224`); do kont nie wysyłamy.
 
 **ZNALEZIONE PRZY OKAZJI: `game_alert` nie był w żadnej z trzech list powiadomień.**
 Typ wstawia funkcja brzegowa `notify-game-alert`, a `typyPowiadomien.test.ts` skanował
@@ -3632,7 +3632,7 @@ dzień później, patrz niżej.
   „Zaproponuj podział na drużyny”.
 - **Gość bez konta podaje dalej e-mail** (świadomie bez zmian): „e-mail albo telefon”
   wymaga migracji (`dolacz_do_meczu_jako_goscie` żąda e-maila i po nim wykrywa
-  duplikaty), a SMS-ów wtedy nie było (od `223` są, za osobną zgodą), więc gość z samym telefonem
+  duplikaty), a SMS-ów wtedy nie było (od `224` są, za osobną zgodą), więc gość z samym telefonem
   nie dostałby żadnego powiadomienia.
 
 **Zakładka „Ustawienia" znika z paska dla kogokolwiek bez `canManageEvent`** — treść
@@ -4624,7 +4624,7 @@ powodu (patrz niżej, „`reply_to` ma tylko NASZA poczta").
 
 Treść i renderery są w `notify-game-alert/tresc.ts` (czysty TS, bez `Deno`), testowane
 w `frontend/src/__tests__/alertGry.test.ts` — tym samym wzorcem co `powiadom-goscia`.
-| SMS do gościa bez konta | Migracja `223` — `sms_kolejka`, `pg_cron` → edge function `wyslij-sms` → SMSAPI. **Wyłączony, dopóki `konfiguracja_sms.tryb` nie jest `wlaczony`** |
+| SMS do gościa bez konta | Migracja `224` — `sms_kolejka`, `pg_cron` → edge function `wyslij-sms` → SMSAPI. **Wyłączony, dopóki `konfiguracja_sms.tryb` nie jest `wlaczony`** |
 
 Wpisy do `notifications` powstają wyłącznie z wyzwalaczy w bazie albo z wąsko
 uprawnionych funkcji RPC (`SECURITY DEFINER`) — tabela ma polityki SELECT i UPDATE dla
@@ -7253,7 +7253,7 @@ Drugi przegląd (Lovable) zaproponował kilkanaście zmian; właściciel wybrał
 
 ---
 
-## SMS do gościa bez konta (`223`)
+## SMS do gościa bez konta (`224`)
 
 Gość bez adresu e-mail nie dowiadywał się o niczym, a tak wygląda większość osób
 dopisanych ręcznie. SMS dostaje gość **z numerem i osobną zgodą**, gdy: mecz odwołano,

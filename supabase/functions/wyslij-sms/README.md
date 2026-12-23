@@ -1,6 +1,6 @@
 # wyslij-sms: SMS do gościa bez konta
 
-Wysyła SMSAPI. Kto, kiedy i czy w ogóle dostaje SMS, decyduje baza (migracja `223`);
+Wysyła SMSAPI. Kto, kiedy i czy w ogóle dostaje SMS, decyduje baza (migracja `224`);
 ta funkcja składa treść (`tresc.ts`) i zapisuje wynik w `sms_kolejka`.
 Zasady i decyzje: [docs/sms-plan.md](../../../docs/sms-plan.md).
 

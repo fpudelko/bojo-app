@@ -39,7 +39,7 @@ export default function DopiszGoscia({
   onGuestRoleChange: (r: 'player' | 'goalkeeper') => void;
   onAdd: () => void;
   busy: boolean;
-  /** Numer do SMS-ów (migracja `223`). `undefined` = kanał nieczynny. */
+  /** Numer do SMS-ów (migracja `224`). `undefined` = kanał nieczynny. */
   sms?: { zgoda: boolean; onZgoda: (v: boolean) => void; numer: string; onNumer: (v: string) => void };
 }) {
   const [open, setOpen] = useState(false);

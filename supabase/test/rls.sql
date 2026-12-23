@@ -3028,7 +3028,7 @@ SELECT _oczekuj('kapitan dostał powiadomienie o decyzji',
 DELETE FROM notifications WHERE turniej_id = :WK_T::uuid;
 DELETE FROM turnieje WHERE id = :WK_T::uuid;
 
-SELECT _sekcja('SMS-y do gości (223): zgoda i kolejka poza zasięgiem przeglądarki');
+SELECT _sekcja('SMS-y do gości (224): zgoda i kolejka poza zasięgiem przeglądarki');
 SET ROLE anon;
 SELECT _oczekuj_wyjatek('anon nie czyta zgody na SMS', 'SELECT sms_zgoda_at FROM event_participants LIMIT 1');
 SELECT _oczekuj_wyjatek('anon nie czyta kolejki SMS', 'SELECT 1 FROM sms_kolejka LIMIT 1');

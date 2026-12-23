@@ -205,7 +205,7 @@ if ! psql -q -v ON_ERROR_STOP=1 -d bojo -f "$KATALOG/supabase/test/nowy-w-skladz
 fi
 sed -n 's/^psql:[^ ]* NOTICE:  //p' "$DANE/blad" || true
 
-echo "→ Testy SMS-ów do gościa bez konta (migracja 223)…"
+echo "→ Testy SMS-ów do gościa bez konta (migracja 224)…"
 if ! psql -q -v ON_ERROR_STOP=1 -d bojo -f "$KATALOG/supabase/test/sms.sql" 2>"$DANE/blad"; then
   echo "✗ TESTY SMS PADŁY" >&2
   sed 's/^/    /' "$DANE/blad" >&2

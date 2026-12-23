@@ -4,7 +4,7 @@ import { type DaneSms, trescSms, wynikSmsapi } from './tresc.ts';
 /**
  * SMS do gościa bez konta — wysyłka przez SMSAPI.
  *
- * KTO TO WOŁA: baza, przez `pg_net` (`wyslij_sms_z_kolejki()`, migracja `223`).
+ * KTO TO WOŁA: baza, przez `pg_net` (`wyslij_sms_z_kolejki()`, migracja `224`).
  * Kto, kiedy i czy w ogóle ma dostać SMS, rozstrzyga baza; tutaj jest tylko
  * złożenie treści, jedno żądanie i odpisanie wyniku do `sms_kolejka`.
  *

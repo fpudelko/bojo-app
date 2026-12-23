@@ -262,7 +262,7 @@ describe('konsekwencjeOdwolania', () => {
   });
 });
 
-describe('goście z numerem do SMS-ów (223)', () => {
+describe('goście z numerem do SMS-ów (224)', () => {
   const goscie = [
     uczestnik({ id: 'sms', userId: undefined, isGuest: true }),
     uczestnik({ id: 'nic', userId: undefined, isGuest: true }),

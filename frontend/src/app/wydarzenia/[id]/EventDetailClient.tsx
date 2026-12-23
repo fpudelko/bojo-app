@@ -646,7 +646,7 @@ export default function EventDetailClient() {
   const [joinPhone, setJoinPhone] = useState('');
   const [joinPhoneError, setJoinPhoneError] = useState<string | null>(null);
   const [guestPhone, setGuestPhone] = useState('');
-  // SMS-y do gości bez konta (migracja `223`).
+  // SMS-y do gości bez konta (migracja `224`).
   const [smsCzynne, setSmsCzynne] = useState(false);
   const [smsZgodaGoscia, setSmsZgodaGoscia] = useState(false);
   const [dopisywanySms, setDopisywanySms] = useState(false);

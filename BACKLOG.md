@@ -224,7 +224,7 @@ Wcześniejsze wersje tego pliku i `PRZEWODNIK.md` twierdziły, że powiadomień 
 | Logika | `lib/notifications.ts` |
 | UI (dzwonek) | `components/layout/NotificationBell.tsx`, renderowany w `Header.tsx` |
 | E-mail | Edge function `notify-game-alert` → Resend |
-| SMS do gościa bez konta | Migracja `223` → edge function `wyslij-sms` → SMSAPI. Włączany w bazie, patrz `docs/sms-plan.md` |
+| SMS do gościa bez konta | Migracja `224` → edge function `wyslij-sms` → SMSAPI. Włączany w bazie, patrz `docs/sms-plan.md` |
 | Web-push | Migracja `102` — tabela `push_subscriptions`, trigger na `notifications` → edge function `send-push` |
 
 | Poczta do gościa bez konta | Migracja `133`/`137` — `konfiguracja_poczty`, `pg_net` → edge function `powiadom-goscia` → Resend |

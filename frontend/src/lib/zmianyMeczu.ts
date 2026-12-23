@@ -87,7 +87,7 @@ export interface KomuDojdzie {
   gosciezAdresem: number;
   /** Goście bez konta bez adresu — dla nich czat organizatora to jedyny kanał. */
   gosciebezAdresu: number;
-  /** Goście bez adresu, do których wyjdzie SMS (migracja `223`). Rozłączne
+  /** Goście bez adresu, do których wyjdzie SMS (migracja `224`). Rozłączne
    *  z `gosciebezAdresu`. Brak pola = kanał SMS nieczynny. */
   gosciezSms?: number;
 }

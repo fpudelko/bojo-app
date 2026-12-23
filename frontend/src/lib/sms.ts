@@ -2,7 +2,7 @@ import { supabase } from './supabase';
 import { validatePhone, normalizePhone } from './validation';
 
 /**
- * SMS-y do gości bez konta (migracja `223`, docs/sms-plan.md).
+ * SMS-y do gości bez konta (migracja `224`, docs/sms-plan.md).
  *
  * Stan kanału siedzi w bazie (`konfiguracja_sms.tryb`), nie we fladze: przy
  * wyłączonym kanale każde z pytań niżej oddaje `false` i żadne pole SMS się nie

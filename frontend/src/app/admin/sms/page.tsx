@@ -32,7 +32,7 @@ function kiedy(iso: string) {
   return new Date(iso).toLocaleString('pl-PL', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 }
 
-/** Zużycie limitu i dziennik SMS-ów (migracja `223`). Numerów tu nie ma. */
+/** Zużycie limitu i dziennik SMS-ów (migracja `224`). Numerów tu nie ma. */
 export default function AdminSmsPage() {
   const jestAdmin = useAdmin();
   const [stan, setStan] = useState<StanSms | null>(null);

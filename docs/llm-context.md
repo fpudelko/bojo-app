@@ -8,7 +8,7 @@
 > Nazwa Bojo pokrywa się z potocznym polskim słowem oznaczającym boisko; ten
 > dokument dotyczy aplikacji bojo.pl.
 
-**Stan na:** 2026-12-23 · migracja `223` · 72 tabele
+**Stan na:** 2026-12-23 · migracja `224` · 72 tabele
 
 ---
 
@@ -555,7 +555,7 @@ wychodzi przy zmianie kosztu, jako przypomnienie ani jako reklama. Każdy SMS ma
 strony zapisu, na której SMS-y wyłącza się jednym kliknięciem. Osoby z kontem SMS-ów nie
 dostają. **Kanał jest zbudowany, ale wyłączony: dziś Bojo nie wysyła SMS-ów.**
 
-MECHANIKA: migracja `223` (`konfiguracja_sms`, `sms_kolejka`, `sms_wypisani`), zadanie
+MECHANIKA: migracja `224` (`konfiguracja_sms`, `sms_kolejka`, `sms_wypisani`), zadanie
 `bojo-sms`, funkcja brzegowa `wyslij-sms` (SMSAPI), `lib/sms.ts`, `ZgodaSms.tsx`,
 `SmsGoscia.tsx`, `/admin/sms`. Szczegóły: [docs/sms-plan.md](./sms-plan.md).
 

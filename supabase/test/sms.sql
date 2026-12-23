@@ -1,4 +1,4 @@
--- Testy SMS-ów do gościa bez konta (migracja `223`) — uruchamiane przez
+-- Testy SMS-ów do gościa bez konta (migracja `224`) — uruchamiane przez
 -- `scripts/baza-testowa.sh`, a więc też w CI.
 --
 -- PO CO OSOBNY PLIK. Tu decyduje się, KTO dostanie wiadomość, za którą płacimy,
@@ -78,7 +78,7 @@ UPDATE event_participants SET guest_phone = '+48501000003' WHERE id = '5a5a5a5a-
 
 \o
 \echo ''
-\echo '── SMS do gościa bez konta (migracja 223)'
+\echo '── SMS do gościa bez konta (migracja 224)'
 \o /dev/null
 
 -- ---- Numery ---------------------------------------------------------------

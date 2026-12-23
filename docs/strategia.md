@@ -55,7 +55,7 @@ Szczegóły → sekcja „Pułapki” w [AGENTS.md](../AGENTS.md) i
 
 ### Stan
 **SMSAPI.pl** = jedyny dostawca (Twilio usunięte 2026-12-23). Kanał jest zbudowany
-(migracja `223`) i włącza się w bazie: `konfiguracja_sms.tryb`.
+(migracja `224`) i włącza się w bazie: `konfiguracja_sms.tryb`.
 
 > **Plan wdrożenia i nowsze ceny: [sms-plan.md](./sms-plan.md) (2026-12-22).** Stawki SMSAPI
 > w tabeli niżej są zaniżone: na przedpłatę serwisy porównawcze podają 0,17 zł netto.
