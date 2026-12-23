@@ -23923,7 +23923,7 @@ GRANT EXECUTE ON FUNCTION utworz_probe_turnieju(uuid) TO authenticated;
 -- 225_asystent_organizatora_turnieju.sql
 -- ─────────────────────────────────────────────────────────────────────────
 -- ============================================================================
--- 224_asystent_organizatora_turnieju.sql: to, czego potrzebuje karta
+-- 225_asystent_organizatora_turnieju.sql: to, czego potrzebuje karta
 -- „Następny krok” i okno „Wyślij linki kapitanom”, oraz kody drużyn
 -- podawane tylko tym, którzy mają je rozsyłać.
 -- ----------------------------------------------------------------------------
