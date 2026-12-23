@@ -19,6 +19,9 @@ const POWODY: Powod[] = [
   'po_meczu_do_domkniecia',
   // Migracja 192: zaproszenie do turnieju (pola turnieju dokłada `dane()`).
   'zaproszenie_do_turnieju',
+  // Migracja 228: rezerwacja obiektu.
+  'rezerwacja_prosba', 'rezerwacja_potwierdzona', 'rezerwacja_odmowa',
+  'rezerwacja_wygasla', 'rezerwacja_odwolana', 'rezerwacja_zmieniona',
 ];
 
 function dane(powod: Powod, nadpisz: Partial<Dane> = {}): Dane {

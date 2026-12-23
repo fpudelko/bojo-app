@@ -1,4 +1,4 @@
--- Testy modułu rezerwacji obiektów (migracja 226), uruchamiane przez
+-- Testy modułu rezerwacji obiektów (migracje 226 i 228), uruchamiane przez
 -- `scripts/baza-testowa.sh`. Pilnują dwóch rzeczy: że moduł widzi WYŁĄCZNIE
 -- admin, i że jednego terminu nie da się zająć dwa razy. Całość w transakcji
 -- wycofywanej na końcu.
@@ -62,10 +62,38 @@ UPDATE obiekt_rezerwacje SET status = 'odwolana' WHERE nazwa = 'Pan Tomek';
 SELECT pg_temp.rowne('odwołanie zwalnia termin', dodaj_rezerwacje_obiektu(:'b1', '2027-01-14', '20:00', '21:00', 'Nowy')->>'dodane', '1');
 SELECT pg_temp.pada('auto-potwierdzanie wymaga konta', 'UPDATE obiekt_ustawienia SET auto_potwierdzanie = true');
 
+-- Prośby o termin (228). Daty liczone od dziś, bo funkcja odrzuca przeszłość;
+-- `czw` to najbliższy czwartek za co najmniej tydzień.
+SELECT (d + ((4 - extract(isodow FROM d)::int + 7) % 7))::text AS czw
+  FROM (SELECT (now() AT TIME ZONE 'Europe/Warsaw')::date + 7 AS d) x \gset
+SELECT pg_temp.rowne('prośba czeka na decyzję', popros_o_termin(:'b1', :'czw', '17:30', '19:00', 'Ola', p_telefon => '600100200', p_email => 'Ola@Example.com')->>'status', 'prosba');
+SELECT pg_temp.rowne('cenę prośby liczy baza', (SELECT cena_grosze::text FROM obiekt_rezerwacje WHERE nazwa = 'Ola'), '29000');
+SELECT pg_temp.rowne('prośba ma termin ważności', (SELECT (wazna_do BETWEEN now() + interval '47 hours' AND now() + interval '49 hours')::text FROM obiekt_rezerwacje WHERE nazwa = 'Ola'), 'true');
+SELECT pg_temp.rowne('widać zajęte bez danych osoby', (SELECT (g->'zajete' @> jsonb_build_array(jsonb_build_object('data', :'czw', 'godz_od', '17:30:00')) AND g::text NOT ILIKE '%600100200%' AND g::text NOT ILIKE '%ola@%')::text FROM wolne_terminy_obiektu(:'pole') g), 'true');
+SELECT pg_temp.pada('zajętego terminu nie da się poprosić', format('SELECT popros_o_termin(%L, %L, ''18:00'', ''19:00'', ''X'', p_telefon => ''1'', p_email => ''a@b.pl'')', :'b1', :'czw'));
+SELECT pg_temp.pada('bez wymaganego telefonu', format('SELECT popros_o_termin(%L, %L, ''20:00'', ''21:00'', ''X'', p_email => ''a@b.pl'')', :'b1', :'czw'));
+SELECT pg_temp.pada('bez wymaganego e-maila', format('SELECT popros_o_termin(%L, %L, ''20:00'', ''21:00'', ''X'', p_telefon => ''1'')', :'b1', :'czw'));
+SELECT pg_temp.pada('poza godzinami otwarcia', format('SELECT popros_o_termin(%L, %L, ''14:00'', ''15:00'', ''X'', p_telefon => ''1'', p_email => ''a@b.pl'')', :'b1', :'czw'));
+SELECT pg_temp.pada('termin z przeszłości', format('SELECT popros_o_termin(%L, %L::date - 14, ''20:00'', ''21:00'', ''X'', p_telefon => ''1'', p_email => ''a@b.pl'')', :'b1', :'czw'));
+SELECT pg_temp.pada('ponad 60 dni naprzód', format('SELECT popros_o_termin(%L, %L::date + 70, ''20:00'', ''21:00'', ''X'', p_telefon => ''1'', p_email => ''a@b.pl'')', :'b1', :'czw'));
+SELECT pg_temp.rowne('połowa hali na prośbę za połowę', popros_o_termin(:'hala', :'czw', '20:00', '21:00', 'Pół', 2::smallint, '600100201', 'b@b.pl')->>'cena_grosze', '10500');
+SELECT pg_temp.rowne('trzecia prośba przechodzi', popros_o_termin(:'b1', :'czw', '20:00', '21:00', 'Trzecia', p_telefon => '3', p_email => 'c@b.pl')->>'status', 'prosba');
+SELECT pg_temp.pada('czwarta już nie', format('SELECT popros_o_termin(%L, %L, ''21:00'', ''22:00'', ''X'', p_telefon => ''4'', p_email => ''d@b.pl'')', :'b1', :'czw'));
+UPDATE obiekt_rezerwacje SET wazna_do = now() - interval '1 minute' WHERE nazwa = 'Ola';
+SELECT pg_temp.rowne('wygasła prośba oddaje termin', popros_o_termin(:'b1', :'czw', '18:00', '19:00', 'Następna', p_telefon => '5', p_email => 'e@b.pl')->>'status', 'prosba');
+SELECT pg_temp.rowne('a sama jest zamknięta', (SELECT status FROM obiekt_rezerwacje WHERE nazwa = 'Ola'), 'odmowiona');
+UPDATE obiekt_rezerwacje SET status = 'potwierdzona' WHERE nazwa IN ('Następna', 'Pół', 'Trzecia');
+UPDATE obiekt_ustawienia SET wymaga_konta = true, auto_potwierdzanie = true;
+SELECT pg_temp.rowne('potwierdzanie od razu', popros_o_termin(:'b1', :'czw', '21:00', '22:00', 'Auto', p_telefon => '6', p_email => 'f@b.pl')->>'status', 'potwierdzona');
+
 SELECT set_config('request.jwt.claim.sub', :'gracz', true);
 SELECT pg_temp.rowne('gracz nie widzi niczego', (SELECT
   (SELECT count(*) FROM obiekt_ustawienia) + (SELECT count(*) FROM obiekt_boiska)
   + (SELECT count(*) FROM obiekt_cennik) + (SELECT count(*) FROM obiekt_rezerwacje))::text, '0');
+SELECT set_config('request.jwt.claim.sub', :'gracz', true);
+SELECT pg_temp.rowne('gracz nie widzi terminów', wolne_terminy_obiektu(:'pole')::text, NULL);
+SELECT pg_temp.pada('gracz nie poprosi o termin', format('SELECT popros_o_termin(%L, %L, ''22:00'', ''23:00'', ''X'', p_telefon => ''1'', p_email => ''a@b.pl'')', :'b1', :'czw'));
+SELECT pg_temp.pada('gracz nie wygasi cudzych próśb', 'SELECT wygas_prosby_obiektow()');
 SELECT pg_temp.pada('gracz nie dodaje rezerwacji funkcją', format('SELECT dodaj_rezerwacje_obiektu(%L, ''2027-01-15'', ''20:00'', ''21:00'', ''X'')', :'b1'));
 SELECT pg_temp.pada('ani wprost', format('INSERT INTO obiekt_rezerwacje (boisko_id, data, godz_od, godz_do, nazwa) VALUES (%L, ''2027-01-15'', ''20:00'', ''21:00'', ''X'')', :'b1'));
 SELECT pg_temp.pada('ani nie włącza modułu', format('INSERT INTO obiekt_ustawienia (field_id) SELECT id FROM fields WHERE id <> %L LIMIT 1', :'pole'));
@@ -75,6 +103,7 @@ SELECT pg_temp.pada('stary moduł: gracz nie potwierdzi sobie rezerwacji za 0 z�
 SET LOCAL ROLE anon;
 SELECT set_config('request.jwt.claim.sub', '', true);
 SELECT pg_temp.pada('niezalogowany nie czyta rezerwacji', 'SELECT * FROM obiekt_rezerwacje');
+SELECT pg_temp.pada('ani wolnych terminów', format('SELECT wolne_terminy_obiektu(%L)', :'pole'));
 SELECT pg_temp.pada('niezalogowany nie czyta cennika', 'SELECT * FROM obiekt_cennik');
 
 ROLLBACK;

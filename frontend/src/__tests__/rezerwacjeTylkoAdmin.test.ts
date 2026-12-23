@@ -9,7 +9,7 @@ const SRC = join(__dirname, '..');
 const czytaj = (p: string) => readFileSync(join(SRC, p), 'utf8');
 
 describe('rezerwacje obiektów tylko dla admina', () => {
-  it.each(['app/admin/rezerwacje', 'app/admin/[fieldId]', 'app/obiekt', 'app/rezerwacje'])('%s stoi za bramką', (trasa) => {
+  it.each(['app/admin/rezerwacje', 'app/admin/[fieldId]', 'app/obiekt', 'app/rezerwacje', 'app/boisko/[id]/rezerwuj'])('%s stoi za bramką', (trasa) => {
     expect(czytaj(`${trasa}/layout.tsx`)).toContain('<TylkoAdmin>{children}</TylkoAdmin>');
   });
 
@@ -18,6 +18,12 @@ describe('rezerwacje obiektów tylko dla admina', () => {
     const zLinkiem = pliki.filter((p) => czytaj(p).includes('/admin/rezerwacje'))
       .filter((p) => !p.startsWith('app/admin/rezerwacje') && !p.startsWith('components/rezerwacje'));
     expect(zLinkiem).toEqual(['lib/adminLinks.ts']);
+  });
+
+  it('wolnych terminów strona obiektu szuka tylko adminowi', () => {
+    const t = czytaj('app/boisko/[id]/VenueDetailClient.tsx');
+    expect(t).toContain('if (!isAdmin || !idObiektu) return;');
+    expect(t).toContain('{isAdmin && rezerwacjeBojo && (');
   });
 
   it('strona obiektu pokazuje rezerwację przez Bojo tylko adminowi', () => {

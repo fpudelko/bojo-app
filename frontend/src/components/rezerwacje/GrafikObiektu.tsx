@@ -55,6 +55,12 @@ export default function GrafikObiektu({ dane, zrodlo, dzis, data, onData, widok,
     }
   }, [zrodlo, tydzien, dzis, toast]);
   useEffect(() => { void odswiez(); }, [odswiez]);
+  // The panel stays open all day at the reception desk, so requests must
+  // arrive without a reload.
+  useEffect(() => {
+    const t = setInterval(() => { if (!document.hidden) void odswiez(); }, 60_000);
+    return () => clearInterval(t);
+  }, [odswiez]);
 
   useEffect(() => {
     if (!okno) return;

@@ -84,6 +84,7 @@ export const TRASY: Array<[nazwa: string, adres: string]> = [
   ['obiekt-nowy',          '/obiekt/nowe'],
   ['obiekt-nieznany',      '/obiekt/00000000-0000-4000-8000-000000000000'],
   ['boiska-pilka-nozna',   '/boiska/pilka-nozna'],
+  ['boisko-rezerwuj',      '/boisko/00000000-0000-4000-8000-000000000000/rezerwuj'],
   ['boisko-nieznane',      '/boisko/nie-ma-takiego-boiska'],
   ['gracz-nieznany',       '/gracz/00000000-0000-4000-8000-000000000000'],
   // `/alert/wylacz/[token]` ŚWIADOMIE TU NIE MA, mimo zasady „dodajesz trasę

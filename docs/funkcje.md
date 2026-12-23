@@ -65,6 +65,8 @@ w `layout.tsx`, w bazie RLS. Inni dostają „Nie ma takiej strony”.
 | `/admin/rezerwacje` | Lista obiektów z włączonym grafikiem |
 | `/admin/rezerwacje/nowy` | Obiekt z katalogu → boiska, cennik, wymagania wobec rezerwującego |
 | `/admin/rezerwacje/[id]` | Panel obiektu: Grafik, Cennik i godziny, Boiska i ustawienia |
+| `/boisko/[id]/rezerwuj` | Klient: dzień, długość, wolna godzina, kontakt → prośba (`id` = UUID) |
+| `/admin/rezerwacje/pokaz/rezerwuj` | To samo na obiekcie pokazowym; prośba wpada do pokazowego grafiku |
 | `/admin/rezerwacje/pokaz` | Ten sam panel na zmyślonych danych w pamięci, na rozmowy z obiektami. Nic nie zapisuje |
 
 - **Projektowany pod komputer w recepcji.** Od `lg` wypełnia okno bez paska Bojo: menu
@@ -76,12 +78,16 @@ w `layout.tsx`, w bazie RLS. Inni dostają „Nie ma takiej strony”.
 - **Cennik** maluje się stawką po siatce tygodnia. Niepomalowana godzina = zamknięte.
   Zmiana cennika nie rusza przyjętych rezerwacji.
 - **Zarządca nie podlega wymaganiom kontaktu** wpisując rezerwację z telefonu. Telefon,
-  e-mail, konto i „potwierdzaj od razu” to ustawienia pod przyszłe rezerwacje graczy.
-- **Czego nie ma:** rezerwowania przez gracza, powiadomień, płatności online i kont
-  zarządców. Kolejność prac → [BACKLOG.md](../BACKLOG.md).
+  e-mail, konto i „potwierdzaj od razu” dotyczą próśb od klientów.
+- **Klient** widzi wolne godziny z ceną na 60 dni i wysyła prośbę. Obiekt ma 48 godzin,
+  potem prośba wygasa. O decyzji, zmianie i odwołaniu klient dostaje mail. Wejście:
+  przycisk na stronie obiektu i „Zobacz jako klient” w panelu, oba tylko dla admina.
+- Panel sam odświeża grafik co minutę.
+- **Czego nie ma:** otwarcia dla graczy, powiadomień dla obiektu, odwołania przez
+  klienta, płatności online i kont zarządców. Rozmowy z obiektami → [outreach-obiekty.md](./outreach-obiekty.md). Kolejność prac → [BACKLOG.md](../BACKLOG.md).
 
 Kod: `components/rezerwacje/`, `lib/rezerwacjeObiektu.ts` (czysta logika),
-`rezerwacjeObiektuApi.ts` (Supabase), `rezerwacjeObiektuPokaz.ts` (pokaz). Oba źródła
+`rezerwacjaGracza.ts` i `rezerwacjaGraczaApi.ts` (strona klienta), `rezerwacjeObiektuApi.ts` (Supabase), `rezerwacjeObiektuPokaz.ts` (pokaz). Oba źródła
 spełniają ten sam interfejs `ZrodloGrafiku`, więc ekran nie wie, na czym działa.
 
 ## Gdzie jest spis tras
