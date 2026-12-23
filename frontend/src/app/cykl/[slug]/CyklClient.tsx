@@ -2,13 +2,17 @@
 
 // Wspólna strona kilku turniejów jednej imprezy (223): link z plakatu, wybór
 // kategorii, zgłoszenie drużyny.
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { MapPin, Navigation, Phone, QrCode, Share2 } from 'lucide-react';
 import Header from '@/components/layout/Header';
 import EkranLadowania from '@/components/ui/EkranLadowania';
 import OknoKoduQr from '@/components/turnieje/OknoKoduQr';
+import PanelCyklu from '@/components/turnieje/PanelCyklu';
+import WierszOrganizatora from '@/components/turnieje/WierszOrganizatora';
+import { useAdmin } from '@/lib/admin';
 import { useAuth } from '@/lib/auth';
+import { czyPokazacOrganizatora, pobierzOrganizatora, type OrganizatorTurnieju } from '@/lib/organizatorTurnieju';
 import { useToast } from '@/lib/toast';
 import { zDopiskiemZrodla } from '@/lib/odslony';
 import { adresZgloszeniaGoscia } from '@/lib/zgloszenieDruzyny';
@@ -21,28 +25,41 @@ const wielka = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 export default function CyklClient({ slug }: { slug: string }) {
   const { user } = useAuth();
+  const jestAdmin = useAdmin();
   const { toast } = useToast();
   const [cykl, setCykl] = useState<TurniejCykl | null>(null);
   const [turnieje, setTurnieje] = useState<Turniej[]>([]);
+  const [organizator, setOrganizator] = useState<OrganizatorTurnieju | null>(null);
   const [stan, setStan] = useState<'laduje' | 'gotowe' | 'blad'>('laduje');
   const [qr, setQr] = useState(false);
+
+  const pobierz = useCallback(async () => {
+    const c = await getCyklPoSlugu(slug);
+    const [lista, org] = c
+      ? await Promise.all([getTurniejeCyklu(c.id), pobierzOrganizatora(c.organizatorId).catch(() => null)])
+      : [[], null];
+    return { c, lista, org };
+  }, [slug]);
+  const pokaz = useCallback(({ c, lista, org }: Awaited<ReturnType<typeof pobierz>>) => {
+    setCykl(c);
+    setTurnieje(lista);
+    setOrganizator(org);
+  }, []);
 
   useEffect(() => {
     let aktualne = true;
     (async () => {
       try {
-        const c = await getCyklPoSlugu(slug);
-        const lista = c ? await getTurniejeCyklu(c.id) : [];
+        const dane = await pobierz();
         if (!aktualne) return;
-        setCykl(c);
-        setTurnieje(lista);
+        pokaz(dane);
         setStan('gotowe');
       } catch {
         if (aktualne) setStan('blad');
       }
     })();
     return () => { aktualne = false; };
-  }, [slug]);
+  }, [pobierz, pokaz]);
 
   if (stan === 'laduje') {
     return <div className="flex min-h-screen flex-col bg-canvas"><Header /><EkranLadowania /></div>;
@@ -119,6 +136,10 @@ export default function CyklClient({ slug }: { slug: string }) {
           </div>
         </div>
 
+        {jestAdmin && (
+          <PanelCyklu cykl={cykl} turnieje={turnieje} organizator={organizator?.nazwa ?? null} onZmiana={async () => pokaz(await pobierz())} />
+        )}
+
         <div>
           <h2 className="font-display text-xl font-bold text-ink">Wybierz kategorię</h2>
           <p className="mt-0.5 text-sm text-slate-400">
@@ -176,6 +197,9 @@ export default function CyklClient({ slug }: { slug: string }) {
             <h2 className="mb-1 text-sm font-semibold text-slate-400">O turnieju</h2>
             <p className="max-w-prose whitespace-pre-wrap text-base leading-6 text-slate-200">{cykl.opis}</p>
           </div>
+        )}
+        {organizator?.nazwa && czyPokazacOrganizatora(organizator.nazwa, cykl.organizatorWidoczny) && (
+          <WierszOrganizatora id={cykl.organizatorId} nazwa={organizator.nazwa} avatar={organizator.avatar} />
         )}
       </main>
       {qr && <OknoKoduQr tytul={cykl.nazwa} opis="Po zeskanowaniu otwiera się lista kategorii z zapisami." link={link} onZamknij={() => setQr(false)} />}

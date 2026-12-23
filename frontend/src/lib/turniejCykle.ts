@@ -13,6 +13,7 @@ export function toCykl(row: any): TurniejCykl {
     id: row.id,
     slug: row.slug,
     organizatorId: row.organizator_id,
+    organizatorWidoczny: row.organizator_widoczny ?? undefined,
     nazwa: row.nazwa,
     opis: row.opis ?? undefined,
     miejsceNazwa: row.miejsce_nazwa ?? undefined,
@@ -50,6 +51,27 @@ export async function getTurniejeCyklu(cyklId: string): Promise<Turniej[]> {
     .order('godzina_startu', { ascending: true });
   if (error) throw new Error(error.message);
   return (data ?? []).map(toTurniej);
+}
+
+export interface ZmianaCyklu {
+  /** Konto, które zostaje organizatorem każdego turnieju cyklu. */
+  email?: string;
+  organizatorWidoczny?: boolean;
+  widocznosc?: 'publiczny' | 'na_link';
+}
+
+/** Admin: ustawienia wszystkich turniejów cyklu naraz (231). Bez pola nic się nie zmienia. */
+export async function ustawCykl(cyklId: string, zmiana: ZmianaCyklu): Promise<void> {
+  const { error } = await supabase.rpc('ustaw_cykl', {
+    p_cykl: cyklId,
+    p_email: zmiana.email?.trim() || null,
+    p_organizator_widoczny: zmiana.organizatorWidoczny ?? null,
+    p_widocznosc: zmiana.widocznosc ?? null,
+  });
+  if (error) {
+    if (error.code === 'PGRST202') throw new Error('Ta funkcja jeszcze nie działa na tej bazie (brak migracji 231).');
+    throw new Error(error.message);
+  }
 }
 
 /** Turnieje pogrupowane po dniu, dni i godziny rosnąco. */
