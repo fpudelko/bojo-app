@@ -13,7 +13,7 @@
 // tymczasem push działa od migracji `102`, przypomnienia od `129`, a poczta do
 // gościa bez konta od `133`. Strony zaniżały więc możliwości produktu, a po
 // włączeniu poczty zaczęłyby wprost kłamać. SMS-ów nadal NIE MA
-// (`SHOW_SMS_FEATURES = false`) i to zdanie musi zostać.
+// (kanał z migracji `223` czeka na włączenie) i to zdanie musi zostać.
 
 export type KategoriaFaq = 'podstawy' | 'konto' | 'organizator' | 'pieniadze' | 'ekipa' | 'boiska';
 

@@ -239,7 +239,7 @@ describe('strony treści — brak obietnic bez pokrycia w kodzie', () => {
   //
   // Lista trzyma się kanałów, nie pojedynczych zdań: dopisując kanał, dopisz
   // wzorzec jego zaprzeczenia. SMS-a tu NIE MA i mieć nie powinno — jego Bojo
-  // faktycznie nie wysyła, a `SHOW_SMS_FEATURES` jest wyłączone.
+  // faktycznie nie wysyła: kanał z migracji `223` jest zbudowany, ale wyłączony.
   const NIEPRAWDZIWE_ZAPRZECZENIA: { kanal: string; odkad: string; re: RegExp }[] = [
     // `\S+` zamiast `\w+` NIE jest kosmetyką: w JS `\w` to ASCII, więc wzorzec
     // z `\w` przepuszczał dokładnie to zdanie, które ten test ma łapać —

@@ -261,3 +261,31 @@ describe('konsekwencjeOdwolania', () => {
     expect(zdania[0]).toContain('3 osoby z kontem');
   });
 });
+
+describe('goście z numerem do SMS-ów (223)', () => {
+  const goscie = [
+    uczestnik({ id: 'sms', userId: undefined, isGuest: true }),
+    uczestnik({ id: 'nic', userId: undefined, isGuest: true }),
+    uczestnik({ id: 'mail', userId: undefined, isGuest: true, maGuestEmail: true }),
+  ];
+
+  it('gość z SMS-em przestaje być „powiadom ją sam”, a gość z mailem liczy się raz', () => {
+    expect(komuDojdzie(goscie, 'org', new Set(['sms', 'mail'])))
+      .toEqual({ zKontem: 0, gosciezAdresem: 1, gosciebezAdresu: 1, gosciezSms: 1 });
+  });
+
+  it('okno odwołania mówi, kto dostanie SMS', () => {
+    const zdania = konsekwencjeOdwolania(komuDojdzie(goscie, 'org', new Set(['sms'])));
+    expect(zdania.join(' ')).toContain('1 gość bez konta dostanie SMS.');
+    expect(zdania.join(' ')).toContain('1 osoba bez konta nie podała adresu');
+  });
+
+  it('zmiana samego kosztu nie obiecuje SMS-a, bo baza go nie wyśle', () => {
+    const komu = komuDojdzie(goscie, 'org', new Set(['sms']));
+    const koszt = konsekwencjeZapisu([{ klucz: 'koszt', etykieta: 'Koszt', przed: '', po: '', powiadamia: true }], komu).join(' ');
+    expect(koszt).not.toContain('SMS');
+    expect(koszt).toContain('2 osoby bez konta');
+    const termin = konsekwencjeZapisu([{ klucz: 'termin', etykieta: 'Termin', przed: '', po: '', powiadamia: true }], komu).join(' ');
+    expect(termin).toContain('1 gość bez konta dostanie SMS.');
+  });
+});

@@ -209,7 +209,6 @@ Jedno miejsce, jeden przełącznik. Pełna tabela z miejscami użycia →
 |---|---|---|
 | `SHOW_TURNIEJE` | — | **WYŁĄCZONA ponownie 2026-09-17, tymczasowo** (decyzja właściciela po przeglądzie na żywo: moduł działa, pierwsze wrażenie nie jest gotowe), mimo że wszystkie pięć etapów jest zrobionych. Zastąpiła flagę `SHOW_CUP` (stary „BOJO Cup" usunięty z frontu 2026-09-13, tabele `tournament_*` skasowane migracją `151`). Szczegóły → §6 |
 | ~~`SHOW_GAME_ALERTS`~~ | — | **WŁĄCZONA 2026-09-12.** Powód wyłączenia (brak kanału) zniknął — kanał istnieje (§3). Wejście: „Powiadom mnie, gdy się pojawi" w pustym stanie listy meczów |
-| `SHOW_SMS_FEATURES` | Potwierdzenie SMS + przypomnienia | Brak podpiętej bramki SMS |
 | `FEATURE_RESERVATIONS` | Rezerwacje obiektów, panel menedżera | Brak partnerstw z obiektami. Można włączyć per obiekt przez `fields.booking_enabled` |
 
 ---
@@ -225,7 +224,7 @@ Wcześniejsze wersje tego pliku i `PRZEWODNIK.md` twierdziły, że powiadomień 
 | Logika | `lib/notifications.ts` |
 | UI (dzwonek) | `components/layout/NotificationBell.tsx`, renderowany w `Header.tsx` |
 | E-mail | Edge function `notify-game-alert` → Resend |
-| SMS | Edge function `send-event-sms` → SMSAPI + Twilio |
+| SMS do gościa bez konta | Migracja `223` → edge function `wyslij-sms` → SMSAPI. Włączany w bazie, patrz `docs/sms-plan.md` |
 | Web-push | Migracja `102` — tabela `push_subscriptions`, trigger na `notifications` → edge function `send-push` |
 
 | Poczta do gościa bez konta | Migracja `133`/`137` — `konfiguracja_poczty`, `pg_net` → edge function `powiadom-goscia` → Resend |
@@ -259,8 +258,6 @@ w dzienniku przed wysyłką" siedzą w tamtym README — tu ich nie kopiujemy.
 - **Tabela `games`** (`001`) — zastąpiona przez `events` (`002`), żaden kod jej nie używa.
 - **`/gracze`** — trasa istnieje, ale to `redirect('/wydarzenia')`. Albo zbudować listę
   graczy, albo usunąć trasę.
-- **`RemindersSection`** — renderowany tylko za flagą `SHOW_SMS_FEATURES` z §2.
-  `AlertSetupDialog` od 2026-09-12 renderuje się realnie (pusty stan `/wydarzenia`).
 
 ---
 
@@ -1199,7 +1196,7 @@ ani Serwista: do samego pusha żaden z nich nie jest potrzebny.
       wyłącznie swoje wiersze.
 - [ ] Zapis subskrypcji przez `zaktualizujJedenWiersz()` / zwykły insert z `lib/` —
       **nie z komponentu** (granica z AGENTS.md).
-- [ ] Edge function `send-push` (Deno + `web-push`), wzorowana na `send-event-sms`.
+- [ ] Edge function `send-push` (Deno + `web-push`), wzorowana na dawnej `send-event-sms`.
       Endpoint, który zwróci `410 Gone`, kasujemy z tabeli — inaczej lista subskrypcji
       puchnie o martwe wpisy.
 

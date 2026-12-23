@@ -340,8 +340,9 @@ i `npm run check:docs` przy każdym PR i push na master):
 ## Zanim uznasz, że funkcja nie istnieje — sprawdź flagi
 
 Najczęstsze nieporozumienie w tym repo: funkcja jest zbudowana, ale schowana.
-`SHOW_SMS_FEATURES` (`frontend/src/lib/features.ts`) oraz
-`FEATURE_RESERVATIONS` (`frontend/src/config/features.ts`) są dziś wyłączone.
+`FEATURE_RESERVATIONS` (`frontend/src/config/features.ts`) jest dziś wyłączona.
+**SMS-y do gości nie mają flagi**: stan trzyma baza (`konfiguracja_sms.tryb`, migracja
+`223`), więc pola SMS mogą być niewidoczne przy poprawnym kodzie.
 `SHOW_TURNIEJE` jest **włączona** od 2026-11-30 (wcześniej wyłączona od 2026-09-17).
 Moduł turniejowy budowany etapami od 2026-09-13 — plan
 w [docs/turnieje-plan-duze-klocki.md](./docs/turnieje-plan-duze-klocki.md) i

@@ -1,6 +1,7 @@
 # SMS do gości bez konta: plan
 
-> **Status (2026-12-22): plan, nic nie jest zbudowane. Czeka na decyzje z §2.**
+> **Status (2026-12-23): zbudowane, WYŁĄCZONE.** Decyzje z §2 przyjęte w całości
+> (właściciel, 2026-12-23). Do działania brakuje kroków właściciela z §6.
 > Bramka: zwykły dostawca przez API (SMSAPI). Telefon z kartą SIM (Brama SMS, SMSGate)
 > odrzucony jako kanał produkcyjny: jeden telefon to jeden punkt awarii, a operator może
 > zablokować kartę.
@@ -77,7 +78,7 @@ W SMS-ie to byłby wyjazd na złą godzinę. Dlatego:
 - treść powstaje przy wysyłce, ze stanu aktualnego,
 - odwołanie cofnięte przed wysyłką po prostu znika; cofnięte po wysyłce daje SMS „mecz jednak się odbędzie”,
 - oferta z rezerwy idzie od razu, bo zegar oferty już biegnie,
-- w godzinach 22:00–7:00 czeka do 7:00, chyba że mecz zaczyna się przed 12:00 albo oferta wygasłaby w nocy.
+- w godzinach 22:00–7:00 czeka do 7:00, chyba że mecz zaczyna się przed 12:00.
 
 ### Schemat (migracja `223`, tylko dokłada)
 
@@ -85,7 +86,7 @@ W SMS-ie to byłby wyjazd na złą godzinę. Dlatego:
 |---|---|
 | `event_participants.sms_zgoda_at` | kiedy wyrażono zgodę; NULL = nie wysyłamy. Numery zebrane przez `require_phone` (`198`) **nie mają zgody**, bo tam obiecaliśmy, że numer zobaczy tylko organizator |
 | `event_participants.sms_zgoda_od` | `gosc` albo `organizator` |
-| `konfiguracja_sms` | `url`, `sekret`, `limit_miesieczny`, `wlaczone`; RLS bez polityk |
+| `konfiguracja_sms` | `tryb`, `url`, `sekret`, `numery_testowe`, `limit_miesieczny`; RLS bez polityk |
 | `sms_kolejka` | wpis, mecz, powód, `wyslij_po`, status, części, id u dostawcy, błąd; RLS bez polityk |
 | `sms_wypisani` | skrót numeru, na który nie wolno wysyłać; działa dla wszystkich meczów |
 | `ustaw_telefon_goscia(token, numer)` | bliźniak `ustaw_email_goscia()` (`168`): tylko gdy numeru jeszcze nie ma |
@@ -126,34 +127,24 @@ poczcie, żeby Vitest pilnował długości i znaków.
 
 ---
 
-## 5. Kolejność prac
+## 5. Co zbudowano i co wyszło inaczej niż w planie
 
-Każdy PR można zmergować osobno. Do ostatniego kroku żaden SMS nie wychodzi.
+Migracja `223` z testem `supabase/test/sms.sql`, funkcja `wyslij-sms` z testem
+`trescSms.test.ts`, pola w interfejsie, `/admin/sms`; stary kod SMS (`send-event-sms`,
+Twilio, przypomnienia, „Potwierdzenie SMS”) usunięty. Kolumny i tabela `event_reminders`
+zostały w bazie, bo ich kasowanie wymagałoby ręcznej migracji.
 
-**PR-1. Sprzątanie starego SMS-a.** Kasuje `send-event-sms` (prosi o odpowiedź na nazwę,
-na którą nie da się odpisać, i czyta `phone` zamiast `guest_phone`), Twilio,
-`sendConfirmationSms`, `sendRemovalSms`, `RemindersSection`, `lib/reminders.ts` i pola
-„Potwierdzenie SMS” w edycji meczu. Kolumny i tabela `event_reminders` zostają w bazie:
-ich kasowanie wymagałoby ręcznej migracji i zablokowało kolejkę za sobą.
-Wdrożoną funkcję trzeba usunąć także w panelu Supabase.
+| Plan | Jest | Powód |
+|---|---|---|
+| flaga `SHOW_SMS_FEATURES` | `konfiguracja_sms.tryb` w bazie | próba na własnych numerach i zatrzymanie kanału bez wdrożenia; jedno źródło prawdy dla interfejsu i wysyłki |
+| `wlaczone` tak/nie | `wylaczony` / `test` / `wlaczony` | w próbie SMS wychodzi tylko na `numery_testowe` |
+| oferta wygasająca nocą idzie w nocy | gość z samym numerem nie dostaje oferty 22–7 | kolejka proponuje miejsce następnej osobie, która ma inny kanał; rano wraca do niego |
+| raport doręczenia | tylko przyjęcie przez SMSAPI | doręczenie widać w panelu SMSAPI; własny odbiór raportów to dodatkowy publiczny adres |
 
-**PR-2. Baza.** Migracja `223`, limity, kolejka, zadanie cron `bojo-sms`. Nowy
-`supabase/test/sms.sql` wpięty do `baza-testowa.sh`: kto dostaje, dwie zmiany w 3 minuty
-dają jeden SMS z drugą godziną, odwołaj i przywróć daje zero, brak zgody daje zero,
-limity, noc, wyłączony kanał nie rusza kolejki rezerwowej.
-
-**PR-3. Funkcja `wyslij-sms`.** SMSAPI, treści, tryb testowy z listą dozwolonych numerów,
-dopisanie do `BEZ_JWT` w `wdroz-funkcje.yml`, README z krokami uruchomienia.
-
-**PR-4. Interfejs za flagą `SHOW_SMS_FEATURES`.**
-- zapis gościa: opcjonalny numer i osobna zgoda, domyślnie odznaczona,
-- „Dopisz osobę bez konta”: numer i oświadczenie organizatora (D-1),
-- strona wpisu gościa: „Zostaw numer” oraz „Nie wysyłaj mi SMS-ów”,
-- okno odwołania mówi, ile osób dostanie SMS, a kto nie dostanie niczego,
-- `/admin`: wysłane, części, błędy i zużycie limitu w miesiącu.
-
-**PR-5. Włączenie.** Flaga, polityka prywatności z nazwą dostawcy, FAQ, `zakazaneFrazy.ts`,
-`llms.txt`, `llm-context.md`. Dopiero po próbie z §6.
+**Zostaje do zrobienia przy włączeniu dla wszystkich:** zmienić zdania „Bojo nie wysyła
+SMS-ów” w `content/faq.ts`, `content/jakDziala.ts`, `content/oBojo.ts`,
+`content/dlaczego.ts`, `public/llms.txt` i `docs/llm-context.md` (razem z testem w
+`tresciStron.test.ts`). Do tego czasu są prawdziwe, więc zostały.
 
 ---
 
@@ -163,12 +154,15 @@ dopisanie do `BEZ_JWT` w `wdroz-funkcje.yml`, README z krokami uruchomienia.
 2. Przy zakładaniu konta sprawdzić: aktualną cenę, umowę powierzenia danych, czy linki
    w treści nie są blokowane i czy jest tryb testowy.
 3. Doładować najmniejszą kwotą. **Automatyczne doładowanie wyłączone.**
-4. Po PR-3 wpisać token w Supabase → Edge Functions → Secrets (nigdy w repo ani w czacie)
-   i uruchomić jeden skrypt SQL z konfiguracją.
+4. Sekrety, wdrożenie funkcji i skrypt SQL z konfiguracją: krok po kroku w
+   `supabase/functions/wyslij-sms/README.md`.
 5. Próba na dwóch własnych numerach w różnych sieciach: odwołanie, podwójna zmiana
    godziny, oferta z rezerwy, wyłączenie SMS-ów.
 
-**Wycofanie:** `wlaczone = false` w `konfiguracja_sms` zatrzymuje wysyłkę od razu, bez deployu.
+6. W panelu Supabase usunąć starą funkcję `send-event-sms`.
+7. `tryb = 'wlaczony'` i zmiana zdań publicznych z §5.
+
+**Wycofanie:** `tryb = 'wylaczony'` w `konfiguracja_sms` zatrzymuje wysyłkę od razu, bez deployu.
 
 ---
 

@@ -14,13 +14,14 @@ schowana.** Zanim uznasz coś za niezbudowane, sprawdź tę tabelę.
 |---|---|---|---|
 | `SHOW_TURNIEJE` | `true` | Moduł turniejowy — **włączona ponownie 2026-11-30** (decyzja właściciela po turnieju „Gramy dla Marysi” 28.11, przed serią turniejów mikołajkowych; wcześniej wyłączona 2026-09-17). Trasa `/turnieje` **odpowiada normalnie** — znikają wyłącznie wejścia w nawigacji. Plan → [turnieje-plan-duze-klocki.md](./turnieje-plan-duze-klocki.md) | `app/moje-gry/page.tsx` (link „🏆 Turnieje”), `app/profil/page.tsx` (wiersz „Turnieje”). **Od 2026-11-21** oba wejścia widzi mimo flagi każdy, kto organizuje, współorganizuje albo gra w turnieju, oraz admin (`lib/useMamTurnieje.ts`) |
 | `SHOW_GAME_ALERTS` | `true` | nic — **włączona 2026-09-12** (powód wyłączenia, brak kanału dostarczania, zniknął: poczta i web-push działają) | `app/wydarzenia/EventsListView.tsx` (pusty stan listy), `components/map/VenueExplorer.tsx` (`/mapa`), `components/profil/MojeAlerty.tsx` (`/profil`), `app/boisko/[id]/VenueDetailClient.tsx` (**od 2026-09-21**, pusty stan „Nadchodzące mecze") |
-| `SHOW_SMS_FEATURES` | `false` | Potwierdzenia SMS i przypomnienia | `app/wydarzenia/[id]/edytuj/page.tsx` |
 | `SHOW_TURNIEJ_OGLOSZENIA` | `false` | Ogłoszenia organizatora na stronie turnieju (lista na Info, pasek „Ogłoszenia (N)” na innych zakładkach). **Wyłączona 2026-11-21** przed przekazaniem turnieju w Luboniu; dane i wyzwalacz powiadomień zostają | `app/turnieje/[id]/TurniejClient.tsx` |
 | `SHOW_MIN_PLAYERS_THRESHOLD` | `false` | Toggle progu „gra się odbędzie" i werdykt „Gramy ✓ / Brakuje N do minimum" (wyłączona 2026-08-21, produktowa decyzja — `events.min_players` i logika zostają) | `EventCapacityFields.tsx` (kreator + edycja), `CzyGramyPanel.tsx` |
 | `FEATURE_RESERVATIONS` | z env `NEXT_PUBLIC_FEATURE_RESERVATIONS` | Rezerwacje obiektów | `LeafletMapImpl.tsx`, `app/admin/[fieldId]/page.tsx` |
 
-Pierwsze cztery: `frontend/src/lib/features.ts` (stałe w kodzie).
-Ostatnia: `frontend/src/config/features.ts` (zmienna środowiskowa).
+`FEATURE_RESERVATIONS`: `frontend/src/config/features.ts` (zmienna środowiskowa).
+Pozostałe: `frontend/src/lib/features.ts` (stałe w kodzie).
+
+Do 2026-12-23 była tu jeszcze flaga `SHOW_SMS_FEATURES`. **Usunięta:** stan SMS-ów trzyma baza (`konfiguracja_sms.tryb`, migracja `223`), patrz [SMS do gościa bez konta](#sms-do-gościa-bez-konta-223).
 
 **Gry cykliczne (stałe gierki) nie mają już flagi — usunięte całkowicie (decyzja
 właściciela, runda 9, 2026-09-27).** Nie chowamy modułu, tylko go nie ma: tabele
@@ -78,7 +79,6 @@ Włączane per mecz przy tworzeniu lub edycji, obsługiwane przez `lib/eventFeat
 | Goście bez konta | `allow_guest_adds` | Uczestnicy mogą dopisywać gości — formularz „Dopisz osobę bez konta" widoczny dla każdego potwierdzonego uczestnika (także rezerwowego) do startu meczu, nie tylko organizatora. **Ustawiane wyłącznie w edycji meczu** (`/wydarzenia/[id]/edytuj`, przełącznik w `EventDetailClient.tsx`) — kreator (`/wydarzenia/nowe`) nie ma tej kontrolki i `createEvent()` jej nie wysyła, więc każdy nowy mecz startuje z domyślnym `false`. **Do migracji `132` ten przełącznik nie działał** — polityka zapisu do składu dopuszczała `auth.uid() = user_id`, a wiersz gościa ma `user_id IS NULL`, więc warunek wychodził NULL i uczestnik po kliknięciu „Dodaj” dostawał komunikat o braku uprawnień. Dziś przepuszcza go osobna, wąska gałąź (`czy_moze_dopisac_goscia()`): wiersz musi być gościem bez konta z `added_by = auth.uid()`, mecz musi mieć włączony przełącznik, a dopisujący musi sam być w składzie i nie czekać na akceptację |
 | Kod dołączenia | `join_code` | Wejście przez `/d/[code]` |
 | Przejęcie wpisu gościa | `claim_token` (wydawany funkcją `token_wpisu_goscia()`, nie czytany z wiersza — migracja `127`) | Osoba dopisana ręcznie ma swój zapis pod `/gracz/przejmij/[token]` — sprawdza tam skład, koszt i numer BLIK, wypisuje się i (od Z-5, migracja `168`) sama zostawia e-mail pod przypomnienia, bez zakładania konta; wiązanie z kontem jest jedną z opcji na tej samej stronie, nie jej jedynym celem. Przed startem meczu przycisk przy imieniu w składzie mówi „Wyślij link do zapisu" (treść z `tekstZaproszeniaGoscia()`, wariant skład/rezerwa — Z-4); po starcie, na karcie „Po meczu", zostaje „Zaproś do Bojo" i prosi o konto (wariant `poMeczu`). Wysłać może też ten, kto gościa dopisał (`allowGuestAdds`), nie tylko organizator — `mozeZaprosic()` w `EventDetailClient.tsx`. Przycisk jest identyczny w składzie i na rezerwie — gość-rezerwowy też ma `claim_token`. Zaraz po dodaniu gościa (`handleAddGuest()`) otwiera się modal `GuestInviteNudge.tsx` z tą samą argumentacją, proaktywnie — raz na wydarzenie (`localStorage`, klucz `bojo:goscie-cta-widziano:<eventId>`), żeby organizator dopisujący kilkanaście osób pod rząd nie dostał tylu samo modali. Toast „Gość dodany"/„Komplet — gość dodany na rezerwę" pokazuje się tylko wtedy, gdy modal NIE wyskakuje (już widziany dla tego meczu) — inaczej dwa komunikaty niosące tę samą informację pokazywały się naraz. Gdy modal wyskakuje, informację o rezerwie przejmuje jego podtytuł (`naRezerwie`), a przycisk „Dodaj kolejnego" wraca do formularza bez dodatkowego resetowania (pole jest już czyszczone po udanym dodaniu). **E-mail gościa** (`ustaw_email_goscia()`, migracja `168`) ustawia się przez formularz na stronie zapisu TYLKO RAZ — token jest uprawnieniem do pierwszego adresu, nie hasłem, więc nie pozwala nadpisać już ustawionego; po sukcesie leci potwierdzenie istniejącym powodem `zapis` (`133`) |
-| Potwierdzenie SMS | `require_sms_confirmation`, `confirmation_deadline_h` | **ukryte — `SHOW_SMS_FEATURES`** |
 
 **Organizator nie jest swoim dłużnikiem (migracja `160`).** Gdy organizator gra we
 własnym meczu, jego wiersz w składzie ma `has_paid = false` jak każdy inny, dopóki
@@ -2863,7 +2863,7 @@ i działa wszędzie; pinezka w nim jest skrótem, nie jedyną drogą.
 |---|---|
 | **Sport** | `SportChip`, ten sam co w arkuszu filtrów i tak samo WIELOKROTNY (migracja `152`) — dotknięcie dokłada sport albo go zdejmuje. Pusty wybór = dowolny sport, dzięki czemu nie trzeba piątej ikony „Wszystkie" |
 | **Gdzie** *(wymagane)* | `WyborMiejscowosci` — pole na nazwę/kod pocztowy z pinezką obok, a po wybraniu suwak promienia po wspólnej skali `PROMIENIE_SUWAK_KM` |
-| **Czym dać znać** | dzwonek (zawsze) / mail (`kanal_email`) / push (stan + włącznik) / SMS za flagą |
+| **Czym dać znać** | dzwonek (zawsze) / mail (`kanal_email`) / push (stan + włącznik) / SMS do gościa bez konta (`223`, domyślnie wyłączony w bazie) |
 
 Wartości z filtrów (`domyslneZFiltrow`) nadal **wypełniają** trzy pierwsze pola przy
 otwarciu — więc kto przyszedł z ustawionych filtrów, sprawdza je wzrokiem zamiast
@@ -2943,7 +2943,7 @@ tylko dla jednego — i to jest celowe:
   STAN (`stanPush()`) i, gdy się da, jedno kliknięcie włączenia; **drugiego przełącznika
   tu nie ma**, bo dwa miejsca na jedną rzecz rozjeżdżają się przy pierwszej zmianie,
 - **mail** — jedyny realny wybór, kolumna `kanal_email`,
-- **SMS** — za `SHOW_SMS_FEATURES`, bramki nie ma.
+- **SMS** — tylko do gościa bez konta (`223`); do kont nie wysyłamy.
 
 **ZNALEZIONE PRZY OKAZJI: `game_alert` nie był w żadnej z trzech list powiadomień.**
 Typ wstawia funkcja brzegowa `notify-game-alert`, a `typyPowiadomien.test.ts` skanował
@@ -3632,7 +3632,7 @@ dzień później, patrz niżej.
   „Zaproponuj podział na drużyny”.
 - **Gość bez konta podaje dalej e-mail** (świadomie bez zmian): „e-mail albo telefon”
   wymaga migracji (`dolacz_do_meczu_jako_goscie` żąda e-maila i po nim wykrywa
-  duplikaty), a SMS-y są wyłączone (`SHOW_SMS_FEATURES`), więc gość z samym telefonem
+  duplikaty), a SMS-ów wtedy nie było (od `223` są, za osobną zgodą), więc gość z samym telefonem
   nie dostałby żadnego powiadomienia.
 
 **Zakładka „Ustawienia" znika z paska dla kogokolwiek bez `canManageEvent`** — treść
@@ -4624,7 +4624,7 @@ powodu (patrz niżej, „`reply_to` ma tylko NASZA poczta").
 
 Treść i renderery są w `notify-game-alert/tresc.ts` (czysty TS, bez `Deno`), testowane
 w `frontend/src/__tests__/alertGry.test.ts` — tym samym wzorcem co `powiadom-goscia`.
-| SMS | Edge function `send-event-sms` → SMSAPI + Twilio |
+| SMS do gościa bez konta | Migracja `223` — `sms_kolejka`, `pg_cron` → edge function `wyslij-sms` → SMSAPI. **Wyłączony, dopóki `konfiguracja_sms.tryb` nie jest `wlaczony`** |
 
 Wpisy do `notifications` powstają wyłącznie z wyzwalaczy w bazie albo z wąsko
 uprawnionych funkcji RPC (`SECURITY DEFINER`) — tabela ma polityki SELECT i UPDATE dla
@@ -7242,3 +7242,29 @@ Drugi przegląd (Lovable) zaproponował kilkanaście zmian; właściciel wybrał
 - **„Udostępnij” na stronie turnieju** ma trzy pozycje: Wyślij link, Kopiuj link, Pokaż kod QR.
 - **Lista turniejów bez pływającego „Nowy turniej”**: turniej zakłada się plusem w dolnym
   menu. „Nowa ekipa” na `/grupy` zostaje, ale pod listą jest odstęp na jego wysokość.
+
+---
+
+## SMS do gościa bez konta (`223`)
+
+Gość bez adresu e-mail nie dowiadywał się o niczym, a tak wygląda większość osób
+dopisanych ręcznie. SMS dostaje gość **z numerem i osobną zgodą**, gdy: mecz odwołano,
+odwołany mecz wrócił, zmienił się termin albo miejsce, zwolniło się miejsce z rezerwy.
+Gość, który ma e-mail, dostaje SMS dopiero poniżej 48 h do meczu.
+
+| Gdzie | Co |
+|---|---|
+| Zapis bez konta (strona meczu) | zgoda domyślnie odznaczona, numer pojawia się po zaznaczeniu (`ZgodaSms.tsx`) |
+| „Dopisz osobę bez konta" | numer z oświadczeniem, że osoba wie i się zgadza (`DopiszGoscia.tsx`) |
+| `/gracz/przejmij/[token]` | zostawienie numeru i „Nie wysyłajcie mi SMS-ów", także po odwołaniu (`SmsGoscia.tsx`) |
+| Okna odwołania i zmiany terminu | „N gości bez konta dostanie SMS" (`komuDojdzie()`) |
+| `/admin/sms` | stan, zużycie limitu, 50 ostatnich z powodem błędu; bez numerów |
+
+**Pola pokazują się tylko przy włączonym kanale.** Stan siedzi w bazie
+(`konfiguracja_sms.tryb`: `wylaczony`, `test`, `wlaczony`), nie we fladze: próbę na
+własnych numerach robi się bez wdrożenia, a wyłączenie działa od razu. W trybie `test`
+pola widać tylko w meczach organizatora-administratora.
+
+Numer zebrany przez „Wymagaj numeru telefonu" (`198`) **nie jest zgodą na SMS**.
+Reguły wysyłki i limity → [baza-danych.md](./baza-danych.md), decyzje →
+[sms-plan.md](./sms-plan.md), uruchomienie → `supabase/functions/wyslij-sms/README.md`.

@@ -23,7 +23,6 @@ function fakeEvent(overrides: Partial<EventItem> = {}): EventItem {
     visibility: 'public',
     createdAt: '2026-01-01T00:00:00Z',
     status: 'active',
-    requireSmsConfirmation: false,
     trackAttendance: false,
     teamMode: 'brak',
     trackPayments: false,

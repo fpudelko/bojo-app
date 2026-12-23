@@ -8,7 +8,7 @@
 > Nazwa Bojo pokrywa się z potocznym polskim słowem oznaczającym boisko; ten
 > dokument dotyczy aplikacji bojo.pl.
 
-**Stan na:** 2026-12-21 · migracja `222` · 69 tabel
+**Stan na:** 2026-12-23 · migracja `223` · 72 tabele
 
 ---
 
@@ -96,7 +96,8 @@ a mimo to nikt tej funkcji w interfejsie nie znajdzie.
 | Status | Co obejmuje |
 |---|---|
 | **PRODUKCJA** — działa i jest widoczne | katalog boisk i mapa, mecze publiczne i prywatne, zapisy z listą rezerwową, „Obserwuję", drużyny, wyniki, rejestrowanie płatności, grupy, powiadomienia in-app, alert o nowym meczu w okolicy, panel admina |
-| **UKRYTE ZA FLAGĄ** — kod jest, wejścia w nawigacji nie ma | potwierdzenia i przypomnienia SMS, rezerwacje obiektów, próg minimum graczy „gra się odbędzie" |
+| **UKRYTE ZA FLAGĄ** — kod jest, wejścia w nawigacji nie ma | rezerwacje obiektów, próg minimum graczy „gra się odbędzie" |
+| **ZBUDOWANE, JESZCZE NIEWŁĄCZONE** | SMS do gościa bez konta o odwołaniu, zmianie terminu i zwolnionym miejscu. Bojo dziś nie wysyła SMS-ów |
 | **NIE ISTNIEJE** — patrz „Czego Bojo NIE robi" | rankingi, ocena poziomu, realne płatności |
 
 Aktualny stan flag i miejsca ich użycia → [docs/funkcje.md](./funkcje.md#flagi-funkcji).
@@ -498,7 +499,7 @@ Zapora przed zmyślaniem. Poniższe **nie istnieje** w Bojo — nie zakładaj, �
 - **Publiczna lista graczy** — trasa `/gracze` przekierowuje na listę meczów.
 - **Osobny backend, API ani kontrolery.**
 
-Osobna kategoria: funkcje **zbudowane, ale ukryte za flagami** — potwierdzenia SMS,
+Osobna kategoria: funkcje **zbudowane, ale ukryte za flagami** —
 rezerwacje obiektów, próg minimum graczy „gra się odbędzie". Kod istnieje,
 wejścia w nawigacji nie ma. Aktualny stan flag →
 [docs/funkcje.md](./funkcje.md#flagi-funkcji).
@@ -541,6 +542,22 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 ## Ostatnie zmiany
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
+
+### 2026-12-23 — Bojo: przygotowany SMS do gościa bez konta (jeszcze niewłączony)
+
+PROBLEM: osoba dopisana do meczu Bojo ręcznie, bez konta i bez e-maila, nie dowiadywała
+się o odwołaniu ani o zmianie godziny. Organizator musiał napisać do niej sam.
+
+ROZWIĄZANIE BOJO: gość bez konta może zostawić numer i osobno zgodzić się na SMS, a kto
+dopisuje osobę, może podać jej numer za jej zgodą. SMS wychodzi przy odwołaniu,
+przywróceniu, zmianie terminu lub miejsca i przy zwolnionym miejscu z rezerwy. Nie
+wychodzi przy zmianie kosztu, jako przypomnienie ani jako reklama. Każdy SMS ma link do
+strony zapisu, na której SMS-y wyłącza się jednym kliknięciem. Osoby z kontem SMS-ów nie
+dostają. **Kanał jest zbudowany, ale wyłączony: dziś Bojo nie wysyła SMS-ów.**
+
+MECHANIKA: migracja `223` (`konfiguracja_sms`, `sms_kolejka`, `sms_wypisani`), zadanie
+`bojo-sms`, funkcja brzegowa `wyslij-sms` (SMSAPI), `lib/sms.ts`, `ZgodaSms.tsx`,
+`SmsGoscia.tsx`, `/admin/sms`. Szczegóły: [docs/sms-plan.md](./sms-plan.md).
 
 ### 2026-12-22 — Turniej w Bojo: „Wygeneruj terminarz” numeruje mecze w kolejności gry
 
@@ -830,25 +847,3 @@ MECHANIKA: `app/wydarzenia/[id]/EventDetailClient.tsx` (blok `data-status-meczu`
 `app/wydarzenia/[id]/edytuj/page.tsx`, `components/EventBrowseCard.tsx`,
 `app/wydarzenia/EventsListView.tsx`, `metadataDlaMeczu()` w `app/wydarzenia/[id]/eventMeta.ts`,
 `components/home/landing/liczbyBojo.ts`. Bez migracji.
-
-### 2026-12-20 — Turniej w Bojo: osobny czas meczu w fazie pucharowej
-
-PROBLEM: turnieje firmowe i halowe często grają drabinkę dłużej niż grupy (np. grupy
-11 minut, ćwierćfinały i finał 12 minut). Ustawienia turnieju w Bojo miały jedno pole
-„Czas meczu”, więc organizator nie mógł tego ustawić sam, a terminarz dawał każdemu
-meczowi ten sam odstęp.
-
-ROZWIĄZANIE BOJO: w turnieju „grupy, potem puchar” Zasady gry w Bojo mają dwa pola:
-„Czas meczu w grupach” i „Czas meczu w pucharze”. Generowany terminarz rozstawia mecze
-drabinki co czas pucharu plus przerwa, zegar meczu i automatyczny start/koniec liczą
-czas fazy, a strona turnieju pokazuje oba czasy. Zmiana czasu nie przesuwa godzin
-w gotowym terminarzu; trzeba wygenerować go jeszcze raz.
-
-MECHANIKA: migracja `221` (`turnieje.czas_meczu_puchar_min`, funkcja
-`czas_gry_meczu_min()`), `czasGryMeczu()` w `lib/zegarMeczu.ts`; szczegóły w
-[funkcje.md](./funkcje.md) i [baza-danych.md](./baza-danych.md).
-
-PYTANIA:
-- Czy w turnieju w Bojo mecze pucharowe mogą trwać dłużej niż grupowe?
-- Gdzie organizator ustawia czas meczu fazy pucharowej w Bojo?
-- Czy zmiana czasu meczu przesuwa godziny w gotowym terminarzu turnieju w Bojo?

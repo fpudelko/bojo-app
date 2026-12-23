@@ -62,6 +62,8 @@ import {
   awansujZRezerwy, cofnijNaRezerwe, getWypisania, momentZapisu, czasRezerwyTekst,
 } from '@/lib/events';
 import { mojTelefon, zapiszMojTelefon, telefonySkladu, przygotujTelefon, czyBladBrakuTelefonu } from '@/lib/telefon';
+import { smsDlaMeczu, goscieZSms, numerDoSms, ustawTelefonGoscia, ustawSmsGoscia } from '@/lib/sms';
+import ZgodaSms from '@/components/events/ZgodaSms';
 import TelefonUczestnika from '@/components/events/TelefonUczestnika';
 import { invitePlayers, odbiorcyPowtorki, poprzedniSklad } from '@/lib/playerInvites';
 import {
@@ -644,6 +646,12 @@ export default function EventDetailClient() {
   const [joinPhone, setJoinPhone] = useState('');
   const [joinPhoneError, setJoinPhoneError] = useState<string | null>(null);
   const [guestPhone, setGuestPhone] = useState('');
+  // SMS-y do gości bez konta (migracja `223`).
+  const [smsCzynne, setSmsCzynne] = useState(false);
+  const [smsZgodaGoscia, setSmsZgodaGoscia] = useState(false);
+  const [dopisywanySms, setDopisywanySms] = useState(false);
+  const [dopisywanyNumer, setDopisywanyNumer] = useState('');
+  const [wpisyZSms, setWpisyZSms] = useState<Set<string>>(new Set());
   // Numery składu dla organizatora: id wpisu → numer (`telefony_skladu()`).
   const [telefonySkladuMapa, setTelefonySkladuMapa] = useState<Record<string, string> | null>(null);
   // Guest self-signup
@@ -1073,6 +1081,24 @@ export default function EventDetailClient() {
       .catch((e) => console.warn('[telefony_skladu]', e));
     return () => { anulowane = true; };
   }, [widzeTelefonySkladu, event, participants]);
+
+  // Czy ten mecz zbiera numery do SMS-ów. Przy wyłączonym kanale `false`.
+  const idMeczu = event?.id;
+  useEffect(() => {
+    if (!idMeczu) return;
+    let anulowane = false;
+    void smsDlaMeczu(idMeczu).then((v) => { if (!anulowane) setSmsCzynne(v); });
+    return () => { anulowane = true; };
+  }, [idMeczu]);
+
+  const zarzadzaSkladem = !!user
+    && (user.id === event?.organizerId || !!myDelegate?.canEdit || !!myDelegate?.canManageSquad);
+  useEffect(() => {
+    if (!smsCzynne || !zarzadzaSkladem || !idMeczu) return;
+    let anulowane = false;
+    void goscieZSms(idMeczu).then((v) => { if (!anulowane) setWpisyZSms(v); });
+    return () => { anulowane = true; };
+  }, [smsCzynne, zarzadzaSkladem, idMeczu, participants]);
 
   // Skład poprzedniego meczu (B4). Liczy się tylko u kogoś, kto może
   // zapraszać do składu, i na nowo po każdej zmianie składu, żeby osoba,
@@ -1575,6 +1601,9 @@ export default function EventDetailClient() {
       if (event.requirePhone && !numerGoscia) {
         throw new Error('Podaj numer telefonu, organizator tego meczu go wymaga.');
       }
+      // Sprawdzany PRZED zapisem: literówka w numerze nie może wyjść dopiero
+      // wtedy, gdy człowiek jest już w składzie, a okno zniknęło.
+      const numerSms = smsCzynne && smsZgodaGoscia ? numerDoSms(guestPhone) : null;
       const result = await joinEventAsGuest(
         event.id,
         guestName,
@@ -1583,6 +1612,10 @@ export default function EventDetailClient() {
         payment,
         numerGoscia,
       );
+      if (numerSms && result.claimToken) {
+        await ustawTelefonGoscia(result.claimToken, numerSms)
+          .catch((e) => toast(e instanceof Error ? e.message : 'Nie udało się zapisać numeru', 'error'));
+      }
       // Odśwież listę uczestników PRZED pokazaniem ekranu zachęty — bez tego
       // wpis w bazie się udawał, ale lokalny stan komponentu go nie widział,
       // więc gość znikał z listy po zamknięciu modala.
@@ -1798,17 +1831,27 @@ export default function EventDetailClient() {
     } finally { setBusy(false); }
   };
 
+  const smsDopisywanego = smsCzynne
+    ? { zgoda: dopisywanySms, onZgoda: setDopisywanySms, numer: dopisywanyNumer, onNumer: setDopisywanyNumer }
+    : undefined;
+
   const handleAddGuest = async () => {
     if (!guestName.trim()) return;
     setBusy(true);
     try {
       const dodanyGosc = guestName.trim();
-      const { claimToken, isReserve: onReserve } = await addGuest(
+      const { id: idGoscia, claimToken, isReserve: onReserve } = await addGuest(
         event.id, dodanyGosc, false, user?.id ?? undefined, guestRole === 'goalkeeper',
         emailDopisywanegoGoscia,
       );
+      if (smsCzynne && dopisywanySms) {
+        await ustawSmsGoscia(idGoscia, dopisywanyNumer)
+          .catch((e) => toast(e instanceof Error ? e.message : 'Nie udało się zapisać numeru', 'error'));
+      }
       setGuestName('');
       setEmailDopisywanegoGoscia('');
+      setDopisywanySms(false);
+      setDopisywanyNumer('');
       setGuestRole('player');
       await load();
 
@@ -2353,7 +2396,8 @@ export default function EventDetailClient() {
    * jedynym kanałem, jaki mają.
    */
   const handleCancel = async () => {
-    const komu = komuDojdzie(participants, event.organizerId);
+    // Świeżo z bazy: limity i godzina do meczu zmieniają się bez zmiany składu.
+    const komu = komuDojdzie(participants, event.organizerId, smsCzynne ? await goscieZSms(event.id) : undefined);
     const wybor = await potwierdz({
       tytul: 'Odwołać mecz?',
       konsekwencje: [
@@ -4397,7 +4441,7 @@ export default function EventDetailClient() {
                     organizator ma coś do zrobienia. Przycisk przy imieniu zostaje
                     dla wszystkich. */}
                 {(isOrganizer || canManageSquad) && (() => {
-                  const gosciBezeMaila = niePrzejeciGoscie.filter((p) => !p.maGuestEmail);
+                  const gosciBezeMaila = niePrzejeciGoscie.filter((p) => !p.maGuestEmail && !wpisyZSms.has(p.id));
                   if (gosciBezeMaila.length === 0) return null;
                   const n = gosciBezeMaila.length;
                   return (
@@ -4736,6 +4780,7 @@ export default function EventDetailClient() {
                     guestRole={guestRole}
                     onGuestRoleChange={setGuestRole}
                     onAdd={handleAddGuest}
+                    sms={smsDopisywanego}
                     busy={busy}
                   />
                 </div>
@@ -4779,6 +4824,7 @@ export default function EventDetailClient() {
                   guestRole={guestRole}
                   onGuestRoleChange={setGuestRole}
                   onAdd={handleAddGuest}
+                  sms={smsDopisywanego}
                   busy={busy}
                 />
               </div>
@@ -5569,9 +5615,9 @@ export default function EventDetailClient() {
         // z nich faktycznie pójdzie powiadomienie. Ta sama funkcja, której
         // używa okno odwołania (`konsekwencjeOdwolania`), tu z jedną zmianą —
         // terminem, która zawsze powiadamia.
-        const komuZmianaTerminu = komuDojdzie(participants, event.organizerId);
+        const komuZmianaTerminu = komuDojdzie(participants, event.organizerId, wpisyZSms);
         const laczniePowiadomieni = komuZmianaTerminu.zKontem + komuZmianaTerminu.gosciezAdresem
-          + komuZmianaTerminu.gosciebezAdresu;
+          + komuZmianaTerminu.gosciebezAdresu + (komuZmianaTerminu.gosciezSms ?? 0);
         const konsekwencjeZmianyTerminu = konsekwencjeZapisu(
           [{ klucz: 'termin', etykieta: 'Termin', przed: '', po: '', powiadamia: true }],
           komuZmianaTerminu,
@@ -6166,6 +6212,18 @@ export default function EventDetailClient() {
                   </p>
                 </div>
               )}
+              {smsCzynne && (
+                <ZgodaSms
+                  etykieta="Chcę też SMS, gdy mecz się zmieni albo odwoła"
+                  opis="Tylko o tym meczu, także gdy zwolni się miejsce z rezerwy. Wyłączysz to jednym kliknięciem."
+                  zgoda={smsZgodaGoscia}
+                  onZgoda={setSmsZgodaGoscia}
+                  numer={guestPhone}
+                  onNumer={setGuestPhone}
+                  bezPola={event.requirePhone}
+                  disabled={guestBusy}
+                />
+              )}
             </div>
 
             {/* Komplet w wybranej roli — ta sama zapowiedź co w dialogu dla
@@ -6352,7 +6410,7 @@ export default function EventDetailClient() {
               const braki: string[] = [];
               if (!guestName.trim()) braki.push('imię');
               if (!guestEmail.trim()) braki.push('e-mail');
-              if (event.requirePhone && !guestPhone.trim()) braki.push('numer telefonu');
+              if ((event.requirePhone || (smsCzynne && smsZgodaGoscia)) && !guestPhone.trim()) braki.push('numer telefonu');
               // Only when there is something to choose: a paid match with no
               // payment method (the creator warns, it does not block) used to
               // leave a guest with a disabled button and nothing to pick.
@@ -6380,7 +6438,7 @@ export default function EventDetailClient() {
                 onClick={handleJoinAsGuest}
                 isLoading={guestBusy}
                 disabled={!guestName.trim() || !guestEmail.trim() || (event.costGrosze > 0 && event.acceptedPaymentMethods.length > 0 && !guestPaymentMethod)
-                  || (event.requirePhone && !guestPhone.trim())
+                  || ((event.requirePhone || (smsCzynne && smsZgodaGoscia)) && !guestPhone.trim())
                   || (guestRolaPelna && !event.reserveEnabled)}
                 variant={event.requireApproval && !isFull ? 'akceptacja' : 'accent'}
                 className="flex-1"

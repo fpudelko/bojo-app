@@ -137,12 +137,10 @@ export type EventStatus = 'active' | 'cancelled';
 export type TeamMode = 'brak' | 'reczne' | 'kapitanowie' | 'losowe';
 
 export interface EventAdvancedSettings {
-  requireSmsConfirmation: boolean;
   teamMode: TeamMode;
   trackPayments: boolean;
   showPaymentStatus: boolean;
   trackResults: boolean;
-  confirmationDeadlineH: number;
   costGrosze: number;
 }
 
@@ -194,12 +192,10 @@ export interface EventItem {
   fieldCity?: string;
   groupId?: string;      // optional group this event belongs to
   // advanced features (always present, default false/0/'brak')
-  requireSmsConfirmation: boolean;
   teamMode: TeamMode;
   trackPayments: boolean;
   showPaymentStatus: boolean;
   trackResults: boolean;
-  confirmationDeadlineH: number;
   costGrosze: number;
   teamsPublished: boolean;
   allowGuestAdds: boolean;
@@ -324,12 +320,10 @@ export interface EventCreate {
   customLocationName?: string;
   customAddress?: string;
   // advanced (optional, default false)
-  requireSmsConfirmation?: boolean;
   teamMode?: TeamMode;
   trackPayments?: boolean;
   showPaymentStatus?: boolean;
   trackResults?: boolean;
-  confirmationDeadlineH?: number;
   costGrosze?: number;
   requireApproval?: boolean;
   requirePhone?: boolean;
@@ -344,23 +338,6 @@ export interface EventCreate {
   acceptedSportsCards?: SportsCardProvider[];
   sportsCardDiscountGrosze?: number | null;
   sportsCardOtherName?: string;
-}
-
-// ---------------------------------------------------------------------------
-// Reminders
-// ---------------------------------------------------------------------------
-
-export type ReminderChannel = 'sms' | 'email' | 'both';
-
-export interface EventReminder {
-  id: string;
-  eventId: string;
-  offsetMinutes: number;
-  message?: string;
-  channel: ReminderChannel;
-  sent: boolean;
-  sentAt?: string;
-  createdAt: string;
 }
 
 // ---------------------------------------------------------------------------

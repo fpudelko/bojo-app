@@ -87,6 +87,9 @@ export interface KomuDojdzie {
   gosciezAdresem: number;
   /** Goście bez konta bez adresu — dla nich czat organizatora to jedyny kanał. */
   gosciebezAdresu: number;
+  /** Goście bez adresu, do których wyjdzie SMS (migracja `223`). Rozłączne
+   *  z `gosciebezAdresu`. Brak pola = kanał SMS nieczynny. */
+  gosciezSms?: number;
 }
 
 // ---------------------------------------------------------------------------
@@ -304,10 +307,16 @@ export function czyPowiadamia(zmiany: ZmianaPola[]): boolean {
  * bo wyzwalacze `065` i `114` nie zawężają odbiorców do grających: zmiana
  * terminu unieważnia plany tak samo osobie z kolejki.
  */
-export function komuDojdzie(uczestnicy: EventParticipant[], organizerId: string): KomuDojdzie {
+export function komuDojdzie(
+  uczestnicy: EventParticipant[],
+  organizerId: string,
+  /** Wpisy, do których baza wyśle SMS (`goscieZSms()`). */
+  zSms?: Set<string>,
+): KomuDojdzie {
   let zKontem = 0;
   let gosciezAdresem = 0;
   let gosciebezAdresu = 0;
+  let gosciezSms = 0;
 
   for (const p of uczestnicy) {
     if (p.userId) {
@@ -318,10 +327,11 @@ export function komuDojdzie(uczestnicy: EventParticipant[], organizerId: string)
     // więc pytamy o kolumnę pochodną z `137` — ona niesie sam FAKT „da się
     // do niego napisać", bez treści.
     if (p.maGuestEmail) gosciezAdresem += 1;
+    else if (zSms?.has(p.id)) gosciezSms += 1;
     else gosciebezAdresu += 1;
   }
 
-  return { zKontem, gosciezAdresem, gosciebezAdresu };
+  return { zKontem, gosciezAdresem, gosciebezAdresu, ...(gosciezSms > 0 ? { gosciezSms } : {}) };
 }
 
 // ---------------------------------------------------------------------------
@@ -355,8 +365,15 @@ export function konsekwencjeZapisu(
     if (komu.gosciezAdresem > 0) {
       zdania.push(`${withCount(komu.gosciezAdresem, 'gość', 'gości', 'gości')} bez konta dostanie e-mail.`);
     }
-    if (komu.gosciebezAdresu > 0) {
-      zdania.push(`${withCount(komu.gosciebezAdresu, 'osoba', 'osoby', 'osób')} bez konta nie podała adresu, powiadom ją sam.`);
+    // SMS wychodzi tylko o terminie i miejscu; o samym koszcie baza milczy.
+    const smsWyjdzie = zmiany.some((z) => z.klucz === 'termin' || z.klucz === 'miejsce');
+    const zSms = smsWyjdzie ? komu.gosciezSms ?? 0 : 0;
+    const bezKanalu = komu.gosciebezAdresu + (smsWyjdzie ? 0 : komu.gosciezSms ?? 0);
+    if (zSms > 0) {
+      zdania.push(`${withCount(zSms, 'gość', 'gości', 'gości')} bez konta dostanie SMS.`);
+    }
+    if (bezKanalu > 0) {
+      zdania.push(`${withCount(bezKanalu, 'osoba', 'osoby', 'osób')} bez konta nie podała adresu, powiadom ją sam.`);
     }
   } else if (zmiany.length > 0) {
     // Cisza też jest informacją, i to potrzebną: bez tego zdania organizator
@@ -402,6 +419,9 @@ export function konsekwencjeOdwolania(komu: KomuDojdzie): string[] {
 
   if (komu.gosciezAdresem > 0) {
     zdania.push(`${withCount(komu.gosciezAdresem, 'gość', 'gości', 'gości')} bez konta dostanie e-mail.`);
+  }
+  if (komu.gosciezSms) {
+    zdania.push(`${withCount(komu.gosciezSms, 'gość', 'gości', 'gości')} bez konta dostanie SMS.`);
   }
   if (komu.gosciebezAdresu > 0) {
     zdania.push(`${withCount(komu.gosciebezAdresu, 'osoba', 'osoby', 'osób')} bez konta nie podała adresu, powiadom ją sam.`);
