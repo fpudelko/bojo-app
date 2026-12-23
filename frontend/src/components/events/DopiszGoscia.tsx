@@ -3,6 +3,8 @@
 import { useState } from 'react';
 import { UserPlus, X } from 'lucide-react';
 import Button from '@/components/ui/Button';
+import { validatePhone } from '@/lib/validation';
+import ZgodaSms from '@/components/events/ZgodaSms';
 import { WARSTWA } from '@/lib/warstwy';
 
 /**
@@ -26,6 +28,7 @@ export default function DopiszGoscia({
   onGuestRoleChange,
   onAdd,
   busy,
+  sms,
 }: {
   guestName: string;
   onGuestNameChange: (v: string) => void;
@@ -36,11 +39,15 @@ export default function DopiszGoscia({
   onGuestRoleChange: (r: 'player' | 'goalkeeper') => void;
   onAdd: () => void;
   busy: boolean;
+  /** Numer do SMS-ów (migracja `224`). `undefined` = kanał nieczynny. */
+  sms?: { zgoda: boolean; onZgoda: (v: boolean) => void; numer: string; onNumer: (v: string) => void };
 }) {
   const [open, setOpen] = useState(false);
 
+  const smsBezNumeru = !!sms?.zgoda && !validatePhone(sms.numer.trim());
+
   const dodaj = () => {
-    if (!guestName.trim()) return;
+    if (!guestName.trim() || smsBezNumeru) return;
     onAdd();
     setOpen(false);
   };
@@ -98,6 +105,17 @@ export default function DopiszGoscia({
               className="mt-2 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
             />
 
+            {sms && (
+              <div className="mt-3">
+                <ZgodaSms
+                  etykieta="Wyślij tej osobie SMS, gdy mecz się zmieni albo odwoła"
+                  opis="Zaznacz tylko, jeśli ta osoba o tym wie i się zgadza."
+                  {...sms}
+                  disabled={busy}
+                />
+              </div>
+            )}
+
             {gkEnabled && (
               <div className="mt-2 flex gap-2">
                 {([['field', 'Zawodnik z pola'], ['gk', '🧤 Bramkarz']] as const).map(([r, label]) => (
@@ -130,7 +148,7 @@ export default function DopiszGoscia({
 
             <Button
               onClick={dodaj}
-              disabled={busy || !guestName.trim()}
+              disabled={busy || !guestName.trim() || smsBezNumeru}
               isLoading={busy}
               className="mt-3 w-full"
             >

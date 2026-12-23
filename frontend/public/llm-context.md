@@ -8,7 +8,7 @@
 > Nazwa Bojo pokrywa się z potocznym polskim słowem oznaczającym boisko; ten
 > dokument dotyczy aplikacji bojo.pl.
 
-**Stan na:** 2026-12-23 · migracja `223` · 70 tabel
+**Stan na:** 2026-12-23 · migracja `224` · 73 tabele
 
 ---
 
@@ -96,7 +96,8 @@ a mimo to nikt tej funkcji w interfejsie nie znajdzie.
 | Status | Co obejmuje |
 |---|---|
 | **PRODUKCJA** — działa i jest widoczne | katalog boisk i mapa, mecze publiczne i prywatne, zapisy z listą rezerwową, „Obserwuję", drużyny, wyniki, rejestrowanie płatności, grupy, powiadomienia in-app, alert o nowym meczu w okolicy, panel admina |
-| **UKRYTE ZA FLAGĄ** — kod jest, wejścia w nawigacji nie ma | potwierdzenia i przypomnienia SMS, rezerwacje obiektów, próg minimum graczy „gra się odbędzie" |
+| **UKRYTE ZA FLAGĄ** — kod jest, wejścia w nawigacji nie ma | rezerwacje obiektów, próg minimum graczy „gra się odbędzie" |
+| **ZBUDOWANE, JESZCZE NIEWŁĄCZONE** | SMS do gościa bez konta o odwołaniu, zmianie terminu i zwolnionym miejscu. Bojo dziś nie wysyła SMS-ów |
 | **NIE ISTNIEJE** — patrz „Czego Bojo NIE robi" | rankingi, ocena poziomu, realne płatności |
 
 Aktualny stan flag i miejsca ich użycia → [docs/funkcje.md](./funkcje.md#flagi-funkcji).
@@ -499,7 +500,7 @@ Zapora przed zmyślaniem. Poniższe **nie istnieje** w Bojo — nie zakładaj, �
 - **Publiczna lista graczy** — trasa `/gracze` przekierowuje na listę meczów.
 - **Osobny backend, API ani kontrolery.**
 
-Osobna kategoria: funkcje **zbudowane, ale ukryte za flagami** — potwierdzenia SMS,
+Osobna kategoria: funkcje **zbudowane, ale ukryte za flagami** —
 rezerwacje obiektów, próg minimum graczy „gra się odbędzie". Kod istnieje,
 wejścia w nawigacji nie ma. Aktualny stan flag →
 [docs/funkcje.md](./funkcje.md#flagi-funkcji).
@@ -542,6 +543,22 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 ## Ostatnie zmiany
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
+
+### 2026-12-23 — Bojo: przygotowany SMS do gościa bez konta (jeszcze niewłączony)
+
+PROBLEM: osoba dopisana do meczu Bojo ręcznie, bez konta i bez e-maila, nie dowiadywała
+się o odwołaniu ani o zmianie godziny. Organizator musiał napisać do niej sam.
+
+ROZWIĄZANIE BOJO: gość bez konta może zostawić numer i osobno zgodzić się na SMS, a kto
+dopisuje osobę, może podać jej numer za jej zgodą. SMS wychodzi przy odwołaniu,
+przywróceniu, zmianie terminu lub miejsca i przy zwolnionym miejscu z rezerwy. Nie
+wychodzi przy zmianie kosztu, jako przypomnienie ani jako reklama. Każdy SMS ma link do
+strony zapisu, na której SMS-y wyłącza się jednym kliknięciem. Osoby z kontem SMS-ów nie
+dostają. **Kanał jest zbudowany, ale wyłączony: dziś Bojo nie wysyła SMS-ów.**
+
+MECHANIKA: migracja `224` (`konfiguracja_sms`, `sms_kolejka`, `sms_wypisani`), zadanie
+`bojo-sms`, funkcja brzegowa `wyslij-sms` (SMSAPI), `lib/sms.ts`, `ZgodaSms.tsx`,
+`SmsGoscia.tsx`, `/admin/sms`. Szczegóły: [docs/sms-plan.md](./sms-plan.md).
 
 ### 2026-12-23 — Turniej w Bojo: kilka kategorii pod jednym linkiem i ukryte składy dzieci
 
@@ -789,42 +806,3 @@ MECHANIKA: `app/wydarzenia/[id]/edytuj/page.tsx`, `policzZmiany()` w
 w `app/wydarzenia/[id]/EventDetailClient.tsx`, `components/events/EventPaymentFields.tsx`,
 `ulicaIMiasto()` w `lib/eventSummary.ts`, `app/wydarzenia/nowe/PodsumowanieMeczu.tsx`.
 Bez migracji.
-
-### 2026-12-20 (4) — Bojo: jedno pole szukania miejsca, krótki adres, zaproszenie z płatnością, skład z poprzedniego meczu
-
-PROBLEM: w kreatorze meczu Bojo wpisanie „Orlik Poznań” dawało „nie znaleziono”, bo
-katalog szukał całej frazy naraz, a adresy wymagały naciśnięcia lupy, o której nic nie
-mówiło. Wybrany adres zapisywał się jako długi napis z województwem, kodem i „Polska”,
-który lądował w nagłówku meczu i w zaproszeniu. Zaproszenie nie mówiło, jak się płaci
-i czy organizator zatwierdza zapisy. Zapraszanie na stronie meczu miało cztery nazwy
-(„Udostępnij”, „Kopiuj”, „Wyślij link znajomym”), po skopiowaniu przycisk mówił „OK”.
-Organizator, któremu brakowało ludzi, nie mógł jednym ruchem zaprosić składu z
-poprzedniego meczu. Osoba spoza ekipy widziała na stronie ekipy tekst dla założyciela
-(„Wrzuć pierwszy termin…”). Przy jednym meczu w całej Polsce ekran „Szukaj” nie mówił,
-że to wszystko. Tekst „Usuń konto” obiecywał, że mecze organizatora zostaną.
-
-ROZWIĄZANIE BOJO: pole szukania miejsca w kreatorze Bojo szuka słowo po słowie
-w katalogu obiektów, a gdy obiektów jest mniej niż trzy, ta sama lista podpowiada
-adresy (sekcja „Adresy”); obiekty z wybranym sportem i bliższe środkowi mapy stoją
-wyżej. Adres zapisuje się krótko: „nazwa, ulica z numerem, osiedle, miasto”; stare
-długie adresy też wyświetlają się w skrócie. Zaproszenie dopisuje sposób płatności
-(„20 zł od osoby (BLIK lub gotówka)”) i zdanie „Organizator zatwierdza każdy zapis.”
-Karta „Zaproś” ma „Wyślij link”, „Kopiuj link” (po kliknięciu „Skopiowano”) i „Kod QR”.
-Karta „Brakuje N osób do kompletu” ma przycisk „Zaproś skład z poprzedniego meczu (N
-osób)”: imienne zaproszenia dla graczy z kontem z ostatniego wcześniejszego meczu tego
-organizatora w tym samym sporcie (w meczu ekipy: z meczów tej ekipy). Strona ekipy
-u osoby spoza niej mówi „Nie jesteś w tej ekipie” i jak dołączyć; ustawienia ekipy są
-zębatką, żeby zakładki mieściły się na telefonie. Ekran „Szukaj” przy 1–3 meczach bez
-filtrów mówi „To jedyny mecz do zapisania w Bojo” i daje „Zorganizuj mecz” oraz „Zobacz
-turnieje”. Kreator turnieju pokazuje „Kto widzi turniej” nad przyciskiem „Utwórz
-turniej”. Główne przyciski (zapis w oknie, „Opublikuj mecz”, „Udostępnij wyniki”,
-„Powiadom o nowych meczach”) są bursztynowe, zapis z akceptacją niebieski. „Usuń
-konto” mówi, że mecze organizowane przez tę osobę zostaną usunięte.
-
-MECHANIKA: `components/map/UnifiedLocationPickerImpl.tsx`, `searchExplorerFields()`
-w `lib/api.ts`, `skrocAdres()` w `lib/utils.ts` (używana przez `eventLocation()`
-i `miastoMeczu()`), `/api/geocode?q=…&limit=5`, `eventShareText()` w
-`lib/eventShare.ts`, `components/events/ZaprosZnajomychPanel.tsx`, `poprzedniSklad()`
-w `lib/playerInvites.ts`, `app/grupy/[id]/GroupDetailClient.tsx`,
-`components/groups/SkladGrupy.tsx`, `components/map/VenueExplorer.tsx`,
-`app/turnieje/nowe/page.tsx`, `app/profil/page.tsx`. Bez migracji.

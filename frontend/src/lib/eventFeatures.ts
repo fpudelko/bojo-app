@@ -57,12 +57,10 @@ export async function saveEventAdvancedSettings(
   s: Partial<EventAdvancedSettings>,
 ): Promise<void> {
   const patch: Record<string, unknown> = {};
-  if (s.requireSmsConfirmation !== undefined) patch.require_sms_confirmation = s.requireSmsConfirmation;
   if (s.teamMode !== undefined) patch.team_mode = s.teamMode;
   if (s.trackPayments !== undefined) patch.track_payments = s.trackPayments;
   if (s.showPaymentStatus !== undefined) patch.show_payment_status = s.showPaymentStatus;
   if (s.trackResults !== undefined) patch.track_results = s.trackResults;
-  if (s.confirmationDeadlineH !== undefined) patch.confirmation_deadline_h = s.confirmationDeadlineH;
   if (s.costGrosze !== undefined) patch.cost_grosz = s.costGrosze;
 
   const { error } = await supabase.from('events').update(patch).eq('id', eventId);
@@ -204,30 +202,6 @@ export async function setCaptain(
     { is_captain: isCaptain },
     isCaptain ? 'Nie udało się ustawić kapitana' : 'Nie udało się zdjąć kapitana',
   );
-}
-
-// ---------------------------------------------------------------------------
-// SMS confirmation
-// ---------------------------------------------------------------------------
-
-export async function sendConfirmationSms(
-  eventId: string,
-  participantId: string,
-): Promise<void> {
-  const { error } = await supabase.functions.invoke('send-event-sms', {
-    body: { type: 'confirmation', eventId, participantId },
-  });
-  if (error) throw new Error(error.message);
-}
-
-export async function sendRemovalSms(
-  eventId: string,
-  participantId: string,
-): Promise<void> {
-  const { error } = await supabase.functions.invoke('send-event-sms', {
-    body: { type: 'removal', eventId, participantId },
-  });
-  if (error) throw new Error(error.message);
 }
 
 // ---------------------------------------------------------------------------

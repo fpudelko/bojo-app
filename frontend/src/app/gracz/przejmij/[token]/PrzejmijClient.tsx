@@ -12,6 +12,7 @@ import Header from '@/components/layout/Header';
 import Button from '@/components/ui/Button';
 import { useAuth, displayName } from '@/lib/auth';
 import { KORZYSCI_KONTA } from '@/content/kontoGoscia';
+import SmsGoscia from '@/components/events/SmsGoscia';
 import TwojaPlatnosc from '@/components/events/TwojaPlatnosc';
 import { zl } from '@/lib/kwota';
 import {
@@ -433,6 +434,11 @@ export default function PrzejmijClient({ token }: { token: string }) {
           Przypomnienie i wiadomości o zmianach przyjdą na e-mail podany przy zapisie.
         </p>
       )}
+
+      <SmsGoscia
+        token={token}
+        moznaZapisac={podglad.moznaZmieniac && podglad.statusMeczu !== 'cancelled'}
+      />
 
       {/* TWOJA PŁATNOŚĆ — ta sama karta co na stronie meczu u gracza z kontem.
           Do migracji `163` gość widział tu samą kwotę: ani sposobu, ani statusu

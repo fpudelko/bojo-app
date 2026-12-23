@@ -682,14 +682,12 @@ function NewEventForm() {
           reserveClaimMinutes,
           reserveEnabled,
           visibility,
-          requireSmsConfirmation: false,
           // No "advanced" section: paid match tracks payments and shows the
           // status to players; attendance is always on. One decision fewer.
           teamMode: 'brak',
           trackPayments: hasCost,
           showPaymentStatus: hasCost,
           trackResults: true,
-          confirmationDeadlineH: 24,
           // Przez `hasCost`, nie wprost z `costPln`: inaczej mecz z wyłączonym
           // przełącznikiem „Mecz płatny" jechał do bazy z ceną, a bez metod
           // płatności (te już były za `hasCost`). Gracz widział kwotę i nie miał
