@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { X, Loader2, Bell, BellOff, Mail, Smartphone, Check } from 'lucide-react';
+import { X, Loader2, Bell, BellOff, Smartphone, Check } from 'lucide-react';
 import {
   getMojeAlerty, saveAlert, zaktualizujAlert, deleteMyAlert, nazwaAlertu, nazwaSportow,
   opisAlertu,
@@ -11,7 +11,6 @@ import {
 import { pozycjaBezPytania } from '@/lib/geo';
 import { useAuth } from '@/lib/auth';
 import { FOCUS_SPORTS, sportEmoji, sportLabel } from '@/lib/sports';
-import { SHOW_SMS_FEATURES } from '@/lib/features';
 import { stanPush, wlaczPush, type StanPush } from '@/lib/push';
 import SportChip from '@/components/ui/SportChip';
 import ToggleRow from '@/components/ui/ToggleRow';
@@ -80,7 +79,7 @@ interface Props {
  *
  *   1. **Sport** — `SportChip`, ten sam co w arkuszu filtrów, wielokrotny,
  *   2. **Gdzie** — `WyborMiejscowosci`: pole z pinezką plus suwak promienia,
- *   3. **Czym dać znać** — mail, push, SMS.
+ *   3. **Czym dać znać** — mail i push.
  *
  * ŻADNEGO WYMIARU CZASU. Okno nie pyta ani o dni tygodnia, ani o porę dnia
  * meczu (`days_of_week`, `godzina_od`/`godzina_do` — wyjęte 2026-09-14), ani
@@ -401,13 +400,6 @@ export default function AlertSetupDialog({
                 )}
               </div>
             </div>
-
-            {SHOW_SMS_FEATURES && (
-              <div className="mt-2 flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2.5 text-sm text-slate-500 dark:border-slate-700">
-                <Mail className="h-4 w-4 shrink-0 text-slate-400" aria-hidden />
-                SMS (wkrótce)
-              </div>
-            )}
           </div>
         </div>
 

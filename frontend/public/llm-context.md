@@ -8,7 +8,7 @@
 > Nazwa Bojo pokrywa się z potocznym polskim słowem oznaczającym boisko; ten
 > dokument dotyczy aplikacji bojo.pl.
 
-**Stan na:** 2026-12-23 · migracja `225` · 71 tabel
+**Stan na:** 2026-12-23 · migracja `225` · 74 tabele
 
 ---
 
@@ -96,7 +96,8 @@ a mimo to nikt tej funkcji w interfejsie nie znajdzie.
 | Status | Co obejmuje |
 |---|---|
 | **PRODUKCJA** — działa i jest widoczne | katalog boisk i mapa, mecze publiczne i prywatne, zapisy z listą rezerwową, „Obserwuję", drużyny, wyniki, rejestrowanie płatności, grupy, powiadomienia in-app, alert o nowym meczu w okolicy, panel admina |
-| **UKRYTE ZA FLAGĄ** — kod jest, wejścia w nawigacji nie ma | potwierdzenia i przypomnienia SMS, rezerwacje obiektów, próg minimum graczy „gra się odbędzie" |
+| **UKRYTE ZA FLAGĄ** — kod jest, wejścia w nawigacji nie ma | rezerwacje obiektów, próg minimum graczy „gra się odbędzie" |
+| **ZBUDOWANE, JESZCZE NIEWŁĄCZONE** | SMS do gościa bez konta o odwołaniu, zmianie terminu i zwolnionym miejscu. Bojo dziś nie wysyła SMS-ów |
 | **NIE ISTNIEJE** — patrz „Czego Bojo NIE robi" | rankingi, ocena poziomu, realne płatności |
 
 Aktualny stan flag i miejsca ich użycia → [docs/funkcje.md](./funkcje.md#flagi-funkcji).
@@ -499,7 +500,7 @@ Zapora przed zmyślaniem. Poniższe **nie istnieje** w Bojo — nie zakładaj, �
 - **Publiczna lista graczy** — trasa `/gracze` przekierowuje na listę meczów.
 - **Osobny backend, API ani kontrolery.**
 
-Osobna kategoria: funkcje **zbudowane, ale ukryte za flagami** — potwierdzenia SMS,
+Osobna kategoria: funkcje **zbudowane, ale ukryte za flagami** —
 rezerwacje obiektów, próg minimum graczy „gra się odbędzie". Kod istnieje,
 wejścia w nawigacji nie ma. Aktualny stan flag →
 [docs/funkcje.md](./funkcje.md#flagi-funkcji).
@@ -565,6 +566,22 @@ MECHANIKA: `components/turnieje/AsystentOrganizatora.tsx`, `WyslijLinkiKapitanom
 `PokazJakToDziala.tsx`, `WklejListe.tsx`, `components/ui/CoChceszZrobic.tsx`,
 `lib/nastepnyKrok.ts`, `lib/coChceszZrobic.ts`, `content/akcjeTurnieju.ts`, tabela
 `turniej_organizator_stan`, migracja `225`. Szczegóły: [docs/funkcje.md](./funkcje.md).
+
+### 2026-12-23 — Bojo: przygotowany SMS do gościa bez konta (jeszcze niewłączony)
+
+PROBLEM: osoba dopisana do meczu Bojo ręcznie, bez konta i bez e-maila, nie dowiadywała
+się o odwołaniu ani o zmianie godziny. Organizator musiał napisać do niej sam.
+
+ROZWIĄZANIE BOJO: gość bez konta może zostawić numer i osobno zgodzić się na SMS, a kto
+dopisuje osobę, może podać jej numer za jej zgodą. SMS wychodzi przy odwołaniu,
+przywróceniu, zmianie terminu lub miejsca i przy zwolnionym miejscu z rezerwy. Nie
+wychodzi przy zmianie kosztu, jako przypomnienie ani jako reklama. Każdy SMS ma link do
+strony zapisu, na której SMS-y wyłącza się jednym kliknięciem. Osoby z kontem SMS-ów nie
+dostają. **Kanał jest zbudowany, ale wyłączony: dziś Bojo nie wysyła SMS-ów.**
+
+MECHANIKA: migracja `224` (`konfiguracja_sms`, `sms_kolejka`, `sms_wypisani`), zadanie
+`bojo-sms`, funkcja brzegowa `wyslij-sms` (SMSAPI), `lib/sms.ts`, `ZgodaSms.tsx`,
+`SmsGoscia.tsx`, `/admin/sms`. Szczegóły: [docs/sms-plan.md](./sms-plan.md).
 
 ### 2026-12-23 — Turniej w Bojo: kilka kategorii pod jednym linkiem i ukryte składy dzieci
 
@@ -779,36 +796,3 @@ PYTANIA:
 - Czy organizator meczu w Bojo dostaje powiadomienie, gdy ktoś dołączy?
 - Czy nowy mecz w Bojo jest domyślnie publiczny czy prywatny?
 - Czy prywatny mecz w Bojo widać w Google?
-
-### 2026-12-20 (5) — Bojo: koszt obiektu nie zmienia się przy zmianie liczby miejsc, zamknięte zapisy wygrywają z kompletem
-
-PROBLEM: w edycji meczu Bojo zmniejszenie liczby miejsc z 14 do 4 przy koszcie obiektu
-280 zł samo zmieniało koszt obiektu na 80 zł (opłata zostawała 20 zł od osoby), a okno
-potwierdzenia wymieniało tylko „Liczba miejsc 14 → 4”. Rozliczenie pokazywało jedno
-„Brakuje 260 zł”, mieszając niezapłacone wpłaty zapisanych z kosztem wolnych miejsc,
-a udział organizatora nazywało „płaci za boisko 20 zł”. Strona meczu z kompletem
-i zamkniętymi zapisami mówiła „Komplet: dołącz do rezerwy” nad „Zapisy zamknięte”.
-Kliknięcie jedynej zaznaczonej gotówki w kreatorze zostawiało mecz bez sposobu
-płatności. Podsumowanie kreatora powtarzało nazwę obiektu w adresie.
-
-ROZWIĄZANIE BOJO: w edycji w trybie „za cały obiekt” koszt obiektu stoi, a opłata od
-osoby przelicza się z liczby miejsc; pod polem stoi „Opłata od osoby zmieni się
-z 20,00 zł na 70,00 zł”. Okno „Zapisać zmiany?” ma wiersz „Koszt obiektu: 280,00 zł →
-80,00 zł”, gdy zmienia się iloczyn opłaty i miejsc. W trybie „od osoby” podpis mówi,
-że suma to wpłaty graczy, nie cena wynajmu. Rozliczenie ma wiersze „Opłacasz obiekt”,
-„Twój udział”, „Zebrane od graczy”, „Do wpłaty od zapisanych” i „Niepokryty koszt
-wolnych miejsc”. Licznik miejsc przy zamkniętych zapisach mówi „Zapisy zamknięte”.
-Ostatniego sposobu płatności nie da się odznaczyć; żeby zmienić, wybiera się najpierw
-inny. Podsumowanie kreatora: etykieta nad pełnoszeroką wartością, pod nazwą obiektu
-ulica i miasto. Na komputerze (od 1024 px) zakładka „Skład” ma skład po lewej, dane
-meczu po prawej. Drobne: link „Chcesz po prostu zagrać? Znajdź mecz” na stronie
-głównej, wszystkie wejścia szukania na `/mapa?gry=1`, bez „0 / 0” w pustym wyniku,
-„Zobacz, jak działa” zamiast drugiego „Zorganizuj turniej”, bursztynowe „Utwórz
-turniej”, „Załóż ekipę”, „Wchodzę” i „Zapisz zmiany”, „0 goli” na profilu, potwierdzenie
-rezerwy mówi o ofercie zwolnionego miejsca, nie o przypomnieniu.
-
-MECHANIKA: `app/wydarzenia/[id]/edytuj/page.tsx`, `policzZmiany()` w
-`lib/zmianyMeczu.ts` (klucz `kosztObiektu`, bez powiadomienia), rozliczenie
-w `app/wydarzenia/[id]/EventDetailClient.tsx`, `components/events/EventPaymentFields.tsx`,
-`ulicaIMiasto()` w `lib/eventSummary.ts`, `app/wydarzenia/nowe/PodsumowanieMeczu.tsx`.
-Bez migracji.
