@@ -34,12 +34,10 @@ export default function PrywatnosePage() {
             <li><strong>Imię / pseudonim</strong>: podawany przez użytkownika jako wyświetlana nazwa.</li>
             <li><strong>Zdjęcie profilowe</strong>: opcjonalne, wgrywane przez użytkownika.</li>
             <li>
-              <strong>Numer telefonu</strong>: opcjonalny. Numer z konta zmienisz albo usuniesz
-              w Profilu. Gdy zapisujesz się na mecz bez konta, możesz osobno zgodzić się
-              na SMS o tym meczu: o odwołaniu, zmianie terminu lub miejsca i o zwolnionym
-              miejscu. Numer osoby bez konta może też podać ten, kto ją dopisuje, jeśli
-              ta osoba się na to zgadza. SMS-y wyłączysz jednym kliknięciem na stronie,
-              do której prowadzi link w każdym SMS-ie.
+              <strong>Numer telefonu</strong>: opcjonalny, podawany wyłącznie za wyraźną
+              zgodą. Wysyłka SMS nie jest jeszcze uruchomiona, numer jest wyłącznie
+              przechowywany na potrzeby przyszłych powiadomień i możesz go w każdej
+              chwili usunąć w Profilu.
             </li>
             <li>
               <strong>Lokalizacje wydarzeń</strong>: współrzędne lub adresy boisk i miejsc
@@ -105,9 +103,9 @@ export default function PrywatnosePage() {
               Google może przetwarzać dane zgodnie z własną polityką prywatności.
             </li>
             <li>
-              <strong>LINK Mobility Poland sp. z o.o.</strong> (SMSAPI): dostawca
-              wysyłki SMS. Dostaje numer telefonu i treść wiadomości, wyłącznie przy
-              numerach, dla których jest zgoda na SMS.
+              <strong>Dostawca bramki SMS</strong>: dopiero gdy funkcja powiadomień SMS
+              zostanie uruchomiona i wyłącznie dla użytkowników, którzy wyrażą na to
+              zgodę. Jego nazwa zostanie podana w tej polityce przed pierwszą wysyłką.
             </li>
             <li>Nie sprzedajemy danych osobowych żadnym podmiotom trzecim.</li>
           </ul>

@@ -146,6 +146,11 @@ SMS-ów” w `content/faq.ts`, `content/jakDziala.ts`, `content/oBojo.ts`,
 `content/dlaczego.ts`, `public/llms.txt` i `docs/llm-context.md` (razem z testem w
 `tresciStron.test.ts`). Do tego czasu są prawdziwe, więc zostały.
 
+**Polityka prywatności też czeka (właściciel, 2026-12-23: do konfiguracji bramki wszystko
+ukryte).** Przed włączeniem w `app/prywatnosc/page.tsx`: §2 opisać osobną zgodę na SMS,
+numer podany przez dopisującego i wyłączenie linkiem; §7 wpisać nazwę dostawcy z umowy
+(prawdopodobnie LINK Mobility Poland sp. z o.o., SMSAPI). Musi to wejść przed `wlaczony`.
+
 ---
 
 ## 6. Co robi właściciel
