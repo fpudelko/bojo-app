@@ -1077,7 +1077,7 @@ wtedy mówić „Skład jeszcze pusty”. Zawodnik widzi tylko SWÓJ wpis, nie k
 dołączenia drużyny jest publiczny i dołączenie otwierałoby całą listę. Strzelcy znikają
 kibicom razem z nazwiskami.
 
-**Mecze o dalsze miejsca po dwóch grupach (226).** Ustawienie „Mecze o dalsze miejsca”
+**Mecze o dalsze miejsca po dwóch grupach (227).** Ustawienie „Mecze o dalsze miejsca”
 (`turnieje.mecze_o_miejsca`, tylko „grupy + puchar”). `meczeOMiejscaZGrup()` dokłada mecze
 5-5, 4-4, 3-3 (faza `o_miejsce`) w osobnej kolejce PRZED drabinką, żeby półfinaliści mieli
 przerwę. Na jednym boisku mecz o 3. miejsce idzie przed finałem. Grają drużyny bez awansu; ostatnia drużyna większej grupy nie ma pary. Przy trzech

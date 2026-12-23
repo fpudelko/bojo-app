@@ -20,7 +20,7 @@ export interface WartosciZasad {
   punktyZaRemis: number;
   awansujeZGrupy: number;
   meczO3Miejsce: boolean;
-  /** Drużyny bez awansu grają o dalsze miejsca (226), tylko dwie grupy. */
+  /** Drużyny bez awansu grają o dalsze miejsca (227), tylko dwie grupy. */
   meczeOMiejsca: boolean;
   /** Zegar meczu w dwóch połowach (197). Domyślnie wyłączone: mecz turnieju
    *  halowego to 10–15 minut bez przerwy w połowie. */

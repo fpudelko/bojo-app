@@ -21,7 +21,7 @@ export interface DrabinkaProps {
 
 export default function Drabinka({ mecze, druzynyPoId, meczePoId, arenyPoId, grupyPoId, onKlikMeczu }: DrabinkaProps) {
   const rundy = new Map<number, TurniejMecz[]>();
-  // Mecze o dalsze miejsca (226) nie są rundą drabinki: stoją pod nią.
+  // Mecze o dalsze miejsca (227) nie są rundą drabinki: stoją pod nią.
   const oMiejsca = mecze.filter((m) => m.faza === 'o_miejsce').sort((a, b) => a.numer - b.numer);
   for (const m of mecze) {
     if (m.faza === 'o_miejsce') continue;

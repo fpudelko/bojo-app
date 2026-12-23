@@ -3,7 +3,7 @@
 -- Tur Jaktorów Cup: 8 turniejów halowych pod jednym linkiem, 20-28.02.2027
 -- ----------------------------------------------------------------------------
 -- To NIE jest migracja ani seed testowy: zakłada PRAWDZIWE turnieje.
--- URUCHOMIENIE: Supabase → SQL Editor, całość naraz. WYMAGA migracji 223 i 226.
+-- URUCHOMIENIE: Supabase → SQL Editor, całość naraz. WYMAGA migracji 223 i 227.
 --
 -- ŹRÓDŁO: plakat organizatora i ustalenia z 2026-12-23. Wspólna strona:
 -- /cykl/tur-jaktorow-cup.
@@ -17,7 +17,7 @@
 --   • 2019: każdy z każdym po 12 min na dwóch boiskach. 9 drużyn to 36 meczów,
 --     252 min. Przy 10 generator układa 27 tur po 14 min = 378 min, czyli
 --     ponad blok 6 h, dlatego limit 9.
--- Mecze 5-5, 4-4 i 3-3 układa generator (migracja 226, `mecze_o_miejsca`).
+-- Mecze 5-5, 4-4 i 3-3 układa generator (migracja 227, `mecze_o_miejsca`).
 --
 -- USTALENIA organizatora (2026-12-23):
 --   • wpisowe 500 zł od drużyny,

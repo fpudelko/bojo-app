@@ -8,7 +8,7 @@
 > Nazwa Bojo pokrywa się z potocznym polskim słowem oznaczającym boisko; ten
 > dokument dotyczy aplikacji bojo.pl.
 
-**Stan na:** 2026-12-23 · migracja `226` · 74 tabele
+**Stan na:** 2026-12-23 · migracja `227` · 74 tabele
 
 ---
 
@@ -554,7 +554,7 @@ miejsca”. Bojo układa po grupach mecze trzecich, czwartych i piątych drużyn
 przed półfinałami. Remis rozstrzygają karne, a czas meczu jest taki jak w fazie pucharowej.
 Działa przy dwóch grupach.
 
-MECHANIKA: `turnieje.mecze_o_miejsca` i faza `o_miejsce` (migracja `226`),
+MECHANIKA: `turnieje.mecze_o_miejsca` i faza `o_miejsce` (migracja `227`),
 `meczeOMiejscaZGrup()` w `lib/turniejFormat.ts`, `ZasadyGry`, `Drabinka`.
 
 ### 2026-12-23 (2) — Turniej w Bojo: „Następny krok”, linki dla kapitanów i pole „Co chcesz zrobić?” dla organizatora

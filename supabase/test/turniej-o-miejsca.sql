@@ -1,4 +1,4 @@
--- Mecze o miejsca (226): drużyny wpisuje baza po ostatnim meczu grup, czas gry
+-- Mecze o miejsca (227): drużyny wpisuje baza po ostatnim meczu grup, czas gry
 -- jest z pucharu, a turniej czeka na ich wynik.
 BEGIN;
 DO $$

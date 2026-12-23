@@ -661,7 +661,7 @@ export function stawkaMeczuOMiejsce(miejsceWGrupie: number): number {
 }
 
 /**
- * Mecze o dalsze miejsca po dwóch grupach (226): 5-5, 4-4, 3-3, od najniższej
+ * Mecze o dalsze miejsca po dwóch grupach (227): 5-5, 4-4, 3-3, od najniższej
  * stawki, w jednej kolejce PRZED drabinką. Półfinaliści dostają wtedy przerwę
  * po grupach. Przy trzech i więcej grupach „trzecie miejsca” nie tworzą par,
  * więc nie powstaje nic. Drużyna bez odpowiednika w mniejszej grupie nie gra.

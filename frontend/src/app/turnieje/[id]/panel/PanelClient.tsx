@@ -770,7 +770,7 @@ export default function PanelClient() {
           }
           dalej = grupaFinalowaZGrup(grupyZwykle, finalowa.id, opcjeFazy);
         } else {
-          // Mecze o miejsca (226) idą przed drabinką, w osobnej kolejce.
+          // Mecze o miejsca (227) idą przed drabinką, w osobnej kolejce.
           const oMiejsca = turniej.meczeOMiejsca
             ? meczeOMiejscaZGrup(grupyZwykle, { startNumer: numer, kolejka: opcjeFazy.startKolejka, awansuje, najmniejszaGrupa })
             : [];

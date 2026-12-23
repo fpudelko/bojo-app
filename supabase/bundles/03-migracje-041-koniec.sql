@@ -1,7 +1,7 @@
 -- ============================================================================
 -- BOJO — migracje, część 3 z 3
 -- ============================================================================
--- Zawiera 183 migracji: 041_join_code.sql → 226_turniej_mecze_o_miejsca.sql
+-- Zawiera 183 migracji: 041_join_code.sql → 227_turniej_mecze_o_miejsca.sql
 -- 
 -- Wklej CAŁOŚĆ do Supabase → SQL Editor → Run.
 -- Uruchamiaj części PO KOLEI — późniejsze migracje zakładają wcześniejsze.
@@ -25068,9 +25068,9 @@ GRANT EXECUTE ON FUNCTION przejmij_druzyne_kapitanem(text, uuid, text) TO authen
 
 
 -- ─────────────────────────────────────────────────────────────────────────
--- 226_turniej_mecze_o_miejsca.sql
+-- 227_turniej_mecze_o_miejsca.sql
 -- ─────────────────────────────────────────────────────────────────────────
--- 226_turniej_mecze_o_miejsca.sql
+-- 227_turniej_mecze_o_miejsca.sql
 -- Mecze o dalsze miejsca po dwóch grupach (Tur Jaktorów Cup, 2026-12-23).
 --
 -- DLACZEGO: organizatorzy turniejów dzieci chcą, żeby po grupach grała KAŻDA
@@ -25090,7 +25090,7 @@ ALTER TABLE turnieje
   ADD COLUMN IF NOT EXISTS mecze_o_miejsca boolean NOT NULL DEFAULT false;
 
 COMMENT ON COLUMN turnieje.mecze_o_miejsca IS
-  'Grupy + puchar, dwie grupy: drużyny bez awansu grają o dalsze miejsca (226).';
+  'Grupy + puchar, dwie grupy: drużyny bez awansu grają o dalsze miejsca (227).';
 
 ALTER TABLE turniej_mecze DROP CONSTRAINT IF EXISTS turniej_mecze_faza_check;
 ALTER TABLE turniej_mecze ADD CONSTRAINT turniej_mecze_faza_check

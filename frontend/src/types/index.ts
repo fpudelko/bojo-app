@@ -633,7 +633,7 @@ export interface Turniej {
   liczbaGrup?: number;
   awansujeZGrupy: number;
   meczO3Miejsce: boolean;
-  /** Po dwóch grupach drużyny bez awansu grają o dalsze miejsca (226). */
+  /** Po dwóch grupach drużyny bez awansu grają o dalsze miejsca (227). */
   meczeOMiejsca: boolean;
   czasMeczuMin: number;
   /** Czas meczu w fazie pucharowej (221); brak = `czasMeczuMin`. Czytaj przez

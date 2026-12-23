@@ -1,4 +1,4 @@
--- 226_turniej_mecze_o_miejsca.sql
+-- 227_turniej_mecze_o_miejsca.sql
 -- Mecze o dalsze miejsca po dwóch grupach (Tur Jaktorów Cup, 2026-12-23).
 --
 -- DLACZEGO: organizatorzy turniejów dzieci chcą, żeby po grupach grała KAŻDA
@@ -18,7 +18,7 @@ ALTER TABLE turnieje
   ADD COLUMN IF NOT EXISTS mecze_o_miejsca boolean NOT NULL DEFAULT false;
 
 COMMENT ON COLUMN turnieje.mecze_o_miejsca IS
-  'Grupy + puchar, dwie grupy: drużyny bez awansu grają o dalsze miejsca (226).';
+  'Grupy + puchar, dwie grupy: drużyny bez awansu grają o dalsze miejsca (227).';
 
 ALTER TABLE turniej_mecze DROP CONSTRAINT IF EXISTS turniej_mecze_faza_check;
 ALTER TABLE turniej_mecze ADD CONSTRAINT turniej_mecze_faza_check

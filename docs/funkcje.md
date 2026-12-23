@@ -5795,7 +5795,7 @@ drużyny stoi przejście do pozostałych (`LinkDoCyklu`). Cykl zakłada skrypt S
 Gdy wszystkie kategorie są „tylko z linku”, strona cyklu ma `noindex`. Ustawienie „Ukryj składy drużyn” (Zasady gry) chowa imiona zawodników przed kibicami;
 po zgłoszeniu do takiego turnieju nie ma zachęty do wysyłania linku zawodnikom.
 
-**„Mecze o dalsze miejsca” (2026-12-23, migracja `226`).** Pole w Zasadach gry przy
+**„Mecze o dalsze miejsca” (2026-12-23, migracja `227`).** Pole w Zasadach gry przy
 „grupy + puchar”: po dwóch grupach 5-5, 4-4 i 3-3 grają o 9., 7. i 5. miejsce, potem
 półfinały. Na stronie turnieju stoją pod drabinką jako „Mecze o miejsca”.
 
