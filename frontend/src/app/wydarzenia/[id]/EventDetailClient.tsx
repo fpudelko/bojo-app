@@ -43,7 +43,7 @@ import { PASEK_KOMPLET } from '@/lib/komplet';
 import { kolumnySlotow } from '@/lib/slotyMeczu';
 import IkonaRekawicy from '@/components/ui/IkonaRekawicy';
 import { LogoIcon } from '@/components/Logo';
-import { eventUrl, eventShareText, tekstBrakujacych, opisMetodPlatnosci, shareEvent, udostepnijOdwolanie, udostepnijPrzywrocenie, udostepnijSklad } from '@/lib/eventShare';
+import { eventUrl, eventShareText, tekstBrakujacych, shareEvent, udostepnijOdwolanie, udostepnijPrzywrocenie, udostepnijSklad } from '@/lib/eventShare';
 import { KORZYSCI_KONTA } from '@/content/kontoGoscia';
 import TwojaPlatnosc from '@/components/events/TwojaPlatnosc';
 import { zl } from '@/lib/kwota';
@@ -2871,6 +2871,17 @@ export default function EventDetailClient() {
   );
 
 
+  // Lovable review 21.12 (owner): someone who already has their own payment
+  // card ("Twoja płatność") gets everything in that one card. The separate
+  // "Jak zapłacić" card only repeated the method and stays for the organizer.
+  const maKarteSwojejPlatnosci = event.costGrosze > 0 && !isOwner && !canManagePayments && (
+    (!!myConfirmed && !myConfirmed.isReserve)
+    || (!myConfirmed && !!wpisGoscia && !wpisGoscia.naRezerwie && !wpisGoscia.czekaNaAkceptacje)
+  );
+  const kartySportoweMeczu = event.acceptedSportsCards.length > 0
+    ? event.acceptedSportsCards.map((c) => sportsCardLabel(c, event.sportsCardOtherName)).join(', ')
+      + (event.sportsCardDiscountGrosze != null ? ` (−${(event.sportsCardDiscountGrosze / 100).toFixed(0)} zł)` : '')
+    : null;
   const platnosciSection = (
     <>
       {/* Cost split summary — deliberately NOT gated by !eventStarted: rozliczenie
@@ -3125,6 +3136,7 @@ export default function EventDetailClient() {
               kartaSportowa={myConfirmed.hasSportsCard}
               metoda={myConfirmed.paymentMethod}
               metodyMeczu={event.acceptedPaymentMethods}
+              kartySportowe={kartySportoweMeczu}
               blikTelefon={widacBlik ? event.blikPhone : null}
               blikPozniej={!!event.blikPhone && !widacBlik}
               pokazStatus={event.showPaymentStatus}
@@ -3148,6 +3160,7 @@ export default function EventDetailClient() {
               kartaSportowa={wpisGoscia.kartaSportowa}
               metoda={wpisGoscia.metodaPlatnosci}
               metodyMeczu={event.acceptedPaymentMethods}
+              kartySportowe={kartySportoweMeczu}
               blikTelefon={widacBlik ? wpisGoscia.blikTelefon : null}
               blikPozniej={wpisGoscia.blikPozniej}
               pokazStatus={wpisGoscia.pokazStatusPlatnosci}
@@ -3172,9 +3185,11 @@ export default function EventDetailClient() {
           składu go w danych nie ma i wyjaśnienie zniknęłoby przed tym, komu
           jest potrzebne).
 
-          Zapisany gracz, który wybrał BLIK, widzi numer i tutaj, i w „Twojej
-          płatności" — tak samo jak wcześniej stał i w nagłówku, i w karcie. */}
-      {event.costGrosze > 0
+          Od 2026-12-21 (właściciel) NIE pokazuje się temu, kto ma już
+          „Twoją płatność": tam są kwota, sposób, numer BLIK i karty sportowe,
+          a druga karta powtarzała to samo. Zostaje organizatorowi i każdemu
+          bez własnej karty płatności. */}
+      {event.costGrosze > 0 && !maKarteSwojejPlatnosci
         && (event.acceptedPaymentMethods.length > 0 || event.acceptedSportsCards.length > 0) && (
         <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
           <h2 className="font-semibold text-ink flex items-center gap-2 mb-3">
@@ -3469,7 +3484,7 @@ export default function EventDetailClient() {
                   <span className={obrys}>
                     <Banknote className="h-3.5 w-3.5 text-primary-300" strokeWidth={2.25} />
                     {costPln
-                      ? `${costPln} / os.${opisMetodPlatnosci(event.acceptedPaymentMethods) ? ` · ${opisMetodPlatnosci(event.acceptedPaymentMethods)}` : ''}`
+                      ? `${costPln} / os.`
                       : 'Za darmo'}
                   </span>
                 );

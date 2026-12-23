@@ -1504,8 +1504,12 @@ po karcie „Brakuje N” wyżej:
 - **Wejście do kreatora bez konta (P5).** `AuthForm` z propem `start` otwiera ekran
   wyboru (`data-ekran-startowy`): „Załóż mecz i wyślij link ekipie”, trzy korzyści,
   Google, „Załóż konto e-mailem”, „Mam już konto. Zaloguj się”.
-- **Nagłówek i skład (P6).** Pigułka ceny „20,00 zł / os. · gotówka”
-  (`opisMetodPlatnosci()`); w składzie bez godziny zapisu (na rezerwie zostaje, bo
+- **Nagłówek i skład (P6).** Pigułka ceny bez sposobu płatności: dopisek „· gotówka”
+  był tu jeden dzień i wycofany (właściciel: rozjeżdżał wiersz pigułek, a sposób jest
+  w Rozliczeniach). W Rozliczeniach gracz ze składu i gość mają jedną kartę „Twoja
+  płatność” (kwota, sposób, numer BLIK, karty sportowe przez prop `kartySportowe`);
+  osobna karta „Jak zapłacić” zostaje tylko organizatorowi i osobom bez własnej
+  karty płatności (`maKarteSwojejPlatnosci`). W składzie bez godziny zapisu (na rezerwie zostaje, bo
   ustawia kolejkę); zaproszenie, „Wyślij skład” i „Brakuje N” podają nazwę miejsca
   z miastem (`miejsceKrotko()`), pełny adres tylko bez rozpoznanego miasta.
 - **„Mecz gotowy”.** Pole z zaproszeniem rośnie do wysokości tekstu (wcześniej 5 linii
@@ -1516,6 +1520,13 @@ po karcie „Brakuje N” wyżej:
   Wyślij link” (ten sam tekst co karta „Brakuje N”).
 - **Komputer.** Przycisk „Zorganizuj mecz” i link „Znajdź mecz” na stronie głównej się
   nie łamią (`whitespace-nowrap`).
+- **Tablet (dopisane 21.12 wieczorem).** Strona główna ma dwie kolumny dopiero od `lg`
+  (1024 px), nie od `md`: przy 768 px tablica meczu (480 px) zostawiała nagłówkowi
+  ~130 px i wchodziła na tekst. To samo „Koniec liczenia w wątku.” i stopka. Pilnuje
+  `e2e/landing-szerokosci.klikalnosc.spec.ts`: 13 szerokości od 360 do 1440 px,
+  nagłówek ma min. 280 px, tablica (`data-tablica-hero`) nie nachodzi na tekst, brak
+  przewijania w bok. Linie boiska w hero (`LinieBoiska szeroko`) od `md` rysuje CSS:
+  boisko wypełnia sekcję ze wszystkimi czterema liniami.
 
 **Kolor przycisku zapisu (E2, 2026-12-20).** „Zapisz mnie” i „Zapisz się” (gość) w oknie
 potwierdzenia są bursztynowe jak każde główne działanie; przy meczu z akceptacją,

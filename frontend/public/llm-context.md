@@ -542,6 +542,23 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
 
+### 2026-12-22 — Turniej w Bojo: „Wygeneruj terminarz” numeruje mecze w kolejności gry
+
+PROBLEM: w turnieju z kilkoma grupami Bojo numerowało mecze grupa po grupie, a godziny
+układało kolejkami przez wszystkie grupy. Mecz M7 grał o 9:00, a M3 o 10:00, więc
+terminarz czytany po numerach (na hali, w panelu organizatora, w podglądzie przed
+zapisem) skakał w czasie.
+
+ROZWIĄZANIE BOJO: po ułożeniu godzin Bojo nadaje numery meczów w kolejności rozegrania:
+M1 jest pierwszy, przy kilku arenach w tej samej godzinie numery idą po arenach. Pary,
+godziny i areny się nie zmieniają, zmieniają się tylko numery. Podpisy w drabince
+(„Zwycięzca M…”) używają nowych numerów. Terminarz zapisany przed zmianą dostaje nowe
+numery po „Wygeneruj terminarz od nowa” (działa, dopóki żaden mecz się nie zaczął).
+
+MECHANIKA: `ulozHarmonogram()` w `lib/turniejFormat.ts` przydziela numery po godzinie
+i arenie; panel turnieju `app/turnieje/[id]/panel/PanelClient.tsx`. Bez migracji.
+Szczegóły: [docs/domena.md](./domena.md).
+
 ### 2026-12-21 (5) — Bojo: karta „Brakuje N” z gotową wiadomością, okno po zapisie z kwotą, kreator zaczyna od listy boisk, jeden ekran szukania
 
 PROBLEM: organizator meczu Bojo, któremu brakowało ludzi, dostawał kafelek „Brakuje
@@ -568,7 +585,7 @@ szukania, ostatnich trzech boisk i boisk w pobliżu; mapa jest pod „Nie ma na 
 Wskaż na mapie”. Adres `/wydarzenia` przekierowuje na „Szukaj” (`/mapa?gry=1`), a tam
 przy kilku meczach jedyną bursztynową akcją jest „Powiadom o nowych meczach”. Wejście
 do kreatora bez konta pokazuje „Załóż mecz i wyślij link ekipie” z Google, e-mailem
-i „Mam już konto”. Cena w nagłówku meczu ma sposób płatności, lista składu nie ma
+i „Mam już konto”. Cena w nagłówku meczu jest bez sposobu płatności (dopisek się nie mieścił). W zakładce Rozliczenia gracz ze składu ma jedną kartę „Twoja płatność” (kwota, sposób, numer BLIK, karty sportowe), bez osobnej karty „Jak zapłacić”. Lista składu nie ma
 godzin zapisu (na rezerwie zostają), zaproszenie i „Wyślij skład” podają nazwę
 miejsca z miastem zamiast pełnego adresu. „Moje mecze” pokazują tytuł w dwóch
 liniach i przy własnym meczu wiersz „Brakuje N · Wyślij link”. Pasek o cookies nie
@@ -835,29 +852,3 @@ PYTANIA:
 - Czy w turnieju w Bojo mecze pucharowe mogą trwać dłużej niż grupowe?
 - Gdzie organizator ustawia czas meczu fazy pucharowej w Bojo?
 - Czy zmiana czasu meczu przesuwa godziny w gotowym terminarzu turnieju w Bojo?
-
-### 2026-12-20 (2) — Strona meczu w Bojo: „Poproś o miejsce” przy akceptacji, jedno słowo „publiczny”
-
-PROBLEM: przy meczu z akceptacją przycisk w Bojo mówił „Dołącz”, a gracz dopiero po
-kliknięciu dowiadywał się, że czeka na decyzję organizatora. Ta sama zmiana widoczności
-nazywała się w Bojo czterema nazwami („Publiczne”, „Widoczne publicznie”, „Otwórz dla
-okolicy”, „otwarty mecz”). Gość zapisany bez konta trafiał na zakładkę „Rozmowa”, której
-nie widzi, i tracił pasek ze swoim zapisem.
-
-ROZWIĄZANIE BOJO: mecz z akceptacją pokazuje w Bojo niebieską kartę „Wymaga akceptacji”
-i niebieski przycisk „Poproś o miejsce →” (zalogowany i gość). Zmiana widoczności nazywa
-się wszędzie „publiczny/prywatny”: kafelek „Zmień na publiczny”, okno „Zmienić mecz na
-publiczny?”, przełącznik „Mecz publiczny”, wybór „Publiczny/Prywatny” w kreatorze i edycji.
-Okno zapisu gościa pokazuje dzień, datę i godziny meczu. Gość na „Rozmowie” widzi swój stan
-zapisu i przycisk „Zaloguj się lub załóż konto”. Do tego: „Zapisz zmiany” w edycji meczu
-przyklejone do dołu ekranu, podpowiedź pod przygaszonym „Dalej” w kroku 2 kreatora, „Powtórz mecz” proponuje termin co najmniej tydzień po meczu
-(wcześniej potrafił zaproponować ten sam dzień), profil gracza dzieli mecze na
-„Nadchodzące” i „Rozegrane”, karta meczu na stronie głównej pokazuje tytuł meczu
-i obiekt pod nim, mniejszy baner cookies.
-
-MECHANIKA: `app/wydarzenia/[id]/EventDetailClient.tsx` (blok `data-status-meczu`,
-pasek gościa, zakładka Rozmowa, `PublishedTeamsCard` chowany bez przydzielonych graczy),
-sekcja `data-otworz-dla-okolicy` w `EventDetailClient.tsx`, `components/events/EventVisibilityFields.tsx`,
-`domyslnyTerminPowtorki()` w `lib/recurring.ts`, `opisFormatu()` w `lib/turniejEtykiety.ts`
-(pusta liga bez „0 drużyn gra”), `app/gracz/[id]/page.tsx`,
-`components/home/landing/TablicaHero.tsx`, `components/CookieBanner.tsx`.

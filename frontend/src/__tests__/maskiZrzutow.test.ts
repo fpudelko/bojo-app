@@ -123,6 +123,7 @@ describe('maski zrzutów', () => {
         'data-pasek-zorganizuj',
         'data-pole-daty',
         'data-status-meczu',
+        'data-tablica-hero',
         'data-tekst-brakujacych',
         'data-termin-meczu',
         'data-zrzut-maskuj',

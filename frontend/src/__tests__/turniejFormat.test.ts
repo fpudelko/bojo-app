@@ -278,6 +278,39 @@ describe('ulozHarmonogram', () => {
   });
 });
 
+describe('ulozHarmonogram: numery po kolei', () => {
+  it('faza grupowa kilku grup: numery rosną razem z godziną', () => {
+    const grupy = ['A', 'B', 'C', 'D', 'E'];
+    let numer = 1;
+    const mecze = grupy.flatMap((g) => {
+      const czesc = meczeKazdyZKazdym([1, 2, 3, 4].map((i) => `${g}${i}`), { startNumer: numer, grupaId: g });
+      numer += czesc.length;
+      return czesc;
+    });
+    const wynik = ulozHarmonogram(mecze, { arenyId: ['H'], startAt: '2027-01-09T07:30:00.000Z', czasMeczuMin: 12, przerwaMin: 3 });
+    const czasy = wynik.map((m) => m.zaplanowanyAt!);
+    expect(czasy).toEqual([...czasy].sort());
+    expect(wynik.map((m) => m.numer)).toEqual(Array.from({ length: 30 }, (_, i) => i + 1));
+    // Ten sam zestaw meczów (po id), tylko inne numery.
+    expect(new Set(wynik.map((m) => m.id))).toEqual(new Set(mecze.map((m) => m.id)));
+  });
+
+  it('dwie areny: w jednej fali numery idą po arenach', () => {
+    let numer = 1;
+    const mecze = ['A', 'B'].flatMap((g) => {
+      const czesc = meczeKazdyZKazdym([1, 2, 3, 4].map((i) => `${g}${i}`), { startNumer: numer, grupaId: g });
+      numer += czesc.length;
+      return czesc;
+    });
+    const wynik = ulozHarmonogram(mecze, { arenyId: ['H1', 'H2'], startAt: '2027-01-09T07:30:00.000Z', czasMeczuMin: 12, przerwaMin: 3 });
+    for (let i = 1; i < wynik.length; i++) {
+      expect(wynik[i].zaplanowanyAt! >= wynik[i - 1].zaplanowanyAt!).toBe(true);
+    }
+    expect(wynik[0].arenaId).toBe('H1');
+    expect(wynik[1].arenaId).toBe('H2');
+  });
+});
+
 describe('szacunekCzasu', () => {
   it('liczy fale i czas z podziałem na areny', () => {
     const mecze: NowyMecz[] = Array.from({ length: 12 }, (_, i) => ({

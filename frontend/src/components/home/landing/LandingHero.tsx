@@ -19,9 +19,9 @@ export default async function LandingHero() {
     // (`BanerTurniejuNaZywo`) must not cover the headline.
     <section className="relative overflow-hidden bg-slate-950 pt-24 text-white md:pt-16">
       <LinieBoiska szeroko />
-      <div className="relative mx-auto grid max-w-6xl grid-cols-1 gap-10 px-5 pb-14 pt-6 md:grid-cols-[minmax(0,1fr)_480px] md:items-center md:gap-16 md:px-12 md:pb-24 md:pt-16">
-        <div className="flex flex-col gap-5 md:gap-7">
-          <h1 className="font-display text-[clamp(34px,11.2vw,44px)] font-extrabold leading-[0.98] tracking-[-0.03em] sm:text-[56px] md:text-[44px] lg:text-[52px] xl:text-[60px]">
+      <div className="relative mx-auto grid max-w-6xl grid-cols-1 gap-10 px-5 pb-14 pt-6 lg:grid-cols-[minmax(0,1fr)_480px] lg:items-center lg:gap-16 md:px-12 md:pb-24 md:pt-16">
+        <div className="flex flex-col gap-5 md:max-w-[600px] md:gap-7 lg:max-w-none">
+          <h1 className="font-display text-[clamp(34px,11.2vw,44px)] font-extrabold leading-[0.98] tracking-[-0.03em] sm:text-[56px] lg:text-[52px] xl:text-[60px]">
             {/* The space between lines keeps the accessible name readable
                 („Zorganizuj mecz w dwie…”, not „meczw dwie”). */}
             {LANDING_HERO.h1.map((wers, i) => <span key={i} className="block">{i > 0 && ' '}{wers}</span>)}
@@ -55,7 +55,10 @@ export default async function LandingHero() {
             ))}
           </ul>
         </div>
-        <div className="hidden md:flex md:flex-col md:gap-3">
+        {/* Two columns only from lg (owner, 2026-12-21): at 768 px the 480 px
+            scoreboard left the headline about 130 px, one word per line and
+            the card over the text. A tablet gets the phone's single column. */}
+        <div className="hidden lg:flex lg:flex-col lg:gap-3">
           <TablicaHero mecz={mecz} />
           {liczby.wolneTurnieje[0] && <NajblizszyTurniej turniej={liczby.wolneTurnieje[0]} />}
         </div>
