@@ -229,6 +229,14 @@ if ! psql -q -v ON_ERROR_STOP=1 -d bojo -f "$KATALOG/supabase/test/turniej-konie
 fi
 sed -n 's/^psql:[^ ]* NOTICE:  //p' "$DANE/blad" || true
 
+echo "→ Testy rezerwacji obiektów (migracja 224)…"
+if ! psql -q -v ON_ERROR_STOP=1 -d bojo -f "$KATALOG/supabase/test/rezerwacje-obiektow.sql" 2>"$DANE/blad"; then
+  echo "✗ TESTY REZERWACJI OBIEKTÓW PADŁY" >&2
+  sed 's/^/    /' "$DANE/blad" >&2
+  exit 1
+fi
+sed -n 's/^psql:[^ ]* NOTICE:  //p' "$DANE/blad" || true
+
 echo "→ Sanity: liczby wierszy"
 psql -q -d bojo -c "SELECT
   (SELECT count(*) FROM auth.users)          AS konta,

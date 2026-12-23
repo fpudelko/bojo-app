@@ -3,7 +3,7 @@
 // section on /profil (the mobile home for admin tools since the hamburger
 // sheet dropped its logged-in branches).
 import type { LucideIcon } from 'lucide-react';
-import { BarChart3, Building2, Bug, Users as UsersIcon } from 'lucide-react';
+import { BarChart3, Building2, Bug, CalendarRange, Users as UsersIcon } from 'lucide-react';
 
 export interface AdminLink {
   href: string;
@@ -13,6 +13,7 @@ export interface AdminLink {
 
 export const ADMIN_LINKS: AdminLink[] = [
   { href: '/admin/analityka', label: 'Analityka', Icon: BarChart3 },
+  { href: '/admin/rezerwacje', label: 'Rezerwacje obiektów', Icon: CalendarRange },
   { href: '/admin/przeglad', label: 'Przegląd boisk', Icon: Building2 },
   { href: '/admin/moderacja', label: 'Moderacja boisk', Icon: Building2 },
   { href: '/admin/outreach', label: 'Kontakt z obiektami', Icon: Building2 },

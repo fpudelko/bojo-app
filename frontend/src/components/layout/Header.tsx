@@ -193,7 +193,7 @@ export default function Header({
             <div className="hidden md:flex items-center gap-3">
               {!loading && user && (
                 <>
-                  {hasVenue && (
+                  {isAdmin && hasVenue && (
                     <Link
                       href="/obiekt"
                       className={clsx(

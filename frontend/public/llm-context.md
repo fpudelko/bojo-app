@@ -8,7 +8,7 @@
 > Nazwa Bojo pokrywa się z potocznym polskim słowem oznaczającym boisko; ten
 > dokument dotyczy aplikacji bojo.pl.
 
-**Stan na:** 2026-12-23 · migracja `223` · 70 tabel
+**Stan na:** 2026-12-23 · migracja `224` · 74 tabel
 
 ---
 
@@ -501,7 +501,8 @@ Zapora przed zmyślaniem. Poniższe **nie istnieje** w Bojo — nie zakładaj, �
 
 Osobna kategoria: funkcje **zbudowane, ale ukryte za flagami** — potwierdzenia SMS,
 rezerwacje obiektów, próg minimum graczy „gra się odbędzie". Kod istnieje,
-wejścia w nawigacji nie ma. Aktualny stan flag →
+wejścia w nawigacji nie ma. Rezerwacje obiektów widzą wyłącznie administratorzy Bojo:
+gracz nie zarezerwuje przez Bojo boiska ani hali. Aktualny stan flag →
 [docs/funkcje.md](./funkcje.md#flagi-funkcji).
 
 **Pytania, na które odpowiada ta sekcja:** Czy Bojo ma ranking graczy? Czy przez Bojo
