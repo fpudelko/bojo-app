@@ -16,6 +16,7 @@
 
 import { supabase } from './supabase';
 import { toTurniej } from './turnieje';
+import { getKodyDruzyn } from './turniejDruzyny';
 import { track } from './analytics';
 import type { TurniejZaproszenie, ZaproszenieZKontekstem } from '@/types';
 
@@ -45,7 +46,7 @@ function toZaproszenie(row: any): TurniejZaproszenie {
 export async function getMojeZaproszenia(userId: string): Promise<ZaproszenieZKontekstem[]> {
   const { data, error } = await supabase
     .from('turniej_zaproszenia')
-    .select('*, turnieje(*), turniej_druzyny(nazwa,kod_dolaczenia)')
+    .select('*, turnieje(*), turniej_druzyny(nazwa)')
     .eq('user_id', userId)
     .is('dismissed_at', null)
     .order('created_at', { ascending: false });
@@ -77,11 +78,14 @@ export async function getMojeZaproszenia(userId: string): Promise<ZaproszenieZKo
   }
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const kody = await getKodyDruzyn(wiersze.map((r: any) => r.druzyna_id as string));
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   return wiersze.map((r: any) => ({
     zaproszenie: toZaproszenie(r),
     turniej: toTurniej(r.turnieje),
     druzynaNazwa: r.turniej_druzyny?.nazwa ?? 'drużyna',
-    kodDolaczenia: r.turniej_druzyny?.kod_dolaczenia ?? '',
+    kodDolaczenia: kody.get(r.druzyna_id) ?? '',
     zaprosilNazwa: r.zaprosil_id ? nazwy.get(r.zaprosil_id) : undefined,
   }));
 }

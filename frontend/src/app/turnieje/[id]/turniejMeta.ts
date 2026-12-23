@@ -99,12 +99,9 @@ export async function metadataLinkuTurnieju(
 
 /** Turniej i drużyna po kodzie dołączenia (`/t/<kod>`), do podglądu linku. */
 export async function druzynaPoKodzieDoPodgladu(kod: string): Promise<{ turniejId: string; nazwa: string } | null> {
-  const { data } = await supabasePublic
-    .from('turniej_druzyny')
-    .select('turniej_id, nazwa')
-    .ilike('kod_dolaczenia', kod.trim())
-    .maybeSingle();
-  return data ? { turniejId: data.turniej_id, nazwa: data.nazwa } : null;
+  const { data } = await supabasePublic.rpc('druzyna_po_kodzie', { p_kod: kod });
+  const r = Array.isArray(data) ? data[0] : data;
+  return r ? { turniejId: r.turniej_id, nazwa: r.nazwa } : null;
 }
 
 /** Turniej i drużyna po kodzie kapitana (`/k/<kod>`), do podglądu linku. */

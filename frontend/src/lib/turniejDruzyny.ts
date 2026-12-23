@@ -10,8 +10,10 @@ import { zaktualizujJedenWiersz } from './zapytania';
 import { kluczTurnieju as K, zapamietaj } from './turniejPamiec';
 import type { DruzynaStatus, Turniej, TurniejDruzyna, TurniejZawodnik } from '@/types';
 
+// BEZ `kod_dolaczenia` (migracja 223): kto zna kod, ten dopisuje się do składu,
+// a tę listę czyta każdy odwiedzający. Kod dają `getKodyDruzyn()` i `getKodDruzyny()`.
 const DRUZYNA_COLS =
-  'id,turniej_id,nazwa,kapitan_id,kod_dolaczenia,status,dodana_recznie,grupa_id,' +
+  'id,turniej_id,nazwa,kapitan_id,status,dodana_recznie,grupa_id,' +
   'rozstawienie,pozycja_recznie,kontakt_imie,wpisowe_oplacone_at,regulamin_zaakceptowany_at,created_at';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -21,7 +23,6 @@ function toDruzyna(row: any): TurniejDruzyna {
     turniejId: row.turniej_id,
     nazwa: row.nazwa,
     kapitanId: row.kapitan_id ?? undefined,
-    kodDolaczenia: row.kod_dolaczenia,
     status: row.status,
     dodanaRecznie: row.dodana_recznie,
     grupaId: row.grupa_id ?? undefined,
@@ -102,14 +103,28 @@ export async function getDruzyna(id: string): Promise<TurniejDruzyna | null> {
   return zapamietaj(K.druzyna(id), data ? toDruzyna(data) : null);
 }
 
+/** Drużyna z linku `/t/<kod>`: kod sprawdza funkcja w bazie (223). */
 export async function getDruzynaPoKodzie(kod: string): Promise<TurniejDruzyna | null> {
-  const { data, error } = await supabase
-    .from('turniej_druzyny')
-    .select(`${DRUZYNA_COLS}, turniej_zawodnicy(*)`)
-    .ilike('kod_dolaczenia', kod.trim())
-    .maybeSingle();
+  const { data, error } = await supabase.rpc('druzyna_po_kodzie', { p_kod: kod });
   if (error) throw new Error(error.message);
-  return data ? toDruzyna(data) : null;
+  const wiersz = Array.isArray(data) ? data[0] : data;
+  return wiersz ? getDruzyna(wiersz.druzyna_id) : null;
+}
+
+/**
+ * Kody dołączenia (`/t/<kod>`) podanych drużyn. Baza oddaje tylko te, które
+ * wolno mi rozsyłać (kapitan, organizator, zawodnik) albo do których mam
+ * zaproszenie; reszty po prostu nie ma w mapie.
+ */
+export async function getKodyDruzyn(druzynyId: readonly string[]): Promise<Map<string, string>> {
+  if (druzynyId.length === 0) return new Map();
+  const { data, error } = await supabase.rpc('kody_druzyn', { p_druzyny: druzynyId });
+  if (error) throw new Error(error.message);
+  return new Map(((data ?? []) as { druzyna_id: string; kod: string }[]).map((r) => [r.druzyna_id, r.kod]));
+}
+
+export async function getKodDruzyny(druzynaId: string): Promise<string | null> {
+  return (await getKodyDruzyn([druzynaId])).get(druzynaId) ?? null;
 }
 
 /** Drużyna, w której gram w tym turnieju (kapitan albo zawodnik) — steruje
@@ -209,6 +224,22 @@ export async function dodajDruzyneRecznie(turniejId: string, nazwa: string, kont
     .single();
   if (error) throw new Error(error.message);
   return data.id as string;
+}
+
+/** „Wklej listę”: kilka drużyn jednym zapisem, wszystkie albo żadna. */
+export async function dodajDruzynyZListy(turniejId: string, nazwy: readonly string[]): Promise<void> {
+  if (nazwy.length === 0) return;
+  // `created_at` rośnie o milisekundę, żeby lista trzymała kolejność z kartki:
+  // domyślne `now()` jest takie samo dla całego zapisu.
+  const start = Date.now();
+  const { error } = await supabase.from('turniej_druzyny').insert(nazwy.map((n, i) => ({
+    turniej_id: turniejId,
+    nazwa: validateName(n, 'Nazwa drużyny', 40),
+    dodana_recznie: true,
+    status: 'przyjeta',
+    created_at: new Date(start + i).toISOString(),
+  })));
+  if (error) throw new Error(czytelnyBladDruzyny(error.message));
 }
 
 export async function setStatusDruzyny(id: string, status: DruzynaStatus): Promise<void> {
@@ -365,22 +396,40 @@ export interface LinkKapitana {
   kod?: string;
   /** Imię obecnego kapitana, gdy jest. */
   kapitan?: string;
+  /** Kiedy organizator wysłał albo skopiował ten link (223). */
+  wyslanyAt?: string;
 }
 
 /** Organizator: kody dla drużyn bez kapitana (nadaje brakujące) i stan reszty. */
 export async function przygotujLinkiKapitanow(turniejId: string): Promise<LinkKapitana[]> {
   const { data, error } = await supabase.rpc('przygotuj_linki_kapitanow', { p_turniej: turniejId });
-  if (error) {
-    if (error.code === 'PGRST202') throw new Error('Ta funkcja jeszcze nie działa na tej bazie (brak migracji 181).');
-    throw new Error(error.message);
-  }
+  if (error) throw new Error(error.message);
+  const wyslane = await getWyslaneLinki(turniejId).catch(() => new Map<string, string>());
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   return ((data ?? []) as any[]).map((r) => ({
     druzynaId: r.druzyna_id,
     nazwa: r.nazwa,
     kod: r.kod ?? undefined,
     kapitan: r.kapitan ?? undefined,
+    wyslanyAt: r.kod ? wyslane.get(r.druzyna_id) : undefined,
   }));
+}
+
+/** Drużyna → kiedy wysłano jej link kapitana. RLS oddaje to tylko zarządzającym. */
+export async function getWyslaneLinki(turniejId: string): Promise<Map<string, string>> {
+  const { data, error } = await supabase
+    .from('turniej_kody_kapitana')
+    .select('druzyna_id, wyslany_at')
+    .eq('turniej_id', turniejId)
+    .not('wyslany_at', 'is', null);
+  if (error) throw new Error(error.message);
+  return new Map((data ?? []).map((r) => [r.druzyna_id as string, r.wyslany_at as string]));
+}
+
+export async function oznaczLinkiWyslane(druzynyId: readonly string[]): Promise<void> {
+  if (druzynyId.length === 0) return;
+  const { error } = await supabase.rpc('oznacz_linki_kapitanow_wyslane', { p_druzyny: druzynyId });
+  if (error) throw new Error(error.message);
 }
 
 /**
@@ -434,7 +483,6 @@ export interface DruzynaZLinkuKapitana {
   nazwa: string;
   turniejId: string;
   turniejNazwa: string;
-  kodDolaczenia: string;
   maKapitana: boolean;
 }
 
@@ -445,7 +493,7 @@ export async function getDruzynaPoKodzieKapitana(kod: string): Promise<DruzynaZL
   if (!r) return null;
   return {
     druzynaId: r.druzyna_id, nazwa: r.nazwa, turniejId: r.turniej_id, turniejNazwa: r.turniej_nazwa,
-    kodDolaczenia: r.kod_dolaczenia, maKapitana: !!r.ma_kapitana,
+    maKapitana: !!r.ma_kapitana,
   };
 }
 

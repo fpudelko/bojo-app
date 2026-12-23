@@ -50,6 +50,7 @@ const PUSTE_MOJE_PO_KONCU = 'Nie masz teraz trwających ani nadchodzących turni
 // wychodził bez odpowiedzi i bez śladu po sobie. Zgłoszone z audytu UX.
 const AKCJA_PUSTEGO: Partial<Record<Karta, { tekst: string; href: string }>> = {
   nadchodzace: { tekst: 'Utwórz własny turniej', href: '/turnieje/nowe' },
+  moje: { tekst: 'Utwórz turniej', href: '/turnieje/nowe' },
 };
 
 // Cached shape: a Map is not JSON, so roles travel as pairs.

@@ -3,13 +3,14 @@
 import { slowoTurnieju } from '@/lib/rodzajTurnieju';
 import { useAdres, useAdresTurniejuWPasku, useSekcjaTurnieju } from '@/lib/useAdres';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { MapPin, Undo2, Timer, ChevronRight, MoreHorizontal, Minus, Plus } from 'lucide-react';
 import Header from '@/components/layout/Header';
 import Button from '@/components/ui/Button';
 import { useToast } from '@/lib/toast';
 import { usePotwierdzenie } from '@/lib/usePotwierdzenie';
+import { meczNaTymSamymBoisku, pytanieOZajeteBoisko } from '@/lib/turniejPulpit';
 import RamkaTurnieju, { SZEROKOSC_TURNIEJU } from '@/components/turnieje/RamkaTurnieju';
 import { withCount } from '@/lib/plural';
 import { getTurniej } from '@/lib/turnieje';
@@ -77,6 +78,7 @@ export default function MeczClient({ osadzony }: {
   const meczId = osadzony?.meczId ?? parametry.meczId;
   const { toast } = useToast();
   const { potwierdz, oknoPotwierdzenia } = usePotwierdzenie();
+  const router = useRouter();
   const { user } = useAuth();
   const uid = user?.id;
   // Wynik zgłoszony przez kapitana (219): ostatnie zgłoszenie tego meczu,
@@ -418,6 +420,8 @@ export default function MeczClient({ osadzony }: {
   // Połowy tylko w turnieju, który je ma (197), albo w meczu, który już
   // jest w 2. połowie. Bez połów zegar liczy cały mecz w jednym ciągu.
   const polowy = zPolowami(mecz, turniej?.meczWPolowach ?? false);
+  /** Czy pod zegarem stoi „Koniec meczu” (ostatnia połowa albo mecz bez połów). */
+  const koniecPodZegarem = trwajacy && !setowy && (faza === 'gra' || faza === 'pauza') && !(polowy && (mecz.polowa ?? 1) === 1);
   const czasGry = turniej ? czasGryMeczu(mecz, turniej) : 0;
   const polowaMin = polowy ? Math.round(czasGry / 2) : czasGry;
   const meczPucharowy = mecz.faza !== 'grupa' && mecz.faza !== 'liga';
@@ -641,6 +645,19 @@ export default function MeczClient({ osadzony }: {
 
   const rozpocznijAkcja = async () => {
     if (!(await zgodaNaStartTurnieju())) return;
+    // Zajęte boisko: to samo pytanie co w „Prowadź”. Świeża lista, bo ten
+    // ekran nie śledzi innych meczów; bez niej po prostu nie pytamy.
+    const trwajacy = meczNaTymSamymBoisku(mecz, await getMecze(id).catch(() => []), areny.length);
+    if (trwajacy) {
+      const pytanie = pytanieOZajeteBoisko(mecz, trwajacy, areny.find((a) => a.id === trwajacy.arenaId)?.nazwa);
+      const wynik = await potwierdz(pytanie);
+      if (wynik === 'nie') return;
+      if (wynik === 'tak') {
+        if (pytanie.doDokonczenia) { router.push(`/turnieje/${id}/mecz/${trwajacy.id}`); return; }
+        try { await zakonczMecz(trwajacy.id); }
+        catch (e) { toast(e instanceof Error ? e.message : 'Nie udało się zakończyć meczu', 'error'); return; }
+      }
+    }
     try { await rozpocznijMecz(meczId); await wczytaj(); }
     catch (e) { toast(e instanceof Error ? e.message : 'Nie udało się rozpocząć meczu', 'error'); }
   };
@@ -1465,7 +1482,9 @@ export default function MeczClient({ osadzony }: {
           </div>
         )}
 
-        {prowadzi && trwajacy && obieDruzynyZnane && (
+        {/* Jeden przycisk końca naraz (2026-12-23): gdy pod zegarem stoi
+            „Koniec meczu”, drugi tutaj tylko kazał się zastanawiać, który jest właściwy. */}
+        {prowadzi && trwajacy && obieDruzynyZnane && (pokazZakoncz || !koniecPodZegarem) && (
           <div id="koniec-meczu" className="scroll-mt-24 rounded-xl border border-slate-100 dark:border-slate-700 bg-white dark:bg-slate-800 p-4 space-y-3">
             {!pokazZakoncz ? (
               <Button variant="outline" onClick={() => setPokazZakoncz(true)} className="w-full">Zakończ mecz</Button>

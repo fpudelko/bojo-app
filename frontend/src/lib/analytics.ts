@@ -60,6 +60,13 @@ export type AnalyticsEvent =
   /** Organizator wysłał link do turnieju/drużyny dalej. */
   | 'turniej_udostepniony'
   | 'turniej_kod_pokazany'
+  /** Pole „Co chcesz zrobić?” (`{ turniejId, akcja }` po wyborze albo `{ turniejId, fraza }`,
+   *  gdy nic nie znaleziono). Lista fraz bez wyniku mówi, jakich słów brakuje w słowniku. */
+  | 'turniej_co_zrobic'
+  /** Organizator wysłał linki kapitanów (`{ turniejId, ile, skad }`, skad: arkusz, kopia, komplet). */
+  | 'turniej_linki_kapitanow'
+  /** Okno „Wyślij linki kapitanom” otwarte samo albo z przycisku (`{ turniejId, samo }`). */
+  | 'turniej_okno_linkow'
   /** Kliknięcie w sponsora na stronie turnieju (`{ turniejId, sponsorId }`, migracja 217):
    *  liczba, którą organizator pokaże sponsorowi w raporcie. */
   | 'turniej_sponsor_klik'

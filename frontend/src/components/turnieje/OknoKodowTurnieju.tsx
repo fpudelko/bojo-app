@@ -18,7 +18,7 @@ import { kanonicznyOrigin } from '@/lib/powrotPoLogowaniu';
 import { linkDoTurnieju } from '@/lib/turniejShare';
 import { track } from '@/lib/analytics';
 import { zbiorkaTurnieju } from '@/lib/ekranTurnieju';
-import { getDruzyny, getMojaDruzyne, przygotujLinkiKapitanow, type LinkKapitana } from '@/lib/turniejDruzyny';
+import { getDruzyny, getKodDruzyny, getMojaDruzyne, przygotujLinkiKapitanow, type LinkKapitana } from '@/lib/turniejDruzyny';
 import type { Turniej, TurniejDruzyna } from '@/types';
 
 export type KartaKodu = 'turniej' | 'kapitan' | 'gracze' | 'zbiorka';
@@ -87,6 +87,18 @@ export default function OknoKodowTurnieju({ turniej, adres, userId, zarzadzaDruz
 
   const [druzynaGraczy, setDruzynaGraczy] = useState('');
   const [druzynaKapitana, setDruzynaKapitana] = useState('');
+  // Kod drużyny dopiero po jej wybraniu (223): lista drużyn go nie zawiera.
+  const [kodGraczy, setKodGraczy] = useState<{ druzynaId: string; kod: string | null } | null>(null);
+  const idGraczy = zarzadzaDruzynami ? druzynaGraczy : mojaDruzyna?.id ?? '';
+  useEffect(() => {
+    if (!idGraczy) return;
+    let aktualne = true;
+    getKodDruzyny(idGraczy).then(
+      (k) => { if (aktualne) setKodGraczy({ druzynaId: idGraczy, kod: k }); },
+      () => { if (aktualne) setKodGraczy({ druzynaId: idGraczy, kod: null }); },
+    );
+    return () => { aktualne = false; };
+  }, [idGraczy]);
 
   const przewinDo = (i: number) => {
     const el = tasma.current;
@@ -164,7 +176,9 @@ export default function OknoKodowTurnieju({ turniej, adres, userId, zarzadzaDruz
               {lista.map((d) => <option key={d.id} value={d.id}>{d.nazwa}</option>)}
             </select>
           ))}
-          {wybrana ? kod(`${origin}/t/${wybrana.kodDolaczenia}`, `gracze drużyny ${wybrana.nazwa}`)
+          {wybrana ? (kodGraczy?.druzynaId !== wybrana.id ? pusto('Przygotowuję kod…')
+            : kodGraczy.kod ? kod(`${origin}/t/${kodGraczy.kod}`, `gracze drużyny ${wybrana.nazwa}`)
+            : pusto('Nie udało się pobrać kodu tej drużyny. Zamknij okno i spróbuj jeszcze raz.'))
             : zarzadzaDruzynami && lista && lista.length > 0 ? pusto('Wybierz drużynę, żeby pokazać jej kod.') : null}
         </>
       );

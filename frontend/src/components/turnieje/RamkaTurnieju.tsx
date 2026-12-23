@@ -127,12 +127,15 @@ export default function RamkaTurnieju({
   };
 
   const panel = `${sciezkaTurnieju(turniej.id, turniej.format)}/panel`;
-  const zakladki: { klucz: ZakladkaRamki; etykieta: string; href: string; zarzad?: boolean }[] = [
+  const zakladki: { klucz: ZakladkaRamki; etykieta: string; href: string; zarzad?: boolean; panel?: boolean }[] = [
     // Turniej bez wyników (201) nie ma tabel, więc nie ma też ich zakładki.
     ...ZAKLADKI_TURNIEJU.filter((z) => !(turniej.bezWynikow && z === 'tabela')).map((z) => ({
       klucz: z as ZakladkaRamki,
       etykieta: etykietaZakladkiTurnieju(z, turniej.format, liczbaDruzyn),
-      href: `${sciezkaTurnieju(adres, turniej.format)}?tab=${z}`,
+      // „Drużyny” są jedne (2026-12-23): kto nimi zarządza, dostaje narzędzia.
+      ...(z === 'druzyny' && u.mozeZarzadzacDruzynami
+        ? { href: `${panel}?tab=druzyny`, panel: true }
+        : { href: `${sciezkaTurnieju(adres, turniej.format)}?tab=${z}` }),
     })),
     ...(wiecej ? [{ klucz: 'wiecej' as const, etykieta: TURNIEJ_WIECEJ.etykietaZakladki, href: `${sciezkaTurnieju(adres, turniej.format)}?tab=wiecej` }] : []),
     ...(u.mozeProwadzic ? [{ klucz: 'prowadz' as const, etykieta: 'Prowadź', href: `${panel}?tab=prowadz`, zarzad: true }] : []),
@@ -162,9 +165,11 @@ export default function RamkaTurnieju({
                 type="button"
                 onClick={() => setQrOtwarty(true)}
                 aria-label={`Pokaż kody QR ${slowoTurnieju(turniej.format).dopelniacz}`}
-                className="shrink-0 rounded-[12px] bg-[#ffffff] p-1 hover:opacity-90"
+                className="flex shrink-0 flex-col items-center rounded-[12px] bg-[#ffffff] p-1 hover:opacity-90"
               >
                 <KodQr tekst={linkQr} etykieta={`Kod QR do ${slowoTurnieju(turniej.format).dopelniacz}`} className="block h-11 w-11" />
+                {/* Sam obrazek nie mówił, że da się go dotknąć ani po co. */}
+                <span className="text-[10px] font-semibold leading-tight text-[#0f172a]" aria-hidden>Pokaż kod</span>
               </button>
             )}
           </div>
@@ -193,7 +198,7 @@ export default function RamkaTurnieju({
           {z.zarzad && !zakladki[i - 1]?.zarzad && <span aria-hidden className="mx-1.5 my-2.5 w-px bg-slate-200 dark:bg-slate-700" />}
           <Link
             href={z.href}
-            onClick={(e) => przelaczBezSerwera(e, z.klucz, !!z.zarzad)}
+            onClick={(e) => przelaczBezSerwera(e, z.klucz, !!(z.zarzad || z.panel))}
             aria-current={aktywna === z.klucz ? 'page' : undefined}
             className={[
               'inline-flex min-h-[44px] shrink-0 items-center rounded-[12px] px-3.5 text-sm transition-colors',
