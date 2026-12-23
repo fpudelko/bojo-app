@@ -545,6 +545,16 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
 
+### 2026-12-23 (4) — Turniej w Bojo: drabinka narysowana jako drzewko, opis turnieju obok szczegółów
+PROBLEM: drabinka pucharowa turnieju w Bojo była wąską listą kart; gdy terminarz wpisano
+ręcznie, półfinały, mecz o 3. miejsce i finał stały w jednej kolumnie „Półfinał”.
+Na komputerze prawa połowa zakładki Info bywała pusta.
+ROZWIĄZANIE BOJO: drabinka to drzewko z liniami od meczu do meczu na całą szerokość,
+z rundami w kolumnach i meczem o 3. miejsce pod finałem; na telefonie to samo drzewko
+w węższych kolumnach. Mecze o dalsze miejsca stoją osobnym rzędem pod drzewkiem. Na komputerze opis turnieju stoi po prawej, obok „Jak gramy”.
+MECHANIKA: `lib/ukladDrabinki.ts` (`ulozDrabinke()`: kolumna z fazy, wiersz z powiązań
+„zwycięzca meczu X”), `components/turnieje/Drabinka.tsx`, `TurniejClient.tsx`.
+
 ### 2026-12-23 (3) — Turniej w Bojo: mecze o dalsze miejsca po dwóch grupach
 
 PROBLEM: w turnieju z dwiema grupami i półfinałami drużyny bez awansu kończyły granie po
@@ -750,30 +760,3 @@ PYTANIA:
 - Gdzie na stronie meczu w Bojo widać, kto nie zapłacił po meczu?
 - Czy w rozmowie meczu w Bojo widać termin i miejsce?
 
-### 2026-12-21 (2) — Strona meczu w Bojo: termin i miejsce w jednej karcie u góry, status w pigułkach
-
-PROBLEM: na stronie meczu Bojo adres był szarym ciągiem tekstu pod tytułem, nazwa
-obiektu nie była klikalna, a karta z dojazdem do Map Google stała pod całym składem,
-gdzie nikt jej nie szukał. Pasek „Grasz w tym meczu” i licznik z dwoma rzędami kółek
-pod ułamkiem zajmowały pół ekranu telefonu, zanim gracz zobaczył skład.
-
-ROZWIĄZANIE BOJO: pod tytułem meczu Bojo stoi jedna karta z dwoma wierszami. Pierwszy
-to dzień i godziny z przyciskiem „Dodaj do kalendarza” (organizator dotyka daty, żeby
-zmienić termin). Drugi to miasto i ulica, pod nimi nazwa obiektu ucięta do jednej
-linijki (dotknięcie otwiera stronę obiektu z katalogu) i przycisk nawigacji do Map
-Google. Pod kartą jeden wiersz pigułek: status („Grasz” albo „Rezerwa · 2.”),
-„Publiczny” albo „Prywatny” i cena od osoby albo „Za darmo”. Organizator widzi nad
-tytułem bursztynowy napis „Organizujesz”. Licznik pokazuje kółka miejsc obok ułamka,
-nie pod nim. Imię organizatora jest w karcie „Organizator” na dole zakładki Skład.
-Oferta zwolnionego miejsca i prośba czekająca na akceptację zostają osobnymi kartami.
-
-MECHANIKA: `app/wydarzenia/[id]/EventDetailClient.tsx` (znaczniki `data-kiedy-gdzie`,
-`data-miejsce-meczu`, `data-pigulki-meczu`, `data-status-meczu`, `data-licznik-meczu`),
-`linkDojazdu()` i `eventLocation()` w `lib/utils.ts`, `kolumnySlotow()`
-w `lib/slotyMeczu.ts`.
-
-PYTANIA:
-- Jak w Bojo otworzyć nawigację do boiska, na którym jest mecz?
-- Gdzie na stronie meczu Bojo widać, czy mecz jest publiczny i ile kosztuje?
-- Skąd gracz w Bojo wie, że jest w składzie albo na rezerwie?
-- Gdzie na stronie meczu Bojo jest organizator?

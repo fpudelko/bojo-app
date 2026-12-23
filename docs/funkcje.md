@@ -5316,8 +5316,8 @@ pilnuje tego `malePunktyIPunktyZaMecz.test.tsx`.
 przeglądarce (`lib/turniejTabela.ts`, `lib/turniejStatystyki.ts`) — patrz
 [domena.md](./domena.md#turniej-tabela-i-statystyki-bez-nowej-migracji). Nowa
 zakładka **Wyniki** na `/turnieje/[id]`: tabela grupy/ligi (`TabelaGrupy.tsx`, publiczna),
-drabinka pucharowa (`Drabinka.tsx` — pionowa lista rund na telefonie, kolumny obok
-siebie od `md:`, bez rysowanych linii łączących na razie) i klasyfikacja strzelców/
+drabinka pucharowa (`Drabinka.tsx` — od 2026-12-23 narysowane drzewko z liniami,
+niżej „Drabinka jako drzewko”) i klasyfikacja strzelców/
 asystentów/MVP (`Klasyfikacja.tsx`, za ścianą logowania, jak skład drużyny). Konsola
 prowadzącego (`/turnieje/[id]/mecz/[meczId]`) dostała przy okazji picker asysty przy
 golu — bez tego klasyfikacja asystentów byłaby zawsze pusta.
@@ -5905,6 +5905,20 @@ boisku”), nie o wynikach, golach i tabelach, których strona turnieju nie poka
 Testy: `turniejBezWynikow.test.tsx` (Vitest), `supabase/test/turniej-automat.sql`
 (start, koniec, czas z meczu, przegapiony mecz, ręczny start później, brak uprawnień
 dla `anon`/`authenticated`).
+
+### Drabinka jako drzewko i opis obok szczegółów (2026-12-23)
+
+Uwagi właściciela po obejrzeniu turnieju na komputerze.
+
+- **Drabinka.** `ulozDrabinke()` (`lib/ukladDrabinki.ts`) bierze kolumnę z FAZY meczu, nie
+  z `kolejka` (terminarz wpisany ręcznie miał ten sam numer dla półfinałów, meczu
+  o 3. miejsce i finału, więc wszystko stało w jednej kolumnie), a wiersz z powiązań
+  „zwycięzca meczu X”. Mecz bez powiązań dostaje miejsce, ale **bez linii**: rysunek nie
+  zgaduje, kto z kim zagra. Mecze przegranych stoją pod finałem. Na telefonie kolumny mają
+  min. 152 px: półfinały z finałem mieszczą się na ekranie, dłuższa drabinka przewija się w bok.
+- **Info od `lg`.** Dwie równe kolumny: bilet, „Jak gramy”, galeria po lewej; zapisy i opis
+  z regulaminem po prawej. Bez opisu „Jak gramy” przechodzi na prawo. Kolejność na telefonie
+  ustawia `order` (bilet, zapisy, „Jak gramy”, opis, galeria).
 
 ### Bojo prowadzi organizatora turnieju (2026-12-23, migracja `225`)
 
@@ -7274,6 +7288,7 @@ Właściciel przeszedł propozycje audytu jedna po drugiej (strona decyzji z kar
   tylko prowadzący turniej, gość ma go w „Udostępnij” (`UdostepnijTurniej.tsx`: „Wyślij link”
   i „Pokaż kod QR”). Pod kartą zapisów dwa kafle dla gościa: „Gram w drużynie: znajdź swój
   skład” (zakładka Drużyny) i „Kibicuję: terminarz i wyniki” (Mecze); szczegóły zostają niżej.
+  Od 2026-12-23 kafle są tylko na telefonie: na komputerze powtarzały widoczne zakładki.
   Organizatora nie ruszaliśmy (decyzja: wstrzymane).
 - **Pasek „Twój mecz też w Bojo?”** stoi tylko na zakładkach Mecze i Tabela, nie na Info:
   gość z linku dostawał zaproszenie, zanim zobaczył turniej.
