@@ -8,7 +8,7 @@
 > Nazwa Bojo pokrywa się z potocznym polskim słowem oznaczającym boisko; ten
 > dokument dotyczy aplikacji bojo.pl.
 
-**Stan na:** 2026-12-21 · migracja `222` · 69 tabel
+**Stan na:** 2026-12-23 · migracja `222` · 69 tabel
 
 ---
 
@@ -542,6 +542,21 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
 
+### 2026-12-23 — Strona turnieju w Bojo na komputerze wykorzystuje całą szerokość
+
+PROBLEM: na komputerze strona turnieju w Bojo pokazywała każdą zakładkę w wąskiej
+kolumnie na środku ekranu, z pustymi pasami po bokach. Dwie grupy tabeli, mecze grane
+równocześnie na kilku boiskach i lista drużyn wymagały przewijania.
+
+ROZWIĄZANIE BOJO: od szerokości 1024 px zakładka Info ma dwie kolumny (opis turnieju
+po lewej, zapisy, Twoja drużyna, ogłoszenia i podium po prawej). Zakładka Mecze stawia
+mecze o tej samej godzinie obok siebie (po jednym na boisko, najwyżej trzy). Tabela
+pokazuje grupy po dwie obok siebie, drabinka zostaje na całą szerokość. Drużyny stoją
+w kolumnach według grup. Na telefonie strona turnieju wygląda tak samo jak wcześniej.
+
+MECHANIKA: `app/turnieje/[id]/TurniejClient.tsx`, klasy od `lg`. Bez migracji.
+Szczegóły: [docs/funkcje.md](./funkcje.md).
+
 ### 2026-12-22 — Turniej w Bojo: „Wygeneruj terminarz” numeruje mecze w kolejności gry
 
 PROBLEM: w turnieju z kilkoma grupami Bojo numerowało mecze grupa po grupie, a godziny
@@ -830,25 +845,3 @@ MECHANIKA: `app/wydarzenia/[id]/EventDetailClient.tsx` (blok `data-status-meczu`
 `app/wydarzenia/[id]/edytuj/page.tsx`, `components/EventBrowseCard.tsx`,
 `app/wydarzenia/EventsListView.tsx`, `metadataDlaMeczu()` w `app/wydarzenia/[id]/eventMeta.ts`,
 `components/home/landing/liczbyBojo.ts`. Bez migracji.
-
-### 2026-12-20 — Turniej w Bojo: osobny czas meczu w fazie pucharowej
-
-PROBLEM: turnieje firmowe i halowe często grają drabinkę dłużej niż grupy (np. grupy
-11 minut, ćwierćfinały i finał 12 minut). Ustawienia turnieju w Bojo miały jedno pole
-„Czas meczu”, więc organizator nie mógł tego ustawić sam, a terminarz dawał każdemu
-meczowi ten sam odstęp.
-
-ROZWIĄZANIE BOJO: w turnieju „grupy, potem puchar” Zasady gry w Bojo mają dwa pola:
-„Czas meczu w grupach” i „Czas meczu w pucharze”. Generowany terminarz rozstawia mecze
-drabinki co czas pucharu plus przerwa, zegar meczu i automatyczny start/koniec liczą
-czas fazy, a strona turnieju pokazuje oba czasy. Zmiana czasu nie przesuwa godzin
-w gotowym terminarzu; trzeba wygenerować go jeszcze raz.
-
-MECHANIKA: migracja `221` (`turnieje.czas_meczu_puchar_min`, funkcja
-`czas_gry_meczu_min()`), `czasGryMeczu()` w `lib/zegarMeczu.ts`; szczegóły w
-[funkcje.md](./funkcje.md) i [baza-danych.md](./baza-danych.md).
-
-PYTANIA:
-- Czy w turnieju w Bojo mecze pucharowe mogą trwać dłużej niż grupowe?
-- Gdzie organizator ustawia czas meczu fazy pucharowej w Bojo?
-- Czy zmiana czasu meczu przesuwa godziny w gotowym terminarzu turnieju w Bojo?

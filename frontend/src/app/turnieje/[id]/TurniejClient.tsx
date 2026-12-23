@@ -91,6 +91,25 @@ type Zakladka = 'info' | 'mecze' | 'tabela' | 'druzyny' | 'wiecej';
 
 type WidokMeczow = 'najblizsze' | 'rozegrane';
 
+const KOLUMNY_RZEDU = { 1: 'lg:grid-cols-1', 2: 'lg:grid-cols-2', 3: 'lg:grid-cols-3' } as const;
+
+/** Glues neighbouring matches with the same start time into one row (one
+ *  match per pitch), so on a computer they stand side by side. Breaks and
+ *  day headers stay as they are. */
+function rzedyPoGodzinie<W extends { typ: string; mecz?: TurniejMecz }>(
+  pozycje: readonly W[],
+): (Exclude<W, { typ: 'mecz' }> | { typ: 'rzad'; mecze: TurniejMecz[] })[] {
+  const wynik: (Exclude<W, { typ: 'mecz' }> | { typ: 'rzad'; mecze: TurniejMecz[] })[] = [];
+  for (const p of pozycje) {
+    if (p.typ !== 'mecz' || !p.mecz) { wynik.push(p as Exclude<W, { typ: 'mecz' }>); continue; }
+    const ostatni = wynik[wynik.length - 1];
+    if (ostatni && ostatni.typ === 'rzad' && 'mecze' in ostatni && p.mecz.zaplanowanyAt
+      && ostatni.mecze[0].zaplanowanyAt === p.mecz.zaplanowanyAt) ostatni.mecze.push(p.mecz);
+    else wynik.push({ typ: 'rzad', mecze: [p.mecz] });
+  }
+  return wynik;
+}
+
 /** Rozegrane mecze jednej grupy, zwinięte pod jej tabelą. */
 function MeczeGrupy({ mecze, wiersz }: {
   mecze: TurniejMecz[];
@@ -580,6 +599,11 @@ export default function TurniejClient() {
       bezWyniku={bezWynikow}
     />
   );
+  // Ile meczów naraz (ta sama godzina) gra się najwięcej: tyle kolumn ma
+  // terminarz od `lg`, najwyżej trzy. Jedno boisko = jedna, wąska kolumna.
+  const kolumnyMeczow = Math.min(3, Math.max(1, ...Array.from(
+    mecze.reduce((m, x) => (x.zaplanowanyAt ? m.set(x.zaplanowanyAt, (m.get(x.zaplanowanyAt) ?? 0) + 1) : m), new Map<string, number>()).values(),
+  ))) as 1 | 2 | 3;
   const mvpPoMeczach = mecze
     .filter((m) => m.status === 'zakonczony' || m.status === 'walkower')
     .map((m) => ({ mvpZawodnikId: m.mvpZawodnikId }));
@@ -713,7 +737,23 @@ export default function TurniejClient() {
   // „dublowanie zmniejsza czytelność”, tabela jest w zakładce Tabela).
   const dwieKolumny = false;
   const szerokosc = SZEROKOSC_TURNIEJU;
-  const kolumna = dwieKolumny ? '' : 'lg:mx-auto lg:max-w-2xl';
+  // SZEROKO NA KOMPUTERZE (2026-12-21): Info, Mecze, Tabela i Drużyny używają
+  // całej ramki (do 1104 px) zamiast kolumny 672 px na środku. Każda zakładka
+  // dzieli szerokość po swojemu: Info na treść i boczny pasek, Mecze na
+  // mecze o tej samej godzinie obok siebie, Tabela na grupy obok siebie,
+  // Drużyny na grupy w kolumnach. Wąsko zostaje tylko „O Bojo” (sam tekst).
+  const kolumna = aktywna === 'wiecej' ? 'lg:mx-auto lg:max-w-2xl' : '';
+  // Info od `lg`: lewa kolumna to opis turnieju (bilet, Jak gramy, galeria),
+  // prawa to to, co się ROBI (zapisy, Twoja drużyna, ogłoszenia). Trzy
+  // opakowania w jednej siatce, bez przestawiania elementów w kodzie, więc na
+  // telefonie kolejność zostaje dokładnie ta sama co dotąd.
+  const infoSzeroko = aktywna === 'info';
+  const ukladInfo = infoSzeroko
+    ? 'flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-6'
+    : 'flex flex-col gap-4 empty:hidden';
+  const infoLewaGora = infoSzeroko ? 'lg:col-start-1 lg:row-start-1' : '';
+  const infoPrawa = infoSzeroko ? 'lg:col-start-2 lg:row-start-1 lg:row-span-2' : '';
+  const infoLewaDol = infoSzeroko ? 'lg:col-start-1 lg:row-start-2' : '';
 
   return (
     <div className="flex min-h-screen flex-col bg-canvas">
@@ -726,7 +766,8 @@ export default function TurniejClient() {
       {/* Bottom room for the round "Nowy" button only when the bottom bar is
           shown (`.miejsce-na-przycisk-nowy` in globals.css). */}
       <main className={`miejsce-na-przycisk-nowy mx-auto w-full ${szerokosc} flex-1 space-y-4 px-4 pt-5`}>
-        <div className={`space-y-4 ${kolumna}`}>
+        <div className={`flex flex-col gap-4 ${kolumna}`}>
+        <div className="space-y-4 empty:hidden">
         {turniej.status === 'szkic' && uprawnienia.mozeEdytowac && (
           <div className="rounded-xl border border-amber-200 bg-amber-50 dark:bg-amber-950/40 p-3.5 text-sm text-amber-800 dark:text-amber-300">
             {slowo.ten} jest szkicem: nie ma {liga ? 'jej' : 'go'} na liście, ale każdy, kto ma link, {liga ? 'ją' : 'go'} zobaczy.
@@ -756,7 +797,10 @@ export default function TurniejClient() {
             To jest próba turnieju: kopia do przećwiczenia dnia turnieju, zrobiona przyciskiem „Przetestuj” w panelu. Wyniki wpisane tutaj nie trafiają do prawdziwego turnieju. Usuniesz ją w panelu: „Zakończ próbę”.
           </div>
         )}
+        </div>
 
+        <div className={ukladInfo}>
+        <div className={`space-y-4 empty:hidden ${infoLewaGora}`}>
         {/* OKŁADKA na stronie turnieju, nie tylko jako miniatura na liście
             (decyzja właściciela z 2026-11-08). Organizator wgrywał ją
             w Ustawieniach i nie widział jej nigdzie poza `/turnieje`. */}
@@ -832,7 +876,9 @@ export default function TurniejClient() {
           </div>
         </div>
         )}
+        </div>
 
+        <div className={`space-y-4 empty:hidden ${infoPrawa}`}>
         {/* PODIUM — koniec turnieju. Dotąd turniej nie miał końca, tylko
             wygasanie: status zmieniał się na `zakonczony` i strona pokazywała
             tabelę. A to jest moment o największym zasięgu w całym module:
@@ -1206,6 +1252,9 @@ export default function TurniejClient() {
           </a>
         )}
 
+        </div>
+
+        <div className={`space-y-4 empty:hidden ${infoLewaDol}`}>
         {aktywna === 'info' && (
           <div className="space-y-3 rounded-[20px] border border-slate-700 bg-slate-800 p-4">
             <h2 className="font-display text-[17px] font-bold text-white">Jak gramy</h2>
@@ -1327,6 +1376,8 @@ export default function TurniejClient() {
             <ChevronRight className="h-4 w-4 shrink-0 text-slate-500" aria-hidden />
           </Link>
         )}
+        </div>
+        </div>
 
         {aktywna === 'druzyny' && (
           <div className="space-y-5">
@@ -1351,8 +1402,15 @@ export default function TurniejClient() {
                  drużynach w dwóch grupach lista bez podziału wymaga trzymania
                  w głowie, kto z kim gra. Drużyny bez grupy (faza pucharowa,
                  zgłoszenia przed losowaniem) mają własną sekcję na końcu. */
-              sekcjeDruzyn.map(({ tytul, lista }) => (
-                <div key={tytul} className="space-y-2">
+              /* Od `lg` grupy stoją obok siebie (jak tabele w zakładce
+                 Tabela), a bez grup karty idą w dwóch kolumnach. */
+              <div className={sekcjeDruzyn.length > 1
+                ? 'space-y-5 lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-6 lg:gap-y-6 lg:space-y-0'
+                : ''}>
+              {sekcjeDruzyn.map(({ tytul, lista }) => (
+                <div key={tytul} className={sekcjeDruzyn.length > 1
+                  ? 'space-y-2'
+                  : 'space-y-2 lg:grid lg:grid-cols-2 lg:items-start lg:gap-2 lg:space-y-0'}>
                   {sekcjeDruzyn.length > 1 && (
                     <h2 className="font-display text-sm font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                       {tytul}
@@ -1372,13 +1430,14 @@ export default function TurniejClient() {
                     />
                   ))}
                 </div>
-              ))
+              ))}
+              </div>
             )}
           </div>
         )}
 
         {aktywna === 'mecze' && (
-          <div className={dwieKolumny ? 'lg:grid lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start lg:gap-6' : ''}>
+          <div className={dwieKolumny ? 'lg:grid lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start lg:gap-6' : kolumnyMeczow === 1 || terminarzPoKolejkach ? 'lg:mx-auto lg:w-full lg:max-w-3xl' : ''}>
           <div className="min-w-0 space-y-4">
             {/* „PRZESUŃ TERMINARZ” TAKŻE TUTAJ (2026-12-04, prośba z próby
                 Lubonia): organizator i prowadzący często stoją właśnie na
@@ -1473,7 +1532,7 @@ export default function TurniejClient() {
               </div>
             ) : (
               <div className="space-y-2">
-                {(widokMeczow === 'najblizsze'
+                {rzedyPoGodzinie(widokMeczow === 'najblizsze'
                   // Przerwa w harmonogramie (konkurs, dekoracja) widać jako
                   // przerwę, nie jako zagadkę „czemu następny mecz o 13:00".
                   // Liczona na CAŁYM terminarzu (z meczem przed pierwszym
@@ -1494,7 +1553,11 @@ export default function TurniejClient() {
                 ) : w.typ === 'dzien' ? (
                   <WierszDnia key={`d-${w.data}`} data={w.data} kolejka={kolejkaDnia(mecze, w.data)} />
                 ) : (
-                  kafelekMeczu(w.mecz)
+                  // Mecze o tej samej godzinie (różne boiska) od `lg` w jednym
+                  // rzędzie: „co się dzieje o 15:00” czyta się w poprzek.
+                  <div key={`r-${w.mecze[0].id}`} className={`space-y-2 lg:grid lg:gap-2 lg:space-y-0 ${KOLUMNY_RZEDU[kolumnyMeczow]}`}>
+                    {w.mecze.map(kafelekMeczu)}
+                  </div>
                 )))}
               </div>
             )}
@@ -1509,7 +1572,7 @@ export default function TurniejClient() {
                 {!user ? (
                   <SciankaLogowania tytul="Statystyki graczy" />
                 ) : (
-                  <div className="space-y-4">
+                  <div className="space-y-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6 lg:space-y-0">
                     {strzelcy.some((w) => w.gole > 0) && (
                       <div>
                         <h3 className="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-400">{zdobycz.naglowek}</h3>
@@ -1599,8 +1662,12 @@ export default function TurniejClient() {
                     onKlikMeczu={(meczId) => router.push(`/${sekcjaUrl}/${id}/mecz/${meczId}`)}
                   />
               </div>
-            ) : tabeleEtapu(etap).map(({ grupa, wiersze }) => (
-                <div key={grupa?.id ?? 'liga'} className="space-y-2">
+            ) : (
+              // Od `lg` grupy etapu obok siebie, po dwie w rzędzie: na 672 px
+              // ośmiu drużyn w dwóch grupach nie było widać na jednym ekranie.
+              <div className={tabeleEtapu(etap).length > 1 ? 'space-y-5 lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-6 lg:gap-y-6 lg:space-y-0' : 'space-y-5'}>
+              {tabeleEtapu(etap).map(({ grupa, wiersze }) => (
+                <div key={grupa?.id ?? 'liga'} className="min-w-0 space-y-2">
                   {grupa && (
                     <h2 className="font-display text-sm font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                       {tytulGrupy(grupa, grupy)}
@@ -1637,6 +1704,8 @@ export default function TurniejClient() {
                   )}
                 </div>
               ))}
+              </div>
+            )}
               </div>
             ))}
 
