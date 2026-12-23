@@ -128,6 +128,7 @@ const POWODY: Record<string, string> = {
   dolacz: 'Po zalogowaniu wrócisz do meczu z otwartym oknem zapisu.',
   kapitan: 'Po zalogowaniu wrócisz do przejęcia drużyny.',
   druzyna: 'Po zalogowaniu wrócisz do dołączenia do drużyny.',
+  organizacja: 'Po zalogowaniu wrócisz do zaproszenia do turnieju.',
   zgloszenie: 'Drużynę zgłasza kapitan z kontem, żeby potem móc zmieniać skład. Po zalogowaniu wrócisz do formularza zgłoszenia.',
 };
 
@@ -143,6 +144,7 @@ const POWODY: Record<string, string> = {
 const POWODY_REJESTRACJI: Record<string, string> = {
   kapitan: 'Pierwszy raz w Bojo? Załóż konto, a wrócisz prosto do przejęcia drużyny.',
   druzyna: 'Pierwszy raz w Bojo? Załóż konto, a wrócisz prosto do dołączenia do drużyny.',
+  organizacja: 'Pierwszy raz w Bojo? Załóż konto, a wrócisz prosto do zaproszenia do turnieju.',
   zgloszenie: 'Drużynę zgłasza kapitan z kontem, żeby potem móc zmieniać skład. Załóż je, a wrócisz prosto do formularza zgłoszenia.',
 };
 

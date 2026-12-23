@@ -113,6 +113,22 @@ export async function druzynaPoKodzieKapitanaDoPodgladu(kod: string): Promise<{ 
   return r ? { turniejId: r.turniej_id, nazwa: r.nazwa } : null;
 }
 
+/** Podgląd linku, który oddaje cały cykl turniejów (`/o/<kod>`, 231). */
+export async function metadataPrzejeciaCyklu(kod: string): Promise<Metadata | null> {
+  const { data } = await supabasePublic.rpc('zaproszenie_cyklu_info', { p_kod: kod });
+  const r = Array.isArray(data) ? data[0] : data;
+  if (!r) return null;
+  const title = `Przejmij jako organizator · ${r.nazwa}`;
+  const description = 'Turniej jest przygotowany w Bojo. Załóż konto albo się zaloguj i zostań jego organizatorem.';
+  return {
+    title,
+    description,
+    robots: { index: false, follow: false },
+    openGraph: { title, description, url: `/o/${kod}`, type: 'website', locale: 'pl_PL', siteName: 'Bojo' },
+    twitter: { card: 'summary_large_image', title, description },
+  };
+}
+
 /** Turniej po kodzie zaproszenia osoby (`/o/<kod>`, 189), do podglądu linku. */
 export async function zaproszenieOsobyDoPodgladu(kod: string): Promise<{ turniejId: string; rola: string } | null> {
   const { data } = await supabasePublic.rpc('zaproszenie_osoby_info', { p_kod: kod });

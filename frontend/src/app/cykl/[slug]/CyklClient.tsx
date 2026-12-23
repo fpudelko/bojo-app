@@ -177,7 +177,11 @@ export default function CyklClient({ slug }: { slug: string }) {
                           Zgłoś drużynę
                         </Link>
                       )}
-                      <Link prefetch={false} href={adres} aria-label={`Szczegóły: ${nazwaKategorii(t)}`} className={przycisk}>Szczegóły</Link>
+                      {user?.id === t.organizatorId ? (
+                        <Link prefetch={false} href={`/turnieje/${t.id}/panel`} aria-label={`Panel: ${nazwaKategorii(t)}`} className={przycisk}>Panel</Link>
+                      ) : (
+                        <Link prefetch={false} href={adres} aria-label={`Szczegóły: ${nazwaKategorii(t)}`} className={przycisk}>Szczegóły</Link>
+                      )}
                     </div>
                   </li>
                 );
