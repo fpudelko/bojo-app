@@ -544,6 +544,16 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
 
+### 2026-12-23 (3) — Turniej w Bojo: drabinka narysowana jako drzewko, opis turnieju obok szczegółów
+PROBLEM: drabinka pucharowa turnieju w Bojo była wąską listą kart; gdy terminarz wpisano
+ręcznie, półfinały, mecz o 3. miejsce i finał stały w jednej kolumnie „Półfinał”.
+Na komputerze prawa połowa zakładki Info bywała pusta.
+ROZWIĄZANIE BOJO: drabinka to drzewko z liniami od meczu do meczu na całą szerokość,
+z rundami w kolumnach i meczem o 3. miejsce pod finałem; na telefonie to samo drzewko
+w węższych kolumnach. Na komputerze opis turnieju stoi po prawej, obok „Jak gramy”.
+MECHANIKA: `lib/ukladDrabinki.ts` (`ulozDrabinke()`: kolumna z fazy, wiersz z powiązań
+„zwycięzca meczu X”), `components/turnieje/Drabinka.tsx`, `TurniejClient.tsx`.
+
 ### 2026-12-23 (2) — Turniej w Bojo: „Następny krok”, linki dla kapitanów i pole „Co chcesz zrobić?” dla organizatora
 
 PROBLEM: organizator turnieju w Bojo miał kilkadziesiąt ustawień na jednym ekranie
@@ -763,36 +773,3 @@ PYTANIA:
 - Gdzie na stronie meczu Bojo widać, czy mecz jest publiczny i ile kosztuje?
 - Skąd gracz w Bojo wie, że jest w składzie albo na rezerwie?
 - Gdzie na stronie meczu Bojo jest organizator?
-
-### 2026-12-21 — Bojo: podgląd linku do prywatnego meczu z terminem, powiadomienie o nowych osobach, kreator domyślnie prywatny
-
-PROBLEM: link do prywatnego meczu Bojo, czyli ten, który organizator wysyła znajomym
-na grupę, miał w komunikatorze pusty podgląd „Zaproszenie na mecz w Bojo” bez nazwy,
-terminu i miejsca, a mecz publiczny pokazywał wszystko. Organizator nie wiedział, że
-ktoś dołączył, dopóki skład nie był pełny albo sam nie otworzył meczu. Kreator meczu
-zaznaczał domyślnie „Publiczny”, więc kto nie przeczytał kroku 3, wystawiał mecz dla
-znajomych obcym. Przełącznik „Mecz publiczny” w ustawieniach meczu zmieniał widoczność
-jednym dotknięciem, bez pytania.
-
-ROZWIĄZANIE BOJO: podgląd linku do prywatnego meczu Bojo ma nazwę, termin, miejsce
-i stan miejsc, jak mecz publiczny; prywatny mecz nadal nie trafia do wyszukiwarki
-(noindex, bez danych strukturalnych). Organizator dostaje w Bojo powiadomienie „Nowa
-osoba w składzie” z imieniem i stanem składu („Skład: 5 z 14, brakuje 9”). Kolejne
-zapisy przed przeczytaniem łączą się w jeden wpis („3 nowe osoby w składzie”), a gdy
-zapis domyka skład, przychodzi tylko „Masz komplet”. Rodzaj „Nowe osoby w składzie”
-da się wyłączyć w ustawieniach powiadomień. Kreator zaznacza domyślnie „Prywatny”.
-Przełącznik „Mecz publiczny” pyta o potwierdzenie przy przejściu na publiczny, tak jak
-przycisk „Zmień na publiczny”. Kafelek pod kartą „Zaproś” mówi, ilu brakuje („Brakuje
-11 osób?”).
-
-MECHANIKA: `metadataDlaMeczu()` w `app/wydarzenia/[id]/eventMeta.ts`,
-`app/wydarzenia/[id]/opengraph-image.tsx`, wyzwalacz `powiadom_o_nowym_w_skladzie()`
-i kolumna `notifications.ile_zbiorczo` (migracja `222`), typ `nowy_w_skladzie`
-w `lib/ikonyPowiadomien.ts` i `lib/ustawieniaPowiadomien.ts`,
-`app/wydarzenia/nowe/page.tsx`, sekcja `data-otworz-dla-okolicy` w karcie „Brakuje N”.
-
-PYTANIA:
-- Czy link do prywatnego meczu w Bojo pokazuje na WhatsAppie termin i miejsce?
-- Czy organizator meczu w Bojo dostaje powiadomienie, gdy ktoś dołączy?
-- Czy nowy mecz w Bojo jest domyślnie publiczny czy prywatny?
-- Czy prywatny mecz w Bojo widać w Google?

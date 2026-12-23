@@ -755,17 +755,84 @@ export default function TurniejClient() {
   // mecze o tej samej godzinie obok siebie, Tabela na grupy obok siebie,
   // Drużyny na grupy w kolumnach. Wąsko zostaje tylko „O Bojo” (sam tekst).
   const kolumna = aktywna === 'wiecej' ? 'lg:mx-auto lg:max-w-2xl' : '';
-  // Info od `lg`: lewa kolumna to opis turnieju (bilet, Jak gramy, galeria),
-  // prawa to to, co się ROBI (zapisy, Twoja drużyna, ogłoszenia). Trzy
-  // opakowania w jednej siatce, bez przestawiania elementów w kodzie, więc na
-  // telefonie kolejność zostaje dokładnie ta sama co dotąd.
+  // Info od `lg` (2026-12-23, uwaga właściciela): dwie równe kolumny. Po lewej
+  // bilet, „Jak gramy” i galeria, po prawej zapisy i opis turnieju. Wcześniej
+  // prawa kolumna bywała pusta poza dwoma kaflami, które powtarzały zakładki.
+  // Na telefonie kolumny znikają (`contents`), a kolejność ustawia `order`:
+  // bilet, zapisy, „Jak gramy”, opis, galeria.
   const infoSzeroko = aktywna === 'info';
   const ukladInfo = infoSzeroko
-    ? 'flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-6'
+    ? 'flex flex-col gap-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-6'
     : 'flex flex-col gap-4 empty:hidden';
-  const infoLewaGora = infoSzeroko ? 'lg:col-start-1 lg:row-start-1' : '';
-  const infoPrawa = infoSzeroko ? 'lg:col-start-2 lg:row-start-1 lg:row-span-2' : '';
-  const infoLewaDol = infoSzeroko ? 'lg:col-start-1 lg:row-start-2' : '';
+  const kolumnaInfo = infoSzeroko ? 'contents lg:flex lg:min-w-0 lg:flex-col lg:gap-4' : 'contents';
+  const maOpis = !!(turniej.opis || turniej.regulamin);
+
+  const jakGramy = (
+          <div className="order-3 space-y-3 rounded-[20px] border border-slate-700 bg-slate-800 p-4 lg:order-none">
+            <h2 className="font-display text-[17px] font-bold text-white">Jak gramy</h2>
+            <div className="flex items-start gap-2 text-sm text-slate-600 dark:text-slate-300">
+              <Trophy className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
+              <div className="min-w-0">
+                <div className="font-medium text-ink">{bezWynikow ? 'Bez wyników' : FORMAT_LABEL[turniej.format]}</div>
+                <div className="text-xs text-slate-500 dark:text-slate-300">
+                  {bezWynikow
+                    ? 'Gramy dla zabawy: organizator nie pokazuje wyników ani tabeli. Sprawdź w terminarzu, kiedy i na którym boisku gra Twoja drużyna.'
+                    : opisFormatu(turniej, liczbaWTurnieju)}
+                </div>
+              </div>
+            </div>
+
+            <div className="flex items-start gap-2 text-sm text-slate-600 dark:text-slate-300">
+              <Users className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
+              <div className="min-w-0">
+                <div className="font-medium text-ink">Skład do {turniej.maxZawodnikow} osób{turniej.status !== 'zapisy' && <> · {withCount(liczbaWTurnieju, 'drużyna', 'drużyny', 'drużyn')}</>}</div>
+                <div className="text-xs text-slate-500 dark:text-slate-300">
+                  {/* Siatkówka (200): zasady setów mówią więcej niż minuty. */}
+                  {jestSportemSetowym(turniej.sport)
+                    ? <>Mecz: {opisZasadSetow(turniej)}</>
+                    : <>{opisCzasuMeczu(turniej).replace(/^m/, 'M')}</>}
+                  {turniej.przerwaMin > 0 && `, przerwa ${turniej.przerwaMin} min`}
+                  {/* Punkty tylko, gdy odbiegają od 3/1, a o karnych wcale: to,
+                      co oczywiste, zasłaniało to, co ważne (uwaga właściciela
+                      2026-11-20). */}
+                  {!bezWynikow && (turniej.punktyZaWygrana !== 3 || turniej.punktyZaRemis !== 1)
+                    && <>{' · '}zwycięstwo {turniej.punktyZaWygrana} pkt, remis {turniej.punktyZaRemis}</>}
+                  {turniej.format !== 'liga' && turniej.meczO3Miejsce && ' · gramy mecz o 3. miejsce'}
+                </div>
+              </div>
+            </div>
+
+            {/* „50 zł" bez tej jednej informacji jest pytaniem, nie odpowiedzią. */}
+            {turniej.status !== 'zapisy' && (
+            <div className="flex items-start gap-2 text-sm text-slate-600 dark:text-slate-300">
+              <Wallet className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
+              <span>
+                {etykietaWpisowego(turniej)}
+              </span>
+            </div>
+            )}
+
+            {/* Przerwy z nazwą (176) także na Info: uczestnik z linku czyta
+                tu „konkurs 12:40–13:00, grupa C do 12:25”, zanim otworzy
+                terminarz (audyt 2026-11-18). */}
+            {przerwy.length > 0 && (
+              <div className="space-y-2">
+                <h2 className="text-sm font-semibold text-slate-500">Przerwy w programie</h2>
+                {przerwy.map((p) => (
+                  <WierszPrzerwy
+                    key={p.id}
+                    od={chwilaWPolsce(p.odAt).godzina.slice(0, 5)}
+                    do={chwilaWPolsce(p.doAt).godzina.slice(0, 5)}
+                    nazwa={p.nazwa}
+                    opis={p.opis}
+                  />
+                ))}
+              </div>
+            )}
+            {/* The organiser line moved to the top of the Info tab (2A, 2026-12-06). */}
+
+          </div>
+  );
 
   return (
     <div className="flex min-h-screen flex-col bg-canvas">
@@ -823,7 +890,8 @@ export default function TurniejClient() {
         </div>
 
         <div className={ukladInfo}>
-        <div className={`space-y-4 empty:hidden ${infoLewaGora}`}>
+        <div className={kolumnaInfo}>
+        <div className="order-1 space-y-4 empty:hidden lg:order-none">
         {/* OKŁADKA na stronie turnieju, nie tylko jako miniatura na liście
             (decyzja właściciela z 2026-11-08). Organizator wgrywał ją
             w Ustawieniach i nie widział jej nigdzie poza `/turnieje`. */}
@@ -900,8 +968,55 @@ export default function TurniejClient() {
         </div>
         )}
         </div>
+        {aktywna === 'info' && maOpis && jakGramy}
+        <div className="order-5 space-y-4 empty:hidden lg:order-none">
+        {/* Galeria i sponsorzy pod kartą szczegółów — zakładka Info ma być
+            stroną turnieju do przewijania w dół, nie tylko listą faktów.
+            Plan → docs/turniej-galeria-sponsorzy-plan.md §7. */}
+        {aktywna === 'info' && (
+          <>
+            <Galeria
+              zdjecia={zdjecia}
+              // Zarządzanie zdjęciami tylko w Edytuj → Ustawienia (2026-11-27):
+              // na Info zostaje sama galeria, taka jak widzą ją kibice.
+              mozeZarzadzac={false}
+              linkDoPanelu={`/${sekcjaUrl}/${id}/panel?tab=wyglad`}
+            />
+            <Sponsorzy sponsorzy={sponsorzy} turniejId={turniej.id} />
+          </>
+        )}
 
-        <div className={`space-y-4 empty:hidden ${infoPrawa}`}>
+        {/* Organizer at the BOTTOM, small (owner, 2026-12-10): at the top it
+            took the first screen, and the "N turniejów w Bojo" count was 0
+            for almost everyone, so it is gone. */}
+        {aktywna === 'info' && organizator && !czyUkrycOrganizatora(organizator) && (
+          <Link
+            prefetch={false}
+            href={`/gracz/${turniej.organizatorId}`}
+            className="flex items-center gap-2.5 rounded-xl px-1 py-2 text-sm text-slate-400"
+            data-organizator-turnieju
+          >
+            {organizatorAvatar ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={organizatorAvatar} alt="" onError={() => setOrganizatorAvatar(null)} className="h-7 w-7 shrink-0 rounded-full object-cover" />
+            ) : (
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary-700 text-[11px] font-bold text-white" aria-hidden>
+                {organizator.split(/\s+/).filter(Boolean).map((w) => w[0]).join('').slice(0, 2).toUpperCase()}
+              </span>
+            )}
+            <span className="min-w-0 flex-1 truncate">
+              Organizuje <span className="font-semibold text-slate-200">{organizator}</span>
+            </span>
+            <ChevronRight className="h-4 w-4 shrink-0 text-slate-500" aria-hidden />
+          </Link>
+        )}
+        </div>
+        </div>
+
+        <div className={kolumnaInfo}>
+        {/* Same kafle dla gościa są na komputerze ukryte: bez tego puste
+            opakowanie spychałoby opis o odstęp w dół. */}
+        <div className="order-2 space-y-4 empty:hidden lg:order-none lg:[&:not(:has(>*:not([data-wejscia-gosc])))]:hidden">
         {/* Jedna z kategorii większej imprezy (223): kto trafił tu z linku do
             innego rocznika, ma stąd drogę do swojego. */}
         {aktywna === 'info' && turniej.cyklId && <LinkDoCyklu cyklId={turniej.cyklId} />}
@@ -1146,10 +1261,11 @@ export default function TurniejClient() {
         {/* TWO WAYS IN FOR A PLAYER AND A FAN (audit 2026-12-10, owner: "te
             2 kafelki są super, ale poniżej musi być info"). Most people who
             open a tournament link are not captains: one looks for their own
-            team, the other for the schedule. The details stay below. */}
+            team, the other for the schedule. The details stay below.
+            Phone only (owner, 2026-12-23): on a computer the tabs are in sight. */}
         {aktywna === 'info' && !mojaDruzyna && !uprawnienia.mozeEdytowac
           && turniej.status !== 'szkic' && turniej.status !== 'zakonczony' && (
-          <div className="grid grid-cols-2 gap-2.5" data-wejscia-gosc>
+          <div className="grid grid-cols-2 gap-2.5 lg:hidden" data-wejscia-gosc>
             {([
               ['druzyny', 'Gram w drużynie:', turniej.skladUkryty ? 'znajdź swoją drużynę' : 'znajdź swój skład'],
               ['mecze', 'Kibicuję:', 'terminarz i wyniki'],
@@ -1288,128 +1404,25 @@ export default function TurniejClient() {
         )}
 
         </div>
-
-        <div className={`space-y-4 empty:hidden ${infoLewaDol}`}>
-        {aktywna === 'info' && (
-          <div className="space-y-3 rounded-[20px] border border-slate-700 bg-slate-800 p-4">
-            <h2 className="font-display text-[17px] font-bold text-white">Jak gramy</h2>
-            <div className="flex items-start gap-2 text-sm text-slate-600 dark:text-slate-300">
-              <Trophy className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
-              <div className="min-w-0">
-                <div className="font-medium text-ink">{bezWynikow ? 'Bez wyników' : FORMAT_LABEL[turniej.format]}</div>
-                <div className="text-xs text-slate-500 dark:text-slate-300">
-                  {bezWynikow
-                    ? 'Gramy dla zabawy: organizator nie pokazuje wyników ani tabeli. Sprawdź w terminarzu, kiedy i na którym boisku gra Twoja drużyna.'
-                    : opisFormatu(turniej, liczbaWTurnieju)}
-                </div>
-              </div>
-            </div>
-
-            <div className="flex items-start gap-2 text-sm text-slate-600 dark:text-slate-300">
-              <Users className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
-              <div className="min-w-0">
-                <div className="font-medium text-ink">Skład do {turniej.maxZawodnikow} osób{turniej.status !== 'zapisy' && <> · {withCount(liczbaWTurnieju, 'drużyna', 'drużyny', 'drużyn')}</>}</div>
-                <div className="text-xs text-slate-500 dark:text-slate-300">
-                  {/* Siatkówka (200): zasady setów mówią więcej niż minuty. */}
-                  {jestSportemSetowym(turniej.sport)
-                    ? <>Mecz: {opisZasadSetow(turniej)}</>
-                    : <>{opisCzasuMeczu(turniej).replace(/^m/, 'M')}</>}
-                  {turniej.przerwaMin > 0 && `, przerwa ${turniej.przerwaMin} min`}
-                  {/* Punkty tylko, gdy odbiegają od 3/1, a o karnych wcale: to,
-                      co oczywiste, zasłaniało to, co ważne (uwaga właściciela
-                      2026-11-20). */}
-                  {!bezWynikow && (turniej.punktyZaWygrana !== 3 || turniej.punktyZaRemis !== 1)
-                    && <>{' · '}zwycięstwo {turniej.punktyZaWygrana} pkt, remis {turniej.punktyZaRemis}</>}
-                  {turniej.format !== 'liga' && turniej.meczO3Miejsce && ' · gramy mecz o 3. miejsce'}
-                </div>
-              </div>
-            </div>
-
-            {/* „50 zł" bez tej jednej informacji jest pytaniem, nie odpowiedzią. */}
-            {turniej.status !== 'zapisy' && (
-            <div className="flex items-start gap-2 text-sm text-slate-600 dark:text-slate-300">
-              <Wallet className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
-              <span>
-                {etykietaWpisowego(turniej)}
-              </span>
-            </div>
-            )}
-
+        {/* Bez opisu prawa kolumna nie może zostać pusta. */}
+        {aktywna === 'info' && !maOpis && jakGramy}
+        {aktywna === 'info' && maOpis && (
+          <div className="order-4 space-y-3 rounded-[20px] border border-slate-700 bg-slate-800 p-4 lg:order-none" data-opis-turnieju>
             {/* 16/24 px i długość wiersza do ~65 znaków: opis organizatora jest
                 tu najważniejszą treścią, a 14 px czytało się jak przypis. */}
             {turniej.opis && (
-              <div className="border-t border-slate-700 pt-3">
+              <div>
                 <h2 className="mb-1.5 font-display text-[17px] font-bold text-white">O {slowo.miejscownik}</h2>
-                <p className="max-w-prose whitespace-pre-wrap text-base leading-6 text-slate-700 dark:text-slate-200">{turniej.opis}</p>
-              </div>
-            )}
-            {/* Przerwy z nazwą (176) także na Info: uczestnik z linku czyta
-                tu „konkurs 12:40–13:00, grupa C do 12:25”, zanim otworzy
-                terminarz (audyt 2026-11-18). */}
-            {przerwy.length > 0 && (
-              <div className="space-y-2">
-                <h2 className="text-sm font-semibold text-slate-500">Przerwy w programie</h2>
-                {przerwy.map((p) => (
-                  <WierszPrzerwy
-                    key={p.id}
-                    od={chwilaWPolsce(p.odAt).godzina.slice(0, 5)}
-                    do={chwilaWPolsce(p.doAt).godzina.slice(0, 5)}
-                    nazwa={p.nazwa}
-                    opis={p.opis}
-                  />
-                ))}
+                <p className="max-w-prose whitespace-pre-wrap break-words text-base leading-6 text-slate-700 dark:text-slate-200">{turniej.opis}</p>
               </div>
             )}
             {turniej.regulamin && (
               <details className="text-sm">
                 <summary className="cursor-pointer font-medium text-ink">Regulamin</summary>
-                <p className="mt-2 whitespace-pre-wrap text-slate-600 dark:text-slate-300">{turniej.regulamin}</p>
+                <p className="mt-2 whitespace-pre-wrap break-words text-slate-600 dark:text-slate-300">{turniej.regulamin}</p>
               </details>
             )}
-            {/* The organiser line moved to the top of the Info tab (2A, 2026-12-06). */}
-
           </div>
-        )}
-
-        {/* Galeria i sponsorzy pod kartą szczegółów — zakładka Info ma być
-            stroną turnieju do przewijania w dół, nie tylko listą faktów.
-            Plan → docs/turniej-galeria-sponsorzy-plan.md §7. */}
-        {aktywna === 'info' && (
-          <>
-            <Galeria
-              zdjecia={zdjecia}
-              // Zarządzanie zdjęciami tylko w Edytuj → Ustawienia (2026-11-27):
-              // na Info zostaje sama galeria, taka jak widzą ją kibice.
-              mozeZarzadzac={false}
-              linkDoPanelu={`/${sekcjaUrl}/${id}/panel?tab=wyglad`}
-            />
-            <Sponsorzy sponsorzy={sponsorzy} turniejId={turniej.id} />
-          </>
-        )}
-
-        {/* Organizer at the BOTTOM, small (owner, 2026-12-10): at the top it
-            took the first screen, and the "N turniejów w Bojo" count was 0
-            for almost everyone, so it is gone. */}
-        {aktywna === 'info' && organizator && !czyUkrycOrganizatora(organizator) && (
-          <Link
-            prefetch={false}
-            href={`/gracz/${turniej.organizatorId}`}
-            className="flex items-center gap-2.5 rounded-xl px-1 py-2 text-sm text-slate-400"
-            data-organizator-turnieju
-          >
-            {organizatorAvatar ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={organizatorAvatar} alt="" onError={() => setOrganizatorAvatar(null)} className="h-7 w-7 shrink-0 rounded-full object-cover" />
-            ) : (
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary-700 text-[11px] font-bold text-white" aria-hidden>
-                {organizator.split(/\s+/).filter(Boolean).map((w) => w[0]).join('').slice(0, 2).toUpperCase()}
-              </span>
-            )}
-            <span className="min-w-0 flex-1 truncate">
-              Organizuje <span className="font-semibold text-slate-200">{organizator}</span>
-            </span>
-            <ChevronRight className="h-4 w-4 shrink-0 text-slate-500" aria-hidden />
-          </Link>
         )}
         </div>
         </div>
