@@ -4,7 +4,7 @@
 // zakładki Drużyny, za przyciskiem „Przygotuj linki”, a głównym przyciskiem
 // było „Kopiuj wszystkie”: komplet wklejony na wspólną grupę to pierwszy lepszy
 // zawodnik przejmujący cudzą drużynę. Teraz głównym ruchem jest „Wyślij” przy
-// drużynie, komplet jest niżej, a Bojo pamięta, co już poszło (223).
+// drużynie, komplet jest niżej, a Bojo pamięta, co już poszło (224).
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { BookOpen, Check, Loader2, QrCode, Send, X } from 'lucide-react';

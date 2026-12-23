@@ -1,0 +1,42 @@
+import { describe, it, expect } from 'vitest';
+import { toTurniej } from '@/lib/turnieje';
+import { dniCyklu, stanKategorii, zakresCyklu, zwinCykle } from '@/lib/turniejCykle';
+import type { TurniejCykl } from '@/types';
+
+const TERAZ = new Date('2027-01-10T12:00:00Z');
+const t = (id: string, zmiany: Record<string, unknown> = {}) => toTurniej({
+  id, nazwa: id, sport: 'piłka nożna', format: 'grupy_puchar', status: 'zapisy', max_druzyn: 2,
+  data_startu: '2027-02-20', godzina_startu: '08:00:00', turniej_druzyny: [], ...zmiany,
+});
+const cykl: TurniejCykl = { id: 'c', slug: 'cup', organizatorId: 'o', nazwa: 'Cup' };
+
+describe('zwinCykle', () => {
+  it('kategorie jednej imprezy to jedna pozycja w miejscu pierwszej z nich', () => {
+    const lista = [t('x'), t('a', { cykl_id: 'c' }), t('y'), t('b', { cykl_id: 'c' })];
+    const w = zwinCykle(lista, [cykl]);
+    expect(w.map((p) => (p.typ === 'cykl' ? `cykl:${p.turnieje.map((z) => z.id)}` : p.turniej.id))).toEqual(['x', 'cykl:a,b', 'y']);
+  });
+  it('nieznany cykl i jedyna kategoria zostają zwykłymi kartami', () => {
+    const lista = [t('a', { cykl_id: 'c' }), t('b', { cykl_id: 'inny' }), t('d', { cykl_id: 'inny' })];
+    expect(zwinCykle(lista, [cykl]).every((p) => p.typ === 'turniej')).toBe(true);
+  });
+});
+
+describe('strona cyklu', () => {
+  it('dni i godziny rosnąco', () => {
+    const w = dniCyklu([t('c', { data_startu: '2027-02-21' }), t('b', { godzina_startu: '14:00:00' }), t('a')]);
+    expect(w.map((d) => [d.data, d.turnieje.map((x) => x.id)])).toEqual([['2027-02-20', ['a', 'b']], ['2027-02-21', ['c']]]);
+  });
+  it('komplet w jednej kategorii zamyka tylko ją, a czekające zgłoszenia nie zajmują miejsc', () => {
+    const pelna = t('a', { turniej_druzyny: [{ status: 'przyjeta' }, { status: 'przyjeta' }] });
+    const czeka = t('b', { turniej_druzyny: [{ status: 'zgloszona' }, { status: 'zgloszona' }] });
+    expect(stanKategorii(pelna, TERAZ)).toEqual({ opis: 'Komplet drużyn', przyjmuje: false });
+    expect(stanKategorii(czeka, TERAZ)).toEqual({ opis: 'Zostały 2 miejsca', przyjmuje: true });
+    expect(stanKategorii(t('d', { status: 'odwolany' }), TERAZ).przyjmuje).toBe(false);
+  });
+  it('zakres dat', () => {
+    expect(zakresCyklu([t('a'), t('b', { data_startu: '2027-02-28' })])).toBe('20-28 lutego');
+    expect(zakresCyklu([t('a'), t('b', { data_startu: '2027-03-01' })])).toBe('20 lutego - 1 marca');
+    expect(zakresCyklu([t('a')])).toBe('20 lutego');
+  });
+});

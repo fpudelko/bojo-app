@@ -87,7 +87,7 @@ export default function OknoKodowTurnieju({ turniej, adres, userId, zarzadzaDruz
 
   const [druzynaGraczy, setDruzynaGraczy] = useState('');
   const [druzynaKapitana, setDruzynaKapitana] = useState('');
-  // Kod drużyny dopiero po jej wybraniu (223): lista drużyn go nie zawiera.
+  // Kod drużyny dopiero po jej wybraniu (224): lista drużyn go nie zawiera.
   const [kodGraczy, setKodGraczy] = useState<{ druzynaId: string; kod: string | null } | null>(null);
   const idGraczy = zarzadzaDruzynami ? druzynaGraczy : mojaDruzyna?.id ?? '';
   useEffect(() => {

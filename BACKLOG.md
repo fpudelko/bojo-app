@@ -47,6 +47,11 @@ Zapisane bez analizy; kolejność i zakres ustala właściciel.
 - [x] **Licznik składu na stronie meczu** — ułamek `1 / 14` lepiej zmieścić, a kółka
   miejsc rozmieścić tak, żeby karta nie zajmowała pół ekranu i wyglądała lepiej.
 - [x] **„Otwórz dla okolicy" jako osobny kafelek** z krótkim, jasnym opisem, co to robi.
+- [ ] **Turniej: mecze o miejsca 5-5, 4-4, 3-3 w generatorze** (Tur Jaktorów Cup, 20-28.02.2027:
+      roczniki 2013/14, 2015-2018) — po dwóch grupach drużyny z tych samych miejsc grają jeden
+      mecz o dalsze miejsce, z karnymi przy remisie i czasem pucharu (12 min). Potrzebne przed
+      ułożeniem terminarza, nie do zapisów.
+- [ ] **Turniej: cykl zakładany w panelu** — dziś `turniej_cykle` (223) zakłada skrypt SQL.
 - [ ] **Turniej: forma drużyny** (zbudowane i wycofane przed merge'em 2026-12-13, decyzja właściciela) — przy drużynie i w tabeli ostatnie ~5 meczów jako
   W/R/P (wygrana/remis/porażka), jak na Flashscore.
 - [x] **Ukryć sekcję próśb o dołączenie, gdy jest pusta** — zaśmieca widok.

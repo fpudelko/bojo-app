@@ -5787,6 +5787,14 @@ organizator dostawał czerwone „Nie udało się skopiować” przy każdej dru
 polem pojawia się „Dodano X” z przyciskiem „Wyślij link drużynie” (`navigator.share`,
 a bez niego schowek).
 
+**`/cykl/[slug]`: wspólna strona kategorii jednej imprezy (2026-12-23, migracja `223`).**
+Jeden link na plakat: kategorie po dniach, stan zapisów i „Zgłoś drużynę” przy każdej,
+kod QR, udostępnianie, telefon do zgłoszeń. Na `/turnieje` („Nadchodzące”) kategorie
+jednego cyklu to jeden kafel (`KartaCyklu`), a na stronie turnieju i po zgłoszeniu
+drużyny stoi przejście do pozostałych (`LinkDoCyklu`). Cykl zakłada skrypt SQL.
+Gdy wszystkie kategorie są „tylko z linku”, strona cyklu ma `noindex`. Ustawienie „Ukryj składy drużyn” (Zasady gry) chowa imiona zawodników przed kibicami;
+po zgłoszeniu do takiego turnieju nie ma zachęty do wysyłania linku zawodnikom.
+
 **Zakładki panelu mają etykiety, nie surowe klucze.** Renderowały `{z}` z CSS-owym
 `capitalize`, przez co wychodziło „Druzyny" bez ogonka: klucz jest bez polskich znaków,
 bo idzie do adresu jako `?tab=`.
@@ -5861,7 +5869,7 @@ Testy: `turniejBezWynikow.test.tsx` (Vitest), `supabase/test/turniej-automat.sql
 (start, koniec, czas z meczu, przegapiony mecz, ręczny start później, brak uprawnień
 dla `anon`/`authenticated`).
 
-### Bojo prowadzi organizatora turnieju (2026-12-23, migracja `223`)
+### Bojo prowadzi organizatora turnieju (2026-12-23, migracja `224`)
 
 Powód: przejście organizatora od pustego turnieju do pierwszego gwizdka
 (prośba właściciela). Ustawienia były kompletne, ale nic nie mówiło, co jest następne.

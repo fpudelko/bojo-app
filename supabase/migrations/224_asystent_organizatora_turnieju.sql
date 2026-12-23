@@ -1,5 +1,5 @@
 -- ============================================================================
--- 223_asystent_organizatora_turnieju.sql: to, czego potrzebuje karta
+-- 224_asystent_organizatora_turnieju.sql: to, czego potrzebuje karta
 -- „Następny krok” i okno „Wyślij linki kapitanom”, oraz kody drużyn
 -- podawane tylko tym, którzy mają je rozsyłać.
 -- ----------------------------------------------------------------------------

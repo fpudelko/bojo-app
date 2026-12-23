@@ -10,13 +10,15 @@ import Button from '@/components/ui/Button';
 import { useAuth } from '@/lib/auth';
 import { getTurniejePubliczne, getMojeTurniejeZRola, getWszystkieTurnieje, turniejeNadchodzace, turniejeMojeIZakonczone, type RolaWTurnieju } from '@/lib/turnieje';
 import KartaTurnieju from '@/components/turnieje/KartaTurnieju';
+import KartaCyklu from '@/components/turnieje/KartaCyklu';
+import { getCykle, zwinCykle } from '@/lib/turniejCykle';
 import { terminMinal } from '@/lib/turniejEtykiety';
 import TurniejTelefon from '@/components/turnieje/animacja/TurniejTelefon';
 import { TURNIEJ_ANIMACJA } from '@/content/turniejAnimacja';
 import { ORGANIZUJ_TURNIEJ } from '@/content/organizujTurniej';
 import { useAdminStan } from '@/lib/admin';
 import { czytajPamiec, zapiszPamiec, uidZSesji, usePrzedMalowaniem } from '@/lib/pamiecEkranu';
-import type { Turniej } from '@/types';
+import type { Turniej, TurniejCykl } from '@/types';
 import EkranLadowania from '@/components/ui/EkranLadowania';
 
 // „Wszystkie” tylko dla admina (2026-11-22, prośba właściciela): także
@@ -54,7 +56,7 @@ const AKCJA_PUSTEGO: Partial<Record<Karta, { tekst: string; href: string }>> = {
 };
 
 // Cached shape: a Map is not JSON, so roles travel as pairs.
-type ZapisTurniejow = { publiczne: Turniej[]; moje: Turniej[]; role: [string, RolaWTurnieju][] };
+type ZapisTurniejow = { publiczne: Turniej[]; moje: Turniej[]; role: [string, RolaWTurnieju][]; cykle?: TurniejCykl[] };
 
 export default function TurniejeClient() {
   const { user, loading: authLoading } = useAuth();
@@ -68,6 +70,7 @@ export default function TurniejeClient() {
   const [wszystkieStan, setWszystkie] = useState<Turniej[] | null>(null);
   const wszystkie = wszystkieStan ?? [];
   const [moje, setMoje] = useState<Turniej[]>([]);
+  const [cykle, setCykle] = useState<TurniejCykl[]>([]);
   const [role, setRole] = useState<Map<string, RolaWTurnieju>>(new Map());
   const [ladowanie, setLadowanie] = useState(true);
   // `null` = użytkownik jeszcze nie wybrał, więc obowiązuje karta domyślna
@@ -85,6 +88,7 @@ export default function TurniejeClient() {
     if (!zapis) return;
     setPubliczne(zapis.publiczne);
     setMoje(zapis.moje);
+    setCykle(zapis.cykle ?? []);
     setRole(new Map(zapis.role));
     setLadowanie(false);
   }, [klucz]);
@@ -95,15 +99,20 @@ export default function TurniejeClient() {
       getTurniejePubliczne(),
       uid ? getMojeTurniejeZRola(uid) : Promise.resolve([]),
     ])
-      .then(([pub, mine]) => {
+      .then(async ([pub, mine]) => {
+        // Before the list is drawn, so eight tiles do not collapse into one
+        // under the reader's thumb. A failure leaves plain tiles.
+        const noweCykle = await getCykle(pub.map((t) => t.cyklId)).catch(() => []);
         if (!aktualne) return;
         const zapis: ZapisTurniejow = {
           publiczne: pub,
           moje: mine.map((m) => m.turniej),
+          cykle: noweCykle,
           role: mine.map((m) => [m.turniej.id, m.rola]),
         };
         setPubliczne(zapis.publiczne);
         setMoje(zapis.moje);
+        setCykle(noweCykle);
         setRole(new Map(zapis.role));
         zapiszPamiec(klucz, zapis);
       })
@@ -148,6 +157,10 @@ export default function TurniejeClient() {
   const domyslna: Karta = karty.find((k) => zawartosc[k].length > 0) ?? (user ? 'moje' : 'nadchodzace');
   const aktywna: Karta = wybrana && karty.includes(wybrana) ? wybrana : domyslna;
   const widoczne = zawartosc[aktywna];
+  // Categories of one event (223) stand as ONE tile in "Nadchodzące": eight
+  // of them would push every other tournament off the screen.
+  const zwiniete = zwinCykle(zawartosc.nadchodzace, cykle);
+  const ile = (k: Karta) => (k === 'nadchodzace' ? zwiniete.length : zawartosc[k].length);
   const pustoWszedzie = karty.every((k) => zawartosc[k].length === 0);
 
   return (
@@ -201,9 +214,9 @@ export default function TurniejeClient() {
                   ].join(' ')}
                 >
                   {ETYKIETY[k]}
-                  {zawartosc[k].length > 0 && (
+                  {ile(k) > 0 && (
                     <span className={aktywna === k ? 'ml-1 opacity-70' : 'ml-1 text-slate-400'}>
-                      {zawartosc[k].length}
+                      {ile(k)}
                     </span>
                   )}
                 </button>
@@ -224,7 +237,10 @@ export default function TurniejeClient() {
               </div>
             ) : (
               <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
-                {widoczne.map((t) => <KartaTurnieju key={t.id} t={t} rola={aktywna === 'moje' || aktywna === 'zakonczone' ? role.get(t.id) : undefined} />)}
+                {aktywna === 'nadchodzace' ? zwiniete.map((p) => (p.typ === 'cykl'
+                  ? <KartaCyklu key={p.cykl.id} cykl={p.cykl} turnieje={p.turnieje} />
+                  : <KartaTurnieju key={p.turniej.id} t={p.turniej} />))
+                  : widoczne.map((t) => <KartaTurnieju key={t.id} t={t} rola={aktywna === 'moje' || aktywna === 'zakonczone' ? role.get(t.id) : undefined} />)}
               </div>
             )}
           </>

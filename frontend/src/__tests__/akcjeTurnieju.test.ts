@@ -22,6 +22,8 @@ describe('„Co chcesz zrobić?”', () => {
     ['telewizor', 'ekran'],
     ['plakat', 'plakat'],
     ['ukryj turniej', 'widocznosc'],
+    ['ukryj składy', 'ukryj-sklady'],
+    ['schować nazwiska dzieci', 'ukryj-sklady'],
     ['odwołać', 'odwolaj'],
     ['regulamin', 'wyglad'],
     ['wklej drużyny', 'dodaj-druzyny'],

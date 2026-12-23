@@ -55,6 +55,7 @@ import RamkaTurnieju, { SZEROKOSC_TURNIEJU } from '@/components/turnieje/RamkaTu
 import TurniejWiecej from '@/components/turnieje/TurniejWiecej';
 import PasekZorganizujMecz from '@/components/turnieje/PasekZorganizujMecz';
 import UdostepnijTurniej from '@/components/turnieje/UdostepnijTurniej';
+import LinkDoCyklu from '@/components/turnieje/LinkDoCyklu';
 import KartaDruzyny from '@/components/turnieje/KartaDruzyny';
 import { nazwaSlotu } from '@/components/turnieje/KartaMeczu';
 import SciankaLogowania from '@/components/turnieje/SciankaLogowania';
@@ -901,6 +902,10 @@ export default function TurniejClient() {
         </div>
 
         <div className={`space-y-4 empty:hidden ${infoPrawa}`}>
+        {/* Jedna z kategorii większej imprezy (223): kto trafił tu z linku do
+            innego rocznika, ma stąd drogę do swojego. */}
+        {aktywna === 'info' && turniej.cyklId && <LinkDoCyklu cyklId={turniej.cyklId} />}
+
         {/* PODIUM — koniec turnieju. Dotąd turniej nie miał końca, tylko
             wygasanie: status zmieniał się na `zakonczony` i strona pokazywała
             tabelę. A to jest moment o największym zasięgu w całym module:
@@ -1146,7 +1151,7 @@ export default function TurniejClient() {
           && turniej.status !== 'szkic' && turniej.status !== 'zakonczony' && (
           <div className="grid grid-cols-2 gap-2.5" data-wejscia-gosc>
             {([
-              ['druzyny', 'Gram w drużynie:', 'znajdź swój skład'],
+              ['druzyny', 'Gram w drużynie:', turniej.skladUkryty ? 'znajdź swoją drużynę' : 'znajdź swój skład'],
               ['mecze', 'Kibicuję:', 'terminarz i wyniki'],
             ] as const).map(([tab, a, b]) => (
               <a
@@ -1453,6 +1458,7 @@ export default function TurniejClient() {
                       mecze={mecze}
                       nazwaSlotu={(m, strona) => nazwaSlotu(m, strona, druzynyPoId, meczePoId, grupyPoId)}
                       bezWynikow={bezWynikow}
+                      skladUkryty={turniej.skladUkryty}
                     />
                   ))}
                 </div>

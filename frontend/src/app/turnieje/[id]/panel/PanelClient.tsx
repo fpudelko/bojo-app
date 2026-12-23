@@ -460,6 +460,7 @@ export default function PanelClient() {
     meczWPolowach: turniej.meczWPolowach,
     bezWynikow: turniej.bezWynikow,
     wynikiOdKapitanow: turniej.wynikiOdKapitanow,
+    skladUkryty: turniej.skladUkryty,
     trybMeczow: turniej.trybMeczow,
     liczbaSetow: turniej.liczbaSetow,
     wszystkieSety: turniej.wszystkieSety,
@@ -2356,7 +2357,7 @@ export default function PanelClient() {
 
             </>))}
 
-            {wiersz('zasady', 'Zasady gry', `${FORMAT_LABEL[turniej.format]}, ${opisCzasuMeczu(turniej)}`, zasadyEdycja !== null || 'format' in szkic, (<>
+            {wiersz('zasady', 'Zasady gry', `${FORMAT_LABEL[turniej.format]}, ${opisCzasuMeczu(turniej)}${turniej.skladUkryty ? ', składy ukryte' : ''}${turniej.bezWynikow ? ', wyniki ukryte' : ''}`, zasadyEdycja !== null || 'format' in szkic, (<>
               <div>
                 <label className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">Format</label>
                 <select

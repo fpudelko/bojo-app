@@ -290,7 +290,7 @@ export const RODZAJE_POWIADOMIEN: RodzajPowiadomienia[] = [
     nazwa: 'Ktoś przypiął się do składu Twojej drużyny',
     opis: 'Zawodnik dopisany bez konta powiedział „to ja”; pomyłkę odepniesz na ekranie drużyny',
   },
-  // Kilku zawodników z linku zbiera się w jedno powiadomienie (migracja 223).
+  // Kilku zawodników z linku zbiera się w jedno powiadomienie (migracja 224).
   {
     typ: 'turniej_nowy_w_druzynie',
     nazwa: 'Nowy zawodnik w drużynie turniejowej',
