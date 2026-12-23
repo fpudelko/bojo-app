@@ -19,11 +19,12 @@
 --     ponad blok 6 h, dlatego limit 9.
 -- MECZÓW 5-5, 4-4 i 3-3 generator w panelu jeszcze NIE układa.
 --
--- ZAŁOŻENIA (plakat ich nie podaje, do poprawienia niżej albo w panelu):
---   • 5 w polu z bramkarzem, skład 5-12 osób,
---   • wpisowe jest, ale bez kwoty,
---   • zapisy bez terminu, każde zgłoszenie zatwierdza organizator,
---   • OPEN 20.02 i OPEN 28.02 to dwa osobne turnieje.
+-- USTALENIA organizatora (2026-12-23):
+--   • wpisowe 500 zł od drużyny,
+--   • 4+1 na boisku i do 10 osób w drużynie; rocznik 2019: 3+1 i do 8 osób,
+--   • zapisy bez terminu, do wyczerpania miejsc; zgłoszenia zatwierdza organizator,
+--   • OPEN 20.02 i OPEN 28.02 to dwa osobne turnieje,
+--   • rocznik 2019 bez wyników, tabeli i podium dla kibiców.
 -- Składy w rocznikach dziecięcych są ukryte (223), w OPEN jawne.
 --
 -- WIDOCZNOŚĆ: na razie tylko z linku. Pokazanie na liście turniejów:
@@ -39,9 +40,7 @@ DECLARE
   -- ── Do ustawienia ─────────────────────────────────────────────────────────
   v_email_organizatora text := 'franekks@gmail.com';
   v_widocznosc         text := 'na_link';  -- tylko z linku; na liście: 'publiczny'
-  v_max_zawodnikow     int  := 12;
-  v_wpisowe_grosz      int  := 0;      -- np. 30000 = 300 zł; wtedy niżej false
-  v_wpisowe_bez_kwoty  boolean := true;
+  v_wpisowe_grosz      int  := 50000;      -- w groszach: 50000 = 500 zł
   -- ──────────────────────────────────────────────────────────────────────────
   v_cykl uuid := md5('bojo-cykl-tur-jaktorow-cup-2027')::uuid;
   v_org  uuid;
@@ -63,7 +62,7 @@ BEGIN
   INSERT INTO turniej_cykle (id, slug, organizator_id, nazwa, opis, miejsce_nazwa, miejsce_adres, miasto, telefon_zgloszen)
   VALUES (v_cykl, 'tur-jaktorow-cup', v_org, 'Tur Jaktorów Cup',
     E'Halowy turniej piłki nożnej dla roczników 2013/14, 2015, 2016, 2017, 2018, 2019 i w kategorii OPEN.\n\n'
-    'Każda kategoria ma osobne zapisy i osobną klasyfikację. Zasady gry są na stronie kategorii.',
+    'Wpisowe 500 zł od drużyny. Każda kategoria ma osobne zapisy, do wyczerpania miejsc. Zasady gry są na stronie kategorii.',
     'Hala sportowa', 'ul. Warszawska 88, Chylice-Kolonia', 'Jaktorów', '882 063 757');
 
   FOR r IN SELECT * FROM (VALUES
@@ -83,24 +82,29 @@ BEGIN
       max_druzyn, min_zawodnikow, max_zawodnikow, graczy_w_polu,
       liczba_grup, awansuje_z_grupy, mecz_o_3_miejsce,
       czas_meczu_min, czas_meczu_puchar_min, przerwa_min,
-      wpisowe_grosz, wpisowe_bez_kwoty, wymaga_akceptacji,
+      wpisowe_grosz, wymaga_akceptacji, bez_wynikow,
       cykl_id, kategoria, sklad_ukryty, opis
     ) VALUES (
       md5('bojo-tur-jaktorow-cup-2027-' || r.klucz)::uuid, v_org,
       'Tur Jaktorów Cup: ' || r.nazwa, 'piłka nożna',
       CASE r.uklad WHEN 'kazdy' THEN 'liga' ELSE 'grupy_puchar' END, 'zapisy', v_widocznosc,
       'Hala sportowa', 'ul. Warszawska 88, Chylice-Kolonia', 'Jaktorów', r.dzien, r.start,
-      CASE r.uklad WHEN 'kazdy' THEN 9 ELSE 10 END, 5, v_max_zawodnikow, 5,
+      CASE r.uklad WHEN 'kazdy' THEN 9 ELSE 10 END,
+      CASE r.uklad WHEN 'kazdy' THEN 4 ELSE 5 END,
+      CASE r.uklad WHEN 'kazdy' THEN 8 ELSE 10 END,
+      CASE r.uklad WHEN 'kazdy' THEN 4 ELSE 5 END,
       CASE r.uklad WHEN 'kazdy' THEN NULL ELSE 2 END, 2, r.uklad <> 'kazdy',
       CASE r.uklad WHEN 'miejsca' THEN 10 ELSE 12 END,
       CASE r.uklad WHEN 'miejsca' THEN 12 END, 2,
-      v_wpisowe_grosz, v_wpisowe_bez_kwoty, true,
+      v_wpisowe_grosz, true, r.uklad = 'kazdy',
       v_cykl, r.kategoria, r.dzieci,
       'Halowy turniej Tur Jaktorów Cup, ' || r.nazwa || E'. Gramy w godzinach ' || r.blok || E'.\n\n'
       || CASE r.uklad
            WHEN 'miejsca' THEN 'Dwie grupy, mecze grupowe po 10 minut. Potem mecze o miejsca, półfinały, mecz o 3. miejsce i finał po 12 minut.'
            WHEN 'open'    THEN 'Dwie grupy, potem półfinały, mecz o 3. miejsce i finał. Wszystkie mecze po 12 minut.'
-           ELSE 'Każdy gra z każdym, mecze po 12 minut, na dwóch mniejszych boiskach.' END
+           ELSE 'Każdy gra z każdym, mecze po 12 minut, na dwóch mniejszych boiskach. Bez tabeli i klasyfikacji.' END
+      || CASE r.uklad WHEN 'kazdy' THEN E'\n\nNa boisku 3 zawodników i bramkarz, w drużynie do 8 osób.'
+           ELSE E'\n\nNa boisku 4 zawodników i bramkarz, w drużynie do 10 osób.' END
       || E'\n\nPytania i zgłoszenia także telefonicznie: 882 063 757.'
     );
     -- „Boisko 1” zakłada wyzwalacz (146), rocznik 2019 gra na dwóch.
@@ -114,7 +118,8 @@ END $$;
 -- Lista kontrolna: 8 wierszy.
 SELECT t.data_startu AS dzien, t.godzina_startu AS start, t.kategoria, t.format, t.max_druzyn,
        t.czas_meczu_min AS mecz_min, t.czas_meczu_puchar_min AS puchar_min,
-       (SELECT count(*) FROM turniej_areny a WHERE a.turniej_id = t.id) AS boisk, t.sklad_ukryty, t.widocznosc,
+       (SELECT count(*) FROM turniej_areny a WHERE a.turniej_id = t.id) AS boisk, t.graczy_w_polu AS na_boisku, t.max_zawodnikow AS sklad_do,
+       t.wpisowe_grosz / 100 AS wpisowe_zl, t.bez_wynikow, t.sklad_ukryty, t.widocznosc,
        'https://bojo.pl/turnieje/' || t.id || '/panel' AS panel,
        'https://bojo.pl/cykl/' || c.slug AS wspolny_link
   FROM turnieje t JOIN turniej_cykle c ON c.id = t.cykl_id
