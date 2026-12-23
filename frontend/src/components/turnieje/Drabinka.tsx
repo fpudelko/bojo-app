@@ -3,7 +3,7 @@
 // `lib/ukladDrabinki.ts`, linie to zwykłe ramki w procentach komórki siatki,
 // bez mierzenia DOM-u i bez SVG. Na telefonie to samo drzewko w węższych
 // kolumnach: półfinały i finał mieszczą się na ekranie, dłuższe przewija się w bok.
-import { FAZA_LABEL, STATUS_MECZU, terminMeczuNaKarcie } from '@/lib/turniejEtykiety';
+import { FAZA_LABEL, STATUS_MECZU, etykietaFazyMeczu, terminMeczuNaKarcie } from '@/lib/turniejEtykiety';
 import { czyWolnyLos, stronaZwyciezcy } from '@/lib/turniejWynik';
 import { ulozDrabinke } from '@/lib/ukladDrabinki';
 import { nazwaSlotu } from './KartaMeczu';
@@ -28,6 +28,10 @@ export default function Drabinka({ mecze, druzynyPoId, meczePoId, arenyPoId, gru
 
   const { rundy, liczbaWierszy, pola, oMiejsca } = ulozDrabinke(mecze);
   const kolumny = Math.max(rundy.length, 1);
+  // Mecz o 3. miejsce stoi pod finałem; mecze o dalsze miejsca (227) bywają
+  // trzy naraz, więc idą osobnym rzędem pod drzewkiem.
+  const podFinalem = oMiejsca.filter((m) => m.faza !== 'o_miejsce');
+  const dalsze = oMiejsca.filter((m) => m.faza === 'o_miejsce');
 
   const karta = (m: TurniejMecz) => (
     <KartaDrabinki
@@ -43,6 +47,8 @@ export default function Drabinka({ mecze, druzynyPoId, meczePoId, arenyPoId, gru
   );
 
   return (
+    <div className="space-y-6">
+    {rundy.length + podFinalem.length > 0 && (
     <div className="-mx-1 overflow-x-auto px-1 pb-2">
       <div
         className={`grid gap-x-6 [--kolumna:9.5rem] md:gap-x-12 md:[--kolumna:13rem] ${kolumny === 1 ? 'max-w-md' : ''}`}
@@ -75,7 +81,7 @@ export default function Drabinka({ mecze, druzynyPoId, meczePoId, arenyPoId, gru
           </div>
         ))}
         {/* Mecze przegranych pod finałem, poza drzewkiem: nikt z nich nie idzie dalej. */}
-        {oMiejsca.map((m, i) => (
+        {podFinalem.map((m, i) => (
             <div
               key={m.id}
               className="min-w-0 space-y-1.5 pt-4"
@@ -86,6 +92,18 @@ export default function Drabinka({ mecze, druzynyPoId, meczePoId, arenyPoId, gru
             </div>
         ))}
       </div>
+    </div>
+    )}
+    {dalsze.length > 0 && (
+      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-label="Mecze o dalsze miejsca">
+        {dalsze.map((m) => (
+          <div key={m.id} className="min-w-0 space-y-1.5">
+            <h3 className={NAGLOWEK}>{etykietaFazyMeczu(m)}</h3>
+            {karta(m)}
+          </div>
+        ))}
+      </section>
+    )}
     </div>
   );
 }

@@ -594,6 +594,7 @@ export type MeczFaza =
   | '1/8'
   | 'cwierc'
   | 'polfinal'
+  | 'o_miejsce'
   | 'o_3_miejsce'
   | 'final';
 export type MeczStatus =
@@ -632,6 +633,8 @@ export interface Turniej {
   liczbaGrup?: number;
   awansujeZGrupy: number;
   meczO3Miejsce: boolean;
+  /** Po dwóch grupach drużyny bez awansu grają o dalsze miejsca (227). */
+  meczeOMiejsca: boolean;
   czasMeczuMin: number;
   /** Czas meczu w fazie pucharowej (221); brak = `czasMeczuMin`. Czytaj przez
    *  `czasGryMeczu()` z `lib/zegarMeczu.ts`. */
@@ -733,6 +736,7 @@ export interface TurniejCreate {
   liczbaGrup?: number;
   awansujeZGrupy?: number;
   meczO3Miejsce?: boolean;
+  meczeOMiejsca?: boolean;
   czasMeczuMin?: number;
   /** `null` = jak w grupach (221). */
   czasMeczuPucharMin?: number | null;

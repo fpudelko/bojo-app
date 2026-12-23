@@ -20,6 +20,7 @@
 import {
   domyslnaLiczbaGrup, rozlosujGrupy, meczeKazdyZKazdym, zbudujDrabinke,
   szacunekCzasu, type NowyMecz, type SzacunekCzasu,
+  meczeOMiejscaZGrup,
 } from './turniejFormat';
 import type { TurniejFormat } from '@/types';
 
@@ -34,6 +35,7 @@ export interface ParametryTurnieju {
   awansujeZGrupy?: number;
   liczbaGrup?: number;
   meczO3Miejsce?: boolean;
+  meczeOMiejsca?: boolean;
   /** 'YYYY-MM-DD' + 'HH:MM' — gdy podane, wynik niesie godzinę końca. */
   dataStartu?: string;
   godzinaStartu?: string;
@@ -85,6 +87,14 @@ export function szacunekZParametrow(p: ParametryTurnieju): SzacunekTurnieju {
           startNumer: mecze.length + 1, grupaId: 'g-finalowa', noweId,
         }));
       } else if (awansuje >= 2) {
+        if (p.meczeOMiejsca) {
+          const najmniejszaGrupa = Math.min(...grupy.map((g) => g.length));
+          mecze.push(...meczeOMiejscaZGrup(grupy.map((_, i) => ({ id: `g-${i}`, nazwa: `${i}` })), {
+            // Kolejka 0: drabinka liczy tu od 1, a to są osobne fale.
+            startNumer: mecze.length + 1, kolejka: 0, najmniejszaGrupa,
+            awansuje: Math.min(p.awansujeZGrupy ?? 2, najmniejszaGrupa), noweId,
+          }));
+        }
         mecze.push(...zbudujDrabinke(atrapy(awansuje, 'a'), {
           startNumer: mecze.length + 1, meczO3Miejsce: p.meczO3Miejsce, noweId,
         }));

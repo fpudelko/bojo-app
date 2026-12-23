@@ -613,6 +613,21 @@ kolumnę. TypeScript tego nie złapie: obiekt insertu nie jest typowany schemate
 
 ---
 
+## Rezerwacje obiektów (226)
+
+- **Jedno źródło prawdy o zajętości to EXCLUDE w bazie.** Interfejs podpowiada wolne
+  godziny, ale kolizję rozstrzyga `23P01`. Termin zajmują statusy `prosba`
+  i `potwierdzona`; odmowa i odwołanie go zwalniają. Przedziały są półotwarte: 18-19
+  i 19-20 nie kolidują.
+- **Część boiska** (`czesc`): `null` = całość i koliduje z każdą częścią. Część kosztuje
+  proporcjonalnie, zarządca może wpisać własną kwotę.
+- **Cena jest zamrażana przy zapisie** w `cena_grosze`. Liczą ją dwa miejsca z tymi samymi
+  przypadkami testowymi: `cena_terminu_obiektu()` (zapisuje) i `cenaTerminu()`
+  (podpowiedź w formularzu). Zmieniasz jedno, zmień drugie.
+- **Seria to osobne wiersze** ze wspólnym `seria_id`, nie reguła: jeden termin można
+  przesunąć albo odwołać bez wyjątków.
+- **Obłożenie** liczy tylko potwierdzone; blokada zdejmuje godziny z mianownika.
+
 ## Płatności
 
 `lib/payments.ts`. Organizator wybiera akceptowane metody (`blik`, `gotowka`, `inne`)
@@ -1076,6 +1091,13 @@ dla turniejów dzieci. Granicą jest RLS: obcy dostaje pustą listę, więc ekra
 wtedy mówić „Skład jeszcze pusty”. Zawodnik widzi tylko SWÓJ wpis, nie kolegów, bo kod
 dołączenia drużyny jest publiczny i dołączenie otwierałoby całą listę. Strzelcy znikają
 kibicom razem z nazwiskami.
+
+**Mecze o dalsze miejsca po dwóch grupach (227).** Ustawienie „Mecze o dalsze miejsca”
+(`turnieje.mecze_o_miejsca`, tylko „grupy + puchar”). `meczeOMiejscaZGrup()` dokłada mecze
+5-5, 4-4, 3-3 (faza `o_miejsce`) w osobnej kolejce PRZED drabinką, żeby półfinaliści mieli
+przerwę. Na jednym boisku mecz o 3. miejsce idzie przed finałem. Grają drużyny bez awansu; ostatnia drużyna większej grupy nie ma pary. Przy trzech
+i więcej grupach nie powstaje nic, a panel mówi dlaczego. Przy jednym awansującym mecz
+drugich drużyn dostaje fazę `o_3_miejsce`, bo z niej podium bierze trzecie miejsce.
 
 **Grupy „o miejsca” zamiast półfinałów.** Świąteczny Turniej Funinio, rocznik 2017
 (Ruda Śląska 19.12.2026, `supabase/turniej_swiateczny_funinio_rocznik2017_ruda_slaska_2026_12_19.sql`):

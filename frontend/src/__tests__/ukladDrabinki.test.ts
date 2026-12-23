@@ -41,6 +41,12 @@ describe('ulozDrabinke', () => {
     expect(u.pola.some((p) => p.liniaA || p.liniaB || p.liniaDalej)).toBe(false);
   });
 
+  it('mecze o dalsze miejsca po grupach nie wchodzą do drzewka', () => {
+    const u = ulozDrabinke([m(1, 'o_miejsce'), m(2, 'polfinal'), m(3, 'polfinal'), m(4, 'final', zZwyciezcow(2, 3))]);
+    expect(u.rundy).toEqual(['polfinal', 'final']);
+    expect(u.oMiejsca.map((x) => x.numer)).toEqual([1]);
+  });
+
   it('drużyna z wolnym losem: linia tylko od meczu, który się odbywa', () => {
     const u = ulozDrabinke([
       m(1, 'cwierc'),
