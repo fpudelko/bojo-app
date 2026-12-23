@@ -6,6 +6,7 @@
 import { plural, withCount } from './plural';
 import { chwilaWPolsce, terazWPolsce } from '@/lib/czasPolski';
 import { czasGryMeczu } from '@/lib/zegarMeczu';
+import { stawkaMeczuOMiejsce } from '@/lib/turniejFormat';
 import type { DruzynaStatus, MeczFaza, MeczStatus, TurniejFormat, TurniejStatus, Turniej, TurniejMecz, TurniejGrupa, TurniejPrzerwa, TurniejZdarzenie } from '@/types';
 
 export const STATUS_TURNIEJU: Record<TurniejStatus, { label: string; ton: string }> = {
@@ -185,6 +186,7 @@ export const FAZA_LABEL: Record<MeczFaza, string> = {
   '1/8':        '1/8 finału',
   cwierc:       'Ćwierćfinał',
   polfinal:     'Półfinał',
+  o_miejsce:    'Mecz o miejsce',
   o_3_miejsce:  'Mecz o 3. miejsce',
   final:        'Finał',
 };
@@ -412,7 +414,7 @@ export function stanTurnieju(
     .filter((m) => m.zaplanowanyAt)
     .sort((a, b) => a.zaplanowanyAt!.localeCompare(b.zaplanowanyAt!))[0];
   const szczegol = najblizszy?.zaplanowanyAt
-    ? `${FAZA_LABEL[najblizszy.faza]} ${etykietaTerminu(
+    ? `${etykietaFazyMeczu({ ...najblizszy, grupaId: undefined })} ${etykietaTerminu(
         chwilaWPolsce(najblizszy.zaplanowanyAt).data,
         chwilaWPolsce(najblizszy.zaplanowanyAt).godzina,
         dzisiaj,
@@ -640,7 +642,7 @@ export function naglowekFazyKoncowej(grupy: Iterable<Pick<TurniejGrupa, 'finalow
 }
 
 export function etykietaFazyMeczu(
-  mecz: Pick<TurniejMecz, 'faza' | 'grupaId'>,
+  mecz: Pick<TurniejMecz, 'faza' | 'grupaId' | 'zrodloAMiejsce'>,
   grupyPoId?: ReadonlyMap<string, Pick<TurniejGrupa, 'nazwa' | 'finalowa'>>,
 ): string {
   const grupa = mecz.faza === 'grupa' && mecz.grupaId ? grupyPoId?.get(mecz.grupaId) : undefined;
@@ -649,6 +651,9 @@ export function etykietaFazyMeczu(
     return grupa.finalowa
       ? `Grupa ${rodzajGrupyFinalowej(grupyPoId!.values())} ${grupa.nazwa}`
       : nazwaGrupyPelna(grupa.nazwa);
+  }
+  if (mecz.faza === 'o_miejsce' && mecz.zrodloAMiejsce) {
+    return `Mecz o ${stawkaMeczuOMiejsce(mecz.zrodloAMiejsce)}. miejsce`;
   }
   return FAZA_LABEL[mecz.faza];
 }
@@ -852,17 +857,19 @@ const ZNACZNIK_FAZY: Record<MeczFaza, string> = {
   '1/8': '1/8',
   cwierc: '¼',
   polfinal: '½',
+  o_miejsce: 'o m.',
   o_3_miejsce: '3. m.',
   final: 'Finał',
 };
 export function znacznikFazy(
-  mecz: Pick<TurniejMecz, 'faza' | 'grupaId'>,
+  mecz: Pick<TurniejMecz, 'faza' | 'grupaId' | 'zrodloAMiejsce'>,
   grupyPoId?: ReadonlyMap<string, TurniejGrupa>,
 ): string {
   if (mecz.grupaId) {
     const g = grupyPoId?.get(mecz.grupaId);
     if (g) return g.nazwa;
   }
+  if (mecz.faza === 'o_miejsce' && mecz.zrodloAMiejsce) return `${stawkaMeczuOMiejsce(mecz.zrodloAMiejsce)}. m.`;
   return ZNACZNIK_FAZY[mecz.faza];
 }
 

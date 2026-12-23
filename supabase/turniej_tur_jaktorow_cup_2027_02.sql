@@ -3,7 +3,7 @@
 -- Tur Jaktorów Cup: 8 turniejów halowych pod jednym linkiem, 20-28.02.2027
 -- ----------------------------------------------------------------------------
 -- To NIE jest migracja ani seed testowy: zakłada PRAWDZIWE turnieje.
--- URUCHOMIENIE: Supabase → SQL Editor, całość naraz. WYMAGA migracji 223.
+-- URUCHOMIENIE: Supabase → SQL Editor, całość naraz. WYMAGA migracji 223 i 227.
 --
 -- ŹRÓDŁO: plakat organizatora i ustalenia z 2026-12-23. Wspólna strona:
 -- /cykl/tur-jaktorow-cup.
@@ -17,7 +17,7 @@
 --   • 2019: każdy z każdym po 12 min na dwóch boiskach. 9 drużyn to 36 meczów,
 --     252 min. Przy 10 generator układa 27 tur po 14 min = 378 min, czyli
 --     ponad blok 6 h, dlatego limit 9.
--- MECZÓW 5-5, 4-4 i 3-3 generator w panelu jeszcze NIE układa.
+-- Mecze 5-5, 4-4 i 3-3 układa generator (migracja 227, `mecze_o_miejsca`).
 --
 -- USTALENIA organizatora (2026-12-23):
 --   • wpisowe 500 zł od drużyny,
@@ -80,7 +80,7 @@ BEGIN
       id, organizator_id, nazwa, sport, format, status, widocznosc,
       miejsce_nazwa, miejsce_adres, miasto, data_startu, godzina_startu,
       max_druzyn, min_zawodnikow, max_zawodnikow, graczy_w_polu,
-      liczba_grup, awansuje_z_grupy, mecz_o_3_miejsce,
+      liczba_grup, awansuje_z_grupy, mecz_o_3_miejsce, mecze_o_miejsca,
       czas_meczu_min, czas_meczu_puchar_min, przerwa_min,
       wpisowe_grosz, wymaga_akceptacji, bez_wynikow,
       cykl_id, kategoria, sklad_ukryty, opis
@@ -93,7 +93,7 @@ BEGIN
       CASE r.uklad WHEN 'kazdy' THEN 4 ELSE 5 END,
       CASE r.uklad WHEN 'kazdy' THEN 8 ELSE 10 END,
       CASE r.uklad WHEN 'kazdy' THEN 4 ELSE 5 END,
-      CASE r.uklad WHEN 'kazdy' THEN NULL ELSE 2 END, 2, r.uklad <> 'kazdy',
+      CASE r.uklad WHEN 'kazdy' THEN NULL ELSE 2 END, 2, r.uklad <> 'kazdy', r.uklad = 'miejsca',
       CASE r.uklad WHEN 'miejsca' THEN 10 ELSE 12 END,
       CASE r.uklad WHEN 'miejsca' THEN 12 END, 2,
       v_wpisowe_grosz, true, r.uklad = 'kazdy',

@@ -802,7 +802,7 @@ export default function EkranClient() {
                     <div className="divide-y divide-[color:var(--e-linia)]">
                       {rozegrane.slice(0, 10).map((m) => (
                         <div key={m.id} className="flex items-center gap-[0.8em] py-[0.4em] text-[1.4em]">
-                          <span className="w-[2.6em] shrink-0 text-[0.75em] text-[color:var(--e-tekst4)]">{etykietaFazyMeczu(m, grupyPoId).replace('Grupa o miejsca ', 'o m. ').replace('Grupa ', 'Gr. ')}</span>
+                          <span className="w-[2.6em] shrink-0 text-[0.75em] text-[color:var(--e-tekst4)]">{etykietaFazyMeczu(m, grupyPoId).replace(/^Mecz o (\d+)\. miejsce$/, 'o $1. m.').replace('Grupa o miejsca ', 'o m. ').replace('Grupa ', 'Gr. ')}</span>
                           <span className="min-w-0 flex-1 truncate">{nazwa(m, 'a')} <span className="text-[color:var(--e-tekst4)]">–</span> {nazwa(m, 'b')}</span>
                           <span className="shrink-0 font-display font-bold tabular-nums">
                             {m.status === 'walkower' ? 'wo.' : `${m.wynikA}:${m.wynikB}`}

@@ -63,6 +63,7 @@ import {
   liczbaGrupDoLosowania, opisPodzialuNaGrupy, rozlosujGrupy, meczeKazdyZKazdym, zbudujDrabinke, ulozHarmonogram,
   zamienDruzynyWDrabince, type MiejsceWDrabince,
   szacunekCzasu, type NowyMecz, drabinkaZGrup, grupaFinalowaZGrup, nazwaMiejscaWGrupie,
+  meczeOMiejscaZGrup,
 } from '@/lib/turniejFormat';
 import {
   odmienZawodnikow, odmienDruzyny, etykietaTerminu, FORMAT_LABEL, etykietaTerminuMeczu, porownajTermin, terminarzZPrzerwami, kolejkaDnia,
@@ -71,7 +72,9 @@ import {
   opisRoliProwadzacego,
   tytulGrupy,
   opisGenerowaniaTerminarza, opisCzasuMeczu,
+  etykietaFazyMeczu,
 } from '@/lib/turniejEtykiety';
+import { czyFazaPucharowa } from '@/lib/zegarMeczu';
 import {
   brakiWpisowego, postepTurnieju, mozeRozpoczacTurniej, centrumTurnieju, meczNaTymSamymBoisku, pytanieOZajeteBoisko,
 } from '@/lib/turniejPulpit';
@@ -456,6 +459,7 @@ export default function PanelClient() {
     punktyZaWygrana: turniej.punktyZaWygrana,
     punktyZaRemis: turniej.punktyZaRemis,
     awansujeZGrupy: turniej.awansujeZGrupy,
+    meczeOMiejsca: turniej.meczeOMiejsca,
     meczO3Miejsce: turniej.meczO3Miejsce,
     meczWPolowach: turniej.meczWPolowach,
     bezWynikow: turniej.bezWynikow,
@@ -766,7 +770,18 @@ export default function PanelClient() {
           }
           dalej = grupaFinalowaZGrup(grupyZwykle, finalowa.id, opcjeFazy);
         } else {
-          dalej = drabinkaZGrup(grupyZwykle, opcjeFazy);
+          // Mecze o miejsca (227) idą przed drabinką, w osobnej kolejce.
+          const oMiejsca = turniej.meczeOMiejsca
+            ? meczeOMiejscaZGrup(grupyZwykle, { startNumer: numer, kolejka: opcjeFazy.startKolejka, awansuje, najmniejszaGrupa })
+            : [];
+          if (turniej.meczeOMiejsca && grupyZwykle.length !== 2) {
+            toast('Mecze o dalsze miejsca układamy tylko przy dwóch grupach, więc tym razem ich nie ma.', 'error');
+          }
+          dalej = [...oMiejsca, ...drabinkaZGrup(grupyZwykle, {
+            ...opcjeFazy,
+            startNumer: numer + oMiejsca.length,
+            startKolejka: opcjeFazy.startKolejka + (oMiejsca.length > 0 ? 1 : 0),
+          })];
         }
       }
       nowe = [...fazaGrupowa, ...dalej];
@@ -1924,7 +1939,7 @@ export default function PanelClient() {
                       };
                       return (
                       <div key={m.id} className="rounded-xl border border-slate-100 dark:border-slate-700 bg-white dark:bg-slate-800 p-3 text-sm">
-                        <span className="text-xs text-slate-400">M{m.numer}</span>{' '}
+                        <span className="text-xs text-slate-400">M{m.numer}{czyFazaPucharowa(m.faza) && ` · ${etykietaFazyMeczu(m)}`}</span>{' '}
                         {slot('a')}
                         {' vs '}
                         {slot('b')}
