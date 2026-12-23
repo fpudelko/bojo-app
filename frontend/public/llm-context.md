@@ -560,6 +560,21 @@ MECHANIKA: tabela `turniej_cykle`, kolumny `turnieje.cykl_id`, `kategoria`,
 `sklad_ukryty` i polityka RLS na `turniej_zawodnicy` (migracja `223`);
 `lib/turniejCykle.ts`, `app/cykl/[slug]`, `KartaCyklu`, `LinkDoCyklu`.
 
+### 2026-12-23 — Strona turnieju w Bojo na komputerze wykorzystuje całą szerokość
+
+PROBLEM: na komputerze strona turnieju w Bojo pokazywała każdą zakładkę w wąskiej
+kolumnie na środku ekranu, z pustymi pasami po bokach. Dwie grupy tabeli, mecze grane
+równocześnie na kilku boiskach i lista drużyn wymagały przewijania.
+
+ROZWIĄZANIE BOJO: od szerokości 1024 px zakładka Info ma dwie kolumny (opis turnieju
+po lewej, zapisy, Twoja drużyna, ogłoszenia i podium po prawej). Zakładka Mecze stawia
+mecze o tej samej godzinie obok siebie (po jednym na boisko, najwyżej trzy). Tabela
+pokazuje grupy po dwie obok siebie, drabinka zostaje na całą szerokość. Drużyny stoją
+w kolumnach według grup. Na telefonie strona turnieju wygląda tak samo jak wcześniej.
+
+MECHANIKA: `app/turnieje/[id]/TurniejClient.tsx`, klasy od `lg`. Bez migracji.
+Szczegóły: [docs/funkcje.md](./funkcje.md).
+
 ### 2026-12-22 — Turniej w Bojo: „Wygeneruj terminarz” numeruje mecze w kolejności gry
 
 PROBLEM: w turnieju z kilkoma grupami Bojo numerowało mecze grupa po grupie, a godziny
@@ -813,39 +828,3 @@ i `miastoMeczu()`), `/api/geocode?q=…&limit=5`, `eventShareText()` w
 w `lib/playerInvites.ts`, `app/grupy/[id]/GroupDetailClient.tsx`,
 `components/groups/SkladGrupy.tsx`, `components/map/VenueExplorer.tsx`,
 `app/turnieje/nowe/page.tsx`, `app/profil/page.tsx`. Bez migracji.
-
-### 2026-12-20 (3) — Bojo: oferta z rezerwy u góry strony meczu, rezerwa włączona w kreatorze, cena na liście meczów
-
-PROBLEM: gość bez konta w Bojo nie widział, czy jest w składzie, na rezerwie, czy czeka
-na akceptację, a oferta zwolnionego miejsca leżała nisko w zakładce Skład. Po zapisie
-okno sprzedawało konto i nic nie mówiło o meczu. Organizator nie dostawał podpowiedzi,
-gdy dwa dni przed meczem brakowało ludzi, a rozliczenie porównywało zebrane pieniądze
-z sumą od składu zamiast z ceną boiska. Kreator chował listę rezerwową i nazwę meczu.
-Lista meczów nie pokazywała ceny, a literówka w nazwie miasta kończyła się pustą listą.
-
-ROZWIĄZANIE BOJO: strona meczu w Bojo pokazuje u góry stan zapisu gościa („Grasz w tym
-meczu”, „Rezerwa: jesteś N. w kolejce”, „Oczekujesz na akceptację”) i ofertę miejsca
-z rezerwy z przyciskami „Wchodzę” / „Odpuszczam” (także dla gościa bez konta). Gdy wpis
-gościa zniknie, Bojo mówi „Nie ma Cię już na liście”. Okno po zapisie bez konta
-pokazuje mecz, „Do kalendarza”, „Zaproś kolegę” i osobną sekcję „Załóż konto
-w 15 sekund”. Strona „Twój zapis” ma „Przejdź do meczu” i „Do kalendarza”. Organizator
-widzi kartę „Brakuje N osób do kompletu” na 3 dni przed meczem, „Rozliczenie boiska”
-(boisko, zebrane od graczy, brakuje), okno przed „Zamknij zapisy” i przed odrzuceniem
-prośby. Kreator Bojo startuje z włączoną listą rezerwową, pyta o „Nazwę meczu” na
-początku ostatniego kroku z podpowiedzią z dnia i miejsca (np. „Sobotnia piłka · Orlik
-Rataje”). Edycja meczu pyta o koszt boiska, jak
-kreator. Karta na liście meczów pokazuje cenę („20 zł / os.” albo „za darmo”)
-i „Brakuje N”; wyszukiwanie znajduje mecze po mieście i przy literówce pyta „Chodziło
-Ci o Poznań?”. Kafelek „Turnieje” na stronie głównej liczy tylko turnieje, które
-trwają albo się zaczną. Link do prywatnego meczu ma w komunikatorze podgląd
-„Zaproszenie na mecz w Bojo” (od 2026-12-21 z nazwą, terminem i miejscem, patrz
-wpis z tego dnia).
-
-MECHANIKA: `app/wydarzenia/[id]/EventDetailClient.tsx` (blok `data-status-meczu`,
-`data-oferta-miejsca`, `data-brakuje-do-kompletu`, `data-rozliczenie-boiska`),
-`app/gracz/przejmij/[token]/PrzejmijClient.tsx`, `lib/podpowiedzNazwyMeczu.ts`,
-`podpowiedzLiterowki()` w `lib/searchText.ts`, `app/wydarzenia/nowe/page.tsx`,
-`app/wydarzenia/[id]/edytuj/page.tsx`, `components/EventBrowseCard.tsx`,
-`app/wydarzenia/EventsListView.tsx`, `metadataDlaMeczu()` w `app/wydarzenia/[id]/eventMeta.ts`,
-`components/home/landing/liczbyBojo.ts`. Bez migracji.
-
