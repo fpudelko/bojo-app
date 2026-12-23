@@ -5792,7 +5792,7 @@ Jeden link na plakat: kategorie po dniach, stan zapisów i „Zgłoś drużynę�
 kod QR, udostępnianie, telefon do zgłoszeń. Na `/turnieje` („Nadchodzące”) kategorie
 jednego cyklu to jeden kafel (`KartaCyklu`), a na stronie turnieju i po zgłoszeniu
 drużyny stoi przejście do pozostałych (`LinkDoCyklu`). Cykl zakłada skrypt SQL.
-Ustawienie „Ukryj składy drużyn” (Zasady gry) chowa imiona zawodników przed kibicami;
+Gdy wszystkie kategorie są „tylko z linku”, strona cyklu ma `noindex`. Ustawienie „Ukryj składy drużyn” (Zasady gry) chowa imiona zawodników przed kibicami;
 po zgłoszeniu do takiego turnieju nie ma zachęty do wysyłania linku zawodnikom.
 
 **Zakładki panelu mają etykiety, nie surowe klucze.** Renderowały `{z}` z CSS-owym

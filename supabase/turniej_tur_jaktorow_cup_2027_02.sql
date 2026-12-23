@@ -26,6 +26,10 @@
 --   • OPEN 20.02 i OPEN 28.02 to dwa osobne turnieje.
 -- Składy w rocznikach dziecięcych są ukryte (223), w OPEN jawne.
 --
+-- WIDOCZNOŚĆ: na razie tylko z linku. Pokazanie na liście turniejów:
+--   UPDATE turnieje SET widocznosc = 'publiczny' WHERE cykl_id =
+--     (SELECT id FROM turniej_cykle WHERE slug = 'tur-jaktorow-cup');
+--
 -- PONOWNE URUCHOMIENIE: stałe identyfikatory, adresy się nie zmieniają. Skrypt
 -- ODMAWIA, gdy w którejś kategorii jest już drużyna: nie skasuje zgłoszeń.
 -- ============================================================================
@@ -34,7 +38,7 @@ DO $$
 DECLARE
   -- ── Do ustawienia ─────────────────────────────────────────────────────────
   v_email_organizatora text := 'franekks@gmail.com';
-  v_widocznosc         text := 'publiczny';
+  v_widocznosc         text := 'na_link';  -- tylko z linku; na liście: 'publiczny'
   v_max_zawodnikow     int  := 12;
   v_wpisowe_grosz      int  := 0;      -- np. 30000 = 300 zł; wtedy niżej false
   v_wpisowe_bez_kwoty  boolean := true;
@@ -110,7 +114,7 @@ END $$;
 -- Lista kontrolna: 8 wierszy.
 SELECT t.data_startu AS dzien, t.godzina_startu AS start, t.kategoria, t.format, t.max_druzyn,
        t.czas_meczu_min AS mecz_min, t.czas_meczu_puchar_min AS puchar_min,
-       (SELECT count(*) FROM turniej_areny a WHERE a.turniej_id = t.id) AS boisk, t.sklad_ukryty,
+       (SELECT count(*) FROM turniej_areny a WHERE a.turniej_id = t.id) AS boisk, t.sklad_ukryty, t.widocznosc,
        'https://bojo.pl/turnieje/' || t.id || '/panel' AS panel,
        'https://bojo.pl/cykl/' || c.slug AS wspolny_link
   FROM turnieje t JOIN turniej_cykle c ON c.id = t.cykl_id
