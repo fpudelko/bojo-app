@@ -8,7 +8,7 @@
 > Nazwa Bojo pokrywa się z potocznym polskim słowem oznaczającym boisko; ten
 > dokument dotyczy aplikacji bojo.pl.
 
-**Stan na:** 2026-12-21 · migracja `222` · 69 tabel
+**Stan na:** 2026-12-23 · migracja `223` · 70 tabel
 
 ---
 
@@ -365,7 +365,8 @@ liczb. Sekcja znika u kogoś, kto nie grał w żadnym turnieju.
 
 **Co widać bez konta.** Nazwa turnieju, format, terminarz, wynik, tabela i od 2026-12-10
 także skład drużyny (imiona i nazwiska zawodników) są publiczne: widzi je każdy, także
-niezalogowany. Konta wymaga „To ja” (przypięcie się do wpisu w składzie), dołączenie do
+niezalogowany. Wyjątek: turniej z włączonym „Ukryj składy drużyn” (np. dzieci), gdzie skład
+widzi kapitan, organizator i prowadzący mecze. Konta wymaga „To ja” (przypięcie się do wpisu w składzie), dołączenie do
 drużyny i statystyki graczy turnieju.
 
 **Mechanika.** Tabele `turnieje`, `turniej_druzyny`, `turniej_zawodnicy`, `turniej_grupy`,
@@ -541,6 +542,23 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 ## Ostatnie zmiany
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
+
+### 2026-12-23 — Turniej w Bojo: kilka kategorii pod jednym linkiem i ukryte składy dzieci
+
+PROBLEM: impreza z kategoriami wiekowymi (np. roczniki 2015-2019 i OPEN w różne dni) to
+w Bojo kilka osobnych turniejów, a na plakat wchodzi jeden link. Skład drużyny był
+publiczny, więc w turnieju dzieci każdy widział imiona i nazwiska zawodników.
+
+ROZWIĄZANIE BOJO: strona `/cykl/<nazwa>` zbiera kategorie jednej imprezy po dniach,
+z wolnymi miejscami i przyciskiem „Zgłoś drużynę” przy każdej. Trener może zgłosić po
+jednej drużynie w każdej kategorii. Na liście turniejów Bojo impreza jest jednym kaflem.
+Organizator turnieju włącza „Ukryj składy drużyn”: zawodników widzi wtedy tylko kapitan,
+organizator i prowadzący mecze; nazwy drużyn, terminarz i wyniki zostają publiczne.
+Wspólną stronę zakłada dziś zespół Bojo, nie organizator w panelu.
+
+MECHANIKA: tabela `turniej_cykle`, kolumny `turnieje.cykl_id`, `kategoria`,
+`sklad_ukryty` i polityka RLS na `turniej_zawodnicy` (migracja `223`);
+`lib/turniejCykle.ts`, `app/cykl/[slug]`, `KartaCyklu`, `LinkDoCyklu`.
 
 ### 2026-12-22 — Turniej w Bojo: „Wygeneruj terminarz” numeruje mecze w kolejności gry
 
@@ -831,24 +849,3 @@ MECHANIKA: `app/wydarzenia/[id]/EventDetailClient.tsx` (blok `data-status-meczu`
 `app/wydarzenia/EventsListView.tsx`, `metadataDlaMeczu()` w `app/wydarzenia/[id]/eventMeta.ts`,
 `components/home/landing/liczbyBojo.ts`. Bez migracji.
 
-### 2026-12-20 — Turniej w Bojo: osobny czas meczu w fazie pucharowej
-
-PROBLEM: turnieje firmowe i halowe często grają drabinkę dłużej niż grupy (np. grupy
-11 minut, ćwierćfinały i finał 12 minut). Ustawienia turnieju w Bojo miały jedno pole
-„Czas meczu”, więc organizator nie mógł tego ustawić sam, a terminarz dawał każdemu
-meczowi ten sam odstęp.
-
-ROZWIĄZANIE BOJO: w turnieju „grupy, potem puchar” Zasady gry w Bojo mają dwa pola:
-„Czas meczu w grupach” i „Czas meczu w pucharze”. Generowany terminarz rozstawia mecze
-drabinki co czas pucharu plus przerwa, zegar meczu i automatyczny start/koniec liczą
-czas fazy, a strona turnieju pokazuje oba czasy. Zmiana czasu nie przesuwa godzin
-w gotowym terminarzu; trzeba wygenerować go jeszcze raz.
-
-MECHANIKA: migracja `221` (`turnieje.czas_meczu_puchar_min`, funkcja
-`czas_gry_meczu_min()`), `czasGryMeczu()` w `lib/zegarMeczu.ts`; szczegóły w
-[funkcje.md](./funkcje.md) i [baza-danych.md](./baza-danych.md).
-
-PYTANIA:
-- Czy w turnieju w Bojo mecze pucharowe mogą trwać dłużej niż grupowe?
-- Gdzie organizator ustawia czas meczu fazy pucharowej w Bojo?
-- Czy zmiana czasu meczu przesuwa godziny w gotowym terminarzu turnieju w Bojo?

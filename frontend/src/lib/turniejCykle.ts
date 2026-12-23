@@ -1,0 +1,126 @@
+// Cykl turniejów (migracja 223): jedna impreza z plakatu, a w środku kilka
+// turniejów, np. kategorie wiekowe. Strona `/cykl/<slug>` daje im wspólny link
+// do zapisów; rozgrywki, limit i tabela zostają przy każdym turnieju osobno.
+import { supabase } from './supabase';
+import { toTurniej, przyjmujeZgloszenia } from './turnieje';
+import { stanTurnieju, stanZapisowTurnieju, terminMinal } from './turniejEtykiety';
+import { kanonicznyOrigin } from './powrotPoLogowaniu';
+import type { Turniej, TurniejCykl } from '@/types';
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function toCykl(row: any): TurniejCykl {
+  return {
+    id: row.id,
+    slug: row.slug,
+    organizatorId: row.organizator_id,
+    nazwa: row.nazwa,
+    opis: row.opis ?? undefined,
+    miejsceNazwa: row.miejsce_nazwa ?? undefined,
+    miejsceAdres: row.miejsce_adres ?? undefined,
+    miasto: row.miasto ?? undefined,
+    telefonZgloszen: row.telefon_zgloszen ?? undefined,
+    okladkaUrl: row.okladka_url ?? undefined,
+  };
+}
+
+export async function getCyklPoSlugu(slug: string): Promise<TurniejCykl | null> {
+  const { data, error } = await supabase.from('turniej_cykle').select('*').eq('slug', slug).maybeSingle();
+  if (error) throw new Error(error.message);
+  return data ? toCykl(data) : null;
+}
+
+/** Cykle po id. Puste i powtórzone id odpadają; bez żadnego nie ma zapytania,
+ *  więc lista bez cykli nie zależy od tego, czy migracja 223 już poszła. */
+export async function getCykle(ids: readonly (string | undefined)[]): Promise<TurniejCykl[]> {
+  const unikalne = Array.from(new Set(ids.filter((x): x is string => !!x)));
+  if (unikalne.length === 0) return [];
+  const { data, error } = await supabase.from('turniej_cykle').select('*').in('id', unikalne);
+  if (error) throw new Error(error.message);
+  return (data ?? []).map(toCykl);
+}
+
+/** Turnieje cyklu bez szkiców (organizator jeszcze ich nie pokazał). */
+export async function getTurniejeCyklu(cyklId: string): Promise<Turniej[]> {
+  const { data, error } = await supabase
+    .from('turnieje')
+    .select('*, turniej_druzyny(id, status)')
+    .eq('cykl_id', cyklId)
+    .neq('status', 'szkic')
+    .order('data_startu', { ascending: true })
+    .order('godzina_startu', { ascending: true });
+  if (error) throw new Error(error.message);
+  return (data ?? []).map(toTurniej);
+}
+
+/** Turnieje pogrupowane po dniu, dni i godziny rosnąco. */
+export function dniCyklu(turnieje: readonly Turniej[]): { data: string; turnieje: Turniej[] }[] {
+  const dni = new Map<string, Turniej[]>();
+  const poTerminie = [...turnieje].sort((a, b) =>
+    `${a.dataStartu} ${a.godzinaStartu}`.localeCompare(`${b.dataStartu} ${b.godzinaStartu}`));
+  for (const t of poTerminie) dni.set(t.dataStartu, [...(dni.get(t.dataStartu) ?? []), t]);
+  return Array.from(dni, ([data, lista]) => ({ data, turnieje: lista }));
+}
+
+/** Co powiedzieć o kategorii i czy da się do niej zgłosić drużynę. */
+export function stanKategorii(t: Turniej, teraz: Date = new Date()): { opis: string; przyjmuje: boolean } {
+  const druzyn = t.liczbaDruzyn ?? 0;
+  if (t.status === 'zapisy' && !terminMinal(t, teraz)) {
+    return { opis: stanZapisowTurnieju(t, druzyn, teraz).miejscaLabel, przyjmuje: przyjmujeZgloszenia(t, druzyn, teraz) };
+  }
+  return { opis: stanTurnieju(t, []).label, przyjmuje: false };
+}
+
+/** Nazwa kategorii; bez niej pełna nazwa turnieju. */
+export function nazwaKategorii(t: Pick<Turniej, 'kategoria' | 'nazwa'>): string {
+  return t.kategoria ?? t.nazwa;
+}
+
+export type PozycjaListy =
+  | { typ: 'turniej'; turniej: Turniej }
+  | { typ: 'cykl'; cykl: TurniejCykl; turnieje: Turniej[] };
+
+/**
+ * Lista z kategoriami jednej imprezy zwiniętymi do jednej pozycji, w miejscu
+ * pierwszej z nich. Pojedynczy turniej z cyklu zostaje zwykłą kartą: „1
+ * kategoria” ukryłaby jego nazwę i termin. Nieznany cykl też niczego nie zwija.
+ */
+export function zwinCykle(lista: readonly Turniej[], cykle: readonly TurniejCykl[]): PozycjaListy[] {
+  const poId = new Map(cykle.map((c) => [c.id, c]));
+  const wynik: PozycjaListy[] = [];
+  const zrobione = new Set<string>();
+  for (const turniej of lista) {
+    const cykl = turniej.cyklId ? poId.get(turniej.cyklId) : undefined;
+    const razem = cykl ? lista.filter((t) => t.cyklId === cykl.id) : [];
+    if (!cykl || razem.length < 2) {
+      wynik.push({ typ: 'turniej', turniej });
+    } else if (!zrobione.has(cykl.id)) {
+      zrobione.add(cykl.id);
+      wynik.push({ typ: 'cykl', cykl, turnieje: razem });
+    }
+  }
+  return wynik;
+}
+
+export function sciezkaCyklu(slug: string): string {
+  return `/cykl/${slug}`;
+}
+
+export function linkDoCyklu(slug: string): string {
+  const baza = typeof window !== 'undefined'
+    ? kanonicznyOrigin(window.location.origin)
+    : (process.env.NEXT_PUBLIC_SITE_URL || 'https://bojo.pl');
+  return `${baza}${sciezkaCyklu(slug)}`;
+}
+
+/** „20-28 lutego”, jeden dzień bez zakresu. Czysta data z bazy, bez strefy. */
+export function zakresCyklu(turnieje: readonly Pick<Turniej, 'dataStartu' | 'dataKonca'>[]): string {
+  const daty = turnieje.flatMap((t) => [t.dataStartu, t.dataKonca ?? t.dataStartu]).sort();
+  if (daty.length === 0) return '';
+  const miesiace = ['stycznia', 'lutego', 'marca', 'kwietnia', 'maja', 'czerwca',
+    'lipca', 'sierpnia', 'września', 'października', 'listopada', 'grudnia'];
+  const [r1, m1, d1] = daty[0].split('-').map(Number);
+  const [r2, m2, d2] = daty[daty.length - 1].split('-').map(Number);
+  const koniec = `${d2} ${miesiace[m2 - 1]}`;
+  if (daty[0] === daty[daty.length - 1]) return koniec;
+  return r1 === r2 && m1 === m2 ? `${d1}-${koniec}` : `${d1} ${miesiace[m1 - 1]} - ${koniec}`;
+}

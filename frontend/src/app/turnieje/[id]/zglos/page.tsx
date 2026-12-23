@@ -20,6 +20,7 @@ import { pobierzIcs } from '@/lib/kalendarz';
 import { turniejDoKalendarza } from '@/lib/turniejKalendarz';
 import { linkDoTurnieju } from '@/lib/turniejShare';
 import type { Turniej, TurniejDruzyna, TurniejMecz, TurniejOsoba, TurniejPrzerwa } from '@/types';
+import LinkDoCyklu from '@/components/turnieje/LinkDoCyklu';
 import EkranLadowania from '@/components/ui/EkranLadowania';
 
 const inputCls =
@@ -204,23 +205,30 @@ export default function ZglosDruzynePage() {
           <h1 className="font-display text-2xl font-bold text-ink mb-2">{naglowek}</h1>
           <p className="text-[15px] font-medium text-ink">{zdanie}</p>
           <p className="mb-6 mt-1 text-[15px] text-slate-400">
-            Teraz wyślij link swoim: każdy, kto w niego wejdzie, dopisze się do składu sam.
+            {turniej.skladUkryty
+              ? 'To wszystko, drużyna jest zgłoszona. Listy zawodników nie musisz podawać, a jeśli ją wpiszesz, zobaczycie ją tylko Ty, organizator i prowadzący mecze.'
+              : 'Teraz wyślij link swoim: każdy, kto w niego wejdzie, dopisze się do składu sam.'}
           </p>
-          <Button variant="accent" className="w-full" onClick={wyslijDruzynie} disabled={!linkDruzyny}>
-            <Share2 className="h-4 w-4" /> Wyślij link drużynie
-          </Button>
+          {/* Hidden rosters (223) are children's teams: the coach enters the
+              team, nobody expects seven-year-olds to open accounts. */}
+          {!turniej.skladUkryty && (
+            <Button variant="accent" className="w-full" onClick={wyslijDruzynie} disabled={!linkDruzyny}>
+              <Share2 className="h-4 w-4" /> Wyślij link drużynie
+            </Button>
+          )}
+          {turniej.cyklId && <LinkDoCyklu cyklId={turniej.cyklId} tekst="Zgłoś drużynę w innej kategorii" />}
           <Link prefetch={false} href={`/${sekcjaUrl}/${id}/druzyna/${zgloszona}`} className="mt-3 block">
             <span className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl border border-slate-700 px-4 text-sm font-semibold text-ink hover:bg-slate-800">
               Uzupełnij skład ręcznie
             </span>
           </Link>
           <div className="mt-2 flex flex-wrap justify-center">
-            <button
+            {!turniej.skladUkryty && <button
               onClick={() => druzyna && kopiujLinkDruzyny(druzyna.kodDolaczenia)}
               className="inline-flex min-h-[44px] items-center gap-2 px-4 text-sm font-medium text-slate-400 hover:text-ink"
             >
               <Copy className="h-4 w-4" /> Kopiuj link drużyny
-            </button>
+            </button>}
             <button
               onClick={() => {
                 if (pobierzIcs(turniejDoKalendarza(turniej, mecze, przerwy, linkDoTurnieju(id, window.location.origin, turniej.format)))) {
@@ -260,6 +268,7 @@ export default function ZglosDruzynePage() {
           <Link prefetch={false} href={`/${sekcjaUrl}/${id}/druzyna/${mojaDruzyna.id}`} className="mt-4 block">
             <Button className="w-full">Uzupełnij skład</Button>
           </Link>
+          {turniej.cyklId && <div className="mt-3"><LinkDoCyklu cyklId={turniej.cyklId} tekst="Zgłoś drużynę w innej kategorii" /></div>}
           <Link prefetch={false} href={`/${sekcjaUrl}/${id}`} className="mt-4 inline-block text-sm text-primary-600">
             Wróć do turnieju
           </Link>
@@ -275,6 +284,7 @@ export default function ZglosDruzynePage() {
         <main className="mx-auto w-full max-w-lg flex-1 px-4 py-10 text-center">
           {dodajJakoOrganizator}
           <p className="font-medium text-ink">Zapisy do tego turnieju są zamknięte.</p>
+          {turniej.cyklId && <div className="mt-3"><LinkDoCyklu cyklId={turniej.cyklId} /></div>}
           <Link prefetch={false} href={`/${sekcjaUrl}/${id}`} className="mt-2 inline-block text-sm text-primary-600">Wróć do turnieju</Link>
         </main>
       </div>

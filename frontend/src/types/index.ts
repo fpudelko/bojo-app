@@ -686,6 +686,13 @@ export interface Turniej {
   bezWynikow: boolean;
   /** Kapitanowie zgłaszają wyniki swoich meczów, organizator zatwierdza (219). */
   wynikiOdKapitanow: boolean;
+  /** Skład drużyn widzi tylko kapitan, organizator, prowadzący i zawodnik przy
+   *  swoim wpisie (223, RLS). Dla turniejów dzieci. */
+  skladUkryty: boolean;
+  /** Wspólna strona kilku turniejów jednej imprezy, `/cykl/<slug>` (223). */
+  cyklId?: string;
+  /** Nazwa kategorii na stronie cyklu, np. „Rocznik 2017” (223). */
+  kategoria?: string;
   /** Kto startuje i kończy mecze: prowadzący czy automat według godzin (201). */
   trybMeczow: TurniejTrybMeczow;
   /** Siatkówka (200): ile setów najwyżej, albo dokładnie, gdy `wszystkieSety`. */
@@ -703,6 +710,21 @@ export interface Turniej {
   kapitanZmieniaNazwe: KapitanZmieniaNazwe;
   /** Liczone przy pobieraniu listy, nie kolumna. */
   liczbaDruzyn?: number;
+}
+
+/** Impreza złożona z kilku turniejów, np. kategorii wiekowych (223). */
+export interface TurniejCykl {
+  id: string;
+  slug: string;
+  organizatorId: string;
+  nazwa: string;
+  opis?: string;
+  miejsceNazwa?: string;
+  miejsceAdres?: string;
+  miasto?: string;
+  /** Publiczny numer do zgłoszeń, ten z plakatu. */
+  telefonZgloszen?: string;
+  okladkaUrl?: string;
 }
 
 /** Pola ustawiane przez kreator (`/turnieje/nowe`) i panel „Ustawienia" —
@@ -740,6 +762,7 @@ export interface TurniejCreate {
   meczWPolowach?: boolean;
   bezWynikow?: boolean;
   wynikiOdKapitanow?: boolean;
+  skladUkryty?: boolean;
   trybMeczow?: TurniejTrybMeczow;
   liczbaSetow?: number;
   wszystkieSety?: boolean;

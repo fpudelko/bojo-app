@@ -76,6 +76,10 @@ export function toTurniej(row: any): Turniej {
     bezWynikow: row.bez_wynikow ?? false,
     // Przed migracją 219 kolumny nie ma: wyniki wpisuje organizator.
     wynikiOdKapitanow: row.wyniki_od_kapitanow ?? false,
+    // Przed migracją 223 kolumn nie ma: skład jawny, turniej poza cyklem.
+    skladUkryty: row.sklad_ukryty ?? false,
+    cyklId: row.cykl_id ?? undefined,
+    kategoria: row.kategoria ?? undefined,
     trybMeczow: row.tryb_meczow === 'automatyczny' ? 'automatyczny' : 'reczny',
     // Przed migracją 200 kolumn nie ma: zwykła siatkówka, do 3 setów po 25.
     liczbaSetow: row.liczba_setow ?? 3,
@@ -195,6 +199,7 @@ function toRow(dane: Partial<TurniejCreate>): Record<string, any> {
   if (dane.meczWPolowach !== undefined) row.mecz_w_polowach = dane.meczWPolowach;
   if (dane.bezWynikow !== undefined) row.bez_wynikow = dane.bezWynikow;
   if (dane.wynikiOdKapitanow !== undefined) row.wyniki_od_kapitanow = dane.wynikiOdKapitanow;
+  if (dane.skladUkryty !== undefined) row.sklad_ukryty = dane.skladUkryty;
   if (dane.trybMeczow !== undefined) row.tryb_meczow = dane.trybMeczow;
   if (dane.liczbaSetow !== undefined) row.liczba_setow = dane.liczbaSetow;
   if (dane.wszystkieSety !== undefined) row.wszystkie_sety = dane.wszystkieSety;

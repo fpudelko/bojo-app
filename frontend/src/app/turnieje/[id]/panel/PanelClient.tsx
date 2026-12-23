@@ -446,6 +446,7 @@ export default function PanelClient() {
     meczWPolowach: turniej.meczWPolowach,
     bezWynikow: turniej.bezWynikow,
     wynikiOdKapitanow: turniej.wynikiOdKapitanow,
+    skladUkryty: turniej.skladUkryty,
     trybMeczow: turniej.trybMeczow,
     liczbaSetow: turniej.liczbaSetow,
     wszystkieSety: turniej.wszystkieSety,
