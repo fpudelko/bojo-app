@@ -80,6 +80,7 @@ export function toTurniej(row: any): Turniej {
     // Przed migracją 223 kolumn nie ma: skład jawny, turniej poza cyklem.
     skladUkryty: row.sklad_ukryty ?? false,
     cyklId: row.cykl_id ?? undefined,
+    organizatorWidoczny: row.organizator_widoczny ?? undefined,
     kategoria: row.kategoria ?? undefined,
     trybMeczow: row.tryb_meczow === 'automatyczny' ? 'automatyczny' : 'reczny',
     // Przed migracją 200 kolumn nie ma: zwykła siatkówka, do 3 setów po 25.

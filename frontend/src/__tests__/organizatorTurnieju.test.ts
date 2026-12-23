@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { czyUkrycOrganizatora } from '@/lib/organizatorTurnieju';
+import { czyPokazacOrganizatora, czyUkrycOrganizatora } from '@/lib/organizatorTurnieju';
 
 describe('czyUkrycOrganizatora', () => {
   it('hides the owner standing in for an organizer not in Bojo yet', () => {
@@ -14,5 +14,15 @@ describe('czyUkrycOrganizatora', () => {
   it('hides a missing name', () => {
     expect(czyUkrycOrganizatora(null)).toBe(true);
     expect(czyUkrycOrganizatora('')).toBe(true);
+  });
+});
+
+describe('czyPokazacOrganizatora', () => {
+  it('wybór admina wygrywa z regułą, bez nazwy nie ma czego pokazać', () => {
+    expect(czyPokazacOrganizatora('Jan Pudełko')).toBe(false);
+    expect(czyPokazacOrganizatora('Jan Pudełko', true)).toBe(true);
+    expect(czyPokazacOrganizatora('Anna Nowak')).toBe(true);
+    expect(czyPokazacOrganizatora('Anna Nowak', false)).toBe(false);
+    expect(czyPokazacOrganizatora(null, true)).toBe(false);
   });
 });

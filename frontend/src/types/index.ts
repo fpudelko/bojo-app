@@ -671,6 +671,8 @@ export interface Turniej {
   skladUkryty: boolean;
   /** Wspólna strona kilku turniejów jednej imprezy, `/cykl/<slug>` (223). */
   cyklId?: string;
+  /** Podpis „Organizuje …”: wybór admina, bez niego reguła `czyPokazacOrganizatora()` (231). */
+  organizatorWidoczny?: boolean;
   /** Nazwa kategorii na stronie cyklu, np. „Rocznik 2017” (223). */
   kategoria?: string;
   /** Kto startuje i kończy mecze: prowadzący czy automat według godzin (201). */
@@ -702,6 +704,8 @@ export interface TurniejCykl {
   miejsceNazwa?: string;
   miejsceAdres?: string;
   miasto?: string;
+  /** Jak `Turniej.organizatorWidoczny` (231). */
+  organizatorWidoczny?: boolean;
   /** Publiczny numer do zgłoszeń, ten z plakatu. */
   telefonZgloszen?: string;
   okladkaUrl?: string;

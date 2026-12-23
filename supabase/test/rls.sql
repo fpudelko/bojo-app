@@ -3074,7 +3074,75 @@ SELECT set_config('request.jwt.claim.sub', :T_ORGANIZATOR, false);
 SELECT _oczekuj('organizator widzi ukryte składy wszystkich drużyn',
                 (SELECT count(*) FROM turniej_zawodnicy WHERE turniej_id = :TURNIEJ::uuid), :us_wszyscy);
 UPDATE turnieje SET cykl_id = :'us_cykl'::uuid WHERE id = :TURNIEJ::uuid;
+SELECT _oczekuj_wyjatek('organizator bez admina nie używa ustaw_cykl (231)',
+  format('SELECT ustaw_cykl(%L, NULL, true)', :'us_cykl'));
 RESET ROLE;
+\set CY_ADMIN '''abababab-0000-4000-8000-000000000231'''
+INSERT INTO auth.users (id, email, email_confirmed_at) VALUES
+  (:CY_ADMIN::uuid, 'rls-cykl-admin@example.com', now()) ON CONFLICT (id) DO NOTHING;
+INSERT INTO profiles (id, is_admin) VALUES (:CY_ADMIN::uuid, true) ON CONFLICT (id) DO UPDATE SET is_admin = true;
+SELECT email AS cy_kapitan_mail FROM auth.users WHERE id = :T_KAPITAN1::uuid \gset
+SELECT email AS cy_org_mail FROM auth.users WHERE id = :T_ORGANIZATOR::uuid \gset
+SELECT widocznosc AS cy_widocznosc FROM turnieje WHERE id = :TURNIEJ::uuid \gset
+SET ROLE anon;
+SELECT set_config('request.jwt.claim.sub', '', false);
+SELECT _oczekuj_wyjatek('niezalogowany nie woła ustaw_cykl', format('SELECT ustaw_cykl(%L, NULL, true)', :'us_cykl'));
+RESET ROLE;
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub', :CY_ADMIN, false);
+SELECT _oczekuj_wyjatek('ustaw_cykl: adres bez konta', format('SELECT ustaw_cykl(%L, %L)', :'us_cykl', 'nikt@example.com'));
+SELECT ustaw_cykl(:'us_cykl'::uuid, upper(:'cy_kapitan_mail'), true, 'na_link');
+RESET ROLE;
+SELECT _oczekuj('admin ustawił organizatora, podpis i widoczność turnieju',
+                (SELECT count(*) FROM turnieje WHERE id = :TURNIEJ::uuid AND organizator_id = :T_KAPITAN1::uuid
+                    AND organizator_widoczny AND widocznosc = 'na_link'), 1);
+SELECT _oczekuj('admin ustawił organizatora cyklu',
+                (SELECT count(*) FROM turniej_cykle WHERE id = :'us_cykl'::uuid AND organizator_id = :T_KAPITAN1::uuid AND organizator_widoczny), 1);
+SELECT _oczekuj('poprzedni organizator jest współorganizatorem, nowy nie ma dwóch ról',
+                (SELECT count(*) FILTER (WHERE user_id = :T_ORGANIZATOR::uuid AND moze_edytowac)
+                      - count(*) FILTER (WHERE user_id = :T_KAPITAN1::uuid) FROM turniej_osoby WHERE turniej_id = :TURNIEJ::uuid), 1);
+SET ROLE authenticated;
+SELECT ustaw_cykl(:'us_cykl'::uuid, :'cy_org_mail', NULL, :'cy_widocznosc');
+RESET ROLE;
+SELECT _oczekuj('NULL nie zmienia podpisu, organizator wrócił',
+                (SELECT count(*) FROM turnieje WHERE id = :TURNIEJ::uuid AND organizator_id = :T_ORGANIZATOR::uuid AND organizator_widoczny), 1);
+UPDATE turnieje SET organizator_widoczny = NULL WHERE id = :TURNIEJ::uuid;
+-- Link z przejęciem cyklu (231).
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub', :T_ORGANIZATOR, false);
+SELECT _oczekuj_wyjatek('organizator bez admina nie tworzy linku z przejęciem',
+  format('SELECT utworz_zaproszenie_cyklu(%L)', :'us_cykl'));
+SELECT _oczekuj_wyjatek('nikt nie woła przejmij_cykl wprost',
+  format('SELECT przejmij_cykl(%L, %L, NULL)', :'us_cykl', :T_ORGANIZATOR));
+SELECT _oczekuj_wyjatek('kodów przejęcia nie da się odczytać z tabeli', 'SELECT * FROM turniej_cykle_zaproszenia');
+SELECT set_config('request.jwt.claim.sub', :CY_ADMIN, false);
+SELECT utworz_zaproszenie_cyklu(:'us_cykl'::uuid) AS cy_stary \gset
+SELECT utworz_zaproszenie_cyklu(:'us_cykl'::uuid) AS cy_kod \gset
+SELECT _oczekuj_wyjatek('admin nie zużyje własnego linku', format('SELECT przyjmij_zaproszenie_cyklu(%L)', :'cy_kod'));
+RESET ROLE;
+SET ROLE anon;
+SELECT set_config('request.jwt.claim.sub', '', false);
+SELECT _oczekuj('przed zalogowaniem widać, co jest za linkiem', (SELECT count(*) FROM zaproszenie_cyklu_info(:'cy_kod')), 1);
+SELECT _oczekuj_wyjatek('niezalogowany nie przejmie cyklu', format('SELECT przyjmij_zaproszenie_cyklu(%L)', :'cy_kod'));
+RESET ROLE;
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub', :T_KAPITAN1, false);
+SELECT _oczekuj_wyjatek('nowy link unieważnił poprzedni', format('SELECT przyjmij_zaproszenie_cyklu(%L)', :'cy_stary'));
+SELECT przyjmij_zaproszenie_cyklu(lower(:'cy_kod'));
+SELECT _oczekuj_wyjatek('link z przejęciem działa raz', format('SELECT przyjmij_zaproszenie_cyklu(%L)', :'cy_kod'));
+RESET ROLE;
+SELECT _oczekuj('osoba z linku organizuje turniej i cykl',
+                (SELECT count(*) FROM turnieje t JOIN turniej_cykle c ON c.id = t.cykl_id
+                  WHERE t.id = :TURNIEJ::uuid AND t.organizator_id = :T_KAPITAN1::uuid AND c.organizator_id = :T_KAPITAN1::uuid), 1);
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub', :CY_ADMIN, false);
+SELECT utworz_zaproszenie_cyklu(:'us_cykl'::uuid) AS cy_kod \gset
+SELECT ustaw_cykl(:'us_cykl'::uuid, :'cy_org_mail');
+RESET ROLE;
+SELECT _oczekuj('ustawienie po e-mailu unieważnia link', (SELECT count(*) FROM zaproszenie_cyklu_info(:'cy_kod')), 0);
+DELETE FROM turniej_osoby WHERE turniej_id = :TURNIEJ::uuid AND user_id = :T_KAPITAN1::uuid;
+DELETE FROM profiles WHERE id = :CY_ADMIN::uuid;
+DELETE FROM auth.users WHERE id = :CY_ADMIN::uuid;
 SELECT _oczekuj('obcy nie zmienił nazwy cyklu',
                 (SELECT count(*) FROM turniej_cykle WHERE id = :'us_cykl'::uuid AND nazwa = 'Cykl do testów RLS'), 1);
 SELECT _oczekuj('organizator dopiął swój turniej do cyklu',
