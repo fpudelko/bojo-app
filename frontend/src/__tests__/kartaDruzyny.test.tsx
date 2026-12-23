@@ -13,7 +13,7 @@ afterEach(cleanup);
 
 const druzyna: TurniejDruzyna = {
   id: 'd1', turniejId: 't1', nazwa: 'Dragon Team', status: 'przyjeta',
-  kodDolaczenia: 'ABC123', dodanaRecznie: true, liczbaZawodnikow: 7, createdAt: '2026-09-01T10:00:00Z',
+  dodanaRecznie: true, liczbaZawodnikow: 7, createdAt: '2026-09-01T10:00:00Z',
 };
 
 const mecz = (n: Partial<TurniejMecz> & { numer: number }): TurniejMecz => ({

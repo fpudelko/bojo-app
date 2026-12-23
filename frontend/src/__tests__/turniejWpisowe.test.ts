@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { etykietaWpisowego, kwotaWpisowego, maWpisowe } from '@/lib/turniejWpisowe';
 import { opisTurnieju } from '@/lib/turniejOpis';
-import { pulpitPrzedTurniejem } from '@/lib/turniejPulpit';
+import { brakiWpisowego } from '@/lib/turniejPulpit';
 
 describe('wpisowe bez podawania kwoty (204)', () => {
   it('kwota widoczna, gdy organizator jej nie ukrywa', () => {
@@ -35,7 +35,7 @@ describe('wpisowe bez podawania kwoty (204)', () => {
   });
 
   it('pulpit organizatora pilnuje wpisowego i BLIK-a także bez kwoty', () => {
-    const p = pulpitPrzedTurniejem({ maxDruzyn: 10, wpisoweGrosze: 0, wpisoweBezKwoty: true }, [], [], false);
+    const p = brakiWpisowego({ wpisoweGrosze: 0, wpisoweBezKwoty: true }, [], false);
     expect(p.map((x) => x.klucz)).toContain('wpisowe');
   });
 });

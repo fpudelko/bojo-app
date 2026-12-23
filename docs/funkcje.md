@@ -5902,6 +5902,37 @@ Testy: `turniejBezWynikow.test.tsx` (Vitest), `supabase/test/turniej-automat.sql
 (start, koniec, czas z meczu, przegapiony mecz, ręczny start później, brak uprawnień
 dla `anon`/`authenticated`).
 
+### Bojo prowadzi organizatora turnieju (2026-12-23, migracja `225`)
+
+Powód: przejście organizatora od pustego turnieju do pierwszego gwizdka
+(prośba właściciela). Ustawienia były kompletne, ale nic nie mówiło, co jest następne.
+
+- **Karta „Następny krok”** (`AsystentOrganizatora.tsx`) na górze Info i w „Prowadź”, tylko
+  dla `mozeEdytowac` i tylko przed startem. Sześć kroków liczy `krokiOrganizatora()`
+  (`lib/nastepnyKrok.ts`): drużyny, kapitanowie, terminarz, składy, dzień turnieju, start.
+  Organizator nie ma już bursztynowego „Zgłoś drużynę” (zostałby kapitanem), tylko mały
+  odnośnik „Też gram, zgłaszam swoją drużynę”.
+- **Okno „Wyślij linki kapitanom”** (`WyslijLinkiKapitanom.tsx`): „Wyślij” przy każdej
+  drużynie, komplet niżej, bo na wspólnej grupie link przejmuje pierwszy lepszy. Samo
+  otwiera się przy 2. i 3. wejściu (`czySamoOtworzycLinki()`; wejście to przerwa dłuższa niż
+  30 minut, liczy ją `wejscie_organizatora()`), gdy jest drużyna bez wysłanego linku.
+- **„Co chcesz zrobić?”** (`CoChceszZrobic.tsx`): dopasowanie po słowach, bez modelu
+  językowego. Nowa funkcja w panelu = nowy wpis w `content/akcjeTurnieju.ts`; test
+  `akcjeTurnieju.test.ts` pilnuje, że każda kotwica istnieje.
+- **Ustawienia → Ogólne** to zwinięte wiersze z bieżącą wartością (`WierszUstawien.tsx`),
+  adres `?tab=ustawienia&sekcja=<klucz>` (`lib/sekcjeUstawien.ts`) otwiera konkretny.
+- **Wklejanie list** drużyn i zawodników (`WklejListe.tsx`, `rozbijListe()`): numery z przodu
+  znikają, powtórki i nadmiar są wypisane przed zapisem.
+- **Jedna zakładka „Drużyny”**: kto zarządza, dostaje narzędzia z panelu; stary adres
+  `?tab=druzyny` przekierowuje, a widok gości to `?tab=druzyny&widok=gosc`.
+- **Start**: wcześniejszy niż termin pyta „Turniej jest za N dni. Zacząć dziś?”; „Cofnij
+  start” działa, dopóki żaden mecz nie ruszył. Zajęte boisko: `pytanieOZajeteBoisko()`
+  w `lib/turniejPulpit.ts`, wspólne dla „Prowadź” i strony meczu. Koniec meczu ma jeden
+  przycisk naraz.
+- **Dolne menu nie wraca pod palec** (`useZnacznikKlawiatury()` w `lib/oknoCzatu.ts`):
+  dotknięcie przycisku zabierało fokus z pola, menu wracało między wciśnięciem
+  a puszczeniem i łapało kliknięcie. Dotyczyło każdego formularza na telefonie.
+
 ### Turniej na kilka dni i liga co tydzień (2026-12-10)
 
 Moduł turniejowy zakładał jeden dzień gry. Liga (format `liga`, `turnieje.data_konca`

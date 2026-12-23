@@ -977,6 +977,17 @@ osoby do dwóch wolnych wpisów w tym samym turnieju zamyka dodatkowo indeks uni
 `(turniej_id, user_id)` — działa niezależnie od tego, którą z dwóch dróg (RPC albo surowy
 `UPDATE` na tabeli) ktoś spróbuje wejść.
 
+### Dwa kody drużyny i kto je widzi (225)
+
+`turniej_druzyny.kod_dolaczenia` (`/t/[kod]`) dopisuje ZAWODNIKA i działa wielokrotnie;
+kod z `turniej_kody_kapitana` (`/k/[kod]`) oddaje KAPITANAT i działa raz. Kod zawodników
+dostaje przez `getKodyDruzyn()` wyłącznie ten, kto prowadzi drużynę albo turniej, a wejście
+z linku rozwiązuje `getDruzynaPoKodzie()` (RPC, bo gość kodu nie czyta, tylko go podaje).
+**Nie czytaj kolumny wprost** ani przez `select('*')`: po wdrożeniu traci grant.
+
+Link kapitana jest „wysłany” (`wyslany_at`), gdy organizator go udostępnił albo skopiował.
+Bojo nie wie, czy dotarł, więc to steruje wyłącznie przypominaniem, niczym innym.
+
 ## Turniej: terminarz i drabinka (146)
 
 Generator terminarza (kto z kim, w jakiej kolejności, na której arenie) to WYŁĄCZNIE

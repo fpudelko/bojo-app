@@ -14,7 +14,7 @@ import { useWstecz } from '@/lib/historia';
 import { getTurniej, getMojaOsobe, przyjmujeZgloszenia, uprawnieniaTurnieju } from '@/lib/turnieje';
 import { useAdmin } from '@/lib/admin';
 import { STATUS_DRUZYNY, liczDruzynyWTurnieju, etykietaTerminu } from '@/lib/turniejEtykiety';
-import { getDruzyny, getMojaDruzyne, zglosDruzyne, imieZProfilu } from '@/lib/turniejDruzyny';
+import { getDruzyny, getKodDruzyny, getMojaDruzyne, zglosDruzyne, imieZProfilu } from '@/lib/turniejDruzyny';
 import { getMecze, getPrzerwy } from '@/lib/turniejMecze';
 import { pobierzIcs } from '@/lib/kalendarz';
 import { turniejDoKalendarza } from '@/lib/turniejKalendarz';
@@ -47,6 +47,7 @@ export default function ZglosDruzynePage() {
   const [blad, setBlad] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [zgloszona, setZgloszona] = useState<string | null>(null);
+  const [kodZgloszonej, setKodZgloszonej] = useState<string | null>(null);
   /** Drużyna, którą ten użytkownik już zgłosił do tego turnieju. */
   const [mojaDruzyna, setMojaDruzyna] = useState<TurniejDruzyna | null>(null);
   // For "Dodaj do kalendarza": the entry ends with the last match or break.
@@ -110,7 +111,11 @@ export default function ZglosDruzynePage() {
       // waits, over the limit it lands on the reserve list. The screen after
       // submitting must not say "you play" when the organiser has not decided.
       // The list fetched before submitting does not have the new team yet.
-      const swieze = await getDruzyny(id).catch(() => null);
+      const [swieze, kod] = await Promise.all([
+        getDruzyny(id).catch(() => null),
+        getKodDruzyny(druzynaId).catch(() => null),
+      ]);
+      setKodZgloszonej(kod);
       if (swieze) setDruzyny(swieze);
       setZgloszona(druzynaId);
     } catch (e) {
@@ -169,7 +174,7 @@ export default function ZglosDruzynePage() {
     const druzyna = druzyny.find((d) => d.id === zgloszona) ?? null;
     const statusDruzyny = druzyna?.status ?? (turniej.wymagaAkceptacji ? 'zgloszona' : 'przyjeta');
     const nazwaDruzyny = druzyna?.nazwa ?? nazwa.trim();
-    const linkDruzyny = druzyna ? `${window.location.origin}/t/${druzyna.kodDolaczenia}` : null;
+    const linkDruzyny = kodZgloszonej ? `${window.location.origin}/t/${kodZgloszonej}` : null;
     const wyslijDruzynie = async () => {
       if (!linkDruzyny) return;
       const tekst = `Dołącz do drużyny ${nazwaDruzyny} w turnieju ${turniej.nazwa}, ${etykietaTerminu(turniej.dataStartu, turniej.godzinaStartu)}`;
@@ -224,7 +229,7 @@ export default function ZglosDruzynePage() {
           </Link>
           <div className="mt-2 flex flex-wrap justify-center">
             {!turniej.skladUkryty && <button
-              onClick={() => druzyna && kopiujLinkDruzyny(druzyna.kodDolaczenia)}
+              onClick={() => kodZgloszonej && kopiujLinkDruzyny(kodZgloszonej)}
               className="inline-flex min-h-[44px] items-center gap-2 px-4 text-sm font-medium text-slate-400 hover:text-ink"
             >
               <Copy className="h-4 w-4" /> Kopiuj link drużyny

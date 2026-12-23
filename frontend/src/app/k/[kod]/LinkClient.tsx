@@ -18,7 +18,7 @@ import { getTurniej } from '@/lib/turnieje';
 import { useToast } from '@/lib/toast';
 import { validateName } from '@/lib/validation';
 import {
-  getDruzynaPoKodzie, getDruzynaPoKodzieKapitana, przejmijDruzyneKapitanem, type DruzynaZLinkuKapitana,
+  getDruzyna, getDruzynaPoKodzieKapitana, przejmijDruzyneKapitanem, type DruzynaZLinkuKapitana,
 } from '@/lib/turniejDruzyny';
 import type { TurniejDruzyna } from '@/types';
 import EkranLadowania from '@/components/ui/EkranLadowania';
@@ -46,10 +46,10 @@ export default function LinkKapitanaPage() {
       .then(async (i) => {
         if (!aktualne) return;
         setInfo(i);
-        // Skład (wolne wpisy „to ja”) z kodu dołączenia drużyny.
+        // Skład: wolne wpisy, przy których kapitan powie „to ja”.
         if (i) {
           const [d, t] = await Promise.all([
-            getDruzynaPoKodzie(i.kodDolaczenia).catch(() => null),
+            getDruzyna(i.druzynaId).catch(() => null),
             getTurniej(i.turniejId).catch(() => null),
           ]);
           if (aktualne) { setDruzyna(d); setOrganizatorId(t?.organizatorId ?? null); }

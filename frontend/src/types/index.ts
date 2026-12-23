@@ -788,7 +788,6 @@ export interface TurniejDruzyna {
   turniejId: string;
   nazwa: string;
   kapitanId?: string;
-  kodDolaczenia: string;
   status: DruzynaStatus;
   dodanaRecznie: boolean;
   grupaId?: string;

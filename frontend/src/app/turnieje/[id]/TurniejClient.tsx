@@ -50,6 +50,7 @@ import Galeria from '@/components/turnieje/Galeria';
 import Sponsorzy from '@/components/turnieje/Sponsorzy';
 import ProsbyDoRozpatrzenia from '@/components/turnieje/ProsbyDoRozpatrzenia';
 import WynikiDoZatwierdzenia from '@/components/turnieje/WynikiDoZatwierdzenia';
+import AsystentOrganizatora from '@/components/turnieje/AsystentOrganizatora';
 import RamkaTurnieju, { SZEROKOSC_TURNIEJU } from '@/components/turnieje/RamkaTurnieju';
 import TurniejWiecej from '@/components/turnieje/TurniejWiecej';
 import PasekZorganizujMecz from '@/components/turnieje/PasekZorganizujMecz';
@@ -263,6 +264,16 @@ export default function TurniejClient() {
       : null;
   const widokZAdresu: WidokMeczow | null =
     tabParam === 'wyniki' ? 'rozegrane' : tabParam === 'terminarz' ? 'najblizsze' : null;
+
+  // JEDNA ZAKŁADKA „DRUŻYNY” (2026-12-23). Organizator miał dwie o tej samej
+  // nazwie: publiczną listę i narzędzia w panelu. Zostają narzędzia; stare linki
+  // i powiadomienia (`?tab=druzyny`) prowadzą do nich, a widok gości otwiera
+  // z panelu `&widok=gosc`.
+  const widokGoscia = searchParams.get('widok') === 'gosc';
+  const zarzadzaDruzynami = !!turniej && uprawnieniaTurnieju(turniej, osoba, user?.id, jestAdmin).mozeZarzadzacDruzynami;
+  useEffect(() => {
+    if (tabParam === 'druzyny' && !widokGoscia && zarzadzaDruzynami) router.replace(`/${sekcjaUrl}/${id}/panel?tab=druzyny`);
+  }, [tabParam, widokGoscia, zarzadzaDruzynami, router, sekcjaUrl, id]);
 
   // Turniej, który już stoi na ekranie. Sesja odtwarza się PO pierwszym
   // renderze (`user` z null na konto), więc efekt niżej leci drugi raz:
@@ -793,6 +804,17 @@ export default function TurniejClient() {
             onZmiana={() => { getMecze(turniej.id).then(setMecze).catch(() => undefined); }}
           />
         )}
+        {/* ASYSTENT ORGANIZATORA (2026-12-23) na górze „Info”: tu organizator
+            trafia z linku i z listy turniejów. Czeka na składy (etap 2), bo bez
+            nich krok „Składy” na chwilę kłamałby, że drużyny są puste. */}
+        {aktywna === 'info' && uprawnienia.mozeEdytowac && !terminMinal(turniej) && !czyTurniejProbny(turniej)
+          && (turniej.status === 'zapisy' || turniej.status === 'zamkniete_zapisy')
+          && druzyny.every((d) => d.zawodnicy !== undefined) && (
+          <AsystentOrganizatora
+            turniej={turniej} adres={adresTurnieju ?? id} druzyny={druzyny} liczbaMeczow={mecze.length}
+            onZmiana={async () => { setTurniej(await getTurniej(id)); }}
+          />
+        )}
         {czyTurniejProbny(turniej) && (
           <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 p-3.5 text-sm text-slate-700 dark:text-slate-300">
             To jest próba turnieju: kopia do przećwiczenia dnia turnieju, zrobiona przyciskiem „Przetestuj” w panelu. Wyniki wpisane tutaj nie trafiają do prawdziwego turnieju. Usuniesz ją w panelu: „Zakończ próbę”.
@@ -1062,8 +1084,8 @@ export default function TurniejClient() {
                 <p className="text-sm text-slate-200">
                   Zapisy są wciąż otwarte, ale dzień startu jest już za nami. Przesuń termin albo odwołaj {slowo.biernik}, żeby nie {liga ? 'wisiała' : 'wisiał'} na liście.
                 </p>
-                <Link prefetch={false} href={`/${sekcjaUrl}/${id}/panel?tab=ustawienia`} className="inline-flex min-h-[44px] items-center rounded-xl bg-accent-500 px-4 text-sm font-bold text-[#1a1205]">
-                  Otwórz ustawienia
+                <Link prefetch={false} href={`/${sekcjaUrl}/${id}/panel?tab=ustawienia&sekcja=termin`} className="inline-flex min-h-[44px] items-center rounded-xl bg-accent-500 px-4 text-sm font-bold text-[#1a1205]">
+                  Przesuń termin
                 </Link>
               </>
             ) : (
@@ -1100,7 +1122,15 @@ export default function TurniejClient() {
                   : `Dodatkowo ${czekajace} zgłoszenia czekają na decyzję organizatora.`}
               </p>
             )}
-            {przyjmujeZgloszenia(turniej, liczbaWTurnieju) && !mojaDruzyna && (
+            {/* Organizator zgłaszający drużynę zostaje jej KAPITANEM, więc dla
+                niego to boczna droga, a nie główny przycisk strony (2026-12-23).
+                Drużyny dodaje z karty „Następny krok”. */}
+            {przyjmujeZgloszenia(turniej, liczbaWTurnieju) && !mojaDruzyna && uprawnienia.mozeEdytowac && (
+              <Link prefetch={false} href={`/${sekcjaUrl}/${id}/zglos`} className="inline-flex min-h-[44px] items-center text-sm font-medium text-slate-300 underline underline-offset-4">
+                Też gram, zgłaszam swoją drużynę
+              </Link>
+            )}
+            {przyjmujeZgloszenia(turniej, liczbaWTurnieju) && !mojaDruzyna && !uprawnienia.mozeEdytowac && (
               <>
                 <Link prefetch={false} href={user ? `/${sekcjaUrl}/${id}/zglos` : adresZgloszeniaGoscia(id)} className="block pt-1">
                   <span className="flex min-h-[48px] items-center justify-center rounded-2xl bg-accent-500 text-base font-bold text-[#1a1205]">Zgłoś drużynę</span>
@@ -1386,15 +1416,11 @@ export default function TurniejClient() {
 
         {aktywna === 'druzyny' && (
           <div className="space-y-5">
-            {/* Licznik drużyn stoi już w pasku nad zakładkami; tu zostaje tylko
-                wejście do zgłoszenia, gdy jest otwarte. */}
-            {/* The organizer ADDS a team (no sign-up, no captain, no limit
-                check); "Zgłoś drużynę" would make him the captain and refuse
-                the second one (owner feedback, 2026-12-13). */}
-            {uprawnienia.mozeZarzadzacDruzynami && turniej.status !== 'zakonczony' ? (
-              <div className="flex items-center justify-end">
-                <Link prefetch={false} href={`/${sekcjaUrl}/${id}/panel?tab=druzyny#dodaj-druzyne`} className="inline-flex min-h-[44px] items-center text-sm font-medium text-primary-600" data-dodaj-druzyne-organizator>+ Dodaj drużynę</Link>
-              </div>
+            {uprawnienia.mozeZarzadzacDruzynami ? (
+              // Podgląd oczami gości: organizator wszedł tu z panelu świadomie.
+              <Link prefetch={false} href={`/${sekcjaUrl}/${id}/panel?tab=druzyny`} className="inline-flex min-h-[44px] items-center text-sm font-medium text-primary-600">
+                Tak widzą drużyny inni. Wróć do zarządzania
+              </Link>
             ) : przyjmujeZgloszenia(turniej, liczbaWTurnieju) && (
               <div className="flex items-center justify-end">
                 <Link prefetch={false} href={`/${sekcjaUrl}/${id}/zglos`} className="inline-flex min-h-[44px] items-center text-sm font-medium text-primary-600">+ Zgłoś drużynę</Link>
