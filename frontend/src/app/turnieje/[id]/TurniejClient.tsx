@@ -16,7 +16,6 @@ import Header from '@/components/layout/Header';
 import EkranLadowania from '@/components/ui/EkranLadowania';
 import Button from '@/components/ui/Button';
 import { useAuth } from '@/lib/auth';
-import { supabase } from '@/lib/supabase';
 import { useToast } from '@/lib/toast';
 import { usePotwierdzenie } from '@/lib/usePotwierdzenie';
 import {
@@ -38,7 +37,8 @@ import { getZdjecia, getSponsorzy } from '@/lib/turniejGaleria';
 import { podiumTurnieju, tabelaPodiumGrupFinalowych, tekstPodium, medal, imieZDruzyna, type KrolStrzelcowPodium, type Wyroznienie } from '@/lib/turniejPodium';
 import { linkDojazdu } from '@/lib/utils';
 import { withCount } from '@/lib/plural';
-import { czyUkrycOrganizatora } from '@/lib/organizatorTurnieju';
+import { czyPokazacOrganizatora, pobierzOrganizatora, type OrganizatorTurnieju } from '@/lib/organizatorTurnieju';
+import WierszOrganizatora from '@/components/turnieje/WierszOrganizatora';
 import { adresZgloszeniaGoscia } from '@/lib/zgloszenieDruzyny';
 import { sportEmoji, sportLabel } from '@/lib/sports';
 import TabelaGrupy from '@/components/turnieje/TabelaGrupy';
@@ -994,26 +994,8 @@ export default function TurniejClient() {
         {/* Organizer at the BOTTOM, small (owner, 2026-12-10): at the top it
             took the first screen, and the "N turniejów w Bojo" count was 0
             for almost everyone, so it is gone. */}
-        {aktywna === 'info' && organizator && !czyUkrycOrganizatora(organizator) && (
-          <Link
-            prefetch={false}
-            href={`/gracz/${turniej.organizatorId}`}
-            className="flex items-center gap-2.5 rounded-xl px-1 py-2 text-sm text-slate-400"
-            data-organizator-turnieju
-          >
-            {organizatorAvatar ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={organizatorAvatar} alt="" onError={() => setOrganizatorAvatar(null)} className="h-7 w-7 shrink-0 rounded-full object-cover" />
-            ) : (
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary-700 text-[11px] font-bold text-white" aria-hidden>
-                {organizator.split(/\s+/).filter(Boolean).map((w) => w[0]).join('').slice(0, 2).toUpperCase()}
-              </span>
-            )}
-            <span className="min-w-0 flex-1 truncate">
-              Organizuje <span className="font-semibold text-slate-200">{organizator}</span>
-            </span>
-            <ChevronRight className="h-4 w-4 shrink-0 text-slate-500" aria-hidden />
-          </Link>
+        {aktywna === 'info' && organizator && czyPokazacOrganizatora(organizator, turniej.organizatorWidoczny) && (
+          <WierszOrganizatora id={turniej.organizatorId} nazwa={organizator} avatar={organizatorAvatar} />
         )}
         </div>
         </div>
@@ -1790,19 +1772,4 @@ export default function TurniejClient() {
       {oknoPotwierdzenia}
     </div>
   );
-}
-
-/** Organiser row under the tournament name: name, face and how many
- *  tournaments they ran in Bojo (from the second one on). */
-interface OrganizatorTurnieju { nazwa: string | null; avatar: string | null }
-
-/** Separate queries: `turnieje.organizator_id` points at `auth.users`, not at
- *  `profiles`, so PostgREST will not build the join (docs/baza-danych.md).
- *  Never rejects: a missing organiser row must not keep the page loading. */
-async function pobierzOrganizatora(organizatorId: string): Promise<OrganizatorTurnieju> {
-  const { data: p } = await supabase.from('profiles').select('display_name, avatar_url').eq('id', organizatorId).maybeSingle();
-  return {
-    nazwa: (p?.display_name as string | undefined) ?? null,
-    avatar: (p?.avatar_url as string | undefined) ?? null,
-  };
 }

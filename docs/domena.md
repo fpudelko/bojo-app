@@ -1091,6 +1091,13 @@ drugiej), a limit drużyn, status zapisów, godzina startu i podium są w turnie
 Wspólna jest tylko strona `/cykl/<slug>` (`lib/turniejCykle.ts`) i kafel na `/turnieje`
 (`zwinCykle()`). Cykl zakłada na razie skrypt SQL, nie panel. Wzór:
 `supabase/turniej_tur_jaktorow_cup_2027_02.sql`.
+Organizatora, podpis „Organizuje …” i widoczność wszystkich turniejów cyklu zmienia naraz
+`ustaw_cykl()` (231), **tylko admin**: w odróżnieniu od przekazania organizacji (183) nowy
+organizator nie musi być wcześniej współorganizatorem. `organizator_widoczny` NULL to
+dotychczasowa reguła (`czyUkrycOrganizatora()`), true/false ją nadpisuje. Dla osoby bez konta
+admin tworzy link `/o/<kod>` (`utworz_zaproszenie_cyklu()`): po rejestracji i „Przejmij turniej”
+ta osoba organizuje cały cykl. Link działa raz, na cykl jest najwyżej jeden; kodu nie da się
+odczytać z tabeli, bo oddaje dane wszystkich drużyn.
 
 **Ukryty skład (`turnieje.sklad_ukryty`, 223).** Wyjątek od publicznego składu (209),
 dla turniejów dzieci. Granicą jest RLS: obcy dostaje pustą listę, więc ekran nie może

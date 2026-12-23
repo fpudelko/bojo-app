@@ -123,6 +123,6 @@ export function pilnujPowrotu(cel: string, zalogowany: boolean): void {
 
 /** Adres logowania dla linku z zaproszeniem: od razu zakładanie konta, bo
  *  zaproszony zwykle konta jeszcze nie ma, a pod formularzem jest „Zaloguj się”. */
-export function adresRejestracjiZLinku(cel: string, powod: 'kapitan' | 'druzyna'): string {
+export function adresRejestracjiZLinku(cel: string, powod: 'kapitan' | 'druzyna' | 'organizacja'): string {
   return `/logowanie?next=${encodeURIComponent(cel)}&mode=rejestracja&powod=${powod}`;
 }

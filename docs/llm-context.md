@@ -8,7 +8,7 @@
 > Nazwa Bojo pokrywa się z potocznym polskim słowem oznaczającym boisko; ten
 > dokument dotyczy aplikacji bojo.pl.
 
-**Stan na:** 2026-12-23 · migracja `230` · 78 tabel
+**Stan na:** 2026-12-23 · migracja `231` · 79 tabel
 
 ---
 
@@ -635,10 +635,12 @@ z wolnymi miejscami i przyciskiem „Zgłoś drużynę” przy każdej. Trener m
 jednej drużynie w każdej kategorii. Na liście turniejów Bojo impreza jest jednym kaflem.
 Organizator turnieju włącza „Ukryj składy drużyn”: zawodników widzi wtedy tylko kapitan,
 organizator i prowadzący mecze; nazwy drużyn, terminarz i wyniki zostają publiczne.
-Wspólną stronę zakłada dziś zespół Bojo, nie organizator w panelu.
+Wspólną stronę zakłada dziś zespół Bojo, nie organizator w panelu. Zespół Bojo ustawia też
+jedną osobę organizatorem wszystkich kategorii (po e-mailu albo jednorazowym linkiem, po
+którym zakłada ona konto i przejmuje turniej); na stronie widać wtedy „Organizuje …”.
 
 MECHANIKA: tabela `turniej_cykle`, kolumny `turnieje.cykl_id`, `kategoria`,
-`sklad_ukryty` i polityka RLS na `turniej_zawodnicy` (migracja `223`);
+`sklad_ukryty` i polityka RLS na `turniej_zawodnicy` (migracja `223`), `ustaw_cykl()` (migracja `231`);
 `lib/turniejCykle.ts`, `app/cykl/[slug]`, `KartaCyklu`, `LinkDoCyklu`.
 
 ### 2026-12-23 — Strona turnieju w Bojo na komputerze wykorzystuje całą szerokość

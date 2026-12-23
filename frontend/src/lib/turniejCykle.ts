@@ -13,6 +13,7 @@ export function toCykl(row: any): TurniejCykl {
     id: row.id,
     slug: row.slug,
     organizatorId: row.organizator_id,
+    organizatorWidoczny: row.organizator_widoczny ?? undefined,
     nazwa: row.nazwa,
     opis: row.opis ?? undefined,
     miejsceNazwa: row.miejsce_nazwa ?? undefined,
@@ -50,6 +51,65 @@ export async function getTurniejeCyklu(cyklId: string): Promise<Turniej[]> {
     .order('godzina_startu', { ascending: true });
   if (error) throw new Error(error.message);
   return (data ?? []).map(toTurniej);
+}
+
+const BRAK_231 = 'Ta funkcja jeszcze nie działa na tej bazie (brak migracji 231).';
+
+export interface ZmianaCyklu {
+  /** Konto, które zostaje organizatorem każdego turnieju cyklu. */
+  email?: string;
+  organizatorWidoczny?: boolean;
+  widocznosc?: 'publiczny' | 'na_link';
+}
+
+/** Admin: ustawienia wszystkich turniejów cyklu naraz (231). Bez pola nic się nie zmienia. */
+export async function ustawCykl(cyklId: string, zmiana: ZmianaCyklu): Promise<void> {
+  const { error } = await supabase.rpc('ustaw_cykl', {
+    p_cykl: cyklId,
+    p_email: zmiana.email?.trim() || null,
+    p_organizator_widoczny: zmiana.organizatorWidoczny ?? null,
+    p_widocznosc: zmiana.widocznosc ?? null,
+  });
+  if (error) {
+    throw new Error(error.code === 'PGRST202' ? BRAK_231 : error.message);
+  }
+}
+
+export interface ZaproszenieCyklu { slug: string; nazwa: string; zapraszajacy: string; liczbaTurniejow: number }
+
+/** Kod do linku `/o/<kod>`, który oddaje cały cykl; poprzedni kod przestaje działać. Tylko admin. */
+export async function utworzZaproszenieCyklu(cyklId: string): Promise<string> {
+  const { data, error } = await supabase.rpc('utworz_zaproszenie_cyklu', { p_cykl: cyklId });
+  if (error) throw new Error(error.code === 'PGRST202' ? BRAK_231 : error.message);
+  return data as string;
+}
+
+/** Co jest za linkiem; null, gdy kod nie działa. */
+export async function getZaproszenieCyklu(kod: string): Promise<ZaproszenieCyklu | null> {
+  const { data, error } = await supabase.rpc('zaproszenie_cyklu_info', { p_kod: kod });
+  if (error) throw new Error(error.code === 'PGRST202' ? BRAK_231 : error.message);
+  const w = (Array.isArray(data) ? data[0] : data) as
+    { slug: string; nazwa: string; zapraszajacy: string; liczba_turniejow: number } | undefined;
+  return w ? { slug: w.slug, nazwa: w.nazwa, zapraszajacy: w.zapraszajacy, liczbaTurniejow: w.liczba_turniejow } : null;
+}
+
+/** Przejęcie cyklu z linku; zwraca slug. */
+export async function przyjmijZaproszenieCyklu(kod: string): Promise<string> {
+  const { data, error } = await supabase.rpc('przyjmij_zaproszenie_cyklu', { p_kod: kod });
+  if (error) throw new Error(error.code === 'PGRST202' ? BRAK_231 : error.message);
+  return data as string;
+}
+
+/** Wiadomość dla przyszłego organizatora, do wysłania własnym kanałem. */
+export function tekstZaproszeniaCyklu(nazwa: string, link: string): string {
+  return [
+    `Cześć! *${nazwa}* jest już przygotowany w Bojo i czeka, aż go przejmiesz jako organizator.`,
+    '',
+    'Otwórz link, załóż konto albo się zaloguj i kliknij „Przejmij turniej”:',
+    link,
+    '',
+    'Link działa raz, nie przesyłaj go dalej.',
+  ].join('\n');
 }
 
 /** Turnieje pogrupowane po dniu, dni i godziny rosnąco. */

@@ -5841,7 +5841,13 @@ Jeden link na plakat: kategorie po dniach, stan zapisów i „Zgłoś drużynę�
 kod QR, udostępnianie, telefon do zgłoszeń. Na `/turnieje` („Nadchodzące”) kategorie
 jednego cyklu to jeden kafel (`KartaCyklu`), a na stronie turnieju i po zgłoszeniu
 drużyny stoi przejście do pozostałych (`LinkDoCyklu`). Cykl zakłada skrypt SQL.
-Gdy wszystkie kategorie są „tylko z linku”, strona cyklu ma `noindex`. Ustawienie „Ukryj składy drużyn” (Zasady gry) chowa imiona zawodników przed kibicami;
+Gdy wszystkie kategorie są „tylko z linku”, strona cyklu ma `noindex`.
+**Karta admina** (`PanelCyklu.tsx`, 2026-12-23, migracja `231`): „Skopiuj link dla organizatora”
+(`/o/<kod>`, rejestracja i „Przejmij turniej” w jednym przejściu), organizator po e-mailu dla
+wszystkich kategorii naraz (dotychczasowy zostaje współorganizatorem), „Pokaż organizatora na
+stronie” i „Pokaż na liście turniejów”. Podpis rysuje `WierszOrganizatora`. Organizator
+kategorii ma na jej karcie „Panel” zamiast „Szczegóły”.
+ Ustawienie „Ukryj składy drużyn” (Zasady gry) chowa imiona zawodników przed kibicami;
 po zgłoszeniu do takiego turnieju nie ma zachęty do wysyłania linku zawodnikom.
 
 **Które miejsca i niestandardowe zasady (2026-12-23, migracja `230`).** Pod włączonym
