@@ -1,5 +1,6 @@
 'use client';
 
+import { PUSTA_TABELA } from '@/content/asystentTurnieju';
 import WierszMeczu from '@/components/turnieje/WierszMeczu';
 import { etykietaWpisowego, kwotaWpisowego, maWpisowe } from '@/lib/turniejWpisowe';
 import { SHOW_TURNIEJ_OGLOSZENIA } from '@/lib/features';
@@ -565,7 +566,9 @@ export default function TurniejClient() {
   // 2026-12-04, replacing the status-based `domyslnaZakladka()`): whoever
   // enters first sees what the tournament is, then picks Mecze/Tabela.
   const zakladka: Zakladka = zakladkaZAdresu ?? 'info';
-  const aktywna: Zakladka = tabelaMaTresc || zakladka !== 'tabela' ? zakladka : 'mecze';
+  // The tab opens even before the schedule exists (owner, 2026-12-23): it used
+  // to jump back to Mecze, which read as a dead button.
+  const aktywna: Zakladka = !bezWynikow || zakladka !== 'tabela' ? zakladka : 'mecze';
 
   // Domyślny widok meczów zależy od tego, co jest do zobaczenia: przed
   // turniejem najbliższe, po ostatnim gwizdku rozegrane. Ręczny wybór
@@ -798,7 +801,8 @@ export default function TurniejClient() {
                   {!bezWynikow && (turniej.punktyZaWygrana !== 3 || turniej.punktyZaRemis !== 1)
                     && <>{' · '}zwycięstwo {turniej.punktyZaWygrana} pkt, remis {turniej.punktyZaRemis}</>}
                   {turniej.format !== 'liga' && turniej.meczO3Miejsce && ' · gramy mecz o 3. miejsce'}
-                  {turniej.format === 'grupy_puchar' && turniej.meczeOMiejsca && ' · po grupach mecze o dalsze miejsca'}
+                  {turniej.format === 'grupy_puchar' && turniej.meczeOMiejsca
+                    && (turniej.miejscaDoGry ? ` · po grupach mecze o miejsca: ${turniej.miejscaDoGry.join(', ')}` : ' · po grupach mecze o dalsze miejsca')}
                 </div>
               </div>
             </div>
@@ -1756,9 +1760,17 @@ export default function TurniejClient() {
             ))}
 
             {!tabelaMaTresc && (
-              <p className="py-10 text-center text-sm text-slate-400">
-                Tabela pojawi się po pierwszym rozegranym meczu.
-              </p>
+              <div className="mx-auto max-w-md py-10 text-center" data-tabela-pusta>
+                <p className="font-display text-lg font-bold text-ink">{PUSTA_TABELA[turniej.format].tytul}</p>
+                <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{PUSTA_TABELA[turniej.format].opis}</p>
+                {uprawnienia.mozeEdytowac ? (
+                  <Link prefetch={false} href={`/turnieje/${id}/panel?tab=${liczbaWTurnieju < 2 ? 'druzyny' : 'terminarz'}`} className="mt-4 inline-block">
+                    <Button variant="accent" className="min-h-[44px]">{liczbaWTurnieju < 2 ? 'Dodaj drużyny' : 'Ułóż terminarz'}</Button>
+                  </Link>
+                ) : (
+                  <p className="mt-3 text-sm text-slate-500 dark:text-slate-400">Organizator jeszcze nie ułożył terminarza.</p>
+                )}
+              </div>
             )}
           </div>
         )}

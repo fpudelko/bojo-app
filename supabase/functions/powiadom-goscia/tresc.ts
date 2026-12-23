@@ -170,7 +170,9 @@ export type Powod = 'zapis' | 'zaakceptowano' | 'odrzucono' | 'odwolanie' | 'zmi
   | 'po_meczu_do_domkniecia'
   // Migracja 192: zaproszenie do współorganizowania albo prowadzenia meczów
   // turnieju, wysłane przez organizatora na podany adres.
-  | 'zaproszenie_do_turnieju';
+  | 'zaproszenie_do_turnieju'
+  // Migracja 230: niestandardowe zasady, prośba do administratora i odpowiedź.
+  | 'turniej_prosba_o_zasady' | 'turniej_zasady_gotowe';
 
 export interface Dane {
   powod: Powod;
@@ -202,6 +204,8 @@ export interface Dane {
    *  ('wspolorganizator' | 'prowadzacy') i kod jednorazowego linku `/o/<kod>`
    *  (adres strony dokłada `cfg.strona`, jak w pozostałych mailach). */
   turniej_nazwa?: string;
+  /** Powody z 230: turniej, którego dotyczą zasady; opis siedzi w `tresc`. */
+  turniej_id?: string;
   zapraszajacy?: string;
   rola?: string;
   kod?: string;
@@ -486,6 +490,22 @@ export function tresc(d: Dane, cfg: Konfiguracja): Mail | null {
         ],
       };
     }
+
+    case 'turniej_prosba_o_zasady':
+      if (!d.turniej_nazwa || !d.tresc) return null;
+      return { temat: `Prośba o zasady: ${d.turniej_nazwa}`, naglowek, bloki: [
+        { typ: 'akapit', tekst: `${d.zapraszajacy || 'Organizator'} prosi o zasady, których Bojo nie ma w ustawieniach. Turniej: „${d.turniej_nazwa}”.` },
+        { typ: 'akapit', tekst: d.tresc },
+        { typ: 'przycisk', etykieta: 'Odpowiedz organizatorowi', opis: 'Obiecaliśmy, że damy znać. Odpowiedź wyślesz stąd:', url: `${cfg.strona}/admin/bledy` },
+      ] };
+
+    case 'turniej_zasady_gotowe':
+      if (!d.turniej_nazwa || !d.tresc || !d.turniej_id) return null;
+      return { temat: `Odpowiedź w sprawie zasad: ${d.turniej_nazwa}`, naglowek, bloki: [
+        { typ: 'akapit', tekst: `Odpowiadamy na Twoją prośbę o niestandardowe zasady w turnieju „${d.turniej_nazwa}”:` },
+        { typ: 'akapit', tekst: d.tresc },
+        { typ: 'przycisk', etykieta: 'Otwórz zasady turnieju', opis: 'Zasady ustawisz w panelu turnieju:', url: `${cfg.strona}/turnieje/${d.turniej_id}/panel?tab=ustawienia` },
+      ] };
 
     default:
       return null;

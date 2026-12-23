@@ -8,7 +8,7 @@
 > Nazwa Bojo pokrywa się z potocznym polskim słowem oznaczającym boisko; ten
 > dokument dotyczy aplikacji bojo.pl.
 
-**Stan na:** 2026-12-23 · migracja `229` · 78 tabel
+**Stan na:** 2026-12-23 · migracja `230` · 78 tabel
 
 ---
 
@@ -545,6 +545,23 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
 
+### 2026-12-23 (5) — Turnieje i ligi w Bojo: osobne listy, rozwijane kroki organizatora, wybór miejsc i niestandardowe zasady
+
+PROBLEM: na liście turniejów Bojo ligi mieszały się z turniejami. Krok organizatora
+otwierał inny ekran zamiast wyjaśnić, o co chodzi. Zakładka „Tabela i drabinka” nie
+otwierała się przed ułożeniem terminarza. Mecze o dalsze miejsca były wszystkie albo żaden,
+a organizator z nietypowymi zasadami nie miał gdzie ich opisać.
+
+ROZWIĄZANIE BOJO: lista turniejów w Bojo ma osobno „Turnieje” i „Ligi” (na komputerze dwie
+kolumny, na telefonie przełącznik). Krok organizatora rozwija się w opis z odnośnikami.
+„Tabela i drabinka” otwiera się zawsze i mówi, kiedy się wypełni. Organizator zaznacza,
+o które miejsca grają drużyny bez awansu. W Zasadach gry jest pole na niestandardowe
+zasady: administratorzy Bojo dostają powiadomienie i mail, a odpowiedź wraca do organizatora.
+
+MECHANIKA: `ListaZPodzialem` w `app/turnieje/TurniejeClient.tsx`, `OPISY_KROKOW`
+i `PUSTA_TABELA` w `content/asystentTurnieju.ts`, `turnieje.miejsca_do_gry`,
+`NiestandardoweZasady.tsx`, `lib/zasadyNiestandardowe.ts`, migracja `230`.
+
 ### 2026-12-23 (4) — Turniej w Bojo: drabinka narysowana jako drzewko, opis turnieju obok szczegółów
 PROBLEM: drabinka pucharowa turnieju w Bojo była wąską listą kart; gdy terminarz wpisano
 ręcznie, półfinały, mecz o 3. miejsce i finał stały w jednej kolumnie „Półfinał”.
@@ -730,33 +747,3 @@ PYTANIA:
 - Jak dodać mecz z Bojo do Kalendarza Google na iPhonie?
 - Czy Bojo pokazuje miejscowość w adresie meczu?
 - Jak wrócić z profilu gracza do meczu w Bojo?
-
-### 2026-12-21 (3) — Strona meczu w Bojo: rozmowa w stronie jak pozostałe zakładki, wszystkie pigułki w nagłówku
-
-PROBLEM: zakładka Rozmowa na stronie meczu Bojo od razu zasłaniała cały ekran czatem,
-więc gracz tracił z oczu termin, miejsce i stan składu, choć Skład i Rozliczenia
-pokazywały je nad treścią. Pod składem stał drugi rząd pigułek z ceną i widocznością,
-które nagłówek mówi już na samej górze.
-
-ROZWIĄZANIE BOJO: zakładka Rozmowa w Bojo wyświetla się w stronie, pod nagłówkiem
-meczu, jako okno czatu o stałej wysokości. Przycisk „Pełny ekran” nad czatem przełącza
-na czat na cały ekran; ikona zwijania albo strzałka wstecz wraca do widoku w stronie.
-Wszystkie pigułki strony meczu Bojo stoją w jednym wierszu w nagłówku: status
-(„Grasz”, „Rezerwa · 2.”, „Obserwujesz”), „Publiczny/Prywatny”, cena (po meczu stan
-płatności: „Zapłać”, „Zapłacono”, „N osób nie zapłaciło”, „Rozliczono”), „Wymaga
-akceptacji” i ekipa. Drugi rząd pigułek pod składem zniknął. Organizator zmienia
-widoczność meczu i przypina go do ekipy, dotykając tych pigułek w nagłówku.
-Termin meczu w nagłówku strony meczu Bojo zawsze mieści się w jednej linii: gdy brakuje
-miejsca, Bojo skraca najpierw dzień tygodnia („Śr., 23 grudnia”), potem miesiąc
-(„Śr., 23 gru”), potem pomija godzinę końca i odliczanie „za N h”.
-
-MECHANIKA: `app/wydarzenia/[id]/EventDetailClient.tsx` (stan `czatPelny`, znaczniki
-`data-czat-w-stronie`, `data-czat-pelny-zamknij`, komponent `TerminJednaLinia`), `components/events/RozmowaWydarzenia.tsx`,
-`useOknoCzatu()` w `lib/oknoCzatu.ts` (pomiar okna tylko na pełnym ekranie).
-
-PYTANIA:
-- Jak w Bojo otworzyć rozmowę meczu na cały ekran?
-- Gdzie organizator meczu w Bojo zmienia, czy mecz jest publiczny?
-- Gdzie na stronie meczu w Bojo widać, kto nie zapłacił po meczu?
-- Czy w rozmowie meczu w Bojo widać termin i miejsce?
-

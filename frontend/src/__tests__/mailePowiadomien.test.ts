@@ -19,6 +19,8 @@ const POWODY: Powod[] = [
   'po_meczu_do_domkniecia',
   // Migracja 192: zaproszenie do turnieju (pola turnieju dokłada `dane()`).
   'zaproszenie_do_turnieju',
+  // Migracja 230: niestandardowe zasady turnieju.
+  'turniej_prosba_o_zasady', 'turniej_zasady_gotowe',
 ];
 
 function dane(powod: Powod, nadpisz: Partial<Dane> = {}): Dane {
@@ -37,6 +39,7 @@ function dane(powod: Powod, nadpisz: Partial<Dane> = {}): Dane {
     ...(powod === 'zaproszenie_do_turnieju'
       ? { turniej_nazwa: 'Gramy dla Marysi!', zapraszajacy: 'Franek', rola: 'prowadzacy', kod: 'ABCD1234' }
       : {}),
+    ...(powod.includes('_zasady') ? { turniej_nazwa: 'Gramy dla Marysi!', turniej_id: 't1', zapraszajacy: 'Franek', tresc: 'Za wygraną po karnych dwa punkty.' } : {}),
     ...nadpisz,
   };
 }

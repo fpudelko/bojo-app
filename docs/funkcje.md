@@ -5410,6 +5410,16 @@ sortuje `turniejeZakonczone()`: najnowszy na górze (wcześniej kolejność z ba
 (`turniejeMojeIZakonczone()`, decyzja właściciela po Lipnicy). Moje zakończone
 niepubliczne też tam trafiają (z plakietką roli), żeby po końcu nie znikały ze strony;
 próby nie. Turniej kończy się sam z ostatnim meczem (migracja `220`).
+**Od 2026-12-23 turnieje i ligi stoją osobno** (`ListaZPodzialem`): od 1024 px dwie kolumny
+z nagłówkami, niżej przełącznik „Turnieje / Ligi”; gdy w karcie jest tylko jeden rodzaj,
+zostaje sama lista. Karta ligi ma plakietkę „Liga” (także na `/moje-gry`). Strona ma do
+1536 px szerokości, a organizator dostaje całą szerokość na listę (wiersz „Tak wygląda
+turniej w Bojo” schodzi pod nią).
+
+**Tabela i drabinka otwiera się także bez terminarza (2026-12-23).** Wcześniej strona po cichu
+wracała na „Mecze”. Pusty stan (`PUSTA_TABELA`) mówi, co tu będzie, a organizator ma przycisk
+„Dodaj drużyny” albo „Ułóż terminarz”. Przy ukrytych wynikach zakładki dalej nie ma.
+
 **Od 2026-12-21 na komputerze (od 1024 px) `/turnieje` ma dwie kolumny** (wariant B,
 decyzja właściciela): po lewej zakładki i karty turniejów (od 1280 px w dwóch
 kolumnach), po prawej panel „Tak wygląda turniej w Bojo” albo wiersz dla organizatora.
@@ -5828,6 +5838,14 @@ drużyny stoi przejście do pozostałych (`LinkDoCyklu`). Cykl zakłada skrypt S
 Gdy wszystkie kategorie są „tylko z linku”, strona cyklu ma `noindex`. Ustawienie „Ukryj składy drużyn” (Zasady gry) chowa imiona zawodników przed kibicami;
 po zgłoszeniu do takiego turnieju nie ma zachęty do wysyłania linku zawodnikom.
 
+**Które miejsca i niestandardowe zasady (2026-12-23, migracja `230`).** Pod włączonym
+„Mecze o dalsze miejsca” zaznacza się stawki („o 5.”, „o 7.”, „o 9.”), liczone przez
+`mozliweMiejsca()` z liczby drużyn i awansu; odznaczenie ostatniej wyłącza całe ustawienie.
+Niżej pole „Gracie według innych zasad?” (`NiestandardoweZasady.tsx`, także w kreatorze
+i zamiast dawnej drogi opisu formuły „Inna”). Prośba trafia do `/admin/bledy`,
+a administratorzy dostają powiadomienie i mail. Odpowiedź wysłana stamtąd zamyka prośbę
+i wraca do organizatora powiadomieniem, mailem i pod polem.
+
 **„Mecze o dalsze miejsca” (2026-12-23, migracja `227`).** Pole w Zasadach gry przy
 „grupy + puchar”: po dwóch grupach 5-5, 4-4 i 3-3 grają o 9., 7. i 5. miejsce, potem
 półfinały. Na stronie turnieju stoją pod drabinką jako „Mecze o miejsca”.
@@ -5925,6 +5943,8 @@ Uwagi właściciela po obejrzeniu turnieju na komputerze.
 Powód: przejście organizatora od pustego turnieju do pierwszego gwizdka
 (prośba właściciela). Ustawienia były kompletne, ale nic nie mówiło, co jest następne.
 
+- **Kroki rozwijają się w opis** (2026-12-23): dotknięcie kroku na liście „Wszystkie kroki”
+  tłumaczy, o co chodzi, a na ekrany prowadzą dopiero odnośniki w środku (`OPISY_KROKOW`).
 - **Karta „Następny krok”** (`AsystentOrganizatora.tsx`) na górze Info i w „Prowadź”, tylko
   dla `mozeEdytowac` i tylko przed startem. Sześć kroków liczy `krokiOrganizatora()`
   (`lib/nastepnyKrok.ts`): drużyny, kapitanowie, terminarz, składy, dzień turnieju, start.

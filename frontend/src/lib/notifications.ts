@@ -46,6 +46,9 @@ export function celPowiadomienia(n: AppNotification): string | null {
   // meczów, którego dotyczy powiadomienie. Reszta (dziś: decyzja o zgłoszeniu
   // widziana przez kapitana) prowadzi na zakładkę Drużyny.
   if (n.turniejId) {
+    // Prośba o zasady (230) idzie do administratora, odpowiedź do organizatora.
+    if (n.type === 'turniej_prosba_o_zasady') return '/admin/bledy';
+    if (n.type === 'turniej_zasady_gotowe') return `/turnieje/${n.turniejId}/panel?tab=ustawienia&sekcja=zasady`;
     if (n.type === 'turniej_zgloszenie_druzyny' || n.type === 'turniej_kapitan_przejal') {
       return `/turnieje/${n.turniejId}/panel`;
     }

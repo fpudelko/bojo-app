@@ -1,13 +1,14 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { AlertTriangle, Bug, Loader2, MapPin, MessageSquareWarning, Palette, RefreshCw } from 'lucide-react';
+import { AlertTriangle, Bug, Loader2, MapPin, MessageSquareWarning, Palette, ScrollText, RefreshCw } from 'lucide-react';
 import Link from 'next/link';
 import Header from '@/components/layout/Header';
 import { useAdmin } from '@/lib/admin';
 import { useToast } from '@/lib/toast';
 import {
   pobierzZgloszenia,
+  odpowiedzNaZasady,
   zmienStatusZgloszenia,
   type StatusZgloszenia,
   type ZgloszenieBledu,
@@ -35,6 +36,33 @@ const ETYKIETA: Record<StatusZgloszenia, string> = {
 function kiedy(iso: string) {
   const d = new Date(iso);
   return d.toLocaleString('pl-PL', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+}
+
+/** Organizator dostał obietnicę „damy znać”, więc odpowiedź idzie stąd wprost do niego. */
+function OdpowiedzNaZasady({ onWyslij }: { onWyslij: (tekst: string) => Promise<void> }) {
+  const { toast } = useToast();
+  const [tekst, setTekst] = useState('');
+  const [wysylam, setWysylam] = useState(false);
+  const wyslij = async () => {
+    setWysylam(true);
+    try { await onWyslij(tekst.trim()); toast('Organizator dostał odpowiedź'); }
+    catch (e) { toast(e instanceof Error ? e.message : 'Nie udało się wysłać', 'error'); setWysylam(false); }
+  };
+  return (
+    <div className="mt-3 space-y-2">
+      <textarea
+        value={tekst} onChange={(e) => setTekst(e.target.value)} rows={3} maxLength={2000}
+        aria-label="Odpowiedź dla organizatora" placeholder="Odpowiedź dla organizatora, np. „Gotowe, włączysz to w Zasadach gry”."
+        className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-100"
+      />
+      <button
+        onClick={() => void wyslij()} disabled={!tekst.trim() || wysylam}
+        className="min-h-[44px] rounded-xl bg-primary-700 px-4 text-sm font-semibold text-white disabled:opacity-50"
+      >
+        Wyślij i zamknij prośbę
+      </button>
+    </div>
+  );
 }
 
 /**
@@ -143,10 +171,13 @@ export default function AdminBledyPage() {
                       ? <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
                       : z.rodzaj === 'turniej_wyglad'
                         ? <Palette className="mt-0.5 h-5 w-5 shrink-0 text-purple-600" />
+                        : z.rodzaj === 'turniej_zasady'
+                        ? <ScrollText className="mt-0.5 h-5 w-5 shrink-0 text-primary-700" />
                         : <MessageSquareWarning className="mt-0.5 h-5 w-5 shrink-0 text-primary-700" />}
 
                   <div className="min-w-0 flex-1">
-                    <p className="break-words text-sm font-semibold text-ink">{z.opis}</p>
+                    {z.rodzaj === 'turniej_zasady' && <p className="text-xs font-semibold text-slate-500">Niestandardowe zasady</p>}
+                    <p className="whitespace-pre-line break-words text-sm font-semibold text-ink">{z.opis}</p>
 
                     <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
                       <span>{kiedy(z.ostatniRaz)}</span>
@@ -196,6 +227,13 @@ export default function AdminBledyPage() {
                         </p>
                       </div>
                     )}
+
+                    {z.rodzaj === 'turniej_zasady' && (z.odpowiedz
+                      ? <p className="mt-2 whitespace-pre-line break-words text-sm text-slate-600 dark:text-slate-300">Odpowiedź: {z.odpowiedz}</p>
+                      : <OdpowiedzNaZasady onWyslij={async (tekst) => {
+                          await odpowiedzNaZasady(z.id, tekst);
+                          setZgloszenia((cur) => cur.map((x) => (x.id === z.id ? { ...x, status: 'zamkniete', odpowiedz: tekst } : x)));
+                        }} />)}
 
                     <div className="mt-3 flex flex-wrap gap-2">
                       <button

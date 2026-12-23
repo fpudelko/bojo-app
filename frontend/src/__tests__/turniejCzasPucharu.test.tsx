@@ -118,7 +118,7 @@ describe('opis czasu meczu', () => {
 
 describe('ZasadyGry: czas pucharu w ustawieniach', () => {
   it('„grupy + puchar” ma osobne pola dla grup i pucharu', () => {
-    render(<ZasadyGry format="grupy_puchar" wartosci={DOMYSLNE_ZASADY} onChange={() => {}} />);
+    render(<ZasadyGry liczbaDruzyn={8} format="grupy_puchar" wartosci={DOMYSLNE_ZASADY} onChange={() => {}} />);
     expect(screen.getByLabelText('Czas meczu w grupach')).toBeTruthy();
     const puchar = screen.getByLabelText('Czas meczu w pucharze') as HTMLInputElement;
     // Bez własnej wartości pole pokazuje czas grup.
@@ -127,7 +127,7 @@ describe('ZasadyGry: czas pucharu w ustawieniach', () => {
 
   it('inne formaty mają jedno pole „Czas meczu”', () => {
     for (const format of ['liga', 'puchar', 'grupy_finalowa'] as const) {
-      render(<ZasadyGry format={format} wartosci={DOMYSLNE_ZASADY} onChange={() => {}} />);
+      render(<ZasadyGry liczbaDruzyn={8} format={format} wartosci={DOMYSLNE_ZASADY} onChange={() => {}} />);
       expect(screen.getByLabelText('Czas meczu')).toBeTruthy();
       expect(screen.queryByLabelText('Czas meczu w pucharze')).toBeNull();
       cleanup();
@@ -138,12 +138,12 @@ describe('ZasadyGry: czas pucharu w ustawieniach', () => {
     const onChange = vi.fn();
     const onZatwierdz = vi.fn();
     const { rerender } = render(
-      <ZasadyGry format="grupy_puchar" wartosci={DOMYSLNE_ZASADY} onChange={onChange} onZatwierdz={onZatwierdz} />,
+      <ZasadyGry liczbaDruzyn={8} format="grupy_puchar" wartosci={DOMYSLNE_ZASADY} onChange={onChange} onZatwierdz={onZatwierdz} />,
     );
     fireEvent.change(screen.getByLabelText('Czas meczu w pucharze'), { target: { value: '200' } });
     expect(onChange).toHaveBeenLastCalledWith({ czasMeczuPucharMin: 200 });
     rerender(
-      <ZasadyGry format="grupy_puchar" wartosci={{ ...DOMYSLNE_ZASADY, czasMeczuPucharMin: 200 }} onChange={onChange} onZatwierdz={onZatwierdz} />,
+      <ZasadyGry liczbaDruzyn={8} format="grupy_puchar" wartosci={{ ...DOMYSLNE_ZASADY, czasMeczuPucharMin: 200 }} onChange={onChange} onZatwierdz={onZatwierdz} />,
     );
     fireEvent.blur(screen.getByLabelText('Czas meczu w pucharze'));
     expect(onZatwierdz).toHaveBeenLastCalledWith({ czasMeczuPucharMin: 120 });

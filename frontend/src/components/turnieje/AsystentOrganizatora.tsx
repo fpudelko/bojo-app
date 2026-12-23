@@ -6,15 +6,15 @@
 // następnym krokiem, liczy `lib/nastepnyKrok.ts`; tutaj są zapisy i nawigacja.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import { Check, ChevronDown, ChevronRight, Clock } from 'lucide-react';
+import { Check, ChevronDown, Clock } from 'lucide-react';
 import Button from '@/components/ui/Button';
 import CoChceszZrobic from '@/components/ui/CoChceszZrobic';
 import PokazJakToDziala from '@/components/turnieje/PokazJakToDziala';
 import WyslijLinkiKapitanom from '@/components/turnieje/WyslijLinkiKapitanom';
 import { AKCJE_TURNIEJU, SKROTY_CZYNNOSCI, type CelCzynnosci } from '@/content/akcjeTurnieju';
-import type { KluczPokazu } from '@/content/asystentTurnieju';
+import { OPISY_KROKOW, type KluczPokazu } from '@/content/asystentTurnieju';
 import {
-  biezacyKrok, czySamoOtworzycLinki, druzynyBezLinku, krokiOrganizatora, type CelKroku, type KluczKroku, type Krok,
+  biezacyKrok, czySamoOtworzycLinki, druzynyBezLinku, krokiOrganizatora, type KluczKroku, type Krok,
 } from '@/lib/nastepnyKrok';
 import { przejdzWPanelu } from '@/lib/miejsceWPanelu';
 import { ustawStanOrganizatora, wejscieOrganizatora, type StanOrganizatora } from '@/lib/stanOrganizatora';
@@ -31,16 +31,6 @@ import { track } from '@/lib/analytics';
 import type { Turniej, TurniejDruzyna } from '@/types';
 
 const POKAZ_KROKU: Partial<Record<KluczKroku, KluczPokazu>> = { kapitanowie: 'kapitan', sklady: 'zawodnik', start: 'gol' };
-
-/** Dokąd prowadzi krok dotknięty na liście, gdy nic w nim nie trzeba robić. */
-const MIEJSCE_KROKU: Record<KluczKroku, CelKroku> = {
-  druzyny: { typ: 'panel', tab: 'druzyny' },
-  kapitanowie: { typ: 'linki' },
-  terminarz: { typ: 'panel', tab: 'terminarz' },
-  sklady: { typ: 'panel', tab: 'druzyny', kotwica: 'w-turnieju' },
-  dzien: { typ: 'panel', tab: 'ustawienia', sekcja: 'dzien' },
-  start: { typ: 'panel', tab: 'prowadz' },
-};
 
 export default function AsystentOrganizatora({ turniej, adres, druzyny, liczbaMeczow, onZmiana, onStart }: {
   turniej: Turniej;
@@ -60,6 +50,7 @@ export default function AsystentOrganizatora({ turniej, adres, druzyny, liczbaMe
   const [wyslane, setWyslane] = useState<Map<string, string> | null>(null);
   const [okno, setOkno] = useState<'samo' | 'reczne' | null>(null);
   const [lista, setLista] = useState(false);
+  const [rozwiniety, setRozwiniety] = useState<KluczKroku | null>(null);
   // Zapis stanu odświeża samą kartę: osobno od danych turnieju.
   const odswiez = useCallback(async () => {
     const [s, w] = await Promise.all([
@@ -180,7 +171,7 @@ export default function AsystentOrganizatora({ turniej, adres, druzyny, liczbaMe
             <ol className="divide-y divide-slate-100 border-t border-slate-100 dark:divide-slate-700 dark:border-slate-700">
               {kroki.map((k, i) => (
                 <li key={k.klucz}>
-                  <button type="button" onClick={() => void idz(MIEJSCE_KROKU[k.klucz])} className="flex min-h-[44px] w-full items-center gap-3 py-1.5 text-left" data-krok={k.klucz} data-stan={k.stan}>
+                  <button type="button" onClick={() => setRozwiniety((v) => (v === k.klucz ? null : k.klucz))} aria-expanded={rozwiniety === k.klucz} className="flex min-h-[44px] w-full items-center gap-3 py-1.5 text-left" data-krok={k.klucz} data-stan={k.stan}>
                     <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
                       k.stan === 'gotowe' ? 'bg-primary-600 text-white'
                         : k.klucz === krok.klucz ? 'border-2 border-ink text-ink' : 'border border-slate-300 text-slate-500 dark:border-slate-500 dark:text-slate-300'}`}>
@@ -188,8 +179,26 @@ export default function AsystentOrganizatora({ turniej, adres, druzyny, liczbaMe
                     </span>
                     <span className={`min-w-0 flex-1 text-sm ${k.klucz === krok.klucz ? 'font-semibold text-ink' : 'text-slate-600 dark:text-slate-300'}`}>{k.nazwa}</span>
                     {k.skrot && <span className="shrink-0 text-xs tabular-nums text-slate-500 dark:text-slate-400">{k.skrot}</span>}
-                    <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" aria-hidden />
+                    <ChevronDown className={`h-4 w-4 shrink-0 text-slate-400 transition-transform ${rozwiniety === k.klucz ? 'rotate-180' : ''}`} aria-hidden />
                   </button>
+                  {/* Dotknięcie kroku tłumaczy, a nie przenosi (właściciel, 2026-12-23):
+                      dopiero odnośniki w środku prowadzą na ekran. */}
+                  {rozwiniety === k.klucz && (
+                    <div className="space-y-2 pb-3 pl-9" data-opis-kroku={k.klucz}>
+                      <p className="text-sm text-slate-600 dark:text-slate-300">{OPISY_KROKOW[k.klucz].opis}</p>
+                      {(k.stan === 'zrob' || k.stan === 'czeka') && k.opis && (
+                        <p className="text-sm font-medium text-ink"><span className="font-semibold">Teraz:</span> {k.opis}</p>
+                      )}
+                      <div className="flex flex-wrap gap-x-5">
+                        {OPISY_KROKOW[k.klucz].odnosniki.map((o) => (
+                          <button key={o.etykieta} type="button" onClick={() => void idz(o.cel)} className="inline-flex min-h-[44px] items-center text-sm font-semibold text-primary-700 underline underline-offset-4 dark:text-primary-300">
+                            {o.etykieta}
+                          </button>
+                        ))}
+                      </div>
+                      {POKAZ_KROKU[k.klucz] && <PokazJakToDziala pokaz={POKAZ_KROKU[k.klucz]!} />}
+                    </div>
+                  )}
                 </li>
               ))}
             </ol>

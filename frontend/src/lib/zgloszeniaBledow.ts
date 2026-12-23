@@ -6,7 +6,7 @@ export type StatusZgloszenia = 'nowe' | 'w_toku' | 'zamkniete';
 
 export interface ZgloszenieBledu {
   id: string;
-  rodzaj: 'uzytkownik' | 'awaria' | 'obiekt' | 'turniej_wyglad';
+  rodzaj: 'uzytkownik' | 'awaria' | 'obiekt' | 'turniej_wyglad' | 'turniej_zasady';
   opis: string;
   slad: string | null;
   adres: string | null;
@@ -17,6 +17,8 @@ export interface ZgloszenieBledu {
   turniejId: string | null;
   status: StatusZgloszenia;
   notatka: string | null;
+  /** Odpowiedź wysłana autorowi (230), dziś tylko przy `turniej_zasady`. */
+  odpowiedz: string | null;
   liczba: number;
   pierwszyRaz: string;
   ostatniRaz: string;
@@ -37,6 +39,7 @@ function naZgloszenie(w: any): ZgloszenieBledu {
     turniejId: w.turniej_id ?? null,
     status: w.status,
     notatka: w.notatka ?? null,
+    odpowiedz: w.odpowiedz ?? null,
     liczba: w.liczba ?? 1,
     pierwszyRaz: w.pierwszy_raz,
     ostatniRaz: w.ostatni_raz,
@@ -88,6 +91,12 @@ export async function zapiszNotatke(id: string, notatka: string): Promise<void> 
     { notatka },
     'Nie udało się zapisać notatki',
   );
+}
+
+/** Odpowiedź organizatorowi (230): zamyka prośbę, wysyła powiadomienie i mail. */
+export async function odpowiedzNaZasady(id: string, odpowiedz: string): Promise<void> {
+  const { error } = await supabase.rpc('odpowiedz_na_zasady', { p_id: id, p_odpowiedz: odpowiedz });
+  if (error) throw new Error(error.message);
 }
 
 /** Ile jest nowych — do plakietki przy wejściu do panelu. */

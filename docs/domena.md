@@ -1093,6 +1093,9 @@ wtedy mówić „Skład jeszcze pusty”. Zawodnik widzi tylko SWÓJ wpis, nie k
 dołączenia drużyny jest publiczny i dołączenie otwierałoby całą listę. Strzelcy znikają
 kibicom razem z nazwiskami.
 
+**Które miejsca (230).** `turnieje.miejsca_do_gry` to lista stawek (5, 7, 9…); `NULL` znaczy
+„o wszystkie”, nie „o żadne”. Filtruje ją `meczeOMiejscaZGrup()`.
+
 **Mecze o dalsze miejsca po dwóch grupach (227).** Ustawienie „Mecze o dalsze miejsca”
 (`turnieje.mecze_o_miejsca`, tylko „grupy + puchar”). `meczeOMiejscaZGrup()` dokłada mecze
 5-5, 4-4, 3-3 (faza `o_miejsce`) w osobnej kolejce PRZED drabinką, żeby półfinaliści mieli

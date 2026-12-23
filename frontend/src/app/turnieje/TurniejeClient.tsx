@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { czyLiga } from '@/lib/rodzajTurnieju';
+import { type ReactNode, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Trophy } from 'lucide-react';
 import Header from '@/components/layout/Header';
@@ -57,6 +58,58 @@ const AKCJA_PUSTEGO: Partial<Record<Karta, { tekst: string; href: string }>> = {
 
 // Cached shape: a Map is not JSON, so roles travel as pairs.
 type ZapisTurniejow = { publiczne: Turniej[]; moje: Turniej[]; role: [string, RolaWTurnieju][]; cykle?: TurniejCykl[] };
+
+interface Kafelek { klucz: string; liga: boolean; karta: ReactNode }
+
+/**
+ * Turnieje i ligi osobno (właściciel, 2026-12-23): turniej to jeden dzień,
+ * liga trwa sezon, a na jednej liście wyglądały tak samo. Na szerokim ekranie
+ * dwie kolumny z nagłówkami, węziej przełącznik. Gdy jest tylko jeden rodzaj,
+ * zostaje sama lista.
+ */
+function ListaZPodzialem({ turnieje, ligi, waska }: { turnieje: Kafelek[]; ligi: Kafelek[]; waska: boolean }) {
+  const [wybor, setWybor] = useState<'turnieje' | 'ligi'>('turnieje');
+  if (turnieje.length === 0 || ligi.length === 0) {
+    return (
+      <section className="space-y-3">
+        <h2 className="font-display text-lg font-bold text-ink">{ligi.length > 0 ? 'Ligi' : 'Turnieje'}</h2>
+        <div className={`grid grid-cols-1 gap-3 lg:grid-cols-2 ${waska ? '2xl:grid-cols-3' : 'xl:grid-cols-3 2xl:grid-cols-4'}`}>
+          {[...turnieje, ...ligi].map((k) => <div key={k.klucz} className="min-w-0">{k.karta}</div>)}
+        </div>
+      </section>
+    );
+  }
+  const czesci = [
+    { klucz: 'turnieje', tytul: 'Turnieje', lista: turnieje, siatka: waska ? '2xl:grid-cols-2' : 'xl:grid-cols-2' },
+    { klucz: 'ligi', tytul: 'Ligi', lista: ligi, siatka: waska ? '' : '2xl:grid-cols-2' },
+  ] as const;
+  return (
+    <>
+      <div className="grid grid-cols-2 gap-1 rounded-xl bg-slate-800 p-1 lg:hidden" role="group" aria-label="Turnieje albo ligi">
+        {czesci.map((c) => (
+          <button
+            key={c.klucz} type="button" aria-pressed={wybor === c.klucz} onClick={() => setWybor(c.klucz)}
+            className={`min-h-[44px] rounded-lg text-sm font-semibold ${wybor === c.klucz ? 'bg-slate-600 text-white' : 'text-slate-300'}`}
+          >
+            {c.tytul} <span className="tabular-nums opacity-70">{c.lista.length}</span>
+          </button>
+        ))}
+      </div>
+      <div className={`lg:grid lg:items-start lg:gap-8 ${waska ? 'lg:grid-cols-2 2xl:grid-cols-[2fr_1fr]' : 'lg:grid-cols-2 xl:grid-cols-[2fr_1fr] 2xl:grid-cols-2'}`}>
+        {czesci.map((c) => (
+          <section key={c.klucz} className={`min-w-0 space-y-3 ${wybor === c.klucz ? '' : 'hidden lg:block'}`} data-rodzaj={c.klucz}>
+            <h2 className="hidden font-display text-lg font-bold text-ink lg:block">
+              {c.tytul} <span className="font-semibold tabular-nums text-slate-400">{c.lista.length}</span>
+            </h2>
+            <div className={`grid grid-cols-1 gap-3 ${c.siatka}`}>
+              {c.lista.map((k) => <div key={k.klucz} className="min-w-0">{k.karta}</div>)}
+            </div>
+          </section>
+        ))}
+      </div>
+    </>
+  );
+}
 
 export default function TurniejeClient() {
   const { user, loading: authLoading } = useAuth();
@@ -161,6 +214,12 @@ export default function TurniejeClient() {
   // of them would push every other tournament off the screen.
   const zwiniete = zwinCykle(zawartosc.nadchodzace, cykle);
   const ile = (k: Karta) => (k === 'nadchodzace' ? zwiniete.length : zawartosc[k].length);
+  const zRola = aktywna === 'moje' || aktywna === 'zakonczone';
+  const kafelki: Kafelek[] = aktywna === 'nadchodzace'
+    ? zwiniete.map((p) => (p.typ === 'cykl'
+      ? { klucz: p.cykl.id, liga: p.turnieje.every((t) => czyLiga(t.format)), karta: <KartaCyklu cykl={p.cykl} turnieje={p.turnieje} /> }
+      : { klucz: p.turniej.id, liga: czyLiga(p.turniej.format), karta: <KartaTurnieju t={p.turniej} /> }))
+    : widoczne.map((t) => ({ klucz: t.id, liga: czyLiga(t.format), karta: <KartaTurnieju t={t} rola={zRola ? role.get(t.id) : undefined} /> }));
   const pustoWszedzie = karty.every((k) => zawartosc[k].length === 0);
 
   return (
@@ -171,10 +230,14 @@ export default function TurniejeClient() {
           Before, everything stood in one 672 px column and over half of a
           computer screen was empty, with the phone at the very bottom. On a
           phone nothing changes: the panel still follows the list. */}
-      <main className="mx-auto w-full max-w-2xl flex-1 px-4 pb-28 pt-8 lg:grid lg:max-w-6xl lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start lg:gap-10 lg:px-8">
+      <main className={`mx-auto w-full max-w-2xl flex-1 px-4 pb-28 pt-8 lg:max-w-screen-2xl lg:px-8 ${
+        // An organiser gets one row above the list instead of the panel, so the
+        // list takes the whole width (owner, 2026-12-23).
+        ladowanie || jestOrganizatorem ? '' : 'lg:grid lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start lg:gap-10'
+      }`}>
         <div className="min-w-0 space-y-5">
         <TytulEkranu
-          tytul="Turnieje"
+          tytul="Turnieje i ligi"
           className="-mt-6"
           prawo={<span className="md:hidden"><MobileIdentityRow /></span>}
         />
@@ -236,12 +299,11 @@ export default function TurniejeClient() {
                 )}
               </div>
             ) : (
-              <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
-                {aktywna === 'nadchodzace' ? zwiniete.map((p) => (p.typ === 'cykl'
-                  ? <KartaCyklu key={p.cykl.id} cykl={p.cykl} turnieje={p.turnieje} />
-                  : <KartaTurnieju key={p.turniej.id} t={p.turniej} />))
-                  : widoczne.map((t) => <KartaTurnieju key={t.id} t={t} rola={aktywna === 'moje' || aktywna === 'zakonczone' ? role.get(t.id) : undefined} />)}
-              </div>
+              <ListaZPodzialem
+                turnieje={kafelki.filter((k) => !k.liga)}
+                ligi={kafelki.filter((k) => k.liga)}
+                waska={!jestOrganizatorem}
+              />
             )}
           </>
         )}
@@ -251,7 +313,7 @@ export default function TurniejeClient() {
         {/* Sticky only on a screen tall enough for the whole panel (~840 px
             with the phone): on a lower one a sticky panel would hide its
             own bottom (captions, chapter bars) until the end of the list. */}
-        <aside className="mt-5 space-y-5 lg:mt-0 lg:top-24 lg:[@media(min-height:960px)]:sticky">
+        <aside className={`mt-5 space-y-5 ${ladowanie || jestOrganizatorem ? '' : 'lg:mt-0'} lg:top-24 lg:[@media(min-height:960px)]:sticky`}>
         {/* How a tournament looks from three sides (2026-12-05). Below the
             list, so it never pushes the tournaments themselves down. */}
         {/* Someone who already runs a tournament knows what it looks like: one
