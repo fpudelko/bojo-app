@@ -8,7 +8,7 @@
 > Nazwa Bojo pokrywa się z potocznym polskim słowem oznaczającym boisko; ten
 > dokument dotyczy aplikacji bojo.pl.
 
-**Stan na:** 2026-12-23 · migracja `222` · 69 tabel
+**Stan na:** 2026-12-23 · migracja `223` · 70 tabel
 
 ---
 
@@ -365,7 +365,8 @@ liczb. Sekcja znika u kogoś, kto nie grał w żadnym turnieju.
 
 **Co widać bez konta.** Nazwa turnieju, format, terminarz, wynik, tabela i od 2026-12-10
 także skład drużyny (imiona i nazwiska zawodników) są publiczne: widzi je każdy, także
-niezalogowany. Konta wymaga „To ja” (przypięcie się do wpisu w składzie), dołączenie do
+niezalogowany. Wyjątek: turniej z włączonym „Ukryj składy drużyn” (np. dzieci), gdzie skład
+widzi kapitan, organizator i prowadzący mecze. Konta wymaga „To ja” (przypięcie się do wpisu w składzie), dołączenie do
 drużyny i statystyki graczy turnieju.
 
 **Mechanika.** Tabele `turnieje`, `turniej_druzyny`, `turniej_zawodnicy`, `turniej_grupy`,
@@ -541,6 +542,23 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 ## Ostatnie zmiany
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
+
+### 2026-12-23 — Turniej w Bojo: kilka kategorii pod jednym linkiem i ukryte składy dzieci
+
+PROBLEM: impreza z kategoriami wiekowymi (np. roczniki 2015-2019 i OPEN w różne dni) to
+w Bojo kilka osobnych turniejów, a na plakat wchodzi jeden link. Skład drużyny był
+publiczny, więc w turnieju dzieci każdy widział imiona i nazwiska zawodników.
+
+ROZWIĄZANIE BOJO: strona `/cykl/<nazwa>` zbiera kategorie jednej imprezy po dniach,
+z wolnymi miejscami i przyciskiem „Zgłoś drużynę” przy każdej. Trener może zgłosić po
+jednej drużynie w każdej kategorii. Na liście turniejów Bojo impreza jest jednym kaflem.
+Organizator turnieju włącza „Ukryj składy drużyn”: zawodników widzi wtedy tylko kapitan,
+organizator i prowadzący mecze; nazwy drużyn, terminarz i wyniki zostają publiczne.
+Wspólną stronę zakłada dziś zespół Bojo, nie organizator w panelu.
+
+MECHANIKA: tabela `turniej_cykle`, kolumny `turnieje.cykl_id`, `kategoria`,
+`sklad_ukryty` i polityka RLS na `turniej_zawodnicy` (migracja `223`);
+`lib/turniejCykle.ts`, `app/cykl/[slug]`, `KartaCyklu`, `LinkDoCyklu`.
 
 ### 2026-12-23 — Strona turnieju w Bojo na komputerze wykorzystuje całą szerokość
 
@@ -810,38 +828,3 @@ i `miastoMeczu()`), `/api/geocode?q=…&limit=5`, `eventShareText()` w
 w `lib/playerInvites.ts`, `app/grupy/[id]/GroupDetailClient.tsx`,
 `components/groups/SkladGrupy.tsx`, `components/map/VenueExplorer.tsx`,
 `app/turnieje/nowe/page.tsx`, `app/profil/page.tsx`. Bez migracji.
-
-### 2026-12-20 (3) — Bojo: oferta z rezerwy u góry strony meczu, rezerwa włączona w kreatorze, cena na liście meczów
-
-PROBLEM: gość bez konta w Bojo nie widział, czy jest w składzie, na rezerwie, czy czeka
-na akceptację, a oferta zwolnionego miejsca leżała nisko w zakładce Skład. Po zapisie
-okno sprzedawało konto i nic nie mówiło o meczu. Organizator nie dostawał podpowiedzi,
-gdy dwa dni przed meczem brakowało ludzi, a rozliczenie porównywało zebrane pieniądze
-z sumą od składu zamiast z ceną boiska. Kreator chował listę rezerwową i nazwę meczu.
-Lista meczów nie pokazywała ceny, a literówka w nazwie miasta kończyła się pustą listą.
-
-ROZWIĄZANIE BOJO: strona meczu w Bojo pokazuje u góry stan zapisu gościa („Grasz w tym
-meczu”, „Rezerwa: jesteś N. w kolejce”, „Oczekujesz na akceptację”) i ofertę miejsca
-z rezerwy z przyciskami „Wchodzę” / „Odpuszczam” (także dla gościa bez konta). Gdy wpis
-gościa zniknie, Bojo mówi „Nie ma Cię już na liście”. Okno po zapisie bez konta
-pokazuje mecz, „Do kalendarza”, „Zaproś kolegę” i osobną sekcję „Załóż konto
-w 15 sekund”. Strona „Twój zapis” ma „Przejdź do meczu” i „Do kalendarza”. Organizator
-widzi kartę „Brakuje N osób do kompletu” na 3 dni przed meczem, „Rozliczenie boiska”
-(boisko, zebrane od graczy, brakuje), okno przed „Zamknij zapisy” i przed odrzuceniem
-prośby. Kreator Bojo startuje z włączoną listą rezerwową, pyta o „Nazwę meczu” na
-początku ostatniego kroku z podpowiedzią z dnia i miejsca (np. „Sobotnia piłka · Orlik
-Rataje”). Edycja meczu pyta o koszt boiska, jak
-kreator. Karta na liście meczów pokazuje cenę („20 zł / os.” albo „za darmo”)
-i „Brakuje N”; wyszukiwanie znajduje mecze po mieście i przy literówce pyta „Chodziło
-Ci o Poznań?”. Kafelek „Turnieje” na stronie głównej liczy tylko turnieje, które
-trwają albo się zaczną. Link do prywatnego meczu ma w komunikatorze podgląd
-„Zaproszenie na mecz w Bojo” (od 2026-12-21 z nazwą, terminem i miejscem, patrz
-wpis z tego dnia).
-
-MECHANIKA: `app/wydarzenia/[id]/EventDetailClient.tsx` (blok `data-status-meczu`,
-`data-oferta-miejsca`, `data-brakuje-do-kompletu`, `data-rozliczenie-boiska`),
-`app/gracz/przejmij/[token]/PrzejmijClient.tsx`, `lib/podpowiedzNazwyMeczu.ts`,
-`podpowiedzLiterowki()` w `lib/searchText.ts`, `app/wydarzenia/nowe/page.tsx`,
-`app/wydarzenia/[id]/edytuj/page.tsx`, `components/EventBrowseCard.tsx`,
-`app/wydarzenia/EventsListView.tsx`, `metadataDlaMeczu()` w `app/wydarzenia/[id]/eventMeta.ts`,
-`components/home/landing/liczbyBojo.ts`. Bez migracji.

@@ -3028,6 +3028,49 @@ SELECT _oczekuj('kapitan dostał powiadomienie o decyzji',
 DELETE FROM notifications WHERE turniej_id = :WK_T::uuid;
 DELETE FROM turnieje WHERE id = :WK_T::uuid;
 
+-- ── Cykl turniejów i ukryty skład (223) ──────────────────────────────────────
+SELECT _sekcja('Turniej: ukryty skład i cykl (223)');
+UPDATE turnieje SET sklad_ukryty = true WHERE id = :TURNIEJ::uuid;
+SELECT count(*) AS us_wszyscy FROM turniej_zawodnicy WHERE turniej_id = :TURNIEJ::uuid \gset
+SELECT count(*) AS us_druzyna1 FROM turniej_zawodnicy WHERE druzyna_id = :T_DRUZYNA1::uuid \gset
+SELECT gen_random_uuid() AS us_cykl \gset
+INSERT INTO turniej_cykle (id, slug, organizator_id, nazwa)
+VALUES (:'us_cykl'::uuid, 'cykl-rls', :T_ORGANIZATOR::uuid, 'Cykl do testów RLS');
+
+SET ROLE anon;
+SELECT set_config('request.jwt.claim.sub', '', false);
+SELECT _oczekuj('niezalogowany nie widzi ukrytego składu',
+                (SELECT count(*) FROM turniej_zawodnicy WHERE turniej_id = :TURNIEJ::uuid), 0);
+SELECT _oczekuj('nazwy drużyn zostają publiczne',
+                (SELECT least(count(*), 1) FROM turniej_druzyny WHERE turniej_id = :TURNIEJ::uuid), 1);
+SELECT _oczekuj('cykl czyta każdy', (SELECT count(*) FROM turniej_cykle WHERE id = :'us_cykl'::uuid), 1);
+RESET ROLE;
+
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub', :T_KAPITAN1, false);
+SELECT _oczekuj('kapitan widzi swój skład w całości',
+                (SELECT count(*) FROM turniej_zawodnicy WHERE druzyna_id = :T_DRUZYNA1::uuid), :us_druzyna1);
+SELECT _oczekuj('kapitan nie widzi cudzego ukrytego składu',
+                (SELECT count(*) FROM turniej_zawodnicy WHERE turniej_id = :TURNIEJ::uuid AND druzyna_id <> :T_DRUZYNA1::uuid
+                   AND user_id IS DISTINCT FROM :T_KAPITAN1::uuid), 0);
+SELECT _oczekuj_wyjatek('obcy nie dopnie turnieju do cudzego cyklu', format(
+  'INSERT INTO turnieje (organizator_id, nazwa, sport, data_startu, cykl_id) VALUES (%L, %L, %L, CURRENT_DATE, %L)',
+  :T_KAPITAN1, 'Wcinam się', 'piłka nożna', :'us_cykl'));
+UPDATE turniej_cykle SET nazwa = 'Przejęty' WHERE id = :'us_cykl'::uuid;
+SELECT set_config('request.jwt.claim.sub', :T_ORGANIZATOR, false);
+SELECT _oczekuj('organizator widzi ukryte składy wszystkich drużyn',
+                (SELECT count(*) FROM turniej_zawodnicy WHERE turniej_id = :TURNIEJ::uuid), :us_wszyscy);
+UPDATE turnieje SET cykl_id = :'us_cykl'::uuid WHERE id = :TURNIEJ::uuid;
+RESET ROLE;
+SELECT _oczekuj('obcy nie zmienił nazwy cyklu',
+                (SELECT count(*) FROM turniej_cykle WHERE id = :'us_cykl'::uuid AND nazwa = 'Cykl do testów RLS'), 1);
+SELECT _oczekuj('organizator dopiął swój turniej do cyklu',
+                (SELECT count(*) FROM turnieje WHERE cykl_id = :'us_cykl'::uuid), 1);
+DELETE FROM turniej_cykle WHERE id = :'us_cykl'::uuid;
+SELECT _oczekuj('skasowanie cyklu nie kasuje turnieju',
+                (SELECT count(*) FROM turnieje WHERE id = :TURNIEJ::uuid AND cykl_id IS NULL), 1);
+UPDATE turnieje SET sklad_ukryty = false WHERE id = :TURNIEJ::uuid;
+
 SELECT _sekcja('Każda tabela w public ma włączone RLS');
 DO $$
 DECLARE

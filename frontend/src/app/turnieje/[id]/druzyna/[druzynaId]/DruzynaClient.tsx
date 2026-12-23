@@ -533,6 +533,9 @@ export default function DruzynaClient() {
   }
 
   const zawodnicy = druzyna.zawodnicy ?? [];
+  // Ukryty skład (223): baza oddaje obcemu pustą listę, a członkowi tylko jego
+  // wpis. „Skład jeszcze pusty” byłoby wtedy nieprawdą.
+  const skladNiewidoczny = turniej.skladUkryty && !mozeDopisac;
   const wolnoZmieniac = mozeEdytowacSklad(turniej, druzyna);
   const komplet = turniej.maxZawodnikow > 0 && zawodnicy.length >= turniej.maxZawodnikow;
   // Prosić może zalogowany, który nie gra jeszcze w żadnej drużynie turnieju
@@ -622,7 +625,7 @@ export default function DruzynaClient() {
         {/* ── Skład ─────────────────────────────────────────────────────── */}
         <div className="rounded-2xl border border-slate-100 dark:border-slate-700 bg-white dark:bg-slate-800 p-4 shadow-sm">
           <h2 className="mb-2 text-sm font-semibold text-slate-500">
-            Zawodnicy ({zawodnicy.length})
+            {skladNiewidoczny ? 'Zawodnicy' : `Zawodnicy (${zawodnicy.length})`}
           </h2>
 
           {/* Roster is public since 209 (owner, 2026-12-10): "Gram w drużynie"
@@ -631,7 +634,9 @@ export default function DruzynaClient() {
             <p className="py-4 text-center text-sm text-slate-400">
               {prowadziSklad
                 ? 'Skład jest jeszcze pusty. Wyślij link zawodnikom albo dopisz ich niżej.'
-                : 'Skład jeszcze pusty.'}
+                : skladNiewidoczny
+                  ? 'Składy w tym turnieju nie są publiczne. Widzą je kapitan drużyny i organizator.'
+                  : 'Skład jeszcze pusty.'}
             </p>
           ) : (
             <ul className="divide-y divide-slate-100 dark:divide-slate-700">
@@ -825,7 +830,9 @@ export default function DruzynaClient() {
               ) : (
                 <>
                   <p className="text-sm text-slate-600 dark:text-slate-300">
-                    Grasz w tej drużynie? Jeśli jesteś na liście bez konta, kliknij „To ja” przy swoim imieniu. Jeśli Cię nie ma, poproś kapitana o miejsce.
+                    {skladNiewidoczny
+                      ? 'Grasz w tej drużynie? Poproś kapitana o miejsce w składzie.'
+                      : 'Grasz w tej drużynie? Jeśli jesteś na liście bez konta, kliknij „To ja” przy swoim imieniu. Jeśli Cię nie ma, poproś kapitana o miejsce.'}
                   </p>
                   <Button onClick={() => wyslijProsbe('dolaczenie')} disabled={wysylaProsbe || komplet} className="w-full">
                     {komplet ? 'Skład jest pełny' : 'Poproś o dołączenie'}

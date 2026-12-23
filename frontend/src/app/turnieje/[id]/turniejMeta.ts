@@ -21,7 +21,7 @@ export async function generateTurniejMetadata(id: string): Promise<Metadata> {
   try {
     const { data } = await supabasePublic
       .from('turnieje')
-      .select('nazwa, opis, sport, format, miasto, miejsce_nazwa, max_druzyn, wpisowe_grosz, wpisowe_bez_kwoty, data_startu, data_konca, godzina_startu')
+      .select('nazwa, opis, sport, format, miasto, miejsce_nazwa, max_druzyn, wpisowe_grosz, wpisowe_bez_kwoty, data_startu, data_konca, godzina_startu, widocznosc')
       .eq('id', id)
       .maybeSingle();
 
@@ -40,6 +40,8 @@ export async function generateTurniejMetadata(id: string): Promise<Metadata> {
       title,
       description,
       alternates: { canonical: adres },
+      // „Tylko z linku” znaczy też: nie w wyszukiwarce.
+      ...(data.widocznosc === 'na_link' ? { robots: { index: false, follow: false } } : {}),
       // PEŁNY blok openGraph (2026-11-22). Obiekt `openGraph` tutaj ZASTĘPUJE
       // ten z layout.tsx w całości, więc strona turnieju traciła `og:type`
       // i `og:locale`, a `og:url` i `og:site_name` nie miała nigdy. WhatsApp

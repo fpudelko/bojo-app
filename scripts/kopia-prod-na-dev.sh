@@ -247,6 +247,8 @@ UPDATE kopia.turniej_zawodnicy SET imie = kopia.imie(coalesce(user_id, id));
 UPDATE kopia.turniej_druzyny SET kontakt_imie = NULL, kontakt_telefon = NULL, kontakt_email = NULL;
 UPDATE kopia.event_team_setup SET notatka = NULL;
 UPDATE kopia.turnieje SET okladka_url = NULL;
+-- Cykle (223) nie są kopiowane, a klucz obcy odrzuciłby wtedy cały turniej.
+ALTER TABLE kopia.turnieje DROP COLUMN IF EXISTS cykl_id;
 
 -- Kody unikalne w całej tabeli: kolizja z seedem dev dostaje nowy kod.
 UPDATE kopia.events k SET join_code = NULL
