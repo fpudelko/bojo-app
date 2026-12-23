@@ -391,10 +391,11 @@ export default function VenueDetailClient({
   }, [id]);
 
   useEffect(() => {
-    if (field && showBookingForField(field) && field.bookingType === 'internal' && user) {
+    // Booking through Bojo is admin-only for now (see TylkoAdmin).
+    if (isAdmin && field && showBookingForField(field) && field.bookingType === 'internal' && user) {
       loadSlots(date);
     }
-  }, [field, user, date, loadSlots]);
+  }, [isAdmin, field, user, date, loadSlots]);
 
   const handleDateChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setDate(e.target.value);
@@ -525,7 +526,7 @@ export default function VenueDetailClient({
                   <MapPin className="w-3.5 h-3.5 shrink-0" />
                   {field.address}
                 </p>
-                {showBookingForField(field) && field.bookingType === 'internal' && (
+                {isAdmin && showBookingForField(field) && field.bookingType === 'internal' && (
                   <span className="inline-block mt-1.5 text-xs px-2.5 py-1 rounded-full bg-blue-100 text-blue-700 font-medium">
                     📅 Rezerwacja online
                   </span>
@@ -638,7 +639,7 @@ export default function VenueDetailClient({
         </div>
 
         {/* Booking section — internal */}
-        {showBookingForField(field) && field.bookingType === 'internal' && (
+        {isAdmin && showBookingForField(field) && field.bookingType === 'internal' && (
           <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-6 space-y-5">
             <h2 className="text-base font-semibold text-slate-900">Zarezerwuj termin</h2>
 
