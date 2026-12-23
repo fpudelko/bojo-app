@@ -1077,6 +1077,13 @@ wtedy mówić „Skład jeszcze pusty”. Zawodnik widzi tylko SWÓJ wpis, nie k
 dołączenia drużyny jest publiczny i dołączenie otwierałoby całą listę. Strzelcy znikają
 kibicom razem z nazwiskami.
 
+**Mecze o dalsze miejsca po dwóch grupach (226).** Ustawienie „Mecze o dalsze miejsca”
+(`turnieje.mecze_o_miejsca`, tylko „grupy + puchar”). `meczeOMiejscaZGrup()` dokłada mecze
+5-5, 4-4, 3-3 (faza `o_miejsce`) w osobnej kolejce PRZED drabinką, żeby półfinaliści mieli
+przerwę. Na jednym boisku mecz o 3. miejsce idzie przed finałem. Grają drużyny bez awansu; ostatnia drużyna większej grupy nie ma pary. Przy trzech
+i więcej grupach nie powstaje nic, a panel mówi dlaczego. Przy jednym awansującym mecz
+drugich drużyn dostaje fazę `o_3_miejsce`, bo z niej podium bierze trzecie miejsce.
+
 **Grupy „o miejsca” zamiast półfinałów.** Świąteczny Turniej Funinio, rocznik 2017
 (Ruda Śląska 19.12.2026, `supabase/turniej_swiateczny_funinio_rocznik2017_ruda_slaska_2026_12_19.sql`):
 grupy A i B, potem 1. i 2. miejsca każdy z każdym w grupie finałowej „1-4”, a 3. i 4.

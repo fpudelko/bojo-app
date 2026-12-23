@@ -387,7 +387,10 @@ export function ulozHarmonogram(mecze: readonly NowyMecz[], opcje: OpcjeHarmonog
   // tych drużyn, o ile się da.
   let poprzedniaFala = new Set<string>();
   for (const k of kolejki) {
-    const wKolejce = [...poKolejkach.get(k)!].sort((a, b) => a.numer - b.numer);
+    // Na jednym boisku finał zamyka turniej: mecz o 3. miejsce idzie przed nim.
+    // Przy kilku boiskach grają równocześnie, więc finał zostaje na pierwszym.
+    const poFinale = (m: NowyMecz) => (areny.length === 1 && m.faza === 'final' ? 1 : 0);
+    const wKolejce = [...poKolejkach.get(k)!].sort((a, b) => poFinale(a) - poFinale(b) || a.numer - b.numer);
     const meczeKolejki = bezMeczuPodRzad(wKolejce, poprzedniaFala, areny.length);
     const czasSlotuMs = slotKolejkiMin(meczeKolejki, opcje) * 60_000;
     const liczbaFal = Math.ceil(meczeKolejki.length / areny.length);
@@ -640,6 +643,49 @@ export function drabinkaZGrup(grupy: readonly GrupaDoAwansu[], opcje: OpcjeFazyP
     numer: opcje.startNumer + i,
     kolejka: (m.kolejka ?? 1) + opcje.startKolejka - 1,
   }));
+}
+
+export interface OpcjeMeczowOMiejsca {
+  startNumer: number;
+  kolejka: number;
+  /** Ile drużyn z grupy gra w drabince; o miejsca gra reszta. */
+  awansuje: number;
+  /** Liczba drużyn w mniejszej z dwóch grup. */
+  najmniejszaGrupa: number;
+  noweId?: () => string;
+}
+
+/** O które miejsce grają k-te drużyny DWÓCH grup: 3. z 3. o 5., 4. z 4. o 7. */
+export function stawkaMeczuOMiejsce(miejsceWGrupie: number): number {
+  return 2 * miejsceWGrupie - 1;
+}
+
+/**
+ * Mecze o dalsze miejsca po dwóch grupach (226): 5-5, 4-4, 3-3, od najniższej
+ * stawki, w jednej kolejce PRZED drabinką. Półfinaliści dostają wtedy przerwę
+ * po grupach. Przy trzech i więcej grupach „trzecie miejsca” nie tworzą par,
+ * więc nie powstaje nic. Drużyna bez odpowiednika w mniejszej grupie nie gra.
+ *
+ * Przy jednym awansującym mecz drugich drużyn JEST meczem o 3. miejsce, więc
+ * dostaje tę fazę: z niej podium bierze trzecie miejsce.
+ */
+export function meczeOMiejscaZGrup(grupy: readonly GrupaDoAwansu[], opcje: OpcjeMeczowOMiejsca): NowyMecz[] {
+  if (grupy.length !== 2) return [];
+  const noweId = opcje.noweId ?? (() => crypto.randomUUID());
+  const wynik: NowyMecz[] = [];
+  for (let k = opcje.najmniejszaGrupa; k > opcje.awansuje; k--) {
+    wynik.push({
+      id: noweId(),
+      numer: opcje.startNumer + wynik.length,
+      faza: stawkaMeczuOMiejsce(k) === 3 ? 'o_3_miejsce' : 'o_miejsce',
+      kolejka: opcje.kolejka,
+      zrodloAGrupaId: grupy[0].id,
+      zrodloAMiejsce: k,
+      zrodloBGrupaId: grupy[1].id,
+      zrodloBMiejsce: k,
+    });
+  }
+  return wynik;
 }
 
 /**

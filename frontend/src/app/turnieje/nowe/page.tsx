@@ -151,6 +151,7 @@ export default function NowyTurniejPage() {
       ? zasady.czasMeczuPucharMin ?? undefined
       : undefined,
     przerwaMin: Number.isFinite(zasady.przerwaMin) ? zasady.przerwaMin : DOMYSLNE_ZASADY.przerwaMin,
+    meczeOMiejsca: zasady.meczeOMiejsca,
     dataStartu: dataStartu || undefined,
     godzinaStartu,
   });

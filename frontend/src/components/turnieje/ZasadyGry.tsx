@@ -20,6 +20,8 @@ export interface WartosciZasad {
   punktyZaRemis: number;
   awansujeZGrupy: number;
   meczO3Miejsce: boolean;
+  /** Drużyny bez awansu grają o dalsze miejsca (226), tylko dwie grupy. */
+  meczeOMiejsca: boolean;
   /** Zegar meczu w dwóch połowach (197). Domyślnie wyłączone: mecz turnieju
    *  halowego to 10–15 minut bez przerwy w połowie. */
   meczWPolowach: boolean;
@@ -48,6 +50,7 @@ export const DOMYSLNE_ZASADY: WartosciZasad = {
   punktyZaRemis: 1,
   awansujeZGrupy: 2,
   meczO3Miejsce: false,
+  meczeOMiejsca: false,
   meczWPolowach: false,
   bezWynikow: false,
   wynikiOdKapitanow: false,
@@ -59,7 +62,7 @@ export const DOMYSLNE_ZASADY: WartosciZasad = {
 };
 
 /** Granice z CHECK-ów w migracji `145` — pole nie ma prawa wysłać czegoś, co baza odrzuci. */
-export const GRANICE_ZASAD: Record<Exclude<keyof WartosciZasad, 'czasMeczuPucharMin' | 'meczO3Miejsce' | 'meczWPolowach' | 'wszystkieSety' | 'bezWynikow' | 'wynikiOdKapitanow' | 'skladUkryty' | 'trybMeczow'>, [number, number]> = {
+export const GRANICE_ZASAD: Record<Exclude<keyof WartosciZasad, 'czasMeczuPucharMin' | 'meczO3Miejsce' | 'meczeOMiejsca' | 'meczWPolowach' | 'wszystkieSety' | 'bezWynikow' | 'wynikiOdKapitanow' | 'skladUkryty' | 'trybMeczow'>, [number, number]> = {
   czasMeczuMin: [5, 120],
   przerwaMin: [0, 60],
   punktyZaWygrana: [1, 5],
@@ -333,6 +336,26 @@ export default function ZasadyGry({ format, sport, wartosci, onChange, onZatwier
             className="h-4 w-4 rounded border-slate-300"
           />
           Mecz o 3. miejsce
+        </label>
+      )}
+      {format === 'grupy_puchar' && (
+        <label className="flex items-start gap-2.5 text-sm text-slate-700 dark:text-slate-300">
+          <input
+            type="checkbox"
+            checked={wartosci.meczeOMiejsca}
+            disabled={disabled}
+            onChange={(e) => {
+              onChange({ meczeOMiejsca: e.target.checked });
+              onZatwierdz?.({ meczeOMiejsca: e.target.checked });
+            }}
+            className="mt-0.5 h-4 w-4 rounded border-slate-300"
+          />
+          <span>
+            Mecze o dalsze miejsca
+            <span className="block text-xs text-slate-500 dark:text-slate-400">
+              Trzecia drużyna grupy A gra z trzecią grupy B o 5. miejsce, czwarta z czwartą o 7. i tak dalej. Działa przy dwóch grupach.
+            </span>
+          </span>
         </label>
       )}
     </div>
