@@ -3084,6 +3084,68 @@ SELECT _oczekuj('skasowanie cyklu nie kasuje turnieju',
                 (SELECT count(*) FROM turnieje WHERE id = :TURNIEJ::uuid AND cykl_id IS NULL), 1);
 UPDATE turnieje SET sklad_ukryty = false WHERE id = :TURNIEJ::uuid;
 
+SELECT _sekcja('Asystent organizatora i kody drużyn (225)');
+\set AO_T '''cccccccc-0000-4000-8000-0000000223a1'''
+\set AO_D '''cccccccc-0000-4000-8000-0000000223a2'''
+INSERT INTO turnieje (id, organizator_id, nazwa, sport, format, status, data_startu)
+VALUES (:AO_T::uuid, :ORGANIZATOR::uuid, 'Turniej asystenta', 'piłka nożna', 'liga', 'zapisy', CURRENT_DATE + 20);
+INSERT INTO turniej_druzyny (id, turniej_id, nazwa, status, dodana_recznie, kod_dolaczenia)
+VALUES (:AO_D::uuid, :AO_T::uuid, 'Asy', 'przyjeta', true, 'AOKOD1');
+DELETE FROM notifications WHERE turniej_id = :AO_T::uuid;
+
+SET ROLE anon;
+SELECT set_config('request.jwt.claim.sub', '', false);
+SELECT _oczekuj('kto ma kod, widzi, co to za drużyna (też gość)',
+  (SELECT count(*) FROM druzyna_po_kodzie('aokod1') WHERE nazwa = 'Asy'), 1);
+SELECT _oczekuj_wyjatek('gość nie pyta o kody drużyn', format('SELECT * FROM kody_druzyn(ARRAY[%L]::uuid[])', :AO_D));
+RESET ROLE;
+
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub', :OBCY, false);
+SELECT _oczekuj('postronny nie dostaje kodu drużyny', (SELECT count(*) FROM kody_druzyn(ARRAY[:AO_D]::uuid[])), 0);
+SELECT _oczekuj_wyjatek('postronny nie ma stanu organizatora', format('SELECT * FROM wejscie_organizatora(%L)', :AO_T));
+SELECT _oczekuj_wyjatek('postronny nie zmienia stanu organizatora', format('SELECT ustaw_stan_organizatora(%L, ''samodzielnie'')', :AO_T));
+
+SELECT set_config('request.jwt.claim.sub', :ORGANIZATOR, false);
+SELECT _oczekuj('organizator dostaje kod drużyny', (SELECT count(*) FROM kody_druzyn(ARRAY[:AO_D]::uuid[]) WHERE kod = 'AOKOD1'), 1);
+SELECT _oczekuj('pierwsze wejście liczy się jako 1', (SELECT wejscia FROM wejscie_organizatora(:AO_T::uuid))::bigint, 1);
+SELECT _oczekuj('powrót po chwili to to samo wejście', (SELECT wejscia FROM wejscie_organizatora(:AO_T::uuid))::bigint, 1);
+SELECT count(*) FROM przygotuj_linki_kapitanow(:AO_T::uuid);
+SELECT oznacz_linki_kapitanow_wyslane(ARRAY[:AO_D]::uuid[]);
+SELECT _oczekuj('wysłany link ma datę',
+  (SELECT count(*) FROM turniej_kody_kapitana WHERE druzyna_id = :AO_D::uuid AND wyslany_at IS NOT NULL), 1);
+SELECT ustaw_stan_organizatora(:AO_T::uuid, 'odloz');
+SELECT ustaw_stan_organizatora(:AO_T::uuid, 'samodzielnie');
+RESET ROLE;
+UPDATE turniej_organizator_stan SET ostatnie_wejscie_at = now() - interval '2 hours' WHERE turniej_id = :AO_T::uuid;
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub', :ORGANIZATOR, false);
+SELECT _oczekuj('po dwóch godzinach wejście 2, odłożone i „samodzielnie” zapamiętane',
+  (SELECT count(*) FROM wejscie_organizatora(:AO_T::uuid) WHERE wejscia = 2 AND linki_odlozone_do IS NOT NULL AND sklady_samodzielnie), 1);
+
+-- Zawodnik z linku: drużyna bez kapitana, więc dowiaduje się organizator.
+SELECT set_config('request.jwt.claim.sub', :UCZESTNIK, false);
+SELECT count(*) FROM dolacz_do_druzyny_kodem('AOKOD1', false, NULL, 'Bartek');
+SELECT _oczekuj('zawodnik zna kod swojej drużyny', (SELECT count(*) FROM kody_druzyn(ARRAY[:AO_D]::uuid[])), 1);
+SELECT set_config('request.jwt.claim.sub', :CZLONEK, false);
+SELECT count(*) FROM dolacz_do_druzyny_kodem('AOKOD1', false, NULL, 'Czarek');
+RESET ROLE;
+SELECT _oczekuj('dwóch nowych zawodników to jedno powiadomienie',
+  (SELECT count(*) FROM notifications WHERE turniej_id = :AO_T::uuid AND user_id = :ORGANIZATOR::uuid
+    AND type = 'turniej_nowy_w_druzynie' AND ile_zbiorczo = 2 AND title = '2 nowi zawodnicy: Asy'), 1);
+
+-- Kapitan przejmuje: organizator widzi „ma kapitana”, a nie „nowy zawodnik”.
+SELECT kod AS ao_kod FROM turniej_kody_kapitana WHERE druzyna_id = :AO_D::uuid \gset
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub', :OBCY, false);
+SELECT count(*) FROM przejmij_druzyne_kapitanem(:'ao_kod', NULL, 'Kapitan Olek');
+RESET ROLE;
+SELECT _oczekuj('przejęcie drużyny: jedno powiadomienie „ma kapitana”, licznik zawodników bez zmian',
+  (SELECT count(*) FROM notifications WHERE turniej_id = :AO_T::uuid AND user_id = :ORGANIZATOR::uuid
+    AND (title = 'Drużyna ma kapitana: Asy' OR ile_zbiorczo = 2)), 2);
+DELETE FROM notifications WHERE turniej_id = :AO_T::uuid;
+DELETE FROM turnieje WHERE id = :AO_T::uuid;
+
 SELECT _sekcja('Każda tabela w public ma włączone RLS');
 DO $$
 DECLARE

@@ -67,7 +67,7 @@ describe('KartaMeczu', () => {
 describe('KartaDruzyny', () => {
   const d: TurniejDruzyna = {
     id: 'd1', turniejId: 't1', nazwa: 'Orlik Mosina', status: 'przyjeta',
-    kodDolaczenia: 'ABC123', dodanaRecznie: true, liczbaZawodnikow: 5, createdAt: '2026-09-01T10:00:00Z',
+    dodanaRecznie: true, liczbaZawodnikow: 5, createdAt: '2026-09-01T10:00:00Z',
   };
   it('bez wyników nie ma sekcji „Wyniki”', () => {
     render(<KartaDruzyny d={d} zalogowany czyMoja={false} onZamienWEkipe={() => {}} mecze={[mecz()]} bezWynikow

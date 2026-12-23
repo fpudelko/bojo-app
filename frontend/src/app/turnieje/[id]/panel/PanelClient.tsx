@@ -8,8 +8,11 @@ import { slowoTurnieju } from '@/lib/rodzajTurnieju';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { maWpisowe } from '@/lib/turniejWpisowe';
-import { Download, Plus, Check, X as XIcon, Trash2, Ban, ChevronRight, QrCode, Loader2, Mail, Printer, BookOpen, Share2 } from 'lucide-react';
+import { kwotaWpisowego, maWpisowe } from '@/lib/turniejWpisowe';
+import { czySekcja, type SekcjaUstawien } from '@/lib/sekcjeUstawien';
+import { przewinDo } from '@/lib/miejsceWPanelu';
+import { dniDoStartu, zaIleDni } from '@/lib/nastepnyKrok';
+import { Download, Plus, Check, X as XIcon, Trash2, Ban, ChevronRight, ClipboardList, Loader2, Mail, Printer, BookOpen, Share2 } from 'lucide-react';
 import { adresPlakatu } from '@/lib/plakatTurnieju';
 import { adresInstrukcji } from '@/lib/instrukcjaTurnieju';
 import Header from '@/components/layout/Header';
@@ -17,7 +20,12 @@ import Button from '@/components/ui/Button';
 import CoverUpload from '@/components/ui/CoverUpload';
 import PanelGaleria from '@/components/turnieje/PanelGaleria';
 import PanelSponsorzy from '@/components/turnieje/PanelSponsorzy';
-import OknoKoduQr from '@/components/turnieje/OknoKoduQr';
+import AsystentOrganizatora from '@/components/turnieje/AsystentOrganizatora';
+import PokazJakToDziala from '@/components/turnieje/PokazJakToDziala';
+import WklejListe from '@/components/turnieje/WklejListe';
+import WyslijLinkiKapitanom from '@/components/turnieje/WyslijLinkiKapitanom';
+import ToggleRow from '@/components/ui/ToggleRow';
+import WierszUstawien from '@/components/ui/WierszUstawien';
 import PanelProsbaOWyglad from '@/components/turnieje/PanelProsbaOWyglad';
 import KartaMeczu, { nazwaSlotu } from '@/components/turnieje/KartaMeczu';
 import PrzesunTerminarz from '@/components/turnieje/PrzesunTerminarz';
@@ -41,7 +49,7 @@ import {
 } from '@/lib/turnieje';
 import {
   getDruzynyZeSkladem, setStatusDruzyny, dodajDruzyneRecznie, getKontakty, usunDruzyne,
-  ustawGrupeDruzyny, setWpisowe, przygotujLinkiKapitanow, tekstLinkowKapitanow, tekstLinkuKapitana, type LinkKapitana,
+  ustawGrupeDruzyny, setWpisowe, getKodDruzyny, dodajDruzynyZListy,
 } from '@/lib/turniejDruzyny';
 import {
   getGrupy, dodajGrupe, usunGrupe, getAreny, dodajArene, zmienNazweAreny, usunArene,
@@ -62,17 +70,17 @@ import {
   nazwaGrupyPelna,
   opisRoliProwadzacego,
   tytulGrupy,
-  opisGenerowaniaTerminarza,
+  opisGenerowaniaTerminarza, opisCzasuMeczu,
 } from '@/lib/turniejEtykiety';
 import {
-  pulpitPrzedTurniejem, postepTurnieju, mozeRozpoczacTurniej, centrumTurnieju,
+  brakiWpisowego, postepTurnieju, mozeRozpoczacTurniej, centrumTurnieju, meczNaTymSamymBoisku, pytanieOZajeteBoisko,
 } from '@/lib/turniejPulpit';
 import { tabeleTurnieju } from '@/lib/turniejTabela';
 import { plural, withCount } from '@/lib/plural';
 import type { Turniej, TurniejDruzyna, TurniejOsoba, TurniejGrupa, TurniejArena, TurniejMecz, TurniejPrzerwa } from '@/types';
 import type { KontaktDruzyny } from '@/lib/turniejDruzyny';
 import { czyWolnyLos } from '@/lib/turniejWynik';
-import { instantZCzasuPolskiego, chwilaWPolsce } from '@/lib/czasPolski';
+import { instantZCzasuPolskiego, chwilaWPolsce, terazWPolsce } from '@/lib/czasPolski';
 import ZasadyGry, { type WartosciZasad } from '@/components/turnieje/ZasadyGry';
 import SegmentedToggle from '@/components/ui/SegmentedToggle';
 import type { TurniejCreate, KapitanZmieniaNazwe } from '@/types';
@@ -159,7 +167,6 @@ export default function PanelClient() {
   const [mecze, setMecze] = useState<TurniejMecz[]>(startowe?.m ?? []);
   const [ladowanie, setLadowanie] = useState(!startowe);
   const [nowaNazwa, setNowaNazwa] = useState('');
-  const poleNowejDruzyny = useRef<HTMLInputElement>(null);
   // The team just added, for "Wyślij link drużynie". Not copied on its own:
   // after the inserts and refetch the tap is long gone, and iOS Safari refuses
   // the clipboard without one ("Nie udało się skopiować" on every add).
@@ -181,10 +188,10 @@ export default function PanelClient() {
   // Pierwsza dotknięta drużyna przy ręcznej zamianie par w drabince.
   const [doZamiany, setDoZamiany] = useState<MiejsceWDrabince | null>(null);
   const [blikTelefon, setBlikTelefon] = useState<string | null>(() => zPamieci<string | null>(K.blik(id)) ?? null);
-  // Linki kapitanów (181): `null` = jeszcze nie przygotowane w tej sesji.
-  const [linkiKapitanow, setLinkiKapitanow] = useState<LinkKapitana[] | null>(null);
-  // Kod QR linku kapitana do zeskanowania na hali (2026-11-27).
-  const [kodQr, setKodQr] = useState<{ tytul: string; opis: string; link: string; turniejId?: string; karta?: 'kapitan' | 'gracze' } | null>(null);
+  const [oknoLinkow, setOknoLinkow] = useState(false);
+  const [wkleja, setWkleja] = useState(false);
+  // Rozwinięte wiersze Ustawień (`WierszUstawien`).
+  const [otwarteSekcje, setOtwarteSekcje] = useState<ReadonlySet<SekcjaUstawien>>(new Set());
   const [blikWpis, setBlikWpis] = useState(() => {
     const tel = zPamieci<string | null>(K.blik(id));
     return tel ? formatBlikPhone(tel) : '';
@@ -341,19 +348,26 @@ export default function PanelClient() {
   // Podzakładki „Edytuj”. Prowadzący mecze ich nie ma: widzi samo „Prowadź”
   // (a z prawem do składów także „Drużyny”).
   const zakladkiEdycji: PanelTab[] = !tylkoProwadzi
-    ? ['terminarz', 'druzyny', 'wyglad', 'ustawienia', ...(pokazStatystyki ? ['statystyki' as const] : [])]
+    ? ['ustawienia', 'terminarz', 'druzyny', 'wyglad', ...(pokazStatystyki ? ['statystyki' as const] : [])]
     : uprawnienia?.mozeZarzadzacDruzynami ? ['druzyny'] : [];
   const zakladka: PanelTab = zakladkaZAdresu === 'prowadz' || zakladkiEdycji.includes(zakladkaZAdresu)
     ? zakladkaZAdresu : 'prowadz';
 
-  // "+ Dodaj drużynę" on the tournament page lands here with #dodaj-druzyne:
-  // the organizer came to type a name, so the field gets the cursor.
-  const formularzGotowy = zakladka === 'druzyny' && !ladowanie && !!turniej;
+  // Link do konkretnego miejsca panelu (`lib/miejsceWPanelu.ts`): sekcja
+  // Ustawień otwiera się sama, kotwica przewija do elementu. „+ Dodaj drużynę”
+  // ląduje z #dodaj-druzyne i kursorem w polu (`data-kursor`).
+  const panelGotowy = !ladowanie && !!turniej;
+  const sekcjaParam = searchParams.get('sekcja');
   useEffect(() => {
-    if (!formularzGotowy || window.location.hash !== '#dodaj-druzyne') return;
-    poleNowejDruzyny.current?.focus();
-    document.getElementById('dodaj-druzyne')?.scrollIntoView({ block: 'center' });
-  }, [formularzGotowy]);
+    if (!panelGotowy) return;
+    if (zakladka === 'ustawienia' && czySekcja(sekcjaParam)) {
+      setOtwarteSekcje((o) => new Set(o).add(sekcjaParam));
+      przewinDo(`sekcja-${sekcjaParam}`);
+    }
+  }, [panelGotowy, zakladka, sekcjaParam]);
+  useEffect(() => {
+    if (panelGotowy && window.location.hash.length > 1) przewinDo(window.location.hash.slice(1));
+  }, [panelGotowy]);
 
   if (authLoading || ladowanie) {
     return (
@@ -502,6 +516,17 @@ export default function PanelClient() {
     }
   };
 
+  /** Zakładka panelu i element na niej: przyciski „najpierw zrób to” prowadzą prosto tam. */
+  const naMiejsce = (tab: PanelTab, kotwica?: string, sekcja?: SekcjaUstawien) => {
+    naZakladke(sekcja ? `${tab}&sekcja=${sekcja}` : tab);
+    if (kotwica) przewinDo(kotwica);
+  };
+  const przelaczSekcje = (k: SekcjaUstawien) => setOtwarteSekcje((o) => {
+    const n = new Set(o);
+    if (n.has(k)) n.delete(k); else n.add(k);
+    return n;
+  });
+
   const kopiuj = async (tekst: string, etykieta = 'Link') => {
     try { await navigator.clipboard.writeText(tekst); toast(`${etykieta} skopiowany`); }
     catch { toast('Nie udało się skopiować', 'error'); }
@@ -518,8 +543,8 @@ export default function PanelClient() {
       const druzynaId = await dodajDruzyneRecznie(id, nowaNazwa);
       setNowaNazwa('');
       await wczytaj();
-      const nowa = (await getDruzynyZeSkladem(id)).find((d) => d.id === druzynaId);
-      if (nowa) setDodanaDruzyna({ nazwa: nowa.nazwa, kod: nowa.kodDolaczenia });
+      const kod = await getKodDruzyny(druzynaId).catch(() => null);
+      if (kod) setDodanaDruzyna({ nazwa: nowaNazwa.trim(), kod });
     } catch (e) {
       toast(e instanceof Error ? e.message : 'Nie udało się dodać drużyny', 'error');
     }
@@ -627,6 +652,7 @@ export default function PanelClient() {
     (m) => (m.status === 'zakonczony' || m.status === 'walkower' || m.status === 'trwa') && !czyWolnyLos(m),
   ).length;
   const rezerwa = druzyny.filter((d) => d.status === 'rezerwa');
+  const zKapitanem = wTurnieju.filter((d) => d.kapitanId).length;
 
   const potrzebujeGrup = turniej.format === 'grupy_puchar' || turniej.format === 'grupy_finalowa';
   // Grupa finałowa (175) powstaje sama przy generowaniu terminarza i nie ma
@@ -706,7 +732,7 @@ export default function PanelClient() {
       const losowe = rozlosujGrupy(wTurnieju.map((d) => d.id), 1)[0];
       nowe = zbudujDrabinke(losowe, { startNumer: 1, meczO3Miejsce: turniej.meczO3Miejsce });
     } else {
-      if (grupyZwykle.length === 0) { toast('Najpierw wylosuj grupy', 'error'); return; }
+      if (grupyZwykle.length === 0) { toast('Najpierw wylosuj grupy', 'error'); naMiejsce('druzyny', 'grupy'); return; }
       let numer = 1;
       const fazaGrupowa = grupyZwykle.flatMap((g) => {
         const wGrupie = wTurnieju.filter((d) => d.grupaId === g.id).map((d) => d.id);
@@ -1052,9 +1078,7 @@ export default function PanelClient() {
 
 
   // ── Pulpit ───────────────────────────────────────────────────────────────
-  const pozycjePulpitu = turniej
-    ? pulpitPrzedTurniejem(turniej, druzyny, mecze, !!blikTelefon)
-    : [];
+  const brakiPrzedStartem = brakiWpisowego(turniej, druzyny, !!blikTelefon).filter((b) => b.stan !== 'gotowe');
   // STEROWANIE KLIKANIEM, NIE ZEGAREM (decyzja właściciela z 2026-11-08).
   // Godziny w terminarzu na amatorskim turnieju rozjeżdżają się od pierwszego
   // meczu, więc pulpit nie liczy już „opóźnienia". Turniej startuje, gdy
@@ -1063,19 +1087,40 @@ export default function PanelClient() {
   const postep = postepTurnieju(mecze);
   const mozeRozpoczac = mozeRozpoczacTurniej(turniej, mecze);
 
+  const dniDoTurnieju = dniDoStartu(turniej.dataStartu, terazWPolsce().data);
+
   const rozpocznijTurniej = async () => {
+    const wczesniej = dniDoTurnieju > 0;
     const wynik = await potwierdz({
-      tytul: 'Rozpocząć turniej?',
+      // Przycisk startu jest widoczny od ułożenia terminarza, czyli czasem
+      // dwa miesiące wcześniej. Pomyłka zamykała zapisy i nie było odwrotu.
+      tytul: wczesniej ? `${slowo.Mianownik} jest ${zaIleDni(dniDoTurnieju)}. Zacząć dziś?` : `Rozpocząć ${slowo.biernik}?`,
       konsekwencje: [
         'Zapisy zostaną zamknięte',
         'Od teraz wpisujesz wyniki meczów',
         'Zawodnicy z kontami dostaną powiadomienie przed swoim kolejnym meczem',
+        ...(wczesniej ? ['Dopóki żaden mecz nie ruszył, start da się cofnąć'] : []),
       ],
-      potwierdzLabel: 'Rozpocznij turniej',
+      potwierdzLabel: wczesniej ? 'Tak, zaczynamy dziś' : `Rozpocznij ${slowo.biernik}`,
     });
     if (wynik !== 'tak') return;
-    try { await setStatusTurnieju(id, 'trwa'); await wczytaj(); toast('Turniej rozpoczęty'); }
+    try { await setStatusTurnieju(id, 'trwa'); await wczytaj(); toast(liga ? 'Liga rozpoczęta' : 'Turniej rozpoczęty'); }
     catch (e) { toast(e instanceof Error ? e.message : 'Nie udało się rozpocząć turnieju', 'error'); }
+  };
+
+  const cofnijStart = async () => {
+    const otwarte = wTurnieju.length < turniej.maxDruzyn && dniDoTurnieju >= 0;
+    const wynik = await potwierdz({
+      tytul: 'Cofnąć start?',
+      konsekwencje: [
+        `${slowo.Mianownik} wróci do przygotowań, drużyny i terminarz zostają bez zmian`,
+        otwarte ? 'Zapisy znów będą otwarte' : 'Zapisy zostaną zamknięte',
+      ],
+      potwierdzLabel: 'Cofnij start',
+    });
+    if (wynik !== 'tak') return;
+    try { await setStatusTurnieju(id, otwarte ? 'zapisy' : 'zamkniete_zapisy'); await wczytaj(); toast('Start cofnięty'); }
+    catch (e) { toast(e instanceof Error ? e.message : 'Nie udało się cofnąć startu', 'error'); }
   };
 
   const proba = czyTurniejProbny(turniej);
@@ -1169,6 +1214,19 @@ export default function PanelClient() {
   const nastepnyGotowy = centrum.doRozpoczecia;
 
   const rozpocznijMeczAkcja = async (m: TurniejMecz) => {
+    // Zajęte boisko (2026-12-23): poprzedni mecz zwykle po prostu nie został
+    // zakończony, więc proponujemy to od razu zamiast dwóch meczów naraz.
+    const trwajacy = meczNaTymSamymBoisku(m, mecze, areny.length);
+    if (trwajacy) {
+      const pytanie = pytanieOZajeteBoisko(m, trwajacy, trwajacy.arenaId ? arenyPoId.get(trwajacy.arenaId) : undefined);
+      const wynik = await potwierdz(pytanie);
+      if (wynik === 'nie') return;
+      if (wynik === 'tak') {
+        if (pytanie.doDokonczenia) { router.push(`/${sekcjaUrl}/${id}/mecz/${trwajacy.id}`); return; }
+        try { await zakonczMecz(trwajacy.id); }
+        catch (e) { toast(e instanceof Error ? e.message : 'Nie udało się zakończyć meczu', 'error'); return; }
+      }
+    }
     try { await rozpocznijMecz(m.id); await wczytaj(); toast(`M${m.numer} rozpoczęty`); }
     catch (e) { toast(e instanceof Error ? e.message : 'Nie udało się rozpocząć meczu', 'error'); }
   };
@@ -1196,6 +1254,16 @@ export default function PanelClient() {
 
 
 
+  const dzienMiesiac = (iso: string) => etykietaTerminu(iso.slice(0, 10)).toLowerCase();
+  const wiersz = (klucz: SekcjaUstawien, tytul: string, wartosc: string, zmieniony: boolean, tresc: React.ReactNode) => (
+    <WierszUstawien
+      key={klucz} id={`sekcja-${klucz}`} tytul={tytul} wartosc={wartosc} zmieniony={zmieniony}
+      otwarty={otwarteSekcje.has(klucz)} onPrzelacz={() => przelaczSekcje(klucz)}
+    >
+      {tresc}
+    </WierszUstawien>
+  );
+
   return (
     <div className="flex min-h-screen flex-col bg-canvas">
       <Header />
@@ -1206,7 +1274,7 @@ export default function PanelClient() {
         naglowek
         turniej={turniej}
         adres={adresTurnieju}
-        aktywna={zakladka === 'prowadz' ? 'prowadz' : 'edytuj'}
+        aktywna={zakladka === 'prowadz' ? 'prowadz' : zakladka === 'druzyny' && uprawnienia.mozeZarzadzacDruzynami ? 'druzyny' : 'edytuj'}
         szeroka={zakladka === 'prowadz'}
         liczbaDruzyn={wTurnieju.length}
         akcje={
@@ -1242,9 +1310,11 @@ export default function PanelClient() {
           </div>
         }
       >
-        {zakladka !== 'prowadz' && zakladkiEdycji.length > 1 && (
+        {/* „Drużyny” są tylko w górnym rzędzie (2026-12-23): dwie zakładki o tej
+            samej nazwie prowadziły w dwa miejsca, a narzędzia były w tej ukrytej. */}
+        {zakladka !== 'prowadz' && zakladka !== 'druzyny' && zakladkiEdycji.length > 1 && (
           <div className={`mx-auto flex gap-1 overflow-x-auto px-4 pb-2 scrollbar-hide ${SZEROKOSC_TURNIEJU}`}>
-            {zakladkiEdycji.map((z) => (
+            {zakladkiEdycji.filter((z) => z !== 'druzyny').map((z) => (
               <button
                 key={z}
                 onClick={() => naZakladke(z)}
@@ -1298,8 +1368,14 @@ export default function PanelClient() {
             Listy „Wpisz wynik” już nie ma: terminarz pod spodem jest tą listą. */}
         {zakladka === 'prowadz' && !tylkoProwadzi && (
           <div className="space-y-4">
-            {/* Pierwsza rzecz w terminarzu: ile już rozegrano (2026-11-20). */}
-            {postep.wszystkie > 0 && (
+            {(turniej.status === 'zapisy' || turniej.status === 'zamkniete_zapisy') && !proba && (
+              <AsystentOrganizatora
+                turniej={turniej} adres={adresTurnieju} druzyny={druzyny} liczbaMeczow={mecze.length}
+                onZmiana={wczytaj} onStart={rozpocznijTurniej}
+              />
+            )}
+            {/* Ile już rozegrano (2026-11-20). Przed startem „0 z 15” nic nie mówi. */}
+            {postep.wszystkie > 0 && (trwa || turniej.status === 'zakonczony') && (
               <div className={`rounded-2xl border border-slate-100 dark:border-slate-700 bg-white dark:bg-slate-800 p-4 shadow-sm ${trwa ? 'lg:hidden' : ''}`}>
                 <p className="text-sm text-slate-600 dark:text-slate-300">
                   Rozegrane <span className="font-display text-lg font-bold text-ink">{postep.rozegrane}</span>
@@ -1372,40 +1448,34 @@ export default function PanelClient() {
                     <p className="mt-0.5 text-sm text-slate-600 dark:text-slate-300">
                       Stuknij mecz w terminarzu, żeby wpisać wynik.
                     </p>
+                    <PokazJakToDziala pokaz="gol" />
                   </div>
+                )}
+                {!proba && rozegranych === 0 && (
+                  <button type="button" onClick={cofnijStart} className="min-h-[44px] text-sm font-medium text-slate-600 underline underline-offset-4 dark:text-slate-300">
+                    Rozpoczęte przez pomyłkę? Cofnij start
+                  </button>
                 )}
 
               </>
             ) : (
               <>
-                {/* Tylko to, czego brakuje: odhaczone „✓” zajmowały ekran nad
-                    terminarzem i nic nie mówiły. */}
-                {pozycjePulpitu.some((poz) => poz.stan !== 'gotowe') && (
-                <div className="rounded-2xl border border-slate-100 dark:border-slate-700 bg-white dark:bg-slate-800 p-4 shadow-sm">
-                  <p className="mb-2 text-sm font-semibold text-ink">Przed startem</p>
-                  <ul className="space-y-2">
-                    {pozycjePulpitu.filter((poz) => poz.stan !== 'gotowe').map((poz) => (
-                      <li key={poz.klucz}>
+                {/* Wpisowe i BLIK obok drogi, nie na niej: turniej bez nich się odbędzie. */}
+                {brakiPrzedStartem.length > 0 && (
+                  <ul className="divide-y divide-slate-100 rounded-2xl border border-slate-100 bg-white px-4 shadow-sm dark:divide-slate-700 dark:border-slate-700 dark:bg-slate-800">
+                    {brakiPrzedStartem.map((b) => (
+                      <li key={b.klucz}>
                         <button
-                          onClick={() => poz.zakladka && naZakladke(poz.zakladka)}
-                          className="flex w-full items-start gap-2 text-left"
+                          type="button"
+                          onClick={() => (b.klucz === 'blik' ? naMiejsce('ustawienia', undefined, 'wpisowe') : naMiejsce('druzyny', 'w-turnieju'))}
+                          className="flex min-h-[48px] w-full items-center gap-2 py-2 text-left text-sm text-ink"
                         >
-                          <span className="shrink-0 text-sm">
-                            {poz.stan === 'gotowe' ? '✓' : poz.stan === 'uwaga' ? '⚠' : '✗'}
-                          </span>
-                          <span className={`min-w-0 flex-1 text-sm ${
-                            poz.stan === 'gotowe' ? 'text-slate-600 dark:text-slate-300' : 'text-ink'
-                          }`}>
-                            {poz.tekst}
-                          </span>
-                          {poz.zakladka && poz.stan !== 'gotowe' && (
-                            <ChevronRight className="h-4 w-4 shrink-0 text-slate-300" />
-                          )}
+                          <span className="min-w-0 flex-1">{b.tekst}</span>
+                          <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" aria-hidden />
                         </button>
                       </li>
                     ))}
                   </ul>
-                </div>
                 )}
 
                 {startNieZgadzaSie && pierwszyMeczPl && (
@@ -1441,7 +1511,8 @@ export default function PanelClient() {
                     robi Bojo przed przekazaniem. */}
                 {mozeRozpoczac && (
                   <div className="flex gap-2">
-                    <Button onClick={rozpocznijTurniej} className="flex-1">Rozpocznij turniej</Button>
+                    {/* W dniu startu duży przycisk jest w karcie „Następny krok”. */}
+                    {dniDoTurnieju > 0 && <Button variant="outline" onClick={rozpocznijTurniej} className="min-h-[44px] flex-1">Zacznij {slowo.biernik} wcześniej</Button>}
                     {jestAdmin && <Button variant="outline" onClick={przetestuj} className="flex-1">Przetestuj</Button>}
                   </div>
                 )}
@@ -1477,11 +1548,21 @@ export default function PanelClient() {
             >
               <h2 className="text-sm font-semibold text-ink">Dodaj drużynę</h2>
               <p className="text-xs text-slate-400">
-                Bez zgłoszenia i bez kapitana: drużyna od razu jest w turnieju. Potem wyślij jej link, żeby zawodnicy sami dopisali się do składu.
+                Bez zgłoszenia i bez kapitana: drużyna od razu jest w turnieju. Potem wyślij link kapitanowi, a on zbierze skład.
               </p>
+              {wkleja ? (
+                <WklejListe
+                  czego="drużyn" przyklad={'FC Orły\nWilki\nDzikie Koty'} maxZnakow={40}
+                  istniejace={druzyny.filter((d) => d.status !== 'odrzucona' && d.status !== 'wycofana').map((d) => d.nazwa)}
+                  wolnychMiejsc={Math.max(0, turniej.maxDruzyn - wTurnieju.length)}
+                  odmien={(n) => withCount(n, 'drużynę', 'drużyny', 'drużyn')}
+                  onDodaj={async (nazwy) => { await dodajDruzynyZListy(id, nazwy); await wczytaj(); toast(`Dodano ${withCount(nazwy.length, 'drużynę', 'drużyny', 'drużyn')}`); }}
+                  onAnuluj={() => setWkleja(false)}
+                />
+              ) : (<>
               <div className="flex gap-2">
                 <input
-                  ref={poleNowejDruzyny}
+                  data-kursor
                   value={nowaNazwa}
                   onChange={(e) => { setNowaNazwa(e.target.value); setDodanaDruzyna(null); }}
                   placeholder="Nazwa drużyny"
@@ -1497,6 +1578,10 @@ export default function PanelClient() {
               {nowaNazwa.length >= 30 && (
                 <p className="text-xs text-slate-500 dark:text-slate-400">{nowaNazwa.length}/40 znaków</p>
               )}
+              <button type="button" onClick={() => { setDodanaDruzyna(null); setWkleja(true); }} className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-medium text-primary-600">
+                <ClipboardList className="h-4 w-4" aria-hidden /> Mam gotową listę, wkleję wszystkie
+              </button>
+              </>)}
               {dodanaDruzyna && (
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-1" data-dodana-druzyna>
                   <span className="inline-flex min-w-0 items-center gap-1.5 text-sm text-ink">
@@ -1599,11 +1684,27 @@ export default function PanelClient() {
               </div>
             )}
 
+            {/* KAPITANOWIE (2026-12-23): stan i jeden przycisk; wysyłanie siedzi
+                w oknie, które otwiera też karta „Następny krok”. */}
+            {wTurnieju.length > 0 && uprawnienia?.mozeZarzadzacDruzynami && (
+              <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-slate-100 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-800" data-kapitanowie>
+                <div className="min-w-0 flex-1 basis-40">
+                  <h2 className="text-sm font-semibold text-ink">Kapitanowie: {zKapitanem} z {wTurnieju.length}</h2>
+                  <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                    {zKapitanem < wTurnieju.length ? 'Kapitan przejmuje drużynę i sam zbiera skład.' : 'Każda drużyna ma kapitana.'}
+                  </p>
+                </div>
+                <Button variant={zKapitanem < wTurnieju.length ? 'primary' : 'outline'} onClick={() => setOknoLinkow(true)} className="min-h-[44px] shrink-0">
+                  {zKapitanem < wTurnieju.length ? 'Wyślij linki' : 'Zobacz'}
+                </Button>
+              </div>
+            )}
+
             {/* PODZIAŁ NA GRUPY W OSOBNEJ KARCIE (2026-11-21): grupy jedna pod
                 drugą z drużynami i przełącznikiem przy każdej. Lista „W turnieju”
                 niżej jest już tylko listą drużyn (skład, kapitan, wpisowe). */}
             {potrzebujeGrup && (
-              <div className="rounded-2xl border border-slate-100 dark:border-slate-700 bg-white dark:bg-slate-800 p-4 space-y-3 shadow-sm">
+              <div id="grupy" className="scroll-mt-32 rounded-2xl border border-slate-100 dark:border-slate-700 bg-white dark:bg-slate-800 p-4 space-y-3 shadow-sm">
                 <h2 className="text-sm font-semibold text-ink">Podział na grupy</h2>
                 {grupyZwykle.length === 0 ? (
                   <div className="flex flex-wrap items-center gap-2">
@@ -1625,9 +1726,9 @@ export default function PanelClient() {
                     <Button size="sm" onClick={() => losujGrupy()} disabled={wTurnieju.length < 2}>Losuj grupy</Button>
                     <Button size="sm" variant="outline" onClick={() => losujGrupy(true)} disabled={wTurnieju.length < 2}>Ustaw ręcznie</Button>
                     {wTurnieju.length < 2 && (
-                      <p className="w-full text-xs text-slate-500">
-                        Potrzebne co najmniej 2 przyjęte drużyny (masz {wTurnieju.length}).
-                      </p>
+                      <button type="button" onClick={() => przewinDo('dodaj-druzyne')} className="min-h-[44px] w-full text-left text-sm font-medium text-primary-600">
+                        Najpierw dodaj drużyny: potrzebne co najmniej 2, masz {wTurnieju.length}
+                      </button>
                     )}
                   </div>
                 ) : (
@@ -1691,90 +1792,7 @@ export default function PanelClient() {
               </div>
             )}
 
-            {/* LINKI DLA KAPITANÓW (181, 2026-11-22): drużyny wpisane przez
-                organizatora nie mają kapitana. Jednorazowy link na drużynę:
-                kapitan loguje się i przejmuje ją sam, a organizator wkleja
-                komplet na WhatsApp jednym przyciskiem. */}
-            {wTurnieju.length > 0 && uprawnienia?.mozeZarzadzacDruzynami && (
-              <div className="rounded-2xl border border-slate-100 dark:border-slate-700 bg-white dark:bg-slate-800 p-4 space-y-3 shadow-sm">
-                <div>
-                  <h2 className="text-sm font-semibold text-ink">Linki dla kapitanów</h2>
-                  <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                    Każda drużyna bez kapitana dostaje swój link. Kapitan otwiera go, loguje się i przejmuje drużynę.
-                    Link działa raz.
-                  </p>
-                  <Link prefetch={false}
-                    href={adresInstrukcji(adresTurnieju)}
-                    className="mt-1.5 inline-flex min-h-[36px] items-center gap-1.5 text-sm font-medium text-primary-700 hover:underline dark:text-primary-300"
-                  >
-                    <BookOpen className="h-4 w-4" aria-hidden /> Instrukcja dla kapitanów (PDF do wysłania)
-                  </Link>
-                </div>
-                {linkiKapitanow === null ? (
-                  <Button
-                    size="sm"
-                    onClick={async () => {
-                      try { setLinkiKapitanow(await przygotujLinkiKapitanow(id)); }
-                      catch (e) { toast(e instanceof Error ? e.message : 'Nie udało się przygotować linków', 'error'); }
-                    }}
-                  >
-                    Przygotuj linki
-                  </Button>
-                ) : (
-                  <>
-                    <ul className="divide-y divide-slate-100 dark:divide-slate-700">
-                      {linkiKapitanow.map((l) => (
-                        <li key={l.druzynaId} className="flex min-h-[44px] items-center gap-2 py-1.5 text-sm">
-                          <span className="min-w-0 flex-1 break-words font-medium text-ink">{l.nazwa}</span>
-                          {l.kod ? (
-                            <>
-                              <button
-                                type="button"
-                                onClick={() => kopiuj(tekstLinkuKapitana(turniej.nazwa, l, window.location.origin, adresTurnieju), `Link kapitana: ${l.nazwa}`)}
-                                className="shrink-0 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-medium text-ink dark:border-slate-600"
-                              >
-                                Kopiuj link
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => setKodQr({
-                                  turniejId: turniej.id,
-                                  karta: 'kapitan',
-                                  tytul: `Kapitan drużyny ${l.nazwa}`,
-                                  opis: 'Kapitan skanuje kod aparatem telefonu, loguje się i przejmuje drużynę. Kod działa raz.',
-                                  link: `${kanonicznyOrigin(window.location.origin)}/k/${l.kod}`,
-                                })}
-                                aria-label={`Kod QR dla kapitana drużyny ${l.nazwa}`}
-                                className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-medium text-ink dark:border-slate-600"
-                              >
-                                <QrCode className="h-3.5 w-3.5" aria-hidden /> QR
-                              </button>
-                            </>
-                          ) : (
-                            <span className="shrink-0 text-xs text-slate-500 dark:text-slate-400">
-                              kapitan: {l.kapitan ?? 'jest'}
-                            </span>
-                          )}
-                        </li>
-                      ))}
-                    </ul>
-                    {linkiKapitanow.some((l) => l.kod) ? (
-                      <Button
-                        size="sm"
-                        onClick={() => kopiuj(tekstLinkowKapitanow(turniej.nazwa, linkiKapitanow, window.location.origin, adresTurnieju), 'Komplet linków')}
-                        className="w-full"
-                      >
-                        Kopiuj wszystkie linki (do wklejenia na WhatsApp)
-                      </Button>
-                    ) : (
-                      <p className="text-xs text-slate-500 dark:text-slate-400">Wszystkie drużyny mają kapitanów.</p>
-                    )}
-                  </>
-                )}
-              </div>
-            )}
-
-            <div className="space-y-2">
+            <div id="w-turnieju" className="scroll-mt-32 space-y-2">
               <h2 className="text-sm font-semibold text-slate-500">W turnieju ({wTurnieju.length})</h2>
               {/* Wiersz: nazwa (dwie linie, bez wielokropka) i pod nią skład,
                   po prawej wpisowe i usunięcie. „Link do drużyny” wypadł
@@ -1817,9 +1835,14 @@ export default function PanelClient() {
             )}
 
             <div className="space-y-2 border-t border-slate-100 dark:border-slate-700 pt-4">
-              <button onClick={pobierzKontaktyCsv} className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 dark:text-slate-300">
+              <button onClick={pobierzKontaktyCsv} className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-medium text-slate-600 dark:text-slate-300">
                 <Download className="h-4 w-4" /> Pobierz kontakty (CSV)
               </button>
+              <div>
+                <Link prefetch={false} href={`/${sekcjaUrl}/${id}?tab=druzyny&widok=gosc`} className="inline-flex min-h-[44px] items-center text-sm font-medium text-slate-600 dark:text-slate-300">
+                  Zobacz drużyny tak, jak widzą je inni
+                </Link>
+              </div>
             </div>
           </div>
         )}
@@ -1940,7 +1963,7 @@ export default function PanelClient() {
                       „stracę wyniki". */}
                   {/* OPIS PRZED PRZYCISKIEM (2026-12-19): goły przycisk nie
                       mówił, co się stanie i czy drużyny zobaczą to od razu. */}
-                  {wTurnieju.length >= 2 && rozegranych === 0 && (
+                  {wTurnieju.length >= 2 && rozegranych === 0 && !(potrzebujeGrup && grupyZwykle.length === 0) && (
                     <ul className="space-y-1 pb-1 text-sm text-slate-600 dark:text-slate-300" data-opis-generowania>
                       {opisGenerowaniaTerminarza(turniej, {
                         liczbaDruzyn: wTurnieju.length,
@@ -1952,7 +1975,7 @@ export default function PanelClient() {
                   <Button
                     size="sm"
                     onClick={rozpocznijGenerowanie}
-                    disabled={wTurnieju.length < 2 || rozegranych > 0}
+                    disabled={wTurnieju.length < 2 || rozegranych > 0 || (potrzebujeGrup && grupyZwykle.length === 0)}
                   >
                     {mecze.length > 0 ? 'Wygeneruj terminarz od nowa' : 'Wygeneruj terminarz'}
                   </Button>
@@ -1963,12 +1986,19 @@ export default function PanelClient() {
                     </p>
                   )}
                   {wTurnieju.length < 2 && (
-                    <p className="text-xs text-slate-400">
-                      Potrzebne co najmniej 2 przyjęte drużyny (masz {wTurnieju.length}).
-                    </p>
+                    <button type="button" onClick={() => naMiejsce('druzyny', 'dodaj-druzyne')} className="flex min-h-[44px] items-center gap-1 text-left text-sm font-medium text-primary-600">
+                      Najpierw dodaj drużyny: potrzebne co najmniej 2, masz {wTurnieju.length} <ChevronRight className="h-4 w-4 shrink-0" aria-hidden />
+                    </button>
+                  )}
+                  {wTurnieju.length >= 2 && potrzebujeGrup && grupyZwykle.length === 0 && (
+                    <button type="button" onClick={() => naMiejsce('druzyny', 'grupy')} className="flex min-h-[44px] items-center gap-1 text-left text-sm font-medium text-primary-600">
+                      Najpierw podziel drużyny na grupy <ChevronRight className="h-4 w-4 shrink-0" aria-hidden />
+                    </button>
                   )}
                   {wTurnieju.length >= 2 && areny.length === 0 && (
-                    <p className="text-xs text-slate-400">Dodaj przynajmniej jedną arenę, inaczej nie ma na czym ułożyć meczów.</p>
+                    <button type="button" onClick={() => naMiejsce('ustawienia', undefined, 'boiska')} className="flex min-h-[44px] items-center gap-1 text-left text-sm font-medium text-primary-600">
+                      Dodaj boisko, na którym gracie <ChevronRight className="h-4 w-4 shrink-0" aria-hidden />
+                    </button>
                   )}
                 </div>
               )}
@@ -2110,24 +2140,294 @@ export default function PanelClient() {
             <p className="text-xs text-slate-500 dark:text-slate-400">
               {zakladka === 'wyglad'
                 ? 'To widzi każdy na zakładce Info: okładka, nazwa, opis, regulamin, zdjęcia i sponsorzy.'
-                : 'Jak działa turniej: ludzie, wyniki na TV, termin i miejsce, zasady gry, zapisy.'}
+                : 'Pod nazwą widać, co jest ustawione. Dotknij, żeby zmienić.'}
             </p>
 
-            {zakladka === 'ustawienia' && (<>
-            {/* LUDZIE PRZY TURNIEJU (178, 185, 210): konto po e-mailu z rolą.
-                Dodaje i usuwa każdy z `mozeEdytowac` (organizator i współorganizator),
-                bo baza sprawdza to samo (`czy_zarzadza_turniejem`, migracja 210).
-                Prowadzący mecze tylko obsługuje stolik (start, zegar, gole,
-                wynik), więc nie dodaje nikogo i nie widzi tego bloku.
-                Przekazanie organizacji zostaje przy organizatorze. */}
-            {uprawnienia?.mozeEdytowac && (
-              <div className="rounded-2xl border border-slate-100 dark:border-slate-700 bg-white dark:bg-slate-800 p-4 space-y-4">
-                <div>
-                  <h2 className="text-sm font-semibold text-ink">Ludzie przy turnieju</h2>
-                  <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                    Każdy loguje się na swoim koncie. Nie musisz nikomu dawać swojego.
-                  </p>
+            {zakladka === 'wyglad' && (<>
+            {/* Okładka: miniatura na liście `/turnieje` i (od 2026-11-08)
+                szeroki baner na górze strony turnieju. */}
+            <div className="rounded-2xl border border-slate-100 dark:border-slate-700 bg-white dark:bg-slate-800 p-4">
+              <h2 className="mb-3 text-sm font-semibold text-ink">Okładka</h2>
+              <div className="relative h-28 overflow-hidden rounded-xl bg-gradient-to-br from-primary-700 to-primary-900">
+                {turniej.okladkaUrl && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={turniej.okladkaUrl} alt="" className="h-full w-full object-cover" />
+                )}
+                <div className="absolute inset-0 flex items-center justify-center bg-black/20">
+                  <CoverUpload
+                    currentUrl={turniej.okladkaUrl}
+                    path={`turnieje/${id}/cover`}
+                    onSaved={async (url) => {
+                      try {
+                        await setOkladkaTurnieju(id, url ?? null);
+                        setTurniej((t) => (t ? { ...t, okladkaUrl: url ?? undefined } : t));
+                      } catch { toast('Nie udało się zapisać okładki', 'error'); }
+                    }}
+                  />
                 </div>
+              </div>
+            </div>
+
+            <div className="rounded-2xl border border-slate-100 dark:border-slate-700 bg-white dark:bg-slate-800 p-4 space-y-3">
+              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300">Nazwa turnieju</label>
+              <input
+                defaultValue={szkic.nazwa ?? turniej.nazwa}
+                onChange={(e) => ustawWSzkicu('nazwa', e.target.value, turniej.nazwa)}
+                className={inputCls}
+              />
+              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300">Opis</label>
+              <textarea
+                defaultValue={szkic.opis ?? turniej.opis ?? ''}
+                onChange={(e) => ustawWSzkicu('opis', e.target.value, turniej.opis ?? '')}
+                rows={3}
+                className={inputCls}
+              />
+              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300">Regulamin</label>
+              <textarea
+                defaultValue={szkic.regulamin ?? turniej.regulamin ?? ''}
+                onChange={(e) => ustawWSzkicu('regulamin', e.target.value, turniej.regulamin ?? '')}
+                rows={3}
+                className={inputCls}
+              />
+            </div>
+
+            {sekcjeMediow}
+            </>)}
+
+            {/* ZWIJANE WIERSZE (2026-12-23): na wierzchu bieżąca wartość, szczegóły
+                po dotknięciu. Kolejność od tego, co zmienia się najczęściej.
+                Klucze i kolejność: `lib/sekcjeUstawien.ts`. */}
+            {zakladka === 'ustawienia' && (<div className="space-y-2">
+            {wiersz('zapisy', 'Zapisy', turniej.status === 'zapisy'
+              ? `Otwarte${turniej.zapisyDo ? ` do ${dzienMiesiac(turniej.zapisyDo)}` : ''}, ${turniej.wymagaAkceptacji ? 'zgłoszenia akceptujesz Ty' : 'drużyny wchodzą od razu'}`
+              : 'Zamknięte', 'zapisyDo' in szkic || 'wymagaAkceptacji' in szkic, (<>
+              {/* Termin graniczny obok ręcznego zamknięcia, nie zamiast niego:
+                  data pilnuje zapisów, gdy organizator o nich zapomni, a
+                  przycisk zamyka je wcześniej, gdy komplet zbierze się szybciej. */}
+              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300">Zapisy do</label>
+              <PoleDaty
+                aria-label="Zapisy do"
+                defaultValue={(szkic.zapisyDo ?? turniej.zapisyDo ?? '').slice(0, 10)}
+                max={szkic.dataStartu ?? turniej.dataStartu}
+                onChange={(e) => {
+                  const zBazy = turniej.zapisyDo ? `${turniej.zapisyDo.slice(0, 10)}T23:59:59` : '';
+                  ustawWSzkicu('zapisyDo', e.target.value ? `${e.target.value}T23:59:59` : '', zBazy);
+                }}
+                className={inputCls}
+              />
+              <p className="text-xs text-slate-400">
+                Po tym dniu nikt nie zgłosi drużyny. Puste = zapisy zamykasz ręcznie.
+              </p>
+
+              <ToggleRow
+                label="Zgłoszenia wymagają akceptacji"
+                desc="Drużyna zgłasza się i czeka na Twoją decyzję. Wyłącz, żeby wchodziły od razu."
+                checked={szkic.wymagaAkceptacji ?? turniej.wymagaAkceptacji}
+                onChange={(v) => ustawWSzkicu('wymagaAkceptacji', v, turniej.wymagaAkceptacji)}
+              />
+              {/* W trakcie turnieju zapisy i tak są zamknięte, a ten przycisk
+                  przestawiał status z „trwa” na „zamknięte zapisy”. */}
+              {(turniej.status === 'zapisy' || turniej.status === 'zamkniete_zapisy') && (
+                <Button variant="outline" onClick={zamknijLubOtworzZapisy} className="min-h-[44px] w-full">
+                  {turniej.status === 'zamkniete_zapisy' ? 'Otwórz zapisy' : 'Zamknij zapisy'}
+                </Button>
+              )}
+            </>))}
+
+            {wiersz('termin', 'Termin i miejsce', `${etykietaTerminu(turniej.dataStartu, turniej.godzinaStartu)}${turniej.miejsceNazwa ? ` · ${turniej.miejsceNazwa}` : ''}`, 'dataStartu' in szkic || 'godzinaStartu' in szkic || 'miejsceNazwa' in szkic, (<>
+              {/* `items-end` + `min-w-0`: pola daty i godziny w Safari mają własną
+                  minimalną szerokość i wychodziły poza kartę (zgłoszenie 2026-11-22). */}
+              <div className="grid grid-cols-2 items-end gap-3">
+                <div className="min-w-0">
+                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-300">Data startu</label>
+                  <PoleDaty
+                    defaultValue={szkic.dataStartu ?? turniej.dataStartu}
+                    onChange={(e) => ustawWSzkicu('dataStartu', e.target.value, turniej.dataStartu)}
+                    aria-label="Data startu"
+                    className={inputCls}
+                  />
+                </div>
+                <div className="min-w-0">
+                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-300">Godzina startu</label>
+                  <input
+                    type="time"
+                    defaultValue={szkic.godzinaStartu ?? (turniej.godzinaStartu ?? '').slice(0, 5)}
+                    onChange={(e) => ustawWSzkicu('godzinaStartu', e.target.value, (turniej.godzinaStartu ?? '').slice(0, 5))}
+                    className={`${inputCls} min-w-0 appearance-none`}
+                  />
+                </div>
+              </div>
+              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300">Miejsce</label>
+              <input
+                defaultValue={szkic.miejsceNazwa ?? turniej.miejsceNazwa ?? ''}
+                maxLength={80}
+                onChange={(e) => ustawWSzkicu('miejsceNazwa', e.target.value, turniej.miejsceNazwa ?? '')}
+                className={inputCls}
+              />
+            </>))}
+
+            {wiersz('druzyny', 'Drużyny i składy', `Do ${withCount(turniej.maxDruzyn, 'drużyny', 'drużyn', 'drużyn')}, skład do ${withCount(turniej.maxZawodnikow, 'osoby', 'osób', 'osób')}`, 'maxDruzyn' in szkic || 'maxZawodnikow' in szkic || 'kapitanZmieniaNazwe' in szkic, (<>
+              <div className="grid grid-cols-2 items-end gap-3">
+                <div className="min-w-0">
+                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-300">Maks. drużyn</label>
+                  <input
+                    type="number" min={2} max={64}
+                    defaultValue={szkic.maxDruzyn ?? turniej.maxDruzyn}
+                    onChange={(e) => ustawWSzkicu('maxDruzyn', Number(e.target.value), turniej.maxDruzyn)}
+                    className={inputCls}
+                  />
+                </div>
+                <div className="min-w-0">
+                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-300">Maks. zawodników w drużynie</label>
+                  <input
+                    type="number" min={1} max={40}
+                    defaultValue={szkic.maxZawodnikow ?? turniej.maxZawodnikow}
+                    onChange={(e) => ustawWSzkicu('maxZawodnikow', Number(e.target.value), turniej.maxZawodnikow)}
+                    className={inputCls}
+                  />
+                </div>
+              </div>
+              {/* 187: zmiana nazwy przez kapitana. Pilnuje jej wyzwalacz w bazie;
+                  wycofanie drużyny kapitan może już tylko poprosić organizatora. */}
+              <label htmlFor="nazwa-kapitana" className="block text-sm font-medium text-slate-700 dark:text-slate-300">Kapitan może zmienić nazwę drużyny</label>
+              <select
+                id="nazwa-kapitana"
+                defaultValue={szkic.kapitanZmieniaNazwe ?? turniej.kapitanZmieniaNazwe}
+                onChange={(e) => ustawWSzkicu('kapitanZmieniaNazwe', e.target.value as KapitanZmieniaNazwe, turniej.kapitanZmieniaNazwe)}
+                className={inputCls}
+              >
+                <option value="do_zamkniecia_zapisow">Do zamknięcia zapisów</option>
+                <option value="zawsze">Zawsze</option>
+                <option value="nigdy">Nigdy (zmienia tylko organizator)</option>
+              </select>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Wycofać drużynę może tylko organizator. Kapitan wysyła prośbę o wycofanie.
+              </p>
+            </>))}
+
+            {wiersz('wpisowe', 'Wpisowe', `${maWpisowe(turniej) ? `${kwotaWpisowego(turniej) ?? 'Bez podanej kwoty'} od drużyny` : 'Bez wpisowego'}${maWpisowe(turniej) ? (blikTelefon ? ', BLIK podany' : ', bez numeru BLIK') : ''}`, 'wpisoweGrosze' in szkic || 'wpisoweBezKwoty' in szkic, (<>
+              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300">Wpisowe za drużynę (zł)</label>
+              <input
+                type="text" inputMode="decimal"
+                defaultValue={(() => {
+                  const g = szkic.wpisoweGrosze ?? turniej.wpisoweGrosze;
+                  return g > 0 ? String(g / 100) : '';
+                })()}
+                placeholder="0"
+                onChange={(e) => ustawWSzkicu(
+                  'wpisoweGrosze',
+                  Math.max(0, Math.round((parseFloat(e.target.value.replace(',', '.')) || 0) * 100)),
+                  turniej.wpisoweGrosze,
+                )}
+                className={inputCls}
+              />
+              <label className="flex items-start gap-2.5 text-sm text-slate-700 dark:text-slate-300">
+                <input
+                  type="checkbox"
+                  checked={szkic.wpisoweBezKwoty ?? turniej.wpisoweBezKwoty}
+                  onChange={(e) => ustawWSzkicu('wpisoweBezKwoty', e.target.checked, turniej.wpisoweBezKwoty)}
+                  className="mt-0.5 h-4 w-4 rounded border-slate-300"
+                />
+                <span>
+                  Wpisowe jest, ale nie podawaj kwoty
+                  <span className="block text-xs text-slate-500 dark:text-slate-400">
+                    Strona turnieju i udostępniany link pokażą „Wpisowe od drużyny” bez ceny. Kwota wyżej może zostać pusta.
+                  </span>
+                </span>
+              </label>
+            {maWpisowe(turniej) && (
+              <div className="space-y-3 border-t border-slate-100 pt-3 dark:border-slate-700">
+                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300">
+                  Numer BLIK do wpisowego {blikTelefon && <span className="font-normal text-primary-700">(zapisany)</span>}
+                </label>
+                <div className="flex gap-2">
+                  <input
+                    value={blikWpis}
+                    onChange={(e) => setBlikWpis(formatBlikPhone(e.target.value))}
+                    placeholder="500 600 700"
+                    className={inputCls}
+                  />
+                  <Button size="sm" onClick={zapiszBlikAkcja} disabled={blikPhoneDigits(blikWpis).length !== 9} className="shrink-0">
+                    Zapisz
+                  </Button>
+                </div>
+                <p className="text-xs text-slate-400">Zobaczą go kapitanowie zgłoszonych drużyn.</p>
+              </div>
+            )}
+
+            </>))}
+
+            {wiersz('zasady', 'Zasady gry', `${FORMAT_LABEL[turniej.format]}, ${opisCzasuMeczu(turniej)}${turniej.skladUkryty ? ', składy ukryte' : ''}${turniej.bezWynikow ? ', wyniki ukryte' : ''}`, zasadyEdycja !== null || 'format' in szkic, (<>
+              <div>
+                <label className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">Format</label>
+                <select
+                  value={szkic.format ?? turniej.format}
+                  disabled={mecze.length > 0}
+                  onChange={(e) => ustawWSzkicu('format', e.target.value as Turniej['format'], turniej.format)}
+                  className={inputCls}
+                >
+                  {(['grupy_puchar', 'grupy_finalowa', 'puchar', 'liga'] as const).map((f) => (
+                    <option key={f} value={f}>{FORMAT_LABEL[f]}</option>
+                  ))}
+                </select>
+                {mecze.length > 0 && (
+                  <p className="mt-1 text-xs text-slate-500">Format zmienisz po usunięciu terminarza (Terminarz → Wygeneruj od nowa).</p>
+                )}
+              </div>
+              <ZasadyGry
+                format={szkic.format ?? turniej.format}
+                sport={szkic.sport ?? turniej.sport}
+                wartosci={zasadyEdycja ?? zasadyTurnieju}
+                onChange={(z) => setZasadyEdycja((w) => {
+                  const nowe = { ...(w ?? zasadyTurnieju), ...z };
+                  // Powrót do wartości z bazy zdejmuje szkic zasad.
+                  const bezZmian = (Object.keys(nowe) as (keyof WartosciZasad)[]).every((k) => nowe[k] === zasadyTurnieju[k]);
+                  return bezZmian ? null : nowe;
+                })}
+              />
+              <p className="text-xs text-slate-500">Czas meczu i przerwa liczą godziny przy generowaniu terminarza. Zmiana nie przesuwa godzin w gotowym terminarzu, ale zegar meczu od razu liczy nowy czas.</p>
+            </>))}
+
+            {wiersz('boiska', 'Boiska', areny.map((a) => a.nazwa).join(', ') || 'Żadnego jeszcze nie ma', Object.keys(szkicAren).length > 0, (<>
+              <p className="text-xs text-slate-500 dark:text-slate-400">Każde miejsce, na którym w tym samym czasie gra się mecz.</p>
+              {areny.map((a) => (
+                <div key={a.id} className="flex items-center gap-2">
+                  <input
+                    defaultValue={szkicAren[a.id] ?? a.nazwa}
+                    aria-label={`Nazwa areny ${a.nazwa}`}
+                    onChange={(e) => {
+                      const v = e.target.value;
+                      setSzkicAren((s) => {
+                        const nowy = { ...s };
+                        if (v.trim() === a.nazwa || v.trim() === '') delete nowy[a.id]; else nowy[a.id] = v;
+                        return nowy;
+                      });
+                    }}
+                    className={inputCls}
+                  />
+                  {areny.length > 1 && (
+                    <button onClick={() => usunAreneAkcja(a.id)} className="flex h-11 w-11 shrink-0 items-center justify-center text-slate-400 hover:text-red-500" aria-label={`Usuń arenę ${a.nazwa}`}>
+                      <XIcon className="h-4 w-4" />
+                    </button>
+                  )}
+                </div>
+              ))}
+              <div className="flex gap-2">
+                <input
+                  value={nowaArenaNazwa}
+                  onChange={(e) => setNowaArenaNazwa(e.target.value)}
+                  placeholder="np. Hala B, Kort 1"
+                  aria-label="Nazwa nowej areny"
+                  className={inputCls}
+                />
+                <Button size="sm" variant="outline" onClick={dodajAreneAkcja} disabled={nowaArenaNazwa.trim().length < 1} className="shrink-0 inline-flex items-center gap-1.5">
+                  <Plus className="h-4 w-4" /> Dodaj
+                </Button>
+              </div>
+            </>))}
+
+            {wiersz('ludzie', 'Ludzie', osoby.length === 0 ? 'Na razie tylko Ty. Dodaj kogoś do wpisywania wyników' : osoby.map((o) => o.imie ?? 'Bez nazwy').join(', '), false, (<>
+              <p className="text-xs text-slate-500 dark:text-slate-400">Każdy loguje się na swoim koncie. Nie musisz nikomu dawać swojego.</p>
                 {([
                   ['wspolorganizator', 'Współorganizatorzy', 'Mogą wszystko co Ty, poza usunięciem turnieju i przekazaniem organizacji. „Przekaż organizację” robi z tej osoby organizatora widocznego na stronie turnieju.'],
                   ['prowadzacy', 'Prowadzący mecze', opisRoliProwadzacego(turniej.sport)],
@@ -2241,77 +2541,29 @@ export default function PanelClient() {
                     )}
                   </div>
                 </div>
-              </div>
-            )}
+            </>))}
 
-            </>)}
-
-            {zakladka === 'wyglad' && (<>
-            {/* Okładka: miniatura na liście `/turnieje` i (od 2026-11-08)
-                szeroki baner na górze strony turnieju. */}
-            <div className="rounded-2xl border border-slate-100 dark:border-slate-700 bg-white dark:bg-slate-800 p-4">
-              <h2 className="mb-3 text-sm font-semibold text-ink">Okładka</h2>
-              <div className="relative h-28 overflow-hidden rounded-xl bg-gradient-to-br from-primary-700 to-primary-900">
-                {turniej.okladkaUrl && (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={turniej.okladkaUrl} alt="" className="h-full w-full object-cover" />
-                )}
-                <div className="absolute inset-0 flex items-center justify-center bg-black/20">
-                  <CoverUpload
-                    currentUrl={turniej.okladkaUrl}
-                    path={`turnieje/${id}/cover`}
-                    onSaved={async (url) => {
-                      try {
-                        await setOkladkaTurnieju(id, url ?? null);
-                        setTurniej((t) => (t ? { ...t, okladkaUrl: url ?? undefined } : t));
-                      } catch { toast('Nie udało się zapisać okładki', 'error'); }
-                    }}
-                  />
-                </div>
-              </div>
-            </div>
-
-            <div className="rounded-2xl border border-slate-100 dark:border-slate-700 bg-white dark:bg-slate-800 p-4 space-y-3">
-              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300">Nazwa turnieju</label>
-              <input
-                defaultValue={szkic.nazwa ?? turniej.nazwa}
-                onChange={(e) => ustawWSzkicu('nazwa', e.target.value, turniej.nazwa)}
-                className={inputCls}
-              />
-              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300">Opis</label>
-              <textarea
-                defaultValue={szkic.opis ?? turniej.opis ?? ''}
-                onChange={(e) => ustawWSzkicu('opis', e.target.value, turniej.opis ?? '')}
-                rows={3}
-                className={inputCls}
-              />
-              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300">Regulamin</label>
-              <textarea
-                defaultValue={szkic.regulamin ?? turniej.regulamin ?? ''}
-                onChange={(e) => ustawWSzkicu('regulamin', e.target.value, turniej.regulamin ?? '')}
-                rows={3}
-                className={inputCls}
-              />
-            </div>
-
-            {sekcjeMediow}
-            </>)}
-
-            {zakladka === 'ustawienia' && (<>
-            {/* EKRAN NA HALĘ (180, 2026-11-21): ogłoszenie i link ze zbiórką
-                wpisuje się tu, w bazie, nie w adresie ekranu. Organizator
-                zmienia je z telefonu, a ekran na rzutniku podchwytuje zmianę
-                przy najbliższym odświeżeniu (15 s). Zapis tym samym paskiem
-                „Zapisz zmiany” co reszta Ustawień. */}
-            <div className="rounded-2xl border border-slate-100 dark:border-slate-700 bg-white dark:bg-slate-800 p-4 space-y-3">
+            {wiersz('widocznosc', `Kto widzi ${slowo.biernik}`, turniej.widocznosc === 'publiczny' ? 'Każdy, jest na liście w Bojo' : 'Tylko osoby z linkiem', 'widocznosc' in szkic, (<>
               <div>
-                {/* „Ekran na halę” i „Wyniki na telewizor” nie mówiły, co to
-                    jest (uwagi właściciela 2026-11-25). „Tablica wyników” z opisem, gdzie się wyświetla. */}
-                <h2 className="text-sm font-semibold text-ink">Wyniki na TV</h2>
-                <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                  Gotowa do wyświetlenia na telewizorze, telebimie albo projektorze: bieżący mecz, wyniki, tabele i terminarz. Ogłoszenie i kod QR zbiórki też się na niej pokażą.
+                <SegmentedToggle
+                  value={szkic.widocznosc ?? turniej.widocznosc}
+                  onChange={(v) => ustawWSzkicu('widocznosc', v, turniej.widocznosc)}
+                  ariaLabel="Widoczność turnieju"
+                  options={[
+                    { value: 'publiczny', label: 'Na liście turniejów' },
+                    { value: 'na_link', label: 'Tylko z linku' },
+                  ]}
+                />
+                <p className="mt-1 text-xs text-slate-500">
+                  „Tylko z linku": turnieju nie ma na liście w Bojo, ale każdy, kto dostanie link, go zobaczy.
                 </p>
               </div>
+            </>))}
+
+            {wiersz('dzien', liga ? 'Telewizor, plakat, instrukcja' : 'Dzień turnieju', 'Wyniki na telewizorze, plakat z kodem QR, instrukcja', 'ekranKomunikat' in szkic || 'ekranLink' in szkic || 'ekranLinkOpis' in szkic, (<>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Ekran na telewizor albo projektor pokazuje bieżący mecz, wyniki, tabele i terminarz. Ogłoszenie i kod QR zbiórki też się na nim pokażą.
+              </p>
               <label htmlFor="ekran-komunikat" className="block text-sm font-medium text-slate-700 dark:text-slate-300">Ogłoszenie na ekranie</label>
               <textarea
                 id="ekran-komunikat"
@@ -2363,260 +2615,28 @@ export default function PanelClient() {
                   <BookOpen className="h-4 w-4" aria-hidden /> Instrukcja dla kapitanów i zawodników
                 </Link>
               </div>
-            </div>
+              <div className="border-t border-slate-100 pt-3 dark:border-slate-700">
+                <p className="mb-1.5 text-sm font-medium text-slate-700 dark:text-slate-300">Kto wpisuje wyniki</p>
+                <Button variant="outline" onClick={() => naMiejsce('ustawienia', undefined, 'ludzie')} className="min-h-[44px] w-full">Dodaj osobę do stolika</Button>
+              </div>
+            </>))}
 
-            {/* TERMIN, MIEJSCE I DRUŻYNY. Do 2026-11-08 po utworzeniu turnieju
-                nie dało się zmienić żadnej z tych rzeczy: „jednak start o 9:00"
-                kończyło się kasowaniem turnieju. Format zmienia się tylko przed
-                pierwszym terminarzem, bo od niego zależy układ meczów. */}
-            <div className="rounded-2xl border border-slate-100 dark:border-slate-700 bg-white dark:bg-slate-800 p-4 space-y-3">
-              <h2 className="text-sm font-semibold text-ink">Termin, miejsce i drużyny</h2>
-              {/* `items-end` + `min-w-0`: pola daty i godziny w Safari mają własną
-                  minimalną szerokość i wychodziły poza kartę (zgłoszenie 2026-11-22). */}
-              <div className="grid grid-cols-2 items-end gap-3">
-                <div className="min-w-0">
-                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-300">Data startu</label>
-                  <PoleDaty
-                    defaultValue={szkic.dataStartu ?? turniej.dataStartu}
-                    onChange={(e) => ustawWSzkicu('dataStartu', e.target.value, turniej.dataStartu)}
-                    aria-label="Data startu"
-                    className={inputCls}
-                  />
-                </div>
-                <div className="min-w-0">
-                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-300">Godzina startu</label>
-                  <input
-                    type="time"
-                    defaultValue={szkic.godzinaStartu ?? (turniej.godzinaStartu ?? '').slice(0, 5)}
-                    onChange={(e) => ustawWSzkicu('godzinaStartu', e.target.value, (turniej.godzinaStartu ?? '').slice(0, 5))}
-                    className={`${inputCls} min-w-0 appearance-none`}
-                  />
-                </div>
-              </div>
-              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300">Miejsce</label>
-              <input
-                defaultValue={szkic.miejsceNazwa ?? turniej.miejsceNazwa ?? ''}
-                maxLength={80}
-                onChange={(e) => ustawWSzkicu('miejsceNazwa', e.target.value, turniej.miejsceNazwa ?? '')}
-                className={inputCls}
-              />
-              <div className="grid grid-cols-2 items-end gap-3">
-                <div className="min-w-0">
-                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-300">Maks. drużyn</label>
-                  <input
-                    type="number" min={2} max={64}
-                    defaultValue={szkic.maxDruzyn ?? turniej.maxDruzyn}
-                    onChange={(e) => ustawWSzkicu('maxDruzyn', Number(e.target.value), turniej.maxDruzyn)}
-                    className={inputCls}
-                  />
-                </div>
-                <div className="min-w-0">
-                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-300">Maks. zawodników w drużynie</label>
-                  <input
-                    type="number" min={1} max={40}
-                    defaultValue={szkic.maxZawodnikow ?? turniej.maxZawodnikow}
-                    onChange={(e) => ustawWSzkicu('maxZawodnikow', Number(e.target.value), turniej.maxZawodnikow)}
-                    className={inputCls}
-                  />
-                </div>
-              </div>
-              {/* 187: zmiana nazwy przez kapitana. Pilnuje jej wyzwalacz w bazie;
-                  wycofanie drużyny kapitan może już tylko poprosić organizatora. */}
-              <label htmlFor="nazwa-kapitana" className="block text-sm font-medium text-slate-700 dark:text-slate-300">Kapitan może zmienić nazwę drużyny</label>
-              <select
-                id="nazwa-kapitana"
-                defaultValue={szkic.kapitanZmieniaNazwe ?? turniej.kapitanZmieniaNazwe}
-                onChange={(e) => ustawWSzkicu('kapitanZmieniaNazwe', e.target.value as KapitanZmieniaNazwe, turniej.kapitanZmieniaNazwe)}
-                className={inputCls}
-              >
-                <option value="do_zamkniecia_zapisow">Do zamknięcia zapisów</option>
-                <option value="zawsze">Zawsze</option>
-                <option value="nigdy">Nigdy (zmienia tylko organizator)</option>
-              </select>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Wycofać drużynę może tylko organizator. Kapitan wysyła prośbę o wycofanie.
-              </p>
-              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300">Wpisowe za drużynę (zł)</label>
-              <input
-                type="text" inputMode="decimal"
-                defaultValue={(() => {
-                  const g = szkic.wpisoweGrosze ?? turniej.wpisoweGrosze;
-                  return g > 0 ? String(g / 100) : '';
-                })()}
-                placeholder="0"
-                onChange={(e) => ustawWSzkicu(
-                  'wpisoweGrosze',
-                  Math.max(0, Math.round((parseFloat(e.target.value.replace(',', '.')) || 0) * 100)),
-                  turniej.wpisoweGrosze,
-                )}
-                className={inputCls}
-              />
-              <label className="flex items-start gap-2.5 text-sm text-slate-700 dark:text-slate-300">
-                <input
-                  type="checkbox"
-                  checked={szkic.wpisoweBezKwoty ?? turniej.wpisoweBezKwoty}
-                  onChange={(e) => ustawWSzkicu('wpisoweBezKwoty', e.target.checked, turniej.wpisoweBezKwoty)}
-                  className="mt-0.5 h-4 w-4 rounded border-slate-300"
-                />
-                <span>
-                  Wpisowe jest, ale nie podawaj kwoty
-                  <span className="block text-xs text-slate-500 dark:text-slate-400">
-                    Strona turnieju i udostępniany link pokażą „Wpisowe od drużyny” bez ceny. Kwota wyżej może zostać pusta.
-                  </span>
-                </span>
-              </label>
-              <div>
-                <label className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">Format</label>
-                <select
-                  value={szkic.format ?? turniej.format}
-                  disabled={mecze.length > 0}
-                  onChange={(e) => ustawWSzkicu('format', e.target.value as Turniej['format'], turniej.format)}
-                  className={inputCls}
-                >
-                  {(['grupy_puchar', 'grupy_finalowa', 'puchar', 'liga'] as const).map((f) => (
-                    <option key={f} value={f}>{FORMAT_LABEL[f]}</option>
-                  ))}
-                </select>
-                {mecze.length > 0 && (
-                  <p className="mt-1 text-xs text-slate-500">Format zmienisz po usunięciu terminarza (Terminarz → Wygeneruj od nowa).</p>
-                )}
-              </div>
-              <div>
-                <label className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">Kto widzi turniej</label>
-                <SegmentedToggle
-                  value={szkic.widocznosc ?? turniej.widocznosc}
-                  onChange={(v) => ustawWSzkicu('widocznosc', v, turniej.widocznosc)}
-                  ariaLabel="Widoczność turnieju"
-                  options={[
-                    { value: 'publiczny', label: 'Na liście turniejów' },
-                    { value: 'na_link', label: 'Tylko z linku' },
-                  ]}
-                />
-                <p className="mt-1 text-xs text-slate-500">
-                  „Tylko z linku": turnieju nie ma na liście w Bojo, ale każdy, kto dostanie link, go zobaczy.
-                </p>
-              </div>
-            </div>
-
-            {/* ARENY w Ustawieniach, nie w terminarzu (2026-11-20). Arena to
-                każde miejsce, gdzie w tym samym czasie toczy się mecz: boisko,
-                hala, kort. Przy dwóch i więcej aren terminarz pozwala wskazać
-                arenę każdego meczu („Zmień godziny i areny”). */}
-            <div className="rounded-2xl border border-slate-100 dark:border-slate-700 bg-white dark:bg-slate-800 p-4 space-y-3">
-              <div>
-                <h2 className="text-sm font-semibold text-ink">Areny</h2>
-                <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                  Boisko, hala, kort: każde miejsce, na którym w tym samym czasie gra się mecz.
-                </p>
-              </div>
-              {areny.map((a) => (
-                <div key={a.id} className="flex items-center gap-2">
-                  <input
-                    defaultValue={szkicAren[a.id] ?? a.nazwa}
-                    aria-label={`Nazwa areny ${a.nazwa}`}
-                    onChange={(e) => {
-                      const v = e.target.value;
-                      setSzkicAren((s) => {
-                        const nowy = { ...s };
-                        if (v.trim() === a.nazwa || v.trim() === '') delete nowy[a.id]; else nowy[a.id] = v;
-                        return nowy;
-                      });
-                    }}
-                    className={inputCls}
-                  />
-                  {areny.length > 1 && (
-                    <button onClick={() => usunAreneAkcja(a.id)} className="flex h-11 w-11 shrink-0 items-center justify-center text-slate-400 hover:text-red-500" aria-label={`Usuń arenę ${a.nazwa}`}>
-                      <XIcon className="h-4 w-4" />
-                    </button>
-                  )}
-                </div>
-              ))}
-              <div className="flex gap-2">
-                <input
-                  value={nowaArenaNazwa}
-                  onChange={(e) => setNowaArenaNazwa(e.target.value)}
-                  placeholder="np. Hala B, Kort 1"
-                  aria-label="Nazwa nowej areny"
-                  className={inputCls}
-                />
-                <Button size="sm" variant="outline" onClick={dodajAreneAkcja} disabled={nowaArenaNazwa.trim().length < 1} className="shrink-0 inline-flex items-center gap-1.5">
-                  <Plus className="h-4 w-4" /> Dodaj
-                </Button>
-              </div>
-            </div>
-
-            <div className="rounded-2xl border border-slate-100 dark:border-slate-700 bg-white dark:bg-slate-800 p-4 space-y-3">
-              <h2 className="text-sm font-semibold text-ink">Zasady gry</h2>
-              <ZasadyGry
-                format={szkic.format ?? turniej.format}
-                sport={szkic.sport ?? turniej.sport}
-                wartosci={zasadyEdycja ?? zasadyTurnieju}
-                onChange={(z) => setZasadyEdycja((w) => {
-                  const nowe = { ...(w ?? zasadyTurnieju), ...z };
-                  // Powrót do wartości z bazy zdejmuje szkic zasad.
-                  const bezZmian = (Object.keys(nowe) as (keyof WartosciZasad)[]).every((k) => nowe[k] === zasadyTurnieju[k]);
-                  return bezZmian ? null : nowe;
-                })}
-              />
-              <p className="text-xs text-slate-500">Czas meczu i przerwa liczą godziny przy generowaniu terminarza. Zmiana nie przesuwa godzin w gotowym terminarzu, ale zegar meczu od razu liczy nowy czas.</p>
-            </div>
-
-            {maWpisowe(turniej) && (
-              <div className="rounded-2xl border border-slate-100 dark:border-slate-700 bg-white dark:bg-slate-800 p-4 space-y-3">
-                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300">
-                  Numer BLIK do wpisowego {blikTelefon && <span className="font-normal text-primary-700">(zapisany)</span>}
-                </label>
-                <div className="flex gap-2">
-                  <input
-                    value={blikWpis}
-                    onChange={(e) => setBlikWpis(formatBlikPhone(e.target.value))}
-                    placeholder="500 600 700"
-                    className={inputCls}
-                  />
-                  <Button size="sm" onClick={zapiszBlikAkcja} disabled={blikPhoneDigits(blikWpis).length !== 9} className="shrink-0">
-                    Zapisz
-                  </Button>
-                </div>
-                <p className="text-xs text-slate-400">Zobaczą go kapitanowie zgłoszonych drużyn.</p>
-              </div>
-            )}
-
-            <div className="rounded-2xl border border-slate-100 dark:border-slate-700 bg-white dark:bg-slate-800 p-4 space-y-3">
-              {/* Termin graniczny obok ręcznego zamknięcia, nie zamiast niego:
-                  data pilnuje zapisów, gdy organizator o nich zapomni, a
-                  przycisk zamyka je wcześniej, gdy komplet zbierze się szybciej. */}
-              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300">Zapisy do</label>
-              <PoleDaty
-                aria-label="Zapisy do"
-                defaultValue={(szkic.zapisyDo ?? turniej.zapisyDo ?? '').slice(0, 10)}
-                max={szkic.dataStartu ?? turniej.dataStartu}
-                onChange={(e) => {
-                  const zBazy = turniej.zapisyDo ? `${turniej.zapisyDo.slice(0, 10)}T23:59:59` : '';
-                  ustawWSzkicu('zapisyDo', e.target.value ? `${e.target.value}T23:59:59` : '', zBazy);
-                }}
-                className={inputCls}
-              />
-              <p className="text-xs text-slate-400">
-                Po tym dniu nikt nie zgłosi drużyny. Puste = zapisy zamykasz ręcznie.
-              </p>
-
-              <Button variant="outline" onClick={zamknijLubOtworzZapisy} className="w-full">
-                {turniej.status === 'zamkniete_zapisy' ? 'Otwórz zapisy' : 'Zamknij zapisy'}
-              </Button>
-              <div className="flex items-center justify-between gap-3 pt-1">
+            {wiersz('usun', `Odwołaj albo usuń ${slowo.biernik}`, 'Drużyny dostaną powiadomienie o odwołaniu', false, (<>
+              <div className="flex flex-wrap items-center gap-x-6">
                 {turniej.status !== 'odwolany' && (
-                  <button onClick={odwolaj} className="inline-flex items-center gap-1.5 text-xs text-slate-400 transition-colors hover:text-red-600">
-                    <Ban className="h-3.5 w-3.5" /> Odwołaj {slowo.biernik}
+                  <button onClick={odwolaj} className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-medium text-slate-600 transition-colors hover:text-red-600 dark:text-slate-300">
+                    <Ban className="h-4 w-4" /> Odwołaj {slowo.biernik}
                   </button>
                 )}
                 {uprawnienia?.jestOrganizatorem && (
-                  <button onClick={usunTurniej} className="inline-flex items-center gap-1.5 text-xs text-slate-400 transition-colors hover:text-red-600">
-                    <Trash2 className="h-3.5 w-3.5" /> Usuń {slowo.biernik}
+                  <button onClick={usunTurniej} className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-medium text-slate-600 transition-colors hover:text-red-600 dark:text-slate-300">
+                    <Trash2 className="h-4 w-4" /> Usuń {slowo.biernik}
                   </button>
                 )}
               </div>
-            </div>
-            </>)}
+            </>))}
+
+            </div>)}
           </div>
         )}
         </div>
@@ -2637,7 +2657,7 @@ export default function PanelClient() {
         </div>
       )}
       {oknoPotwierdzenia}
-      {kodQr && <OknoKoduQr {...kodQr} onZamknij={() => setKodQr(null)} />}
+      {oknoLinkow && <WyslijLinkiKapitanom turniej={turniej} adres={adresTurnieju} onZamknij={() => { setOknoLinkow(false); void wczytaj(); }} />}
     </div>
   );
 }

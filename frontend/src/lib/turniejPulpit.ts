@@ -13,8 +13,8 @@
  */
 
 import { czasGryMeczu } from './zegarMeczu';
-import { liczDruzynyWTurnieju } from './turniejEtykiety';
-import { plural, withCount } from './plural';
+import { wymaganeKarne } from './turniejWynik';
+import type { OpcjePotwierdzenia } from './usePotwierdzenie';
 import type { Turniej, TurniejDruzyna, TurniejMecz } from '@/types';
 import { maWpisowe } from './turniejWpisowe';
 
@@ -24,60 +24,22 @@ export interface PozycjaPulpitu {
   klucz: string;
   stan: StanPozycji;
   tekst: string;
-  /** Dokąd prowadzi, gdy jest co zrobić — nazwa zakładki panelu. */
-  zakladka?: 'druzyny' | 'ludzie' | 'terminarz' | 'ustawienia';
 }
 
 /**
- * Lista rzeczy do zrobienia przed pierwszym gwizdkiem.
- *
- * Kolejność jest kolejnością blokad: bez drużyn nie ma terminarza, bez
- * terminarza nie ma czego prowadzić. Wpisowe i BLIK stoją niżej, bo turniej
- * bez nich się odbędzie.
+ * Wpisowe i numer BLIK przed startem. Drużyny, zgłoszenia i terminarz liczy
+ * od 2026-12-23 karta „Następny krok” (`lib/nastepnyKrok.ts`); te dwie rzeczy
+ * stoją obok niej, bo turniej bez nich się odbędzie.
  */
-export function pulpitPrzedTurniejem(
-  t: Pick<Turniej, 'maxDruzyn' | 'wpisoweGrosze'> & { wpisoweBezKwoty?: boolean },
+export function brakiWpisowego(
+  t: Pick<Turniej, 'wpisoweGrosze'> & { wpisoweBezKwoty?: boolean },
   druzyny: readonly Pick<TurniejDruzyna, 'status' | 'wpisoweOplaconeAt'>[],
-  mecze: readonly unknown[],
   maNumerBlik: boolean,
 ): PozycjaPulpitu[] {
   const przyjete = druzyny.filter((d) => d.status === 'przyjeta');
-  const czekajace = druzyny.filter((d) => d.status === 'zgloszona');
   const oplacone = przyjete.filter((d) => d.wpisoweOplaconeAt);
 
   const pozycje: PozycjaPulpitu[] = [];
-
-  // Ta sama liczba co na kafelku listy i na stronie turnieju: PRZYJĘTE.
-  // Spójność między powierzchniami była wymagana od początku, zmieniła się
-  // tylko strona, z której ją bierzemy — patrz `zajmujeMiejsce()`. Czekające
-  // zgłoszenia mają niżej własny wiersz, więc pulpit nic nie traci.
-  const wTurnieju = liczDruzynyWTurnieju(druzyny);
-  pozycje.push({
-    klucz: 'druzyny',
-    stan: wTurnieju >= t.maxDruzyn ? 'gotowe' : wTurnieju >= 2 ? 'uwaga' : 'brak',
-    tekst: `${wTurnieju} z ${t.maxDruzyn} drużyn`,
-    zakladka: 'druzyny',
-  });
-
-  if (czekajace.length > 0) {
-    pozycje.push({
-      klucz: 'zgloszenia',
-      stan: 'uwaga',
-      // Odmiana przez `plural()`, nie przez `=== 1`. Uproszczenie do dwóch
-      // form daje „2 zgłoszeń czeka" zamiast „2 zgłoszenia czekają": polski
-      // ma trzy formy, a liczebnik odmienia też czasownik obok.
-      tekst: `${withCount(czekajace.length, 'zgłoszenie', 'zgłoszenia', 'zgłoszeń')} ${
-        plural(czekajace.length, 'czeka', 'czekają', 'czeka')} na decyzję`,
-      zakladka: 'druzyny',
-    });
-  }
-
-  pozycje.push({
-    klucz: 'terminarz',
-    stan: mecze.length > 0 ? 'gotowe' : 'brak',
-    tekst: mecze.length > 0 ? 'Terminarz wygenerowany' : 'Terminarz niewygenerowany',
-    zakladka: 'terminarz',
-  });
 
   if (maWpisowe(t)) {
     pozycje.push({
@@ -88,13 +50,11 @@ export function pulpitPrzedTurniejem(
       tekst: przyjete.length === 0
         ? 'Wpisowe: nie ma jeszcze przyjętych drużyn'
         : `Wpisowe opłacone: ${oplacone.length} z ${przyjete.length}`,
-      zakladka: 'druzyny',
     });
     pozycje.push({
       klucz: 'blik',
       stan: maNumerBlik ? 'gotowe' : 'brak',
       tekst: maNumerBlik ? 'Numer BLIK podany' : 'Nie masz numeru BLIK, więc kapitanowie nie wiedzą, gdzie zapłacić',
-      zakladka: 'ustawienia',
     });
   }
 
@@ -260,4 +220,36 @@ export function meczeTejSamejGodziny<T extends Pick<TurniejMecz, 'id' | 'zaplano
   const godzina = new Date(pierwszy.zaplanowanyAt).getTime();
   return najblizsze.filter((m) => m.id === pierwszy.id
     || (!!m.zaplanowanyAt && new Date(m.zaplanowanyAt).getTime() === godzina && !!m.druzynaAId && !!m.druzynaBId));
+}
+
+/**
+ * Mecz, który już trwa tam, gdzie ma się zacząć `m`. Przy jednym boisku każdy
+ * trwający; przy kilku tylko ten z tym samym boiskiem (bez wpisanego boiska
+ * nie wiadomo, więc nie pytamy).
+ */
+export function meczNaTymSamymBoisku<T extends Pick<TurniejMecz, 'id' | 'status' | 'arenaId'>>(
+  m: Pick<TurniejMecz, 'id' | 'arenaId'>, mecze: readonly T[], liczbaAren: number,
+): T | undefined {
+  return mecze.find((x) => x.id !== m.id && x.status === 'trwa' && (liczbaAren <= 1 || (!!m.arenaId && x.arenaId === m.arenaId)));
+}
+
+/**
+ * „Na »Boisko 1« trwa M1. Zakończyć go?”. Remis w meczu pucharowym potrzebuje
+ * karnych, więc wtedy zamiast końca jednym dotknięciem jest przejście do M1.
+ */
+export function pytanieOZajeteBoisko(
+  m: Pick<TurniejMecz, 'numer'>,
+  trwajacy: Pick<TurniejMecz, 'numer' | 'faza' | 'wynikA' | 'wynikB'>,
+  boisko?: string,
+): OpcjePotwierdzenia & { doDokonczenia: boolean } {
+  const doDokonczenia = wymaganeKarne(trwajacy.faza, trwajacy.wynikA, trwajacy.wynikB);
+  return {
+    doDokonczenia,
+    tytul: `Na ${boisko ? `„${boisko}”` : 'boisku'} trwa M${trwajacy.numer}. Zakończyć go?`,
+    konsekwencje: doDokonczenia
+      ? [`W M${trwajacy.numer} jest remis ${trwajacy.wynikA}:${trwajacy.wynikB}, trzeba wpisać karne`]
+      : [`Wynik M${trwajacy.numer} ${trwajacy.wynikA}:${trwajacy.wynikB} trafi do tabeli`, 'Pomyłkę poprawisz na stronie meczu'],
+    potwierdzLabel: doDokonczenia ? `Wpisz karne w M${trwajacy.numer}` : `Zakończ M${trwajacy.numer} i zacznij M${m.numer}`,
+    akcjaDodatkowaLabel: `Zacznij M${m.numer} mimo to`,
+  };
 }

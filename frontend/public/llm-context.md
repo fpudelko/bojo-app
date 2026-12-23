@@ -8,7 +8,7 @@
 > Nazwa Bojo pokrywa się z potocznym polskim słowem oznaczającym boisko; ten
 > dokument dotyczy aplikacji bojo.pl.
 
-**Stan na:** 2026-12-23 · migracja `224` · 73 tabele
+**Stan na:** 2026-12-23 · migracja `225` · 74 tabele
 
 ---
 
@@ -544,6 +544,29 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
 
+### 2026-12-23 (2) — Turniej w Bojo: „Następny krok”, linki dla kapitanów i pole „Co chcesz zrobić?” dla organizatora
+
+PROBLEM: organizator turnieju w Bojo miał kilkadziesiąt ustawień na jednym ekranie
+i nie wiedział, co zrobić najpierw. Najważniejsza czynność (wysłać kapitanom linki,
+żeby sami zebrali składy) była schowana za przyciskiem w zakładce „Drużyny”.
+
+ROZWIĄZANIE BOJO: na górze strony turnieju i w „Prowadź” organizator widzi kartę
+„Następny krok” z jednym przyciskiem i paskiem sześciu kroków: drużyny, kapitanowie,
+terminarz, składy, dzień turnieju, start. Okno „Wyślij linki kapitanom” otwiera się samo
+przy drugim i trzecim wejściu organizatora, jeśli jakaś drużyna nie dostała linku; da się
+je odłożyć do jutra albo wyłączyć („Składy wpiszę samodzielnie”). Pole „Co chcesz
+zrobić?” przyjmuje zwykłe zdanie („dodać sędziego”) i prowadzi do właściwego miejsca.
+Ustawienia są zwinięte do wierszy z bieżącą wartością. Listę drużyn i skład drużyny da
+się wkleić naraz. „Pokaż, jak to działa” to trzykrokowe animacje. Start turnieju przed
+terminem pyta o potwierdzenie i da się go cofnąć, dopóki żaden mecz nie ruszył. Start
+meczu na zajętym boisku pyta, czy zakończyć poprzedni. Kapitan (a bez kapitana
+organizator) dostaje powiadomienie, gdy zawodnik dołącza z linku.
+
+MECHANIKA: `components/turnieje/AsystentOrganizatora.tsx`, `WyslijLinkiKapitanom.tsx`,
+`PokazJakToDziala.tsx`, `WklejListe.tsx`, `components/ui/CoChceszZrobic.tsx`,
+`lib/nastepnyKrok.ts`, `lib/coChceszZrobic.ts`, `content/akcjeTurnieju.ts`, tabela
+`turniej_organizator_stan`, migracja `225`. Szczegóły: [docs/funkcje.md](./funkcje.md).
+
 ### 2026-12-23 — Bojo: przygotowany SMS do gościa bez konta (jeszcze niewłączony)
 
 PROBLEM: osoba dopisana do meczu Bojo ręcznie, bez konta i bez e-maila, nie dowiadywała
@@ -773,36 +796,3 @@ PYTANIA:
 - Czy organizator meczu w Bojo dostaje powiadomienie, gdy ktoś dołączy?
 - Czy nowy mecz w Bojo jest domyślnie publiczny czy prywatny?
 - Czy prywatny mecz w Bojo widać w Google?
-
-### 2026-12-20 (5) — Bojo: koszt obiektu nie zmienia się przy zmianie liczby miejsc, zamknięte zapisy wygrywają z kompletem
-
-PROBLEM: w edycji meczu Bojo zmniejszenie liczby miejsc z 14 do 4 przy koszcie obiektu
-280 zł samo zmieniało koszt obiektu na 80 zł (opłata zostawała 20 zł od osoby), a okno
-potwierdzenia wymieniało tylko „Liczba miejsc 14 → 4”. Rozliczenie pokazywało jedno
-„Brakuje 260 zł”, mieszając niezapłacone wpłaty zapisanych z kosztem wolnych miejsc,
-a udział organizatora nazywało „płaci za boisko 20 zł”. Strona meczu z kompletem
-i zamkniętymi zapisami mówiła „Komplet: dołącz do rezerwy” nad „Zapisy zamknięte”.
-Kliknięcie jedynej zaznaczonej gotówki w kreatorze zostawiało mecz bez sposobu
-płatności. Podsumowanie kreatora powtarzało nazwę obiektu w adresie.
-
-ROZWIĄZANIE BOJO: w edycji w trybie „za cały obiekt” koszt obiektu stoi, a opłata od
-osoby przelicza się z liczby miejsc; pod polem stoi „Opłata od osoby zmieni się
-z 20,00 zł na 70,00 zł”. Okno „Zapisać zmiany?” ma wiersz „Koszt obiektu: 280,00 zł →
-80,00 zł”, gdy zmienia się iloczyn opłaty i miejsc. W trybie „od osoby” podpis mówi,
-że suma to wpłaty graczy, nie cena wynajmu. Rozliczenie ma wiersze „Opłacasz obiekt”,
-„Twój udział”, „Zebrane od graczy”, „Do wpłaty od zapisanych” i „Niepokryty koszt
-wolnych miejsc”. Licznik miejsc przy zamkniętych zapisach mówi „Zapisy zamknięte”.
-Ostatniego sposobu płatności nie da się odznaczyć; żeby zmienić, wybiera się najpierw
-inny. Podsumowanie kreatora: etykieta nad pełnoszeroką wartością, pod nazwą obiektu
-ulica i miasto. Na komputerze (od 1024 px) zakładka „Skład” ma skład po lewej, dane
-meczu po prawej. Drobne: link „Chcesz po prostu zagrać? Znajdź mecz” na stronie
-głównej, wszystkie wejścia szukania na `/mapa?gry=1`, bez „0 / 0” w pustym wyniku,
-„Zobacz, jak działa” zamiast drugiego „Zorganizuj turniej”, bursztynowe „Utwórz
-turniej”, „Załóż ekipę”, „Wchodzę” i „Zapisz zmiany”, „0 goli” na profilu, potwierdzenie
-rezerwy mówi o ofercie zwolnionego miejsca, nie o przypomnieniu.
-
-MECHANIKA: `app/wydarzenia/[id]/edytuj/page.tsx`, `policzZmiany()` w
-`lib/zmianyMeczu.ts` (klucz `kosztObiektu`, bez powiadomienia), rozliczenie
-w `app/wydarzenia/[id]/EventDetailClient.tsx`, `components/events/EventPaymentFields.tsx`,
-`ulicaIMiasto()` w `lib/eventSummary.ts`, `app/wydarzenia/nowe/PodsumowanieMeczu.tsx`.
-Bez migracji.

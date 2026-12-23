@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  pulpitPrzedTurniejem, postepTurnieju, meczeDoWpisania, mozeRozpoczacTurniej,
+  brakiWpisowego, meczNaTymSamymBoisku, postepTurnieju, meczeDoWpisania, mozeRozpoczacTurniej,
 } from '@/lib/turniejPulpit';
 import type { TurniejMecz } from '@/types';
 
@@ -18,70 +18,19 @@ const mecz = (n: Partial<TurniejMecz> = {}): TurniejMecz => ({
   createdAt: '2026-10-01T08:00:00Z', ...n,
 } as TurniejMecz);
 
-describe('pulpitPrzedTurniejem', () => {
-  const turniej = { maxDruzyn: 8, wpisoweGrosze: 10000 };
-
-  it('liczy WYŁĄCZNIE przyjęte, a czekające pokazuje osobnym wierszem', () => {
-    // Reguła jest wspólna z kafelkiem listy i ze stroną turnieju
-    // (`liczDruzynyWTurnieju`), i od 2026-09-22 znaczy: przyjęte.
-    //
-    // Wcześniej liczyły się także czekające, żeby pulpit i kafelek nie
-    // pokazywały dwóch różnych liczb. Spójność została, ale ceną było
-    // kłamstwo w drugą stronę: „3 z 8" nie odróżniało turnieju prawie
-    // pełnego od takiego, w którym przyjęte są dwie drużyny, a reszta
-    // czeka na decyzję. Czekające mają własny wiersz, więc pulpit nic
-    // nie traci — decyzja właściciela po audycie UX.
-    const p = pulpitPrzedTurniejem(
-      turniej,
-      [druzyna('przyjeta'), druzyna('przyjeta'), druzyna('zgloszona'), druzyna('odrzucona')],
-      [],
-      false,
-    );
-    expect(p.find((x) => x.klucz === 'druzyny')?.tekst).toBe('2 z 8 drużyn');
-    expect(p.find((x) => x.klucz === 'zgloszenia')?.tekst).toBe('1 zgłoszenie czeka na decyzję');
-  });
-
-  it('wycofana i odrzucona zwalniają miejsce', () => {
-    const p = pulpitPrzedTurniejem(
-      turniej,
-      [druzyna('przyjeta'), druzyna('odrzucona'), druzyna('wycofana')],
-      [],
-      false,
-    );
-    expect(p.find((x) => x.klucz === 'druzyny')?.tekst).toBe('1 z 8 drużyn');
-  });
-
-  it('czekające zgłoszenia pokazują się osobno — to decyzja do podjęcia', () => {
-    const p = pulpitPrzedTurniejem(turniej, [druzyna('zgloszona'), druzyna('zgloszona')], [], false);
-    const poz = p.find((x) => x.klucz === 'zgloszenia');
-    // Polski ma TRZY formy, a liczebnik odmienia też czasownik obok.
-    // Uproszczenie do „1 zgłoszenie / N zgłoszeń" dawało „2 zgłoszeń czeka",
-    // czyli błąd widoczny w panelu przy każdej drugiej drużynie (audyt 5).
-    expect(poz?.tekst).toBe('2 zgłoszenia czekają na decyzję');
-    expect(poz?.stan).toBe('uwaga');
-  });
-
-  it('nie wymyśla pozycji o zgłoszeniach, gdy żadne nie czeka', () => {
-    const p = pulpitPrzedTurniejem(turniej, [druzyna('przyjeta')], [], false);
-    expect(p.find((x) => x.klucz === 'zgloszenia')).toBeUndefined();
-  });
-
-  it('brak terminarza to stan „brak", nie ostrzeżenie', () => {
-    expect(pulpitPrzedTurniejem(turniej, [], [], false).find((x) => x.klucz === 'terminarz')?.stan).toBe('brak');
-    expect(pulpitPrzedTurniejem(turniej, [], [mecz()], false).find((x) => x.klucz === 'terminarz')?.stan).toBe('gotowe');
-  });
+describe('brakiWpisowego', () => {
+  const turniej = { wpisoweGrosze: 10000 };
 
   it('wpisowe i BLIK pokazują się TYLKO przy płatnym turnieju', () => {
-    const darmowy = pulpitPrzedTurniejem({ maxDruzyn: 8, wpisoweGrosze: 0 }, [druzyna('przyjeta')], [], false);
+    const darmowy = brakiWpisowego({ wpisoweGrosze: 0 }, [druzyna('przyjeta')], false);
     expect(darmowy.find((x) => x.klucz === 'wpisowe')).toBeUndefined();
     expect(darmowy.find((x) => x.klucz === 'blik')).toBeUndefined();
   });
 
   it('wpisowe liczy się względem PRZYJĘTYCH drużyn', () => {
-    const p = pulpitPrzedTurniejem(
+    const p = brakiWpisowego(
       turniej,
       [druzyna('przyjeta', true), druzyna('przyjeta'), druzyna('zgloszona', true)],
-      [],
       true,
     );
     expect(p.find((x) => x.klucz === 'wpisowe')?.tekst).toBe('Wpisowe opłacone: 1 z 2');
@@ -89,12 +38,12 @@ describe('pulpitPrzedTurniejem', () => {
   });
 
   it('bez przyjętych drużyn nie pisze „0 z 0 opłaciło”', () => {
-    const p = pulpitPrzedTurniejem(turniej, [druzyna('zgloszona')], [], true);
+    const p = brakiWpisowego(turniej, [druzyna('zgloszona')], true);
     expect(p.find((x) => x.klucz === 'wpisowe')?.tekst).toBe('Wpisowe: nie ma jeszcze przyjętych drużyn');
   });
 
   it('brak numeru BLIK mówi, co z tego wynika dla kapitanów', () => {
-    const p = pulpitPrzedTurniejem(turniej, [druzyna('przyjeta')], [], false);
+    const p = brakiWpisowego(turniej, [druzyna('przyjeta')], false);
     expect(p.find((x) => x.klucz === 'blik')?.stan).toBe('brak');
     expect(p.find((x) => x.klucz === 'blik')?.tekst).toContain('kapitanowie');
   });
@@ -145,5 +94,18 @@ describe('mozeRozpoczacTurniej', () => {
     for (const status of ['szkic', 'trwa', 'zakonczony', 'odwolany'] as const) {
       expect(mozeRozpoczacTurniej({ status }, [{}])).toBe(false);
     }
+  });
+});
+
+describe('meczNaTymSamymBoisku', () => {
+  const trwa = mecz({ numer: 1, status: 'trwa', arenaId: 'a1' });
+  it('jedno boisko: każdy trwający mecz je zajmuje, także bez wpisanego boiska', () => {
+    expect(meczNaTymSamymBoisku(mecz({ numer: 2 }), [trwa], 1)?.numer).toBe(1);
+  });
+  it('kilka boisk: tylko mecz na tym samym; ten sam mecz i nieznane boisko nie blokują', () => {
+    expect(meczNaTymSamymBoisku(mecz({ numer: 2, arenaId: 'a1' }), [trwa], 3)?.numer).toBe(1);
+    expect(meczNaTymSamymBoisku(mecz({ numer: 2, arenaId: 'a2' }), [trwa], 3)).toBeUndefined();
+    expect(meczNaTymSamymBoisku(mecz({ numer: 2 }), [trwa], 3)).toBeUndefined();
+    expect(meczNaTymSamymBoisku(trwa, [trwa], 1)).toBeUndefined();
   });
 });

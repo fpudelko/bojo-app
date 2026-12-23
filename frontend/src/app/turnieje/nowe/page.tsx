@@ -209,17 +209,14 @@ export default function NowyTurniejPage() {
           </div>
 
           <div className="mt-6 rounded-2xl border border-slate-100 dark:border-slate-700 bg-white dark:bg-slate-800 p-4 text-sm text-slate-600 dark:text-slate-300 shadow-sm">
-            <p className="font-medium text-ink">Co dalej</p>
-            <p className="mt-1">
-              Gdy zgłoszą się drużyny, ustawisz boiska i wygenerujesz terminarz jednym przyciskiem.
-            </p>
-            <div className="mt-3 flex flex-wrap gap-2">
-              <Link prefetch={false} href={`/turnieje/${utworzony}/panel`}>
-                <Button size="sm" variant="outline">Panel turnieju</Button>
-              </Link>
-              <Link prefetch={false} href={`/turnieje/${utworzony}`}>
-                <Button size="sm" variant="outline">Zobacz stronę turnieju</Button>
-              </Link>
+            <p className="font-medium text-ink">Masz już listę drużyn?</p>
+            <p className="mt-1">Wklej ją naraz, a potem wyślij każdemu kapitanowi jego link.</p>
+            <Link prefetch={false} href={`/turnieje/${utworzony}/panel?tab=druzyny#dodaj-druzyne`} className="mt-3 block">
+              <Button variant="outline" className="min-h-[44px] w-full">Wklej listę drużyn</Button>
+            </Link>
+            <div className="mt-3 border-t border-slate-100 pt-3 dark:border-slate-700">
+              <p>Na stronie turnieju Bojo podpowie Ci każdy następny krok, od drużyn do pierwszego gwizdka.</p>
+              <Link prefetch={false} href={`/turnieje/${utworzony}`} className="mt-1 inline-flex min-h-[44px] items-center font-medium text-primary-600">Przejdź do turnieju</Link>
             </div>
           </div>
         </main>

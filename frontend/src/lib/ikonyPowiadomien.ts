@@ -129,6 +129,8 @@ export const IKONY: Record<string, IkonaPowiadomienia> = {
   turniej_prosba_rozpatrzona: { Ikona: CheckCircle,   klasa: 'bg-slate-100 text-slate-600',    rodzaj: 'Decyzja' },
   // Informacja, nie prośba (199): szary, nie niebieski — nic nie czeka na decyzję.
   turniej_to_ja:              { Ikona: UserPlus,      klasa: 'bg-slate-100 text-slate-600',    rodzaj: 'Skład' },
+  // Zawodnik dołączył z linku albo kapitan przejął drużynę (225): stan, nie prośba.
+  turniej_nowy_w_druzynie:    { Ikona: UserPlus,      klasa: 'bg-slate-100 text-slate-600',    rodzaj: 'Skład' },
   // Wynik zgłoszony przez kapitana (219): czeka na zatwierdzenie, więc
   // NIEBIESKI jak prośby. Odpowiedź dla kapitana neutralna.
   turniej_wynik_zgloszony:    { Ikona: ClipboardCheck, klasa: 'bg-blue-50 text-blue-600',      rodzaj: 'Wynik' },

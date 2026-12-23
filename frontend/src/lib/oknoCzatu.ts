@@ -226,13 +226,26 @@ export function useZnacznikKlawiatury(aktywny: boolean): void {
   useEffect(() => {
     if (!aktywny || typeof window === 'undefined' || !window.visualViewport) return;
     const znacznik = document.documentElement.dataset;
+    let ostatnioPisal = 0;
     const odepnij = nasluchujWidocznegoOkna(() => {
       const vv = window.visualViewport;
-      if (klawiaturaZaslania(wPoluTekstowym(document.activeElement), window.innerHeight, vv?.height ?? window.innerHeight, vv?.scale ?? 1)) {
+      const pisze = wPoluTekstowym(document.activeElement);
+      if (pisze) ostatnioPisal = Date.now();
+      // PASEK NIE WRACA POD PALEC (2026-12-23). Dotknięcie przycisku zabiera
+      // fokus z pola, więc pasek wracał MIĘDZY wciśnięciem a puszczeniem
+      // i łapał drugą połowę kliknięcia: „Dodaj 4 zawodników” przy dolnej
+      // krawędzi nie robił nic, bez żadnego błędu. Zdejmuje go dopiero pomiar
+      // spóźniony o `MS_NA_USTABILIZOWANIE`.
+      else if (znacznik.klawiatura === '1' && Date.now() - ostatnioPisal < MS_NA_USTABILIZOWANIE - 50) return;
+      if (klawiaturaZaslania(pisze, window.innerHeight, vv?.height ?? window.innerHeight, vv?.scale ?? 1)) {
         znacznik.klawiatura = '1';
       } else delete znacznik.klawiatura;
     });
+    // Pisze się dłużej niż jedno zdarzenie: chwilę zejścia z pola znaczy samo zejście.
+    const zejscie = (e: FocusEvent) => { if (wPoluTekstowym(e.target as Element | null)) ostatnioPisal = Date.now(); };
+    window.addEventListener('focusout', zejscie, true);
     return () => {
+      window.removeEventListener('focusout', zejscie, true);
       odepnij();
       delete znacznik.klawiatura;
     };

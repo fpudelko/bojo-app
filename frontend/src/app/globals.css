@@ -379,3 +379,10 @@ a {
 html[data-cookie-baner='1'] [data-pasek-meczu] {
   bottom: calc(var(--dol-bezpieczny) + var(--cookie-h, 0px));
 }
+
+/* Pokazy „jak to działa” u organizatora turnieju (PokazJakToDziala.tsx). */
+@keyframes pokaz-wjazd { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes pokaz-dotyk { 0%, 100% { transform: scale(1); } 45% { transform: scale(0.94); } }
+.pokaz-wjazd { animation: pokaz-wjazd 0.45s ease-out both; }
+.pokaz-dotyk { animation: pokaz-dotyk 0.5s ease-in-out 0.7s 1 both; }
+@media (prefers-reduced-motion: reduce) { .pokaz-wjazd, .pokaz-dotyk { animation: none; } }

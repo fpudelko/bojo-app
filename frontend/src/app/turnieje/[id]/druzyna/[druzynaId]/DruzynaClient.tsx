@@ -33,6 +33,7 @@ import Link from 'next/link';
 import {
   Copy, Loader2, UserCog, Share2, UserPlus, Wallet,
   ChevronRight, Repeat, Settings2, CalendarDays, MapPin, QrCode,
+  ClipboardList,
 } from 'lucide-react';
 import Header from '@/components/layout/Header';
 import Button from '@/components/ui/Button';
@@ -54,7 +55,10 @@ import { sportEmoji } from '@/lib/sports';
 import ZaprosZEkipyDialog from '@/components/turnieje/ZaprosZEkipyDialog';
 import ProsbyDoRozpatrzenia from '@/components/turnieje/ProsbyDoRozpatrzenia';
 import { getMojeProsby, zlozProsbe, anulujProsbe, przejmijWpis, odlaczKonto, type ProsbaDoDruzyny, type TypProsby } from '@/lib/turniejProsby';
-import { getMojaDruzyne } from '@/lib/turniejDruzyny';
+import { getKodDruzyny, getMojaDruzyne, oznaczLinkiWyslane } from '@/lib/turniejDruzyny';
+import { withCount } from '@/lib/plural';
+import PokazJakToDziala from '@/components/turnieje/PokazJakToDziala';
+import WklejListe from '@/components/turnieje/WklejListe';
 import { kanonicznyOrigin } from '@/lib/powrotPoLogowaniu';
 import KartaMeczu from '@/components/turnieje/KartaMeczu';
 import { czyWolnyLos } from '@/lib/turniejWynik';
@@ -107,6 +111,7 @@ export default function DruzynaClient() {
   const [nieZnaleziono, setNieZnaleziono] = useState(false);
 
   const [noweImie, setNoweImie] = useState('');
+  const [wkleja, setWkleja] = useState(false);
   const [dopisuje, setDopisuje] = useState(false);
   const [pokazZaproszenia, setPokazZaproszenia] = useState(false);
   // PROŚBY GRACZA (186): drużyna, w której zalogowany już gra w tym turnieju
@@ -298,8 +303,16 @@ export default function DruzynaClient() {
   // „zmień” ma sens tylko, gdy jest komu przekazać: kapitanem zostaje
   // wyłącznie zawodnik z kontem.
   const moznaZmienicKapitana = !!druzyna?.zawodnicy?.some((z) => !z.kapitan && z.userId);
-  const link = typeof window !== 'undefined' && druzyna
-    ? `${kanonicznyOrigin(window.location.origin)}/t/${druzyna.kodDolaczenia}`
+  // Kod dołączenia tylko dla tych, którzy mogą go rozsyłać (225).
+  const [kodDruzyny, setKodDruzyny] = useState<string | null>(null);
+  useEffect(() => {
+    if (!prowadziSklad || !druzyna?.id) return;
+    let aktualne = true;
+    getKodDruzyny(druzyna.id).then((k) => { if (aktualne) setKodDruzyny(k); }, () => undefined);
+    return () => { aktualne = false; };
+  }, [prowadziSklad, druzyna?.id]);
+  const link = typeof window !== 'undefined' && kodDruzyny
+    ? `${kanonicznyOrigin(window.location.origin)}/t/${kodDruzyny}`
     : '';
 
   const kopiuj = async (tekst: string, etykieta = 'Link') => {
@@ -341,6 +354,21 @@ export default function DruzynaClient() {
       toast(e instanceof Error ? e.message : 'Nie udało się dopisać', 'error');
     } finally {
       setDopisuje(false);
+    }
+  };
+
+  const dopiszListe = async (imiona: string[]) => {
+    if (!druzyna) return;
+    // Po kolei, nie naraz: kolejność z kartki zostaje, a limit składu baza
+    // sprawdza przy każdym wpisie. Przerwana lista mówi, ile weszło.
+    let dopisani = 0;
+    try {
+      for (const imie of imiona) { await dopiszZawodnikaDoDruzyny(druzyna.id, imie); dopisani += 1; }
+      toast(`Dopisano ${withCount(dopisani, 'zawodnika', 'zawodników', 'zawodników')}`);
+    } catch (e) {
+      throw new Error(`Dopisano ${dopisani} z ${imiona.length}. ${e instanceof Error ? e.message : 'Nie udało się dopisać reszty.'}`);
+    } finally {
+      await wczytaj();
     }
   };
 
@@ -454,10 +482,12 @@ export default function DruzynaClient() {
       if (!ten) { toast('Ta drużyna ma już kapitana', 'error'); return; }
       const tekst = tekstLinkuKapitana(turniej.nazwa, ten, window.location.origin, adresTurnieju);
       if (navigator.share) {
-        try { await navigator.share({ text: tekst }); } catch { /* anulowanie arkusza */ }
-        return;
+        try { await navigator.share({ text: tekst }); } catch { return; /* anulowanie arkusza */ }
+      } else {
+        await kopiuj(tekst, 'Link dla kapitana');
       }
-      await kopiuj(tekst, 'Link dla kapitana');
+      // „Następny krok” organizatora nie liczy już tej drużyny jako niewysłanej.
+      await oznaczLinkiWyslane([druzyna.id]).catch(() => undefined);
     } catch (e) {
       toast(e instanceof Error ? e.message : 'Nie udało się przygotować linku', 'error');
     }
@@ -731,7 +761,19 @@ export default function DruzynaClient() {
             </button>
           )}
 
-          {mozeDopisac && wolnoZmieniac && !komplet && (
+          {mozeDopisac && wolnoZmieniac && !komplet && wkleja && (
+            <div className="mt-3 border-t border-slate-100 pt-3 dark:border-slate-700">
+              <WklejListe
+                czego="zawodników" przyklad={'Jan Kowalski\nKuba Nowak\nBartek'} maxZnakow={60} minZnakow={1}
+                istniejace={zawodnicy.map((z) => z.imie)}
+                wolnychMiejsc={turniej.maxZawodnikow - zawodnicy.length}
+                odmien={(n) => withCount(n, 'zawodnika', 'zawodników', 'zawodników')}
+                onDodaj={dopiszListe}
+                onAnuluj={() => setWkleja(false)}
+              />
+            </div>
+          )}
+          {mozeDopisac && wolnoZmieniac && !komplet && !wkleja && (
             <div className="mt-3 flex gap-2 border-t border-slate-100 dark:border-slate-700 pt-3">
               <input
                 value={noweImie}
@@ -746,10 +788,15 @@ export default function DruzynaClient() {
               </Button>
             </div>
           )}
-          {mozeDopisac && wolnoZmieniac && !komplet && (
-            <p className="mt-1.5 text-xs text-slate-400">
-              Dopisujesz kogoś bez konta. Gdy otworzy link do drużyny i się zaloguje, przejmie ten wpis.
-            </p>
+          {mozeDopisac && wolnoZmieniac && !komplet && !wkleja && (
+            <div>
+              <button type="button" onClick={() => setWkleja(true)} className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-medium text-primary-600">
+                <ClipboardList className="h-4 w-4" aria-hidden /> Wklej cały skład
+              </button>
+              <p className="text-xs text-slate-400">
+                Dopisujesz kogoś bez konta. Gdy otworzy link do drużyny i się zaloguje, przejmie ten wpis.
+              </p>
+            </div>
           )}
           {mozeDopisac && komplet && (
             <p className="mt-3 border-t border-slate-100 dark:border-slate-700 pt-3 text-xs text-slate-400">
@@ -765,16 +812,18 @@ export default function DruzynaClient() {
                 Wyślij link zawodnikom. Kto go otworzy i się zaloguje, wybierze swoje imię
                 z listy (przejmie wpis) albo dopisze się sam.
               </p>
+              <PokazJakToDziala pokaz="zawodnik" />
               {/* ZAPROSZENIE BEZ GOŁEGO LINKU (2026-11-27, uwaga właściciela):
                   adres na ekranie nic nie mówi zawodnikowi, liczą się trzy
                   drogi: udostępnij, skopiuj, pokaż kod QR na hali. „Zaproś
                   z ekipy” na razie schowane. */}
               <div className="grid grid-cols-3 gap-2">
-                <Button onClick={wyslij} className="inline-flex items-center justify-center gap-1 whitespace-nowrap px-1.5">
+                <Button onClick={wyslij} disabled={!link} className="inline-flex items-center justify-center gap-1 whitespace-nowrap px-1.5">
                   <Share2 className="h-4 w-4 shrink-0" /> Udostępnij
                 </Button>
                 <Button
                   variant="outline"
+                  disabled={!link}
                   onClick={() => kopiuj(`Dołącz do drużyny ${druzyna.nazwa} w turnieju ${turniej.nazwa}, ${etykietaTerminu(turniej.dataStartu, turniej.godzinaStartu)}\n${link}`, 'Zaproszenie')}
                   className="inline-flex items-center justify-center gap-1 whitespace-nowrap px-1.5"
                 >
@@ -782,6 +831,7 @@ export default function DruzynaClient() {
                 </Button>
                 <Button
                   variant="outline"
+                  disabled={!link}
                   onClick={() => setKodQr({
                     turniejId: druzyna.turniejId,
                     karta: 'gracze',
