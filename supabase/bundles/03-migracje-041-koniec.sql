@@ -1,7 +1,7 @@
 -- ============================================================================
 -- BOJO — migracje, część 3 z 3
 -- ============================================================================
--- Zawiera 185 migracji: 041_join_code.sql → 228_kody_druzyn_niejawne.sql
+-- Zawiera 185 migracji: 041_join_code.sql → 229_kody_druzyn_niejawne.sql
 -- 
 -- Wklej CAŁOŚĆ do Supabase → SQL Editor → Run.
 -- Uruchamiaj części PO KOLEI — późniejsze migracje zakładają wcześniejsze.
@@ -25419,10 +25419,10 @@ UPDATE turnieje t SET mecze_o_miejsca = true
 
 
 -- ─────────────────────────────────────────────────────────────────────────
--- 228_kody_druzyn_niejawne.sql
+-- 229_kody_druzyn_niejawne.sql
 -- ─────────────────────────────────────────────────────────────────────────
 -- ============================================================================
--- 228_kody_druzyn_niejawne.sql: kod dołączenia do drużyny turniejowej
+-- 229_kody_druzyn_niejawne.sql: kod dołączenia do drużyny turniejowej
 -- przestaje być czytelny dla każdego.
 -- ----------------------------------------------------------------------------
 -- DLACZEGO: `turniej_druzyny.kod_dolaczenia` miał od 145 grant SELECT dla

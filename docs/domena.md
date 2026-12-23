@@ -983,7 +983,7 @@ osoby do dwóch wolnych wpisów w tym samym turnieju zamyka dodatkowo indeks uni
 kod z `turniej_kody_kapitana` (`/k/[kod]`) oddaje KAPITANAT i działa raz. Kod zawodników
 dostaje przez `getKodyDruzyn()` wyłącznie ten, kto prowadzi drużynę albo turniej, a wejście
 z linku rozwiązuje `getDruzynaPoKodzie()` (RPC, bo gość kodu nie czyta, tylko go podaje).
-**Nie czytaj kolumny wprost** ani przez `select('*')`: od `228` nie ma grantu, więc całe
+**Nie czytaj kolumny wprost** ani przez `select('*')`: od `229` nie ma grantu, więc całe
 zapytanie kończy się „permission denied”.
 
 Link kapitana jest „wysłany” (`wyslany_at`), gdy organizator go udostępnił albo skopiował.

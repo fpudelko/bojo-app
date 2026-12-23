@@ -1,5 +1,5 @@
 -- ============================================================================
--- 228_kody_druzyn_niejawne.sql: kod dołączenia do drużyny turniejowej
+-- 229_kody_druzyn_niejawne.sql: kod dołączenia do drużyny turniejowej
 -- przestaje być czytelny dla każdego.
 -- ----------------------------------------------------------------------------
 -- DLACZEGO: `turniej_druzyny.kod_dolaczenia` miał od 145 grant SELECT dla
