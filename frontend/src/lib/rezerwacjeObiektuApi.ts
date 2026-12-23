@@ -22,7 +22,7 @@ const godz = (t: string) => t.slice(0, 5);
 const naRezerwacje = (r: any): RezerwacjaObiektu => ({
   id: r.id, boiskoId: r.boisko_id, data: r.data, od: godz(r.godz_od), do: godz(r.godz_do), czesc: r.czesc,
   rodzaj: r.rodzaj, status: r.status, seriaId: r.seria_id, nazwa: r.nazwa, telefon: r.telefon, email: r.email,
-  notatka: r.notatka, eventId: r.event_id, cenaGrosze: r.cena_grosze, oplacona: r.platnosc_stan === 'oplacona',
+  notatka: r.notatka, eventId: r.event_id, cenaGrosze: r.cena_grosze, oplacona: r.platnosc_stan === 'oplacona', waznaDo: r.wazna_do,
 });
 
 const naWiersz = (u: UstawieniaObiektu) => ({

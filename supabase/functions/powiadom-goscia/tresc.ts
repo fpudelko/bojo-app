@@ -171,6 +171,9 @@ export type Powod = 'zapis' | 'zaakceptowano' | 'odrzucono' | 'odwolanie' | 'zmi
   // Migracja 192: zaproszenie do współorganizowania albo prowadzenia meczów
   // turnieju, wysłane przez organizatora na podany adres.
   | 'zaproszenie_do_turnieju'
+  // Migracja 228: rezerwacja obiektu, do osoby, która prosiła o termin.
+  | 'rezerwacja_prosba' | 'rezerwacja_potwierdzona' | 'rezerwacja_odmowa'
+  | 'rezerwacja_wygasla' | 'rezerwacja_odwolana' | 'rezerwacja_zmieniona'
   // Migracja 230: niestandardowe zasady, prośba do administratora i odpowiedź.
   | 'turniej_prosba_o_zasady' | 'turniej_zasady_gotowe';
 
@@ -200,6 +203,10 @@ export interface Dane {
    *  drugiej wersji tego samego zdania w mailu (migracja 169). `null`/nieobecne
    *  = akapit się nie pojawia. */
   tresc?: string | null;
+  /** Rezerwacja obiektu (migracja 228): `tytul` to nazwa obiektu. */
+  boisko?: string | null;
+  godzina_do?: string | null;
+  telefon_obiektu?: string | null;
   /** `zaproszenie_do_turnieju` (192): nazwa turnieju, kto zaprasza, rola
    *  ('wspolorganizator' | 'prowadzacy') i kod jednorazowego linku `/o/<kod>`
    *  (adres strony dokłada `cfg.strona`, jak w pozostałych mailach). */
@@ -255,6 +262,25 @@ function zamkniecie(d: Dane, cfg: Konfiguracja): Blok[] {
 
 function wpis(d: Dane, cfg: Konfiguracja): string {
   return d.token ? `${cfg.strona}/gracz/przejmij/${d.token}` : `${cfg.strona}/wydarzenia/${d.event_id}`;
+}
+
+/** Wspólny kształt maili o rezerwacji obiektu: co się stało, karta terminu,
+ *  co dalej i telefon do obiektu, bo tylko on może coś w niej zmienić. */
+function rezerwacja(d: Dane, temat: string, wstep: string, dalej: string): Mail {
+  const szczegoly = [
+    `${d.data}, ${d.godzina}–${d.godzina_do}`, d.boisko, d.miejsce,
+    d.koszt_grosz ? `${(d.koszt_grosz / 100).toFixed(2).replace('.', ',')} zł` : null,
+  ].filter(Boolean).join(' · ');
+  return {
+    temat,
+    naglowek: d.imie ? `Cześć ${d.imie}!` : 'Cześć!',
+    bloki: [
+      { typ: 'akapit', tekst: wstep },
+      { typ: 'mecz', tytul: d.tytul, szczegoly },
+      { typ: 'akapit', tekst: dalej },
+      ...(d.telefon_obiektu ? [{ typ: 'drobne' as const, tekst: `Telefon do obiektu: ${d.telefon_obiektu}` }] : []),
+    ],
+  };
 }
 
 export function tresc(d: Dane, cfg: Konfiguracja): Mail | null {
@@ -490,6 +516,26 @@ export function tresc(d: Dane, cfg: Konfiguracja): Mail | null {
         ],
       };
     }
+
+    case 'rezerwacja_prosba':
+      return rezerwacja(d, `Prośba wysłana: ${d.tytul}, ${d.data}`,
+        'Twoja prośba o termin trafiła do obiektu:',
+        'To jeszcze nie jest rezerwacja. Odpowiedź przyjdzie na ten adres, zwykle w ciągu 48 godzin. Do tego czasu termin czeka na Ciebie.');
+    case 'rezerwacja_potwierdzona':
+      return rezerwacja(d, `Rezerwacja potwierdzona: ${d.tytul}, ${d.data}`,
+        'Masz to. Obiekt potwierdził rezerwację:', 'Płacisz na miejscu.');
+    case 'rezerwacja_odmowa':
+      return rezerwacja(d, `Termin odrzucony: ${d.tytul}, ${d.data}`,
+        'Obiekt nie może przyjąć tej rezerwacji:', 'Za ten termin nic nie płacisz. Wybierz inną godzinę albo zadzwoń do obiektu.');
+    case 'rezerwacja_wygasla':
+      return rezerwacja(d, `Brak odpowiedzi z obiektu: ${d.tytul}, ${d.data}`,
+        'Obiekt nie odpowiedział na czas na Twoją prośbę:', 'Prośba wygasła i termin jest znowu wolny. Najszybciej ustalisz to telefonicznie.');
+    case 'rezerwacja_odwolana':
+      return rezerwacja(d, `Rezerwacja odwołana: ${d.tytul}, ${d.data}`,
+        'Obiekt odwołał rezerwację:', 'Jeśli to niespodzianka, zadzwoń do obiektu.');
+    case 'rezerwacja_zmieniona':
+      return rezerwacja(d, `Zmiana rezerwacji: ${d.tytul}, ${d.data}`,
+        'Obiekt zmienił Twoją rezerwację. Aktualny termin:', 'Jeśli nowy termin Ci nie pasuje, zadzwoń do obiektu.');
 
     case 'turniej_prosba_o_zasady':
       if (!d.turniej_nazwa || !d.tresc) return null;

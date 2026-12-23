@@ -8,5 +8,5 @@ import { zrodloSupabase } from '@/lib/rezerwacjeObiektuApi';
 export default function PanelObiektuPage() {
   const { id } = useParams<{ id: string }>();
   const zrodlo = useMemo(() => zrodloSupabase(id), [id]);
-  return <PanelObiektu zrodlo={zrodlo} />;
+  return <PanelObiektu zrodlo={zrodlo} widokGracza={`/boisko/${id}/rezerwuj`} />;
 }

@@ -237,7 +237,7 @@ if ! psql -q -v ON_ERROR_STOP=1 -d bojo -f "$KATALOG/supabase/test/turniej-konie
 fi
 sed -n 's/^psql:[^ ]* NOTICE:  //p' "$DANE/blad" || true
 
-echo "→ Testy rezerwacji obiektów (migracja 226)…"
+echo "→ Testy rezerwacji obiektów (migracje 226 i 228)…"
 if ! psql -q -v ON_ERROR_STOP=1 -d bojo -f "$KATALOG/supabase/test/rezerwacje-obiektow.sql" 2>"$DANE/blad"; then
   echo "✗ TESTY REZERWACJI OBIEKTÓW PADŁY" >&2
   sed 's/^/    /' "$DANE/blad" >&2

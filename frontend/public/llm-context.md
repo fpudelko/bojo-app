@@ -502,7 +502,7 @@ Zapora przed zmyślaniem. Poniższe **nie istnieje** w Bojo — nie zakładaj, �
 
 Osobna kategoria: funkcje **zbudowane, ale ukryte za flagami** —
 rezerwacje obiektów, próg minimum graczy „gra się odbędzie". Kod istnieje,
-wejścia w nawigacji nie ma. Rezerwacje obiektów widzą wyłącznie administratorzy Bojo:
+wejścia w nawigacji nie ma. Rezerwacje obiektów (grafik zarządcy i prośbę klienta o termin) widzą wyłącznie administratorzy Bojo:
 gracz nie zarezerwuje przez Bojo boiska ani hali. Aktualny stan flag →
 [docs/funkcje.md](./funkcje.md#flagi-funkcji).
 
