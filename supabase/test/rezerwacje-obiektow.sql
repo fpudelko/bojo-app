@@ -1,4 +1,4 @@
--- Testy modułu rezerwacji obiektów (migracja 224), uruchamiane przez
+-- Testy modułu rezerwacji obiektów (migracja 226), uruchamiane przez
 -- `scripts/baza-testowa.sh`. Pilnują dwóch rzeczy: że moduł widzi WYŁĄCZNIE
 -- admin, i że jednego terminu nie da się zająć dwa razy. Całość w transakcji
 -- wycofywanej na końcu.

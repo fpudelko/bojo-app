@@ -2,6 +2,7 @@
 
 import { useAdres } from '@/lib/useAdres';
 import { useState, useEffect, useRef } from 'react';
+import { goscieZSms } from '@/lib/sms';
 import { useParams, useRouter } from 'next/navigation';
 import { Lock, ArrowLeft, MapPin, ChevronDown, ChevronUp, X } from 'lucide-react';
 import Link from 'next/link';
@@ -15,8 +16,6 @@ import EventCapacityFields from '@/components/events/EventCapacityFields';
 import EventTitleDescriptionField from '@/components/events/EventTitleDescriptionField';
 import EventVisibilityFields from '@/components/events/EventVisibilityFields';
 import EventPaymentFields from '@/components/events/EventPaymentFields';
-import RemindersSection from '@/components/events/RemindersSection';
-import { SHOW_SMS_FEATURES } from '@/lib/features';
 import { useAuth, displayName } from '@/lib/auth';
 import { useAdmin } from '@/lib/admin';
 import { getEvent, updateEvent } from '@/lib/events';
@@ -151,10 +150,8 @@ export default function EditEventPage() {
   // domyślnie: brak drużyn, bez SMS, wyniki włączone). Realne, dziś używane
   // ustawienia istniejących wydarzeń, więc zostają tu, nie w kreatorze.
   const [advOpen, setAdvOpen] = useState(false);
-  const [requireSmsConfirmation, setRequireSmsConfirmation] = useState(false);
   const [teamMode, setTeamMode] = useState<TeamMode>('brak');
   const [trackResults, setTrackResults] = useState(false);
-  const [confirmationDeadlineH, setConfirmationDeadlineH] = useState(24);
 
   useEffect(() => {
     if (authLoading) return;
@@ -195,11 +192,9 @@ export default function EditEventPage() {
         setVisibility(ev.visibility);
         setRequireApproval(ev.requireApproval);
         setRequirePhone(ev.requirePhone);
-        setRequireSmsConfirmation(ev.requireSmsConfirmation);
         setTeamMode(ev.teamMode);
         setShowPaymentStatus(ev.showPaymentStatus);
         setTrackResults(ev.trackResults);
-        setConfirmationDeadlineH(ev.confirmationDeadlineH);
         if (ev.costGrosze > 0) {
           setCostPln(String(ev.costGrosze / 100));
           setKosztObiektuPln(String((ev.costGrosze * ev.maxPlayers) / 100));
@@ -210,7 +205,7 @@ export default function EditEventPage() {
         setCardDiscountEnabled((ev.acceptedSportsCards ?? []).length > 0);
         if (ev.sportsCardDiscountGrosze != null) setCardDiscountPln(String(ev.sportsCardDiscountGrosze / 100));
         setSportsCardOtherName(ev.sportsCardOtherName ?? '');
-        if (ev.requireSmsConfirmation || ev.teamMode !== 'brak' || ev.trackResults) {
+        if (ev.teamMode !== 'brak' || ev.trackResults) {
           setAdvOpen(true);
         }
 
@@ -287,12 +282,10 @@ export default function EditEventPage() {
       visibility,
       requireApproval,
       requirePhone,
-      requireSmsConfirmation,
       teamMode,
       trackPayments: hasCost,
       showPaymentStatus: hasCost ? showPaymentStatus : false,
       trackResults,
-      confirmationDeadlineH,
       costGrosze: Math.round(parseFloat(costPln || '0') * 100),
       acceptedPaymentMethods: hasCost ? acceptedPaymentMethods : [],
       blikPhone: hasCost && acceptedPaymentMethods.includes('blik') ? blikPhone : undefined,
@@ -445,7 +438,7 @@ export default function EditEventPage() {
       return;
     }
 
-    const komu = komuDojdzie(uczestnicy, mecz?.organizerId ?? '');
+    const komu = komuDojdzie(uczestnicy, mecz?.organizerId ?? '', await goscieZSms(id));
     const wybor = await potwierdz({
       tytul: 'Zapisać zmiany?',
       // Pusta lista przy zmienionym payloadzie znaczy, że ruszone zostało
@@ -766,17 +759,6 @@ export default function EditEventPage() {
             </button>
             {advOpen && (
               <div className="px-4 pb-2 border-t border-slate-100 divide-y divide-slate-100">
-                {SHOW_SMS_FEATURES && (
-                  <ToggleRow label="Potwierdzenie SMS" desc="Zaproszeni gracze potwierdzają przez SMS" checked={requireSmsConfirmation} onChange={setRequireSmsConfirmation} />
-                )}
-                {SHOW_SMS_FEATURES && requireSmsConfirmation && (
-                  <div className="py-3">
-                    <label className="block text-xs text-slate-600 mb-1">Termin potwierdzenia (h przed meczem)</label>
-                    <input type="number" min={1} max={168} value={confirmationDeadlineH}
-                      onChange={(e) => setConfirmationDeadlineH(Number(e.target.value))}
-                      className="w-20 border border-slate-300 rounded-lg px-2 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500" />
-                  </div>
-                )}
                 <div className="flex items-start justify-between gap-4 py-3">
                   <div>
                     <p className="text-sm font-medium text-slate-900">Tryb drużyn</p>
@@ -817,9 +799,6 @@ export default function EditEventPage() {
             </Button>
           </div>
         </form>
-
-        {/* Reminders — standalone section, saves independently from the main form */}
-        {SHOW_SMS_FEATURES && <RemindersSection eventId={id} />}
       </main>
 
       {/* Poza <form>: klik w przycisk wewnątrz formularza wywołałby submit. */}

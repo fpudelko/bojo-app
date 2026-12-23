@@ -6,7 +6,7 @@ import type { GameAlert } from '@/types';
 // TREŚĆ WIERSZA i to, że wyłączony alert zostaje na liście — a nie zapytania.
 vi.mock('@/lib/auth', () => ({ useAuth: () => ({ user: { id: 'u1' } }) }));
 vi.mock('@/lib/toast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
-vi.mock('@/lib/features', () => ({ SHOW_GAME_ALERTS: true, SHOW_SMS_FEATURES: false }));
+vi.mock('@/lib/features', () => ({ SHOW_GAME_ALERTS: true }));
 vi.mock('@/components/home/AlertSetupDialog', () => ({ default: () => null }));
 
 const alerty = vi.fn();

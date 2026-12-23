@@ -1,4 +1,4 @@
-// Venue bookings (migration 224): types and pure logic of the owner's
+// Venue bookings (migration 226): types and pure logic of the owner's
 // schedule. No Supabase here, so everything below is unit-tested and shared by
 // the real data source and the demo one (`rezerwacjeObiektuPokaz.ts`).
 //

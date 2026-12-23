@@ -33,7 +33,7 @@ Vercel), spójny design, większość funkcji core gotowa:
 potwierdzenia i przypomnienia SMS, turniej, rezerwacje obiektów.
 
 **Infrastruktura:**
-- Frontend: Vercel | Baza + Auth: Supabase | E-mail: Resend | SMS: SMSAPI.pl (główny)
+- Frontend: Vercel | Baza + Auth: Supabase | E-mail: Resend | SMS: SMSAPI.pl
   + Twilio (zapasowy)
 - Migracje i workflowy Actions rosną co tydzień — aktualne liczby:
   `ls supabase/migrations/*.sql | wc -l` i `ls .github/workflows/*.yml | wc -l`,
@@ -54,8 +54,11 @@ Szczegóły → sekcja „Pułapki” w [AGENTS.md](../AGENTS.md) i
 ## 2. SMS — bramka i optymalizacja kosztów
 
 ### Stan
-**SMSAPI.pl** = główny dostawca, **Twilio** = fallback. Limit 30 SMS/h na organizatora.
-Funkcje SMS są dziś ukryte flagą `SHOW_SMS_FEATURES`.
+**SMSAPI.pl** = jedyny dostawca (Twilio usunięte 2026-12-23). Kanał jest zbudowany
+(migracja `224`) i włącza się w bazie: `konfiguracja_sms.tryb`.
+
+> **Plan wdrożenia i nowsze ceny: [sms-plan.md](./sms-plan.md) (2026-12-22).** Stawki SMSAPI
+> w tabeli niżej są zaniżone: na przedpłatę serwisy porównawcze podają 0,17 zł netto.
 
 ### Analiza kosztów (orientacyjnie, PL)
 | Dostawca | Koszt / SMS | Uwagi |
@@ -144,7 +147,7 @@ pierwotna kolejność faz.
 ### Faza 0 — Fundamenty — ZROBIONE
 - ~~Rozdzielenie dev/prod~~ — `BojoDev` + `migracje.yml`, patrz §1
 - ~~Weryfikacja domeny Resend~~ — patrz §5. Rejestracja nadawcy „Bojo" w SMSAPI zostaje
-  otwarta: SMS jest za flagą `SHOW_SMS_FEATURES = false`, więc nikt tego nie używa
+  otwarta: warunek włączenia SMS-ów do gości (`docs/sms-plan.md` §6)
 - Dług techniczny (§5) — część zrobiona, reszta (Zod, RLS, logowanie błędów) zostaje
 - **Cel zrealizowany: stabilna baza pod growth.**
 

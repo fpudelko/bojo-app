@@ -1,4 +1,4 @@
--- 224_rezerwacje_obiektow.sql
+-- 226_rezerwacje_obiektow.sql
 --
 -- Fundament modułu rezerwacji obiektów (decyzja właściciela 2026-12-23):
 -- grafik boisk, cennik, rezerwacje z telefonu, serie i blokady. NA RAZIE
@@ -125,7 +125,7 @@ CREATE INDEX IF NOT EXISTS idx_obiekt_rezerwacje_dzien ON obiekt_rezerwacje (boi
 CREATE INDEX IF NOT EXISTS idx_obiekt_rezerwacje_seria ON obiekt_rezerwacje (seria_id) WHERE seria_id IS NOT NULL;
 
 COMMENT ON TABLE obiekt_rezerwacje IS
-  'Grafik obiektu: rezerwacje (także z telefonu, bez konta) i blokady. Dane kontaktowe klientów obiektu, więc odczyt wyłącznie dla admina (migracja 224).';
+  'Grafik obiektu: rezerwacje (także z telefonu, bez konta) i blokady. Dane kontaktowe klientów obiektu, więc odczyt wyłącznie dla admina (migracja 226).';
 
 -- ---------------------------------------------------------------------------
 -- 5. Uprawnienia: tylko admin

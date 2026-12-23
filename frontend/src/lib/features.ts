@@ -69,13 +69,6 @@ export const SHOW_TURNIEJ_OGLOSZENIA = false;
 export const SHOW_GAME_ALERTS = true;
 
 /**
- * SMS-based features — "Potwierdzenie SMS" on events and scheduled SMS/email
- * reminders. Hidden until an SMS gateway is wired up. Code: RemindersSection,
- * lib/reminders.ts, sendConfirmationSms in lib/eventFeatures.ts.
- */
-export const SHOW_SMS_FEATURES = false;
-
-/**
  * Próg „gra się odbędzie" (`events.min_players`, migracja `097`) — toggle
  * „+ Ustaw minimum, żeby gra się odbyła" w `EventCapacityFields.tsx` (kreator
  * + edycja) i werdykt „Gramy ✓ / Brakuje N do minimum" w `CzyGramyPanel.tsx`.

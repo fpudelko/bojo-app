@@ -1,4 +1,4 @@
-// Supabase side of venue bookings (migration 224). Every table here is
+// Supabase side of venue bookings (migration 226). Every table here is
 // admin-only by RLS; a non-admin gets empty lists and refused writes.
 import { supabase } from './supabase';
 import { zaktualizujJedenWiersz, pobierzWszystkie } from './zapytania';

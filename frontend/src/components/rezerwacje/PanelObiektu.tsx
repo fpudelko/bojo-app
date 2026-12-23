@@ -21,7 +21,7 @@ const ZAKLADKI = [
 ] as const;
 
 /**
- * The venue owner's panel (migration 224). Built for a monitor at the
+ * The venue owner's panel (migration 226). Built for a monitor at the
  * reception desk: from `lg` up it fills the window exactly, sidebar on the
  * left, schedule in the middle, details on the right, and only the grid
  * scrolls. No site header here: matches and teams are the player's side. Below that it is an ordinary scrolling page with tabs on top.

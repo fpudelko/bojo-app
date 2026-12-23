@@ -42,7 +42,7 @@ env:
   PROJECT_REF: qjmizwjwjaprurfesimx
   # Funkcje wołane przez bazę, nie przez zalogowanego użytkownika — patrz
   # komentarz w nagłówku.
-  BEZ_JWT: 'send-push powiadom-goscia'
+  BEZ_JWT: 'send-push powiadom-goscia wyslij-sms'
 
 jobs:
   wdroz:
@@ -107,6 +107,8 @@ jobs:
           echo "Jeśli to była \`powiadom-goscia\`, tak samo — dwa kroki spoza GitHuba:" >> "$GITHUB_STEP_SUMMARY"
           echo "1. sekrety funkcji (RESEND_API_KEY, BOJO_POCZTA_SEKRET, BOJO_NADAWCA)," >> "$GITHUB_STEP_SUMMARY"
           echo "2. wpis w tabeli \`konfiguracja_poczty\` (adres funkcji + ten sam sekret)." >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "\`wyslij-sms\` (SMS-y do gości): instrukcja w \`supabase/functions/wyslij-sms/README.md\`." >> "$GITHUB_STEP_SUMMARY"
           echo "" >> "$GITHUB_STEP_SUMMARY"
           echo "Do czasu obu kroków kanał MILCZY i nic się przez to nie psuje." >> "$GITHUB_STEP_SUMMARY"
           echo "Pełna instrukcja: \`supabase/functions/powiadom-goscia/README.md\`." >> "$GITHUB_STEP_SUMMARY"

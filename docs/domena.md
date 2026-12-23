@@ -613,7 +613,7 @@ kolumnę. TypeScript tego nie złapie: obiekt insertu nie jest typowany schemate
 
 ---
 
-## Rezerwacje obiektów (224)
+## Rezerwacje obiektów (226)
 
 - **Jedno źródło prawdy o zajętości to EXCLUDE w bazie.** Interfejs podpowiada wolne
   godziny, ale kolizję rozstrzyga `23P01`. Termin zajmują statusy `prosba`
