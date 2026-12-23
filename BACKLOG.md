@@ -210,7 +210,20 @@ Jedno miejsce, jeden przełącznik. Pełna tabela z miejscami użycia →
 |---|---|---|
 | `SHOW_TURNIEJE` | — | **WYŁĄCZONA ponownie 2026-09-17, tymczasowo** (decyzja właściciela po przeglądzie na żywo: moduł działa, pierwsze wrażenie nie jest gotowe), mimo że wszystkie pięć etapów jest zrobionych. Zastąpiła flagę `SHOW_CUP` (stary „BOJO Cup" usunięty z frontu 2026-09-13, tabele `tournament_*` skasowane migracją `151`). Szczegóły → §6 |
 | ~~`SHOW_GAME_ALERTS`~~ | — | **WŁĄCZONA 2026-09-12.** Powód wyłączenia (brak kanału) zniknął — kanał istnieje (§3). Wejście: „Powiadom mnie, gdy się pojawi" w pustym stanie listy meczów |
-| `FEATURE_RESERVATIONS` | Rezerwacje obiektów, panel menedżera | Brak partnerstw z obiektami. Można włączyć per obiekt przez `fields.booking_enabled` |
+| `FEATURE_RESERVATIONS` | Rezerwacje obiektów, stary panel menedżera | Brak partnerstw z obiektami. Od 2026-12-23 i tak widzi to tylko admin; następca niżej |
+
+**Rezerwacje obiektów (nowy moduł, `/admin/rezerwacje`, tylko admin).** Zrobiony
+2026-12-23 panel zarządcy: grafik, cennik, ustawienia, obiekt pokazowy. Dalej, po
+rozmowach z obiektami i w tej kolejności:
+
+- [ ] Rezerwacja przez gracza na stronie obiektu, z wymaganiami z `obiekt_ustawienia`
+      (limit prób i wygasanie próśb przez `wazna_do`, bo bez konta ktoś zablokuje grafik)
+- [ ] Mail i powiadomienie: nowa prośba do obiektu, decyzja i odwołanie do rezerwującego
+- [ ] Konta zarządców (dziś RLS wpuszcza tylko admina) i realtime grafiku
+- [ ] „Zrób z tego mecz”: rezerwacja → mecz ze składem (`event_id` już czeka)
+- [ ] Bramka płatnicza (`platnosc_sposob = 'online'`, stany płatności już są)
+- [ ] Usunąć stary moduł: `lib/bookings.ts`, `/obiekt/*`, `/rezerwacje`, `/admin/[fieldId]`,
+      tabele `bookings`, `venue_schedules`, `venue_pricing` (migracja ręczna)
 
 ---
 

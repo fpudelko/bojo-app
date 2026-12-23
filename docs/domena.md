@@ -613,6 +613,21 @@ kolumnę. TypeScript tego nie złapie: obiekt insertu nie jest typowany schemate
 
 ---
 
+## Rezerwacje obiektów (226)
+
+- **Jedno źródło prawdy o zajętości to EXCLUDE w bazie.** Interfejs podpowiada wolne
+  godziny, ale kolizję rozstrzyga `23P01`. Termin zajmują statusy `prosba`
+  i `potwierdzona`; odmowa i odwołanie go zwalniają. Przedziały są półotwarte: 18-19
+  i 19-20 nie kolidują.
+- **Część boiska** (`czesc`): `null` = całość i koliduje z każdą częścią. Część kosztuje
+  proporcjonalnie, zarządca może wpisać własną kwotę.
+- **Cena jest zamrażana przy zapisie** w `cena_grosze`. Liczą ją dwa miejsca z tymi samymi
+  przypadkami testowymi: `cena_terminu_obiektu()` (zapisuje) i `cenaTerminu()`
+  (podpowiedź w formularzu). Zmieniasz jedno, zmień drugie.
+- **Seria to osobne wiersze** ze wspólnym `seria_id`, nie reguła: jeden termin można
+  przesunąć albo odwołać bez wyjątków.
+- **Obłożenie** liczy tylko potwierdzone; blokada zdejmuje godziny z mianownika.
+
 ## Płatności
 
 `lib/payments.ts`. Organizator wybiera akceptowane metody (`blik`, `gotowka`, `inne`)

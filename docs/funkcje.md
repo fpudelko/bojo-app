@@ -37,6 +37,9 @@ tam nie ma. Data-matematyka współdzielona z niezależną funkcją „Powtórz 
 **Rezerwacje mają drugą furtkę per obiekt:** `showBookingForField()` zwraca `true`, jeśli
 flaga globalna jest włączona **albo** dany obiekt ma `fields.booking_enabled = true`.
 Czyli rezerwacje można włączyć pojedynczemu boisku bez odmrażania całej funkcji.
+**Od 2026-12-23 żadna z tych furtek nie pokazuje rezerwacji graczom:** cały stary moduł
+(`/obiekt/*`, `/rezerwacje`, `/admin/[fieldId]`, „Zarezerwuj termin” na stronie obiektu)
+widzi tylko admin, niezależnie od flagi (`TylkoAdmin`, `rezerwacjeTylkoAdmin.test.ts`).
 
 **Flagi ukrywają wejścia, nie trasy.** `robots.ts` blokuje skanowanie trasy za wyłączoną
 flagą, a trasy za flagami nie trafiają do `llms.txt` ani do `sitemap.ts`: reklamowanie ich
@@ -50,6 +53,36 @@ zostają zablokowane). Pilnuje tego `npm run check:docs`
 moduł nie jest schowany, jest usunięty, a trasa tylko przekierowuje.
 
 ---
+
+## Rezerwacje obiektów: grafik dla zarządcy (tylko admin, od 2026-12-23)
+
+Panel, który Bojo pokazuje obiektom sportowym, żeby sprawdzić, czy chcą prowadzić w nim
+rezerwacje. **Widzi go wyłącznie admin** (decyzja właściciela): bramka `TylkoAdmin`
+w `layout.tsx`, w bazie RLS. Inni dostają „Nie ma takiej strony”.
+
+| Trasa | Co robi |
+|---|---|
+| `/admin/rezerwacje` | Lista obiektów z włączonym grafikiem |
+| `/admin/rezerwacje/nowy` | Obiekt z katalogu → boiska, cennik, wymagania wobec rezerwującego |
+| `/admin/rezerwacje/[id]` | Panel obiektu: Grafik, Cennik i godziny, Boiska i ustawienia |
+| `/admin/rezerwacje/pokaz` | Ten sam panel na zmyślonych danych w pamięci, na rozmowy z obiektami. Nic nie zapisuje |
+
+- **Projektowany pod komputer w recepcji.** Od `lg` wypełnia okno bez paska Bojo: menu
+  i kalendarz po lewej, grafik w środku, prośby i szczegóły po prawej. Przewija się
+  sam grafik. Na telefonie te same funkcje, szczegóły w arkuszu od dołu.
+- **Grafik:** dzień (kolumny = boiska) albo tydzień (jedno boisko). Rezerwację wpisuje się,
+  przeciągając myszą po wolnych godzinach; na telefonie stuknięcie bierze godzinę.
+  Powtarzanie co tydzień albo codziennie; zajęte terminy serii można pominąć.
+- **Cennik** maluje się stawką po siatce tygodnia. Niepomalowana godzina = zamknięte.
+  Zmiana cennika nie rusza przyjętych rezerwacji.
+- **Zarządca nie podlega wymaganiom kontaktu** wpisując rezerwację z telefonu. Telefon,
+  e-mail, konto i „potwierdzaj od razu” to ustawienia pod przyszłe rezerwacje graczy.
+- **Czego nie ma:** rezerwowania przez gracza, powiadomień, płatności online i kont
+  zarządców. Kolejność prac → [BACKLOG.md](../BACKLOG.md).
+
+Kod: `components/rezerwacje/`, `lib/rezerwacjeObiektu.ts` (czysta logika),
+`rezerwacjeObiektuApi.ts` (Supabase), `rezerwacjeObiektuPokaz.ts` (pokaz). Oba źródła
+spełniają ten sam interfejs `ZrodloGrafiku`, więc ekran nie wie, na czym działa.
 
 ## Gdzie jest spis tras
 

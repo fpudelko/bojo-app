@@ -338,7 +338,7 @@ export default function ProfilePage() {
               <span className="flex-1 text-[15px] text-white">Historia meczów</span>
               <ChevronRight className="h-4 w-4 shrink-0 text-slate-500" />
             </Link>
-              {hasVenue && (
+              {isAdmin && hasVenue && (
                 <Link href="/obiekt" className="flex min-h-[56px] items-center gap-3.5 hover:bg-white/5">
                   <Building2 className="h-5 w-5 shrink-0 text-slate-400" />
                   <span className="flex-1 text-[15px] text-white">Moje obiekty</span>
