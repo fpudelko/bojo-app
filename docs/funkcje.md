@@ -6222,9 +6222,17 @@ wyliczona jako szary pas z ikoną; legenda awansu nad tabelami; nagłówek stron
     kibiców (wariant dla „Ukryj wyniki przed kibicami”). Wejścia: Ustawienia, pod plakatem,
     oraz link w karcie „Linki dla kapitanów”. `tekstLinkuKapitana()` i `tekstLinkowKapitanow()`
     z adresem turnieju dopisują na końcu wiadomości „Instrukcja krok po kroku: …”.
-  - **Strona turnieju, zakładka Mecze:** od `lg` dwie kolumny, po prawej przyklejone tabele
-    grup z legendą awansu i linkiem do zakładki „Tabela i drabinka”. Ta zakładka zostaje
-    także na komputerze, bo niesie drabinkę i mecze grup.
+  - **Strona turnieju na całą szerokość ramki (od 2026-12-21).** Tabele obok listy meczów
+    wypadły 2026-11-27 (dublowanie). Dziś zakładki nie siedzą już w kolumnie 672 px na
+    środku ramki 1104 px (`TurniejClient.tsx`, wszystko od `lg`, telefon bez zmian):
+    **Info** w dwóch kolumnach (lewa: bilet, „Jak gramy”, galeria, organizator; prawa:
+    podium, na żywo, zapisy, kafelki gościa, Twoja drużyna, ogłoszenia). Trzy opakowania
+    w jednej siatce zamiast przestawiania bloków, więc kolejność na telefonie zostaje.
+    **Mecze:** mecze o tej samej godzinie w jednym rzędzie (`rzedyPoGodzinie()`), kolumn
+    tyle, ile meczów gra się naraz (najwyżej 3); jedno boisko i liga (`TerminarzLigi`)
+    zostają jedną kolumną 768 px. **Tabela:** grupy etapu po dwie obok siebie, drabinka
+    na całą szerokość. **Drużyny:** grupy w kolumnach, bez grup karty w dwóch kolumnach.
+    Wąsko (672 px) zostaje tylko „O Bojo”.
 - **Adresy z nazwą (2026-11-21, migracja `177`):** `/turnieje/gramy-dla-marysi-28-11-2026`,
   `/turnieje/<adres>/mecz/5` (numer meczu), `/wydarzenia/czwartkowa-gierka-27-11-2026`.
   `src/middleware.ts` przepisuje (nie przekierowuje) adres z nazwą na trasę z uuid, więc
