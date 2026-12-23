@@ -8,7 +8,7 @@
 > Nazwa Bojo pokrywa się z potocznym polskim słowem oznaczającym boisko; ten
 > dokument dotyczy aplikacji bojo.pl.
 
-**Stan na:** 2026-12-23 · migracja `222` · 69 tabel
+**Stan na:** 2026-12-23 · migracja `223` · 70 tabel
 
 ---
 
@@ -542,6 +542,29 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
 
+### 2026-12-23 (2) — Turniej w Bojo: „Następny krok”, linki dla kapitanów i pole „Co chcesz zrobić?” dla organizatora
+
+PROBLEM: organizator turnieju w Bojo miał kilkadziesiąt ustawień na jednym ekranie
+i nie wiedział, co zrobić najpierw. Najważniejsza czynność (wysłać kapitanom linki,
+żeby sami zebrali składy) była schowana za przyciskiem w zakładce „Drużyny”.
+
+ROZWIĄZANIE BOJO: na górze strony turnieju i w „Prowadź” organizator widzi kartę
+„Następny krok” z jednym przyciskiem i paskiem sześciu kroków: drużyny, kapitanowie,
+terminarz, składy, dzień turnieju, start. Okno „Wyślij linki kapitanom” otwiera się samo
+przy drugim i trzecim wejściu organizatora, jeśli jakaś drużyna nie dostała linku; da się
+je odłożyć do jutra albo wyłączyć („Składy wpiszę samodzielnie”). Pole „Co chcesz
+zrobić?” przyjmuje zwykłe zdanie („dodać sędziego”) i prowadzi do właściwego miejsca.
+Ustawienia są zwinięte do wierszy z bieżącą wartością. Listę drużyn i skład drużyny da
+się wkleić naraz. „Pokaż, jak to działa” to trzykrokowe animacje. Start turnieju przed
+terminem pyta o potwierdzenie i da się go cofnąć, dopóki żaden mecz nie ruszył. Start
+meczu na zajętym boisku pyta, czy zakończyć poprzedni. Kapitan (a bez kapitana
+organizator) dostaje powiadomienie, gdy zawodnik dołącza z linku.
+
+MECHANIKA: `components/turnieje/AsystentOrganizatora.tsx`, `WyslijLinkiKapitanom.tsx`,
+`PokazJakToDziala.tsx`, `WklejListe.tsx`, `components/ui/CoChceszZrobic.tsx`,
+`lib/nastepnyKrok.ts`, `lib/coChceszZrobic.ts`, `content/akcjeTurnieju.ts`, tabela
+`turniej_organizator_stan`, migracja `223`. Szczegóły: [docs/funkcje.md](./funkcje.md).
+
 ### 2026-12-23 — Strona turnieju w Bojo na komputerze wykorzystuje całą szerokość
 
 PROBLEM: na komputerze strona turnieju w Bojo pokazywała każdą zakładkę w wąskiej
@@ -810,38 +833,3 @@ i `miastoMeczu()`), `/api/geocode?q=…&limit=5`, `eventShareText()` w
 w `lib/playerInvites.ts`, `app/grupy/[id]/GroupDetailClient.tsx`,
 `components/groups/SkladGrupy.tsx`, `components/map/VenueExplorer.tsx`,
 `app/turnieje/nowe/page.tsx`, `app/profil/page.tsx`. Bez migracji.
-
-### 2026-12-20 (3) — Bojo: oferta z rezerwy u góry strony meczu, rezerwa włączona w kreatorze, cena na liście meczów
-
-PROBLEM: gość bez konta w Bojo nie widział, czy jest w składzie, na rezerwie, czy czeka
-na akceptację, a oferta zwolnionego miejsca leżała nisko w zakładce Skład. Po zapisie
-okno sprzedawało konto i nic nie mówiło o meczu. Organizator nie dostawał podpowiedzi,
-gdy dwa dni przed meczem brakowało ludzi, a rozliczenie porównywało zebrane pieniądze
-z sumą od składu zamiast z ceną boiska. Kreator chował listę rezerwową i nazwę meczu.
-Lista meczów nie pokazywała ceny, a literówka w nazwie miasta kończyła się pustą listą.
-
-ROZWIĄZANIE BOJO: strona meczu w Bojo pokazuje u góry stan zapisu gościa („Grasz w tym
-meczu”, „Rezerwa: jesteś N. w kolejce”, „Oczekujesz na akceptację”) i ofertę miejsca
-z rezerwy z przyciskami „Wchodzę” / „Odpuszczam” (także dla gościa bez konta). Gdy wpis
-gościa zniknie, Bojo mówi „Nie ma Cię już na liście”. Okno po zapisie bez konta
-pokazuje mecz, „Do kalendarza”, „Zaproś kolegę” i osobną sekcję „Załóż konto
-w 15 sekund”. Strona „Twój zapis” ma „Przejdź do meczu” i „Do kalendarza”. Organizator
-widzi kartę „Brakuje N osób do kompletu” na 3 dni przed meczem, „Rozliczenie boiska”
-(boisko, zebrane od graczy, brakuje), okno przed „Zamknij zapisy” i przed odrzuceniem
-prośby. Kreator Bojo startuje z włączoną listą rezerwową, pyta o „Nazwę meczu” na
-początku ostatniego kroku z podpowiedzią z dnia i miejsca (np. „Sobotnia piłka · Orlik
-Rataje”). Edycja meczu pyta o koszt boiska, jak
-kreator. Karta na liście meczów pokazuje cenę („20 zł / os.” albo „za darmo”)
-i „Brakuje N”; wyszukiwanie znajduje mecze po mieście i przy literówce pyta „Chodziło
-Ci o Poznań?”. Kafelek „Turnieje” na stronie głównej liczy tylko turnieje, które
-trwają albo się zaczną. Link do prywatnego meczu ma w komunikatorze podgląd
-„Zaproszenie na mecz w Bojo” (od 2026-12-21 z nazwą, terminem i miejscem, patrz
-wpis z tego dnia).
-
-MECHANIKA: `app/wydarzenia/[id]/EventDetailClient.tsx` (blok `data-status-meczu`,
-`data-oferta-miejsca`, `data-brakuje-do-kompletu`, `data-rozliczenie-boiska`),
-`app/gracz/przejmij/[token]/PrzejmijClient.tsx`, `lib/podpowiedzNazwyMeczu.ts`,
-`podpowiedzLiterowki()` w `lib/searchText.ts`, `app/wydarzenia/nowe/page.tsx`,
-`app/wydarzenia/[id]/edytuj/page.tsx`, `components/EventBrowseCard.tsx`,
-`app/wydarzenia/EventsListView.tsx`, `metadataDlaMeczu()` w `app/wydarzenia/[id]/eventMeta.ts`,
-`components/home/landing/liczbyBojo.ts`. Bez migracji.
