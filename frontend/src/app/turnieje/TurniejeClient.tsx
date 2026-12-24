@@ -67,21 +67,21 @@ interface Kafelek { klucz: string; liga: boolean; karta: ReactNode }
  * dwie kolumny z nagłówkami, węziej przełącznik. Gdy jest tylko jeden rodzaj,
  * zostaje sama lista.
  */
-function ListaZPodzialem({ turnieje, ligi, waska }: { turnieje: Kafelek[]; ligi: Kafelek[]; waska: boolean }) {
+function ListaZPodzialem({ turnieje, ligi }: { turnieje: Kafelek[]; ligi: Kafelek[] }) {
   const [wybor, setWybor] = useState<'turnieje' | 'ligi'>('turnieje');
   if (turnieje.length === 0 || ligi.length === 0) {
     return (
       <section className="space-y-3">
         <h2 className="font-display text-lg font-bold text-ink">{ligi.length > 0 ? 'Ligi' : 'Turnieje'}</h2>
-        <div className={`grid grid-cols-1 gap-3 lg:grid-cols-2 ${waska ? '2xl:grid-cols-3' : 'xl:grid-cols-3 2xl:grid-cols-4'}`}>
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
           {[...turnieje, ...ligi].map((k) => <div key={k.klucz} className="min-w-0">{k.karta}</div>)}
         </div>
       </section>
     );
   }
   const czesci = [
-    { klucz: 'turnieje', tytul: 'Turnieje', lista: turnieje, siatka: waska ? '2xl:grid-cols-2' : 'xl:grid-cols-2' },
-    { klucz: 'ligi', tytul: 'Ligi', lista: ligi, siatka: waska ? '' : '2xl:grid-cols-2' },
+    { klucz: 'turnieje', tytul: 'Turnieje', lista: turnieje },
+    { klucz: 'ligi', tytul: 'Ligi', lista: ligi },
   ] as const;
   return (
     <>
@@ -95,13 +95,13 @@ function ListaZPodzialem({ turnieje, ligi, waska }: { turnieje: Kafelek[]; ligi:
           </button>
         ))}
       </div>
-      <div className={`lg:grid lg:items-start lg:gap-8 ${waska ? 'lg:grid-cols-2 2xl:grid-cols-[2fr_1fr]' : 'lg:grid-cols-2 xl:grid-cols-[2fr_1fr] 2xl:grid-cols-2'}`}>
+      <div className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-8">
         {czesci.map((c) => (
           <section key={c.klucz} className={`min-w-0 space-y-3 ${wybor === c.klucz ? '' : 'hidden lg:block'}`} data-rodzaj={c.klucz}>
             <h2 className="hidden font-display text-lg font-bold text-ink lg:block">
               {c.tytul} <span className="font-semibold tabular-nums text-slate-400">{c.lista.length}</span>
             </h2>
-            <div className={`grid grid-cols-1 gap-3 ${c.siatka}`}>
+            <div className="grid grid-cols-1 gap-3">
               {c.lista.map((k) => <div key={k.klucz} className="min-w-0">{k.karta}</div>)}
             </div>
           </section>
@@ -317,7 +317,6 @@ export default function TurniejeClient() {
               <ListaZPodzialem
                 turnieje={kafelki.filter((k) => !k.liga)}
                 ligi={kafelki.filter((k) => k.liga)}
-                waska={!jestOrganizatorem}
               />
             )}
           </>

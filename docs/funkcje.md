@@ -5418,7 +5418,9 @@ niepubliczne też tam trafiają (z plakietką roli), żeby po końcu nie znikał
 próby nie. Turniej kończy się sam z ostatnim meczem (migracja `220`).
 **Od 2026-12-23 turnieje i ligi stoją osobno** (`ListaZPodzialem`): od 1024 px dwie kolumny
 z nagłówkami, niżej przełącznik „Turnieje / Ligi”; gdy w karcie jest tylko jeden rodzaj,
-zostaje sama lista. Karta ligi ma plakietkę „Liga” (także na `/moje-gry`). Strona ma do
+zostaje sama lista. Na komputerze zawsze najwyżej dwa kafle w rzędzie (właściciel, 2026-12-24;
+przez dzień było do czterech): przy obu rodzajach kolumna turniejów i kolumna lig, przy jednym
+siatka po dwa. Karta ligi ma plakietkę „Liga” (także na `/moje-gry`). Strona ma do
 1536 px szerokości, a organizator dostaje całą szerokość na listę (wiersz „Tak wygląda
 turniej w Bojo” schodzi pod nią).
 
