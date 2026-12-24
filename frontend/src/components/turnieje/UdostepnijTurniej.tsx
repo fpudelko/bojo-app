@@ -9,6 +9,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Copy, Link2, QrCode, Share2 } from 'lucide-react';
 import { linkDoTurnieju } from '@/lib/turniejShare';
+import { useLinkPubliczny } from '@/lib/useLinkPubliczny';
 import { useToast } from '@/lib/toast';
 import OknoKodowTurnieju from '@/components/turnieje/OknoKodowTurnieju';
 import type { Turniej } from '@/types';
@@ -24,13 +25,14 @@ export default function UdostepnijTurniej({ turniej, adres, userId, zarzadzaDruz
   const [qr, setQr] = useState(false);
   const ramka = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
+  const publiczny = useLinkPubliczny(turniej, adres);
 
   // Plain copy next to the share sheet (owner, 2026-12-10): on a phone the
   // share sheet is a detour when the link is going to a chat already open.
-  const kopiuj = async () => {
+  const kopiuj = async (link: string) => {
     setMenu(false);
     try {
-      await navigator.clipboard.writeText(linkDoTurnieju(adres, undefined, turniej.format));
+      await navigator.clipboard.writeText(link);
       toast('Link skopiowany');
     } catch {
       toast('Nie udało się skopiować', 'error');
@@ -60,13 +62,20 @@ export default function UdostepnijTurniej({ turniej, adres, userId, zarzadzaDruz
         <Share2 className="h-4 w-4" />
       </button>
       {menu && (
-        <div role="menu" className="absolute right-0 top-12 z-30 w-56 rounded-2xl border border-slate-700 bg-slate-800 p-1.5 shadow-xl">
+        <div role="menu" className="absolute right-0 top-12 z-30 w-64 rounded-2xl border border-slate-700 bg-slate-800 p-1.5 shadow-xl">
           <button type="button" role="menuitem" className={pozycja} onClick={() => { setMenu(false); onWyslijLink(); }}>
             <Link2 className="h-4 w-4 text-primary-600" aria-hidden /> Wyślij link
           </button>
-          <button type="button" role="menuitem" className={pozycja} onClick={() => void kopiuj()}>
+          <button type="button" role="menuitem" className={pozycja} onClick={() => void kopiuj(publiczny.link)}>
             <Copy className="h-4 w-4 text-primary-600" aria-hidden /> Kopiuj link
           </button>
+          {/* Dwa wiersze wyżej prowadzą na wspólną stronę imprezy; link do
+              jednej kategorii zostaje dla trenera tej kategorii. */}
+          {publiczny.cykl && (
+            <button type="button" role="menuitem" className={pozycja} onClick={() => void kopiuj(linkDoTurnieju(adres, undefined, turniej.format))}>
+              <Copy className="h-4 w-4 text-primary-600" aria-hidden /> Kopiuj link do kategorii
+            </button>
+          )}
           <button type="button" role="menuitem" className={pozycja} onClick={() => { setMenu(false); setQr(true); }}>
             <QrCode className="h-4 w-4 text-primary-600" aria-hidden /> Pokaż kod QR
           </button>

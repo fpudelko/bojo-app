@@ -15,7 +15,7 @@ import KodQr from '@/components/ui/KodQr';
 import { useBlokadaPrzewijania } from '@/lib/blokadaPrzewijania';
 import { WARSTWA } from '@/lib/warstwy';
 import { kanonicznyOrigin } from '@/lib/powrotPoLogowaniu';
-import { linkDoTurnieju } from '@/lib/turniejShare';
+import { useLinkPubliczny } from '@/lib/useLinkPubliczny';
 import { track } from '@/lib/analytics';
 import { zbiorkaTurnieju } from '@/lib/ekranTurnieju';
 import { getDruzyny, getKodDruzyny, getMojaDruzyne, przygotujLinkiKapitanow, type LinkKapitana } from '@/lib/turniejDruzyny';
@@ -47,6 +47,7 @@ export default function OknoKodowTurnieju({ turniej, adres, userId, zarzadzaDruz
   useBlokadaPrzewijania(true);
   const origin = kanonicznyOrigin(window.location.origin);
   const zbiorka = zbiorkaTurnieju(turniej);
+  const publiczny = useLinkPubliczny(turniej, adres);
 
   // Drużyny: zarządzający widzi wszystkie, gracz tylko swoją.
   const [druzyny, setDruzyny] = useState<TurniejDruzyna[] | null>(null);
@@ -128,8 +129,10 @@ export default function OknoKodowTurnieju({ turniej, adres, userId, zarzadzaDruz
     if (k === 'turniej') {
       return (
         <>
-          <p className="text-sm text-slate-600 dark:text-slate-300">Zeskanuj aparatem w telefonie, żeby otworzyć stronę turnieju.</p>
-          {kod(linkDoTurnieju(adres, origin, turniej.format), turniej.nazwa)}
+          <p className="text-sm text-slate-600 dark:text-slate-300">{publiczny.cykl
+            ? `Zeskanuj aparatem w telefonie, żeby otworzyć stronę „${publiczny.nazwa}” ze wszystkimi kategoriami.`
+            : 'Zeskanuj aparatem w telefonie, żeby otworzyć stronę turnieju.'}</p>
+          {publiczny.gotowy ? kod(publiczny.link, publiczny.nazwa) : pusto('Przygotowuję kod…')}
         </>
       );
     }

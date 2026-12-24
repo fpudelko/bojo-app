@@ -31,6 +31,7 @@ import { chwilaWPolsce } from '@/lib/czasPolski';
 import { etykietaFazyMeczu, FORMAT_LABEL, opisFormatu, etykietaTerminuTurnieju, kolejkaDnia, stanTurnieju, stanZapisowTurnieju, liczDruzynyWTurnieju, liczCzekajaceZgloszenia, etykietaZdobyczy, maBramkarza, etykietaTerminuMeczu, porownajTermin, terminarzZPrzerwami, meczPrzed, zawezDoMeczow, nazwaGrupyPelna, tytulGrupy, terminMinal, miejsceTurnieju, ligaWieleDni, opisCzasuMeczu } from '@/lib/turniejEtykiety';
 import { kolejnoscEtapow, najpierwMoje, opisAwansu, tabeleTurnieju, type EtapTabeli } from '@/lib/turniejTabela';
 import { krolStrzelcow as wyznaczKrolaStrzelcow, obliczKlasyfikacje, posortujKlasyfikacje } from '@/lib/turniejStatystyki';
+import { useLinkPubliczny } from '@/lib/useLinkPubliczny';
 import { linkDoTurnieju, udostepnijTurniej } from '@/lib/turniejShare';
 import { getZdjecia, getSponsorzy } from '@/lib/turniejGaleria';
 import { podiumTurnieju, tabelaPodiumGrupFinalowych, tekstPodium, medal, imieZDruzyna, type KrolStrzelcowPodium, type Wyroznienie } from '@/lib/turniejPodium';
@@ -164,6 +165,7 @@ export default function TurniejClient() {
   // powrót z meczu, drużyny albo panelu rysuje stronę od razu, a świeże dane
   // dochodzą w tle. Po przeładowaniu pamięć jest pusta i wszystko jak dawniej.
   const [turniej, setTurniej] = useState<Turniej | null>(() => zPamieci<Turniej | null>(K.turniej(id)) ?? null);
+  const publiczny = useLinkPubliczny(turniej, adresTurnieju ?? id);
   const [druzyny, setDruzyny] = useState<TurniejDruzyna[]>(
     () => zPamieci<TurniejDruzyna[]>(K.druzynyZeSkladem(id)) ?? zPamieci<TurniejDruzyna[]>(K.druzyny(id)) ?? [],
   );
@@ -692,7 +694,7 @@ export default function TurniejClient() {
   };
 
   const udostepnij = async () => {
-    const wynik = await udostepnijTurniej(turniej, linkDoTurnieju(adresTurnieju ?? id, undefined, turniej.format));
+    const wynik = await udostepnijTurniej({ ...turniej, nazwa: publiczny.nazwa }, publiczny.link);
     if (wynik === 'copied') toast('Link skopiowany');
     else if (wynik === 'failed') toast('Nie udało się udostępnić', 'error');
   };

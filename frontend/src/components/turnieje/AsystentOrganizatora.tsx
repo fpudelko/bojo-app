@@ -20,7 +20,8 @@ import { przejdzWPanelu } from '@/lib/miejsceWPanelu';
 import { ustawStanOrganizatora, wejscieOrganizatora, type StanOrganizatora } from '@/lib/stanOrganizatora';
 import { getWyslaneLinki } from '@/lib/turniejDruzyny';
 import { setStatusTurnieju } from '@/lib/turnieje';
-import { linkDoTurnieju, udostepnijTurniej } from '@/lib/turniejShare';
+import { useLinkPubliczny } from '@/lib/useLinkPubliczny';
+import { udostepnijTurniej } from '@/lib/turniejShare';
 import { sciezkaTurnieju } from '@/lib/rodzajTurnieju';
 import { adresPlakatu } from '@/lib/plakatTurnieju';
 import { adresInstrukcji } from '@/lib/instrukcjaTurnieju';
@@ -55,6 +56,7 @@ export default function AsystentOrganizatora({ turniej, adres, druzyny, liczbaMe
   const router = useRouter();
   const sciezka = usePathname();
   const { toast } = useToast();
+  const publiczny = useLinkPubliczny(turniej, adres);
   const { potwierdz, oknoPotwierdzenia } = usePotwierdzenie();
   const [stan, setStan] = useState<StanOrganizatora | null>(null);
   const [wyslane, setWyslane] = useState<Map<string, string> | null>(null);
@@ -98,7 +100,7 @@ export default function AsystentOrganizatora({ turniej, adres, druzyny, liczbaMe
     switch (cel.typ) {
       case 'linki': setOkno('reczne'); return;
       case 'udostepnij': {
-        const wynik = await udostepnijTurniej(turniej, linkDoTurnieju(adres, undefined, turniej.format));
+        const wynik = await udostepnijTurniej({ ...turniej, nazwa: publiczny.nazwa }, publiczny.link);
         if (wynik === 'copied') toast('Link skopiowany. Wklej go na czat albo na grupę');
         return;
       }

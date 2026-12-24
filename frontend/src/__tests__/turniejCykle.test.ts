@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { toTurniej } from '@/lib/turnieje';
-import { dniCyklu, stanKategorii, zakresCyklu, zwinCykle } from '@/lib/turniejCykle';
+import { dniCyklu, stanCyklu, stanKategorii, zakresCyklu, zwinCykle } from '@/lib/turniejCykle';
 import type { TurniejCykl } from '@/types';
 
 const TERAZ = new Date('2027-01-10T12:00:00Z');
@@ -33,6 +33,13 @@ describe('strona cyklu', () => {
     expect(stanKategorii(pelna, TERAZ)).toEqual({ opis: 'Komplet drużyn', przyjmuje: false });
     expect(stanKategorii(czeka, TERAZ)).toEqual({ opis: 'Zostały 2 miejsca', przyjmuje: true });
     expect(stanKategorii(t('d', { status: 'odwolany' }), TERAZ).przyjmuje).toBe(false);
+  });
+  it('stan imprezy: gra wygrywa z zapisami, koniec dopiero gdy skończą się wszystkie', () => {
+    const koniec = t('k', { status: 'zakonczony' });
+    expect(stanCyklu([t('a'), t('b', { status: 'trwa' })], TERAZ)).toBe('Trwa');
+    expect(stanCyklu([koniec, t('a')], TERAZ)).toBe('Trwają zapisy');
+    expect(stanCyklu([koniec, t('a', { status: 'zamkniete_zapisy' })], TERAZ)).toBe('Zapisy zamknięte');
+    expect(stanCyklu([koniec, t('o', { status: 'odwolany' })], TERAZ)).toBe('Zakończony');
   });
   it('zakres dat', () => {
     expect(zakresCyklu([t('a'), t('b', { data_startu: '2027-02-28' })])).toBe('20-28 lutego');

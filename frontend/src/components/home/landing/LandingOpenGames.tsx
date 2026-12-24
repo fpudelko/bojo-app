@@ -3,6 +3,8 @@ import { ArrowRight } from 'lucide-react';
 import { EventBrowseCard } from '@/components/EventBrowseCard';
 import { pobierzOtwarteMecze } from './otwarteMecze';
 import { pobierzLiczbyBojo } from './liczbyBojo';
+import KartaCyklu from '@/components/turnieje/KartaCyklu';
+import { getCykle, zwinCykle } from '@/lib/turniejCykle';
 import KartaTurnieju from '@/components/turnieje/KartaTurnieju';
 import NaglowekSekcji, { KONTENER, LINK_SEKCJI, SEKCJA } from './NaglowekSekcji';
 
@@ -26,7 +28,8 @@ export default async function LandingOpenGames() {
   const mecze = openEvents.slice(0, 3);
   // Fewer than three open matches (audit 2026-12-10): the section looked
   // dead with one card, while tournaments next door were taking teams.
-  const turnieje = liczby.wolneTurnieje.slice(0, 3 - mecze.length);
+  const cykle = await getCykle(liczby.wolneTurnieje.map((t) => t.cyklId)).catch(() => []);
+  const turnieje = zwinCykle(liczby.wolneTurnieje, cykle).slice(0, 3 - mecze.length);
 
   if (mecze.length === 0 && turnieje.length === 0) return null;
 
@@ -50,8 +53,9 @@ export default async function LandingOpenGames() {
           {mecze.map((e) => (
             <EventBrowseCard key={e.id} event={e} />
           ))}
-          {turnieje.map((t) => (
-            <KartaTurnieju key={t.id} t={t} />
+          {turnieje.map((p) => (p.typ === 'cykl'
+            ? <KartaCyklu key={p.cykl.id} cykl={p.cykl} turnieje={p.turnieje} />
+            : <KartaTurnieju key={p.turniej.id} t={p.turniej} />
           ))}
         </div>
       </div>

@@ -71,6 +71,7 @@ export default function TurniejeClient() {
   const wszystkie = wszystkieStan ?? [];
   const [moje, setMoje] = useState<Turniej[]>([]);
   const [cykle, setCykle] = useState<TurniejCykl[]>([]);
+  const [cykleWszystkich, setCykleWszystkich] = useState<TurniejCykl[]>([]);
   const [role, setRole] = useState<Map<string, RolaWTurnieju>>(new Map());
   const [ladowanie, setLadowanie] = useState(true);
   // `null` = użytkownik jeszcze nie wybrał, więc obowiązuje karta domyślna
@@ -102,7 +103,7 @@ export default function TurniejeClient() {
       .then(async ([pub, mine]) => {
         // Before the list is drawn, so eight tiles do not collapse into one
         // under the reader's thumb. A failure leaves plain tiles.
-        const noweCykle = await getCykle(pub.map((t) => t.cyklId)).catch(() => []);
+        const noweCykle = await getCykle([...pub, ...mine.map((m) => m.turniej)].map((t) => t.cyklId)).catch(() => []);
         if (!aktualne) return;
         const zapis: ZapisTurniejow = {
           publiczne: pub,
@@ -124,13 +125,23 @@ export default function TurniejeClient() {
   usePrzedMalowaniem(() => {
     if (!jestAdmin || !uid) return;
     const zapis = czytajPamiec<Turniej[]>(`turnieje-wszystkie:${uid}`);
-    if (zapis) setWszystkie(zapis);
+    if (!zapis) return;
+    setCykleWszystkich(czytajPamiec<TurniejCykl[]>(`turnieje-wszystkie-cykle:${uid}`) ?? []);
+    setWszystkie(zapis);
   }, [jestAdmin, uid]);
   useEffect(() => {
     if (!jestAdmin) { setWszystkie(null); return; }
     let aktualne = true;
     getWszystkieTurnieje()
-      .then((lista) => { if (!aktualne) return; setWszystkie(lista); if (uid) zapiszPamiec(`turnieje-wszystkie:${uid}`, lista); })
+      .then(async (lista) => {
+        const jego = await getCykle(lista.map((t) => t.cyklId)).catch(() => []);
+        if (!aktualne) return;
+        setCykleWszystkich(jego);
+        setWszystkie(lista);
+        if (!uid) return;
+        zapiszPamiec(`turnieje-wszystkie-cykle:${uid}`, jego);
+        zapiszPamiec(`turnieje-wszystkie:${uid}`, lista);
+      })
       .catch(() => { if (aktualne) setWszystkie((p) => p ?? []); });
     return () => { aktualne = false; };
   }, [jestAdmin, uid]);
@@ -156,11 +167,18 @@ export default function TurniejeClient() {
     : user ? ['moje', 'nadchodzace', 'zakonczone'] : ['nadchodzace', 'zakonczone'];
   const domyslna: Karta = karty.find((k) => zawartosc[k].length > 0) ?? (user ? 'moje' : 'nadchodzace');
   const aktywna: Karta = wybrana && karty.includes(wybrana) ? wybrana : domyslna;
-  const widoczne = zawartosc[aktywna];
-  // Categories of one event (223) stand as ONE tile in "Nadchodzące": eight
-  // of them would push every other tournament off the screen.
-  const zwiniete = zwinCykle(zawartosc.nadchodzace, cykle);
-  const ile = (k: Karta) => (k === 'nadchodzace' ? zwiniete.length : zawartosc[k].length);
+  // Categories of one event (223) stand as ONE tile in every tab: eight of
+  // them would push every other tournament off the screen. Until 2026-12-24
+  // only "Nadchodzące" did it, so the organiser and the admin still saw eight.
+  const zwin = (k: Karta) => zwinCykle(zawartosc[k], k === 'wszystkie' ? cykleWszystkich : cykle);
+  const widoczne = zwin(aktywna);
+  const ile = (k: Karta) => zwin(k).length;
+  const zRola = aktywna === 'moje' || aktywna === 'zakonczone';
+  // One role for the whole event only when it is the same everywhere.
+  const rolaCyklu = (lista: Turniej[]) => {
+    const role0 = role.get(lista[0].id);
+    return zRola && lista.every((t) => role.get(t.id) === role0) ? role0 : undefined;
+  };
   const pustoWszedzie = karty.every((k) => zawartosc[k].length === 0);
 
   return (
@@ -237,10 +255,9 @@ export default function TurniejeClient() {
               </div>
             ) : (
               <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
-                {aktywna === 'nadchodzace' ? zwiniete.map((p) => (p.typ === 'cykl'
-                  ? <KartaCyklu key={p.cykl.id} cykl={p.cykl} turnieje={p.turnieje} />
-                  : <KartaTurnieju key={p.turniej.id} t={p.turniej} />))
-                  : widoczne.map((t) => <KartaTurnieju key={t.id} t={t} rola={aktywna === 'moje' || aktywna === 'zakonczone' ? role.get(t.id) : undefined} />)}
+                {widoczne.map((p) => (p.typ === 'cykl'
+                  ? <KartaCyklu key={p.cykl.id} cykl={p.cykl} turnieje={p.turnieje} rola={rolaCyklu(p.turnieje)} />
+                  : <KartaTurnieju key={p.turniej.id} t={p.turniej} rola={zRola ? role.get(p.turniej.id) : undefined} />))}
               </div>
             )}
           </>
