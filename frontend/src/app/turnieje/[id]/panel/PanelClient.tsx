@@ -804,12 +804,16 @@ export default function PanelClient() {
     if (mecze.length > 0) {
       const wynik = await potwierdz({
         tytul: 'Wygenerować terminarz jeszcze raz?',
-        konsekwencje: ['Obecny terminarz zniknie i zostanie zastąpiony nowym', 'To nie zadziała, jeśli którykolwiek mecz już się zaczął'],
-        potwierdzLabel: 'Generuj od nowa',
+        // Cała treść ostrzeżenia jest TU, nie przy przycisku (2026-12-24).
+        konsekwencje: [
+          `Obecny terminarz (${withCount(mecze.length, 'mecz', 'mecze', 'meczów')}) zastąpi nowy, a godziny zmienione ręcznie przepadną`,
+          ...(przerwy.length > 0 ? ['Twoje przerwy zostaną o swoich godzinach, więc sprawdź, czy nie nachodzą na nowe mecze'] : []),
+          'Najpierw zobaczysz podgląd. Nic się nie zmieni, dopóki nie klikniesz „Zapisz terminarz”',
+        ],
+        potwierdzLabel: 'Pokaż podgląd',
       });
       if (wynik !== 'tak') return;
     }
-    // Przycisk stoi pod listą meczów, a podgląd rysuje się od góry.
     await generujPodglad();
     if (mecze.length > 0) przewinDo('terminarz');
   };
@@ -887,66 +891,48 @@ export default function PanelClient() {
     }
   };
 
-  // Bez terminarza: na górze, z opisem. Z terminarzem: pod listą meczów, bo
-  // częściej przesuwa się godziny niż układa wszystko od nowa. Po pierwszym
-  // ROZEGRANYM meczu przycisku nie ma: baza i tak odmówi (`zapisz_terminarz`),
-  // zostaje samo wyjaśnienie dlaczego.
-  const sekcjaGenerowania = () => {
-    const jestTerminarz = mecze.length > 0;
-    if (rozegranych > 0) {
-      return (
-        <p className="text-xs text-slate-400">
-          Rozegrano już {withCount(rozegranych, 'mecz', 'mecze', 'meczów')}, więc terminarz da się
-          tylko przesuwać, nie układać od nowa.
-        </p>
-      );
-    }
-    return (
-      <div className={`space-y-1.5 ${jestTerminarz ? 'border-t border-slate-100 pt-4 dark:border-slate-700' : ''}`}>
-        {/* OPIS PRZED PRZYCISKIEM (2026-12-19): goły przycisk nie
-            mówił, co się stanie i czy drużyny zobaczą to od razu.
-            Tylko przy pierwszym układaniu: przy gotowym terminarzu
-            brzmiał, jakby terminarza jeszcze nie było (2026-12-24). */}
-        {!jestTerminarz && wTurnieju.length >= 2 && !(potrzebujeGrup && grupyZwykle.length === 0) && (
-          <ul className="space-y-1 pb-1 text-sm text-slate-600 dark:text-slate-300" data-opis-generowania>
-            {opisGenerowaniaTerminarza(turniej, {
-              liczbaDruzyn: wTurnieju.length,
-              liczbaGrup: grupyZwykle.length,
-              liczbaAren: areny.length,
-            }).map((z) => <li key={z}>{z}</li>)}
-          </ul>
-        )}
-        {jestTerminarz && (
-          <p className="text-sm text-slate-500 dark:text-slate-400">
-            Przyda się, gdy zmienią się drużyny albo grupy. Zastąpi obecny terminarz.
-          </p>
-        )}
-        <Button
-          size="sm"
-          variant={jestTerminarz ? 'outline' : undefined}
-          onClick={rozpocznijGenerowanie}
-          disabled={wTurnieju.length < 2 || (potrzebujeGrup && grupyZwykle.length === 0)}
-        >
-          {jestTerminarz ? 'Wygeneruj terminarz od nowa' : 'Wygeneruj terminarz'}
-        </Button>
-        {wTurnieju.length < 2 && (
-          <button type="button" onClick={() => naMiejsce('druzyny', 'dodaj-druzyne')} className="flex min-h-[44px] items-center gap-1 text-left text-sm font-medium text-primary-600">
-            Najpierw dodaj drużyny: potrzebne co najmniej 2, masz {wTurnieju.length} <ChevronRight className="h-4 w-4 shrink-0" aria-hidden />
-          </button>
-        )}
-        {wTurnieju.length >= 2 && potrzebujeGrup && grupyZwykle.length === 0 && (
-          <button type="button" onClick={() => naMiejsce('druzyny', 'grupy')} className="flex min-h-[44px] items-center gap-1 text-left text-sm font-medium text-primary-600">
-            Najpierw podziel drużyny na grupy <ChevronRight className="h-4 w-4 shrink-0" aria-hidden />
-          </button>
-        )}
-        {wTurnieju.length >= 2 && areny.length === 0 && (
-          <button type="button" onClick={() => naMiejsce('ustawienia', undefined, 'boiska')} className="flex min-h-[44px] items-center gap-1 text-left text-sm font-medium text-primary-600">
-            Dodaj boisko, na którym gracie <ChevronRight className="h-4 w-4 shrink-0" aria-hidden />
-          </button>
-        )}
-      </div>
-    );
-  };
+  const mozeGenerowac = wTurnieju.length >= 2 && !(potrzebujeGrup && grupyZwykle.length === 0);
+
+  // Czego brakuje, żeby dało się ułożyć terminarz, z drogą do tego miejsca.
+  const brakiDoTerminarza = () => (
+    <>
+      {wTurnieju.length < 2 && (
+        <button type="button" onClick={() => naMiejsce('druzyny', 'dodaj-druzyne')} className="flex min-h-[44px] items-center gap-1 text-left text-sm font-medium text-primary-600">
+          Najpierw dodaj drużyny: potrzebne co najmniej 2, masz {wTurnieju.length} <ChevronRight className="h-4 w-4 shrink-0" aria-hidden />
+        </button>
+      )}
+      {wTurnieju.length >= 2 && potrzebujeGrup && grupyZwykle.length === 0 && (
+        <button type="button" onClick={() => naMiejsce('druzyny', 'grupy')} className="flex min-h-[44px] items-center gap-1 text-left text-sm font-medium text-primary-600">
+          Najpierw podziel drużyny na grupy <ChevronRight className="h-4 w-4 shrink-0" aria-hidden />
+        </button>
+      )}
+      {wTurnieju.length >= 2 && areny.length === 0 && (
+        <button type="button" onClick={() => naMiejsce('ustawienia', undefined, 'boiska')} className="flex min-h-[44px] items-center gap-1 text-left text-sm font-medium text-primary-600">
+          Dodaj boisko, na którym gracie <ChevronRight className="h-4 w-4 shrink-0" aria-hidden />
+        </button>
+      )}
+    </>
+  );
+
+  // Pierwsze układanie terminarza. Gdy terminarz już jest, „Wygeneruj od nowa”
+  // stoi obok „Zmień godziny”, a skutki opisuje dopiero okno po kliknięciu.
+  const sekcjaGenerowania = () => (
+    <div className="space-y-1.5">
+      {/* OPIS PRZED PRZYCISKIEM (2026-12-19): goły przycisk nie mówił, co się
+          stanie i czy drużyny zobaczą to od razu. */}
+      {mozeGenerowac && (
+        <ul className="space-y-1 pb-1 text-sm text-slate-600 dark:text-slate-300" data-opis-generowania>
+          {opisGenerowaniaTerminarza(turniej, {
+            liczbaDruzyn: wTurnieju.length,
+            liczbaGrup: grupyZwykle.length,
+            liczbaAren: areny.length,
+          }).map((z) => <li key={z}>{z}</li>)}
+        </ul>
+      )}
+      <Button size="sm" onClick={rozpocznijGenerowanie} disabled={!mozeGenerowac}>Wygeneruj terminarz</Button>
+      {brakiDoTerminarza()}
+    </div>
+  );
 
   const formularzPrzerwy = () => przerwaEdycja && (
     <div className="space-y-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-3.5">
@@ -2062,6 +2048,13 @@ export default function PanelClient() {
                         <Button size="sm" variant="outline" onClick={zacznijEdycjeGodzin}>
                           {areny.length > 1 ? 'Zmień godziny i areny' : 'Zmień godziny'}
                         </Button>
+                        {/* Po pierwszym rozegranym meczu baza i tak odmówi
+                            (`zapisz_terminarz`), więc przycisku nie ma. */}
+                        {rozegranych === 0 && (
+                          <Button size="sm" variant="outline" onClick={rozpocznijGenerowanie} disabled={!mozeGenerowac}>
+                            Wygeneruj od nowa
+                          </Button>
+                        )}
                       </div>
                     )}
                   </div>
@@ -2070,6 +2063,7 @@ export default function PanelClient() {
                       Nowa przerwa: formularz nad terminarzem. „Nazwij” i
                       „Edytuj”: w miejscu przerwy, bez przewijania (2026-11-21). */}
                   {przerwaEdycja && !przerwaEdycja.wiersz && formularzPrzerwy()}
+                  {zakladka === 'terminarz' && rozegranych === 0 && !mozeGenerowac && brakiDoTerminarza()}
                   {terminarzZPrzerwami(meczePoTerminie, przerwy, turniej).map((w) => {
                     if (w.typ === 'przerwa') {
                       const nazwana = w.przerwaId ? przerwy.find((p) => p.id === w.przerwaId) : undefined;
@@ -2143,8 +2137,12 @@ export default function PanelClient() {
                   })}
                 </div>
               )}
-              {/* W trakcie zmiany godzin schowane: podgląd zgubiłby wpisane godziny. */}
-              {mecze.length > 0 && !podglad && zakladka === 'terminarz' && !godzinyEdycja && sekcjaGenerowania()}
+              {mecze.length > 0 && !podglad && zakladka === 'terminarz' && rozegranych > 0 && (
+                <p className="text-xs text-slate-400">
+                  Rozegrano już {withCount(rozegranych, 'mecz', 'mecze', 'meczów')}, więc terminarz da się
+                  tylko przesuwać, nie układać od nowa.
+                </p>
+              )}
             </div>
             )}
           </div>

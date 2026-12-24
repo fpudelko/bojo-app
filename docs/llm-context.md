@@ -551,10 +551,12 @@ PROBLEM: organizator turnieju w Bojo z zapisanym terminarzem widział nad meczam
 „Bojo ułoży mecze…” i duży przycisk „Wygeneruj terminarz od nowa”, jakby terminarza nie było.
 
 ROZWIĄZANIE BOJO: gdy terminarz istnieje, Ustawienia → Terminarz zaczynają się od
-„Przesuń terminarz”, „Dodaj przerwę”, „Zmień godziny” i listy meczów. „Wygeneruj terminarz
-od nowa” stoi pod listą, a po pierwszym rozegranym meczu znika.
+przycisków „Przesuń terminarz”, „Dodaj przerwę”, „Zmień godziny”, „Wygeneruj od nowa”
+i listy meczów. Po kliknięciu „Wygeneruj od nowa” Bojo ostrzega, że godziny zmienione
+ręcznie przepadną, i pokazuje podgląd przed zapisem. Po pierwszym rozegranym meczu
+przycisk znika.
 
-MECHANIKA: `sekcjaGenerowania()` w `app/turnieje/[id]/panel/PanelClient.tsx`. Bez migracji.
+MECHANIKA: `sekcjaGenerowania()`, `rozpocznijGenerowanie()` w `app/turnieje/[id]/panel/PanelClient.tsx`. Bez migracji.
 
 ### 2026-12-23 (5) — Turnieje i ligi w Bojo: osobne listy, rozwijane kroki organizatora, wybór miejsc i niestandardowe zasady
 

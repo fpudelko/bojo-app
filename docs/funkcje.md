@@ -6058,8 +6058,9 @@ Cztery uwagi organizatora przy zakładaniu GKS Cup (10 drużyn, grupy → puchar
   czas meczu i przerwa z ustawień, oraz że najpierw jest podgląd, a drużyny widzą
   terminarz dopiero po „Zapisz terminarz”. Przy formacie z grupami bez podziału zdanie
   odsyła do zakładki Drużyny. Tylko przy PIERWSZYM układaniu: gdy terminarz już jest,
-  opisu nie ma, na górze stoją „Przesuń terminarz”, „Dodaj przerwę”, „Zmień godziny”
-  i mecze, a „Wygeneruj terminarz od nowa” jest pod listą (od 2026-12-24). Po
+  opisu nie ma, na górze stoją „Przesuń terminarz”, „Dodaj przerwę”, „Zmień godziny”,
+  „Wygeneruj od nowa” i mecze (od 2026-12-24). Skutki ponownego układania (godziny
+  zmienione ręcznie przepadają, przerwy zostają) mówi okno po kliknięciu, nie opis. Po
   pierwszym rozegranym meczu przycisk znika, zostaje zdanie, dlaczego.
 - **Domyślna liczba grup woli grupy równe.** `domyslnaLiczbaGrup()` liczy koszt każdej
   liczby grup: odległość średniej wielkości od 4 plus kara 0,75 za grupy nierówne.
