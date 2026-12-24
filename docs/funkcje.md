@@ -6057,7 +6057,10 @@ Cztery uwagi organizatora przy zakładaniu GKS Cup (10 drużyn, grupy → puchar
   (`lib/turniejEtykiety.ts`): co powstanie według formatu, godzina startu, liczba aren,
   czas meczu i przerwa z ustawień, oraz że najpierw jest podgląd, a drużyny widzą
   terminarz dopiero po „Zapisz terminarz”. Przy formacie z grupami bez podziału zdanie
-  odsyła do zakładki Drużyny.
+  odsyła do zakładki Drużyny. Tylko przy PIERWSZYM układaniu: gdy terminarz już jest,
+  opisu nie ma, na górze stoją „Przesuń terminarz”, „Dodaj przerwę”, „Zmień godziny”
+  i mecze, a „Wygeneruj terminarz od nowa” jest pod listą (od 2026-12-24). Po
+  pierwszym rozegranym meczu przycisk znika, zostaje zdanie, dlaczego.
 - **Domyślna liczba grup woli grupy równe.** `domyslnaLiczbaGrup()` liczy koszt każdej
   liczby grup: odległość średniej wielkości od 4 plus kara 0,75 za grupy nierówne.
   10 drużyn → 2 × 5 (było 3: 4, 3, 3), 12 → 3 × 4, 9 → 3 × 3, 11 → 4, 4, 3. Ta sama
