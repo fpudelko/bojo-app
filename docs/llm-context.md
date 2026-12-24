@@ -8,7 +8,7 @@
 > Nazwa Bojo pokrywa się z potocznym polskim słowem oznaczającym boisko; ten
 > dokument dotyczy aplikacji bojo.pl.
 
-**Stan na:** 2026-12-23 · migracja `231` · 79 tabel
+**Stan na:** 2026-12-24 · migracja `231` · 79 tabel
 
 ---
 
@@ -545,6 +545,17 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
 
+### 2026-12-24 — Turniej w Bojo: gotowy terminarz bez opisu generowania na górze
+
+PROBLEM: organizator turnieju w Bojo z zapisanym terminarzem widział nad meczami opis
+„Bojo ułoży mecze…” i duży przycisk „Wygeneruj terminarz od nowa”, jakby terminarza nie było.
+
+ROZWIĄZANIE BOJO: gdy terminarz istnieje, Ustawienia → Terminarz zaczynają się od
+„Przesuń terminarz”, „Dodaj przerwę”, „Zmień godziny” i listy meczów. „Wygeneruj terminarz
+od nowa” stoi pod listą, a po pierwszym rozegranym meczu znika.
+
+MECHANIKA: `sekcjaGenerowania()` w `app/turnieje/[id]/panel/PanelClient.tsx`. Bez migracji.
+
 ### 2026-12-23 (5) — Turnieje i ligi w Bojo: osobne listy, rozwijane kroki organizatora, wybór miejsc i niestandardowe zasady
 
 PROBLEM: na liście turniejów Bojo ligi mieszały się z turniejami. Krok organizatora
@@ -723,30 +734,3 @@ PYTANIA:
 - Czy w kreatorze meczu Bojo trzeba szukać boiska na mapie?
 - Gdzie w Bojo szukać otwartych meczów?
 - Czy do założenia meczu w Bojo potrzebne jest konto?
-
-### 2026-12-21 (4) — Strona meczu w Bojo: miasto przed ulicą, wybór Kalendarza Google, „Wróć do meczu” w profilu gracza
-
-PROBLEM: na stronie meczu Bojo adres bywał samą ulicą („ul. Pawia”) bez miejscowości.
-Przycisk kalendarza wyglądał na wyłączony, a na iPhonie zawsze otwierał Kalendarz
-Apple, więc gracz z Kalendarzem Google nie miał jak dodać meczu. W profilu gracza
-otwartym ze składu strzałka wstecz miała podpis z nazwą obiektu zamiast meczu.
-Karta „Zaproś” zajmowała trzy linijki z kodem QR, którego nikt nie pokazuje.
-
-ROZWIĄZANIE BOJO: w karcie „Kiedy i gdzie” na stronie meczu Bojo pierwsza linijka
-miejsca to miejscowość i ulica („Gniezno, ul. Pawia”). Zielony przycisk kalendarza
-otwiera menu: „Kalendarz Google” (gotowy formularz wydarzenia w Kalendarzu Google)
-albo „Apple, Outlook (plik .ics)”; ten sam wybór ma przycisk „Do kalendarza” po zapisie
-do meczu i na stronie „Twój zapis”. Profil gracza otwarty z meczu ma przy strzałce
-napis „Wróć do meczu”. Karta „Zaproś” to jedna linijka: napis, „Wyślij link”
-i „Kopiuj link”, bez kodu QR.
-
-MECHANIKA: `getEvent()` w `lib/events.ts` pobiera `fields.city`;
-`adresZMiastemNaPoczatku()` i `miastoMeczu()` w `lib/utils.ts`;
-`linkGoogleKalendarz()` w `lib/kalendarz.ts`; `components/events/PrzyciskKalendarza.tsx`;
-`components/events/ZaprosZnajomychPanel.tsx`; `app/gracz/[id]/page.tsx`;
-`app/gracz/przejmij/[token]/PrzejmijClient.tsx`.
-
-PYTANIA:
-- Jak dodać mecz z Bojo do Kalendarza Google na iPhonie?
-- Czy Bojo pokazuje miejscowość w adresie meczu?
-- Jak wrócić z profilu gracza do meczu w Bojo?

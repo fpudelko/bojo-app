@@ -118,7 +118,7 @@ kapitan, zawodnik) i ze strony widza bez konta. Czas: ok. 60–75 min. Każdy kr
 | 2.2 | Wygeneruj terminarz (bez zapisu). | Podgląd: 3 „wolne losy". Napis „Dotknij dwóch drużyn w pierwszej rundzie, a zamienią się miejscami". |
 | 2.3 | Dotknij drużyny z wolnym losem, potem drużyny z meczu. | Zamieniają się. Wolny los ma nowego zwycięzcę. |
 | 2.4 | Zapisz terminarz. | Karta wolnego losu: plakietka „Wolny los", „awans bez gry", **bez „0:0" i „TBD"**. |
-| 2.5 | Terminarz. | **Brak** napisu „Rozegrano już N meczów". „Wygeneruj terminarz od nowa" **aktywny**. |
+| 2.5 | Terminarz. | **Brak** napisu „Rozegrano już N meczów". „Wygeneruj terminarz od nowa" pod listą meczów, **aktywny**. |
 | 2.6 | Wygeneruj od nowa i zapisz. | Działa (przed #461 baza odmawiała). |
 | 2.7 | (W) Zakładka Mecze na stronie turnieju. | Wolnych losów nie ma na liście. W drabince są przygaszone. |
 
