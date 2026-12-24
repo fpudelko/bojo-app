@@ -283,6 +283,17 @@ export const RODZAJE_POWIADOMIEN: RodzajPowiadomienia[] = [
     nazwa: 'Decyzja o zgłoszonym wyniku',
     opis: 'Organizator zatwierdził albo odrzucił wynik, który zgłosiłeś',
   },
+  // Niestandardowe zasady (migracja 230).
+  {
+    typ: 'turniej_prosba_o_zasady',
+    nazwa: 'Prośba o niestandardowe zasady',
+    opis: 'Tylko administratorzy Bojo: organizator opisał zasady, których nie umiemy',
+  },
+  {
+    typ: 'turniej_zasady_gotowe',
+    nazwa: 'Odpowiedź w sprawie zasad turnieju',
+    opis: 'Bojo odpisało na Twoją prośbę o niestandardowe zasady',
+  },
   // „To ja” bez zatwierdzenia (migracja 199): kapitan dowiaduje się, że ktoś
   // przypiął się do wpisu w składzie, i może to cofnąć na ekranie drużyny.
   {

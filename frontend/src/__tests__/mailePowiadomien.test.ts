@@ -22,6 +22,8 @@ const POWODY: Powod[] = [
   // Migracja 228: rezerwacja obiektu.
   'rezerwacja_prosba', 'rezerwacja_potwierdzona', 'rezerwacja_odmowa',
   'rezerwacja_wygasla', 'rezerwacja_odwolana', 'rezerwacja_zmieniona',
+  // Migracja 230: niestandardowe zasady turnieju.
+  'turniej_prosba_o_zasady', 'turniej_zasady_gotowe',
 ];
 
 function dane(powod: Powod, nadpisz: Partial<Dane> = {}): Dane {
@@ -40,6 +42,7 @@ function dane(powod: Powod, nadpisz: Partial<Dane> = {}): Dane {
     ...(powod === 'zaproszenie_do_turnieju'
       ? { turniej_nazwa: 'Gramy dla Marysi!', zapraszajacy: 'Franek', rola: 'prowadzacy', kod: 'ABCD1234' }
       : {}),
+    ...(powod.includes('_zasady') ? { turniej_nazwa: 'Gramy dla Marysi!', turniej_id: 't1', zapraszajacy: 'Franek', tresc: 'Za wygraną po karnych dwa punkty.' } : {}),
     ...nadpisz,
   };
 }

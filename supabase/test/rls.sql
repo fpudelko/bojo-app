@@ -3165,11 +3165,14 @@ SET ROLE anon;
 SELECT set_config('request.jwt.claim.sub', '', false);
 SELECT _oczekuj('kto ma kod, widzi, co to za drużyna (też gość)',
   (SELECT count(*) FROM druzyna_po_kodzie('aokod1') WHERE nazwa = 'Asy'), 1);
+SELECT _oczekuj_wyjatek('gość nie czyta kodów z tabeli (229)', 'SELECT kod_dolaczenia FROM turniej_druzyny');
+SELECT _oczekuj('gość dalej widzi listę drużyn (229)', (SELECT count(id) FROM turniej_druzyny WHERE id = :AO_D::uuid AND nazwa = 'Asy'), 1);
 SELECT _oczekuj_wyjatek('gość nie pyta o kody drużyn', format('SELECT * FROM kody_druzyn(ARRAY[%L]::uuid[])', :AO_D));
 RESET ROLE;
 
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', :OBCY, false);
+SELECT _oczekuj_wyjatek('zalogowany nie czyta kodów z tabeli (229)', 'SELECT kod_dolaczenia FROM turniej_druzyny');
 SELECT _oczekuj('postronny nie dostaje kodu drużyny', (SELECT count(*) FROM kody_druzyn(ARRAY[:AO_D]::uuid[])), 0);
 SELECT _oczekuj_wyjatek('postronny nie ma stanu organizatora', format('SELECT * FROM wejscie_organizatora(%L)', :AO_T));
 SELECT _oczekuj_wyjatek('postronny nie zmienia stanu organizatora', format('SELECT ustaw_stan_organizatora(%L, ''samodzielnie'')', :AO_T));
@@ -3213,6 +3216,44 @@ SELECT _oczekuj('przejęcie drużyny: jedno powiadomienie „ma kapitana”, lic
     AND (title = 'Drużyna ma kapitana: Asy' OR ile_zbiorczo = 2)), 2);
 DELETE FROM notifications WHERE turniej_id = :AO_T::uuid;
 DELETE FROM turnieje WHERE id = :AO_T::uuid;
+
+SELECT _sekcja('Niestandardowe zasady turnieju (230)');
+\set NZ_T '''cccccccc-0230-4000-8000-000000000001'''
+INSERT INTO turnieje (id, nazwa, sport, organizator_id, format, data_startu, max_druzyn, widocznosc)
+VALUES (:NZ_T::uuid, 'RLS zasady', 'football', :ORGANIZATOR::uuid, 'grupy_puchar', CURRENT_DATE + 30, 8, 'publiczny');
+UPDATE profiles SET is_admin = true WHERE id = :CZLONEK::uuid;
+
+SET ROLE anon;
+SELECT set_config('request.jwt.claim.sub', '', false);
+SELECT _oczekuj_wyjatek('gość nie wysyła prośby o zasady', format('SELECT zglos_zasady_turnieju(%L, ''x'')', :NZ_T));
+RESET ROLE;
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub', :OBCY, false);
+SELECT _oczekuj_wyjatek('obcy nie wysyła prośby o zasady', format('SELECT zglos_zasady_turnieju(%L, ''x'')', :NZ_T));
+SELECT _oczekuj_wyjatek('nikt nie woła maila wprost', format('SELECT wyslij_mail_o_zasadach(%L, ''turniej_zasady_gotowe'', %L, NULL, ''x'')', :OBCY, :NZ_T));
+SELECT set_config('request.jwt.claim.sub', :ORGANIZATOR, false);
+SELECT _oczekuj_wyjatek('pusta prośba nie przechodzi', format('SELECT zglos_zasady_turnieju(%L, ''  '')', :NZ_T));
+SELECT zglos_zasady_turnieju(:NZ_T::uuid, 'Po karnych 2 punkty') AS nz_id \gset
+SELECT _oczekuj('organizator widzi swoją prośbę', (SELECT count(*) FROM prosby_o_zasady(:NZ_T::uuid) WHERE status = 'nowe'), 1);
+SELECT _oczekuj_wyjatek('organizator nie odpowiada sam sobie', format('SELECT odpowiedz_na_zasady(%L, ''ok'')', :'nz_id'));
+SELECT set_config('request.jwt.claim.sub', :OBCY, false);
+SELECT _oczekuj('obcy nie widzi cudzych próśb', (SELECT count(*) FROM prosby_o_zasady(:NZ_T::uuid)), 0);
+RESET ROLE;
+SELECT _oczekuj('każdy administrator dostaje powiadomienie',
+  (SELECT count(*) FROM notifications WHERE turniej_id = :NZ_T::uuid AND type = 'turniej_prosba_o_zasady'),
+  (SELECT count(*) FROM profiles WHERE is_admin));
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub', :CZLONEK, false);
+SELECT odpowiedz_na_zasady(:'nz_id'::uuid, 'Gotowe, włączysz w Zasadach gry');
+SELECT set_config('request.jwt.claim.sub', :ORGANIZATOR, false);
+SELECT _oczekuj('organizator czyta odpowiedź',
+  (SELECT count(*) FROM prosby_o_zasady(:NZ_T::uuid) WHERE status = 'zamkniete' AND odpowiedz LIKE 'Gotowe%'), 1);
+SELECT _oczekuj('i dostaje o niej powiadomienie',
+  (SELECT count(*) FROM notifications WHERE turniej_id = :NZ_T::uuid AND type = 'turniej_zasady_gotowe'), 1);
+RESET ROLE;
+DELETE FROM notifications WHERE turniej_id = :NZ_T::uuid;
+DELETE FROM turnieje WHERE id = :NZ_T::uuid;
+UPDATE profiles SET is_admin = false WHERE id = :CZLONEK::uuid;
 
 SELECT _sekcja('Każda tabela w public ma włączone RLS');
 DO $$

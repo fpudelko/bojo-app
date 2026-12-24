@@ -10,7 +10,7 @@ import { zaktualizujJedenWiersz } from './zapytania';
 import { kluczTurnieju as K, zapamietaj } from './turniejPamiec';
 import type { DruzynaStatus, Turniej, TurniejDruzyna, TurniejZawodnik } from '@/types';
 
-// BEZ `kod_dolaczenia` (migracja 225): kto zna kod, ten dopisuje się do składu,
+// BEZ `kod_dolaczenia` (225, bez grantu od 229): kto zna kod, ten dopisuje się do składu,
 // a tę listę czyta każdy odwiedzający. Kod dają `getKodyDruzyn()` i `getKodDruzyny()`.
 const DRUZYNA_COLS =
   'id,turniej_id,nazwa,kapitan_id,status,dodana_recznie,grupa_id,' +

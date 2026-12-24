@@ -134,6 +134,9 @@ export const IKONY: Record<string, IkonaPowiadomienia> = {
   // Wynik zgłoszony przez kapitana (219): czeka na zatwierdzenie, więc
   // NIEBIESKI jak prośby. Odpowiedź dla kapitana neutralna.
   turniej_wynik_zgloszony:    { Ikona: ClipboardCheck, klasa: 'bg-blue-50 text-blue-600',      rodzaj: 'Wynik' },
+  // Niestandardowe zasady (230): prośba do administratora Bojo i odpowiedź.
+  turniej_prosba_o_zasady:    { Ikona: MessageCircle, klasa: 'bg-slate-100 text-slate-600',    rodzaj: 'Zasady' },
+  turniej_zasady_gotowe:      { Ikona: CheckCircle,   klasa: 'bg-primary-50 text-primary-700', rodzaj: 'Zasady' },
   turniej_wynik_rozpatrzony:  { Ikona: CheckCircle,   klasa: 'bg-slate-100 text-slate-600',    rodzaj: 'Decyzja' },
 };
 

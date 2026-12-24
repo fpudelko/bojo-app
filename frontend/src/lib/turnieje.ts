@@ -48,6 +48,7 @@ export function toTurniej(row: any): Turniej {
     awansujeZGrupy: row.awansuje_z_grupy,
     meczO3Miejsce: row.mecz_o_3_miejsce,
     meczeOMiejsca: row.mecze_o_miejsca ?? false,
+    miejscaDoGry: row.miejsca_do_gry ?? null,
     czasMeczuMin: row.czas_meczu_min,
     // Przed migracją 221 kolumny nie ma: wtedy puchar gra jak grupy.
     czasMeczuPucharMin: row.czas_meczu_puchar_min ?? undefined,
@@ -197,6 +198,7 @@ function toRow(dane: Partial<TurniejCreate>): Record<string, any> {
   if (dane.awansujeZGrupy !== undefined) row.awansuje_z_grupy = dane.awansujeZGrupy;
   if (dane.meczO3Miejsce !== undefined) row.mecz_o_3_miejsce = dane.meczO3Miejsce;
   if (dane.meczeOMiejsca !== undefined) row.mecze_o_miejsca = dane.meczeOMiejsca;
+  if (dane.miejscaDoGry !== undefined) row.miejsca_do_gry = dane.miejscaDoGry;
   if (dane.czasMeczuMin !== undefined) row.czas_meczu_min = dane.czasMeczuMin;
   if (dane.czasMeczuPucharMin !== undefined) row.czas_meczu_puchar_min = dane.czasMeczuPucharMin ?? null;
   if (dane.meczWPolowach !== undefined) row.mecz_w_polowach = dane.meczWPolowach;

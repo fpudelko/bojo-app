@@ -5,7 +5,7 @@
 import Link from 'next/link';
 import { czyTurniejProbny, type RolaWTurnieju } from '@/lib/turnieje';
 import { stanTurnieju, etykietaTerminuKrotka, etykietaTerminuTurnieju, miejsceTurnieju } from '@/lib/turniejEtykiety';
-import { sciezkaTurnieju } from '@/lib/rodzajTurnieju';
+import { czyLiga, sciezkaTurnieju } from '@/lib/rodzajTurnieju';
 import { sportEmoji } from '@/lib/sports';
 import type { Turniej } from '@/types';
 
@@ -66,6 +66,7 @@ export default function KartaTurnieju({ t, rola, druzyna }: { t: Turniej; rola?:
             <p className="mt-1 truncate text-sm text-slate-400">{miejsce}</p>
           )}
           <div className="mt-2.5 flex flex-wrap items-center gap-2">
+            {czyLiga(t.format) && <span className="rounded-full border border-slate-500 px-2.5 py-0.5 text-xs font-semibold text-slate-200">Liga</span>}
             <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${tonPigulki}`}>
               {naZywo && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary-400" />}
               {stan.label}

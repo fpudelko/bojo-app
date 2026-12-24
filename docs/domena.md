@@ -988,7 +988,8 @@ osoby do dwóch wolnych wpisów w tym samym turnieju zamyka dodatkowo indeks uni
 kod z `turniej_kody_kapitana` (`/k/[kod]`) oddaje KAPITANAT i działa raz. Kod zawodników
 dostaje przez `getKodyDruzyn()` wyłącznie ten, kto prowadzi drużynę albo turniej, a wejście
 z linku rozwiązuje `getDruzynaPoKodzie()` (RPC, bo gość kodu nie czyta, tylko go podaje).
-**Nie czytaj kolumny wprost** ani przez `select('*')`: po wdrożeniu traci grant.
+**Nie czytaj kolumny wprost** ani przez `select('*')`: od `229` nie ma grantu, więc całe
+zapytanie kończy się „permission denied”.
 
 Link kapitana jest „wysłany” (`wyslany_at`), gdy organizator go udostępnił albo skopiował.
 Bojo nie wie, czy dotarł, więc to steruje wyłącznie przypominaniem, niczym innym.
@@ -1103,6 +1104,9 @@ dla turniejów dzieci. Granicą jest RLS: obcy dostaje pustą listę, więc ekra
 wtedy mówić „Skład jeszcze pusty”. Zawodnik widzi tylko SWÓJ wpis, nie kolegów, bo kod
 dołączenia drużyny jest publiczny i dołączenie otwierałoby całą listę. Strzelcy znikają
 kibicom razem z nazwiskami.
+
+**Które miejsca (230).** `turnieje.miejsca_do_gry` to lista stawek (5, 7, 9…); `NULL` znaczy
+„o wszystkie”, nie „o żadne”. Filtruje ją `meczeOMiejscaZGrup()`.
 
 **Mecze o dalsze miejsca po dwóch grupach (227).** Ustawienie „Mecze o dalsze miejsca”
 (`turnieje.mecze_o_miejsca`, tylko „grupy + puchar”). `meczeOMiejscaZGrup()` dokłada mecze

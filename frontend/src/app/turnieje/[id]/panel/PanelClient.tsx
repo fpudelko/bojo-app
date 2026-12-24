@@ -26,6 +26,8 @@ import WklejListe from '@/components/turnieje/WklejListe';
 import WyslijLinkiKapitanom from '@/components/turnieje/WyslijLinkiKapitanom';
 import ToggleRow from '@/components/ui/ToggleRow';
 import WierszUstawien from '@/components/ui/WierszUstawien';
+import { liczDruzynyWTurnieju } from '@/lib/turniejEtykiety';
+import NiestandardoweZasady from '@/components/turnieje/NiestandardoweZasady';
 import PanelProsbaOWyglad from '@/components/turnieje/PanelProsbaOWyglad';
 import KartaMeczu, { nazwaSlotu } from '@/components/turnieje/KartaMeczu';
 import PrzesunTerminarz from '@/components/turnieje/PrzesunTerminarz';
@@ -84,7 +86,7 @@ import type { Turniej, TurniejDruzyna, TurniejOsoba, TurniejGrupa, TurniejArena,
 import type { KontaktDruzyny } from '@/lib/turniejDruzyny';
 import { czyWolnyLos } from '@/lib/turniejWynik';
 import { instantZCzasuPolskiego, chwilaWPolsce, terazWPolsce } from '@/lib/czasPolski';
-import ZasadyGry, { type WartosciZasad } from '@/components/turnieje/ZasadyGry';
+import ZasadyGry, { taSamaZasada, type WartosciZasad } from '@/components/turnieje/ZasadyGry';
 import SegmentedToggle from '@/components/ui/SegmentedToggle';
 import type { TurniejCreate, KapitanZmieniaNazwe } from '@/types';
 import { kluczTurnieju as K, zPamieci } from '@/lib/turniejPamiec';
@@ -460,6 +462,7 @@ export default function PanelClient() {
     punktyZaRemis: turniej.punktyZaRemis,
     awansujeZGrupy: turniej.awansujeZGrupy,
     meczeOMiejsca: turniej.meczeOMiejsca,
+    miejscaDoGry: turniej.miejscaDoGry ?? null,
     meczO3Miejsce: turniej.meczO3Miejsce,
     meczWPolowach: turniej.meczWPolowach,
     bezWynikow: turniej.bezWynikow,
@@ -475,7 +478,7 @@ export default function PanelClient() {
     if (!zasadyEdycja) return {};
     const wynik: Partial<WartosciZasad> = {};
     for (const k of Object.keys(zasadyEdycja) as (keyof WartosciZasad)[]) {
-      if (zasadyEdycja[k] !== zasadyTurnieju[k]) Object.assign(wynik, { [k]: zasadyEdycja[k] });
+      if (!taSamaZasada(zasadyEdycja[k], zasadyTurnieju[k])) Object.assign(wynik, { [k]: zasadyEdycja[k] });
     }
     return wynik;
   };
@@ -772,7 +775,7 @@ export default function PanelClient() {
         } else {
           // Mecze o miejsca (227) idą przed drabinką, w osobnej kolejce.
           const oMiejsca = turniej.meczeOMiejsca
-            ? meczeOMiejscaZGrup(grupyZwykle, { startNumer: numer, kolejka: opcjeFazy.startKolejka, awansuje, najmniejszaGrupa })
+            ? meczeOMiejscaZGrup(grupyZwykle, { startNumer: numer, kolejka: opcjeFazy.startKolejka, awansuje, najmniejszaGrupa, miejsca: turniej.miejscaDoGry })
             : [];
           if (turniej.meczeOMiejsca && grupyZwykle.length !== 2) {
             toast('Mecze o dalsze miejsca układamy tylko przy dwóch grupach, więc tym razem ich nie ma.', 'error');
@@ -2393,14 +2396,16 @@ export default function PanelClient() {
                 format={szkic.format ?? turniej.format}
                 sport={szkic.sport ?? turniej.sport}
                 wartosci={zasadyEdycja ?? zasadyTurnieju}
+                liczbaDruzyn={Math.max(liczDruzynyWTurnieju(druzyny), 0) || turniej.maxDruzyn}
                 onChange={(z) => setZasadyEdycja((w) => {
                   const nowe = { ...(w ?? zasadyTurnieju), ...z };
                   // Powrót do wartości z bazy zdejmuje szkic zasad.
-                  const bezZmian = (Object.keys(nowe) as (keyof WartosciZasad)[]).every((k) => nowe[k] === zasadyTurnieju[k]);
+                  const bezZmian = (Object.keys(nowe) as (keyof WartosciZasad)[]).every((k) => taSamaZasada(nowe[k], zasadyTurnieju[k]));
                   return bezZmian ? null : nowe;
                 })}
               />
               <p className="text-xs text-slate-500">Czas meczu i przerwa liczą godziny przy generowaniu terminarza. Zmiana nie przesuwa godzin w gotowym terminarzu, ale zegar meczu od razu liczy nowy czas.</p>
+              <NiestandardoweZasady turniejId={id} />
             </>))}
 
             {wiersz('boiska', 'Boiska', areny.map((a) => a.nazwa).join(', ') || 'Żadnego jeszcze nie ma', Object.keys(szkicAren).length > 0, (<>

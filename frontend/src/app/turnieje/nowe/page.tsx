@@ -17,8 +17,9 @@ import { useToast } from '@/lib/toast';
 import { useWstecz } from '@/lib/historia';
 import PrzelacznikTworzenia from '@/components/events/PrzelacznikTworzenia';
 import { createTurniej } from '@/lib/turnieje';
-import { zglosZyczenieWygladu } from '@/lib/bledy';
+import { zglosZasadyTurnieju } from '@/lib/zasadyNiestandardowe';
 import { dodajArene } from '@/lib/turniejMecze';
+import { PoleZasad } from '@/components/turnieje/NiestandardoweZasady';
 import ZasadyGry, { DOMYSLNE_ZASADY, type WartosciZasad } from '@/components/turnieje/ZasadyGry';
 import { szacunekZParametrow, zdanieOCzasie } from '@/lib/turniejKreator';
 import { linkDoTurnieju, udostepnijTurniej } from '@/lib/turniejShare';
@@ -48,6 +49,7 @@ export default function NowyTurniejPage() {
   const [format, setFormat] = useState<TurniejFormat>('grupy_puchar');
   const [innaFormula, setInnaFormula] = useState(false);
   const [opisFormuly, setOpisFormuly] = useState('');
+  const [inneZasady, setInneZasady] = useState('');
   const [maxDruzyn, setMaxDruzyn] = useState(8);
   // Bez minimum drużyn, minimalnego składu i daty końca (decyzja właściciela
   // z 2026-11-08): żadne z nich niczego nie blokowało, a każde było jeszcze
@@ -106,6 +108,7 @@ export default function NowyTurniejPage() {
           minZawodnikow: 1,
           maxZawodnikow,
           ...zasady,
+          miejscaDoGry: zasady.miejscaDoGry ?? undefined,
           // Osobny czas pucharu tylko w „grupy + puchar” (221); brak = jak grupy.
           czasMeczuPucharMin: format === 'grupy_puchar' ? zasady.czasMeczuPucharMin ?? undefined : undefined,
           wymagaAkceptacji,
@@ -123,9 +126,10 @@ export default function NowyTurniejPage() {
         try { await dodajArene(id, `Boisko ${i}`, i); }
         catch { toast('Nie wszystkie boiska się dodały, uzupełnisz je w panelu (Terminarz)', 'error'); break; }
       }
-      if (innaFormula) {
-        try { await zglosZyczenieWygladu(id, `Inna formuła turnieju: ${opisFormuly.trim()}`); }
-        catch { toast('Turniej jest, ale opis formuły nie dotarł. Napisz go w panelu turnieju, w polu „Inny wygląd strony turnieju?”', 'error'); }
+      const prosba = [innaFormula && `Inna formuła turnieju: ${opisFormuly.trim()}`, inneZasady.trim()].filter(Boolean).join('\n\n');
+      if (prosba) {
+        try { await zglosZasadyTurnieju(id, prosba); }
+        catch { toast('Turniej jest, ale opis zasad do nas nie dotarł. Wyślij go w panelu: Ustawienia, Zasady gry', 'error'); }
       }
       toast('Turniej utworzony 🏆');
       // NIE do panelu. Organizator przyszedł tu po rzecz do wysłania
@@ -152,6 +156,7 @@ export default function NowyTurniejPage() {
       : undefined,
     przerwaMin: Number.isFinite(zasady.przerwaMin) ? zasady.przerwaMin : DOMYSLNE_ZASADY.przerwaMin,
     meczeOMiejsca: zasady.meczeOMiejsca,
+    miejscaDoGry: zasady.miejscaDoGry,
     dataStartu: dataStartu || undefined,
     godzinaStartu,
   });
@@ -323,8 +328,8 @@ export default function NowyTurniejPage() {
               ))}
               {/* „Inna” (owner, 2026-12-08): a format Bojo does not have yet.
                   The organiser describes it, the request lands in the admin
-                  panel next to the page-look requests (`zglosZyczenieWygladu`,
-                  migration 162), and the tournament starts as groups → cup
+                  panel and by e-mail (`zglosZasadyTurnieju`, migration 230),
+                  and the tournament starts as groups → cup
                   until we build it. */}
               <button
                 type="button"
@@ -349,7 +354,7 @@ export default function NowyTurniejPage() {
                     aria-label="Opis formuły turnieju"
                   />
                   <p className="mt-1 text-xs text-slate-400">
-                    Dostaniemy Twój opis i zbudujemy tę formułę. Do tego czasu turniej działa jako {FORMAT_LABEL.grupy_puchar}; zmienisz to w panelu.
+                    Dostaniemy Twój opis, zbudujemy tę formułę i damy Ci znać w Bojo i mailem. Do tego czasu turniej działa jako {FORMAT_LABEL.grupy_puchar}; zmienisz to w panelu.
                   </p>
                 </div>
               )}
@@ -451,7 +456,10 @@ export default function NowyTurniejPage() {
                   className={inputCls}
                 />
               </div>
-              <ZasadyGry format={format} sport={sport} wartosci={zasady} onChange={(z) => setZasady((w) => ({ ...w, ...z }))} />
+              <ZasadyGry format={format} sport={sport} wartosci={zasady} liczbaDruzyn={maxDruzyn} onChange={(z) => setZasady((w) => ({ ...w, ...z }))} />
+              {!innaFormula && (
+                <PoleZasad id="inne-zasady" wartosc={inneZasady} onChange={setInneZasady} />
+              )}
               <p className="text-xs text-slate-400">Wszystko zmienisz później w panelu, w Ustawieniach.</p>
             </div>
           </div>

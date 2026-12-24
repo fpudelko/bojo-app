@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { drabinkaZGrup, meczeKazdyZKazdym, meczeOMiejscaZGrup, ulozHarmonogram } from '@/lib/turniejFormat';
+import { drabinkaZGrup, meczeKazdyZKazdym, meczeOMiejscaZGrup, mozliweMiejsca, ulozHarmonogram } from '@/lib/turniejFormat';
 import { etykietaFazyMeczu, znacznikFazy } from '@/lib/turniejEtykiety';
 import { wymaganeKarne } from '@/lib/turniejWynik';
 import { szacunekZParametrow } from '@/lib/turniejKreator';
@@ -45,5 +45,18 @@ describe('mecze o miejsca po dwóch grupach', () => {
     const p = { format: 'grupy_puchar' as const, liczbaDruzyn: 10, liczbaGrup: 2, liczbaAren: 1, czasMeczuMin: 10, czasMeczuPucharMin: 12, przerwaMin: 2, meczO3Miejsce: true };
     expect(szacunekZParametrow({ ...p, meczeOMiejsca: true })).toMatchObject({ liczbaMeczow: 27, czasCalkowityMin: 338 });
     expect(szacunekZParametrow(p).liczbaMeczow).toBe(24);
+  });
+  it('tylko wybrane miejsca (230); brak listy to wszystkie', () => {
+    const k = (miejsca?: number[] | null) => meczeOMiejscaZGrup([A, B], { ...opcje, miejsca }).map((m) => m.zrodloAMiejsce);
+    expect(k([5])).toEqual([3]);
+    expect(k([9, 5])).toEqual([5, 3]);
+    expect(k(null)).toEqual([5, 4, 3]);
+    expect(meczeOMiejscaZGrup([A, B], { ...opcje, miejsca: [5, 9] }).map((m) => m.numer)).toEqual([21, 22]);
+  });
+  it('o co da się grać, wynika z liczby drużyn i awansu', () => {
+    expect(mozliweMiejsca(10, 2)).toEqual([5, 7, 9]);
+    expect(mozliweMiejsca(9, 2)).toEqual([5, 7]);
+    expect(mozliweMiejsca(8, 1)).toEqual([3, 5, 7]);
+    expect(mozliweMiejsca(4, 2)).toEqual([]);
   });
 });

@@ -79,12 +79,12 @@ describe('KartaDruzyny', () => {
 
 describe('ZasadyGry', () => {
   it('ma przełącznik „bez wyników” i wybór trybu meczów', () => {
-    render(<ZasadyGry format="liga" wartosci={DOMYSLNE_ZASADY} onChange={() => {}} />);
+    render(<ZasadyGry liczbaDruzyn={8} format="liga" wartosci={DOMYSLNE_ZASADY} onChange={() => {}} />);
     expect(screen.getByText('Ukryj wyniki przed kibicami')).toBeTruthy();
     expect(screen.getByText('Automatycznie wg godzin')).toBeTruthy();
   });
   it('ukryte wyniki zostawiają punktację: organizator dalej liczy tabelę (2026-12-03)', () => {
-    render(<ZasadyGry format="liga" wartosci={{ ...DOMYSLNE_ZASADY, bezWynikow: true }} onChange={() => {}} />);
+    render(<ZasadyGry liczbaDruzyn={8} format="liga" wartosci={{ ...DOMYSLNE_ZASADY, bezWynikow: true }} onChange={() => {}} />);
     expect(screen.getByText('Punkty za wygraną')).toBeTruthy();
   });
 });

@@ -652,12 +652,21 @@ export interface OpcjeMeczowOMiejsca {
   awansuje: number;
   /** Liczba drużyn w mniejszej z dwóch grup. */
   najmniejszaGrupa: number;
+  /** O które miejsca gramy (230): 5, 7, 9…; brak = o wszystkie. */
+  miejsca?: readonly number[] | null;
   noweId?: () => string;
 }
 
 /** O które miejsce grają k-te drużyny DWÓCH grup: 3. z 3. o 5., 4. z 4. o 7. */
 export function stawkaMeczuOMiejsce(miejsceWGrupie: number): number {
   return 2 * miejsceWGrupie - 1;
+}
+
+/** Miejsca, o które da się zagrać przy tylu drużynach w dwóch równych grupach. */
+export function mozliweMiejsca(liczbaDruzyn: number, awansuje: number): number[] {
+  const wynik: number[] = [];
+  for (let k = Math.max(1, awansuje) + 1; k <= Math.floor(liczbaDruzyn / 2); k++) wynik.push(stawkaMeczuOMiejsce(k));
+  return wynik;
 }
 
 /**
@@ -674,6 +683,7 @@ export function meczeOMiejscaZGrup(grupy: readonly GrupaDoAwansu[], opcje: Opcje
   const noweId = opcje.noweId ?? (() => crypto.randomUUID());
   const wynik: NowyMecz[] = [];
   for (let k = opcje.najmniejszaGrupa; k > opcje.awansuje; k--) {
+    if (opcje.miejsca && !opcje.miejsca.includes(stawkaMeczuOMiejsce(k))) continue;
     wynik.push({
       id: noweId(),
       numer: opcje.startNumer + wynik.length,

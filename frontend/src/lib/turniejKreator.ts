@@ -36,6 +36,7 @@ export interface ParametryTurnieju {
   liczbaGrup?: number;
   meczO3Miejsce?: boolean;
   meczeOMiejsca?: boolean;
+  miejscaDoGry?: readonly number[] | null;
   /** 'YYYY-MM-DD' + 'HH:MM' — gdy podane, wynik niesie godzinę końca. */
   dataStartu?: string;
   godzinaStartu?: string;
@@ -91,7 +92,7 @@ export function szacunekZParametrow(p: ParametryTurnieju): SzacunekTurnieju {
           const najmniejszaGrupa = Math.min(...grupy.map((g) => g.length));
           mecze.push(...meczeOMiejscaZGrup(grupy.map((_, i) => ({ id: `g-${i}`, nazwa: `${i}` })), {
             // Kolejka 0: drabinka liczy tu od 1, a to są osobne fale.
-            startNumer: mecze.length + 1, kolejka: 0, najmniejszaGrupa,
+            startNumer: mecze.length + 1, kolejka: 0, najmniejszaGrupa, miejsca: p.miejscaDoGry,
             awansuje: Math.min(p.awansujeZGrupy ?? 2, najmniejszaGrupa), noweId,
           }));
         }

@@ -7,6 +7,7 @@
 // Komponent jest „głupi": trzyma wyłącznie pola, zapis robi wywołujący
 // (kreator przy „Utwórz turniej", panel z potwierdzeniem „Zapisano").
 import type { TurniejFormat, TurniejTrybMeczow } from '@/types';
+import { mozliweMiejsca } from '@/lib/turniejFormat';
 import { jestSportemSetowym, opisZasadSetow } from '@/lib/turniejWynik';
 
 export interface WartosciZasad {
@@ -22,6 +23,8 @@ export interface WartosciZasad {
   meczO3Miejsce: boolean;
   /** Drużyny bez awansu grają o dalsze miejsca (227), tylko dwie grupy. */
   meczeOMiejsca: boolean;
+  /** O które miejsca (230); `null` = o wszystkie. */
+  miejscaDoGry: number[] | null;
   /** Zegar meczu w dwóch połowach (197). Domyślnie wyłączone: mecz turnieju
    *  halowego to 10–15 minut bez przerwy w połowie. */
   meczWPolowach: boolean;
@@ -51,6 +54,7 @@ export const DOMYSLNE_ZASADY: WartosciZasad = {
   awansujeZGrupy: 2,
   meczO3Miejsce: false,
   meczeOMiejsca: false,
+  miejscaDoGry: null,
   meczWPolowach: false,
   bezWynikow: false,
   wynikiOdKapitanow: false,
@@ -62,7 +66,7 @@ export const DOMYSLNE_ZASADY: WartosciZasad = {
 };
 
 /** Granice z CHECK-ów w migracji `145` — pole nie ma prawa wysłać czegoś, co baza odrzuci. */
-export const GRANICE_ZASAD: Record<Exclude<keyof WartosciZasad, 'czasMeczuPucharMin' | 'meczO3Miejsce' | 'meczeOMiejsca' | 'meczWPolowach' | 'wszystkieSety' | 'bezWynikow' | 'wynikiOdKapitanow' | 'skladUkryty' | 'trybMeczow'>, [number, number]> = {
+export const GRANICE_ZASAD: Record<Exclude<keyof WartosciZasad, 'czasMeczuPucharMin' | 'meczO3Miejsce' | 'meczeOMiejsca' | 'miejscaDoGry' | 'meczWPolowach' | 'wszystkieSety' | 'bezWynikow' | 'wynikiOdKapitanow' | 'skladUkryty' | 'trybMeczow'>, [number, number]> = {
   czasMeczuMin: [5, 120],
   przerwaMin: [0, 60],
   punktyZaWygrana: [1, 5],
@@ -71,6 +75,11 @@ export const GRANICE_ZASAD: Record<Exclude<keyof WartosciZasad, 'czasMeczuPuchar
   liczbaSetow: [1, 7],
   setDoPunktow: [5, 50],
 };
+
+/** Czy pole zasad ma tę samą wartość; lista miejsc porównywana po treści. */
+export function taSamaZasada(a: WartosciZasad[keyof WartosciZasad], b: WartosciZasad[keyof WartosciZasad]): boolean {
+  return a === b || (Array.isArray(a) && Array.isArray(b) && a.join() === b.join());
+}
 
 export function przytnijZasade(pole: keyof typeof GRANICE_ZASAD, wartosc: number): number {
   const [min, max] = GRANICE_ZASAD[pole];
@@ -87,13 +96,15 @@ export interface ZasadyGryProps {
   /** Siatkówka pokazuje zasady setów zamiast zegara w połowach (200). */
   sport?: string;
   wartosci: WartosciZasad;
+  /** Ile drużyn zagra: z tego wynika, o które miejsca da się grać. */
+  liczbaDruzyn: number;
   onChange: (zmiana: Partial<WartosciZasad>) => void;
   /** Wołane po zakończeniu edycji pola (blur, przełącznik) — panel zapisuje tu. */
   onZatwierdz?: (zmiana: Partial<WartosciZasad>) => void;
   disabled?: boolean;
 }
 
-export default function ZasadyGry({ format, sport, wartosci, onChange, onZatwierdz, disabled }: ZasadyGryProps) {
+export default function ZasadyGry({ format, sport, wartosci, liczbaDruzyn, onChange, onZatwierdz, disabled }: ZasadyGryProps) {
   const setowy = !!sport && jestSportemSetowym(sport);
   const czasPucharu = wartosci.czasMeczuPucharMin;
   const maGrupy = format === 'grupy_puchar' || format === 'grupy_finalowa';
@@ -102,6 +113,18 @@ export default function ZasadyGry({ format, sport, wartosci, onChange, onZatwier
   // Osobny czas pucharu ma sens tylko, gdy w turnieju są obie fazy (221).
   // W samym pucharze „Czas meczu” jest czasem pucharu.
   const dwieFazy = format === 'grupy_puchar';
+
+  const miejsca = mozliweMiejsca(liczbaDruzyn, wartosci.awansujeZGrupy);
+  const wybraneMiejsca = wartosci.miejscaDoGry ? miejsca.filter((m) => wartosci.miejscaDoGry!.includes(m)) : miejsca;
+  const przelaczMiejsce = (m: number) => {
+    const nowe = miejsca.filter((x) => (x === m) !== wybraneMiejsca.includes(x));
+    // Ostatnie odznaczone = nie gramy o miejsca wcale; wszystkie = bez listy.
+    const zmiana: Partial<WartosciZasad> = nowe.length === 0
+      ? { meczeOMiejsca: false, miejscaDoGry: null }
+      : { miejscaDoGry: nowe.length === miejsca.length ? null : nowe };
+    onChange(zmiana);
+    onZatwierdz?.(zmiana);
+  };
 
   // Kolumna z polem na dole: gdy podpis obok zawinie się na dwie linie
   // („Przerwa między meczami”), oba pola i tak stoją w jednej linii.
@@ -339,6 +362,7 @@ export default function ZasadyGry({ format, sport, wartosci, onChange, onZatwier
         </label>
       )}
       {format === 'grupy_puchar' && (
+        <div>
         <label className="flex items-start gap-2.5 text-sm text-slate-700 dark:text-slate-300">
           <input
             type="checkbox"
@@ -357,6 +381,34 @@ export default function ZasadyGry({ format, sport, wartosci, onChange, onZatwier
             </span>
           </span>
         </label>
+        {wartosci.meczeOMiejsca && (
+          <div className="mt-2 pl-[26px]" role="group" aria-label="O które miejsca gracie" data-miejsca-do-gry>
+            {miejsca.length === 0 ? (
+              <p className="text-xs text-slate-500 dark:text-slate-400">Przy tylu drużynach wszystkie grają w pucharze, więc nie ma o co grać dalej.</p>
+            ) : (<>
+              <p className="mb-1.5 text-xs font-medium text-slate-600 dark:text-slate-300">O które miejsca gracie</p>
+              <div className="flex flex-wrap gap-2">
+                {miejsca.map((m) => {
+                  const jest = wybraneMiejsca.includes(m);
+                  return (
+                    <button
+                      key={m} type="button" disabled={disabled} aria-pressed={jest} onClick={() => przelaczMiejsce(m)}
+                      className={`min-h-[44px] rounded-full border px-4 text-sm font-semibold tabular-nums transition-colors ${jest
+                        ? 'border-primary-700 bg-primary-700 text-white'
+                        : 'border-slate-300 text-slate-500 dark:border-slate-600 dark:text-slate-300'}`}
+                    >
+                      {jest && '✓ '}o {m}.
+                    </button>
+                  );
+                })}
+              </div>
+              {wybraneMiejsca.length === 0 && (
+                <p className="mt-1.5 text-xs text-amber-700 dark:text-amber-300">Przy tej liczbie drużyn nie ma już zaznaczonych miejsc. Wybierz inne.</p>
+              )}
+            </>)}
+          </div>
+        )}
+        </div>
       )}
     </div>
   );
