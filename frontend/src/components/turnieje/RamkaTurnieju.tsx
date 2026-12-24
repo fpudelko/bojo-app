@@ -21,7 +21,7 @@ import { useAdmin } from '@/lib/admin';
 import { getMojaOsobe, uprawnieniaTurnieju } from '@/lib/turnieje';
 import { ZAKLADKI_TURNIEJU, etykietaZakladkiTurnieju, type ZakladkaTurnieju } from '@/lib/turniejEtykiety';
 import { TURNIEJ_WIECEJ } from '@/content/turniejWiecej';
-import { linkDoTurnieju } from '@/lib/turniejShare';
+import { useLinkPubliczny } from '@/lib/useLinkPubliczny';
 import { sciezkaTurnieju, slowoTurnieju } from '@/lib/rodzajTurnieju';
 import { usePoMontazu } from '@/lib/usePoMontazu';
 import KodQr from '@/components/ui/KodQr';
@@ -86,7 +86,8 @@ export default function RamkaTurnieju({
   // guest from a link has nobody to show it to, and the code took a third of
   // the header. Everyone else finds it under "Udostępnij" (UdostepnijTurniej).
   const qrPrzyNazwie = u.mozeEdytowac || u.mozeProwadzic || u.mozeZarzadzacDruzynami;
-  const linkQr = poMontazu && qrPrzyNazwie ? linkDoTurnieju(adres, undefined, turniej.format) : null;
+  const publiczny = useLinkPubliczny(turniej, adres);
+  const linkQr = poMontazu && qrPrzyNazwie && publiczny.gotowy ? publiczny.link : null;
   // Na telefonie rząd zakładek jest szerszy niż ekran: „Prowadź” i „Edytuj”
   // stoją za krawędzią. Aktywna zakładka zawsze wjeżdża w widok.
   const pasek = useRef<HTMLElement>(null);

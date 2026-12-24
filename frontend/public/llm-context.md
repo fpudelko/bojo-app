@@ -624,7 +624,8 @@ którym zakłada ona konto i przejmuje turniej); na stronie widać wtedy „Orga
 
 MECHANIKA: tabela `turniej_cykle`, kolumny `turnieje.cykl_id`, `kategoria`,
 `sklad_ukryty` i polityka RLS na `turniej_zawodnicy` (migracja `223`), `ustaw_cykl()` (migracja `231`);
-`lib/turniejCykle.ts`, `app/cykl/[slug]`, `KartaCyklu`, `LinkDoCyklu`.
+`lib/turniejCykle.ts`, `lib/useLinkPubliczny.ts` (udostępnianie i kody QR kategorii prowadzą na
+wspólną stronę), `app/cykl/[slug]`, `KartaCyklu`, `LinkDoCyklu`.
 
 ### 2026-12-23 — Strona turnieju w Bojo na komputerze wykorzystuje całą szerokość
 
