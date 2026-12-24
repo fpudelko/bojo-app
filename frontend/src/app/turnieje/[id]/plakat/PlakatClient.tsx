@@ -19,7 +19,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { Printer, Download, Trophy, ListOrdered, Goal, Clock, MapPin, Users } from 'lucide-react';
 import { getTurniej } from '@/lib/turnieje';
-import { linkDoTurnieju } from '@/lib/turniejShare';
+import { useLinkPubliczny } from '@/lib/useLinkPubliczny';
 import { useAdres } from '@/lib/useAdres';
 import { useWstecz } from '@/lib/historia';
 import KodQr from '@/components/ui/KodQr';
@@ -42,6 +42,7 @@ export default function PlakatClient() {
   const adres = useAdres('turniej', id) ?? id;
   const wstecz = useWstecz(`/turnieje/${adres}/panel`);
   const [turniej, setTurniej] = useState<Turniej | null | undefined>(undefined);
+  const publiczny = useLinkPubliczny(turniej ?? null, adres);
   const [formatPlakatu, setFormatPlakatu] = useState<FormatPlakatu>('A4');
   const arkusz = useRef<HTMLElement>(null);
   const [pdf, setPdf] = useState<'gotowe' | 'robie' | 'blad'>('gotowe');
@@ -64,7 +65,7 @@ export default function PlakatClient() {
     window.history.replaceState(window.history.state, '', url.toString());
   };
 
-  if (turniej === undefined) {
+  if (turniej === undefined || (turniej && !publiczny.gotowy)) {
     return <div className="flex min-h-screen items-center justify-center bg-slate-100 text-slate-500">Wczytuję plakat…</div>;
   }
   if (turniej === null) {
@@ -82,7 +83,7 @@ export default function PlakatClient() {
     }
   };
 
-  const link = linkDoTurnieju(adres, undefined, turniej?.format);
+  const { link } = publiczny;
   const miejsce = miejsceNaPlakacie(turniej);
   const tresc = trescPlakatu(turniej);
   const ikony = turniej.bezWynikow ? IKONY_TERMINARZA : rodzajWyniku(turniej.sport) === 'sety' ? IKONY_SIATKOWKI : IKONY;
@@ -182,7 +183,7 @@ export default function PlakatClient() {
                 {/* Kod QR: największa rzecz na kartce. */}
                 <div className="flex flex-col items-center">
                   <div className="rounded-[1.2em] border-[0.2em] border-primary-700 bg-white p-[0.6em]">
-                    <KodQr tekst={link} zrodlo="qr-plakat" etykieta={`Kod QR do strony turnieju ${turniej.nazwa}`} className="block h-[19em] w-[19em]" />
+                    <KodQr tekst={link} zrodlo="qr-plakat" etykieta={`Kod QR do strony turnieju ${publiczny.nazwa}`} className="block h-[19em] w-[19em]" />
                   </div>
                   <p className="mt-[0.55em] text-[1.2em] font-bold text-slate-900">📱 {tresc.skanuj}</p>
                   <p className="mt-[0.15em] max-w-full text-[0.95em] font-semibold text-primary-700 [overflow-wrap:anywhere]">

@@ -135,6 +135,14 @@ export function nazwaKategorii(t: Pick<Turniej, 'kategoria' | 'nazwa'>): string 
   return t.kategoria ?? t.nazwa;
 }
 
+/** Stan całej imprezy na kaflu: choć jedna kategoria gra, choć jedna przyjmuje, wszystkie skończone. */
+export function stanCyklu(turnieje: readonly Turniej[], teraz: Date = new Date()): 'Trwa' | 'Trwają zapisy' | 'Zakończony' | 'Zapisy zamknięte' {
+  if (turnieje.some((t) => t.status === 'trwa')) return 'Trwa';
+  if (turnieje.some((t) => stanKategorii(t, teraz).przyjmuje)) return 'Trwają zapisy';
+  if (turnieje.every((t) => t.status === 'zakonczony' || t.status === 'odwolany' || terminMinal(t, teraz))) return 'Zakończony';
+  return 'Zapisy zamknięte';
+}
+
 export type PozycjaListy =
   | { typ: 'turniej'; turniej: Turniej }
   | { typ: 'cykl'; cykl: TurniejCykl; turnieje: Turniej[] };

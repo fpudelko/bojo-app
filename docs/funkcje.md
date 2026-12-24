@@ -5838,8 +5838,12 @@ a bez niego schowek).
 
 **`/cykl/[slug]`: wspólna strona kategorii jednej imprezy (2026-12-23, migracja `223`).**
 Jeden link na plakat: kategorie po dniach, stan zapisów i „Zgłoś drużynę” przy każdej,
-kod QR, udostępnianie, telefon do zgłoszeń. Na `/turnieje` („Nadchodzące”) kategorie
-jednego cyklu to jeden kafel (`KartaCyklu`), a na stronie turnieju i po zgłoszeniu
+kod QR, udostępnianie, telefon do zgłoszeń. Na `/turnieje` (każda karta listy, także „Moje” i admina
+„Wszystkie”) i na stronie głównej kategorie jednego cyklu to jeden kafel (`KartaCyklu`); kto ma
+na liście jedną kategorię, widzi jej zwykły kafel.
+„Udostępnij”, kody QR i plakat kategorii prowadzą na stronę cyklu (`useLinkPubliczny()`,
+2026-12-24); link do jednej kategorii to osobna pozycja menu. Przy kategorii zostają: tablica
+na telewizor, instrukcja „znajdź swoją drużynę”, wyniki i linki kapitanów oraz drużyn. Na stronie turnieju i po zgłoszeniu
 drużyny stoi przejście do pozostałych (`LinkDoCyklu`). Cykl zakłada skrypt SQL.
 Gdy wszystkie kategorie są „tylko z linku”, strona cyklu ma `noindex`.
 **Karta admina** (`PanelCyklu.tsx`, 2026-12-23, migracja `231`): „Skopiuj link dla organizatora”
