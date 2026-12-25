@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { czyTurniejProbny, type RolaWTurnieju } from '@/lib/turnieje';
 import { stanTurnieju, etykietaSezonu, etykietaTerminu, etykietaTerminuKrotka, etykietaTerminuTurnieju, miejsceTurnieju } from '@/lib/turniejEtykiety';
 import { czyLiga, sciezkaTurnieju } from '@/lib/rodzajTurnieju';
+import { PLAKIETKA_KOMPLET } from '@/lib/komplet';
 import { sportEmoji } from '@/lib/sports';
 import type { Turniej } from '@/types';
 
@@ -32,6 +33,8 @@ export default function KartaTurnieju({ t, rola, druzyna }: { t: Turniej; rola?:
   const naZywo = stan.label === 'Trwa' || stan.label === 'Sezon trwa' || stan.label.toLowerCase().includes('żywo');
   const tonPigulki = stan.ton.includes('red')
     ? 'bg-red-900/40 text-red-300'
+    : stan.ton === PLAKIETKA_KOMPLET
+      ? PLAKIETKA_KOMPLET
     : stan.ton.includes('primary')
       ? 'bg-primary-700/30 text-primary-300'
       : 'bg-white/10 text-white/80';

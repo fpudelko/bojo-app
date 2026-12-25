@@ -197,6 +197,15 @@ describe('stanTurnieju — zapisy z terminem granicznym', () => {
     expect(s.label).toBe('Trwają zapisy');
   });
 
+  it('pełna lista to „Komplet”, nie „Trwają zapisy” obok „10/10” (właściciel, 2026-12-25)', () => {
+    const t = { format: 'grupy_puchar' as const, status: 'zapisy' as const, dataStartu: '2026-10-18', maxDruzyn: 10 };
+    expect(stanTurnieju({ ...t, liczbaDruzyn: 10 }, [], dzisiaj).label).toBe('Komplet');
+    expect(stanTurnieju({ ...t, liczbaDruzyn: 10, zapisyDo: '2026-10-16T23:59:59' }, [], dzisiaj).label).toBe('Komplet');
+    expect(stanTurnieju({ ...t, liczbaDruzyn: 9 }, [], dzisiaj).label).toBe('Trwają zapisy');
+    expect(stanTurnieju({ ...t, status: 'trwa', liczbaDruzyn: 10 }, [], dzisiaj).label).not.toBe('Komplet');
+    expect(stanZapisowTurnieju({ maxDruzyn: 10, zapisyDo: '2026-10-16T23:59:59' }, 10, dzisiaj).terminLabel).toBeUndefined();
+  });
+
   it('termin, który już minął, nie udaje otwartych zapisów (ani z datą, ani bez)', () => {
     const s = stanTurnieju(
       { format: 'grupy_puchar' as const, status: 'zapisy', dataStartu: '2026-10-18', zapisyDo: '2026-10-09T23:59:59' }, [], dzisiaj,

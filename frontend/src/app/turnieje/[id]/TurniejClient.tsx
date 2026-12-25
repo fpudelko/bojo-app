@@ -537,8 +537,8 @@ export default function TurniejClient() {
   // Turniej bez wyników (201): bez zakładki tabeli, podium i statystyk graczy.
   const bezWynikow = turniej.bezWynikow;
   const tabelaMaTresc = !bezWynikow && (tabeleGrup.length > 0 || meczeDrabinki.length > 0);
-  const stan = stanTurnieju(turniej, mecze);
   const liczbaWTurnieju = liczDruzynyWTurnieju(druzyny);
+  const stan = stanTurnieju({ ...turniej, liczbaDruzyn: liczbaWTurnieju }, mecze);
   const czekajace = liczCzekajaceZgloszenia(druzyny);
   const zapisy = stanZapisowTurnieju(turniej, liczbaWTurnieju);
   const meczeNaZywo = mecze.filter((m) => m.status === 'trwa');
