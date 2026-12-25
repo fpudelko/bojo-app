@@ -323,6 +323,11 @@ export function terminMinal(
   return t.status === 'zapisy' && !!t.dataStartu && t.dataStartu < terazWPolsce(teraz).data;
 }
 
+/** Every place is taken. Unknown count or limit is not full. */
+export function pelnaLista(t: { maxDruzyn?: number; liczbaDruzyn?: number }): boolean {
+  return !!t.maxDruzyn && (t.liczbaDruzyn ?? 0) >= t.maxDruzyn;
+}
+
 export interface StanTurnieju {
   label: string;
   ton: string;
@@ -357,6 +362,20 @@ export function stanTurnieju(
       szczegol: `Start był ${etykietaTerminu(t.dataStartu, undefined, dzisiaj).toLowerCase()}`,
     };
   }
+  // Full (owner, 2026-12-25): „Trwają zapisy" stood next to „10/10 drużyn",
+  // while `przyjmujeZgloszenia()` already refused. The column stays `zapisy`,
+  // so a withdrawn team reopens registration by itself. Full also WINS over
+  // closed registration (same day): 24/24 closed by hand and 10/10 left open
+  // are one situation for the reader. Matches keep the opposite order
+  // (`lib/stanZapisow.ts`), because a full match still has a waiting list.
+  const pelny = pelnaLista(t);
+  if (t.status === 'zapisy' && pelny) {
+    return {
+      label: 'Komplet',
+      ton: PLAKIETKA_KOMPLET,
+      szczegol: `Start ${etykietaTerminu(t.dataStartu, undefined, dzisiaj).toLowerCase()}`,
+    };
+  }
   // PO TERMINIE ZAPISÓW zapisy są zamknięte, choć kolumna dalej mówi
   // `zapisy` (organizator nic nie kliknął, termin minął sam). Do 2026-11-11
   // strona pokazywała wtedy naraz „Trwają zapisy", „Zostało 1 miejsce"
@@ -366,16 +385,6 @@ export function stanTurnieju(
     return {
       label: 'Zapisy zamknięte',
       ton: 'bg-slate-100 text-slate-600',
-      szczegol: `Start ${etykietaTerminu(t.dataStartu, undefined, dzisiaj).toLowerCase()}`,
-    };
-  }
-  // Full (owner, 2026-12-25): „Trwają zapisy" stood next to „10/10 drużyn",
-  // while `przyjmujeZgloszenia()` already refused. The column stays `zapisy`,
-  // so a withdrawn team reopens registration by itself.
-  if (t.status === 'zapisy' && t.maxDruzyn && (t.liczbaDruzyn ?? 0) >= t.maxDruzyn) {
-    return {
-      label: 'Komplet',
-      ton: PLAKIETKA_KOMPLET,
       szczegol: `Start ${etykietaTerminu(t.dataStartu, undefined, dzisiaj).toLowerCase()}`,
     };
   }
@@ -435,7 +444,9 @@ export function stanTurnieju(
     : undefined;
 
   if (t.status === 'zamkniete_zapisy') {
-    return { label: 'Zapisy zamknięte', ton: 'bg-slate-100 text-slate-600', szczegol };
+    return pelny
+      ? { label: 'Komplet', ton: PLAKIETKA_KOMPLET, szczegol }
+      : { label: 'Zapisy zamknięte', ton: 'bg-slate-100 text-slate-600', szczegol };
   }
   // A LEAGUE runs for months (2026-12-11): "Trwa" with the date of the
   // earliest unplayed match pointed at a postponed game from August. The
@@ -506,13 +517,13 @@ export function stanZapisowTurnieju(
     // „Zostały 2 miejsca", „Zostało 5 miejsc".
     // Po terminie nie zachęcamy do zgłoszenia: „Zostało 1 miejsce" obok
     // „Zapisy zamknięte" było sprzecznością (audyt 6/7). Zostaje sam stan.
-    miejscaLabel: poTerminie
+    miejscaLabel: poTerminie && wolne > 0
       ? `${withCount(liczbaDruzyn, 'drużyna', 'drużyny', 'drużyn')} z ${t.maxDruzyn}`
       : wolne === 0
         ? 'Komplet drużyn'
         : `${plural(wolne, 'Zostało', 'Zostały', 'Zostało')} ${withCount(wolne, 'miejsce', 'miejsca', 'miejsc')}`,
     // Full: „Zapisy do czwartku" would invite to a closed door.
-    terminLabel: t.zapisyDo && (poTerminie || wolne > 0)
+    terminLabel: t.zapisyDo && wolne > 0
       ? (poTerminie
           ? 'Zapisy zamknięte'
           : `Zapisy do ${etykietaTerminu(t.zapisyDo.slice(0, 10), undefined, teraz).toLowerCase()}`)
