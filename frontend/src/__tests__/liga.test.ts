@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { sciezkaTurnieju, sekcjaTurnieju, slowoTurnieju } from '@/lib/rodzajTurnieju';
+import { czyLiga, sciezkaTurnieju, sekcjaTurnieju, slowoTurnieju } from '@/lib/rodzajTurnieju';
 import {
-  biezacaKolejka, czyBezTerminu, czyZalegly, kolejkiLigi, ligaWieleDni, stanTurnieju, zakresKolejki,
+  biezacaKolejka, czyBezTerminu, czyZalegly, etykietaSezonu, kolejkiLigi, ligaWieleDni, podsumujSezon, stanTurnieju, zakresKolejki,
 } from '@/lib/turniejEtykiety';
 import type { MeczStatus } from '@/types';
 import { doUdostepnieniaTurnieju, linkDoTurnieju } from '@/lib/turniejShare';
@@ -18,34 +18,82 @@ type M = { status: MeczStatus; zaplanowanyAt?: string; faza: 'liga'; kolejka?: n
 const m = (kolejka: number, status: MeczStatus, zaplanowanyAt?: string): M =>
   ({ kolejka, status, zaplanowanyAt, faza: 'liga' });
 
-describe('słowo i adres', () => {
-  it('liga mówi „liga” i mieszka pod /ligi', () => {
-    expect(sekcjaTurnieju('liga')).toBe('ligi');
-    expect(sciezkaTurnieju('ekstraliga-zabrze', 'liga')).toBe('/ligi/ekstraliga-zabrze');
-    expect(slowoTurnieju('liga').biernik).toBe('ligę');
-    expect(slowoTurnieju('liga').ten).toBe('Ta liga');
+const LIGA = { dataStartu: '2026-08-01', dataKonca: '2027-05-29' };
+const TURNIEJ = { dataStartu: '2026-12-19' };
+
+describe('co jest ligą: czas trwania, nie system gry (2026-12-25)', () => {
+  it('jeden dzień, weekend i tydzień to turniej', () => {
+    expect(czyLiga(TURNIEJ)).toBe(false);
+    expect(czyLiga({ dataStartu: '2026-12-19', dataKonca: '2026-12-20' })).toBe(false);
+    expect(czyLiga({ dataStartu: '2026-12-14', dataKonca: '2026-12-20' })).toBe(false);
   });
 
-  it('każdy inny format zostaje turniejem', () => {
-    expect(sciezkaTurnieju('x', 'grupy_puchar')).toBe('/turnieje/x');
+  it('dłużej niż tydzień to liga', () => {
+    expect(czyLiga({ dataStartu: '2026-12-14', dataKonca: '2026-12-21' })).toBe(true);
+    expect(czyLiga(LIGA)).toBe(true);
+  });
+
+  it('jednodniowy „każdy z każdym” (Lipnica) nie jest ligą, sezon z play-offami jest', () => {
+    const lipnica = { ...TURNIEJ, format: 'liga' as const };
+    const sezon = { ...LIGA, format: 'grupy_puchar' as const };
+    expect(czyLiga(lipnica)).toBe(false);
+    expect(czyLiga(sezon)).toBe(true);
+    expect(stanTurnieju({ ...lipnica, status: 'trwa' }, [], DZIS).label).toBe('Trwa');
+  });
+});
+
+describe('słowo i adres', () => {
+  it('liga mówi „liga” i mieszka pod /ligi', () => {
+    expect(sekcjaTurnieju(LIGA)).toBe('ligi');
+    expect(sciezkaTurnieju('ekstraliga-zabrze', LIGA)).toBe('/ligi/ekstraliga-zabrze');
+    expect(slowoTurnieju(LIGA).biernik).toBe('ligę');
+    expect(slowoTurnieju(LIGA).ten).toBe('Ta liga');
+  });
+
+  it('reszta zostaje turniejem', () => {
+    expect(sciezkaTurnieju('x', TURNIEJ)).toBe('/turnieje/x');
     expect(sciezkaTurnieju('x', undefined)).toBe('/turnieje/x');
-    expect(slowoTurnieju('puchar').dopelniacz).toBe('turnieju');
+    expect(slowoTurnieju(TURNIEJ).dopelniacz).toBe('turnieju');
   });
 
   it('link do udostępnienia ma właściwą sekcję', () => {
-    expect(linkDoTurnieju('abc', 'https://bojo.pl', 'liga')).toBe('https://bojo.pl/ligi/abc');
+    expect(linkDoTurnieju('abc', 'https://bojo.pl', LIGA)).toBe('https://bojo.pl/ligi/abc');
     expect(linkDoTurnieju('abc', 'https://bojo.pl')).toBe('https://bojo.pl/turnieje/abc');
   });
 
   it('tekst udostępnienia ligi nie mówi „turniej”', () => {
-    const tekst = doUdostepnieniaTurnieju({ nazwa: 'Ekstraliga', format: 'liga' }, 'https://bojo.pl/ligi/ekstraliga').title;
+    const tekst = doUdostepnieniaTurnieju({ nazwa: 'Ekstraliga', ...LIGA }, 'https://bojo.pl/ligi/ekstraliga').title;
     expect(tekst).toContain('liga w Bojo');
     expect(tekst).not.toMatch(/turniej/i);
   });
 
   it('zakładka „O Bojo” w lidze mówi o lidze', () => {
-    expect(naglowekTurniejWiecej('liga')).toMatch(/^Ta liga/);
-    expect(naglowekTurniejWiecej('puchar')).toMatch(/^Ten turniej/);
+    expect(naglowekTurniejWiecej(LIGA)).toMatch(/^Ta liga/);
+    expect(naglowekTurniejWiecej(TURNIEJ)).toMatch(/^Ten turniej/);
+  });
+});
+
+describe('karta ligi', () => {
+  it('miesiące sezonu', () => {
+    expect(etykietaSezonu(LIGA)).toBe('sie 2026 - maj 2027');
+    expect(etykietaSezonu({ dataStartu: '2026-11-16', dataKonca: '2026-12-28' })).toBe('lis - gru 2026');
+    expect(etykietaSezonu({ dataStartu: '2026-11-02', dataKonca: '2026-11-30' })).toBe('lis 2026');
+  });
+
+  it('kolejka, następny dzień gry i rozegrane; zaległy mecz niczego nie cofa', () => {
+    expect(podsumujSezon([
+      m(1, 'zakonczony', '2026-11-29T10:00:00Z'),
+      m(2, 'zaplanowany', '2026-12-06T10:00:00Z'),
+      m(2, 'walkower', '2026-12-06T12:00:00Z'),
+      m(3, 'zaplanowany', '2026-12-13T10:00:00Z'),
+      m(4, 'zaplanowany'),
+    ], DZIS)).toEqual({ kolejka: 3, kolejek: 4, nastepnyDzien: '2026-12-13', rozegrane: 2, wszystkie: 5 });
+  });
+
+  it('mecz na żywo: gra się dziś; bez terminarza nie ma czego pokazać', () => {
+    expect(podsumujSezon([m(1, 'trwa', '2026-12-11T10:00:00Z'), m(2, 'zaplanowany', '2026-12-18T10:00:00Z')], DZIS)?.nastepnyDzien)
+      .toBe('2026-12-11');
+    expect(podsumujSezon([], DZIS)).toBeUndefined();
   });
 });
 
@@ -98,7 +146,7 @@ describe('kolejki', () => {
   });
 
   it('status ligi: „Sezon trwa” i najbliższa kolejka', () => {
-    const stan = stanTurnieju({ format: 'liga' as const, status: 'trwa', dataStartu: '2026-09-06' }, sezon, DZIS);
+    const stan = stanTurnieju({ format: 'liga' as const, status: 'trwa', dataStartu: '2026-09-06', dataKonca: '2027-05-30' }, sezon, DZIS);
     expect(stan.label).toBe('Sezon trwa');
     expect(stan.szczegol).toMatch(/^Kolejka 3 /);
   });

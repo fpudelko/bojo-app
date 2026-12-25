@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import TurniejTelefon from '@/components/turnieje/animacja/TurniejTelefon';
 import { TURNIEJ_WIECEJ, naglowekTurniejWiecej } from '@/content/turniejWiecej';
-import type { TurniejFormat } from '@/types';
+import type { OkresTurnieju } from '@/lib/rodzajTurnieju';
 
 /**
  * Zakładka „Więcej” na stronie turnieju (dla gościa i gracza; zarządzający
@@ -14,11 +14,11 @@ import type { TurniejFormat } from '@/types';
  * Telefon stoi poza `.ha-kolumna` strony głównej, więc `--ha-h` ustawiamy
  * sami: bez tej zmiennej `.ha-slot` od 768 px nie ma szerokości.
  */
-export default function TurniejWiecej({ format }: { format?: TurniejFormat | null } = {}) {
+export default function TurniejWiecej({ okres }: { okres?: OkresTurnieju | null } = {}) {
   return (
     <section className="rounded-[20px] border border-slate-700 bg-slate-800 px-5 py-6 sm:px-8">
       <h2 className="font-display text-xl font-bold leading-tight text-ink sm:text-2xl">
-        {naglowekTurniejWiecej(format)}
+        {naglowekTurniejWiecej(okres)}
       </h2>
       <p className="mt-2 text-base text-slate-200">{TURNIEJ_WIECEJ.opis}</p>
 

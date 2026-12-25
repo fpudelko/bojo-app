@@ -64,6 +64,9 @@ SELECT pg_temp.pada('auto-potwierdzanie wymaga konta', 'UPDATE obiekt_ustawienia
 
 -- Prośby o termin (228). Daty liczone od dziś, bo funkcja odrzuca przeszłość;
 -- `czw` to najbliższy czwartek za co najmniej tydzień.
+-- Stałe terminy ze stycznia 2027 zwalniamy: od 2026-12-25 `czw` wypada w te same
+-- czwartki co seria „Oldboje” i test padał od samego kalendarza.
+UPDATE obiekt_rezerwacje SET status = 'odwolana';
 SELECT (d + ((4 - extract(isodow FROM d)::int + 7) % 7))::text AS czw
   FROM (SELECT (now() AT TIME ZONE 'Europe/Warsaw')::date + 7 AS d) x \gset
 SELECT pg_temp.rowne('prośba czeka na decyzję', popros_o_termin(:'b1', :'czw', '17:30', '19:00', 'Ola', p_telefon => '600100200', p_email => 'Ola@Example.com')->>'status', 'prosba');

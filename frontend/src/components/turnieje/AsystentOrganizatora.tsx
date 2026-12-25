@@ -116,7 +116,7 @@ export default function AsystentOrganizatora({ turniej, adres, druzyny, liczbaMe
       case 'strona':
         router.push(cel.strona === 'plakat' ? adresPlakatu(adres)
           : cel.strona === 'instrukcja' ? adresInstrukcji(adres)
-            : `${sciezkaTurnieju(adres, turniej.format)}?tab=info`);
+            : `${sciezkaTurnieju(adres, turniej)}?tab=info`);
         return;
       default: przejdzWPanelu(router, sciezka, turniej, cel);
     }

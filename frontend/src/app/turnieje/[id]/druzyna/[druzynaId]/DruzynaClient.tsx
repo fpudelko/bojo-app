@@ -93,7 +93,7 @@ export default function DruzynaClient() {
     return { t, d, m, a: zPamieci<TurniejArena[]>(K.areny(id)) ?? [], nazwy: new Map(wszystkie.map((x) => [x.id, x.nazwa])) };
   });
   const [turniej, setTurniej] = useState<Turniej | null>(startowe?.t ?? null);
-  const slowo = slowoTurnieju(turniej?.format);
+  const slowo = slowoTurnieju(turniej);
   const [druzyna, setDruzyna] = useState<TurniejDruzyna | null>(startowe?.d ?? null);
   const [mecze, setMecze] = useState<TurniejMecz[]>(startowe?.m ?? []);
   const [areny, setAreny] = useState<TurniejArena[]>(startowe?.a ?? []);

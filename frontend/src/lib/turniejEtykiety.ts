@@ -6,8 +6,9 @@
 import { plural, withCount } from './plural';
 import { chwilaWPolsce, terazWPolsce } from '@/lib/czasPolski';
 import { czasGryMeczu } from '@/lib/zegarMeczu';
+import { czyLiga } from '@/lib/rodzajTurnieju';
 import { stawkaMeczuOMiejsce } from '@/lib/turniejFormat';
-import type { DruzynaStatus, MeczFaza, MeczStatus, TurniejFormat, TurniejStatus, Turniej, TurniejMecz, TurniejGrupa, TurniejPrzerwa, TurniejZdarzenie } from '@/types';
+import type { DruzynaStatus, MeczFaza, MeczStatus, TurniejFormat, TurniejStatus, Turniej, TurniejMecz, TurniejGrupa, TurniejPrzerwa, TurniejZdarzenie, SezonLigi } from '@/types';
 
 export const STATUS_TURNIEJU: Record<TurniejStatus, { label: string; ton: string }> = {
   szkic:            { label: 'W przygotowaniu', ton: 'bg-slate-100 text-slate-600' },
@@ -158,14 +159,15 @@ export const FORMAT_LABEL: Record<TurniejFormat, string> = {
   grupy_puchar: 'Grupy → puchar',
   grupy_finalowa: 'Grupy → grupa finałowa',
   puchar:       'Puchar',
-  liga:         'Liga',
+  // Not „Liga”: that word means a season (`czyLiga`), this is a system of play.
+  liga:         'Każdy z każdym',
 };
 
 export const FORMAT_OPIS: Record<TurniejFormat, string> = {
   grupy_puchar: 'Drużyny grają najpierw w grupach, dwie najlepsze z każdej awansują do drabinki pucharowej.',
   grupy_finalowa: 'Drużyny grają najpierw w grupach, zwycięzcy grup grają potem każdy z każdym w grupie finałowej, która ustala podium.',
   puchar:       'Od razu drabinka pucharowa, przegrana kończy udział w turnieju.',
-  liga:         'Każdy z każdym, bez fazy pucharowej, liczy się tylko tabela.',
+  liga:         'Bez drabinki: każda drużyna gra z każdą i liczy się tylko tabela.',
 };
 
 /** Fazy pucharowe, czyli wszystko poza grupą i ligą. Używane do rozstrzygnięcia,
@@ -338,7 +340,7 @@ export interface StanTurnieju {
  * zamknięte zapisy) — terminarz dokłada to, czego kolumna nie wie.
  */
 export function stanTurnieju(
-  t: Pick<Turniej, 'status' | 'dataStartu' | 'zapisyDo' | 'format'>,
+  t: Pick<Turniej, 'status' | 'dataStartu' | 'dataKonca' | 'zapisyDo' | 'format'>,
   mecze: readonly { status: string; zaplanowanyAt?: string; faza: MeczFaza }[],
   dzisiaj: Date = new Date(),
 ): StanTurnieju {
@@ -427,7 +429,7 @@ export function stanTurnieju(
   // A LEAGUE runs for months (2026-12-11): "Trwa" with the date of the
   // earliest unplayed match pointed at a postponed game from August. The
   // season has its own label and names the next round with a date still ahead.
-  if (t.format === 'liga') {
+  if (czyLiga(t)) {
     const k = biezacaKolejka(mecze, dzisiaj);
     const nastepny = zostalo
       .filter((m) => m.zaplanowanyAt && chwilaWPolsce(m.zaplanowanyAt).data >= terazWPolsce(dzisiaj).data)
@@ -780,6 +782,39 @@ export function etykietaTerminuTurnieju(
     return `${dd} ${miesiace[m - 1]}`;
   };
   return `${dzien(t.dataStartu)} - ${dzien(t.dataKonca)}`;
+}
+
+/** Months of a season on the league tile: „SIE 2026 - MAJ 2027”, within one
+ *  year „LIS - GRU 2026”, within one month „LIS 2026”. */
+export function etykietaSezonu(t: Pick<Turniej, 'dataStartu' | 'dataKonca'>): string {
+  const miesiace = ['sty', 'lut', 'mar', 'kwi', 'maj', 'cze', 'lip', 'sie', 'wrz', 'paź', 'lis', 'gru'];
+  const [r1, m1] = t.dataStartu.split('-').map(Number);
+  const [r2, m2] = (t.dataKonca ?? t.dataStartu).split('-').map(Number);
+  const koniec = `${miesiace[m2 - 1]} ${r2}`;
+  if (r1 !== r2) return `${miesiace[m1 - 1]} ${r1} - ${koniec}`;
+  return m1 === m2 ? koniec : `${miesiace[m1 - 1]} - ${koniec}`;
+}
+
+/** What the league tile says about the season, from its schedule. */
+export function podsumujSezon(
+  mecze: readonly (MeczKolejki & Pick<TurniejMecz, 'zaplanowanyAt' | 'status'>)[],
+  dzisiaj: Date = new Date(),
+): SezonLigi | undefined {
+  if (mecze.length === 0) return undefined;
+  const dzis = terazWPolsce(dzisiaj).data;
+  const nastepny = mecze
+    .filter((m) => m.status === 'zaplanowany' && m.zaplanowanyAt)
+    .map((m) => chwilaWPolsce(m.zaplanowanyAt!).data)
+    .filter((d) => d >= dzis)
+    .sort()[0];
+  const kolejki = kolejkiLigi(mecze);
+  return {
+    kolejka: biezacaKolejka(mecze, dzisiaj),
+    kolejek: kolejki.length > 0 ? kolejki[kolejki.length - 1] : undefined,
+    nastepnyDzien: mecze.some((m) => m.status === 'trwa') ? dzis : nastepny,
+    rozegrane: mecze.filter((m) => m.status === 'zakonczony' || m.status === 'walkower').length,
+    wszystkie: mecze.length,
+  };
 }
 
 /**

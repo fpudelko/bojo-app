@@ -3,7 +3,7 @@
 // komponenty serwerowe (adres kanoniczny), a tam hooków być nie może.
 import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
-import { pobierzAdres, pobierzFormatTurnieju, podmienSegmenty, UUID_W_ADRESIE, type RodzajAdresu } from './adresy';
+import { pobierzAdres, pobierzOkresTurnieju, podmienSegmenty, UUID_W_ADRESIE, type RodzajAdresu } from './adresy';
 import { sekcjaTurnieju, type SekcjaTurnieju } from './rodzajTurnieju';
 import { kluczTurnieju as K, zPamieci } from './turniejPamiec';
 import type { Turniej } from '@/types';
@@ -50,12 +50,12 @@ export function useAdresWPasku(zamiany: Record<string, string | undefined>): voi
 export function useSekcjaTurnieju(id: string | undefined): SekcjaTurnieju | undefined {
   const [sekcja, setSekcja] = useState<SekcjaTurnieju | undefined>(() => {
     const t = id ? zPamieci<Turniej | null>(K.turniej(id)) : null;
-    return t?.format ? sekcjaTurnieju(t.format) : undefined;
+    return t?.dataStartu ? sekcjaTurnieju(t) : undefined;
   });
   useEffect(() => {
     if (!id || !UUID_W_ADRESIE.test(id)) return;
     let aktualne = true;
-    void pobierzFormatTurnieju(id).then((f) => { if (aktualne && f) setSekcja(sekcjaTurnieju(f)); });
+    void pobierzOkresTurnieju(id).then((o) => { if (aktualne && o) setSekcja(sekcjaTurnieju(o)); });
     return () => { aktualne = false; };
   }, [id]);
   return sekcja;

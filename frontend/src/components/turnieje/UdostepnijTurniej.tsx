@@ -72,7 +72,7 @@ export default function UdostepnijTurniej({ turniej, adres, userId, zarzadzaDruz
           {/* Dwa wiersze wyżej prowadzą na wspólną stronę imprezy; link do
               jednej kategorii zostaje dla trenera tej kategorii. */}
           {publiczny.cykl && (
-            <button type="button" role="menuitem" className={pozycja} onClick={() => void kopiuj(linkDoTurnieju(adres, undefined, turniej.format))}>
+            <button type="button" role="menuitem" className={pozycja} onClick={() => void kopiuj(linkDoTurnieju(adres, undefined, turniej))}>
               <Copy className="h-4 w-4 text-primary-600" aria-hidden /> Kopiuj link do kategorii
             </button>
           )}

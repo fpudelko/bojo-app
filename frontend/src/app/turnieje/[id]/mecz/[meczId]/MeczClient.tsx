@@ -1,6 +1,6 @@
 'use client';
 
-import { slowoTurnieju } from '@/lib/rodzajTurnieju';
+import { czyLiga, slowoTurnieju } from '@/lib/rodzajTurnieju';
 import { useAdres, useAdresTurniejuWPasku, useSekcjaTurnieju } from '@/lib/useAdres';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
@@ -110,7 +110,7 @@ export default function MeczClient({ osadzony }: {
     };
   });
   const [turniej, setTurniej] = useState<Turniej | null>(startowe?.t ?? null);
-  const slowo = slowoTurnieju(turniej?.format);
+  const slowo = slowoTurnieju(turniej);
   const [mecz, setMecz] = useState<TurniejMecz | null>(startowe?.m ?? null);
   // Adres z nazwą (177): /turnieje/<nazwa-i-data>/mecz/<numer> w pasku przeglądarki.
   useAdresTurniejuWPasku(id, { [meczId]: mecz?.numer !== undefined ? String(mecz.numer) : undefined }, !!osadzony);
@@ -634,7 +634,7 @@ export default function MeczClient({ osadzony }: {
     const wynik = await potwierdz({
       tytul: `Rozpocząć ${slowo.biernik}?`,
       konsekwencje: [
-        `To pierwszy mecz, więc ${slowo.mianownik} ${turniej?.format === 'liga' ? 'przejdzie w „sezon trwa”' : 'przejdzie w „w trakcie”'}`,
+        `To pierwszy mecz, więc ${slowo.mianownik} ${czyLiga(turniej) ? 'przejdzie w „sezon trwa”' : 'przejdzie w „w trakcie”'}`,
         'Zapisy zostaną zamknięte',
         'Zawodnicy z kontami dostaną powiadomienie przed swoim kolejnym meczem',
       ],

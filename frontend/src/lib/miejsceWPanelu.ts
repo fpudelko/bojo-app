@@ -8,8 +8,8 @@ import type { Turniej } from '@/types';
 
 export interface MiejsceWPanelu { tab: string; sekcja?: string; kotwica?: string }
 
-export function adresWPanelu(turniej: Pick<Turniej, 'id' | 'format'>, m: MiejsceWPanelu): string {
-  return `${sciezkaTurnieju(turniej.id, turniej.format)}/panel?tab=${m.tab}${m.sekcja ? `&sekcja=${m.sekcja}` : ''}${m.kotwica ? `#${m.kotwica}` : ''}`;
+export function adresWPanelu(turniej: Pick<Turniej, 'id' | 'dataStartu' | 'dataKonca'>, m: MiejsceWPanelu): string {
+  return `${sciezkaTurnieju(turniej.id, turniej)}/panel?tab=${m.tab}${m.sekcja ? `&sekcja=${m.sekcja}` : ''}${m.kotwica ? `#${m.kotwica}` : ''}`;
 }
 
 /**
@@ -25,7 +25,7 @@ export function przewinDo(id: string, prob = 20): void {
 
 export function przejdzWPanelu(
   router: { push: (href: string) => void }, sciezka: string | null,
-  turniej: Pick<Turniej, 'id' | 'format'>, m: MiejsceWPanelu,
+  turniej: Pick<Turniej, 'id' | 'dataStartu' | 'dataKonca'>, m: MiejsceWPanelu,
 ): void {
   if (!/^\/(turnieje|ligi)\/[^/]+\/panel\/?$/.test(sciezka ?? '')) { router.push(adresWPanelu(turniej, m)); return; }
   window.history.pushState(null, '', `${window.location.pathname}?tab=${m.tab}${m.sekcja ? `&sekcja=${m.sekcja}` : ''}`);

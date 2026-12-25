@@ -1,3 +1,5 @@
+import { czyLiga, type OkresTurnieju } from '@/lib/rodzajTurnieju';
+
 // Zakładka „Więcej” na stronie turnieju (dla gościa i gracza, nie dla
 // zarządzających). Od 2026-12-03 (uwaga właściciela: „za bardzo jak strona
 // główna”) krótka: dwa zdania i pod nimi animacja. Od 2026-12-05 animacja
@@ -27,6 +29,6 @@ export const TURNIEJ_PASEK = {
 } as const;
 
 // A league says „liga”, not „turniej” (2026-12-11).
-export function naglowekTurniejWiecej(format?: string | null): string {
-  return format === 'liga' ? TURNIEJ_WIECEJ.naglowekLigi : TURNIEJ_WIECEJ.naglowek;
+export function naglowekTurniejWiecej(okres?: OkresTurnieju | null): string {
+  return czyLiga(okres) ? TURNIEJ_WIECEJ.naglowekLigi : TURNIEJ_WIECEJ.naglowek;
 }

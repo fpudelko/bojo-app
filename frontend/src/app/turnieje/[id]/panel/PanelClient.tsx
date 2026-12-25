@@ -4,7 +4,7 @@ import PoleDaty from '@/components/ui/PoleDaty';
 import { tabeleGrupTurnieju, maRemisWTabeli } from '@/lib/turniejTabela';
 import { useAdmin } from '@/lib/admin';
 import { useAdresTurniejuWPasku, useSekcjaTurnieju } from '@/lib/useAdres';
-import { slowoTurnieju } from '@/lib/rodzajTurnieju';
+import { czyLiga, slowoTurnieju } from '@/lib/rodzajTurnieju';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
@@ -68,7 +68,7 @@ import {
   meczeOMiejscaZGrup,
 } from '@/lib/turniejFormat';
 import {
-  odmienZawodnikow, odmienDruzyny, etykietaTerminu, FORMAT_LABEL, etykietaTerminuMeczu, porownajTermin, terminarzZPrzerwami, kolejkaDnia,
+  odmienZawodnikow, odmienDruzyny, etykietaTerminu, etykietaTerminuTurnieju, FORMAT_LABEL, etykietaTerminuMeczu, porownajTermin, terminarzZPrzerwami, kolejkaDnia,
   meczeNachodzaceNaPrzerwe, przesuniecieZaPrzerwe,
   nazwaGrupyPelna,
   opisRoliProwadzacego,
@@ -398,8 +398,8 @@ export default function PanelClient() {
   }
 
   // Liga mówi „liga”, nie „turniej” (2026-12-11, `lib/rodzajTurnieju.ts`).
-  const slowo = slowoTurnieju(turniej.format);
-  const liga = turniej.format === 'liga';
+  const slowo = slowoTurnieju(turniej);
+  const liga = czyLiga(turniej);
 
   if (!uprawnienia?.mozeEdytowac && !uprawnienia?.mozeZarzadzacDruzynami && !uprawnienia?.mozeProwadzic) {
     return (
@@ -506,6 +506,12 @@ export default function PanelClient() {
     if (dane.wpisoweGrosze !== undefined) dane.wpisoweGrosze = Math.max(0, Math.round(Number(dane.wpisoweGrosze) || 0));
     if (dane.dataStartu === '') delete dane.dataStartu;
     if (dane.godzinaStartu === '') delete dane.godzinaStartu;
+    // The database refuses it too (145), but with a raw constraint name.
+    const koniec = dane.dataKonca ?? turniej.dataKonca;
+    if (koniec && koniec < (dane.dataStartu ?? turniej.dataStartu)) {
+      toast('Ostatni dzień nie może być przed datą startu', 'error');
+      return;
+    }
     const zmianyAren = Object.entries(szkicAren).filter(([, n]) => n.trim().length > 0);
     setZapisujeUstawienia(true);
     try {
@@ -2266,7 +2272,7 @@ export default function PanelClient() {
               )}
             </>))}
 
-            {wiersz('termin', 'Termin i miejsce', `${etykietaTerminu(turniej.dataStartu, turniej.godzinaStartu)}${turniej.miejsceNazwa ? ` · ${turniej.miejsceNazwa}` : ''}`, 'dataStartu' in szkic || 'godzinaStartu' in szkic || 'miejsceNazwa' in szkic, (<>
+            {wiersz('termin', 'Termin i miejsce', `${turniej.dataKonca && turniej.dataKonca > turniej.dataStartu ? etykietaTerminuTurnieju(turniej) : etykietaTerminu(turniej.dataStartu, turniej.godzinaStartu)}${turniej.miejsceNazwa ? ` · ${turniej.miejsceNazwa}` : ''}`, 'dataStartu' in szkic || 'dataKonca' in szkic || 'godzinaStartu' in szkic || 'miejsceNazwa' in szkic, (<>
               {/* `items-end` + `min-w-0`: pola daty i godziny w Safari mają własną
                   minimalną szerokość i wychodziły poza kartę (zgłoszenie 2026-11-22). */}
               <div className="grid grid-cols-2 items-end gap-3">
@@ -2289,6 +2295,19 @@ export default function PanelClient() {
                   />
                 </div>
               </div>
+              {/* The end date decides whether this is a league (`czyLiga`), and
+                  until 2026-12-25 it could only be set in the database. */}
+              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300">Ostatni dzień (opcjonalnie)</label>
+              <PoleDaty
+                aria-label="Ostatni dzień"
+                defaultValue={szkic.dataKonca ?? turniej.dataKonca ?? ''}
+                min={szkic.dataStartu ?? turniej.dataStartu}
+                onChange={(e) => ustawWSzkicu('dataKonca', e.target.value, turniej.dataKonca ?? '')}
+                className={inputCls}
+              />
+              <p className="text-xs text-slate-400">
+                Tylko gdy gracie dłużej niż jeden dzień. Rozgrywki dłuższe niż tydzień pokażą się w Bojo jako liga.
+              </p>
               <label className="block text-sm font-medium text-slate-700 dark:text-slate-300">Miejsce</label>
               <input
                 defaultValue={szkic.miejsceNazwa ?? turniej.miejsceNazwa ?? ''}

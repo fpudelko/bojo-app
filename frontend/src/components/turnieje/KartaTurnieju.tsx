@@ -4,7 +4,7 @@
 // `/moje-gry` (od 2026-11-22). `rola` dopisuje, skąd turniej jest „mój”.
 import Link from 'next/link';
 import { czyTurniejProbny, type RolaWTurnieju } from '@/lib/turnieje';
-import { stanTurnieju, etykietaTerminuKrotka, etykietaTerminuTurnieju, miejsceTurnieju } from '@/lib/turniejEtykiety';
+import { stanTurnieju, etykietaSezonu, etykietaTerminu, etykietaTerminuKrotka, etykietaTerminuTurnieju, miejsceTurnieju } from '@/lib/turniejEtykiety';
 import { czyLiga, sciezkaTurnieju } from '@/lib/rodzajTurnieju';
 import { sportEmoji } from '@/lib/sports';
 import type { Turniej } from '@/types';
@@ -29,20 +29,25 @@ export default function KartaTurnieju({ t, rola, druzyna }: { t: Turniej; rola?:
   // `status · date` in one truncated line, so a long status cut the date to
   // "19 GR…". Now the date owns the top line and never truncates, the status
   // is a pill next to the team count, and the place has its own line.
-  const naZywo = stan.label === 'Trwa' || stan.label.toLowerCase().includes('żywo');
+  const naZywo = stan.label === 'Trwa' || stan.label === 'Sezon trwa' || stan.label.toLowerCase().includes('żywo');
   const tonPigulki = stan.ton.includes('red')
     ? 'bg-red-900/40 text-red-300'
     : stan.ton.includes('primary')
       ? 'bg-primary-700/30 text-primary-300'
       : 'bg-white/10 text-white/80';
-  const termin = t.dataKonca && t.dataKonca > t.dataStartu
-    // League or multi-day tournament: the season's range, not its first evening.
+  // LEAGUE TILE (2026-12-25): months instead of one evening, the round instead
+  // of a bare status, a bar of played matches and the next match day.
+  const liga = czyLiga(t);
+  const sezon = liga && t.status === 'trwa' ? t.sezon : undefined;
+  const etykietaStanu = sezon?.kolejka && sezon.kolejek ? `Kolejka ${sezon.kolejka} z ${sezon.kolejek}` : stan.label;
+  const termin = liga ? etykietaSezonu(t) : t.dataKonca && t.dataKonca > t.dataStartu
+    // Tournament over a few days: the range, not its first evening.
     ? etykietaTerminuTurnieju(t)
     : etykietaTerminuKrotka(t.dataStartu, t.godzinaStartu);
   const miejsce = miejsceTurnieju(t);
   return (
     <Link prefetch={false}
-      href={sciezkaTurnieju(t.id, t.format)}
+      href={sciezkaTurnieju(t.id, t)}
       className="block w-full min-w-0 overflow-hidden rounded-[20px] border border-slate-700 bg-slate-800 p-[18px] transition-colors hover:border-[#2c6a49]"
     >
       <div className="flex items-start gap-3">
@@ -66,15 +71,26 @@ export default function KartaTurnieju({ t, rola, druzyna }: { t: Turniej; rola?:
             <p className="mt-1 truncate text-sm text-slate-400">{miejsce}</p>
           )}
           <div className="mt-2.5 flex flex-wrap items-center gap-2">
-            {czyLiga(t.format) && <span className="rounded-full border border-slate-500 px-2.5 py-0.5 text-xs font-semibold text-slate-200">Liga</span>}
+            {liga && <span className="rounded-full border border-slate-500 px-2.5 py-0.5 text-xs font-semibold text-slate-200">Liga</span>}
             <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${tonPigulki}`}>
               {naZywo && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary-400" />}
-              {stan.label}
+              {etykietaStanu}
             </span>
             <span className="inline-flex items-center gap-1 text-xs font-semibold text-white/70 tabular-nums">
               <span aria-hidden>{sportEmoji(t.sport)}</span> {t.liczbaDruzyn ?? 0}/{t.maxDruzyn} drużyn
             </span>
           </div>
+          {sezon && (
+            <div className="mt-3" data-sezon-ligi>
+              <div className="h-1.5 overflow-hidden rounded-full bg-white/10" aria-hidden>
+                <div className="h-full rounded-full bg-primary-500" style={{ width: `${Math.round((sezon.rozegrane / sezon.wszystkie) * 100)}%` }} />
+              </div>
+              <p className="mt-1.5 flex flex-wrap justify-between gap-x-3 text-xs text-white/70 tabular-nums">
+                <span>Mecze: {sezon.rozegrane} z {sezon.wszystkie}</span>
+                {sezon.nastepnyDzien && <span>Następny: <span className="font-semibold">{etykietaTerminu(sezon.nastepnyDzien).toLowerCase()}</span></span>}
+              </p>
+            </div>
+          )}
           {rola === 'grasz' && druzyna && (
             <p className="mt-1 text-xs font-semibold text-primary-400">Grasz w: {druzyna}</p>
           )}

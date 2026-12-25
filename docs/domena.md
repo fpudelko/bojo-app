@@ -1185,7 +1185,9 @@ później (Etap 3) picker asysty przy golu jest równie opcjonalny, z tego sameg
 
 ## Liga: ten sam model co turniej, inne słowa i adres (2026-12-11)
 
-Liga to `turnieje.format = 'liga'`; osobnej tabeli nie ma i nie będzie, bo zapisy
+Liga to rozgrywki dłuższe niż tydzień (`czyLiga()`: `data_konca - data_startu`), nie system
+gry: `format = 'liga'` znaczy tylko „każdy z każdym” i bywa jednodniowym turniejem (zmiana
+2026-12-25). Osobnej tabeli nie ma i nie będzie, bo zapisy
 drużyn, składy, mecze na żywo i tabela działają tak samo. Różnią się trzy rzeczy:
 
 - **słowo i adres**: `lib/rodzajTurnieju.ts` (`slowoTurnieju`, `sciezkaTurnieju`),
