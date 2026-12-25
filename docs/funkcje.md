@@ -5469,6 +5469,16 @@ wzorem okładki ekipy) — widoczne jako miniatura karty na `/turnieje`
 (`KartaTurnieju`, zastępuje domyślne emoji sportu). Pełny plan galerii zdjęć
 i sponsorów → [turniej-galeria-sponsorzy-plan.md](./turniej-galeria-sponsorzy-plan.md).
 
+**Kadrowanie i powiększanie okładek (2026-12-25).** `<CoverUpload>` po wyborze pliku
+otwiera okno `KadrowanieZdjecia` (przesuwanie, szczypanie, suwak). Turniej (`wariant="baner"`)
+ma kształty „Całe zdjęcie” (domyślny), „Pasek”, „Poziome”, „Kwadrat”; ekipa (`kwadrat`) tylko
+kwadrat, bo jej okładka jest wszędzie małym kafelkiem. „Popraw kadr” działa na dodanym już
+zdjęciu, także sprzed tej zmiany. W buckecie `covers` leżą dwa pliki: kadr pod dotychczasową
+ścieżką i całe zdjęcie z dopiskiem `-oryginal`; proporcja siedzi w parametrze `kadr` adresu
+(`lib/kadr.ts`), więc bez migracji. `<Okladka>` (turniej Info, cykl, ekipa, zaproszenie do
+ekipy) pokazuje kadr i po dotknięciu otwiera całe zdjęcie. Okładka bez `kadr` zostaje niskim
+paskiem, dopóki organizator jej nie poprawi.
+
 **Galeria zdjęć i sponsorzy (2026-09-22, migracja `159`).** Zakładka **Info** na
 `/turnieje/[id]` ma pod kartą szczegółów dwie sekcje: **Galeria** (`components/turnieje/Galeria.tsx`,
 siatka 3 kolumn, dotknięcie otwiera pełnoekranowy podgląd `Lightbox.tsx` ze strzałkami,

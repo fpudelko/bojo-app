@@ -79,15 +79,7 @@ export default function NewGroupPage() {
         <div className="space-y-5 rounded-2xl border border-slate-100 dark:border-slate-700 bg-white dark:bg-slate-800 p-6 shadow-sm">
           <div>
             <span className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">Okładka (opcjonalnie)</span>
-            <div className="relative h-24 overflow-hidden rounded-xl bg-gradient-to-br from-primary-700 to-primary-900">
-              {coverUrl && (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={coverUrl} alt="" className="h-full w-full object-cover" />
-              )}
-              <div className="absolute inset-0 flex items-center justify-center bg-black/20">
-                <CoverUpload currentUrl={coverUrl} path={coverPath} onSaved={(url) => setCoverUrl(url ?? undefined)} />
-              </div>
-            </div>
+            <CoverUpload wariant="kwadrat" currentUrl={coverUrl} path={coverPath} onSaved={(url) => setCoverUrl(url ?? undefined)} />
           </div>
 
           <div>

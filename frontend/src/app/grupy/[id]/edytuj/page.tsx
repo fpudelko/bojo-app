@@ -331,24 +331,17 @@ export default function EditGroupPage() {
         {/* Okładka */}
         <div className="rounded-2xl border border-slate-100 bg-white p-6 shadow-sm dark:border-slate-700 dark:bg-slate-800">
           <h2 className="mb-3 text-sm font-semibold text-ink">Okładka</h2>
-          <div className="relative h-28 overflow-hidden rounded-xl bg-gradient-to-br from-primary-700 to-primary-900">
-            {group.coverImageUrl && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={group.coverImageUrl} alt="" className="h-full w-full object-cover" />
-            )}
-            <div className="absolute inset-0 flex items-center justify-center bg-black/20">
-              <CoverUpload
-                currentUrl={group.coverImageUrl}
-                path={`groups/${group.id}/cover`}
-                onSaved={async (url) => {
-                  try {
-                    await setGroupCover(group.id, url ?? null);
-                    setGroup((g) => (g ? { ...g, coverImageUrl: url ?? undefined } : g));
-                  } catch { toast('Nie udało się zapisać okładki', 'error'); }
-                }}
-              />
-            </div>
-          </div>
+          <CoverUpload
+            wariant="kwadrat"
+            currentUrl={group.coverImageUrl}
+            path={`groups/${group.id}/cover`}
+            onSaved={async (url) => {
+              try {
+                await setGroupCover(group.id, url ?? null);
+                setGroup((g) => (g ? { ...g, coverImageUrl: url ?? undefined } : g));
+              } catch { toast('Nie udało się zapisać okładki', 'error'); }
+            }}
+          />
         </div>
 
         {/* Strefa niebezpieczna */}
