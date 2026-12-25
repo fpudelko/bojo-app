@@ -3567,7 +3567,9 @@ wyłączają gest przez `data-bez-swipe`.
   z „Na razie nikt nie czeka”).
 - **Kafelek turnieju** (`KartaTurnieju`): bursztynowa data i godzina w górnej linii, nigdy
   nie ucinane; stan (Trwają zapisy, Zapisy zamknięte, Trwa…) jako plakietka obok liczby
-  drużyn; miejsce w osobnej linii.
+  drużyn; przy pełnej liście (10/10) w zapisach niebieskie „Komplet” zamiast „Trwają
+  zapisy” (od 2026-12-25, także na stronie turnieju; gdy drużyna się wycofa, zapisy
+  wracają same); miejsce w osobnej linii.
 - **Dolne menu znikało po powiększeniu strony:** `klawiaturaZaslania()` brała
   `visualViewport.height` bez skali, więc powiększenie (szczypnięcie, samo-zoom iOS)
   wyglądało jak otwarta klawiatura. Dziś liczy `height × scale` i przelicza też po

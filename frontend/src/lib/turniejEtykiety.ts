@@ -4,6 +4,7 @@
 // starym modułem — to jest ich duchowy następca, inny kształt danych).
 
 import { plural, withCount } from './plural';
+import { PLAKIETKA_KOMPLET } from './komplet';
 import { chwilaWPolsce, terazWPolsce } from '@/lib/czasPolski';
 import { czasGryMeczu } from '@/lib/zegarMeczu';
 import { czyLiga } from '@/lib/rodzajTurnieju';
@@ -340,7 +341,7 @@ export interface StanTurnieju {
  * zamknięte zapisy) — terminarz dokłada to, czego kolumna nie wie.
  */
 export function stanTurnieju(
-  t: Pick<Turniej, 'status' | 'dataStartu' | 'dataKonca' | 'zapisyDo' | 'format'>,
+  t: Pick<Turniej, 'status' | 'dataStartu' | 'dataKonca' | 'zapisyDo' | 'format'> & { maxDruzyn?: number; liczbaDruzyn?: number },
   mecze: readonly { status: string; zaplanowanyAt?: string; faza: MeczFaza }[],
   dzisiaj: Date = new Date(),
 ): StanTurnieju {
@@ -365,6 +366,16 @@ export function stanTurnieju(
     return {
       label: 'Zapisy zamknięte',
       ton: 'bg-slate-100 text-slate-600',
+      szczegol: `Start ${etykietaTerminu(t.dataStartu, undefined, dzisiaj).toLowerCase()}`,
+    };
+  }
+  // Full (owner, 2026-12-25): „Trwają zapisy" stood next to „10/10 drużyn",
+  // while `przyjmujeZgloszenia()` already refused. The column stays `zapisy`,
+  // so a withdrawn team reopens registration by itself.
+  if (t.status === 'zapisy' && t.maxDruzyn && (t.liczbaDruzyn ?? 0) >= t.maxDruzyn) {
+    return {
+      label: 'Komplet',
+      ton: PLAKIETKA_KOMPLET,
       szczegol: `Start ${etykietaTerminu(t.dataStartu, undefined, dzisiaj).toLowerCase()}`,
     };
   }
@@ -500,7 +511,8 @@ export function stanZapisowTurnieju(
       : wolne === 0
         ? 'Komplet drużyn'
         : `${plural(wolne, 'Zostało', 'Zostały', 'Zostało')} ${withCount(wolne, 'miejsce', 'miejsca', 'miejsc')}`,
-    terminLabel: t.zapisyDo
+    // Full: „Zapisy do czwartku" would invite to a closed door.
+    terminLabel: t.zapisyDo && (poTerminie || wolne > 0)
       ? (poTerminie
           ? 'Zapisy zamknięte'
           : `Zapisy do ${etykietaTerminu(t.zapisyDo.slice(0, 10), undefined, teraz).toLowerCase()}`)
