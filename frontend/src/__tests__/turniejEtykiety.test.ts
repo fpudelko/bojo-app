@@ -206,6 +206,20 @@ describe('stanTurnieju — zapisy z terminem granicznym', () => {
     expect(stanZapisowTurnieju({ maxDruzyn: 10, zapisyDo: '2026-10-16T23:59:59' }, 10, dzisiaj).terminLabel).toBeUndefined();
   });
 
+  it('komplet wygrywa z zamkniętymi zapisami, zamknięte z wolnymi miejscami zostają zamknięte (2026-12-25)', () => {
+    const t = { format: 'grupy_puchar' as const, status: 'zamkniete_zapisy' as const, dataStartu: '2026-10-18', maxDruzyn: 24 };
+    const pelny = stanTurnieju({ ...t, liczbaDruzyn: 24 }, [], dzisiaj);
+    expect(pelny.label).toBe('Komplet');
+    expect(pelny.ton).toContain('blue');
+    expect(stanTurnieju({ ...t, liczbaDruzyn: 23 }, [], dzisiaj).label).toBe('Zapisy zamknięte');
+    expect(stanTurnieju(t, [], dzisiaj).label).toBe('Zapisy zamknięte');
+    // Closed by the deadline, not by hand: the same.
+    const poTerminie = { ...t, status: 'zapisy' as const, zapisyDo: '2026-10-09T23:59:59' };
+    expect(stanTurnieju({ ...poTerminie, liczbaDruzyn: 24 }, [], dzisiaj).label).toBe('Komplet');
+    const z = stanZapisowTurnieju(poTerminie, 24, dzisiaj);
+    expect([z.miejscaLabel, z.terminLabel]).toEqual(['Komplet drużyn', undefined]);
+  });
+
   it('termin, który już minął, nie udaje otwartych zapisów (ani z datą, ani bez)', () => {
     const s = stanTurnieju(
       { format: 'grupy_puchar' as const, status: 'zapisy', dataStartu: '2026-10-18', zapisyDo: '2026-10-09T23:59:59' }, [], dzisiaj,

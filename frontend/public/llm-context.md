@@ -554,9 +554,11 @@ ROZWIĄZANIE BOJO: liga w Bojo to rozgrywki trwające dłużej niż tydzień, tu
 albo kilka dni. Oba rodzaje są na jednej liście. Karta ligi pokazuje miesiące sezonu, bieżącą
 kolejkę, liczbę rozegranych meczów i dzień następnego meczu. Organizator ustawia ostatni dzień
 rozgrywek w panelu: Ustawienia, Termin i miejsce.
+Turniej z pełną listą drużyn ma w Bojo plakietkę „Komplet”, także gdy organizator zamknął
+zapisy; „Zapisy zamknięte” znaczy, że są wolne miejsca, ale zgłoszeń już nie ma.
 
 MECHANIKA: `czyLiga()` w `lib/rodzajTurnieju.ts`, `podsumujSezon()` i `etykietaSezonu()`
-w `lib/turniejEtykiety.ts`, `dolaczSezony()` w `lib/turnieje.ts`, `KartaTurnieju.tsx`,
+w `lib/turniejEtykiety.ts` (tam też `pelnaLista()`), `dolaczSezony()` w `lib/turnieje.ts`, `KartaTurnieju.tsx`,
 kolumny `turnieje.data_startu` i `data_konca`. Bez migracji.
 
 ### 2026-12-24 — Turniej w Bojo: gotowy terminarz bez opisu generowania na górze

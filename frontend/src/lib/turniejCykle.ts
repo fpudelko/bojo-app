@@ -3,7 +3,7 @@
 // do zapisów; rozgrywki, limit i tabela zostają przy każdym turnieju osobno.
 import { supabase } from './supabase';
 import { toTurniej, przyjmujeZgloszenia } from './turnieje';
-import { stanTurnieju, stanZapisowTurnieju, terminMinal } from './turniejEtykiety';
+import { pelnaLista, stanTurnieju, stanZapisowTurnieju, terminMinal } from './turniejEtykiety';
 import { kanonicznyOrigin } from './powrotPoLogowaniu';
 import type { Turniej, TurniejCykl } from '@/types';
 
@@ -136,11 +136,12 @@ export function nazwaKategorii(t: Pick<Turniej, 'kategoria' | 'nazwa'>): string 
 }
 
 /** Stan całej imprezy na kaflu: choć jedna kategoria gra, choć jedna przyjmuje, wszystkie skończone. */
-export function stanCyklu(turnieje: readonly Turniej[], teraz: Date = new Date()): 'Trwa' | 'Trwają zapisy' | 'Zakończony' | 'Zapisy zamknięte' {
+export function stanCyklu(turnieje: readonly Turniej[], teraz: Date = new Date()): 'Trwa' | 'Trwają zapisy' | 'Zakończony' | 'Komplet' | 'Zapisy zamknięte' {
   if (turnieje.some((t) => t.status === 'trwa')) return 'Trwa';
   if (turnieje.some((t) => stanKategorii(t, teraz).przyjmuje)) return 'Trwają zapisy';
-  if (turnieje.every((t) => t.status === 'zakonczony' || t.status === 'odwolany' || terminMinal(t, teraz))) return 'Zakończony';
-  return 'Zapisy zamknięte';
+  const przedNami = turnieje.filter((t) => t.status !== 'zakonczony' && t.status !== 'odwolany' && !terminMinal(t, teraz));
+  if (przedNami.length === 0) return 'Zakończony';
+  return przedNami.every(pelnaLista) ? 'Komplet' : 'Zapisy zamknięte';
 }
 
 export type PozycjaListy =

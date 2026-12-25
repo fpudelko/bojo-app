@@ -33,7 +33,7 @@ import { BOJO_W_JEDNYM_ZDANIU } from '@/content/oBojo';
 import OknoNaTelewizor from '@/components/turnieje/OknoNaTelewizor';
 import { centrumTurnieju, meczeTejSamejGodziny, postepTurnieju } from '@/lib/turniejPulpit';
 import { tabeleTurnieju, miejscaWTabeli } from '@/lib/turniejTabela';
-import { terminarzZPrzerwami, bezNaglowkowDni, meczPrzed, stanTurnieju, etykietaTerminu, etykietaZdobyczy, etykietaFazyMeczu, czyMeczFazyKoncowej, naglowekFazyKoncowej, tytulGrupy } from '@/lib/turniejEtykiety';
+import { terminarzZPrzerwami, bezNaglowkowDni, meczPrzed, stanTurnieju, liczDruzynyWTurnieju, etykietaTerminu, etykietaZdobyczy, etykietaFazyMeczu, czyMeczFazyKoncowej, naglowekFazyKoncowej, tytulGrupy } from '@/lib/turniejEtykiety';
 import { podiumTurnieju, tabelaPodiumGrupFinalowych, medal } from '@/lib/turniejPodium';
 import { jestSportemSetowym } from '@/lib/turniejWynik';
 import { czasGryMeczu, opisZegara, poCzasiePolowy } from '@/lib/zegarMeczu';
@@ -199,7 +199,7 @@ export default function EkranClient() {
   /** Wynik do tablicy; w turnieju bez wyników „–”. */
   const wynik = (m: TurniejMecz) => (bezWynikow ? '–' : `${m.wynikA}:${m.wynikB}`);
   const kilkaAren = areny.length > 1;
-  const stan = stanTurnieju(turniej, mecze);
+  const stan = stanTurnieju({ ...turniej, liczbaDruzyn: liczDruzynyWTurnieju(druzyny) }, mecze);
   const tabelaLigi = turniej.format === 'liga' && tabele.length === 1
     ? tabele[0].wiersze
     : turniej.format === 'grupy_finalowa' ? tabelaPodiumGrupFinalowych(tabele) : undefined;

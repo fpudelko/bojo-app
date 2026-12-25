@@ -39,6 +39,9 @@ describe('strona cyklu', () => {
     expect(stanCyklu([t('a'), t('b', { status: 'trwa' })], TERAZ)).toBe('Trwa');
     expect(stanCyklu([koniec, t('a')], TERAZ)).toBe('Trwają zapisy');
     expect(stanCyklu([koniec, t('a', { status: 'zamkniete_zapisy' })], TERAZ)).toBe('Zapisy zamknięte');
+    const pelna = { turniej_druzyny: [{ status: 'przyjeta' }, { status: 'przyjeta' }] };
+    expect(stanCyklu([koniec, t('a', { ...pelna, status: 'zamkniete_zapisy' }), t('b', pelna)], TERAZ)).toBe('Komplet');
+    expect(stanCyklu([t('a', pelna), t('b', { status: 'zamkniete_zapisy' })], TERAZ)).toBe('Zapisy zamknięte');
     expect(stanCyklu([koniec, t('o', { status: 'odwolany' })], TERAZ)).toBe('Zakończony');
   });
   it('zakres dat', () => {
