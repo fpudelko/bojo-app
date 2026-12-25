@@ -154,7 +154,7 @@ export default function CyklClient({ slug }: { slug: string }) {
             <ul className="space-y-2.5">
               {dzien.turnieje.map((t) => {
                 const { opis, przyjmuje } = stanKategorii(t);
-                const adres = sciezkaTurnieju(t.id, t.format);
+                const adres = sciezkaTurnieju(t.id, t);
                 return (
                   <li key={t.id} className="rounded-[20px] border border-slate-700 bg-slate-800 p-4" data-kategoria>
                     <div className="flex items-start justify-between gap-3">

@@ -172,8 +172,7 @@ export default function NowyTurniejPage() {
 
   // ── Plakat: ekran, na którym kończy się kreator ──────────────────────────
   if (utworzony) {
-    const formatUtworzonego = innaFormula ? 'grupy_puchar' : format;
-    const link = linkDoTurnieju(adresUtworzonego ?? utworzony, undefined, formatUtworzonego);
+    const link = linkDoTurnieju(adresUtworzonego ?? utworzony, undefined, { dataStartu });
     return (
       <div className="flex min-h-screen flex-col bg-canvas">
         <Header />
@@ -197,7 +196,7 @@ export default function NowyTurniejPage() {
           <div className="mt-6 space-y-2">
             <Button
               onClick={async () => {
-                const wynik = await udostepnijTurniej({ nazwa, format: formatUtworzonego }, link);
+                const wynik = await udostepnijTurniej({ nazwa }, link);
                 if (wynik === 'copied') toast('Link skopiowany');
                 else if (wynik === 'failed') toast('Nie udało się udostępnić', 'error');
               }}

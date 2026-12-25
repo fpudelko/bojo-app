@@ -127,7 +127,7 @@ export default function RamkaTurnieju({
     if (zarzad) window.scrollTo({ top: 0 });
   };
 
-  const panel = `${sciezkaTurnieju(turniej.id, turniej.format)}/panel`;
+  const panel = `${sciezkaTurnieju(turniej.id, turniej)}/panel`;
   const zakladki: { klucz: ZakladkaRamki; etykieta: string; href: string; zarzad?: boolean; panel?: boolean }[] = [
     // Turniej bez wyników (201) nie ma tabel, więc nie ma też ich zakładki.
     ...ZAKLADKI_TURNIEJU.filter((z) => !(turniej.bezWynikow && z === 'tabela')).map((z) => ({
@@ -136,9 +136,9 @@ export default function RamkaTurnieju({
       // „Drużyny” są jedne (2026-12-23): kto nimi zarządza, dostaje narzędzia.
       ...(z === 'druzyny' && u.mozeZarzadzacDruzynami
         ? { href: `${panel}?tab=druzyny`, panel: true }
-        : { href: `${sciezkaTurnieju(adres, turniej.format)}?tab=${z}` }),
+        : { href: `${sciezkaTurnieju(adres, turniej)}?tab=${z}` }),
     })),
-    ...(wiecej ? [{ klucz: 'wiecej' as const, etykieta: TURNIEJ_WIECEJ.etykietaZakladki, href: `${sciezkaTurnieju(adres, turniej.format)}?tab=wiecej` }] : []),
+    ...(wiecej ? [{ klucz: 'wiecej' as const, etykieta: TURNIEJ_WIECEJ.etykietaZakladki, href: `${sciezkaTurnieju(adres, turniej)}?tab=wiecej` }] : []),
     ...(u.mozeProwadzic ? [{ klucz: 'prowadz' as const, etykieta: 'Prowadź', href: `${panel}?tab=prowadz`, zarzad: true }] : []),
     ...(u.mozeEdytowac ? [{ klucz: 'edytuj' as const, etykieta: 'Ustawienia', href: `${panel}?tab=ustawienia`, zarzad: true }] : []),
   ];
@@ -154,7 +154,7 @@ export default function RamkaTurnieju({
           const Tytul = naglowek ? 'h1' : 'p';
           return (
             <Tytul className="line-clamp-3 min-w-0 flex-1 font-display text-[23px] font-extrabold leading-[1.08] tracking-[-0.02em] text-white sm:text-3xl">
-              <Link href={`${sciezkaTurnieju(adres, turniej.format)}?tab=info`}>{turniej.nazwa}</Link>
+              <Link href={`${sciezkaTurnieju(adres, turniej)}?tab=info`}>{turniej.nazwa}</Link>
             </Tytul>
           );
         })()}
@@ -165,10 +165,10 @@ export default function RamkaTurnieju({
               <button
                 type="button"
                 onClick={() => setQrOtwarty(true)}
-                aria-label={`Pokaż kody QR ${slowoTurnieju(turniej.format).dopelniacz}`}
+                aria-label={`Pokaż kody QR ${slowoTurnieju(turniej).dopelniacz}`}
                 className="flex shrink-0 flex-col items-center rounded-[12px] bg-[#ffffff] p-1 hover:opacity-90"
               >
-                <KodQr tekst={linkQr} etykieta={`Kod QR do ${slowoTurnieju(turniej.format).dopelniacz}`} className="block h-11 w-11" />
+                <KodQr tekst={linkQr} etykieta={`Kod QR do ${slowoTurnieju(turniej).dopelniacz}`} className="block h-11 w-11" />
                 {/* Sam obrazek nie mówił, że da się go dotknąć ani po co. */}
                 <span className="text-[10px] font-semibold leading-tight text-[#0f172a]" aria-hidden>Pokaż kod</span>
               </button>
@@ -192,7 +192,7 @@ export default function RamkaTurnieju({
       <div className="relative">
       {/* Cień przy prawej krawędzi: mówi, że za nią są jeszcze zakładki. */}
       <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-8 bg-gradient-to-l from-canvas to-transparent md:hidden" />
-      <nav ref={pasek} aria-label={`Zakładki ${slowoTurnieju(turniej.format).dopelniacz}`} className={`relative mx-auto flex gap-1 overflow-x-auto px-4 pb-2 scrollbar-hide ${szerokosc}`}>
+      <nav ref={pasek} aria-label={`Zakładki ${slowoTurnieju(turniej).dopelniacz}`} className={`relative mx-auto flex gap-1 overflow-x-auto px-4 pb-2 scrollbar-hide ${szerokosc}`}>
         {zakladki.map((z, i) => (
           <span key={z.klucz} className="flex shrink-0">
           {/* Zakładki zarządzania oddziela kreska: to inna rola, nie kolejna strona turnieju. */}

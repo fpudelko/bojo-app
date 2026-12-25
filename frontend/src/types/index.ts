@@ -694,6 +694,18 @@ export interface Turniej {
   kapitanZmieniaNazwe: KapitanZmieniaNazwe;
   /** Liczone przy pobieraniu listy, nie kolumna. */
   liczbaDruzyn?: number;
+  /** A league's progress for its tile; computed with the list, not a column. */
+  sezon?: SezonLigi;
+}
+
+/** Where a league stands: `podsumujSezon()` in `lib/turniejEtykiety.ts`. */
+export interface SezonLigi {
+  kolejka?: number;
+  kolejek?: number;
+  /** Day (in Poland) of the next match from today on; today when one is live. */
+  nastepnyDzien?: string;
+  rozegrane: number;
+  wszystkie: number;
 }
 
 /** Impreza złożona z kilku turniejów, np. kategorii wiekowych (223). */

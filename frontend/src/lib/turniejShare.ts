@@ -4,16 +4,16 @@
 import { kanonicznyOrigin } from './powrotPoLogowaniu';
 import { track } from './analytics';
 import { zDopiskiemZrodla } from './odslony';
-import type { Turniej, TurniejFormat } from '@/types';
-import { sciezkaTurnieju, slowoTurnieju } from './rodzajTurnieju';
+import type { Turniej } from '@/types';
+import { sciezkaTurnieju, slowoTurnieju, type OkresTurnieju } from './rodzajTurnieju';
 
-/** Public link to a tournament. `format` picks the section: a league is
+/** Public link to a tournament. `okres` (the dates) picks the section: a league is
  *  `/ligi/<adres>`, everything else `/turnieje/<adres>` (`lib/rodzajTurnieju.ts`). */
-export function linkDoTurnieju(turniejId: string, origin?: string, format?: TurniejFormat | null): string {
+export function linkDoTurnieju(turniejId: string, origin?: string, okres?: OkresTurnieju | null): string {
   const baza = origin
     ? kanonicznyOrigin(origin)
     : (typeof window !== 'undefined' ? kanonicznyOrigin(window.location.origin) : (process.env.NEXT_PUBLIC_SITE_URL || 'https://bojo.pl'));
-  return `${baza}${sciezkaTurnieju(turniejId, format)}`;
+  return `${baza}${sciezkaTurnieju(turniejId, okres)}`;
 }
 
 /** Co trafia do arkusza udostępniania: SAM link (decyzja właściciela
@@ -27,11 +27,11 @@ export function linkDoTurnieju(turniejId: string, origin?: string, format?: Turn
  *  (WhatsApp nie mówi, skąd ktoś przyszedł). Licznik zdejmuje dopisek z paska
  *  adresu zaraz po wejściu (`components/LicznikOdslon.tsx`). */
 export function doUdostepnieniaTurnieju(
-  t: Pick<Turniej, 'nazwa'> & { format?: TurniejFormat | null },
+  t: Pick<Turniej, 'nazwa'> & OkresTurnieju,
   link: string,
 ): { title: string; url: string } {
   return {
-    title: `${t.nazwa}: ${slowoTurnieju(t.format).mianownik} w Bojo`,
+    title: `${t.nazwa}: ${slowoTurnieju(t).mianownik} w Bojo`,
     url: zDopiskiemZrodla(link, 'link'),
   };
 }
@@ -42,7 +42,7 @@ export type WynikUdostepnieniaTurnieju = 'shared' | 'copied' | 'failed';
  *  `udostepnijGrupe()`. Anulowanie arkusza też zwraca `'failed'`, bo to nie
  *  jest błąd — wywołujący nic wtedy nie pokazuje. */
 export async function udostepnijTurniej(
-  t: Pick<Turniej, 'nazwa'> & { format?: TurniejFormat | null; id?: string },
+  t: Pick<Turniej, 'nazwa'> & OkresTurnieju & { id?: string },
   link: string,
 ): Promise<WynikUdostepnieniaTurnieju> {
   const { title, url } = doUdostepnieniaTurnieju(t, link);

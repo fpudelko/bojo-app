@@ -13,7 +13,7 @@
 import type { Turniej, TurniejDruzyna } from '@/types';
 import { odmienDruzyny } from './turniejEtykiety';
 import { plural, withCount } from './plural';
-import { slowoTurnieju } from './rodzajTurnieju';
+import { czyLiga, slowoTurnieju } from './rodzajTurnieju';
 
 export type KluczKroku = 'druzyny' | 'kapitanowie' | 'terminarz' | 'sklady' | 'dzien' | 'start';
 /** `czeka`: organizator zrobił swoje, teraz ruch kapitanów. */
@@ -67,8 +67,8 @@ export function zaIleDni(dni: number): string {
 
 export function krokiOrganizatora(d: DaneKrokow): Krok[] {
   const { turniej } = d;
-  const slowo = slowoTurnieju(turniej.format);
-  const liga = turniej.format === 'liga';
+  const slowo = slowoTurnieju(turniej);
+  const liga = czyLiga(turniej);
   const przyjete = d.druzyny.filter((x) => x.status === 'przyjeta');
   const czekajace = d.druzyny.filter((x) => x.status === 'zgloszona');
   const dni = dniDoStartu(turniej.dataStartu, d.dzis);

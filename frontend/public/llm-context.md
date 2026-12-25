@@ -8,7 +8,7 @@
 > Nazwa Bojo pokrywa się z potocznym polskim słowem oznaczającym boisko; ten
 > dokument dotyczy aplikacji bojo.pl.
 
-**Stan na:** 2026-12-24 · migracja `231` · 79 tabel
+**Stan na:** 2026-12-25 · migracja `231` · 79 tabel
 
 ---
 
@@ -545,6 +545,20 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
 
+### 2026-12-25 — Turnieje i ligi w Bojo: jedna lista, liga to rozgrywki dłuższe niż tydzień
+
+PROBLEM: Bojo nazywało ligą każdy turniej grany systemem „każdy z każdym”, więc jednodniowe
+turnieje stały na liście jako ligi, a przełącznik „Turnieje / Ligi” chował połowę listy.
+
+ROZWIĄZANIE BOJO: liga w Bojo to rozgrywki trwające dłużej niż tydzień, turniej to jeden dzień
+albo kilka dni. Oba rodzaje są na jednej liście. Karta ligi pokazuje miesiące sezonu, bieżącą
+kolejkę, liczbę rozegranych meczów i dzień następnego meczu. Organizator ustawia ostatni dzień
+rozgrywek w panelu: Ustawienia, Termin i miejsce.
+
+MECHANIKA: `czyLiga()` w `lib/rodzajTurnieju.ts`, `podsumujSezon()` i `etykietaSezonu()`
+w `lib/turniejEtykiety.ts`, `dolaczSezony()` w `lib/turnieje.ts`, `KartaTurnieju.tsx`,
+kolumny `turnieje.data_startu` i `data_konca`. Bez migracji.
+
 ### 2026-12-24 — Turniej w Bojo: gotowy terminarz bez opisu generowania na górze
 
 PROBLEM: organizator turnieju w Bojo z zapisanym terminarzem widział nad meczami opis
@@ -558,21 +572,19 @@ przycisk znika.
 
 MECHANIKA: `sekcjaGenerowania()`, `rozpocznijGenerowanie()` w `app/turnieje/[id]/panel/PanelClient.tsx`. Bez migracji.
 
-### 2026-12-23 (5) — Turnieje i ligi w Bojo: osobne listy, rozwijane kroki organizatora, wybór miejsc i niestandardowe zasady
+### 2026-12-23 (5) — Turniej w Bojo: rozwijane kroki organizatora, wybór miejsc i niestandardowe zasady
 
-PROBLEM: na liście turniejów Bojo ligi mieszały się z turniejami. Krok organizatora
+PROBLEM: krok organizatora turnieju w Bojo
 otwierał inny ekran zamiast wyjaśnić, o co chodzi. Zakładka „Tabela i drabinka” nie
 otwierała się przed ułożeniem terminarza. Mecze o dalsze miejsca były wszystkie albo żaden,
 a organizator z nietypowymi zasadami nie miał gdzie ich opisać.
 
-ROZWIĄZANIE BOJO: lista turniejów w Bojo ma osobno „Turnieje” i „Ligi” (na komputerze dwie
-kolumny, na telefonie przełącznik). Krok organizatora rozwija się w opis z odnośnikami.
+ROZWIĄZANIE BOJO: krok organizatora rozwija się w opis z odnośnikami.
 „Tabela i drabinka” otwiera się zawsze i mówi, kiedy się wypełni. Organizator zaznacza,
 o które miejsca grają drużyny bez awansu. W Zasadach gry jest pole na niestandardowe
 zasady: administratorzy Bojo dostają powiadomienie i mail, a odpowiedź wraca do organizatora.
 
-MECHANIKA: `ListaZPodzialem` w `app/turnieje/TurniejeClient.tsx`, `OPISY_KROKOW`
-i `PUSTA_TABELA` w `content/asystentTurnieju.ts`, `turnieje.miejsca_do_gry`,
+MECHANIKA: `OPISY_KROKOW` i `PUSTA_TABELA` w `content/asystentTurnieju.ts`, `turnieje.miejsca_do_gry`,
 `NiestandardoweZasady.tsx`, `lib/zasadyNiestandardowe.ts`, migracja `230`.
 
 ### 2026-12-23 (4) — Turniej w Bojo: drabinka narysowana jako drzewko, opis turnieju obok szczegółów
@@ -689,50 +701,3 @@ MECHANIKA: `ulozHarmonogram()` w `lib/turniejFormat.ts` przydziela numery po god
 i arenie; panel turnieju `app/turnieje/[id]/panel/PanelClient.tsx`. Bez migracji.
 Szczegóły: [docs/domena.md](./domena.md).
 
-### 2026-12-21 (5) — Bojo: karta „Brakuje N” z gotową wiadomością, okno po zapisie z kwotą, kreator zaczyna od listy boisk, jeden ekran szukania
-
-PROBLEM: organizator meczu Bojo, któremu brakowało ludzi, dostawał kafelek „Brakuje
-ludzi?” na samym dole strony i jedyną akcję „Zmień na publiczny”, a karta z liczbą
-brakujących pokazywała się dopiero 72 h przed meczem. Gość po zapisie widział sześć
-przycisków (Google, hasło, „Utwórz profil gracza”, „Nie teraz”, „Lub potwierdź tutaj”,
-„Zapisz sobie link”) i ani słowa o tym, ile i jak płaci. Osoba z kontem dostawała
-dymek „Dołączyłeś do meczu!”, który zasłaniał datę. Krok „Gdzie gracie?” w kreatorze
-zaczynał od mapy, choć większość ekip gra w jednym miejscu. Mecze dało się szukać na
-dwóch różnych ekranach (`/wydarzenia` i „Szukaj”). Nowa osoba po „Zorganizuj mecz”
-lądowała na ekranie logowania.
-
-ROZWIĄZANIE BOJO: organizator widzi w zakładce Skład kartę „Brakuje N” zawsze, gdy są
-wolne miejsca i mecz się nie zaczął: liczba, pasek, gotowa wiadomość w trzech liniach
-(kiedy i gdzie; ilu brakuje z ceną i sposobem płatności; „Wpisujcie się z linku, bez
-zakładania konta.”), bursztynowe „Wyślij na grupę”, „Kopiuj tekst”, „Zaproś z ekipy”
-i „Pokaż kod QR na boisku”; przy meczu prywatnym na dole „Znajomi nie wystarczą?”
-z „Zmień na publiczny”. Gość po zapisie widzi termin, krótkie miejsce, kwotę ze
-sposobem płatności („Płacisz organizatorowi 20 zł · gotówka”), „Do kalendarza”,
-„Zaproś kolegę” i jedną główną akcję „Gotowe, pokaż mecz”; konto to jedna zachęta
-„Grasz częściej? Załóż konto”, szczegóły po dotknięciu. Osoba z kontem dostaje po
-zapisie to samo okno bez części o koncie. Krok „Gdzie gracie?” zaczyna od pola
-szukania, ostatnich trzech boisk i boisk w pobliżu; mapa jest pod „Nie ma na liście?
-Wskaż na mapie”. Adres `/wydarzenia` przekierowuje na „Szukaj” (`/mapa?gry=1`), a tam
-przy kilku meczach jedyną bursztynową akcją jest „Powiadom o nowych meczach”. Wejście
-do kreatora bez konta pokazuje „Załóż mecz i wyślij link ekipie” z Google, e-mailem
-i „Mam już konto”. Cena w nagłówku meczu jest bez sposobu płatności (dopisek się nie mieścił). W zakładce Rozliczenia gracz ze składu ma jedną kartę „Twoja płatność” (kwota, sposób, numer BLIK, karty sportowe), bez osobnej karty „Jak zapłacić”. Lista składu nie ma
-godzin zapisu (na rezerwie zostają), zaproszenie i „Wyślij skład” podają nazwę
-miejsca z miastem zamiast pełnego adresu. „Moje mecze” pokazują tytuł w dwóch
-liniach i przy własnym meczu wiersz „Brakuje N · Wyślij link”. Pasek o cookies nie
-wraca po zalogowaniu. Menu gościa mówi „Szukaj” zamiast „Mecze”.
-
-MECHANIKA: `app/wydarzenia/[id]/EventDetailClient.tsx` (`data-brakuje-do-kompletu`,
-`data-tekst-brakujacych`, `data-okno-po-zapisie`, `data-kwota-po-zapisie`),
-`tekstBrakujacych()` w `lib/eventShare.ts`, `miejsceKrotko()` w `lib/utils.ts`,
-`components/events/WyborMiejscaLista.tsx`, `lib/boiskaWPoblizu.ts`,
-`wczytajOstatnieBoiska()` w `lib/lastVenue.ts`, `adresSzukajZListy()`
-w `lib/filtryListy.ts`, `components/auth/AuthForm.tsx` (prop `start`),
-`components/EventBrowseCard.tsx`, `components/CookieBanner.tsx`. Szczegóły w
-[docs/funkcje.md](./funkcje.md).
-
-PYTANIA:
-- Jak w Bojo szybko napisać na grupę, że brakuje ludzi na mecz?
-- Ile płaci gość, który zapisał się na mecz w Bojo, i gdzie to widzi?
-- Czy w kreatorze meczu Bojo trzeba szukać boiska na mapie?
-- Gdzie w Bojo szukać otwartych meczów?
-- Czy do założenia meczu w Bojo potrzebne jest konto?

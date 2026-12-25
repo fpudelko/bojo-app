@@ -9,7 +9,7 @@
 // musiał się zmienić. Tu są dwie rzeczy dla ekranów: odczyt adresu obiektu
 // (do linków udostępniania) i podmiana uuid na nazwę w pasku przeglądarki.
 import { supabase } from './supabase';
-import type { TurniejFormat } from '@/types';
+import type { OkresTurnieju } from './rodzajTurnieju';
 
 export type RodzajAdresu = 'turniej' | 'mecz';
 
@@ -56,23 +56,23 @@ export function podmienSegmenty(sciezka: string, zamiany: Record<string, string 
     .join('/');
 }
 
-const pamiecFormatu = new Map<string, Promise<TurniejFormat | null>>();
+const pamiecOkresu = new Map<string, Promise<OkresTurnieju | null>>();
 
-/** Tournament format, for the URL section (`/ligi` vs `/turnieje`, see
+/** Tournament dates, for the URL section (`/ligi` vs `/turnieje`, see
  *  `lib/rodzajTurnieju.ts`). `null` on any error: the URL then stays as is. */
-export function pobierzFormatTurnieju(id: string): Promise<TurniejFormat | null> {
-  let wynik = pamiecFormatu.get(id);
+export function pobierzOkresTurnieju(id: string): Promise<OkresTurnieju | null> {
+  let wynik = pamiecOkresu.get(id);
   if (!wynik) {
     wynik = (async () => {
       try {
-        const { data, error } = await supabase.from('turnieje').select('format').eq('id', id).maybeSingle();
-        return error || !data?.format ? null : (data.format as TurniejFormat);
+        const { data, error } = await supabase.from('turnieje').select('data_startu, data_konca').eq('id', id).maybeSingle();
+        return error || !data?.data_startu ? null : { dataStartu: data.data_startu, dataKonca: data.data_konca ?? undefined };
       } catch {
         return null;
       }
     })();
-    pamiecFormatu.set(id, wynik);
-    void wynik.then((f) => { if (f === null) pamiecFormatu.delete(id); });
+    pamiecOkresu.set(id, wynik);
+    void wynik.then((o) => { if (o === null) pamiecOkresu.delete(id); });
   }
   return wynik;
 }

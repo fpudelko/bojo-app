@@ -21,7 +21,7 @@ export interface LinkPubliczny {
   gotowy: boolean;
 }
 
-export function useLinkPubliczny(turniej: Pick<Turniej, 'nazwa' | 'cyklId' | 'format'> | null, adres: string): LinkPubliczny {
+export function useLinkPubliczny(turniej: Pick<Turniej, 'nazwa' | 'cyklId' | 'dataStartu' | 'dataKonca'> | null, adres: string): LinkPubliczny {
   const cyklId = turniej?.cyklId;
   // Wynik razem z id, żeby po zmianie turnieju nie został cudzy cykl.
   const [pobrany, setPobrany] = useState<{ id: string; cykl: TurniejCykl | null } | null>(null);
@@ -38,7 +38,7 @@ export function useLinkPubliczny(turniej: Pick<Turniej, 'nazwa' | 'cyklId' | 'fo
   const zPobranego = pobrany && pobrany.id === cyklId ? pobrany.cykl : null;
   const cykl = cyklId ? znane.get(cyklId) ?? zPobranego : null;
   return {
-    link: cykl ? linkDoCyklu(cykl.slug) : linkDoTurnieju(adres, undefined, turniej?.format),
+    link: cykl ? linkDoCyklu(cykl.slug) : linkDoTurnieju(adres, undefined, turniej),
     nazwa: cykl?.nazwa ?? turniej?.nazwa ?? '',
     cykl,
     gotowy: !cyklId || !!cykl || pobrany?.id === cyklId,

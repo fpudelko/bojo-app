@@ -6,7 +6,7 @@ import { etykietaWpisowego, kwotaWpisowego, maWpisowe } from '@/lib/turniejWpiso
 import { SHOW_TURNIEJ_OGLOSZENIA } from '@/lib/features';
 import { useAdmin } from '@/lib/admin';
 import { useAdresTurniejuWPasku, useSekcjaTurnieju } from '@/lib/useAdres';
-import { slowoTurnieju } from '@/lib/rodzajTurnieju';
+import { czyLiga, slowoTurnieju } from '@/lib/rodzajTurnieju';
 import { useEffect, useRef, useState } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
@@ -477,8 +477,8 @@ export default function TurniejClient() {
   const uprawnienia = uprawnieniaTurnieju(turniej, osoba, user?.id, jestAdmin);
   const zbiorka = zbiorkaTurnieju(turniej);
   // Liga mówi „liga”, nie „turniej” (2026-12-11, `lib/rodzajTurnieju.ts`).
-  const slowo = slowoTurnieju(turniej.format);
-  const liga = turniej.format === 'liga';
+  const slowo = slowoTurnieju(turniej);
+  const liga = czyLiga(turniej);
   const druzynyPoId = new Map(druzyny.map((d) => [d.id, d.nazwa]));
   const meczePoId = new Map(mecze.map((m) => [m.id, m]));
   const arenyPoId = new Map(areny.map((a) => [a.id, a.nazwa]));
@@ -589,7 +589,7 @@ export default function TurniejClient() {
 
   // Round view only for a league over several days (a season). A one-day
   // round robin gets "Terminarz / Rozegrane" like any tournament (2026-12-16).
-  const terminarzPoKolejkach = liga && !tylkoNasze && meczeNaLiscie.some((m) => (m.kolejka ?? 0) > 0)
+  const terminarzPoKolejkach = turniej.format === 'liga' && !tylkoNasze && meczeNaLiscie.some((m) => (m.kolejka ?? 0) > 0)
     && ligaWieleDni(meczeNaLiscie);
   const listaPoCzasie = widokMeczow === 'najblizsze' ? meczePrzyszle : meczeRozegrane;
   const listaMeczow = tylkoNasze ? listaPoCzasie.filter(czyNasz) : listaPoCzasie;
@@ -679,7 +679,7 @@ export default function TurniejClient() {
     : undefined;
 
   const udostepnijWyniki = async () => {
-    const tekst = tekstPodium(turniej.nazwa, podium, linkDoTurnieju(adresTurnieju ?? id, undefined, turniej.format), krolStrzelcow, { najlepszyGracz, najlepszyBramkarz });
+    const tekst = tekstPodium(turniej.nazwa, podium, linkDoTurnieju(adresTurnieju ?? id, undefined, turniej), krolStrzelcow, { najlepszyGracz, najlepszyBramkarz });
     if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
       try {
         await navigator.share({ title: `Wyniki: ${turniej.nazwa}`, text: tekst });
@@ -1758,7 +1758,7 @@ export default function TurniejClient() {
             )}
           </div>
         )}
-        {aktywna === 'wiecej' && <TurniejWiecej format={turniej.format} />}
+        {aktywna === 'wiecej' && <TurniejWiecej okres={turniej} />}
         {/* Zaproszenie do zwykłych meczów: gość i gracz, nie zarządzający;
             na „Więcej” stoi już w treści. */}
         {/* After the tournament the bar hides (owner, 2026-12-07): the calm

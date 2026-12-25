@@ -5416,11 +5416,15 @@ sortuje `turniejeZakonczone()`: najnowszy na górze (wcześniej kolejność z ba
 (`turniejeMojeIZakonczone()`, decyzja właściciela po Lipnicy). Moje zakończone
 niepubliczne też tam trafiają (z plakietką roli), żeby po końcu nie znikały ze strony;
 próby nie. Turniej kończy się sam z ostatnim meczem (migracja `220`).
-**Od 2026-12-23 turnieje i ligi stoją osobno** (`ListaZPodzialem`): od 1024 px dwie kolumny
-z nagłówkami, niżej przełącznik „Turnieje / Ligi”; gdy w karcie jest tylko jeden rodzaj,
-zostaje sama lista. Na komputerze zawsze najwyżej dwa kafle w rzędzie (właściciel, 2026-12-24;
-przez dzień było do czterech): przy obu rodzajach kolumna turniejów i kolumna lig, przy jednym
-siatka po dwa. Karta ligi ma plakietkę „Liga” (także na `/moje-gry`). Strona ma do
+**Od 2026-12-25 turnieje i ligi są znów na jednej liście** (właściciel: podział „był głupi”).
+Przez dwa dni stały osobno, z przełącznikiem na telefonie, a do lig trafiały jednodniowe
+turnieje „każdy z każdym”. Dziś rozróżnia je karta: `KartaTurnieju` dla ligi (`czyLiga()`)
+pokazuje miesiące sezonu („SIE 2026 - MAJ 2027”, `etykietaSezonu()`), plakietkę „Liga”,
+„Kolejka 12 z 22”, pasek rozegranych meczów i „Następny: pon. 28 grudnia”. Dane sezonu
+dokłada `dolaczSezony()` (`lib/turnieje.ts`), jedno dodatkowe zapytanie tylko wtedy, gdy na
+liście jest liga w toku. W „Nadchodzących” liga w toku stoi przy dniu najbliższego meczu, nie
+na górze przez cały sezon; w „Zakończonych” liczy się dzień końca. Na komputerze najwyżej dwa
+kafle w rzędzie. Strona ma do
 1536 px szerokości, a organizator dostaje całą szerokość na listę (wiersz „Tak wygląda
 turniej w Bojo” schodzi pod nią).
 
@@ -6016,9 +6020,16 @@ Przykładowa liga do pokazania zainteresowanym: `supabase/przyklad_liga.sql`
 
 ### Liga to nie turniej: słowa, adres `/ligi`, status sezonu, kolejki, przełożenia (2026-12-11)
 
-Bez migracji: liga dalej jest wierszem `turnieje` z `format = 'liga'`.
+Bez migracji: liga dalej jest wierszem `turnieje`.
 
-- **Słowa.** `lib/rodzajTurnieju.ts`: `slowoTurnieju(format)` daje formy rzeczownika
+**Co jest ligą, decyduje czas trwania (od 2026-12-25)**: `czyLiga({ dataStartu, dataKonca })`
+w `lib/rodzajTurnieju.ts`, dłużej niż tydzień (`LIGA_POWYZEJ_DNI`). Wcześniej było to
+`format = 'liga'`, czyli system „każdy z każdym”, więc jednodniowa Lipnica i Luboń nazywały się
+ligami. `format` mówi dziś wyłącznie o systemie gry i na ekranie nazywa się „Każdy z każdym”.
+Datę końca organizator ustawia w panelu: Ustawienia → Termin i miejsce → „Ostatni dzień”.
+Kreator o nią nie pyta (decyzja z 2026-11-08), więc nowa liga jest turniejem do czasu jej wpisania.
+
+- **Słowa.** `lib/rodzajTurnieju.ts`: `slowoTurnieju(turniej)` daje formy rzeczownika
   (liga/ligi/ligę/lidze, „Ta liga”), `sekcjaTurnieju()` i `sciezkaTurnieju()` dają
   `/ligi/<adres>` albo `/turnieje/<adres>`. Używają tego: tytuł i canonical strony
   (`turniejMeta.ts`), tekst i link udostępnienia (`lib/turniejShare.ts`, QR, plakat,
@@ -6026,9 +6037,9 @@ Bez migracji: liga dalej jest wierszem `turnieje` z `format = 'liga'`.
   i drużyny, zakładka „O Bojo” (`naglowekTurniejWiecej()`).
 - **Adres `/ligi/...`** nie jest osobną trasą: `middleware.ts` przepisuje `/ligi/...`
   na `/turnieje/...`, a `useAdresTurniejuWPasku()` (`lib/useAdres.ts`) po poznaniu
-  formatu podmienia sekcję w pasku adresu (`/turnieje` → `/ligi` w lidze i odwrotnie).
-  Linki wewnętrzne budowane z `/turnieje/<uuid>` działają dalej. Format zna
-  `pobierzFormatTurnieju()` (`lib/adresy.ts`, z pamięcią podręczną).
+  dat podmienia sekcję w pasku adresu (`/turnieje` → `/ligi` w lidze i odwrotnie).
+  Linki wewnętrzne budowane z `/turnieje/<uuid>` działają dalej. Daty zna
+  `pobierzOkresTurnieju()` (`lib/adresy.ts`, z pamięcią podręczną).
 - **Status sezonu.** `stanTurnieju()` dla ligi w trakcie zwraca „Sezon trwa”
   ze szczegółem „Kolejka N <najbliższy dzień>”, liczonym tylko z meczów od dziś.
   Wcześniej „Trwa” wskazywało datę najstarszego niezagranego, czyli przełożonego meczu.

@@ -1,5 +1,6 @@
 'use client';
 
+import { sekcjaTurnieju } from '@/lib/rodzajTurnieju';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, Share2 } from 'lucide-react';
@@ -35,7 +36,7 @@ export default function AnalitykaTurniejuPage({ params }: { params: { id: string
   };
 
   const t = raport?.turniej;
-  const sekcja = t?.format === 'liga' ? 'ligi' : 'turnieje';
+  const sekcja = sekcjaTurnieju(t && { dataStartu: t.data_startu, dataKonca: t.data_konca ?? undefined });
 
   return (
     <RamaAnalityki

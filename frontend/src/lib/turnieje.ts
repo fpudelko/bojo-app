@@ -2,13 +2,14 @@
 // omijają tego pliku, żadne zapytanie do `turnieje`/`turniej_osoby` nie żyje
 // bezpośrednio w komponencie. Plan → docs/turnieje-plan-*.md.
 
-import { terminMinal } from '@/lib/turniejEtykiety';
+import { podsumujSezon, terminMinal } from '@/lib/turniejEtykiety';
 import { supabase } from './supabase';
 import { validateName, sanitizeDescription } from './validation';
 import { track } from './analytics';
-import { zaktualizujJedenWiersz } from './zapytania';
+import { pobierzWszystkie, zaktualizujJedenWiersz } from './zapytania';
+import { czyLiga } from './rodzajTurnieju';
 import { kluczTurnieju as K, zapamietaj } from './turniejPamiec';
-import type { Turniej, TurniejCreate, TurniejOsoba, TurniejOgloszenie, TurniejStatus, TurniejUprawnienia } from '@/types';
+import type { MeczFaza, MeczStatus, Turniej, TurniejCreate, TurniejOsoba, TurniejOgloszenie, TurniejStatus, TurniejUprawnienia } from '@/types';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function toTurniej(row: any): Turniej {
@@ -309,6 +310,33 @@ export async function getTurniej(id: string): Promise<Turniej | null> {
 }
 
 /** Publiczne, nie-szkic i nie-odwołane, posortowane po dacie startu — na `/turnieje`. */
+/**
+ * Adds the round and the next match day to leagues in progress (the league
+ * tile). One extra query, and only when there is a league on the list.
+ * A failure leaves the tile without the round instead of losing the list.
+ */
+export async function dolaczSezony(lista: Turniej[]): Promise<Turniej[]> {
+  const ids = lista.filter((t) => t.status === 'trwa' && czyLiga(t)).map((t) => t.id);
+  if (ids.length === 0) return lista;
+  type Wiersz = { turniej_id: string; faza: MeczFaza; kolejka: number | null; status: MeczStatus; zaplanowany_at: string | null };
+  try {
+    const wiersze = await pobierzWszystkie<Wiersz>((od, doIndeksu) => supabase
+      .from('turniej_mecze')
+      .select('turniej_id, faza, kolejka, status, zaplanowany_at')
+      .in('turniej_id', ids)
+      .order('id')
+      .range(od, doIndeksu));
+    return lista.map((t) => (ids.includes(t.id) ? {
+      ...t,
+      sezon: podsumujSezon(wiersze.filter((w) => w.turniej_id === t.id).map((w) => ({
+        faza: w.faza, status: w.status, kolejka: w.kolejka ?? undefined, zaplanowanyAt: w.zaplanowany_at ?? undefined,
+      }))),
+    } : t));
+  } catch {
+    return lista;
+  }
+}
+
 export async function getTurniejePubliczne(limit = 50): Promise<Turniej[]> {
   const { data, error } = await supabase
     .from('turnieje')
@@ -318,7 +346,7 @@ export async function getTurniejePubliczne(limit = 50): Promise<Turniej[]> {
     .order('data_startu', { ascending: true })
     .limit(limit);
   if (error) throw new Error(error.message);
-  return (data ?? []).map(toTurniej);
+  return dolaczSezony((data ?? []).map(toTurniej));
 }
 
 /**
@@ -341,11 +369,20 @@ export function turniejeNadchodzace(lista: readonly Turniej[]): Turniej[] {
   // one tomorrow. Now: in progress first, then strictly by date and hour.
   return lista
     .filter((t) => t.status === 'zapisy' || t.status === 'zamkniete_zapisy' || t.status === 'trwa')
+    // A LEAGUE in progress runs for months and would hold the top of the list
+    // until May (2026-12-25): it stands at the day of its next match instead.
     .sort((a, b) =>
-      Number(b.status === 'trwa') - Number(a.status === 'trwa')
-      || terminTurnieju(a).localeCompare(terminTurnieju(b))
+      Number(naGorze(b)) - Number(naGorze(a))
+      || terminNaLiscie(a).localeCompare(terminNaLiscie(b))
       || a.nazwa.localeCompare(b.nazwa, 'pl'));
 }
+
+const ligaWToku = (t: Turniej) => t.status === 'trwa' && czyLiga(t);
+const naGorze = (t: Turniej) => t.status === 'trwa' && !ligaWToku(t);
+const terminNaLiscie = (t: Turniej) => (ligaWToku(t) ? t.sezon?.nastepnyDzien ?? t.dataKonca! : terminTurnieju(t));
+
+/** Finished things are ordered by when they ended, not when they began. */
+const koniecTurnieju = (t: Turniej) => (t.dataKonca && t.dataKonca > t.dataStartu ? t.dataKonca : terminTurnieju(t));
 
 const terminTurnieju = (t: Pick<Turniej, 'dataStartu' | 'godzinaStartu'>) => `${t.dataStartu} ${t.godzinaStartu ?? ''}`;
 
@@ -375,7 +412,7 @@ export function turniejeMojeIZakonczone(
 
 export function turniejeZakonczone(lista: readonly Turniej[]): Turniej[] {
   return [...lista].sort((a, b) =>
-    terminTurnieju(b).localeCompare(terminTurnieju(a)) || a.nazwa.localeCompare(b.nazwa, 'pl'));
+    koniecTurnieju(b).localeCompare(koniecTurnieju(a)) || a.nazwa.localeCompare(b.nazwa, 'pl'));
 }
 
 export async function getWszystkieTurnieje(limit = 200): Promise<Turniej[]> {
@@ -385,7 +422,7 @@ export async function getWszystkieTurnieje(limit = 200): Promise<Turniej[]> {
     .order('data_startu', { ascending: false })
     .limit(limit);
   if (error) throw new Error(error.message);
-  return (data ?? []).map(toTurniej);
+  return dolaczSezony((data ?? []).map(toTurniej));
 }
 
 /** Organizowane przeze mnie + te, w których gram (przez `turniej_zawodnicy`). */
@@ -440,8 +477,7 @@ export async function getMojeTurniejeZRola(userId: string): Promise<MojTurniej[]
 
   const { data, error } = await supabase.from('turnieje').select('*, turniej_druzyny(id, status)').in('id', Array.from(rola.keys()));
   if (error) throw new Error(error.message);
-  return (data ?? [])
-    .map(toTurniej)
+  return (await dolaczSezony((data ?? []).map(toTurniej)))
     .map((t) => ({ turniej: t, rola: rola.get(t.id)!, druzyna: nazwaDruzyny.get(t.id) }))
     .sort((a, b) => a.turniej.dataStartu.localeCompare(b.turniej.dataStartu));
 }

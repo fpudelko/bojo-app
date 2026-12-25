@@ -236,7 +236,7 @@ export default function ZglosDruzynePage() {
             </button>}
             <button
               onClick={() => {
-                if (pobierzIcs(turniejDoKalendarza(turniej, mecze, przerwy, linkDoTurnieju(id, window.location.origin, turniej.format)))) {
+                if (pobierzIcs(turniejDoKalendarza(turniej, mecze, przerwy, linkDoTurnieju(id, window.location.origin, turniej)))) {
                   toast('Plik z terminem pobrany, otwórz go, żeby dodać turniej do kalendarza');
                 }
               }}

@@ -20,7 +20,8 @@ const TURNIEJ = {
   organizator_id: '33333333-3333-4333-8333-333333333333',
   nazwa: 'Turniej z zakładką Więcej',
   sport: 'piłka nożna',
-  format: 'liga', // a league reads „liga”: tabs „Zakładki ligi”, QR /ligi/… (2026-12-11)
+  format: 'liga',
+  data_konca: '2030-09-01', // over a week = a league: tabs „Zakładki ligi”, QR /ligi/… (2026-12-25)
   status: 'zapisy',
   widocznosc: 'publiczny',
   data_startu: '2030-06-01',

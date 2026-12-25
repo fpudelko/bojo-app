@@ -1,7 +1,6 @@
 'use client';
 
-import { czyLiga } from '@/lib/rodzajTurnieju';
-import { type ReactNode, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Trophy } from 'lucide-react';
 import Header from '@/components/layout/Header';
@@ -58,58 +57,6 @@ const AKCJA_PUSTEGO: Partial<Record<Karta, { tekst: string; href: string }>> = {
 
 // Cached shape: a Map is not JSON, so roles travel as pairs.
 type ZapisTurniejow = { publiczne: Turniej[]; moje: Turniej[]; role: [string, RolaWTurnieju][]; cykle?: TurniejCykl[] };
-
-interface Kafelek { klucz: string; liga: boolean; karta: ReactNode }
-
-/**
- * Turnieje i ligi osobno (właściciel, 2026-12-23): turniej to jeden dzień,
- * liga trwa sezon, a na jednej liście wyglądały tak samo. Na szerokim ekranie
- * dwie kolumny z nagłówkami, węziej przełącznik. Gdy jest tylko jeden rodzaj,
- * zostaje sama lista.
- */
-function ListaZPodzialem({ turnieje, ligi }: { turnieje: Kafelek[]; ligi: Kafelek[] }) {
-  const [wybor, setWybor] = useState<'turnieje' | 'ligi'>('turnieje');
-  if (turnieje.length === 0 || ligi.length === 0) {
-    return (
-      <section className="space-y-3">
-        <h2 className="font-display text-lg font-bold text-ink">{ligi.length > 0 ? 'Ligi' : 'Turnieje'}</h2>
-        <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-          {[...turnieje, ...ligi].map((k) => <div key={k.klucz} className="min-w-0">{k.karta}</div>)}
-        </div>
-      </section>
-    );
-  }
-  const czesci = [
-    { klucz: 'turnieje', tytul: 'Turnieje', lista: turnieje },
-    { klucz: 'ligi', tytul: 'Ligi', lista: ligi },
-  ] as const;
-  return (
-    <>
-      <div className="grid grid-cols-2 gap-1 rounded-xl bg-slate-800 p-1 lg:hidden" role="group" aria-label="Turnieje albo ligi">
-        {czesci.map((c) => (
-          <button
-            key={c.klucz} type="button" aria-pressed={wybor === c.klucz} onClick={() => setWybor(c.klucz)}
-            className={`min-h-[44px] rounded-lg text-sm font-semibold ${wybor === c.klucz ? 'bg-slate-600 text-white' : 'text-slate-300'}`}
-          >
-            {c.tytul} <span className="tabular-nums opacity-70">{c.lista.length}</span>
-          </button>
-        ))}
-      </div>
-      <div className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-8">
-        {czesci.map((c) => (
-          <section key={c.klucz} className={`min-w-0 space-y-3 ${wybor === c.klucz ? '' : 'hidden lg:block'}`} data-rodzaj={c.klucz}>
-            <h2 className="hidden font-display text-lg font-bold text-ink lg:block">
-              {c.tytul} <span className="font-semibold tabular-nums text-slate-400">{c.lista.length}</span>
-            </h2>
-            <div className="grid grid-cols-1 gap-3">
-              {c.lista.map((k) => <div key={k.klucz} className="min-w-0">{k.karta}</div>)}
-            </div>
-          </section>
-        ))}
-      </div>
-    </>
-  );
-}
 
 export default function TurniejeClient() {
   const { user, loading: authLoading } = useAuth();
@@ -232,9 +179,6 @@ export default function TurniejeClient() {
     const role0 = role.get(lista[0].id);
     return zRola && lista.every((t) => role.get(t.id) === role0) ? role0 : undefined;
   };
-  const kafelki: Kafelek[] = widoczne.map((p) => (p.typ === 'cykl'
-    ? { klucz: p.cykl.id, liga: p.turnieje.every((t) => czyLiga(t.format)), karta: <KartaCyklu cykl={p.cykl} turnieje={p.turnieje} rola={rolaCyklu(p.turnieje)} /> }
-    : { klucz: p.turniej.id, liga: czyLiga(p.turniej.format), karta: <KartaTurnieju t={p.turniej} rola={zRola ? role.get(p.turniej.id) : undefined} /> }));
   const pustoWszedzie = karty.every((k) => zawartosc[k].length === 0);
 
   return (
@@ -314,10 +258,17 @@ export default function TurniejeClient() {
                 )}
               </div>
             ) : (
-              <ListaZPodzialem
-                turnieje={kafelki.filter((k) => !k.liga)}
-                ligi={kafelki.filter((k) => k.liga)}
-              />
+              // One list for tournaments and leagues (owner, 2026-12-25): the
+              // switch hid half of a short list. The tile tells them apart.
+              <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+                {widoczne.map((p) => (
+                  <div key={p.typ === 'cykl' ? p.cykl.id : p.turniej.id} className="min-w-0">
+                    {p.typ === 'cykl'
+                      ? <KartaCyklu cykl={p.cykl} turnieje={p.turnieje} rola={rolaCyklu(p.turnieje)} />
+                      : <KartaTurnieju t={p.turniej} rola={zRola ? role.get(p.turniej.id) : undefined} />}
+                  </div>
+                ))}
+              </div>
             )}
           </>
         )}

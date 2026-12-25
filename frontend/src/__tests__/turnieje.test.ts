@@ -119,6 +119,12 @@ describe('turniejeNadchodzace', () => {
       ['Trwa', 'Tarnowo', 'Lipnica', 'Zapisy wcześniej', 'Zapisy później']);
   });
 
+  it('liga w toku stoi przy dniu najbliższego meczu, nie na górze przez cały sezon', () => {
+    const liga = { ...t('Liga', 'trwa', '2026-08-01'), dataKonca: '2027-05-29', sezon: { nastepnyDzien: '2026-12-15', rozegrane: 1, wszystkie: 9 } };
+    const lista = [liga, t('Później', 'zapisy', '2026-12-20'), t('Trwa', 'trwa', '2026-12-13'), t('Jutro', 'zapisy', '2026-12-14')];
+    expect(turniejeNadchodzace(lista).map((x) => x.nazwa)).toEqual(['Trwa', 'Jutro', 'Liga', 'Później']);
+  });
+
   it('ten sam dzień: wcześniejsza godzina pierwsza', () => {
     const lista = [t('B', 'zamkniete_zapisy', '2026-12-13', '12:00'), t('A', 'zamkniete_zapisy', '2026-12-13', '09:00')];
     expect(turniejeNadchodzace(lista).map((x) => x.nazwa)).toEqual(['A', 'B']);
@@ -137,6 +143,11 @@ describe('turniejeZakonczone', () => {
   it('najnowszy na górze', () => {
     const lista = [t('Luboń', '2026-11-28'), t('Tarnowo', '2026-12-13'), t('Międzyrzecz', '2026-12-12')];
     expect(turniejeZakonczone(lista).map((x) => x.nazwa)).toEqual(['Tarnowo', 'Międzyrzecz', 'Luboń']);
+  });
+
+  it('ligę ustawia dzień końca, nie początku sezonu', () => {
+    const lista = [t('Turniej', '2026-12-13'), { ...t('Liga', '2026-08-01'), dataKonca: '2026-12-20' }];
+    expect(turniejeZakonczone(lista).map((x) => x.nazwa)).toEqual(['Liga', 'Turniej']);
   });
 });
 

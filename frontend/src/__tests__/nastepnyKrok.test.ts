@@ -75,7 +75,7 @@ describe('następny krok organizatora', () => {
   });
 
   it('liga nie ma kroku „dzień turnieju” i mówi „ligę”', () => {
-    const d = dane({ ...komplet, turniej: { format: 'liga' }, dzis: '2027-02-21' });
+    const d = dane({ ...komplet, turniej: { dataKonca: '2027-05-30' }, dzis: '2027-02-21' });
     expect(krokiOrganizatora(d).some((k) => k.klucz === 'dzien')).toBe(false);
     expect(teraz(d).przycisk?.etykieta).toBe('Rozpocznij ligę');
   });
