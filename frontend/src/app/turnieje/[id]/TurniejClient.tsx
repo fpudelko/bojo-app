@@ -1,5 +1,6 @@
 'use client';
 
+import Okladka from '@/components/ui/Okladka';
 import { PUSTA_TABELA } from '@/content/asystentTurnieju';
 import WierszMeczu from '@/components/turnieje/WierszMeczu';
 import { etykietaWpisowego, kwotaWpisowego, maWpisowe } from '@/lib/turniejWpisowe';
@@ -905,12 +906,7 @@ export default function TurniejClient() {
         {/* Tylko na Info: na pozostałych zakładkach zdjęcie spychało terminarz
             i tabelę poniżej pierwszego ekranu (audyt 7, Z-6). */}
         {turniej.okladkaUrl && aktywna === 'info' && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={turniej.okladkaUrl}
-            alt=""
-            className="h-36 w-full rounded-2xl object-cover sm:h-48"
-          />
+          <Okladka url={turniej.okladkaUrl} opis={`Okładka: ${turniej.nazwa}`} />
         )}
 
         {/* Pasek tożsamości — widoczny na KAŻDEJ zakładce, w jednej linii.

@@ -90,6 +90,7 @@ składa polskie znaki, żeby „pilka" znajdowało „piłka"); `lib/geo.ts#dist
 (odległość haversine, wspólna dla sortowania „najbliżej mnie" i wykrywania duplikatów
 w panelu admina); `lib/groups.ts#setGroupCover` (zapis okładki grupy — jedyna mutacja
 grupy, która wcześniej szła inline w JSX);
+`lib/kadr.ts` (matematyka kadru okładek i adres oryginału);
 `lib/bottomNavVisibility.tsx` (kontekst chowający dolny panel nawigacji — patrz
 [funkcje.md](./funkcje.md#dolny-panel-nawigacji-mobile)); `lib/useMyInvites.ts`
 (zaproszenia na mecz, patrz [funkcje.md](./funkcje.md#zaproszenia-na-mecz));

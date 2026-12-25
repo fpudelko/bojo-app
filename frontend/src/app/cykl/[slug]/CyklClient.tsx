@@ -4,6 +4,7 @@
 // kategorii, zgłoszenie drużyny.
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
+import Okladka from '@/components/ui/Okladka';
 import { MapPin, Navigation, Phone, QrCode, Share2 } from 'lucide-react';
 import Header from '@/components/layout/Header';
 import EkranLadowania from '@/components/ui/EkranLadowania';
@@ -106,8 +107,7 @@ export default function CyklClient({ slug }: { slug: string }) {
       <Header />
       <main className="mx-auto w-full max-w-2xl flex-1 space-y-5 px-4 pb-28 pt-6" data-cykl>
         {cykl.okladkaUrl && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={cykl.okladkaUrl} alt="" className="h-36 w-full rounded-2xl object-cover sm:h-48" />
+          <Okladka url={cykl.okladkaUrl} opis={`Okładka: ${cykl.nazwa}`} />
         )}
         <div className="rounded-[20px] border border-slate-700 bg-slate-800 p-4">
           <p className="text-xs font-bold uppercase tracking-[0.06em] text-accent-500">{zakresCyklu(turnieje)}</p>

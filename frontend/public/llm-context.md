@@ -545,6 +545,19 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
 
+### 2026-12-25 (2) — Okładki w Bojo: wybór kadru i powiększanie
+
+PROBLEM: okładka turnieju w Bojo była niskim paskiem wyciętym ze środka zdjęcia, więc plakat
+ucinał się w pół napisu, a całego nie dało się zobaczyć.
+
+ROZWIĄZANIE BOJO: przy dodawaniu okładki turnieju organizator wybiera kształt (całe zdjęcie,
+pasek, poziome, kwadrat), przesuwa i przybliża zdjęcie. Kadr dodanej okładki poprawia się
+przyciskiem „Popraw kadr”. Okładka ekipy ma kadr kwadratowy. Dotknięcie okładki na stronie
+turnieju, cyklu, ekipy i zaproszenia do ekipy otwiera całe zdjęcie.
+
+MECHANIKA: `KadrowanieZdjecia.tsx`, `CoverUpload.tsx`, `Okladka.tsx`, `lib/kadr.ts`. W buckecie
+`covers` leżą kadr i oryginał (`-oryginal`), proporcja w parametrze `kadr` adresu. Bez migracji.
+
 ### 2026-12-25 — Turnieje i ligi w Bojo: jedna lista, liga to rozgrywki dłuższe niż tydzień
 
 PROBLEM: Bojo nazywało ligą każdy turniej grany systemem „każdy z każdym”, więc jednodniowe
@@ -685,21 +698,3 @@ w kolumnach według grup. Na telefonie strona turnieju wygląda tak samo jak wcz
 
 MECHANIKA: `app/turnieje/[id]/TurniejClient.tsx`, klasy od `lg`. Bez migracji.
 Szczegóły: [docs/funkcje.md](./funkcje.md).
-
-### 2026-12-22 — Turniej w Bojo: „Wygeneruj terminarz” numeruje mecze w kolejności gry
-
-PROBLEM: w turnieju z kilkoma grupami Bojo numerowało mecze grupa po grupie, a godziny
-układało kolejkami przez wszystkie grupy. Mecz M7 grał o 9:00, a M3 o 10:00, więc
-terminarz czytany po numerach (na hali, w panelu organizatora, w podglądzie przed
-zapisem) skakał w czasie.
-
-ROZWIĄZANIE BOJO: po ułożeniu godzin Bojo nadaje numery meczów w kolejności rozegrania:
-M1 jest pierwszy, przy kilku arenach w tej samej godzinie numery idą po arenach. Pary,
-godziny i areny się nie zmieniają, zmieniają się tylko numery. Podpisy w drabince
-(„Zwycięzca M…”) używają nowych numerów. Terminarz zapisany przed zmianą dostaje nowe
-numery po „Wygeneruj terminarz od nowa” (działa, dopóki żaden mecz się nie zaczął).
-
-MECHANIKA: `ulozHarmonogram()` w `lib/turniejFormat.ts` przydziela numery po godzinie
-i arenie; panel turnieju `app/turnieje/[id]/panel/PanelClient.tsx`. Bez migracji.
-Szczegóły: [docs/domena.md](./domena.md).
-

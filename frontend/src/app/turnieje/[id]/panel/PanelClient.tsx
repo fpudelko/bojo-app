@@ -2186,24 +2186,17 @@ export default function PanelClient() {
                 szeroki baner na górze strony turnieju. */}
             <div className="rounded-2xl border border-slate-100 dark:border-slate-700 bg-white dark:bg-slate-800 p-4">
               <h2 className="mb-3 text-sm font-semibold text-ink">Okładka</h2>
-              <div className="relative h-28 overflow-hidden rounded-xl bg-gradient-to-br from-primary-700 to-primary-900">
-                {turniej.okladkaUrl && (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={turniej.okladkaUrl} alt="" className="h-full w-full object-cover" />
-                )}
-                <div className="absolute inset-0 flex items-center justify-center bg-black/20">
-                  <CoverUpload
-                    currentUrl={turniej.okladkaUrl}
-                    path={`turnieje/${id}/cover`}
-                    onSaved={async (url) => {
-                      try {
-                        await setOkladkaTurnieju(id, url ?? null);
-                        setTurniej((t) => (t ? { ...t, okladkaUrl: url ?? undefined } : t));
-                      } catch { toast('Nie udało się zapisać okładki', 'error'); }
-                    }}
-                  />
-                </div>
-              </div>
+              <CoverUpload
+                wariant="baner"
+                currentUrl={turniej.okladkaUrl}
+                path={`turnieje/${id}/cover`}
+                onSaved={async (url) => {
+                  try {
+                    await setOkladkaTurnieju(id, url ?? null);
+                    setTurniej((t) => (t ? { ...t, okladkaUrl: url ?? undefined } : t));
+                  } catch { toast('Nie udało się zapisać okładki', 'error'); }
+                }}
+              />
             </div>
 
             <div className="rounded-2xl border border-slate-100 dark:border-slate-700 bg-white dark:bg-slate-800 p-4 space-y-3">

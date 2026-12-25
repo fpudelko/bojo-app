@@ -1,5 +1,6 @@
 'use client';
 
+import Okladka from '@/components/ui/Okladka';
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -72,8 +73,7 @@ export default function ZaproszenieClient({
         <div className="text-center">
           <span className="mx-auto flex h-16 w-16 items-center justify-center overflow-hidden rounded-2xl bg-gradient-to-br from-primary-700 to-primary-900 text-3xl shadow-sm">
             {group.coverImageUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={group.coverImageUrl} alt="" className="h-full w-full object-cover" />
+              <Okladka url={group.coverImageUrl} opis={`Okładka: ${group.name}`} className="block h-full w-full" />
             ) : (
               <span className="text-white">{group.sport ? sportEmoji(group.sport) : '👥'}</span>
             )}
