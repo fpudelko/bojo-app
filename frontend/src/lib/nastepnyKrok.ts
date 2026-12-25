@@ -45,7 +45,7 @@ export interface Krok {
 }
 
 export interface DaneKrokow {
-  turniej: Pick<Turniej, 'status' | 'format' | 'maxDruzyn' | 'dataStartu' | 'zapisyDo'>;
+  turniej: Pick<Turniej, 'status' | 'format' | 'maxDruzyn' | 'dataStartu' | 'dataKonca' | 'zapisyDo'>;
   druzyny: readonly Pick<TurniejDruzyna, 'id' | 'status' | 'kapitanId' | 'liczbaZawodnikow'>[];
   liczbaMeczow: number;
   /** Drużyny, którym organizator wysłał już link kapitana. */
