@@ -1,14 +1,34 @@
-# SMS do gości bez konta: plan
+# SMS w Bojo: kod potwierdzający numer i wiadomości do gości
 
-> **Status (2026-12-23): zbudowane, WYŁĄCZONE.** Decyzje z §2 przyjęte w całości
-> (właściciel, 2026-12-23). Do działania brakuje kroków właściciela z §6.
-> Bramka: zwykły dostawca przez API (SMSAPI). Telefon z kartą SIM (Brama SMS, SMSGate)
+> **Status (2026-12-28): kod potwierdzający numer (`236`) i SMS-y do gości (`224`)
+> zbudowane, oba WYŁĄCZONE.** Kody ruszają pierwsze. Do działania brakuje kroków z §6.
+> Bramka: SzybkiSMS (dawniej GSMService) przez API, konto prywatne. SMSAPI odpadło:
+> przyjmuje tylko firmy i jest droższe. Telefon z kartą SIM (Brama SMS, SMSGate)
 > odrzucony jako kanał produkcyjny: jeden telefon to jeden punkt awarii, a operator może
 > zablokować kartę.
 
 ---
 
-## 1. Po co i dla kogo
+## 0. Kod potwierdzający numer (`236`)
+
+Decyzja właściciela (2026-12-28): na mecz z wymaganym numerem wchodzi się z numerem
+**potwierdzonym kodem z SMS-a, jednorazowo** dla konta albo gościa.
+
+| | |
+|---|---|
+| Kogo pytamy | gracza, który zapisuje siebie, i gościa zapisującego się bez konta. Nie organizatora i nie osobę dopisaną przez kogoś |
+| Ile razy | konto: raz na numer, zmiana numeru wymaga nowego kodu. Gość: raz na urządzeniu; gaśnie po roku bez zapisu |
+| Kod | 6 cyfr, 10 minut, 5 prób; nowy najwcześniej po minucie |
+| Limity | 3 kody na numer i 5 na konto na dobę, 10 na godzinę z jednego adresu IP, `limit_kodow_dzienny` (40) na całe Bojo, wspólny `limit_miesieczny` |
+| Awaria bramki | zapis przechodzi, organizator widzi „niepotwierdzony”. Wyczerpany limit całego Bojo działa tak samo i zgłasza się w `/admin`. Limit na numer NIE otwiera zapisów |
+| Numery zagraniczne | odmowa z prośbą, żeby dopisał organizator |
+
+**Słaby punkt, świadomie:** kto wyczerpie dzienny limit Bojo, ten wyłączy kody wszystkim do
+końca doby. Zamknięcie zapisów na wszystkie mecze byłoby gorsze.
+
+---
+
+## 1. SMS do gościa: po co i dla kogo
 
 Gracz z kontem ma dzwonek, push i maila. Gość z adresem ma maila (`133`, `137`).
 **Gość bez adresu nie ma nic**, a tak wygląda praktycznie każdy dopisany ręcznie przez
@@ -139,7 +159,7 @@ zostały w bazie, bo ich kasowanie wymagałoby ręcznej migracji.
 | flaga `SHOW_SMS_FEATURES` | `konfiguracja_sms.tryb` w bazie | próba na własnych numerach i zatrzymanie kanału bez wdrożenia; jedno źródło prawdy dla interfejsu i wysyłki |
 | `wlaczone` tak/nie | `wylaczony` / `test` / `wlaczony` | w próbie SMS wychodzi tylko na `numery_testowe` |
 | oferta wygasająca nocą idzie w nocy | gość z samym numerem nie dostaje oferty 22–7 | kolejka proponuje miejsce następnej osobie, która ma inny kanał; rano wraca do niego |
-| raport doręczenia | tylko przyjęcie przez SMSAPI | doręczenie widać w panelu SMSAPI; własny odbiór raportów to dodatkowy publiczny adres |
+| raport doręczenia | tylko przyjęcie przez bramkę | doręczenie widać w panelu SzybkiSMS; własny odbiór raportów to dodatkowy publiczny adres |
 
 **Zostaje do zrobienia przy włączeniu dla wszystkich:** zmienić zdania „Bojo nie wysyła
 SMS-ów” w `content/faq.ts`, `content/jakDziala.ts`, `content/oBojo.ts`,
@@ -149,13 +169,14 @@ SMS-ów” w `content/faq.ts`, `content/jakDziala.ts`, `content/oBojo.ts`,
 **Polityka prywatności też czeka (właściciel, 2026-12-23: do konfiguracji bramki wszystko
 ukryte).** Przed włączeniem w `app/prywatnosc/page.tsx`: §2 opisać osobną zgodę na SMS,
 numer podany przez dopisującego i wyłączenie linkiem; §7 wpisać nazwę dostawcy z umowy
-(prawdopodobnie LINK Mobility Poland sp. z o.o., SMSAPI). Musi to wejść przed `wlaczony`.
+(dziś SzybkiSMS, dawniej GSMService). Musi to wejść przed `wlaczony`, także
+dla samych kodów (`kody_tryb`): numer trafia wtedy do dostawcy bramki.
 
 ---
 
 ## 6. Co robi właściciel
 
-1. **Teraz, bo może potrwać:** konto SMSAPI na firmę i zgłoszenie nazwy nadawcy „Bojo”.
+1. Konto SzybkiSMS, doładowanie i token: zrobione (2026-12-28). Nazwa nadawcy `bojo.pl`: zgłoszona, czeka na zatwierdzenie.
 2. Przy zakładaniu konta sprawdzić: aktualną cenę, umowę powierzenia danych, czy linki
    w treści nie są blokowane i czy jest tryb testowy.
 3. Doładować najmniejszą kwotą. **Automatyczne doładowanie wyłączone.**
@@ -174,7 +195,7 @@ numer podany przez dopisującego i wyłączenie linkiem; §7 wpisać nazwę dost
 ## 7. Czego nie robimy
 
 - SMS-ów do graczy z kontem. Mają push i maila; wrócić, jeśli dane pokażą, że nie docierają.
-- Odpowiedzi TAK/NIE, kodów logowania, SMS-ów turniejowych i ręcznych wiadomości od organizatora.
+- Odpowiedzi TAK/NIE, logowania kodem, SMS-ów turniejowych i ręcznych wiadomości od organizatora.
 - Drugiego dostawcy na zapas. Adres dostawcy siedzi w jednej funkcji, więc podmiana jest tania.
 
 **Po miesiącu sprawdzamy:** ile części wyszło, ile nie doszło, ilu gości zostawiło numer

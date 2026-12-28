@@ -118,7 +118,7 @@ Struktura: `frontend/` (apka), `scraper/` (skrypty danych), `supabase/` (schema 
 Pełna lista z priorytetami: [BACKLOG.md](./BACKLOG.md). W skrócie:
 
 - **Web-push (PWA)** — darmowy kanał przypomnień. Powiadomienia in-app, e-mail i SMS
-  **już istnieją** (dzwonek w nagłówku, Resend, SMSAPI); brakuje pushu oraz wyzwalaczy
+  **już istnieją** (dzwonek w nagłówku, Resend, SzybkiSMS); brakuje pushu oraz wyzwalaczy
   dla zdarzeń takich jak dołączenie do meczu czy nowa gra w grupie
 - **Agent kontaktowy** — automat, który wysyła maile do obiektów, zbiera odpowiedzi i podpowiada następny ruch w CRM (szkic gotowy, do uzgodnienia)
 - **Wyszukiwarka** boisk po nazwie/dzielnicy na mapie

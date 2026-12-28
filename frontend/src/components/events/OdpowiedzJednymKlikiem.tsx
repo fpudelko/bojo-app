@@ -8,6 +8,7 @@ import { useToast } from '@/lib/toast';
 import { joinEvent } from '@/lib/events';
 import { odmow } from '@/lib/eventDeclines';
 import { czyBladBrakuTelefonu } from '@/lib/telefon';
+import { czyBladBrakuKodu } from '@/lib/kodTelefonu';
 
 /**
  * „Gram" / „Nie gram" bez wchodzenia na stronę meczu.
@@ -112,9 +113,10 @@ export default function OdpowiedzJednymKlikiem({
       }
       onOdpowiedziano?.(odpowiedz);
     } catch (blad) {
-      // Mecz wymaga numeru, a profil go nie ma (migracja `198`): numer podaje
+      // Mecz wymaga numeru, a profil go nie ma (migracja `198`) albo numer nie
+      // jest potwierdzony kodem (`236`): numer podaje
       // się w oknie zapisu na stronie meczu, nie w jednym tapnięciu na liście.
-      if (odpowiedz === 'gram' && czyBladBrakuTelefonu(blad)) {
+      if (odpowiedz === 'gram' && (czyBladBrakuTelefonu(blad) || czyBladBrakuKodu(blad))) {
         naPrzejscie?.();
         router.push(`/wydarzenia/${eventId}?dolacz=1`);
         return;

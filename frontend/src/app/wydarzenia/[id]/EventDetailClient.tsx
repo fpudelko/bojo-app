@@ -64,6 +64,8 @@ import {
 import { mojTelefon, zapiszMojTelefon, telefonySkladu, przygotujTelefon, czyBladBrakuTelefonu } from '@/lib/telefon';
 import { smsDlaMeczu, goscieZSms, numerDoSms, ustawTelefonGoscia, ustawSmsGoscia } from '@/lib/sms';
 import ZgodaSms from '@/components/events/ZgodaSms';
+import { telefonyPotwierdzone } from '@/lib/kodTelefonu';
+import { usePotwierdzenieNumeru } from '@/components/events/PotwierdzNumer';
 import TelefonUczestnika from '@/components/events/TelefonUczestnika';
 import { invitePlayers, odbiorcyPowtorki, poprzedniSklad } from '@/lib/playerInvites';
 import {
@@ -654,6 +656,9 @@ export default function EventDetailClient() {
   const [wpisyZSms, setWpisyZSms] = useState<Set<string>>(new Set());
   // Numery składu dla organizatora: id wpisu → numer (`telefony_skladu()`).
   const [telefonySkladuMapa, setTelefonySkladuMapa] = useState<Record<string, string> | null>(null);
+  const [potwierdzoneNumery, setPotwierdzoneNumery] = useState<Record<string, boolean>>({});
+  // Kod z SMS-a przy meczu z wymogiem numeru (migracja `236`).
+  const { potwierdz: potwierdzNumer, okno: oknoKodu } = usePotwierdzenieNumeru();
   // Guest self-signup
   const [guestName, setGuestName] = useState('');
   // OSOBNY stan od `guestName`, który jest współdzielony z oknem zapisu gościa
@@ -1079,6 +1084,7 @@ export default function EventDetailClient() {
     telefonySkladu(event.id)
       .then((m) => { if (!anulowane) setTelefonySkladuMapa(m); })
       .catch((e) => console.warn('[telefony_skladu]', e));
+    void telefonyPotwierdzone(event.id).then((m) => { if (!anulowane) setPotwierdzoneNumery(m); });
     return () => { anulowane = true; };
   }, [widzeTelefonySkladu, event, participants]);
 
@@ -1499,15 +1505,16 @@ export default function EventDetailClient() {
     finally { setBusy(false); }
   };
 
-  /** Okno zapisu przy meczu z wymogiem numeru, gdy profil numeru nie ma:
-   *  sprawdza numer z pola i zapisuje go w profilu, ZANIM okno się zamknie.
-   *  Zwraca `false`, gdy trzeba zostać w oknie (zły numer, błąd zapisu). */
+  /** Okno zapisu przy meczu z wymogiem numeru: bierze numer z profilu albo
+   *  z pola, potwierdza go kodem z SMS-a (jeśli baza tego chce) i zapisuje
+   *  w profilu, ZANIM okno się zamknie. Zwraca `false`, gdy trzeba zostać
+   *  w oknie (zły numer, rezygnacja z kodu, błąd zapisu). */
   const upewnijSieNumeru = async (): Promise<boolean> => {
-    if (!wymagaTelefonuOdMnie || mojNumer) return true;
+    if (!wymagaTelefonuOdMnie || !event) return true;
     setJoinPhoneError(null);
     let numer: string | null;
     try {
-      numer = przygotujTelefon(joinPhone);
+      numer = mojNumer || przygotujTelefon(joinPhone);
     } catch (e) {
       setJoinPhoneError(e instanceof Error ? e.message : 'Nieprawidłowy numer');
       return false;
@@ -1516,6 +1523,20 @@ export default function EventDetailClient() {
       setJoinPhoneError('Podaj numer telefonu, organizator tego meczu go wymaga.');
       return false;
     }
+    // Numer z profilu nie ma pola w oknie. Gdy trzeba go zmienić, pole wraca.
+    const wrocDoPola = () => {
+      if (!mojNumer) return;
+      setJoinPhone(mojNumer);
+      setMojNumer(null);
+    };
+    try {
+      if (!(await potwierdzNumer(event.id, numer)).ok) { wrocDoPola(); return false; }
+    } catch (e) {
+      wrocDoPola();
+      setJoinPhoneError(e instanceof Error ? e.message : 'Nie udało się potwierdzić numeru');
+      return false;
+    }
+    if (mojNumer) return true;
     try {
       // Zgoda = świadome podanie numeru w oknie, które mówi wprost, kto go
       // zobaczy i po co. Ta sama zgoda, którą `/profil` zbiera checkboxem.
@@ -1604,6 +1625,8 @@ export default function EventDetailClient() {
       // Sprawdzany PRZED zapisem: literówka w numerze nie może wyjść dopiero
       // wtedy, gdy człowiek jest już w składzie, a okno zniknęło.
       const numerSms = smsCzynne && smsZgodaGoscia ? numerDoSms(guestPhone) : null;
+      const kod = numerGoscia ? await potwierdzNumer(event.id, numerGoscia) : null;
+      if (kod && !kod.ok) return;
       const result = await joinEventAsGuest(
         event.id,
         guestName,
@@ -1611,6 +1634,7 @@ export default function EventDetailClient() {
         guestRole === 'goalkeeper',
         payment,
         numerGoscia,
+        kod?.ok ? kod.potwierdzenie : null,
       );
       if (numerSms && result.claimToken) {
         await ustawTelefonGoscia(result.claimToken, numerSms)
@@ -4269,7 +4293,7 @@ export default function EventDetailClient() {
                       {p.isGoalkeeper && <span className="text-[11px] text-slate-500">Bramkarz 🧤</span>}
                       {/* Przy prośbie numer przydaje się najbardziej: można
                           zadzwonić, ZANIM się kogoś przyjmie. */}
-                      {telefonySkladuMapa && <TelefonUczestnika telefon={telefonySkladuMapa[p.id]} />}
+                      {telefonySkladuMapa && <TelefonUczestnika telefon={telefonySkladuMapa[p.id]} potwierdzony={potwierdzoneNumery[p.id]} />}
                     </span>
                     <div className="flex gap-1.5 shrink-0">
                       <button
@@ -4534,7 +4558,7 @@ export default function EventDetailClient() {
                           organizatorowi meczu z wymogiem numeru. Przy samym
                           organizatorze nie ma czego pokazywać. */}
                       {telefonySkladuMapa && p.userId !== event.organizerId && (
-                        <TelefonUczestnika telefon={telefonySkladuMapa[p.id]} />
+                        <TelefonUczestnika telefon={telefonySkladuMapa[p.id]} potwierdzony={potwierdzoneNumery[p.id]} />
                       )}
                       {/* Gość może przejąć swój wpis po założeniu konta —
                           link jest jednorazowy i wędruje kanałem, który wybierze
@@ -4709,7 +4733,7 @@ export default function EventDetailClient() {
                             );
                           })()}
                           {telefonySkladuMapa && p.userId !== event.organizerId && (
-                            <TelefonUczestnika telefon={telefonySkladuMapa[p.id]} className="ml-9" />
+                            <TelefonUczestnika telefon={telefonySkladuMapa[p.id]} potwierdzony={potwierdzoneNumery[p.id]} className="ml-9" />
                           )}
                           {/* KOGO KOLEJKA POMINIE. Oferta zwolnionego miejsca
                               idzie powiadomieniem (konto) albo mailem (gość
@@ -6449,6 +6473,9 @@ export default function EventDetailClient() {
           </div>
         </div>
       )}
+
+      {/* Nad oknem zapisu: ta sama warstwa, później w drzewie. */}
+      {oknoKodu}
 
       {/* Window after a logged-in join (Lovable 21.12, P2). */}
       {oknoPoZapisie && (
