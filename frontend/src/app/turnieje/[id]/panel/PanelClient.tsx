@@ -12,7 +12,7 @@ import { kwotaWpisowego, maWpisowe } from '@/lib/turniejWpisowe';
 import { czySekcja, type SekcjaUstawien } from '@/lib/sekcjeUstawien';
 import { przewinDo } from '@/lib/miejsceWPanelu';
 import { dniDoStartu, zaIleDni } from '@/lib/nastepnyKrok';
-import { Download, Plus, Check, X as XIcon, Trash2, Ban, ChevronRight, ClipboardList, Loader2, Mail, Printer, BookOpen, Share2 } from 'lucide-react';
+import { Download, Plus, Check, X as XIcon, Trash2, Ban, ChevronRight, ClipboardList, Loader2, Mail, Printer, BookOpen, Share2, Shuffle, SlidersHorizontal, AlertTriangle } from 'lucide-react';
 import { adresPlakatu } from '@/lib/plakatTurnieju';
 import { adresInstrukcji } from '@/lib/instrukcjaTurnieju';
 import Header from '@/components/layout/Header';
@@ -57,26 +57,26 @@ import {
   getGrupy, dodajGrupe, usunGrupe, getAreny, dodajArene, zmienNazweAreny, usunArene,
   ustawKolejnoscGrupy, ustawKomentarzGrupy,
   getMecze, zapiszTerminarz, updateMecz, rozpocznijMecz, zakonczMecz,
-  getPrzerwy, dodajPrzerwe, zmienPrzerwe, usunPrzerwe, zapiszPrzesuniecieTerminarza,
+  getPrzerwy, dodajPrzerwe, zmienPrzerwe, usunPrzerwe, zapiszPrzesuniecieTerminarza, zapiszKolejnoscMeczow,
 } from '@/lib/turniejMecze';
 import WierszPrzerwy from '@/components/turnieje/WierszPrzerwy';
 import WierszDnia from '@/components/turnieje/WierszDnia';
+import EdytorTerminarza, { type SzkicUkladu } from '@/components/turnieje/EdytorTerminarza';
+import UstawieniaUkladania, { domyslnyWybor, opcjeZWyboru, type WyborUkladania } from '@/components/turnieje/UstawieniaUkladania';
+import { ulozTerminarz, niespelnioneZyczenia } from '@/lib/sposobyUkladania';
 import {
-  liczbaGrupDoLosowania, opisPodzialuNaGrupy, rozlosujGrupy, meczeKazdyZKazdym, zbudujDrabinke, ulozHarmonogram,
-  zamienDruzynyWDrabince, type MiejsceWDrabince,
-  szacunekCzasu, type NowyMecz, drabinkaZGrup, grupaFinalowaZGrup, nazwaMiejscaWGrupie,
+  liczbaGrupDoLosowania, opisPodzialuNaGrupy, rozlosujGrupy, meczeKazdyZKazdym, zbudujDrabinke,
+  zamienDruzynyWDrabince, type NowyMecz, drabinkaZGrup, grupaFinalowaZGrup,
   meczeOMiejscaZGrup,
 } from '@/lib/turniejFormat';
 import {
-  odmienZawodnikow, odmienDruzyny, etykietaTerminu, etykietaTerminuTurnieju, FORMAT_LABEL, etykietaTerminuMeczu, porownajTermin, terminarzZPrzerwami, kolejkaDnia,
+  odmienZawodnikow, odmienDruzyny, etykietaTerminu, etykietaTerminuTurnieju, FORMAT_LABEL, porownajTermin, terminarzZPrzerwami, kolejkaDnia,
   meczeNachodzaceNaPrzerwe, przesuniecieZaPrzerwe,
   nazwaGrupyPelna,
   opisRoliProwadzacego,
   tytulGrupy,
   opisGenerowaniaTerminarza, opisCzasuMeczu,
-  etykietaFazyMeczu,
 } from '@/lib/turniejEtykiety';
-import { czyFazaPucharowa } from '@/lib/zegarMeczu';
 import {
   brakiWpisowego, postepTurnieju, mozeRozpoczacTurniej, centrumTurnieju, meczNaTymSamymBoisku, pytanieOZajeteBoisko,
 } from '@/lib/turniejPulpit';
@@ -89,6 +89,7 @@ import { instantZCzasuPolskiego, chwilaWPolsce, terazWPolsce } from '@/lib/czasP
 import ZasadyGry, { taSamaZasada, type WartosciZasad } from '@/components/turnieje/ZasadyGry';
 import SegmentedToggle from '@/components/ui/SegmentedToggle';
 import type { TurniejCreate, KapitanZmieniaNazwe } from '@/types';
+import { zmianyUkladu } from '@/lib/ukladMeczow';
 import { kluczTurnieju as K, zPamieci } from '@/lib/turniejPamiec';
 import EkranLadowania from '@/components/ui/EkranLadowania';
 import StatystykiTurnieju from '@/components/analityka/StatystykiTurnieju';
@@ -187,11 +188,19 @@ export default function PanelClient() {
   const [komentarzEdycja, setKomentarzEdycja] = useState<Record<string, string>>({});
   const [liczbaGrupWybor, setLiczbaGrupWybor] = useState<number | null>(null);
   const [podglad, setPodglad] = useState<NowyMecz[] | null>(null);
+  // UKŁADANIE TERMINARZA (2026-12-28): mecze bez godzin (`pula`), wybrany sposób
+  // i to, co organizator przestawił ręką. Szkice żyją tu, nie w edytorze, bo
+  // edytor znika przy zmianie podzakładki.
+  const [pula, setPula] = useState<NowyMecz[]>([]);
+  const [wyborUkladania, setWyborUkladania] = useState<WyborUkladania | null>(null);
+  const wariantUkladu = useRef(0);
+  const szacunekPuli = useRef<{ klucz: string; mecze: NowyMecz[] } | null>(null);
+  const [ukladaOdNowa, setUkladaOdNowa] = useState(false);
+  const [szkicPodgladu, setSzkicPodgladu] = useState<SzkicUkladu<NowyMecz> | null>(null);
+  const [szkicUkladu, setSzkicUkladu] = useState<SzkicUkladu<TurniejMecz> | null>(null);
   // W „Prowadź” w trakcie turnieju cały terminarz jest zwinięty: na górze
   // stoi to, co prowadzący klika za chwilę.
   const [pokazCalyTerminarz, setPokazCalyTerminarz] = useState(false);
-  // Pierwsza dotknięta drużyna przy ręcznej zamianie par w drabince.
-  const [doZamiany, setDoZamiany] = useState<MiejsceWDrabince | null>(null);
   const [blikTelefon, setBlikTelefon] = useState<string | null>(() => zPamieci<string | null>(K.blik(id)) ?? null);
   const [oknoLinkow, setOknoLinkow] = useState(false);
   const [wkleja, setWkleja] = useState(false);
@@ -254,7 +263,7 @@ export default function PanelClient() {
   // karta jest w tle albo organizator coś edytuje (podgląd terminarza,
   // godziny): odświeżenie nie może nadpisać tego, co ma przed oczami.
   const statusTurnieju = turniej?.status;
-  const edytuje = podglad !== null || godzinyEdycja !== null;
+  const edytuje = podglad !== null || godzinyEdycja !== null || szkicUkladu !== null;
   useEffect(() => {
     if (statusTurnieju !== 'trwa' || edytuje) return;
     const odswiez = () => {
@@ -723,21 +732,9 @@ export default function PanelClient() {
     }
   };
 
-  const generujPodglad = async () => {
-    if (wTurnieju.length < 2) { toast('Potrzeba co najmniej 2 przyjętych drużyn', 'error'); return; }
-    try {
-      await zbudujPodglad();
-    } catch (e) {
-      // CISZA JEST TU NAJGORSZĄ ODPOWIEDZIĄ. Generator rzucał wyjątek wewnątrz
-      // obsługi kliknięcia (nieprawidłowa godzina startu dawała `RangeError:
-      // Invalid time value`), więc organizator klikał główny przycisk panelu
-      // i nie działo się NIC: ani terminarz, ani komunikat. To jest moment,
-      // w którym wraca do Excela.
-      toast(e instanceof Error ? e.message : 'Nie udało się ułożyć terminarza.', 'error');
-    }
-  };
-
-  const zbudujPodglad = async () => {
+  /** Mecze do rozegrania, jeszcze bez godzin. Bez zapisu do bazy, więc służy
+   *  też do szacunku godziny końca, zanim cokolwiek powstanie. */
+  const zbudujPule = (finalowaId: string): NowyMecz[] => {
     let nowe: NowyMecz[];
     if (turniej.format === 'liga') {
       nowe = meczeKazdyZKazdym(wTurnieju.map((d) => d.id), { startNumer: 1 });
@@ -745,7 +742,6 @@ export default function PanelClient() {
       const losowe = rozlosujGrupy(wTurnieju.map((d) => d.id), 1)[0];
       nowe = zbudujDrabinke(losowe, { startNumer: 1, meczO3Miejsce: turniej.meczO3Miejsce });
     } else {
-      if (grupyZwykle.length === 0) { toast('Najpierw wylosuj grupy', 'error'); naMiejsce('druzyny', 'grupy'); return; }
       let numer = 1;
       const fazaGrupowa = grupyZwykle.flatMap((g) => {
         const wGrupie = wTurnieju.filter((d) => d.grupaId === g.id).map((d) => d.id);
@@ -771,21 +767,12 @@ export default function PanelClient() {
       let dalej: NowyMecz[] = [];
       if (grupyZwykle.length * awansuje >= 2) {
         if (turniej.format === 'grupy_finalowa') {
-          let finalowa = grupy.find((g) => g.finalowa);
-          if (!finalowa) {
-            const zajete = new Set(grupyZwykle.map((g) => g.nazwa));
-            finalowa = await dodajGrupe(id, zajete.has('F') ? 'Finałowa' : 'F', true);
-            setGrupy((g) => [...g, finalowa!]);
-          }
-          dalej = grupaFinalowaZGrup(grupyZwykle, finalowa.id, opcjeFazy);
+          dalej = grupaFinalowaZGrup(grupyZwykle, finalowaId, opcjeFazy);
         } else {
           // Mecze o miejsca (227) idą przed drabinką, w osobnej kolejce.
           const oMiejsca = turniej.meczeOMiejsca
             ? meczeOMiejscaZGrup(grupyZwykle, { startNumer: numer, kolejka: opcjeFazy.startKolejka, awansuje, najmniejszaGrupa, miejsca: turniej.miejscaDoGry })
             : [];
-          if (turniej.meczeOMiejsca && grupyZwykle.length !== 2) {
-            toast('Mecze o dalsze miejsca układamy tylko przy dwóch grupach, więc tym razem ich nie ma.', 'error');
-          }
           dalej = [...oMiejsca, ...drabinkaZGrup(grupyZwykle, {
             ...opcjeFazy,
             startNumer: numer + oMiejsca.length,
@@ -795,44 +782,119 @@ export default function PanelClient() {
       }
       nowe = [...fazaGrupowa, ...dalej];
     }
-    const ulozone = ulozHarmonogram(nowe, {
-      arenyId: areny.map((a) => a.id),
-      // Start w czasie POLSKIM, nie w strefie urządzenia organizatora.
-      startAt: instantZCzasuPolskiego(turniej.dataStartu, turniej.godzinaStartu),
-      czasMeczuMin: turniej.czasMeczuMin,
-      czasMeczuPucharMin: turniej.czasMeczuPucharMin,
-      przerwaMin: turniej.przerwaMin,
+    return nowe;
+  };
+
+  const wybor = wyborUkladania ?? domyslnyWybor(turniej);
+  const druzynyDoUkladania = wTurnieju.map((d) => ({ id: d.id, nazwa: d.nazwa, grupaId: potrzebujeGrup ? d.grupaId : undefined }));
+  const opcjeUkladania = (w: WyborUkladania) => opcjeZWyboru(w, turniej, areny.map((a) => a.id), przerwy, druzynyDoUkladania);
+
+  const generujPodglad = async () => {
+    if (wTurnieju.length < 2) { toast('Potrzeba co najmniej 2 przyjętych drużyn', 'error'); return; }
+    if (potrzebujeGrup && grupyZwykle.length === 0) { toast('Najpierw wylosuj grupy', 'error'); naMiejsce('druzyny', 'grupy'); return; }
+    try {
+      let finalowa = grupy.find((g) => g.finalowa);
+      if (turniej.format === 'grupy_finalowa' && !finalowa) {
+        const zajete = new Set(grupyZwykle.map((g) => g.nazwa));
+        finalowa = await dodajGrupe(id, zajete.has('F') ? 'Finałowa' : 'F', true);
+        setGrupy((g) => [...g, finalowa!]);
+      }
+      if (turniej.format === 'grupy_puchar' && turniej.meczeOMiejsca && grupyZwykle.length !== 2) {
+        toast('Mecze o dalsze miejsca układamy tylko przy dwóch grupach, więc tym razem ich nie ma.', 'error');
+      }
+      const nowe = zbudujPule(finalowa?.id ?? '');
+      wariantUkladu.current = 0;
+      setPula(nowe);
+      setSzkicPodgladu(null);
+      setPodglad(ulozTerminarz(nowe, opcjeUkladania(wybor)));
+      setUkladaOdNowa(false);
+      przewinDo('terminarz');
+    } catch (e) {
+      // CISZA JEST TU NAJGORSZĄ ODPOWIEDZIĄ. Generator rzucał wyjątek wewnątrz
+      // obsługi kliknięcia (nieprawidłowa godzina startu dawała `RangeError:
+      // Invalid time value`), więc organizator klikał główny przycisk panelu
+      // i nie działo się NIC: ani terminarz, ani komunikat. To jest moment,
+      // w którym wraca do Excela.
+      toast(e instanceof Error ? e.message : 'Nie udało się ułożyć terminarza.', 'error');
+    }
+  };
+
+  /** Zmiana ustawień nad podglądem układa mecze od nowa. */
+  const zmienWyborUkladania = (w: WyborUkladania) => {
+    setWyborUkladania(w);
+    if (!podglad) return;
+    setSzkicPodgladu(null);
+    setPodglad(ulozTerminarz(pula, { ...opcjeUkladania(w), wariant: wariantUkladu.current }));
+  };
+
+  /** Następny układ. Poprzedni zostaje pod „Cofnij”. Sam puchar losuje pary. */
+  const ulozInaczej = () => {
+    if (!podglad) return;
+    const nowaPula = turniej.format === 'puchar' ? zbudujPule('') : pula;
+    setPula(nowaPula);
+    const obecny = szkicPodgladu?.robocze ?? { mecze: podglad, przerwy };
+    const odcisk = (m: readonly NowyMecz[]) => [...m].sort((a, b) => a.numer - b.numer)
+      .map((x) => `${x.druzynaAId}-${x.druzynaBId}-${x.arenaId}`).join();
+    // Dwa warianty potrafią wyjść takie same, a przycisk, po którym nic się nie
+    // zmienia, wygląda na zepsuty.
+    let nowe: NowyMecz[] = [];
+    for (let proba = 0; proba < 6; proba++) {
+      wariantUkladu.current += 1;
+      nowe = ulozTerminarz(nowaPula, { ...opcjeUkladania(wybor), wariant: wariantUkladu.current });
+      if (odcisk(nowe) !== odcisk(obecny.mecze)) break;
+    }
+    if (odcisk(nowe) === odcisk(obecny.mecze)) { toast('Przy tych ustawieniach to jedyny sensowny układ. Zmień ustawienia albo przestaw mecze ręcznie.'); return; }
+    setSzkicPodgladu({
+      robocze: { mecze: nowe, przerwy },
+      historia: [...(szkicPodgladu?.historia ?? []), obecny].slice(-50),
     });
-    setPodglad(ulozone);
   };
 
   const rozpocznijGenerowanie = async () => {
-    if (mecze.length > 0) {
-      const wynik = await potwierdz({
-        tytul: 'Wygenerować terminarz jeszcze raz?',
-        // Cała treść ostrzeżenia jest TU, nie przy przycisku (2026-12-24).
-        konsekwencje: [
-          `Obecny terminarz (${withCount(mecze.length, 'mecz', 'mecze', 'meczów')}) zastąpi nowy, a godziny zmienione ręcznie przepadną`,
-          ...(przerwy.length > 0 ? ['Twoje przerwy zostaną o swoich godzinach, więc sprawdź, czy nie nachodzą na nowe mecze'] : []),
-          'Najpierw zobaczysz podgląd. Nic się nie zmieni, dopóki nie klikniesz „Zapisz terminarz”',
-        ],
-        potwierdzLabel: 'Pokaż podgląd',
-      });
-      if (wynik !== 'tak') return;
-    }
-    await generujPodglad();
-    if (mecze.length > 0) przewinDo('terminarz');
+    if (mecze.length === 0) { await generujPodglad(); return; }
+    const wynik = await potwierdz({
+      tytul: 'Wygenerować terminarz jeszcze raz?',
+      // Cała treść ostrzeżenia jest TU, nie przy przycisku (2026-12-24).
+      konsekwencje: [
+        `Obecny terminarz (${withCount(mecze.length, 'mecz', 'mecze', 'meczów')}) zastąpi nowy, a godziny zmienione ręcznie przepadną`,
+        ...(przerwy.length > 0 ? ['Twoje przerwy zostaną o swoich godzinach, a mecze ułożą się wokół nich'] : []),
+        'Najpierw wybierzesz sposób i zobaczysz podgląd. Nic się nie zmieni, dopóki nie klikniesz „Zapisz terminarz”',
+      ],
+      potwierdzLabel: 'Dalej',
+    });
+    if (wynik !== 'tak') return;
+    setUkladaOdNowa(true);
+    przewinDo('terminarz');
   };
 
-  const zapiszPodgladTerminarza = async () => {
-    if (!podglad) return;
+  const zapiszPodgladTerminarza = async (ulozone: NowyMecz[], zmienionePrzerwy: TurniejPrzerwa[]) => {
     try {
-      await zapiszTerminarz(id, podglad);
+      const czasy = {
+        ...(wybor.czasMeczuMin !== turniej.czasMeczuMin ? { czasMeczuMin: wybor.czasMeczuMin } : {}),
+        ...(wybor.przerwaMin !== turniej.przerwaMin ? { przerwaMin: wybor.przerwaMin } : {}),
+        ...(wybor.czasMeczuPucharMin !== turniej.czasMeczuPucharMin ? { czasMeczuPucharMin: wybor.czasMeczuPucharMin } : {}),
+      };
+      if (Object.keys(czasy).length > 0) await updateTurniej(id, czasy);
+      await zapiszTerminarz(id, ulozone);
+      for (const p of zmienionePrzerwy) await zmienPrzerwe(p.id, { nazwa: p.nazwa, opis: p.opis, odAt: p.odAt, doAt: p.doAt });
       setPodglad(null);
       await wczytaj();
       toast('Terminarz zapisany');
     } catch (e) {
       toast(e instanceof Error ? e.message : 'Nie udało się zapisać terminarza', 'error');
+      throw e;
+    }
+  };
+
+  const zapiszUklad: React.ComponentProps<typeof EdytorTerminarza<TurniejMecz>>['onZapisz'] = async (u) => {
+    try {
+      const zmiany = zmianyUkladu(mecze, u.mecze);
+      await zapiszKolejnoscMeczow(id, { mecze: zmiany, przerwy: u.zmienionePrzerwy, powiadom: u.powiadom });
+      await wczytaj();
+      toast(`Zapisano nową kolejność (${withCount(zmiany.length, 'mecz', 'mecze', 'meczów')})`);
+    } catch (e) {
+      toast(e instanceof Error ? e.message : 'Nie udało się zapisać kolejności', 'error');
+      throw e;
     }
   };
 
@@ -920,6 +982,15 @@ export default function PanelClient() {
     </>
   );
 
+  // Losowanie pucharu nie zmienia liczby meczów, więc do szacunku wystarczy
+  // jedna pula na zestaw drużyn: bez tego każde przerysowanie losowałoby od nowa.
+  const pulaDoSzacunku = () => {
+    const klucz = [turniej.format, turniej.meczO3Miejsce, turniej.meczeOMiejsca, turniej.miejscaDoGry, turniej.awansujeZGrupy,
+      ...wTurnieju.map((d) => `${d.id}:${d.grupaId ?? ''}`)].join('|');
+    if (szacunekPuli.current?.klucz !== klucz) szacunekPuli.current = { klucz, mecze: zbudujPule('szacunek') };
+    return szacunekPuli.current.mecze;
+  };
+
   // Pierwsze układanie terminarza. Gdy terminarz już jest, „Wygeneruj od nowa”
   // stoi obok „Zmień godziny”, a skutki opisuje dopiero okno po kliknięciu.
   const sekcjaGenerowania = () => (
@@ -928,14 +999,25 @@ export default function PanelClient() {
           stanie i czy drużyny zobaczą to od razu. */}
       {mozeGenerowac && (
         <ul className="space-y-1 pb-1 text-sm text-slate-600 dark:text-slate-300" data-opis-generowania>
-          {opisGenerowaniaTerminarza(turniej, {
+          {opisGenerowaniaTerminarza({ ...turniej, czasMeczuMin: wybor.czasMeczuMin, czasMeczuPucharMin: wybor.czasMeczuPucharMin, przerwaMin: wybor.przerwaMin }, {
             liczbaDruzyn: wTurnieju.length,
             liczbaGrup: grupyZwykle.length,
             liczbaAren: areny.length,
           }).map((z) => <li key={z}>{z}</li>)}
         </ul>
       )}
-      <Button size="sm" onClick={rozpocznijGenerowanie} disabled={!mozeGenerowac}>Wygeneruj terminarz</Button>
+      {mozeGenerowac && (
+        <div className="py-3">
+          <UstawieniaUkladania
+            turniej={turniej} grupy={grupyZwykle} druzyny={druzynyDoUkladania} arenyId={areny.map((a) => a.id)}
+            przerwy={przerwy} szacunek={pulaDoSzacunku()} wartosc={wybor} onZmiana={zmienWyborUkladania}
+          />
+        </div>
+      )}
+      <div className="flex gap-2">
+        <Button onClick={generujPodglad} disabled={!mozeGenerowac} className="flex-1 sm:flex-none">Wygeneruj terminarz</Button>
+        {ukladaOdNowa && <Button variant="outline" onClick={() => setUkladaOdNowa(false)}>Anuluj</Button>}
+      </div>
       {brakiDoTerminarza()}
     </div>
   );
@@ -1256,6 +1338,7 @@ export default function PanelClient() {
   };
 
   const druzynyPoId = new Map(druzyny.map((d) => [d.id, d.nazwa]));
+  const nazwaDruzyny = (druzynaId: string) => druzynyPoId.get(druzynaId) ?? '-';
   const meczePoId = new Map(mecze.map((m) => [m.id, m]));
   const arenyPoId = new Map(areny.map((a) => [a.id, a.nazwa]));
 
@@ -1435,7 +1518,7 @@ export default function PanelClient() {
         )}
         {/* Pod centrum dowodzenia pełny terminarz stoi pod jego lewą kolumną,
             nie na środku: inaczej wisiał między dwiema kolumnami. */}
-        <div className={`mx-auto w-full max-w-2xl space-y-5 lg:max-w-3xl ${trwa && mecze.length > 0 ? 'lg:mx-0' : ''}`}>
+        <div className={`mx-auto w-full max-w-2xl space-y-5 ${zakladka === 'terminarz' && (podglad || mecze.length > 0) ? 'lg:max-w-none' : 'lg:max-w-3xl'} ${trwa && mecze.length > 0 ? 'lg:mx-0' : ''}`}>
         {/* STAN TURNIEJU NAD TERMINARZEM (dawny „Pulpit”, 2026-11-20): próba,
             „Rozpocznij / Przetestuj”, braki przed startem, postęp w trakcie.
             Listy „Wpisz wynik” już nie ma: terminarz pod spodem jest tą listą. */}
@@ -1935,89 +2018,50 @@ export default function PanelClient() {
             {(zakladka !== 'prowadz' || !trwa || pokazCalyTerminarz) && (
             <div className="space-y-3">
 
-              {podglad ? (
-                <div className="space-y-3">
+              {podglad && zakladka === 'terminarz' ? (
+                <div className="space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h2 className="font-display text-lg font-bold text-ink">Podgląd terminarza</h2>
+                    <Button size="sm" variant="outline" onClick={ulozInaczej}><Shuffle className="h-4 w-4" aria-hidden /> Ułóż inaczej</Button>
+                  </div>
                   {(() => {
-                    const szac = szacunekCzasu(podglad, { liczbaAren: Math.max(1, areny.length), czasMeczuMin: turniej.czasMeczuMin, czasMeczuPucharMin: turniej.czasMeczuPucharMin, przerwaMin: turniej.przerwaMin });
-                    return (
-                      <p className="text-sm text-slate-600 dark:text-slate-300">
-                        {/* Bez słowa „fal". To pojęcie z wnętrza generatora:
-                            organizator nie planuje fal, tylko chce wiedzieć,
-                            ile meczów i jak długo to potrwa. */}
-                        Podgląd: {withCount(szac.liczbaMeczow, 'mecz', 'mecze', 'meczów')} do rozegrania, ok. {szac.czasCalkowityMin} min grania.
+                    const zle = niespelnioneZyczenia(szkicPodgladu?.robocze.mecze ?? podglad, opcjeUkladania(wybor).zyczenia ?? [], wybor);
+                    return zle.length > 0 && (
+                      <p className="flex items-start gap-2 rounded-xl bg-slate-100 px-3.5 py-3 text-sm text-slate-700 dark:bg-slate-800 dark:text-slate-200">
+                        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+                        Nie wszystko się zmieściło. Poza swoimi godzinami {zle.length === 1 ? 'gra' : 'grają'}: {zle.map((z) => druzynyPoId.get(z.druzynaId)).join(', ')}.
                       </p>
                     );
                   })()}
-                  <div className="space-y-2">
-                    {podglad.some((m) => m.faza !== 'grupa' && m.faza !== 'liga' && !m.zrodloAMeczId && !m.zrodloBMeczId && !!m.druzynaAId && !!m.druzynaBId) && (
-                      <p className="text-xs text-slate-500">
-                        Chcesz inne pary? Dotknij dwóch drużyn w pierwszej rundzie, a zamienią się miejscami.
-                      </p>
-                    )}
-                    {podglad.map((m) => {
-                      const pierwszaRunda = m.faza !== 'grupa' && m.faza !== 'liga' && !m.zrodloAMeczId && !m.zrodloBMeczId;
-                      const slot = (strona: 'a' | 'b') => {
-                        const druzynaId = strona === 'a' ? m.druzynaAId : m.druzynaBId;
-                        const zrodlo = strona === 'a' ? m.zrodloAMeczId : m.zrodloBMeczId;
-                        const typ = strona === 'a' ? m.zrodloATyp : m.zrodloBTyp;
-                        const zGrupy = strona === 'a' ? m.zrodloAGrupaId : m.zrodloBGrupaId;
-                        const miejsce = strona === 'a' ? m.zrodloAMiejsce : m.zrodloBMiejsce;
-                        if (!druzynaId && zGrupy && miejsce) {
-                          return (
-                            <span className="text-slate-400">
-                              {nazwaMiejscaWGrupie(grupyPoId.get(zGrupy)?.nazwa ?? '?', miejsce)}
-                            </span>
-                          );
-                        }
-                        if (!druzynaId) {
-                          const nr = zrodlo ? podglad.find((x) => x.id === zrodlo)?.numer : undefined;
-                          return (
-                            <span className="text-slate-400">
-                              {zrodlo ? `${typ === 'przegrany' ? 'Przegrany' : 'Zwycięzca'} M${nr ?? '?'}` : 'wolny los'}
-                            </span>
-                          );
-                        }
-                        const nazwa = druzynyPoId.get(druzynaId) ?? '-';
-                        if (!pierwszaRunda) return <span className="text-ink">{nazwa}</span>;
-                        const zaznaczona = doZamiany?.meczId === m.id && doZamiany.strona === strona;
-                        return (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              if (!doZamiany) { setDoZamiany({ meczId: m.id, strona }); return; }
-                              if (zaznaczona) { setDoZamiany(null); return; }
-                              setPodglad((p) => (p ? zamienDruzynyWDrabince(p, doZamiany, { meczId: m.id, strona }) : p));
-                              setDoZamiany(null);
-                            }}
-                            className={`rounded-md px-1.5 py-0.5 font-medium ${zaznaczona ? 'bg-primary-600 text-white' : 'text-ink underline decoration-dotted underline-offset-4'}`}
-                          >
-                            {nazwa}
-                          </button>
-                        );
-                      };
-                      return (
-                      <div key={m.id} className="rounded-xl border border-slate-100 dark:border-slate-700 bg-white dark:bg-slate-800 p-3 text-sm">
-                        <span className="text-xs text-slate-400">M{m.numer}{czyFazaPucharowa(m.faza) && ` · ${etykietaFazyMeczu(m)}`}</span>{' '}
-                        {slot('a')}
-                        {' vs '}
-                        {slot('b')}
-                        {m.zaplanowanyAt && (
-                          /* `toLocaleString` dawało „24.10.2026, 10:00:00”:
-                             sekundy w terminarzu nic nie znaczą, a data
-                             cyfrowa czyta się gorzej niż słowna. Ten sam
-                             zapis co wszędzie indziej w aplikacji. */
-                          <span className="ml-2 text-xs text-slate-400">
-                            {etykietaTerminuMeczu(m.zaplanowanyAt)}
-                          </span>
-                        )}
-                      </div>
-                      );
-                    })}
-                  </div>
-                  <div className="flex gap-2">
-                    <Button size="sm" onClick={() => { setDoZamiany(null); zapiszPodgladTerminarza(); }}>Zapisz terminarz</Button>
-                    <Button size="sm" variant="outline" onClick={() => { setDoZamiany(null); setPodglad(null); }}>Anuluj</Button>
-                  </div>
+                  <details className="group rounded-2xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-800">
+                    <summary className="flex min-h-[52px] cursor-pointer list-none items-center gap-2 px-4 text-sm font-semibold text-ink [&::-webkit-details-marker]:hidden">
+                      <SlidersHorizontal className="h-4 w-4 text-slate-400" aria-hidden />
+                      <span className="flex-1">Ustawienia układania</span>
+                      <ChevronRight className="h-4 w-4 text-slate-400 transition-transform group-open:rotate-90" aria-hidden />
+                    </summary>
+                    <div className="border-t border-slate-100 p-4 dark:border-slate-700">
+                      <UstawieniaUkladania
+                        turniej={turniej} grupy={grupyZwykle} druzyny={druzynyDoUkladania} arenyId={areny.map((a) => a.id)}
+                        przerwy={przerwy} szacunek={pula} wartosc={wybor} onZmiana={zmienWyborUkladania}
+                      />
+                    </div>
+                  </details>
+                  <EdytorTerminarza
+                    tryb="podglad" mecze={podglad} przerwy={przerwy} areny={areny} grupyPoId={grupyPoId} czasy={wybor}
+                    szkic={szkicPodgladu} onSzkic={setSzkicPodgladu}
+                    nazwaStrony={(m, strona, poId) => (m.status === 'walkower' && !(strona === 'a' ? m.druzynaAId : m.druzynaBId)
+                      ? 'wolny los' : nazwaSlotu(m, strona, druzynyPoId, poId, grupyPoId))}
+                    nazwaDruzyny={nazwaDruzyny}
+                    zamienDruzyny={(m, x, y) => zamienDruzynyWDrabince([...m], x, y)}
+                    onOdmowa={(powod) => toast(powod, 'error')}
+                    onZapisz={(u) => zapiszPodgladTerminarza(u.mecze, u.zmienionePrzerwy)}
+                    onAnuluj={() => setPodglad(null)}
+                  />
+                </div>
+              ) : podglad ? null : ukladaOdNowa && zakladka === 'terminarz' ? (
+                <div className="space-y-2 lg:max-w-3xl">
+                  <h2 className="font-display text-lg font-bold text-ink">Wygeneruj terminarz od nowa</h2>
+                  {sekcjaGenerowania()}
                 </div>
               ) : zakladka === 'prowadz' ? (
                 mecze.length === 0 ? (
@@ -2027,7 +2071,7 @@ export default function PanelClient() {
                 ) : null
               ) : mecze.length === 0 ? sekcjaGenerowania() : null}
 
-              {mecze.length > 0 && !podglad && (
+              {mecze.length > 0 && (zakladka === 'prowadz' || (!podglad && !ukladaOdNowa)) && (
                 <div className="space-y-2 pt-2">
                   {/* RĘCZNE GODZINY (Luboń, 2026-11-18). Harmonogram turnieju
                       charytatywnego miał przerwę na konkurs, dekorację i mecz
@@ -2045,7 +2089,7 @@ export default function PanelClient() {
                           Anuluj
                         </Button>
                       </div>
-                    ) : zakladka === 'prowadz' ? null : (
+                    ) : zakladka === 'prowadz' || szkicUkladu ? null : (
                       <div className="flex flex-wrap gap-2">
                         {przesunTerminarz(false)}
                         <Button size="sm" variant="outline" onClick={() => setPrzerwaEdycja({ nazwa: '', od: '', do: '', opis: '' })}>
@@ -2070,11 +2114,25 @@ export default function PanelClient() {
                       „Edytuj”: w miejscu przerwy, bez przewijania (2026-11-21). */}
                   {przerwaEdycja && !przerwaEdycja.wiersz && formularzPrzerwy()}
                   {zakladka === 'terminarz' && rozegranych === 0 && !mozeGenerowac && brakiDoTerminarza()}
-                  {terminarzZPrzerwami(meczePoTerminie, przerwy, turniej).map((w) => {
+                  {zakladka === 'terminarz' && !godzinyEdycja ? (
+                    <EdytorTerminarza
+                      tryb="zapisany" mecze={mecze} przerwy={przerwy} areny={areny} grupyPoId={grupyPoId} czasy={turniej}
+                      szkic={szkicUkladu} onSzkic={setSzkicUkladu}
+                      nazwaStrony={(m, strona, poId) => nazwaSlotu(m, strona, druzynyPoId, poId, grupyPoId)}
+                      nazwaDruzyny={nazwaDruzyny}
+                      onOdmowa={(powod) => toast(powod, 'error')}
+                      onOtworzMecz={szkicUkladu ? undefined : (m) => router.push(`/${sekcjaUrl}/${id}/mecz/${m.id}`)}
+                      onPrzerwa={szkicUkladu ? undefined : (w) => {
+                        const p = przerwy.find((x) => x.id === w.przerwaId);
+                        setPrzerwaEdycja({ id: p?.id, wiersz: w.klucz, nazwa: p?.nazwa ?? '', od: w.od, do: w.do, opis: p?.opis ?? '' });
+                      }}
+                      formularzPrzerwy={przerwaEdycja?.wiersz ? { klucz: przerwaEdycja.wiersz, wezel: formularzPrzerwy() } : null}
+                      onZapisz={zapiszUklad}
+                      onAnuluj={() => void wczytaj()}
+                    />
+                  ) : terminarzZPrzerwami(meczePoTerminie, przerwy, turniej).map((w) => {
                     if (w.typ === 'przerwa') {
-                      const nazwana = w.przerwaId ? przerwy.find((p) => p.id === w.przerwaId) : undefined;
                       const klucz = w.przerwaId ?? `p-${w.od}`;
-                      if (przerwaEdycja?.wiersz === klucz) return <div key={klucz}>{formularzPrzerwy()}</div>;
                       return (
                         <WierszPrzerwy
                           key={klucz}
@@ -2082,9 +2140,6 @@ export default function PanelClient() {
                           do={w.do}
                           nazwa={w.nazwa}
                           opis={w.opis}
-                          akcja={godzinyEdycja || zakladka === 'prowadz' ? undefined : nazwana
-                            ? { etykieta: 'Edytuj', onClick: () => setPrzerwaEdycja({ id: nazwana.id, wiersz: klucz, nazwa: nazwana.nazwa, od: w.od, do: w.do, opis: nazwana.opis ?? '' }) }
-                            : { etykieta: 'Nazwij', onClick: () => setPrzerwaEdycja({ wiersz: klucz, nazwa: '', od: w.od, do: w.do, opis: '' }) }}
                         />
                       );
                     }
@@ -2143,7 +2198,7 @@ export default function PanelClient() {
                   })}
                 </div>
               )}
-              {mecze.length > 0 && !podglad && zakladka === 'terminarz' && rozegranych > 0 && (
+              {mecze.length > 0 && !podglad && zakladka === 'terminarz' && rozegranych > 0 && !szkicUkladu && (
                 <p className="text-xs text-slate-400">
                   Rozegrano już {withCount(rozegranych, 'mecz', 'mecze', 'meczów')}, więc terminarz da się
                   tylko przesuwać, nie układać od nowa.

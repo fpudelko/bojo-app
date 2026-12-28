@@ -8,7 +8,7 @@
 > Nazwa Bojo pokrywa się z potocznym polskim słowem oznaczającym boisko; ten
 > dokument dotyczy aplikacji bojo.pl.
 
-**Stan na:** 2026-12-25 · migracja `231` · 79 tabel
+**Stan na:** 2026-12-28 · migracja `232` · 79 tabel
 
 ---
 
@@ -309,7 +309,7 @@ areny/boiska bez kolizji drużyny w jednym slocie), a w podglądzie pucharu zami
 miejscami dwie drużyny pierwszej rundy dotknięciem. Przy formatach z grupami terminarz
 od razu zawiera kolejną fazę: mecze drabinki albo grupy finałowej z podpisem „Zwycięzca A”
 czy „2. miejsce B”, a Bojo wpisuje w nie drużyny samo, gdy grupa rozegra ostatni mecz.
-Organizator przepisuje godziny meczów ręcznie („Zmień godziny” w terminarzu panelu), więc
+Organizator przestawia mecze przeciąganiem albo przepisuje godziny ręcznie („Zmień godziny” w terminarzu panelu), więc
 odwzoruje harmonogram z przerwą na konkurs czy meczem finałowym wplecionym między mecze
 grup; lista meczów układa się po godzinie i pokazuje przerwy. Godziny w terminarzu są
 orientacyjne i niczego nie uruchamiają same. Obok „Rozpocznij turniej” stoi „Przetestuj”: kopia turnieju
@@ -545,6 +545,22 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
 
+### 2026-12-28 — Turniej w Bojo: sposób układania terminarza i przestawianie meczów przeciąganiem
+
+PROBLEM: Bojo układało terminarz turnieju jednym sposobem, bez pytania o przerwy drużyn
+ani godzinę końca, a zamiana dwóch meczów wymagała przepisania ich godzin ręcznie.
+
+ROZWIĄZANIE BOJO: przed wygenerowaniem organizator turnieju w Bojo wybiera sposób: równe
+przerwy, grupa po grupie, kolejka po kolejce albo jak najkrócej w hali. Może podać godzinę,
+do której musi skończyć (Bojo proponuje długość meczu), mecz otwarcia i drużyny, które
+przyjeżdżają później. W terminarzu przeciąga mecz: na inny mecz, żeby je zamienić, albo
+między mecze, żeby go wstawić. Bez przeciągania wystarczy dotknąć dwóch meczów po kolei.
+Bojo ostrzega o dwóch meczach pod rząd i nie pozwala, żeby drużyna grała w dwóch naraz.
+Drużyny dostają powiadomienie o nowych godzinach tylko, gdy organizator to zaznaczy.
+
+MECHANIKA: `lib/sposobyUkladania.ts`, `lib/ukladMeczow.ts`, `EdytorTerminarza.tsx`,
+`UkladTerminarza.tsx`, `UstawieniaUkladania.tsx`, funkcja `zapisz_kolejnosc_meczow()` (migracja `232`).
+
 ### 2026-12-25 (2) — Okładki w Bojo: wybór kadru i powiększanie
 
 PROBLEM: okładka turnieju w Bojo była niskim paskiem wyciętym ze środka zdjęcia, więc plakat
@@ -683,18 +699,3 @@ MECHANIKA: tabela `turniej_cykle`, kolumny `turnieje.cykl_id`, `kategoria`,
 `sklad_ukryty` i polityka RLS na `turniej_zawodnicy` (migracja `223`), `ustaw_cykl()` (migracja `231`);
 `lib/turniejCykle.ts`, `lib/useLinkPubliczny.ts` (udostępnianie i kody QR kategorii prowadzą na
 wspólną stronę), `app/cykl/[slug]`, `KartaCyklu`, `LinkDoCyklu`.
-
-### 2026-12-23 — Strona turnieju w Bojo na komputerze wykorzystuje całą szerokość
-
-PROBLEM: na komputerze strona turnieju w Bojo pokazywała każdą zakładkę w wąskiej
-kolumnie na środku ekranu, z pustymi pasami po bokach. Dwie grupy tabeli, mecze grane
-równocześnie na kilku boiskach i lista drużyn wymagały przewijania.
-
-ROZWIĄZANIE BOJO: od szerokości 1024 px zakładka Info ma dwie kolumny (opis turnieju
-po lewej, zapisy, Twoja drużyna, ogłoszenia i podium po prawej). Zakładka Mecze stawia
-mecze o tej samej godzinie obok siebie (po jednym na boisko, najwyżej trzy). Tabela
-pokazuje grupy po dwie obok siebie, drabinka zostaje na całą szerokość. Drużyny stoją
-w kolumnach według grup. Na telefonie strona turnieju wygląda tak samo jak wcześniej.
-
-MECHANIKA: `app/turnieje/[id]/TurniejClient.tsx`, klasy od `lg`. Bez migracji.
-Szczegóły: [docs/funkcje.md](./funkcje.md).
