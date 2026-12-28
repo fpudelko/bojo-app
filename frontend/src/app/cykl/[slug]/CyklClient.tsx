@@ -5,11 +5,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import CoverUpload from '@/components/ui/CoverUpload';
-import Okladka from '@/components/ui/Okladka';
 import { MapPin, Navigation, Phone, QrCode, Share2 } from 'lucide-react';
 import Header from '@/components/layout/Header';
 import EkranLadowania from '@/components/ui/EkranLadowania';
 import OknoKoduQr from '@/components/turnieje/OknoKoduQr';
+import { BiletZGrafika } from '@/components/turnieje/GrafikaTurnieju';
 import PanelCyklu from '@/components/turnieje/PanelCyklu';
 import WierszOrganizatora from '@/components/turnieje/WierszOrganizatora';
 import { useAdmin } from '@/lib/admin';
@@ -107,12 +107,11 @@ export default function CyklClient({ slug }: { slug: string }) {
     <div className="flex min-h-screen flex-col bg-canvas">
       <Header />
       <main className="mx-auto w-full max-w-2xl flex-1 space-y-5 px-4 pb-28 pt-6" data-cykl>
-        {cykl.okladkaUrl && (
-          <Okladka url={cykl.okladkaUrl} opis={`Okładka: ${cykl.nazwa}`} />
-        )}
         <div className="rounded-[20px] border border-slate-700 bg-slate-800 p-4">
+          <BiletZGrafika url={cykl.okladkaUrl} opis={`Okładka: ${cykl.nazwa}`}>
           <p className="text-xs font-bold uppercase tracking-[0.06em] text-accent-500">{zakresCyklu(turnieje)}</p>
           <h1 className="mt-1 font-display text-[26px] font-extrabold leading-tight tracking-[-0.02em] text-white [overflow-wrap:anywhere]">{cykl.nazwa}</h1>
+          </BiletZGrafika>
           {(miejsce || cykl.miejsceAdres) && (
             <div className="mt-3 flex items-start gap-2.5 border-t border-slate-700 pt-3 text-sm">
               <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" aria-hidden />

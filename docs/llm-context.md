@@ -545,7 +545,7 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
 
-### 2026-12-28 — Turniej w Bojo: sposób układania terminarza i przestawianie meczów przeciąganiem
+### 2026-12-28 (3) — Turniej w Bojo: sposób układania terminarza i przestawianie meczów przeciąganiem
 
 PROBLEM: Bojo układało terminarz turnieju jednym sposobem, bez pytania o przerwy drużyn
 ani godzinę końca, a zamiana dwóch meczów wymagała przepisania ich godzin ręcznie.
@@ -560,6 +560,19 @@ Drużyny dostają powiadomienie o nowych godzinach tylko, gdy organizator to zaz
 
 MECHANIKA: `lib/sposobyUkladania.ts`, `lib/ukladMeczow.ts`, `EdytorTerminarza.tsx`,
 `UkladTerminarza.tsx`, `UstawieniaUkladania.tsx`, funkcja `zapisz_kolejnosc_meczow()` (migracja `233`).
+
+### 2026-12-28 (2) — Turnieje w Bojo z grafiką: plakat z boku kafla i obok daty
+
+PROBLEM: na liście turniejów Bojo miniatura grafiki zabierała miejsce nazwie, która urywała się
+po dwóch liniach, a logo i plakaty były przycięte do małego kwadratu. Na stronie turnieju
+pionowy plakat wypełniał ekran telefonu i spychał datę na dół.
+
+ROZWIĄZANIE BOJO: grafika turnieju, ligi i imprezy z kategoriami jest zawsze widoczna w całości.
+Na liście stoi z lewej strony kafla, a pełna nazwa obok. Na stronie turnieju plakat stoi obok
+daty i godziny, a szerokie logo nad datą. Dotknięcie grafiki na stronie otwiera całe zdjęcie.
+
+MECHANIKA: `components/turnieje/GrafikaTurnieju.tsx`, `KartaTurnieju.tsx`, `KartaCyklu.tsx`,
+`Okladka.tsx`, `app/turnieje/[id]/TurniejClient.tsx`, `app/cykl/[slug]/CyklClient.tsx`. Bez migracji.
 
 ### 2026-12-28 — Wspólna strona kategorii turnieju w Bojo ma własne zdjęcie
 
@@ -675,19 +688,3 @@ MECHANIKA: `components/turnieje/AsystentOrganizatora.tsx`, `WyslijLinkiKapitanom
 `PokazJakToDziala.tsx`, `WklejListe.tsx`, `components/ui/CoChceszZrobic.tsx`,
 `lib/nastepnyKrok.ts`, `lib/coChceszZrobic.ts`, `content/akcjeTurnieju.ts`, tabela
 `turniej_organizator_stan`, migracja `225`. Szczegóły: [docs/funkcje.md](./funkcje.md).
-
-### 2026-12-23 — Bojo: przygotowany SMS do gościa bez konta (jeszcze niewłączony)
-
-PROBLEM: osoba dopisana do meczu Bojo ręcznie, bez konta i bez e-maila, nie dowiadywała
-się o odwołaniu ani o zmianie godziny. Organizator musiał napisać do niej sam.
-
-ROZWIĄZANIE BOJO: gość bez konta może zostawić numer i osobno zgodzić się na SMS, a kto
-dopisuje osobę, może podać jej numer za jej zgodą. SMS wychodzi przy odwołaniu,
-przywróceniu, zmianie terminu lub miejsca i przy zwolnionym miejscu z rezerwy. Nie
-wychodzi przy zmianie kosztu, jako przypomnienie ani jako reklama. Każdy SMS ma link do
-strony zapisu, na której SMS-y wyłącza się jednym kliknięciem. Osoby z kontem SMS-ów nie
-dostają. **Kanał jest zbudowany, ale wyłączony: dziś Bojo nie wysyła SMS-ów.**
-
-MECHANIKA: migracja `224` (`konfiguracja_sms`, `sms_kolejka`, `sms_wypisani`), zadanie
-`bojo-sms`, funkcja brzegowa `wyslij-sms` (SMSAPI), `lib/sms.ts`, `ZgodaSms.tsx`,
-`SmsGoscia.tsx`, `/admin/sms`. Szczegóły: [docs/sms-plan.md](./sms-plan.md).

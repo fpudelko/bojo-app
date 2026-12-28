@@ -8,6 +8,7 @@ import { stanTurnieju, etykietaSezonu, etykietaTerminu, etykietaTerminuKrotka, e
 import { czyLiga, sciezkaTurnieju } from '@/lib/rodzajTurnieju';
 import { PLAKIETKA_KOMPLET } from '@/lib/komplet';
 import { sportEmoji } from '@/lib/sports';
+import { KafelZGrafika } from './GrafikaTurnieju';
 import type { Turniej } from '@/types';
 
 export const ETYKIETA_ROLI: Record<RolaWTurnieju, string> = {
@@ -51,12 +52,11 @@ export default function KartaTurnieju({ t, rola, druzyna }: { t: Turniej; rola?:
   return (
     <Link prefetch={false}
       href={sciezkaTurnieju(t.id, t)}
-      className="block w-full min-w-0 overflow-hidden rounded-[20px] border border-slate-700 bg-slate-800 p-[18px] transition-colors hover:border-[#2c6a49]"
+      className="flex h-full w-full min-w-0 flex-col overflow-hidden rounded-[20px] border border-slate-700 bg-slate-800 transition-colors hover:border-[#2c6a49]"
     >
-      <div className="flex items-start gap-3">
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2">
-            <p className="min-w-0 flex-1 text-xs font-bold uppercase tracking-[0.06em] text-accent-500" data-termin-turnieju>
+      <KafelZGrafika url={t.okladkaUrl}>
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
+            <p className="grow text-xs font-bold uppercase tracking-[0.06em] text-accent-500" data-termin-turnieju>
               {termin}
             </p>
             {rola && (
@@ -65,15 +65,14 @@ export default function KartaTurnieju({ t, rola, druzyna }: { t: Turniej; rola?:
               </span>
             )}
           </div>
-          {/* Two lines, not `truncate`: long names cut in half don't say which tournament it is. */}
-          {/* Same size for every tile (owner 2026-12-08): one font size, and the
-              name always takes the height of two lines, so a short name does
-              not make a shorter tile. `overflow-wrap:anywhere` breaks long words. */}
-          <h3 className="mt-2 min-h-[2.5em] font-display text-[22px] font-extrabold leading-tight tracking-[-0.02em] text-white line-clamp-2 [overflow-wrap:anywhere]">{t.nazwa}</h3>
+          {/* Same size for every tile (owner 2026-12-08). Up to five lines
+              (2026-12-28): a name cut in half doesn't say which tournament
+              it is. `overflow-wrap:anywhere` breaks long words. */}
+          <h3 className="mt-1.5 text-balance font-display text-[18px] font-extrabold leading-tight tracking-[-0.02em] text-white line-clamp-5 [overflow-wrap:anywhere]">{t.nazwa}</h3>
           {miejsce && (
-            <p className="mt-1 truncate text-sm text-slate-400">{miejsce}</p>
+            <p className="mt-1 line-clamp-2 text-sm leading-snug text-slate-400">{miejsce}</p>
           )}
-          <div className="mt-2.5 flex flex-wrap items-center gap-2">
+          <div className="mt-auto flex flex-wrap items-center gap-2 pt-2.5">
             {liga && <span className="rounded-full border border-slate-500 px-2.5 py-0.5 text-xs font-semibold text-slate-200">Liga</span>}
             <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${tonPigulki}`}>
               {naZywo && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary-400" />}
@@ -97,16 +96,11 @@ export default function KartaTurnieju({ t, rola, druzyna }: { t: Turniej; rola?:
           {rola === 'grasz' && druzyna && (
             <p className="mt-1 text-xs font-semibold text-primary-400">Grasz w: {druzyna}</p>
           )}
-        </div>
-        {t.okladkaUrl && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={t.okladkaUrl} alt="" className="h-14 w-14 shrink-0 rounded-xl object-cover" />
-        )}
-      </div>
+      </KafelZGrafika>
           {/* PRÓBA WPROST NA LIŚCIE (uwaga właściciela 2026-11-22): w „Wszystkie”
               pojawiał się turniej „Próba: …” i nie było wiadomo, skąd się wziął. */}
           {czyTurniejProbny(t) && (
-            <p className="mt-2 rounded-lg bg-slate-100 px-2.5 py-1.5 text-xs text-slate-600 dark:bg-slate-900 dark:text-slate-300">
+            <p className="mx-3.5 mb-3.5 rounded-lg bg-slate-100 px-2.5 py-1.5 text-xs text-slate-600 dark:bg-slate-900 dark:text-slate-300">
               {rola === 'grasz' ? (
                 <><span className="font-semibold">Turniej próbny.</span> Wyniki tutaj nie liczą się do prawdziwego turnieju.</>
               ) : (
