@@ -21,7 +21,7 @@ export const MAKIETY: Makieta[] = [
   { slug: 'obiekt', tytul: 'Strona obiektu', grupa: 'Szukanie gry', opis: 'Boisko, parametry, mecze na nim', Ekran: Obiekt },
 
   { slug: 'sparing-lista', tytul: 'Sparing 1: na liście gier', grupa: 'Sparingi', opis: 'Ogłoszenia między otwartymi meczami, filtr', Ekran: SparingLista },
-  { slug: 'sparing-ogloszenie', tytul: 'Sparing 2: ogłoszenie', grupa: 'Sparingi', opis: 'Widok rywala i zgłoszenie „Zagramy”', Ekran: SparingOgloszenie },
+  { slug: 'sparing-ogloszenie', tytul: 'Sparing 2: strona dla rywala', grupa: 'Sparingi', opis: 'Widok rywala i zgłoszenie „Zagramy”', Ekran: SparingOgloszenie },
   { slug: 'sparing-nowy', tytul: 'Sparing 3: dodawanie', grupa: 'Sparingi', opis: 'Formularz i wysłanie linku rywalom', Ekran: SparingNowy },
   { slug: 'sparing-zgloszenia', tytul: 'Sparing 4: rywal i skład', grupa: 'Sparingi', opis: 'Zgłoszenia rywali i zbieranie swoich ludzi', Ekran: SparingZgloszenia },
   { slug: 'sparing-dla-zawodnika', tytul: 'Sparing 5: link dla swoich', grupa: 'Sparingi', opis: 'Zawodnik odpowiada, czy gra', Ekran: SparingDlaZawodnika },

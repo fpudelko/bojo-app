@@ -5,6 +5,7 @@
 // saved. The rules these screens assume are listed in docs/makiety.md.
 import Link from 'next/link';
 import { useState, type ReactNode } from 'react';
+import { ArrowLeft, Banknote, Calendar, CalendarPlus, Check, ChevronRight, Lock, MapPin, Navigation, Pencil, Phone, Settings, Share2, Star, Swords, UserPlus, Users, X } from 'lucide-react';
 import KolumnaBoiska from '@/components/ui/KolumnaBoiska';
 import { DolnaNawigacja, Ekran, GornaNawigacja, Ikona, Kolumna, Nadtytul, Naglowek, T, m } from '../wspolne';
 
@@ -34,11 +35,11 @@ function Wybor({ zaznaczony, onClick, tytul, opis, ikona }: { zaznaczony: boolea
       role="radio"
       aria-checked={zaznaczony}
       onClick={onClick}
-      className={`flex min-h-[56px] w-full items-center gap-3 rounded-[16px] bg-[#0b2a1a] px-4 py-3 text-left ${zaznaczony ? 'border-2 border-accent-500' : `border-2 ${T.ramka}`}`}
+      className={`flex min-h-[56px] w-full items-center gap-2.5 rounded-[16px] bg-[#0b2a1a] px-3 py-3 text-left ${zaznaczony ? 'border-2 border-accent-500' : `border-2 ${T.ramka}`}`}
     >
       {ikona && <Ikona nazwa={ikona} className={zaznaczony ? 'text-accent-500' : T.przygaszony} />}
       <span className="min-w-0 flex-1">
-        <span className="block text-[15px] font-semibold text-white">{tytul}</span>
+        <span className="block text-sm font-semibold text-white">{tytul}</span>
         {opis && <span className={`block text-[13px] leading-snug ${T.przygaszony}`}>{opis}</span>}
       </span>
     </button>
@@ -186,66 +187,6 @@ export function SparingLista() {
   );
 }
 
-// -------------------------------------------------- the ad, as an opponent sees it
-
-export function SparingOgloszenie() {
-  const [okno, setOkno] = useState(false);
-  const [wyslane, setWyslane] = useState(false);
-  const [nazwa, setNazwa] = useState('');
-  const brakNazwy = !nazwa.trim();
-  return (
-    <Ekran zDolem>
-      <GornaNawigacja aktywna="szukaj" />
-      <Kolumna className="flex flex-col gap-5 md:max-w-2xl md:py-6">
-        <div className="-mx-5"><Naglowek wstecz={m('sparing-lista')} prawo={<button type="button" aria-label="Udostępnij" className="flex h-11 w-11 items-center justify-center"><Ikona nazwa="udostepnij" /></button>} /></div>
-        {wyslane && (
-          <div role="status" className="rounded-[16px] border-2 border-primary-600 bg-primary-950/60 p-4">
-            <div className="font-semibold">Zgłoszenie wysłane</div>
-            <p className={`mt-1 text-sm ${T.jasny}`}>Kuba wybiera rywala. Dostaniesz powiadomienie, gdy odpowie.</p>
-          </div>
-        )}
-        <div className="flex flex-col items-start gap-3">
-          <PlakietkaSparing />
-          <h1 className="font-display text-[38px] font-extrabold leading-none tracking-[-0.02em]">FC Winogrady szuka rywala</h1>
-          <p className={T.jasny}>Sobota, 9 stycznia, 18:00 do 19:30</p>
-        </div>
-        <dl className={`${T.karta} divide-y divide-[#1d4a32] px-4`}>
-          {[['Gramy', 'Piłka nożna, 7 na 7'], ['Boisko', 'Orlik Winogrady, Poznań (zarezerwowane)'], ['Koszt', '80 zł od drużyny'], ['Poziom', 'Gramy regularnie: znamy się z boiska, gramy co tydzień']].map(([k, w]) => (
-            <div key={k} className="flex gap-4 py-3.5"><dt className={`w-16 shrink-0 text-sm ${T.przygaszony}`}>{k}</dt><dd className="min-w-0 text-[15px] font-semibold">{w}</dd></div>
-          ))}
-        </dl>
-        <section className={`${T.karta} flex flex-col gap-2 p-4`}>
-          <Nadtytul>Kto wystawia</Nadtytul>
-          <div className="text-[15px] font-semibold">Kuba Maj, FC Winogrady</div>
-          <div className={`text-[13px] ${T.przygaszony}`}>Kuba ma 12 rozegranych meczów w Bojo</div>
-          <p className={`text-[15px] ${T.jasny}`}>Gramy razem 3 lata, głównie czwartki. Szukamy kogoś na wyrównany mecz, bez spiny.</p>
-        </section>
-      </Kolumna>
-      <DolnyPasek>
-        {wyslane ? (
-          <div className="flex gap-2.5">
-            <Link href={m('rozmowa')} className={`${T.akcjaDruga} flex-1`}><Ikona nazwa="czat" rozmiar={18} />Napisz do Kuby</Link>
-            <button type="button" onClick={() => setWyslane(false)} className={`${T.akcjaDruga} flex-1`}>Wycofaj</button>
-          </div>
-        ) : (
-          <button type="button" onClick={() => setOkno(true)} className={`${T.akcja} w-full`}>Zagramy</button>
-        )}
-      </DolnyPasek>
-      {okno && (
-        <Okno tytul="Kto zagra z FC Winogrady?" zamknij={() => setOkno(false)}>
-          <PoleDruzyny nazwa={nazwa} ustaw={setNazwa} />
-          <label className={`flex flex-col gap-1.5 text-sm ${T.jasny}`}>
-            Wiadomość do Kuby (opcjonalnie)
-            <textarea rows={2} placeholder="np. gramy razem od roku, mamy swoje koszulki" className={poleTekstowe} />
-          </label>
-          <button type="button" disabled={brakNazwy} onClick={() => { setWyslane(true); setOkno(false); window.scrollTo(0, 0); }} className={`${T.akcja} w-full disabled:opacity-40`}>Wyślij zgłoszenie</button>
-          {brakNazwy && <p className={`text-center text-[13px] ${T.przygaszony}`}>Podaj nazwę drużyny, żeby wysłać.</p>}
-        </Okno>
-      )}
-    </Ekran>
-  );
-}
-
 // --------------------------------------------------------- creating the ad
 
 export function SparingNowy() {
@@ -257,6 +198,7 @@ export function SparingNowy() {
   const [kiedy, setKiedy] = useState('Weekendy');
   const [poziom, setPoziom] = useState(1);
   const [gotowe, setGotowe] = useState(false);
+  const [telefon, setTelefon] = useState(true);
 
   const druzyna = nazwa.trim();
   const podglad: SparingNaLiscie = {
@@ -325,6 +267,7 @@ export function SparingNowy() {
           Kilka słów o was (opcjonalnie)
           <textarea value={opis} onChange={(e) => setOpis(e.target.value)} rows={2} placeholder="np. gramy razem 3 lata, szukamy wyrównanego meczu" className={`${poleTekstowe} font-normal`} />
         </label>
+        <div className={`${T.karta} rounded-[16px] px-4`}><Przelacznik {...OPCJA_TELEFON} wlaczony={telefon} ustaw={setTelefon} /></div>
         <Grupa tytul="Tak zobaczą to inni"><KartaSparingu s={podglad} /></Grupa>
         <p className={`pb-6 text-[13px] ${T.przygaszony}`}>Sparingi są na razie dla drużyn dorosłych (18+). Ogłoszenie {staly ? 'znika po terminie meczu' : 'znika po 30 dniach'} albo gdy wybierzesz rywala.</p>
       </Kolumna>
@@ -333,98 +276,303 @@ export function SparingNowy() {
   );
 }
 
-// ------------------------ the author's page: opponents and own squad, one place
-
-const ZGLOSZENIA = [
-  { nazwa: 'Czwartek Rataje', kto: 'Marek Nowak, 31 meczów w Bojo', tekst: 'Pasuje nam termin, mamy żółte koszulki.' },
-  { nazwa: 'Orły Piątkowo', kto: 'Tomek Lis, nowy w Bojo', tekst: 'Gramy razem od wiosny, chętnie się sprawdzimy.' },
-  { nazwa: 'Dębiec Team', kto: 'Paweł Kania, 6 meczów w Bojo', tekst: '' },
-];
+// ------------------------------------------------------- the sparing page
+//
+// Same skeleton as the real match page (EventDetailClient): top bar, title,
+// "when and where" card, pill row, counter with circles, Skład | Rozmowa,
+// squad list, organiser card, bottom bar. One shell for all three viewers,
+// so the page cannot drift apart between them.
 
 const MIEJSC = 7;
-const ZAPISANI = ['Bartek W.', 'Olek P.', 'Michał Z.', 'Darek S.', 'Igor N.'];
+const OPCJA_TELEFON = {
+  tytul: 'Wymagaj potwierdzonego numeru telefonu',
+  opis: 'Kapitan rywali potwierdza numer kodem z SMS-a, zanim się zgłosi. Numer zobaczysz przy zgłoszeniu.',
+};
 
-/** One side of the match: who plays, how to add more. */
-function MojSklad({ sklad, dodaj }: { sklad: string[]; dodaj: (nowi: string[]) => void }) {
-  const [reczne, setReczne] = useState(false);
-  const [imie, setImie] = useState('');
-  const [ekipa, setEkipa] = useState(false);
-  const wolne = MIEJSC - sklad.length;
-  const dopisz = () => { if (imie.trim() && wolne > 0) { dodaj([imie.trim()]); setImie(''); } };
+function Przelacznik({ tytul, opis, wlaczony, ustaw }: { tytul: string; opis: string; wlaczony: boolean; ustaw: (v: boolean) => void }) {
   return (
-    <section aria-label="Twój skład" className={`${T.karta} flex flex-col gap-4 p-4`}>
-      <div className="flex items-baseline justify-between gap-3">
-        <h2 className="text-lg font-semibold">Twój skład</h2>
-        <span className="font-display text-2xl font-extrabold">{sklad.length}/{MIEJSC}</span>
-      </div>
-      <ul className="flex flex-wrap gap-2">
-        {sklad.map((o, i) => <li key={`${o}-${i}`} className={`rounded-full border px-3 py-1.5 text-sm ${T.ramka}`}>{o}</li>)}
-        {wolne > 0 && <li className={`rounded-full border border-dashed border-[#4f7a62] px-3 py-1.5 text-sm ${T.przygaszony}`}>Wolne miejsca: {wolne}</li>}
-      </ul>
-      {wolne > 0 && (
-        <>
-          <button type="button" onClick={() => dodaj(ZAPISANI.filter((o) => !sklad.includes(o)).slice(0, wolne))} className={`${T.akcjaDruga} w-full`}><Ikona nazwa="udostepnij" rozmiar={18} />Wyślij link swoim</button>
-          {reczne ? (
-            <form onSubmit={(e) => { e.preventDefault(); dopisz(); }} className="flex gap-2">
-              <input aria-label="Imię zawodnika" value={imie} onChange={(e) => setImie(e.target.value)} placeholder="Imię" className={`${poleTekstowe} min-w-0 flex-1`} />
-              <button type="submit" className={T.akcjaDruga}>Dopisz</button>
-            </form>
-          ) : (
-            <button type="button" onClick={() => setReczne(true)} className={`min-h-[44px] text-sm underline ${T.przygaszony}`}>Dopisz kogoś ręcznie</button>
-          )}
-        </>
-      )}
-      {sklad.length > MIEJSC / 2 && (
-        <div className={`border-t pt-2 ${T.ramka}`}>
-          {ekipa
-            ? <p role="status" className={`py-2.5 text-sm ${T.jasny}`}>Zapisane. FC Winogrady znajdziesz w zakładce Ekipy.</p>
-            : <button type="button" onClick={() => setEkipa(true)} className={`min-h-[44px] text-left text-sm ${T.przygaszony}`}>Gracie częściej? <span className="underline">Zapisz ten skład jako ekipę</span></button>}
-        </div>
-      )}
-    </section>
+    <button type="button" role="switch" aria-checked={wlaczony} aria-label={tytul} onClick={() => ustaw(!wlaczony)} className="flex w-full items-start gap-4 py-3.5 text-left">
+      <span className="min-w-0 flex-1"><span className="block text-[15px] font-semibold">{tytul}</span><span className={`mt-0.5 block text-[13px] leading-snug ${T.przygaszony}`}>{opis}</span></span>
+      <span aria-hidden="true" className={`relative mt-0.5 h-6 w-11 shrink-0 rounded-full ${wlaczony ? 'bg-primary-600' : 'bg-[#2f4d3d]'}`}><span className={`absolute top-1 h-4 w-4 rounded-full bg-[#e6f4ec] ${wlaczony ? 'right-1' : 'left-1'}`} /></span>
+    </button>
   );
 }
+
+const PIGULKA = `inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-[13px] font-semibold ${T.ramka}`;
+const PRZYCISK_W_KARCIE = 'inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-700 text-white';
+
+function Licznik7({ nazwa, sklad, anonimowo = false }: { nazwa?: string; sklad: string[]; anonimowo?: boolean }) {
+  return (
+    <div>
+      {nazwa && <div className="truncate text-sm font-semibold">{nazwa}</div>}
+      <div className="flex items-center justify-between gap-2">
+        <div className="whitespace-nowrap font-display tabular-nums"><span className={`font-extrabold leading-none tracking-[-0.04em] text-accent-500 ${nazwa ? 'text-[38px]' : 'text-[60px]'}`}>{sklad.length}</span><span className={`ml-1.5 text-xl font-semibold ${T.ciemnyNumer}`}>/ {MIEJSC}</span></div>
+        <div className="grid shrink-0 grid-cols-7 gap-1" aria-hidden="true">
+        {Array.from({ length: MIEJSC }, (_, i) => i < sklad.length
+          ? <span key={i} className="flex h-5 w-5 items-center justify-center rounded-full bg-primary-700 text-[9px] font-bold min-[360px]:h-6 min-[360px]:w-6">{anonimowo ? '' : sklad[i].slice(0, 1)}</span>
+          : <span key={i} className="h-5 w-5 rounded-full border-2 border-dashed min-[360px]:h-6 min-[360px]:w-6 border-accent-500/70" />)}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function StronaSparingu({ rywal, sklad, skladRywala = [], organizuje = false, gra = false, telefon, ustawienia, zebatka, nadLicznikiem, wSkladzie, podSkladem, dolny }: {
+  rywal: string | null; sklad: string[]; skladRywala?: string[]; organizuje?: boolean; gra?: boolean; telefon: boolean;
+  ustawienia?: ReactNode; zebatka?: () => void; nadLicznikiem?: ReactNode; wSkladzie?: ReactNode; podSkladem?: ReactNode; dolny: ReactNode;
+}) {
+  const [zakladka, setZakladka] = useState<'sklad' | 'rozmowa'>('sklad');
+  return (
+    <Ekran zDolem>
+      <GornaNawigacja aktywna={organizuje ? 'mecze' : 'szukaj'} />
+      <main className="mx-auto flex w-full max-w-2xl flex-col gap-4 px-5 pt-4">
+        <div>
+          <div className="flex items-center gap-2">
+            <Link href={m('sparing-lista')} aria-label="Wróć" className="-ml-2 rounded-xl p-2"><ArrowLeft className="h-4 w-4" /></Link>
+            <span className="flex-1" />
+            {zebatka && <button type="button" onClick={zebatka} aria-label="Ustawienia sparingu" aria-pressed={!!ustawienia} className={`rounded-xl p-2 ${ustawienia ? 'bg-primary-700' : ''}`}><Settings className="h-5 w-5" /></button>}
+            <button type="button" aria-label="Wyślij link" className="-mr-2 rounded-xl p-2"><Share2 className="h-5 w-5" /></button>
+          </div>
+          {organizuje && <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.1em] text-accent-500"><Star className="h-3.5 w-3.5 fill-current" />Organizujesz</p>}
+          <h1 className="mt-1 font-display text-[32px] font-extrabold leading-[1.04] tracking-[-0.02em] md:text-5xl">{rywal ? `FC Winogrady kontra ${rywal}` : 'FC Winogrady szuka rywala'}</h1>
+          <p className={`mt-1 text-sm ${T.przygaszony}`}>Piłka nożna</p>
+          <div className={`mt-3 rounded-2xl border bg-[#0b2a1a] px-3 ${T.ramka}`}>
+            <div className={`flex items-center gap-3 border-b py-1.5 ${T.ramka}`}>
+              <Calendar className="h-[18px] w-[18px] shrink-0 text-accent-500" />
+              <span className="min-w-0 flex-1 truncate text-sm"><b className="font-semibold">Sob., 9 sty</b> <span className={T.przygaszony}>· 18:00-19:30</span></span>
+              <button type="button" aria-label="Dodaj do kalendarza" className={PRZYCISK_W_KARCIE}><CalendarPlus className="h-[18px] w-[18px]" /></button>
+            </div>
+            <div className="flex items-center gap-3 py-1.5">
+              <MapPin className="h-[18px] w-[18px] shrink-0 text-accent-500" />
+              <span className="min-w-0 flex-1 truncate text-sm font-semibold">Orlik Winogrady</span>
+              <button type="button" aria-label="Nawiguj" className={PRZYCISK_W_KARCIE}><Navigation className="h-[18px] w-[18px]" /></button>
+            </div>
+          </div>
+          <div className="mt-3 flex flex-wrap gap-1.5">
+            {gra && <span className={`${PIGULKA} border-transparent bg-primary-700`}><Check className="h-3.5 w-3.5" strokeWidth={3} />Grasz</span>}
+            <span className={PIGULKA}><Swords className="h-3.5 w-3.5 text-primary-300" />Sparing 7 na 7</span>
+            <span className={PIGULKA}><Banknote className="h-3.5 w-3.5 text-primary-300" />80 zł / drużyna</span>
+            <span className={PIGULKA}><Users className="h-3.5 w-3.5 text-primary-300" />Gramy regularnie</span>
+            {telefon && !rywal && <span className={PIGULKA}><Phone className="h-3.5 w-3.5 text-primary-300" />Wymaga numeru</span>}
+          </div>
+        </div>
+        {!ustawienia && nadLicznikiem}
+        <section aria-label="Składy" className={`${T.karta} flex flex-col gap-3 p-4`}>
+          <Licznik7 nazwa={rywal ? 'FC Winogrady' : undefined} sklad={sklad} />
+          {rywal && <div className={`border-t pt-3 ${T.ramka}`}><Licznik7 nazwa={rywal} sklad={skladRywala} anonimowo /></div>}
+        </section>
+        <div role="tablist" className={`grid grid-cols-2 rounded-[14px] border bg-[#0b2a1a] p-1 text-sm font-semibold ${T.ramka}`}>
+          {(['sklad', 'rozmowa'] as const).map((z) => <button key={z} type="button" role="tab" aria-selected={!ustawienia && zakladka === z} onClick={() => { setZakladka(z); if (ustawienia) zebatka?.(); }} className={`min-h-[42px] rounded-[10px] ${!ustawienia && zakladka === z ? 'bg-primary-700' : T.jasny}`}>{z === 'sklad' ? 'Skład' : 'Rozmowa'}</button>)}
+        </div>
+        {ustawienia ?? (zakladka === 'rozmowa'
+          ? <p className={`py-10 text-center text-sm ${T.przygaszony}`}>Rozmowa składu FC Winogrady. Rywale jej nie widzą.</p>
+          : (
+            <>
+              {wSkladzie}
+              <section aria-label="Lista zawodników">
+                <h2 className={T.nadtytul}>{rywal ? 'FC Winogrady' : 'Skład'} · {sklad.length}</h2>
+                <ol>
+                  {sklad.map((o, i) => (
+                    <li key={`${o}-${i}`} className={`flex items-center gap-3 border-b py-2.5 ${T.ramka}`}>
+                      <span className={`w-4 text-xs ${T.przygaszony}`}>{i + 1}</span>
+                      <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary-700 text-xs font-bold">{o.slice(0, 1)}</span>
+                      <span className="min-w-0 flex-1 truncate text-[15px]">{o}</span>
+                      {i === 0 && <span className="text-xs text-primary-300">kapitan</span>}
+                    </li>
+                  ))}
+                </ol>
+                {podSkladem}
+              </section>
+              <section className={`${T.karta} p-4`}><h2 className="text-sm font-semibold">O sparingu</h2><p className={`mt-1.5 text-sm ${T.jasny}`}>Gramy razem 3 lata, głównie czwartki. Szukamy kogoś na wyrównany mecz, bez spiny.</p></section>
+              <Link href={m('gracz')} className={`${T.karta} flex items-center gap-3 p-4`}>
+                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-primary-700 text-xs font-bold">K</span>
+                <span className="flex-1"><span className={`block text-[11px] font-bold uppercase tracking-[0.1em] ${T.przygaszony}`}>Organizator</span><span className="font-semibold">Kuba Maj</span></span>
+                <ChevronRight className={`h-4 w-4 ${T.przygaszony}`} />
+              </Link>
+            </>
+          ))}
+      </main>
+      {dolny}
+    </Ekran>
+  );
+}
+
+/** Same bottom bar as "Dołącz" on a match: price on the left, action on the right. */
+function PasekAkcji({ gora, dol, children }: { gora: string; dol: string; children: ReactNode }) {
+  return <DolnyPasek><div className="flex items-center gap-2"><div className="flex-1 whitespace-nowrap"><div className={`text-xs ${T.przygaszony}`}>{gora}</div><div className="font-display text-lg font-extrabold leading-tight">{dol}</div></div>{children}</div></DolnyPasek>;
+}
+
+const SKLAD = ['Kuba Maj', 'Bartek W.', 'Olek P.', 'Michał Z.'];
+const SKLAD_RYWALA = ['', '', '', '', ''];
+
+// ---------------------------------------- 2. captain of another team
+
+function PotwierdzNumer({ potwierdzony, potwierdz }: { potwierdzony: boolean; potwierdz: () => void }) {
+  const [numer, setNumer] = useState('');
+  const [kod, setKod] = useState('');
+  const [wyslano, setWyslano] = useState(false);
+  if (potwierdzony) return <p role="status" className="flex items-center gap-2 text-[15px] font-semibold"><Check className="h-4 w-4 text-primary-300" strokeWidth={3} />Numer {numer} potwierdzony</p>;
+  return (
+    <div className="flex flex-col gap-2">
+      <label className={`flex flex-col gap-1.5 text-[15px] font-semibold ${T.jasny}`}>
+        Numer telefonu
+        <span className="flex gap-2">
+          <input type="tel" inputMode="tel" autoComplete="tel" value={numer} onChange={(e) => { setNumer(e.target.value); setWyslano(false); }} placeholder="600 100 200" className={`${poleTekstowe} min-w-0 flex-1 font-normal`} />
+          <button type="button" disabled={numer.replace(/\D/g, '').length < 9} onClick={() => setWyslano(true)} className={`${T.akcjaDruga} whitespace-nowrap disabled:opacity-40`}>{wyslano ? 'Jeszcze raz' : 'Wyślij kod'}</button>
+        </span>
+      </label>
+      {wyslano ? (
+        <label className={`flex flex-col gap-1.5 text-[15px] font-semibold ${T.jasny}`}>
+          Kod z SMS-a
+          <input inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={kod} onChange={(e) => { const v = e.target.value.replace(/\D/g, ''); setKod(v); if (v.length === 6) potwierdz(); }} placeholder="6 cyfr (w makiecie dowolne)" className={`${poleTekstowe} font-normal`} />
+        </label>
+      ) : <p className={`text-[13px] ${T.przygaszony}`}>Kuba wymaga potwierdzonego numeru i zobaczy go przy zgłoszeniu. Potwierdzasz raz, potem Bojo pamięta.</p>}
+    </div>
+  );
+}
+
+export function SparingOgloszenie() {
+  const [okno, setOkno] = useState(false);
+  const [wyslane, setWyslane] = useState(false);
+  const [nazwa, setNazwa] = useState('');
+  const [numerOk, setNumerOk] = useState(false);
+  const brak = !nazwa.trim() ? 'Podaj nazwę drużyny.' : !numerOk ? 'Potwierdź numer telefonu.' : null;
+  return (
+    <>
+      <StronaSparingu
+        rywal={null}
+        sklad={SKLAD.map((o, i) => (i ? `Zawodnik ${i + 1}` : o))}
+        telefon
+        nadLicznikiem={(
+          <div role={wyslane ? 'status' : undefined} className="rounded-2xl border border-blue-800 bg-blue-950/60 p-4">
+            <div className="text-sm font-semibold">{wyslane ? 'Zgłoszenie wysłane' : 'Kapitan wybiera rywala'}</div>
+            <p className={`mt-0.5 text-[13px] ${T.jasny}`}>{wyslane ? 'Dostaniesz powiadomienie, gdy Kuba odpowie. Potem zbierzesz tu swój skład.' : 'Zgłaszasz swoją drużynę, a Kuba potwierdza, z kim grają.'}</p>
+          </div>
+        )}
+        dolny={(
+          <PasekAkcji gora="od drużyny" dol="80 zł">
+            {wyslane ? (
+              <><Link href={m('rozmowa')} className={T.akcjaDruga}>Napisz</Link><button type="button" onClick={() => setWyslane(false)} className={T.akcjaDruga}>Wycofaj</button></>
+            ) : <button type="button" onClick={() => setOkno(true)} className="min-h-[52px] rounded-[14px] bg-blue-600 px-8 text-[17px] font-bold hover:bg-blue-500">Zagramy</button>}
+          </PasekAkcji>
+        )}
+      />
+      {okno && (
+        <Okno tytul="Zgłoś swoją drużynę" zamknij={() => setOkno(false)}>
+          <PoleDruzyny nazwa={nazwa} ustaw={setNazwa} />
+          <PotwierdzNumer potwierdzony={numerOk} potwierdz={() => setNumerOk(true)} />
+          <label className={`flex flex-col gap-1.5 text-[15px] font-semibold ${T.jasny}`}>
+            Wiadomość do Kuby (opcjonalnie)
+            <textarea rows={2} placeholder="np. gramy razem od roku, mamy swoje koszulki" className={`${poleTekstowe} font-normal`} />
+          </label>
+          <button type="button" disabled={!!brak} onClick={() => { setWyslane(true); setOkno(false); window.scrollTo(0, 0); }} className={`${T.akcja} w-full disabled:opacity-40`}>Wyślij zgłoszenie</button>
+          {brak && <p className={`text-center text-[13px] ${T.przygaszony}`}>{brak}</p>}
+        </Okno>
+      )}
+    </>
+  );
+}
+
+// ------------------------------------------------------- 4. the organiser
+
+const ZGLOSZENIA = [
+  { nazwa: 'Czwartek Rataje', kto: 'Marek Nowak', numer: '600 100 200', tekst: 'Pasuje nam termin, mamy żółte koszulki.' },
+  { nazwa: 'Orły Piątkowo', kto: 'Tomek Lis', numer: '600 100 300', tekst: 'Gramy razem od wiosny.' },
+  { nazwa: 'Dębiec Team', kto: 'Paweł Kania', numer: '600 100 400', tekst: '' },
+];
+const ZAPISANI = ['Bartek W.', 'Olek P.', 'Michał Z.', 'Darek S.', 'Igor N.', 'Wojtek R.'];
 
 export function SparingZgloszenia() {
   const [pytam, setPytam] = useState<string | null>(null);
   const [rywal, setRywal] = useState<string | null>(null);
-  const [sklad, setSklad] = useState(['Kuba M. (Ty)']);
+  const [sklad, setSklad] = useState(['Kuba Maj']);
+  const [telefon, setTelefon] = useState(true);
+  const [publiczne, setPubliczne] = useState(true);
+  const [wUstawieniach, setWUstawieniach] = useState(false);
+  const [reczne, setReczne] = useState(false);
+  const [imie, setImie] = useState('');
+  const [ekipa, setEkipa] = useState(false);
+  const wolne = MIEJSC - sklad.length;
+  const zaprosSwoich = () => setSklad((x) => [...x, ...ZAPISANI.filter((o) => !x.includes(o)).slice(0, MIEJSC - x.length)]);
+  const kapitan = ZGLOSZENIA.find((z) => z.nazwa === rywal);
+  const wiersz = 'flex min-h-[48px] w-full items-center gap-3 text-left text-[15px]';
+
+  // One big card at a time, like "Brakuje N" on a match: first the opponent,
+  // then the missing players.
+  const karta = !rywal ? (
+    <section className={`${T.karta} flex flex-col gap-3 p-4`}>
+      <div><h2 className="font-display text-2xl font-extrabold text-accent-500">Brakuje rywala</h2><p className={`mt-1 text-sm ${T.jasny}`}>Zgłosiły się 3 drużyny. Wybierz jedną albo wyślij link dalej.</p></div>
+      <button type="button" className={`${T.akcja} w-full`}><Share2 className="h-4 w-4" />Wyślij rywalom</button>
+    </section>
+  ) : wolne > 0 ? (
+    <section className={`${T.karta} flex flex-col gap-3 p-4`}>
+      <div><h2 className="font-display text-2xl font-extrabold text-accent-500">Brakuje {wolne}</h2><p className={`mt-1 text-sm ${T.jasny}`}>Kto wejdzie z tego linku, zapisze się do FC Winogrady.</p></div>
+      <button type="button" onClick={zaprosSwoich} className={`${T.akcja} w-full`}><Share2 className="h-4 w-4" />Wyślij swoim</button>
+    </section>
+  ) : null;
+
   return (
-    <Ekran zDolem>
-      <GornaNawigacja aktywna="mecze" />
-      <Kolumna className="flex flex-col gap-5 md:max-w-2xl md:py-6">
-        <div className="-mx-5 -mb-3"><Naglowek wstecz={m('sparing-lista')} /></div>
-        <div className="flex flex-col items-start gap-3">
-          <PlakietkaSparing />
-          <h1 className="font-display text-[36px] font-extrabold leading-none tracking-[-0.02em]">
-            FC Winogrady<br /><span className={T.przygaszony}>{rywal ? `kontra ${rywal}` : 'szuka rywala'}</span>
-          </h1>
-          <p className={T.jasny}>Sobota, 9 stycznia, 18:00 · Orlik Winogrady</p>
-        </div>
-        {rywal ? (
-          <section aria-label="Rywal" className={`${T.karta} flex items-center justify-between gap-3 p-4`}>
-            <div className="min-w-0"><h2 className="truncate text-lg font-semibold">{rywal}</h2><div className={`text-[13px] ${T.przygaszony}`}>Skład rywala: 4/{MIEJSC}</div></div>
-            <Link href={m('rozmowa')} className={T.akcjaDruga}>Napisz</Link>
+    <>
+      <StronaSparingu
+        rywal={rywal}
+        sklad={sklad}
+        skladRywala={SKLAD_RYWALA}
+        organizuje
+        gra
+        telefon={telefon}
+        zebatka={() => setWUstawieniach((x) => !x)}
+        ustawienia={wUstawieniach ? (
+          <section aria-label="Ustawienia" className={`${T.karta} px-4 py-2`}>
+            <button type="button" className={wiersz}><Pencil className="h-4 w-4" />Edytuj szczegóły</button>
+            <div className={`divide-y border-y ${T.ramka} divide-[#1d4a32]`}>
+              <Przelacznik tytul="Sparing publiczny" opis="Ogłoszenie widać w Szukaj. Wyłączone: tylko z linku." wlaczony={publiczne} ustaw={setPubliczne} />
+              <Przelacznik {...OPCJA_TELEFON} wlaczony={telefon} ustaw={setTelefon} />
+            </div>
+            <button type="button" className={wiersz}><Lock className="h-4 w-4" />Zamknij zgłoszenia</button>
+            <button type="button" className={`${wiersz} text-red-400`}><X className="h-4 w-4" />Odwołaj sparing</button>
           </section>
-        ) : (
-          <section aria-label="Zgłoszenia rywali" className="flex flex-col gap-2.5">
-            <h2 className="text-lg font-semibold">Chcą z wami zagrać: 3</h2>
+        ) : undefined}
+        nadLicznikiem={karta}
+        wSkladzie={!rywal ? (
+          <section aria-label="Zgłoszenia rywali" className={`${T.karta} flex flex-col gap-3 p-4`}>
+            <h2 className="flex items-center gap-2 text-sm font-semibold"><Swords className="h-4 w-4 text-primary-300" />Chcą z wami zagrać<span className="rounded-full bg-blue-600 px-2 py-0.5 text-xs">3</span></h2>
             {ZGLOSZENIA.map((z) => (
-              <article key={z.nazwa} className={`${T.karta} flex flex-col gap-2.5 p-4`}>
-                <div><h3 className="font-semibold">{z.nazwa}</h3><div className={`text-[13px] ${T.przygaszony}`}>{z.kto}</div></div>
-                {z.tekst && <p className={`text-[15px] ${T.jasny}`}>„{z.tekst}”</p>}
-                <div className="flex gap-2.5">
-                  <Link href={m('rozmowa')} className={`${T.akcjaDruga} flex-1`}>Napisz</Link>
-                  <button type="button" onClick={() => setPytam(z.nazwa)} className="flex min-h-[48px] flex-1 items-center justify-center rounded-[12px] bg-primary-700 text-[15px] font-bold hover:bg-primary-600">Gramy z nimi</button>
+              <article key={z.nazwa} className={`flex flex-col gap-2.5 rounded-xl border p-3 ${T.ramka}`}>
+                <div>
+                  <h3 className="font-semibold">{z.nazwa}</h3>
+                  <div className={`flex flex-wrap items-center gap-x-1.5 text-[13px] ${T.przygaszony}`}>{z.kto}{telefon && <><span>·</span><span className="inline-flex items-center gap-1 text-primary-300"><Check className="h-3 w-3" strokeWidth={3} />{z.numer}</span></>}</div>
+                  {z.tekst && <p className={`mt-1 text-sm ${T.jasny}`}>{z.tekst}</p>}
+                </div>
+                <div className="flex gap-2">
+                  <button type="button" onClick={() => setPytam(z.nazwa)} className={`${T.akcjaZielona} flex-1`}><Check className="h-4 w-4" />Gramy</button>
+                  <Link href={m('rozmowa')} className={`flex min-h-[44px] flex-1 items-center justify-center rounded-[12px] border text-sm font-semibold ${T.ramka}`}>Napisz</Link>
                 </div>
               </article>
             ))}
           </section>
+        ) : (
+          <section aria-label="Kapitan rywali" className={`${T.karta} flex items-center gap-2 p-4`}>
+            <div className="min-w-0 flex-1"><div className={`text-[11px] font-bold uppercase tracking-[0.1em] ${T.przygaszony}`}>Kapitan rywali</div><div className="truncate font-semibold">{kapitan?.kto}</div></div>
+            {telefon && <button type="button" aria-label={`Zadzwoń: ${kapitan?.numer}`} className={PRZYCISK_W_KARCIE}><Phone className="h-4 w-4" /></button>}
+            <Link href={m('rozmowa')} className={T.akcjaDruga}>Napisz</Link>
+          </section>
         )}
-        <MojSklad sklad={sklad} dodaj={(nowi) => setSklad((x) => [...x, ...nowi])} />
-        <Link href={m('sparing-dla-zawodnika')} className={`min-h-[44px] text-center text-[13px] underline ${T.przygaszony}`}>Makieta: zobacz, co widzi zawodnik po wejściu z linku</Link>
-      </Kolumna>
-      <DolnaNawigacja aktywna="mecze" />
+        podSkladem={(
+          <div className="flex flex-col items-start pt-2">
+            {!rywal && wolne > 0 && <button type="button" onClick={zaprosSwoich} className="flex min-h-[44px] items-center gap-2 text-sm font-semibold text-primary-300"><Share2 className="h-4 w-4" />Wyślij link swoim</button>}
+            {wolne > 0 && (reczne ? (
+              <form onSubmit={(e) => { e.preventDefault(); if (imie.trim()) { setSklad((x) => [...x, imie.trim()]); setImie(''); } }} className="flex w-full gap-2">
+                <input aria-label="Imię zawodnika" value={imie} onChange={(e) => setImie(e.target.value)} placeholder="Imię" className={`${poleTekstowe} min-w-0 flex-1`} />
+                <button type="submit" className={T.akcjaDruga}>Dopisz</button>
+              </form>
+            ) : <button type="button" onClick={() => setReczne(true)} className="flex min-h-[44px] items-center gap-2 text-sm font-semibold text-primary-300"><UserPlus className="h-4 w-4" />Dopisz osobę bez konta</button>)}
+            {sklad.length > MIEJSC / 2 && (ekipa
+              ? <p role="status" className={`py-2.5 text-sm ${T.jasny}`}>Zapisane. FC Winogrady znajdziesz w zakładce Ekipy.</p>
+              : <button type="button" onClick={() => setEkipa(true)} className={`min-h-[44px] text-left text-sm ${T.przygaszony}`}>Gracie częściej? <span className="underline">Zapisz ten skład jako ekipę</span></button>)}
+          </div>
+        )}
+        dolny={<DolnaNawigacja aktywna="mecze" />}
+      />
       {pytam && (
         <Okno tytul={`Gracie z ${pytam}?`} zamknij={() => setPytam(null)}>
           <p className={T.jasny}>Ogłoszenie zniknie z listy, a pozostałe dwie drużyny dowiedzą się, że termin jest zajęty. Każdy kapitan zbiera swój skład.</p>
@@ -432,34 +580,31 @@ export function SparingZgloszenia() {
           <button type="button" onClick={() => setPytam(null)} className={`${T.akcjaDruga} w-full`}>Jeszcze nie</button>
         </Okno>
       )}
-    </Ekran>
+    </>
   );
 }
 
-// ------------------------------------ a team member opens the squad link
+// ------------------------------------ 5. a player opening the squad link
 
 export function SparingDlaZawodnika() {
   const [gram, setGram] = useState<boolean | null>(null);
   return (
-    <Ekran zDolem>
-      <Kolumna className="flex flex-col gap-5 pt-10">
-        <p className={T.jasny}>Kuba zbiera skład FC Winogrady</p>
-        <h1 className="font-display text-[42px] font-extrabold leading-none tracking-[-0.02em]">Grasz z nami w sobotę?</h1>
-        <dl className={`${T.karta} divide-y divide-[#1d4a32] px-4`}>
-          {[['Kiedy', 'Sobota, 9 stycznia, 18:00'], ['Gdzie', 'Orlik Winogrady, Poznań'], ['Z kim', 'Czwartek Rataje, 7 na 7'], ['Skład', `${gram ? 5 : 4}/${MIEJSC}: Kuba, Bartek, Olek, Michał${gram ? ', Ty' : ''}`]].map(([k, w]) => (
-            <div key={k} className="flex gap-4 py-3.5"><dt className={`w-14 shrink-0 text-sm ${T.przygaszony}`}>{k}</dt><dd className="min-w-0 text-[15px] font-semibold">{w}</dd></div>
-          ))}
-        </dl>
-        {gram !== null && <p role="status" className="font-semibold">{gram ? 'Jesteś w składzie. Do zobaczenia w sobotę.' : 'Dzięki, Kuba wie, że Cię nie będzie.'}</p>}
-      </Kolumna>
-      <DolnyPasek>
-        {gram === null ? (
-          <div className="flex gap-2.5">
-            <button type="button" onClick={() => setGram(false)} className={`${T.akcjaDruga} min-h-[56px]`}>Nie mogę</button>
-            <button type="button" onClick={() => setGram(true)} className={`${T.akcja} flex-1`}>Gram</button>
-          </div>
-        ) : <button type="button" onClick={() => setGram(null)} className={`${T.akcjaDruga} w-full`}>Zmień odpowiedź</button>}
-      </DolnyPasek>
-    </Ekran>
+    <StronaSparingu
+      rywal="Czwartek Rataje"
+      sklad={gram ? [...SKLAD, 'Ty'] : SKLAD}
+      skladRywala={SKLAD_RYWALA}
+      gra={!!gram}
+      telefon={false}
+      nadLicznikiem={gram === null
+        ? <p className={`text-sm ${T.jasny}`}>Kuba zaprasza Cię do składu <b className="text-white">FC Winogrady</b>.</p>
+        : <p role="status" className="text-sm font-semibold">{gram ? 'Jesteś w składzie FC Winogrady.' : 'Kuba wie, że Cię nie będzie.'}</p>}
+      dolny={(
+        <PasekAkcji gora="od drużyny" dol="80 zł">
+          {gram === null
+            ? <><button type="button" onClick={() => setGram(true)} className="min-h-[52px] rounded-[14px] bg-accent-500 px-5 text-[17px] font-bold text-[#1a1205]">Dołącz</button><button type="button" onClick={() => setGram(false)} className={`${T.akcjaDruga} whitespace-nowrap`}>Nie mogę</button></>
+            : <button type="button" onClick={() => setGram(null)} className={T.akcjaDruga}>{gram ? 'Wypisz się' : 'Jednak gram'}</button>}
+        </PasekAkcji>
+      )}
+    />
   );
 }
