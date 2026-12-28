@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { ArrowRight, ArrowUp, RotateCcw, X } from 'lucide-react';
 import { clsx } from 'clsx';
-import type { Field } from '@/types';
 import { WARSTWA } from '@/lib/warstwy';
 import { useBlokadaPrzewijania } from '@/lib/blokadaPrzewijania';
 import { useOknoCzatu } from '@/lib/oknoCzatu';
@@ -14,8 +13,10 @@ import { withCount } from '@/lib/plural';
 import { sportLabel } from '@/lib/sports';
 import { zapytajBojo } from '@/lib/asystent/klient';
 import { FORMAT_LABEL } from '@/lib/turniejEtykiety';
-import { przekazDoKreatora, ustawOknoAsystenta } from '@/lib/asystent/okno';
-import { brakujeMeczowi, brakujeTurniejowi, cenaOdOsoby, meczDoZapisu, turniejDoZapisu } from '@/lib/asystent/utworz';
+import { ustawOknoAsystenta } from '@/lib/asystent/okno';
+import { groupIdFromPathname } from '@/lib/ekipaZeSciezki';
+import { getGroup } from '@/lib/groups';
+import { brakujeMeczowi, brakujeTurniejowi, cenaOdOsoby, meczDoZapisu, turniejDoZapisu, type MiejsceZRozmowy } from '@/lib/asystent/utworz';
 import { displayName, useAuth } from '@/lib/auth';
 import { createEvent } from '@/lib/events';
 import { createTurniej } from '@/lib/turnieje';
@@ -27,6 +28,7 @@ import {
   type LinkAsystenta, type MeczZRozmowy, type TurniejZRozmowy, type WiadomoscAsystenta,
 } from '@/lib/asystent/mecz';
 import KartaGotowe from './KartaGotowe';
+import MapaAsystenta from './MapaAsystenta';
 import PoczatekAsystenta from './PoczatekAsystenta';
 import WyborBoiska from './WyborBoiska';
 import WyborWidocznosci from './WyborWidocznosci';
@@ -57,7 +59,9 @@ export default function OknoAsystenta({ otwarte }: { otwarte: boolean }) {
   const [wpisy, setWpisy] = useState<Wpis[]>([]);
   const [mecz, setMecz] = useState<MeczZRozmowy | null>(null);
   const [turniej, setTurniej] = useState<TurniejZRozmowy | null>(null);
-  const [boisko, setBoisko] = useState<Field | null>(null);
+  const [boisko, setBoisko] = useState<MiejsceZRozmowy | null>(null);
+  const [naMapie, setNaMapie] = useState(false);
+  const [ekipa, setEkipa] = useState<{ id: string; nazwa: string; sport?: string; miejsce?: string } | null>(null);
   /** Tournament only: the place stays as written, without a venue. */
   const [samaNazwa, setSamaNazwa] = useState(false);
   const [tworze, setTworze] = useState(false);
@@ -78,13 +82,29 @@ export default function OknoAsystenta({ otwarte }: { otwarte: boolean }) {
   useEffect(() => {
     if (!otwarte) return;
     document.documentElement.dataset.asystent = '1';
-    const klawisz = (e: KeyboardEvent) => { if (e.key === 'Escape') ustawOknoAsystenta(false); };
+    const klawisz = (e: KeyboardEvent) => { if (e.key === 'Escape') { if (naMapie) setNaMapie(false); else ustawOknoAsystenta(false); } };
     window.addEventListener('keydown', klawisz);
     return () => {
       delete document.documentElement.dataset.asystent;
       window.removeEventListener('keydown', klawisz);
     };
-  }, [otwarte]);
+  }, [otwarte, naMapie]);
+
+  // Opened from a squad's page (or its form): the match belongs to that squad.
+  // Elsewhere a conversation already started keeps the squad it began with.
+  useEffect(() => {
+    if (!otwarte) return;
+    const id = groupIdFromPathname(pathname)
+      ?? (pathname === '/wydarzenia/nowe' ? new URLSearchParams(window.location.search).get('group') : null);
+    if (!id) { if (!wpisy.length) setEkipa(null); return; }
+    if (id === ekipa?.id) return;
+    let aktualne = true;
+    getGroup(id)
+      .then((g) => { if (aktualne && g) setEkipa({ id, nazwa: g.name, sport: g.sport, miejsce: g.fieldName }); })
+      .catch(() => {});
+    return () => { aktualne = false; };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [otwarte, pathname]);
 
   // Not on a phone: the keyboard would cover the example.
   useEffect(() => { if (otwarte && komputer) pole.current?.focus(); }, [otwarte, komputer]);
@@ -115,6 +135,7 @@ export default function OknoAsystenta({ otwarte }: { otwarte: boolean }) {
         mecz,
         turniej,
         boisko: boisko?.name,
+        ekipa: ekipa ? { sport: ekipa.sport, miejsce: ekipa.miejsce } : undefined,
       });
       if (nr !== rozmowa.current) return;
       setWpisy([...noweWpisy, { rola: 'assistant', tekst: odp.odpowiedz, przyciski: odp.przyciski, link: odp.link }]);
@@ -144,14 +165,6 @@ export default function OknoAsystenta({ otwarte }: { otwarte: boolean }) {
     setWpisy([]); setMecz(null); setTurniej(null); setBoisko(null); setSamaNazwa(false); setTekst(''); setBlad(null); setCzekam(false);
   };
 
-  const naMape = () => {
-    if (!mecz) return;
-    przekazDoKreatora(mecz);
-    odNowa();
-    ustawOknoAsystenta(false);
-    if (pathname !== '/wydarzenia/nowe') router.push('/wydarzenia/nowe');
-  };
-
   // The one place where something comes into being, always from a click.
   const utworz = async () => {
     if (!user || tworze) return;
@@ -170,8 +183,8 @@ export default function OknoAsystenta({ otwarte }: { otwarte: boolean }) {
         toast('Turniej utworzony');
         cel = `/turnieje/${id}`;
       } else if (mecz && boisko) {
-        const id = await createEvent(meczDoZapisu(mecz, boisko), user.id, displayName(user), mecz.organizatorGra ?? true);
-        zapiszOstatnieBoisko({ id: boisko.id, name: boisko.name, lat: boisko.lat, lng: boisko.lng, address: boisko.address });
+        const id = await createEvent(meczDoZapisu(mecz, boisko, ekipa?.id), user.id, displayName(user), mecz.organizatorGra ?? true);
+        if (boisko.id) zapiszOstatnieBoisko({ id: boisko.id, name: boisko.name, lat: boisko.lat, lng: boisko.lng, address: boisko.address });
         cel = `/wydarzenia/${id}?utworzono=1`;
       } else return;
       odNowa();
@@ -208,7 +221,7 @@ export default function OknoAsystenta({ otwarte }: { otwarte: boolean }) {
         className="absolute inset-x-0 -bottom-[50vh] top-10 overflow-hidden rounded-t-3xl border border-slate-700 bg-canvas shadow-xl md:bottom-0 md:top-0 md:rounded-none md:border-y-0 md:border-r-0"
       >
        <div
-        className="flex h-[calc(100dvh_-_2.5rem)] flex-col md:h-full"
+        className="relative flex h-[calc(100dvh_-_2.5rem)] flex-col md:h-full"
         style={!komputer && okno.wysokosc !== null ? { height: `calc(${okno.wysokosc}px - 2.5rem)` } : undefined}
        >
         <header className="flex items-center gap-1 border-b border-slate-700 py-2 pl-4 pr-2">
@@ -250,14 +263,16 @@ export default function OknoAsystenta({ otwarte }: { otwarte: boolean }) {
               fraza={propozycja.miejsce!}
               sport={propozycja.sport}
               onWybierz={setBoisko}
-              inne={turniej
-                ? { etykieta: `Zostaw samą nazwę: ${turniej.miejsce}`, onClick: () => setSamaNazwa(true) }
-                : { etykieta: 'Wskażę inne miejsce na mapie', onClick: naMape }}
+              inne={[
+                { etykieta: 'Wskażę na mapie', onClick: () => setNaMapie(true) },
+                ...(turniej ? [{ etykieta: `Zostaw samą nazwę: ${turniej.miejsce}`, onClick: () => setSamaNazwa(true) }] : []),
+              ]}
             />
           )}
           {komplet && maMiejsce && propozycja.publiczny === undefined && (
             <WyborWidocznosci
               rodzaj={turniej ? 'turniej' : 'mecz'}
+              ekipa={turniej ? undefined : ekipa?.nazwa}
               onWybierz={(publiczny) => (turniej ? setTurniej({ ...turniej, publiczny }) : setMecz(mecz && { ...mecz, publiczny }))}
             />
           )}
@@ -284,7 +299,8 @@ export default function OknoAsystenta({ otwarte }: { otwarte: boolean }) {
                 `${opisDaty(mecz.data!).split(' · ')[0]}, ${mecz.godzina}`,
                 boisko?.name ?? null,
                 `${withCount(mecz.gracze!, 'miejsce', 'miejsca', 'miejsc')}, ${cenaOdOsoby(mecz) ? `${String(cenaOdOsoby(mecz)).replace('.', ',')} zł od osoby` : 'bez opłat'}`,
-                mecz.publiczny ? 'Publiczny, każdy może się zapisać' : 'Prywatny, tylko z linku',
+                ekipa ? `Mecz ekipy ${ekipa.nazwa}` : null,
+                mecz.publiczny ? 'Publiczny, każdy może się zapisać' : ekipa ? 'Prywatny, dla ekipy i osób z linkiem' : 'Prywatny, tylko z linku',
               ]}
               przycisk="Utwórz mecz"
               onUtworz={() => void utworz()}
@@ -332,7 +348,22 @@ export default function OknoAsystenta({ otwarte }: { otwarte: boolean }) {
             Asystent AI może się mylić.
             {zostalo !== null && zostalo <= 5 && ` Zostało na dziś: ${withCount(zostalo, 'wiadomość', 'wiadomości', 'wiadomości')}.`}
           </p>
+          {wpisy.length === 0 && !czekam && (
+            <p className={clsx('flex items-center gap-4 text-sm text-slate-700', okno.klawiatura && 'hidden')}>
+              Wolisz formularz?
+              <Link href={ekipa ? `/wydarzenia/nowe?group=${ekipa.id}` : '/wydarzenia/nowe'} onClick={() => ustawOknoAsystenta(false)} className="inline-flex min-h-[44px] items-center font-semibold text-accent-500">Mecz</Link>
+              <Link href="/turnieje/nowe" onClick={() => ustawOknoAsystenta(false)} className="inline-flex min-h-[44px] items-center font-semibold text-accent-500">Turniej</Link>
+            </p>
+          )}
         </form>
+        {naMapie && propozycja && (
+          <MapaAsystenta
+            sport={propozycja.sport}
+            nazwaZRozmowy={propozycja.miejsce}
+            onWybierz={(m) => { setBoisko(m); setNaMapie(false); }}
+            onWstecz={() => setNaMapie(false)}
+          />
+        )}
        </div>
       </section>
     </div>

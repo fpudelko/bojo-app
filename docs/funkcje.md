@@ -144,11 +144,15 @@ podsumowaniu. Opcje (cena, bramkarze, zasady) ustawia się po utworzeniu.
   przycięta jest tylko treść. Okno przycięte w całości odsłaniało stronę między polem
   a klawiaturą, bo Safari nie wlicza tam pływającego paska adresu.
 
-- **Wejścia.** Znak zapytania obok dzwonka (`PrzyciskAsystenta.tsx`; na komputerze
-  „Zrób za mnie”) i wiersz „Opisz mecz, a ja go utworzę” nad formularzem meczu i turnieju
-  (`WejscieAsystenta.tsx`). Oba otwierają tę samą rozmowę. Osobna karta do wklejania
-  („Masz już ogłoszenie?”), która tylko wypełniała formularz, została usunięta decyzją
+- **Wejścia.** Plus „Nowy” na środku dolnego paska (na komputerze przycisk „Nowy”) dla
+  kogoś, kto chce coś utworzyć, znak zapytania obok dzwonka (`PrzyciskAsystenta.tsx`) dla
+  kogoś, kto nie wie, jak coś zrobić, i wiersz „Opisz mecz, a ja go utworzę” nad
+  formularzami (`WejscieAsystenta.tsx`). Wszystkie otwierają tę samą rozmowę. Kto nie jest
+  adminem, ma pod plusem dawny formularz meczu. Formularze zostają w oknie pod „Wolisz
+  formularz?”. Karta do wklejania („Masz już ogłoszenie?”) została usunięta decyzją
   właściciela. Celowo nie dymek czatu: dymek znaczy rozmowy z ludźmi.
+- **Ekipa.** Okno otwarte na stronie ekipy tworzy mecz tej ekipy i podpowiada jej sport
+  oraz boisko.
 - **Okno** (`OknoAsystenta.tsx`): na telefonie prawie cały ekran, od 768 px panel po
   prawej; od 1024 px strona robi mu miejsce (`html[data-asystent]` w `globals.css`).
   Zamknięcie nie kasuje rozmowy, odświeżenie strony tak.
@@ -158,9 +162,10 @@ podsumowaniu. Opcje (cena, bramkarze, zasady) ustawia się po utworzeniu.
   chyba że użytkownik sam to napisał. Pytanie nie zależy od modelu, żeby nie dało się go
   pominąć ani zgadnąć.
 - **Zapis** (`lib/asystent/utworz.ts`) idzie przez `createEvent()` i `createTurniej()`
-  z domyślnymi wartościami formularza. Miejsce spoza katalogu: turniej dostaje samą
-  nazwę, a mecz potrzebuje pinezki, więc przechodzi do formularza na krok z mapą
-  (`PasekWypelnione.tsx`). Nazwy drużyn wkleja się w panelu, gdy turniej już istnieje.
+  z domyślnymi wartościami formularza. Miejsce spoza katalogu wskazuje się na mapie nałożonej na
+  rozmowę (`MapaAsystenta.tsx`), po czym rozmowa toczy się dalej; formularz się nie
+  otwiera. Turniej może też zostać przy samej nazwie miejsca. Nazwy drużyn wkleja się
+  w panelu, gdy turniej już istnieje.
 - **Skąd wie.** `public/llm-context.md` bez części technicznych plus `content/faq.ts`
   (`app/api/asystent/_polecenie.ts`). Aktualizacja `docs/llm-context.md` uczy więc też asystenta.
 - **Granice.** Rolę admina sprawdza serwer, nie tylko przycisk. 30 wiadomości na konto

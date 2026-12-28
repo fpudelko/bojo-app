@@ -17,6 +17,11 @@ describe('mecz z rozmowy', () => {
     expect(meczDoZapisu(MECZ, BOISKO).visibility).toBe('private');
     expect(meczDoZapisu({ ...MECZ, publiczny: true }, BOISKO).visibility).toBe('public');
   });
+  it('pinezka z mapy zapisuje nazwę i adres, a ekipa przechodzi do meczu', () => {
+    const pinezka = { name: 'Łąka', address: 'Polna, Poznań', lat: 52.4, lng: 16.8 };
+    expect(meczDoZapisu(MECZ, pinezka, 'g1')).toMatchObject({ fieldId: undefined, fieldName: 'Łąka', customLocationName: 'Łąka', customAddress: 'Polna, Poznań', lat: 52.4, groupId: 'g1' });
+    expect(meczDoZapisu(MECZ, BOISKO)).toMatchObject({ fieldId: 'b1', customLocationName: undefined, groupId: undefined });
+  });
   it('bez podanej ceny jest bezpłatny i nie śledzi płatności', () => {
     expect(meczDoZapisu(MECZ, BOISKO)).toMatchObject({ costGrosze: 0, trackPayments: false, acceptedPaymentMethods: [], endTime: '21:30' });
   });

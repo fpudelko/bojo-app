@@ -123,14 +123,64 @@ test('rozmowa: dopytanie, boisko, prywatny czy publiczny, mecz utworzony', async
   });
 });
 
-test('miejsce spoza katalogu: reszta z rozmowy czeka w formularzu, na kroku z mapą', async ({ page }) => {
-  await wejdz(page, { odpowiedzi: [{ odpowiedz: 'Dobrze.', mecz: MECZ }] });
+test('miejsce spoza katalogu: mapa w oknie i powrót do rozmowy, bez formularza', async ({ page }) => {
+  const { zapisy } = await wejdz(page, { odpowiedzi: [{ odpowiedz: 'Dobrze.', mecz: { ...MECZ, miejsce: 'łąka za szkołą' } }] });
+  await page.route('**/api/geocode**', (r) => r.fulfill({ json: { display_name: 'Polna, Jeżyce, Poznań, województwo wielkopolskie, 60-535, Polska' } }));
   const okno = await otworz(page);
   await napisz(okno, 'Siatkówka w czwartek 20:30, łąka za szkołą, 12 osób');
-  await okno.getByRole('button', { name: 'Wskażę inne miejsce na mapie' }).click();
-  await expect(page).toHaveURL(/\/wydarzenia\/nowe/);
-  await expect(page.locator('[data-z-rozmowy]')).toContainText('Wskaż miejsce i przejdź dalej');
-  await expect(page.getByRole('heading', { name: 'Gdzie gracie?' })).toBeVisible();
+  await okno.getByRole('button', { name: 'Wskażę na mapie' }).click();
+  const mapa = okno.locator('[data-mapa-asystenta]');
+  await expect(mapa.getByRole('button', { name: 'Wybierz to miejsce' })).toBeDisabled();
+  // Powrót bez wyboru niczego nie gubi.
+  await mapa.getByRole('button', { name: 'Wróć do rozmowy' }).click();
+  await okno.getByRole('button', { name: 'Wskażę na mapie' }).click();
+  await mapa.locator('.leaflet-container').click({ position: { x: 60, y: 220 } });
+  await expect(mapa.getByText(/Polna/)).toBeVisible();
+  await expect(mapa.getByLabel('Nazwa miejsca')).toHaveValue('łąka za szkołą');
+  await zrzut(page, 'mapa');
+  await mapa.getByRole('button', { name: 'Wybierz to miejsce' }).click();
+  await expect(mapa).toHaveCount(0);
+  await expect(page).toHaveURL(/\/moje-gry/);
+  await okno.getByRole('button', { name: /^Prywatny/ }).click();
+  await expect(okno.locator('[data-karta-meczu]')).toContainText('łąka za szkołą');
+  await okno.getByRole('button', { name: 'Utwórz mecz' }).click();
+  await expect(page).toHaveURL(new RegExp(`/wydarzenia/${ID}`));
+  expect(zapisy[0]).toMatchObject({ field_id: null, custom_location_name: 'łąka za szkołą', visibility: 'private' });
+  expect(zapisy[0].lat).toEqual(expect.any(Number));
+});
+
+test('plus „Nowy” otwiera asystenta, a formularz jest o jedno dotknięcie dalej', async ({ page }) => {
+  await wejdz(page);
+  await page.goto('/moje-gry');
+  await page.locator('[data-nowy-z-asystentem]').filter({ visible: true }).click();
+  const okno = page.locator('[data-okno-asystenta]');
+  await expect(okno.getByText('Wolisz formularz?')).toBeInViewport({ ratio: 1 });
+  await zrzut(page, 'plus');
+  await okno.getByRole('link', { name: 'Turniej' }).click();
+  await expect(page).toHaveURL(/\/turnieje\/nowe/);
+  await expect(okno).toBeHidden();
+});
+
+test('na stronie ekipy plus tworzy mecz tej ekipy', async ({ page }) => {
+  const EKIPA = '33333333-3333-4333-8333-333333333333';
+  const { zapytania, zapisy } = await wejdz(page, { odpowiedzi: [{ odpowiedz: 'Dobrze.', mecz: MECZ }] });
+  await page.route('**/rest/v1/groups?*', (r) => {
+    const g = { id: EKIPA, name: 'Czwartkowa', sport: 'siatkówka', join_code: 'ABC', created_at: '2025-01-01T10:00:00Z', field_name: 'Orlik Rolna', group_members: [] };
+    return r.fulfill({ json: (r.request().headers()['accept'] ?? '').includes('pgrst.object') ? g : [g] });
+  });
+  await page.goto(`/wydarzenia/nowe?group=${EKIPA}`);
+  await page.locator('[data-wejscie-asystenta]').click();
+  const okno = page.locator('[data-okno-asystenta]');
+  await expect(okno.getByRole('link', { name: 'Mecz', exact: true })).toHaveAttribute('href', new RegExp(EKIPA));
+  await napisz(okno, 'Czwartek 20:30, 12 osób');
+  await okno.getByRole('button', { name: /Orlik Rolna/ }).click();
+  await expect(okno.getByText('Tylko dla ekipy Czwartkowa i osób z linkiem')).toBeVisible();
+  await okno.getByRole('button', { name: /^Prywatny/ }).click();
+  await expect(okno.locator('[data-karta-meczu]')).toContainText('Mecz ekipy Czwartkowa');
+  await okno.getByRole('button', { name: 'Utwórz mecz' }).click();
+  await expect(page).toHaveURL(new RegExp(`/wydarzenia/${ID}`));
+  expect(zapytania[0]).toMatchObject({ ekipa: { sport: 'siatkówka' } });
+  expect(zapisy[0]).toMatchObject({ group_id: EKIPA });
 });
 
 test('awaria asystenta oddaje tekst i niczego nie tworzy', async ({ page }) => {
@@ -178,6 +228,7 @@ test('bez roli admina nie ma ani przycisku, ani karty', async ({ page }) => {
   await expect(page.getByRole('button', { name: /^Dalej/ }).first()).toBeVisible();
   await expect(page.locator('[data-wejscie-asystenta]')).toHaveCount(0);
   await expect(page.locator('[data-asystent-otworz]')).toHaveCount(0);
+  await expect(page.locator('[data-nowy-z-asystentem]')).toHaveCount(0);
 });
 
 test('tytuły ekranów mieszczą się w jednej linii obok ikon', async ({ page }) => {

@@ -13,8 +13,10 @@ const OPCJE = {
 
 /** Asked by the app, not by the model, so it can never be skipped or guessed:
  *  a private match shown to the whole town cannot be taken back. */
-export default function WyborWidocznosci({ rodzaj, onWybierz }: {
+export default function WyborWidocznosci({ rodzaj, ekipa, onWybierz }: {
   rodzaj: keyof typeof OPCJE;
+  /** Name of the squad the match belongs to: its members see it anyway. */
+  ekipa?: string;
   onWybierz: (publiczny: boolean) => void;
 }) {
   return (
@@ -30,7 +32,7 @@ export default function WyborWidocznosci({ rodzaj, onWybierz }: {
           <Ikona className="h-4 w-4 shrink-0 text-slate-500" />
           <span className="min-w-0 flex-1">
             <span className="block text-sm font-semibold text-white">{tytul}</span>
-            <span className="block text-xs text-slate-500">{opis}</span>
+            <span className="block text-xs text-slate-500">{ekipa && !publiczny ? `Tylko dla ekipy ${ekipa} i osób z linkiem` : opis}</span>
           </span>
         </button>
       ))}

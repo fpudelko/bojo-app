@@ -1,12 +1,20 @@
 // From what the conversation established to a row in the database. Whatever
 // the person did not decide gets the same default as in the ordinary form and
 // can be changed after the match or the tournament exists.
-import type { EventCreate, Field, PaymentMethod } from '@/types';
-import type { TurniejCreate } from '@/types';
+import type { EventCreate, PaymentMethod, TurniejCreate } from '@/types';
 import { addMinutes } from '@/components/events/EventDateTimeField';
 import { DOMYSLNE_ZASADY } from '@/components/turnieje/ZasadyGry';
 import { validatePayments } from '@/lib/eventWizard';
 import type { MeczZRozmowy, TurniejZRozmowy } from './mecz';
+
+/** A venue from the catalogue (a `Field` fits) or a pin put on the map, without `id`. */
+export interface MiejsceZRozmowy {
+  id?: string;
+  name: string;
+  address: string;
+  lat: number;
+  lng: number;
+}
 
 /** What the conversation still has to establish, in the genitive. The venue
  *  and private/public are asked by the app itself. */
@@ -25,7 +33,7 @@ export function cenaOdOsoby(m: MeczZRozmowy): number {
 }
 
 /** Throws in Polish when something required is missing or makes no sense. */
-export function meczDoZapisu(m: MeczZRozmowy, boisko: Field): EventCreate {
+export function meczDoZapisu(m: MeczZRozmowy, boisko: MiejsceZRozmowy, ekipaId?: string): EventCreate {
   const brakuje = brakujeMeczowi(m);
   if (brakuje.length || m.publiczny === undefined) throw new Error(`Brakuje jeszcze: ${brakuje.join(', ') || 'decyzji, czy mecz jest prywatny'}.`);
   const cena = cenaOdOsoby(m);
@@ -45,6 +53,9 @@ export function meczDoZapisu(m: MeczZRozmowy, boisko: Field): EventCreate {
     fieldName: boisko.name,
     lat: boisko.lat,
     lng: boisko.lng,
+    customLocationName: boisko.id ? undefined : boisko.name,
+    customAddress: boisko.id ? undefined : boisko.address || undefined,
+    groupId: ekipaId,
     title: m.tytul,
     description: m.opis,
     date: m.data!,
@@ -63,7 +74,7 @@ export function meczDoZapisu(m: MeczZRozmowy, boisko: Field): EventCreate {
 }
 
 /** `boisko` is null when the organiser keeps the place as they wrote it. */
-export function turniejDoZapisu(t: TurniejZRozmowy, boisko: Field | null): TurniejCreate {
+export function turniejDoZapisu(t: TurniejZRozmowy, boisko: MiejsceZRozmowy | null): TurniejCreate {
   const brakuje = brakujeTurniejowi(t);
   if (brakuje.length || t.publiczny === undefined) throw new Error(`Brakuje jeszcze: ${brakuje.join(', ') || 'decyzji, czy turniej jest prywatny'}.`);
   return {

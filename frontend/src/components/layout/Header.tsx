@@ -7,6 +7,7 @@ import { Plus, LogOut, User, Settings } from 'lucide-react';
 import { clsx } from 'clsx';
 import { useAuth, displayName, avatarUrl } from '@/lib/auth';
 import { useAdmin } from '@/lib/admin';
+import { ustawOknoAsystenta } from '@/lib/asystent/okno';
 import { hasManagedVenue } from '@/lib/api';
 import { ADMIN_LINKS } from '@/lib/adminLinks';
 import { LogoIcon } from '@/components/Logo';
@@ -61,6 +62,8 @@ interface HeaderProps {
    *  przewijaniu; przyklejony był za wysoki (ćwierć ekranu telefonu). */
   banerTurnieju?: boolean;
 }
+
+const KLASA_NOWEGO = 'inline-flex items-center gap-1.5 whitespace-nowrap px-3.5 py-2 rounded-xl text-sm font-bold bg-accent-500 text-[#1a1205] shadow-sm hover:bg-accent-400 active:scale-[0.97] transition-all';
 
 /** Czy konto zarządza obiektem — wspólne dla kolejnych montaży nagłówka. */
 let obiektKonta: { userId: string; ma: boolean } | null = null;
@@ -208,15 +211,18 @@ export default function Header({
                     </Link>
                   )}
                   {isAdmin && <AdminMenu pathname={pathname} />}
-                  <PrzyciskAsystenta zPodpisem />
+                  <PrzyciskAsystenta />
                   <NotificationBell />
                   {SHOW_TURNIEJE && <PrzyciskRozmow />}
-                  <Link
-                    href="/wydarzenia/nowe"
-                    className="inline-flex items-center gap-1.5 whitespace-nowrap px-3.5 py-2 rounded-xl text-sm font-bold bg-accent-500 text-[#1a1205] shadow-sm hover:bg-accent-400 active:scale-[0.97] transition-all"
-                  >
-                    <Plus className="w-4 h-4" /> Nowy mecz
-                  </Link>
+                  {isAdmin ? (
+                    <button type="button" onClick={() => ustawOknoAsystenta(true)} aria-label="Nowy mecz albo turniej" data-nowy-z-asystentem className={KLASA_NOWEGO}>
+                      <Plus className="w-4 h-4" /> Nowy
+                    </button>
+                  ) : (
+                    <Link href="/wydarzenia/nowe" className={KLASA_NOWEGO}>
+                      <Plus className="w-4 h-4" /> Nowy mecz
+                    </Link>
+                  )}
                   <Link
                     href="/profil"
                     className="text-sm text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 max-w-[140px] truncate flex items-center gap-1.5 transition-colors"

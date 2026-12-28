@@ -121,6 +121,8 @@ describe('maski zrzutów', () => {
         'data-brakuje-do-kompletu',
         'data-karta-meczu',
         'data-licznik-meczu',
+        'data-mapa-asystenta',
+        'data-nowy-z-asystentem',
         'data-okno-asystenta',
         'data-okno-po-zapisie',
         'data-pasek-dolny',
@@ -133,7 +135,6 @@ describe('maski zrzutów', () => {
         'data-termin-meczu',
         'data-wejscie-asystenta',
         'data-wybor-boiska',
-        'data-z-rozmowy',
         'data-zrzut-maskuj',
       ]);
   });
