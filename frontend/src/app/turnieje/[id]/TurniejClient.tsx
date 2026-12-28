@@ -1,6 +1,6 @@
 'use client';
 
-import Okladka from '@/components/ui/Okladka';
+import { BiletZGrafika } from '@/components/turnieje/GrafikaTurnieju';
 import { PUSTA_TABELA } from '@/content/asystentTurnieju';
 import WierszMeczu from '@/components/turnieje/WierszMeczu';
 import { etykietaWpisowego, kwotaWpisowego, maWpisowe } from '@/lib/turniejWpisowe';
@@ -900,15 +900,6 @@ export default function TurniejClient() {
         <div className={ukladInfo}>
         <div className={kolumnaInfo}>
         <div className="order-1 space-y-4 empty:hidden lg:order-none">
-        {/* OKŁADKA na stronie turnieju, nie tylko jako miniatura na liście
-            (decyzja właściciela z 2026-11-08). Organizator wgrywał ją
-            w Ustawieniach i nie widział jej nigdzie poza `/turnieje`. */}
-        {/* Tylko na Info: na pozostałych zakładkach zdjęcie spychało terminarz
-            i tabelę poniżej pierwszego ekranu (audyt 7, Z-6). */}
-        {turniej.okladkaUrl && aktywna === 'info' && (
-          <Okladka url={turniej.okladkaUrl} opis={`Okładka: ${turniej.nazwa}`} />
-        )}
-
         {/* Pasek tożsamości — widoczny na KAŻDEJ zakładce, w jednej linii.
             Pełny opis (termin, miejsce, format, zasady, wpisowe, organizator,
             opis, regulamin) mieszka dziś w zakładce „Info" (niżej) — tu
@@ -940,6 +931,9 @@ export default function TurniejClient() {
               onWyslijLink={() => void udostepnij()}
             />
           </div>
+          {/* PLAKAT OBOK DATY (2026-12-28, wybór właściciela): nad kartą
+              pionowy plakat wypełniał pierwszy ekran i spychał termin na dół. */}
+          <BiletZGrafika url={turniej.okladkaUrl} opis={`Okładka: ${turniej.nazwa}`}>
           <p className="mt-2 font-display text-[26px] font-extrabold leading-tight tracking-[-0.02em] text-white">
             {wielkaLitera(etykietaTerminuTurnieju(turniej))}
           </p>
@@ -948,6 +942,7 @@ export default function TurniejClient() {
           {turniej.godzinaStartu && !(turniej.dataKonca && turniej.dataKonca > turniej.dataStartu) && (
             <p className="font-display text-xl font-bold text-accent-500">{turniej.godzinaStartu.slice(0, 5)}</p>
           )}
+          </BiletZGrafika>
           <div className="mt-3 flex items-start gap-2.5 border-t border-slate-700 pt-3 text-sm">
             <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
             {(turniej.miejsceNazwa || turniej.miasto || turniej.miejsceAdres) ? (

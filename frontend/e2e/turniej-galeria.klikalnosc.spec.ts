@@ -149,6 +149,22 @@ test.describe('turniej — galeria i sponsorzy na zakładce Info', () => {
     await expect(page.getByRole('dialog')).toHaveCount(0);
   });
 
+  test('pionowy plakat stoi obok daty, a nie nad nią', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.route('**/storage/v1/**', (route) =>
+      route.fulfill({ status: 200, contentType: 'image/png', body: PNG }));
+    await page.route('**/rest/v1/turnieje?**', (route) => {
+      const t = { ...TURNIEJ, okladka_url: 'https://placeholder.supabase.co/storage/v1/object/public/covers/t/cover?t=1&kadr=0.700' };
+      const obiekt = (route.request().headers()['accept'] ?? '').includes('pgrst.object');
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(obiekt ? t : [t]) });
+    });
+    await page.goto(`/turnieje/${ID}?tab=info`);
+    const plakat = await page.getByRole('button', { name: 'Powiększ okładkę' }).boundingBox();
+    const data = await page.getByText(/1 czerwca/).first().boundingBox();
+    expect(data!.x + data!.width).toBeLessThanOrEqual(plakat!.x);
+    expect(data!.y).toBeLessThan(plakat!.y + plakat!.height);
+  });
+
   test('przycisk „Zamknij” w podglądzie da się kliknąć', async ({ page }) => {
     await page.goto(`/turnieje/${ID}?tab=info`);
     await page.getByRole('button', { name: 'Otwórz zdjęcie 2' }).click();
