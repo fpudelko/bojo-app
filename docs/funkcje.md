@@ -108,6 +108,17 @@ wszystko sam, a kapitanom wkleja gotową wiadomość z wolnymi godzinami.
   rezerwową.
 - `/admin/rozgrywki/pokaz`: przykład w pamięci, nic nie zapisuje.
 
+## Propozycja turnieju (tylko admin, od 2026-12-28)
+
+`/admin/turniej` pokazuje adminom proponowany format: grupy po 3 drużyny w jeden wieczór,
+pierwsza do 1/8, druga do baraży, trzecia odpada. Strona ma symulator wieczoru, zmyślony sezon
+i grafiki rysowane z linii boiska i litery B z logo.
+
+- **Miejsce, daty, kwoty i pytania są w bazie** (`strony_robocze`, klucz `turniej`, `234`), nie
+  w kodzie: repo jest publiczne. Bez wiersza strona pokazuje sam format. Nie dopisuj tych danych
+  do `content/` ani do komponentu.
+- Liczenie: `lib/turniejTrojki.ts`. To osobny format od `lib/rozgrywki.ts` (grupy po 4).
+
 ## Gdzie jest spis tras
 
 Celowo nie utrzymujemy tu inwentarza tras i komponentów — agent znajdzie je szybciej

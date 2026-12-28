@@ -123,6 +123,7 @@ lista tego, co zostało do domknięcia, jest wykonywalna, a nie pamiętana.
 | `obiekt_cennik` | `226` | Stawka za godzinę: dzień tygodnia × przedział. Brak wiersza = zamknięte, więc godziny otwarcia nie mają osobnej tabeli. **Tylko admin** |
 | `obiekt_rezerwacje` | `226` | Rezerwacje i blokady. Nakładania pilnuje EXCLUDE (błąd `23P01`), nie kod. Trzyma telefon i e-mail osób bez konta, stąd **tylko admin**, także do odczytu |
 | `rozgrywki_robocze` | `232` | Robocze rozgrywki wielotygodniowe jako dokument `jsonb`. **Tylko autor, gdy jest adminem** (inny admin nie) |
+| `strony_robocze` | `234` | Treść nieogłoszonych stron, `jsonb` na stronę. **Tylko admin** (każdy) |
 | `venue_schedules` | `008` | Godziny otwarcia obiektu |
 | `venue_pricing` | `008` | Cennik obiektu |
 | `match_results` | `011` | Wyniki meczów |
@@ -343,6 +344,7 @@ Te warto znać, bo wyjaśniają, dlaczego coś działa tak, a nie inaczej:
 | `231_organizator_cyklu` | **Admin ustawia organizatora całego cyklu (2026-12-23).** `turnieje.organizator_widoczny` i `turniej_cykle.organizator_widoczny` (NULL = reguła ekranu) oraz `ustaw_cykl()` (tylko `profiles.is_admin`): organizator po e-mailu, podpis i widoczność wszystkich turniejów cyklu w jednej transakcji. Tabela `turniej_cykle_zaproszenia` (bez polityk, czytają ją tylko funkcje): jednorazowy link `/o/<kod>` z przejęciem cyklu, `utworz_zaproszenie_cyklu()`, `zaproszenie_cyklu_info()`, `przyjmij_zaproszenie_cyklu()` |
 | `232_rozgrywki_robocze` | **Robocze rozgrywki wielotygodniowe (2026-12-28), widzi je wyłącznie autor.** Tabela `rozgrywki_robocze`: jeden dokument `jsonb` na wiersz i `wersja` przeciw nadpisaniu z drugiego okna. RLS: `autor = auth.uid()` i `czy_admin()`, więc inny admin też nie widzi; `anon` bez uprawnień. Osobno od `turnieje`, bo tamte czyta każdy, także szkice. Automatem |
 | `233_kolejnosc_meczow_turnieju` | **Przestawianie meczów w terminarzu (2026-12-28, prośba właściciela).** `zapisz_kolejnosc_meczow(turniej, mecze, przerwy, powiadom)`: godziny, boiska i numery wielu meczów oraz godziny przerw w jednej transakcji. `czy_zarzadza_turniejem()`, tylko mecze `zaplanowany` i boiska tego turnieju; numery idą przez wartości ujemne, bo indeks `(turniej_id, numer)` jest sprawdzany od razu. Powiadomienie `turniej_zmiana_terminu` tylko na życzenie i tylko do drużyn, którym zmieniła się godzina albo boisko. Bez nowych tabel. |
+| `234_strony_robocze` | **Treść stron przed ogłoszeniem (2026-12-28), czyta ją wyłącznie admin.** Tabela `strony_robocze` (`klucz`, `tresc` jsonb). Szablon jest w kodzie, a miejsce, daty i kwoty tutaj, bo repo i paczka JS są publiczne. Automatem |
 
 **Powiadomienia mogą powstawać wyłącznie z wyzwalaczy albo z wąsko uprawnionych
 funkcji RPC** (np. `zglos_brak_pelnej_nazwy`, `086`) — nigdy z gołego INSERT-a
