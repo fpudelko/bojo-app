@@ -4,7 +4,7 @@ import PoleDaty from '@/components/ui/PoleDaty';
 import TimeSelect from '@/components/ui/TimeSelect';
 import { dzisLokalnie } from '@/lib/eventDates';
 
-const CZASY_GRY = [30, 45, 60, 75, 90, 105, 120, 150, 180];
+export const CZASY_GRY = [30, 45, 60, 75, 90, 105, 120, 150, 180];
 
 /** HH:MM plus N minutes; null when it would roll past midnight (no end time then). */
 export function addMinutes(time: string, minutes: number): string | null {

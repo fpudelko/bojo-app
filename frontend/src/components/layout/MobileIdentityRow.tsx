@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useAuth, displayName, avatarUrl } from '@/lib/auth';
 import NotificationBell from './NotificationBell';
 import PrzyciskRozmow from './PrzyciskRozmow';
+import PrzyciskAsystenta from '@/components/asystent/PrzyciskAsystenta';
 import { SHOW_TURNIEJE } from '@/lib/features';
 
 /**
@@ -21,6 +22,7 @@ export default function MobileIdentityRow() {
   const userAvatar = avatarUrl(user);
   return (
     <div className="flex shrink-0 items-center gap-1">
+      <PrzyciskAsystenta />
       <NotificationBell />
       {SHOW_TURNIEJE && <PrzyciskRozmow />}
       <Link href="/profil" aria-label="Twój profil" className="shrink-0">
