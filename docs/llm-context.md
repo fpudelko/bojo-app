@@ -367,7 +367,7 @@ liczb. Sekcja znika u kogoś, kto nie grał w żadnym turnieju.
 **Co widać bez konta.** Nazwa turnieju, format, terminarz, wynik, tabela i od 2026-12-10
 także skład drużyny (imiona i nazwiska zawodników) są publiczne: widzi je każdy, także
 niezalogowany. Wyjątek: turniej z włączonym „Ukryj składy drużyn” (np. dzieci), gdzie skład
-widzi kapitan, organizator i prowadzący mecze. Konta wymaga „To ja” (przypięcie się do wpisu w składzie), dołączenie do
+widzi kapitan, organizator i osoby wpisujące wyniki. Konta wymaga „To ja” (przypięcie się do wpisu w składzie), dołączenie do
 drużyny i statystyki graczy turnieju.
 
 **Mechanika.** Tabele `turnieje`, `turniej_druzyny`, `turniej_zawodnicy`, `turniej_grupy`,
@@ -545,16 +545,18 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
 
-### 2026-12-28 (6) — Turniej w Bojo: „Kto pomaga przy turnieju” zamiast „Ludzie”
+### 2026-12-28 (6) — Turniej w Bojo: ustawienia w trzech grupach, osobna zakładka „Ekran i plakat”
 
-PROBLEM: w ustawieniach turnieju w Bojo wiersz „Ludzie” pokazywał same imiona, więc
-organizator nie wiedział, kim te osoby są i co mogą zrobić.
+PROBLEM: ustawienia turnieju w Bojo były listą dziesięciu wierszy z długimi opisami, wiersz
+„Ludzie” nie mówił, kim są wymienione osoby, a „Dzień turnieju” krył telewizor i plakat.
 
-ROZWIĄZANIE BOJO: wiersz nazywa się „Kto pomaga przy turnieju” i mówi, że te osoby mogą
-wpisywać wyniki albo zmieniać ustawienia; imiona stoją przy roli (współorganizator, prowadzi
-mecze). Zaproszenie linkiem jest pierwsze, e-mail niżej.
+ROZWIĄZANIE BOJO: ustawienia turnieju w Bojo mają grupy Rozgrywki, Drużyny i Dostęp, a pod
+każdą nazwą jedną linię z tym, co jest ustawione. Osoby pomagające są w wierszu
+„Współorganizatorzy”; ktoś z rolą „Tylko wyniki” prowadzi mecze, ale nie zmienia ustawień.
+Wyniki na telewizorze, ogłoszenie, plakat z kodem QR i instrukcja są w zakładce „Ekran i plakat”.
 
-MECHANIKA: `opisPomocnikow()` w `lib/turniejEtykiety.ts`, `PanelClient.tsx`. Bez migracji.
+MECHANIKA: `PanelClient.tsx` (`?tab=ekran`), `lib/sekcjeUstawien.ts`,
+`podpisWspolorganizatorow()` w `lib/turniejEtykiety.ts`. Bez migracji.
 
 ### 2026-12-28 (5) — Turniej w Bojo: lista drużyn i grupy domyślnie tylko do oglądania
 

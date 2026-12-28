@@ -228,10 +228,10 @@ describe('maile — poczta jako zapas bez pusha (Z-1)', () => {
 });
 
 describe('zaproszenie do turnieju (192)', () => {
-  it('prowadzący: przycisk „Dołącz jako prowadzący mecze” z linkiem zaproszenia', () => {
+  it('tylko wyniki: przycisk „Dołącz do wpisywania wyników” z linkiem zaproszenia', () => {
     const m = tresc(dane('zaproszenie_do_turnieju'), cfg)!;
-    expect(m.temat).toBe('Franek zaprasza Cię do prowadzenia meczów: Gramy dla Marysi!');
-    expect(doHtml(m, cfg)).toContain('Dołącz jako prowadzący mecze');
+    expect(m.temat).toBe('Franek zaprasza Cię do wpisywania wyników: Gramy dla Marysi!');
+    expect(doHtml(m, cfg)).toContain('Dołącz do wpisywania wyników');
     expect(doTekstu(m)).toContain('https://bojo.pl/o/ABCD1234');
     expect(doHtml(m, cfg)).toContain('https://bojo.pl/o/ABCD1234');
   });

@@ -503,14 +503,14 @@ export function tresc(d: Dane, cfg: Konfiguracja): Mail | null {
       const wspol = d.rola === 'wspolorganizator';
       const kto = d.zapraszajacy || 'Organizator';
       return {
-        temat: `${kto} zaprasza Cię do ${wspol ? 'współorganizowania' : 'prowadzenia meczów'}: ${d.turniej_nazwa}`,
+        temat: `${kto} zaprasza Cię do ${wspol ? 'współorganizowania' : 'wpisywania wyników'}: ${d.turniej_nazwa}`,
         naglowek,
         bloki: [
-          { typ: 'akapit', tekst: `${kto} zaprasza Cię do turnieju „${d.turniej_nazwa}” w Bojo jako ${wspol ? 'współorganizatora' : 'prowadzącego mecze'}.` },
+          { typ: 'akapit', tekst: `${kto} zaprasza Cię do turnieju „${d.turniej_nazwa}” w Bojo ${wspol ? 'jako współorganizatora' : 'do wpisywania wyników'}.` },
           { typ: 'akapit', tekst: wspol
             ? 'Współorganizator może wszystko co organizator: drużyny, terminarz, wyniki i ustawienia turnieju, poza jego usunięciem.'
-            : 'Prowadzący mecze startuje mecze, prowadzi zegar i wpisuje gole, kartki i wynik.' },
-          { typ: 'przycisk', etykieta: wspol ? 'Dołącz jako współorganizator' : 'Dołącz jako prowadzący mecze',
+            : 'Startujesz mecze, prowadzisz zegar i wpisujesz gole, kartki i wynik.' },
+          { typ: 'przycisk', etykieta: wspol ? 'Dołącz jako współorganizator' : 'Dołącz do wpisywania wyników',
             opis: 'Otwórz zaproszenie, zaloguj się albo załóż konto i przyjmij rolę:', url: link },
           { typ: 'drobne', tekst: 'Link działa raz. Jeśli nie spodziewasz się tego zaproszenia, po prostu zignoruj tę wiadomość.' },
         ],

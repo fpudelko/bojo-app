@@ -6104,6 +6104,13 @@ Powód: przejście organizatora od pustego turnieju do pierwszego gwizdka
   `akcjeTurnieju.test.ts` pilnuje, że każda kotwica istnieje.
 - **Ustawienia → Ogólne** to zwinięte wiersze z bieżącą wartością (`WierszUstawien.tsx`),
   adres `?tab=ustawienia&sekcja=<klucz>` (`lib/sekcjeUstawien.ts`) otwiera konkretny.
+  Od 2026-12-28 w trzech grupach (Rozgrywki, Drużyny, Dostęp), pod nazwą **jedna linia**:
+  co jest ustawione, bez wyjaśnień. „Odwołaj / usuń” to ciche linki na dole, nie wiersz.
+  Osoby: „Współorganizatorzy” z liczbą (`podpisWspolorganizatorow()`), po rozwinięciu
+  listy „Współorganizatorzy” i „Tylko wyniki” (w bazie dalej rola `prowadzacy`).
+- **Ustawienia → Ekran i plakat** (`?tab=ekran`, dawny wiersz „Dzień turnieju”): układ na
+  telewizor, ogłoszenie i kod QR zbiórki, plakat, instrukcja. Z telefonu także link
+  „Telewizor i plakat” na górze „Prowadź”. Stary adres `sekcja=dzien` otwiera tę zakładkę.
 - **Wklejanie list** drużyn i zawodników (`WklejListe.tsx`, `rozbijListe()`): numery z przodu
   znikają, powtórki i nadmiar są wypisane przed zapisem.
 - **Jedna zakładka „Drużyny”**: kto zarządza, dostaje narzędzia z panelu; stary adres
@@ -6488,8 +6495,8 @@ wyliczona jako szary pas z ikoną; legenda awansu nad tabelami; nagłówek stron
     ma strzelców) albo `PLAKAT_KOSZYKOWKA` („Każdy punkt…”, klasyfikacja punktujących) po
     `rodzajWyniku()` z `lib/turniejEtykiety.ts`. Ten sam helper steruje resztą słów zależnych
     od sportu: `maBramkarza()` (wyróżnienie „Najlepszy bramkarz” tylko w piłce),
-    `coTrafiDoProfilu()` (potwierdzenie „To ja”), `opisRoliProwadzacego()` (panel, „Kto pomaga
-    przy turnieju”) i `opisUkladu()` w `lib/ekranTurnieju.ts` (opisy w „Wyniki na TV”). **A4 i A3 mają ten sam układ** (proporcje
+    `coTrafiDoProfilu()` (potwierdzenie „To ja”), `opisRoliProwadzacego()` (panel,
+    „Współorganizatorzy”) i `opisUkladu()` w `lib/ekranTurnieju.ts` (opisy w „Wyniki na TV”). **A4 i A3 mają ten sam układ** (proporcje
     1 : √2): rozmiary w `em` od `font-size: 2.1cqw` arkusza, format zmienia wyłącznie
     `@page size` (`?format=A3` w adresie, `adresPlakatu()`). Na wydruku widać tylko arkusz
     (`visibility` w `@media print`), marginesy 0, `print-color-adjust: exact`, jedna strona.
@@ -6645,8 +6652,8 @@ wyliczona jako szary pas z ikoną; legenda awansu nad tabelami; nagłówek stron
   „Edytuj” w panelu ma podzakładki Terminarz, Drużyny, Wygląd strony (`?tab=wyglad`: okładka,
   nazwa, opis, regulamin, galeria, sponsorzy, prośba o wygląd) i Ustawienia (`?tab=ustawienia`:
   ludzie przy turnieju, tablica wyników, termin, areny, zasady, zapisy); pasek zapisu wspólny.
-  Link „Zarządzaj galerią” na stronie turnieju prowadzi do Wyglądu. W „Kto pomaga przy turnieju”
-  obok dodawania po e-mailu jest „Zaproś linkiem (prowadzący mecze | współorganizator)”:
+  Link „Zarządzaj galerią” na stronie turnieju prowadzi do Wyglądu. W „Współorganizatorzy”
+  obok dodawania po e-mailu jest „Zaproś linkiem (tylko wyniki | współorganizator)”:
   `utworzZaproszenieOsoby()` daje kod, `tekstZaproszeniaOsoby()` składa wiadomość z linkiem
   `/o/<kod>`, która ląduje w schowku i w polu do skopiowania. Bojo nie wysyła maila.
   `/o/[kod]` pokazuje, kto i do czego zaprasza; niezalogowany idzie przez
@@ -6721,9 +6728,9 @@ wyliczona jako szary pas z ikoną; legenda awansu nad tabelami; nagłówek stron
   potwierdzenia, potem `resetujMecz()` (`lib/turniejMecze.ts`): gole, kartki, wynik i zegar
   znikają, mecz wraca do „do rozegrania” i odpala się od nowa.
 - **Zaproszenie mailem do prowadzenia turnieju (2026-11-27, migracja `192`):** w Ustawienia →
-  „Kto pomaga przy turnieju” jedno pole e-mail i dwa przyciski: „Wyślij zaproszenie” (`zaprosOsobeMailem()`
-  w `lib/turnieje.ts`, Bojo wysyła przez Resend maila z przyciskiem „Dołącz jako współorganizator /
-  prowadzący mecze” prowadzącym na `/o/<kod>`, także do kogoś bez konta) i „Dodaj od razu” (gdy
+  „Współorganizatorzy” jedno pole e-mail i dwa przyciski: „Wyślij zaproszenie” (`zaprosOsobeMailem()`
+  w `lib/turnieje.ts`, Bojo wysyła przez Resend maila z przyciskiem „Dołącz jako współorganizator” albo
+  „Dołącz do wpisywania wyników” prowadzącym na `/o/<kod>`, także do kogoś bez konta) i „Dodaj od razu” (gdy
   adres ma już konto, jak wcześniej). „Zaproś linkiem” zostaje dla kogoś, czyjego e-maila nie
   znamy. Treść maila: powód `zaproszenie_do_turnieju` w `supabase/functions/powiadom-goscia/tresc.ts`.
 - **Terminarz z PDF wgrany skryptem (2026-11-27):** `supabase/zadania/turniej-marysi-terminarz-28-11.sql`
@@ -6840,7 +6847,7 @@ wyliczona jako szary pas z ikoną; legenda awansu nad tabelami; nagłówek stron
   `turnieje.krol_strzelcow_zawodnik_id` i `krol_strzelcow_uzasadnienie`); bez wskazania
   podium i „Udostępnij wyniki” pokazują „Królowie strzelców (ex aequo)”. Wskazanie przestaje
   działać, gdy zawodnik już nie prowadzi. Wcześniej remis rozstrzygała liczba meczów i alfabet.
-- **Prowadzący mecze (2026-11-25, migracja `185`):** Ustawienia → „Kto pomaga przy turnieju”:
+- **Prowadzący mecze (2026-11-25, migracja `185`):** Ustawienia → „Współorganizatorzy”:
   organizator albo współorganizator dodaje po e-mailu współorganizatora albo prowadzącego mecze (od `210`)
   (`dodajOsobeTurnieju()`, przełącznik roli, domyślnie prowadzący). Prowadzący wchodzi
   przyciskiem „Prowadź mecze” na stronie turnieju i widzi w panelu tylko Terminarz
