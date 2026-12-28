@@ -8,7 +8,7 @@
 > Nazwa Bojo pokrywa się z potocznym polskim słowem oznaczającym boisko; ten
 > dokument dotyczy aplikacji bojo.pl.
 
-**Stan na:** 2026-12-28 · migracja `236` · 83 tabel
+**Stan na:** 2026-12-28 · migracja `237` · 84 tabel
 
 ---
 
@@ -97,7 +97,7 @@ a mimo to nikt tej funkcji w interfejsie nie znajdzie.
 |---|---|
 | **PRODUKCJA** — działa i jest widoczne | katalog boisk i mapa, mecze publiczne i prywatne, zapisy z listą rezerwową, „Obserwuję", drużyny, wyniki, rejestrowanie płatności, grupy, powiadomienia in-app, alert o nowym meczu w okolicy, panel admina |
 | **UKRYTE ZA FLAGĄ** — kod jest, wejścia w nawigacji nie ma | rezerwacje obiektów, próg minimum graczy „gra się odbędzie" |
-| **ZBUDOWANE, JESZCZE NIEWŁĄCZONE** | SMS do gościa bez konta o odwołaniu, zmianie terminu i zwolnionym miejscu. Bojo dziś nie wysyła SMS-ów |
+| **ZBUDOWANE, JESZCZE NIEWŁĄCZONE** | SMS do gościa bez konta o odwołaniu, zmianie terminu i zwolnionym miejscu. Bojo dziś nie wysyła SMS-ów. Asystent AI „Zapytaj Bojo” (odpowiada na pytania i wypełnia formularz meczu z wklejonego ogłoszenia) działa tylko dla administratorów Bojo |
 | **NIE ISTNIEJE** — patrz „Czego Bojo NIE robi" | rankingi, ocena poziomu, realne płatności |
 
 Aktualny stan flag i miejsca ich użycia → [docs/funkcje.md](./funkcje.md#flagi-funkcji).
@@ -461,8 +461,8 @@ bazy.
 RLS w migracji — nie „nowy endpoint". Operacja wymagająca uprawnień ponad użytkownika
 to funkcja `SECURITY DEFINER` w bazie (RPC). Jedyny wyjątek od reguły „brak backendu"
 to `frontend/src/app/api/geocode/` — serwerowy proxy do Nominatim, bo przeglądarka nie
-może ustawić nagłówka `User-Agent`. Dwa kolejne wąskie wyjątki: `app/api/turniej-media/`
-(zdjęcia turnieju na Cloudflare R2) i `app/api/odslona/` (licznik wejść na strony, bo
+może ustawić nagłówka `User-Agent`. Trzy kolejne wąskie wyjątki: `app/api/turniej-media/`
+(zdjęcia turnieju na Cloudflare R2), `app/api/asystent/` (asystent AI, bo klucz do modelu zna tylko serwer) i `app/api/odslona/` (licznik wejść na strony, bo
 tylko serwer widzi adres IP i przybliżone miasto z nagłówków Vercela).
 
 Migracje SQL w Bojo uruchamia workflow GitHub Actions, nie człowiek wklejający je do

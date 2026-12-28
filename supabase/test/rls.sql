@@ -3385,6 +3385,23 @@ UPDATE profiles SET is_admin = false WHERE id = :CZLONEK::uuid;
 DELETE FROM turnieje WHERE id = :UT::uuid;
 DROP FUNCTION _ile_ukrytego(uuid);
 
+SELECT _sekcja('Asystent: dzienny limit wiadomości (237)');
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub', :OBCY, false);
+SELECT _oczekuj('pierwsza wiadomość zostawia 29', zuzyj_wiadomosc_asystenta()::bigint, 29);
+SELECT _oczekuj('trzydziesta jeszcze przechodzi', (SELECT min(zuzyj_wiadomosc_asystenta())::bigint FROM generate_series(1, 29)), 0);
+SELECT _oczekuj('trzydziesta pierwsza już nie', zuzyj_wiadomosc_asystenta()::bigint, -1);
+SELECT set_config('request.jwt.claim.sub', :CZLONEK, false);
+SELECT _oczekuj('limit jest osobny dla każdego konta', zuzyj_wiadomosc_asystenta()::bigint, 29);
+RESET ROLE;
+SELECT _oczekuj('po limicie licznik nie rośnie', (SELECT ile::bigint FROM asystent_uzycie WHERE user_id = :OBCY::uuid), 30);
+SELECT _oczekuj('konto nie sięga do licznika wprost',
+  (has_table_privilege('authenticated', 'asystent_uzycie', 'SELECT, INSERT, UPDATE, DELETE')
+   OR has_table_privilege('anon', 'asystent_uzycie', 'SELECT, INSERT, UPDATE, DELETE'))::int::bigint, 0);
+SELECT _oczekuj('niezalogowany nie wywoła funkcji',
+  has_function_privilege('anon', 'zuzyj_wiadomosc_asystenta()', 'EXECUTE')::int::bigint, 0);
+DELETE FROM asystent_uzycie;
+
 SELECT _sekcja('Każda tabela w public ma włączone RLS');
 DO $$
 DECLARE

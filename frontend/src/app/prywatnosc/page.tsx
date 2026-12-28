@@ -103,6 +103,13 @@ export default function PrywatnosePage() {
               Google może przetwarzać dane zgodnie z własną polityką prywatności.
             </li>
             <li>
+              <strong>Anthropic PBC</strong> (USA): dostawca modelu językowego, na którym
+              działa asystent „Zapytaj Bojo”. Dostaje treść wiadomości, które sam wpiszesz
+              albo wkleisz do asystenta, i nic więcej: bez Twojego imienia, adresu e-mail
+              i identyfikatora konta. Bojo nie zapisuje tych rozmów, liczy tylko liczbę
+              wiadomości w danym dniu. Nie wklejaj danych, których nie chcesz przekazać.
+            </li>
+            <li>
               <strong>Dostawca bramki SMS</strong>: dopiero gdy funkcja powiadomień SMS
               zostanie uruchomiona i wyłącznie dla użytkowników, którzy wyrażą na to
               zgodę. Jego nazwa zostanie podana w tej polityce przed pierwszą wysyłką.
@@ -117,7 +124,9 @@ export default function PrywatnosePage() {
             Gospodarczego (serwery w Frankfurcie). Logowanie przez Google może wiązać
             się z przetwarzaniem danych przez Google LLC w USA, podstawą takiego
             transferu są standardowe klauzule umowne oraz przynależność Google do
-            programu Data Privacy Framework UE–USA.
+            programu Data Privacy Framework UE–USA. Wiadomości do asystenta „Zapytaj Bojo”
+            trafiają do Anthropic PBC w USA; podstawą są standardowe klauzule umowne. Kto nie
+            korzysta z asystenta, tego danych to nie dotyczy.
           </p>
         </LegalSection>
 
