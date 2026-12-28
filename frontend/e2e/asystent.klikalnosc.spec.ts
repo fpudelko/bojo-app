@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 
 /**
- * „Zapytaj Bojo”: karta ogłoszenia w kreatorze i okno rozmowy.
+ * Asystent AI: karta ogłoszenia w kreatorze i okno rozmowy.
  *
  * Odpowiedź modelu jest podstawiona w sieci (`/api/asystent`), reszta drogi
  * jest prawdziwa: pytanie, wybór boiska, przekazanie do kreatora, wypełnione
@@ -56,7 +56,7 @@ async function wejdz(page: Page, { admin = true, odpowiedzi = [] as object[] } =
     zapytania.push(r.request().postDataJSON());
     const o = odpowiedzi.shift();
     return o
-      ? r.fulfill({ json: { przyciski: [], link: null, mecz: null, zostalo: 20, ...o } })
+      ? r.fulfill({ json: { przyciski: [], link: null, mecz: null, turniej: null, zostalo: 20, ...o } })
       : r.fulfill({ status: 502, json: { blad: 'Asystent jest teraz niedostępny.' } });
   });
   return zapytania;
@@ -70,7 +70,7 @@ test('ogłoszenie wypełnia kreator, a boisko wybiera człowiek', async ({ page 
   await page.getByRole('button', { name: 'Wypełnij za mnie' }).click();
 
   const pasek = page.locator('[data-z-ogloszenia]');
-  await expect(pasek).toContainText('Wypełnione z ogłoszenia. Zmień, co chcesz.');
+  await expect(pasek).toContainText('Formularz wypełniony za Ciebie. Zmień, co chcesz. Nic jeszcze nie powstało.');
   await expect(page.getByLabel('Wybierz sport')).toHaveValue('siatkówka');
   await expect(page.locator('input[type="date"]').first()).toHaveValue(DATA);
   await expect(page.getByLabel('Godzina')).toHaveValue('20');
@@ -103,6 +103,10 @@ test('rozmowa: dopytanie, boisko, karta meczu, kreator', async ({ page }) => {
   await page.goto('/moje-gry');
   await page.locator('[data-asystent-otworz]').filter({ visible: true }).click();
   const okno = page.locator('[data-okno-asystenta]');
+  await expect(okno.getByRole('heading', { name: 'Napisz, co mam zrobić' })).toBeVisible();
+  await expect(okno.getByRole('button', { name: /Utwórz mecz/ })).toBeInViewport({ ratio: 1 });
+  await expect(okno.getByText('Ja przygotowuję, Ty zatwierdzasz.')).toBeInViewport();
+  if (process.env.ZRZUTY_ASYSTENTA) await page.screenshot({ path: `${process.env.ZRZUTY_ASYSTENTA}/start-${test.info().project.name}.png` });
   await okno.getByLabel('Wiadomość do Bojo').fill('Siatkówka w czwartek na Rolnej');
   await okno.getByRole('button', { name: 'Wyślij' }).click();
   await okno.getByRole('button', { name: '20:30' }).click();
@@ -143,4 +147,39 @@ test('tytuły ekranów mieszczą się w jednej linii obok ikon', async ({ page }
     await expect(page.locator('[data-asystent-otworz]').filter({ visible: true })).toBeVisible();
     expect((await h1.boundingBox())!.height, tytul).toBeLessThan(40);
   }
+});
+
+const TURNIEJ = {
+  nazwa: 'Kejbi Cup', sport: 'siatkówka', data: DATA, godzina: '09:00', miejsce: 'orlik Rolna Poznań', format: 'liga', maxDruzyn: 7, czasMeczuMin: 11, wpisoweZl: 150,
+};
+
+test('turniej z rozmowy trafia do formularza turnieju, a tworzy go człowiek', async ({ page }) => {
+  await wejdz(page, { odpowiedzi: [{ odpowiedz: 'Turniej jest gotowy do sprawdzenia.', turniej: TURNIEJ }] });
+  await page.goto('/moje-gry');
+  await page.locator('[data-asystent-otworz]').filter({ visible: true }).click();
+  const okno = page.locator('[data-okno-asystenta]');
+  await okno.getByRole('button', { name: /Utwórz turniej/ }).click();
+  await okno.getByRole('button', { name: /Orlik Rolna/ }).click();
+  await expect(okno.locator('[data-karta-meczu]')).toContainText('7 drużyn, każdy z każdym');
+  if (process.env.ZRZUTY_ASYSTENTA) await page.screenshot({ path: `${process.env.ZRZUTY_ASYSTENTA}/turniej-${test.info().project.name}.png` });
+  await okno.getByRole('button', { name: 'Sprawdź i utwórz' }).click();
+
+  await expect(page).toHaveURL(/\/turnieje\/nowe/);
+  await expect(page.locator('[data-z-ogloszenia]')).toContainText('Miejsce: Orlik Rolna');
+  await expect(page.getByPlaceholder('np. Orlik Cup 2026')).toHaveValue('Kejbi Cup');
+  await expect(page.getByLabel('Data startu')).toHaveValue(DATA);
+  // Pola wypełnione w zwiniętej sekcji muszą być widoczne.
+  await expect(page.locator('[data-zasady-opcjonalne]')).toHaveAttribute('open', '');
+  await expect(page.getByRole('button', { name: 'Utwórz turniej', exact: true })).toBeEnabled();
+  if (process.env.ZRZUTY_ASYSTENTA) await page.screenshot({ path: `${process.env.ZRZUTY_ASYSTENTA}/form-${test.info().project.name}.png` });
+});
+
+test('ogłoszenie o turnieju wklejone w kreatorze meczu przechodzi do turnieju', async ({ page }) => {
+  await wejdz(page, { odpowiedzi: [{ odpowiedz: 'Gotowe.', turniej: { ...TURNIEJ, nazwa: undefined } }] });
+  await page.goto('/wydarzenia/nowe');
+  await page.getByRole('button', { name: 'Masz już ogłoszenie?' }).click();
+  await page.getByLabel('Treść ogłoszenia').fill('Turniej siatkówki, 7 drużyn, każdy z każdym, 9:00');
+  await page.getByRole('button', { name: 'Wypełnij za mnie' }).click();
+  await expect(page).toHaveURL(/\/turnieje\/nowe/);
+  await expect(page.locator('[data-z-ogloszenia]')).toContainText('Brakuje: nazwy.');
 });

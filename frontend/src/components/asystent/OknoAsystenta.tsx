@@ -13,11 +13,14 @@ import { opisDaty } from '@/lib/eventDates';
 import { withCount } from '@/lib/plural';
 import { sportLabel } from '@/lib/sports';
 import { zapytajBojo } from '@/lib/asystent/klient';
-import { przekazDoKreatora, ustawOknoAsystenta } from '@/lib/asystent/okno';
+import { FORMAT_LABEL } from '@/lib/turniejEtykiety';
+import { przekazDoKreatora, przekazTurniej, ustawOknoAsystenta } from '@/lib/asystent/okno';
 import {
-  LINKI_ASYSTENTA, MAKS_WIADOMOSCI, MAKS_ZNAKOW_WIADOMOSCI, gotowyDoKreatora,
-  type LinkAsystenta, type MeczZRozmowy, type WiadomoscAsystenta,
+  LINKI_ASYSTENTA, MAKS_WIADOMOSCI, MAKS_ZNAKOW_WIADOMOSCI, gotowyDoKreatora, turniejGotowy,
+  type LinkAsystenta, type MeczZRozmowy, type TurniejZRozmowy, type WiadomoscAsystenta,
 } from '@/lib/asystent/mecz';
+import KartaGotowe from './KartaGotowe';
+import PoczatekAsystenta from './PoczatekAsystenta';
 import WyborBoiska from './WyborBoiska';
 
 interface Wpis extends WiadomoscAsystenta {
@@ -25,8 +28,7 @@ interface Wpis extends WiadomoscAsystenta {
   link?: LinkAsystenta | null;
 }
 
-const NA_START = ['Chcę zorganizować mecz', 'Jak działa lista rezerwowa?', 'Jak założyć turniej?'];
-const KREATOR = '/wydarzenia/nowe';
+const KREATOR = { mecz: '/wydarzenia/nowe', turniej: '/turnieje/nowe' };
 
 function useKomputer(): boolean {
   const [tak, setTak] = useState(false);
@@ -52,6 +54,7 @@ export default function OknoAsystenta({ otwarte }: { otwarte: boolean }) {
   const komputer = useKomputer();
   const [wpisy, setWpisy] = useState<Wpis[]>([]);
   const [mecz, setMecz] = useState<MeczZRozmowy | null>(null);
+  const [turniej, setTurniej] = useState<TurniejZRozmowy | null>(null);
   const [boisko, setBoisko] = useState<Field | null>(null);
   const [tekst, setTekst] = useState('');
   const [czekam, setCzekam] = useState(false);
@@ -80,7 +83,7 @@ export default function OknoAsystenta({ otwarte }: { otwarte: boolean }) {
 
   // Not on a phone: the keyboard would cover the suggestions.
   useEffect(() => { if (otwarte && komputer) pole.current?.focus(); }, [otwarte, komputer]);
-  useEffect(() => { koniec.current?.scrollIntoView({ block: 'end' }); }, [wpisy, czekam, blad, mecz, boisko, otwarte]);
+  useEffect(() => { if (wpisy.length) koniec.current?.scrollIntoView({ block: 'end' }); }, [wpisy, czekam, blad, mecz, turniej, boisko, otwarte]);
 
   const wyslij = async (tresc: string) => {
     const t = tresc.trim();
@@ -95,15 +98,18 @@ export default function OknoAsystenta({ otwarte }: { otwarte: boolean }) {
       const odp = await zapytajBojo({
         wiadomosci: noweWpisy.slice(-MAKS_WIADOMOSCI).map(({ rola, tekst: x }) => ({ rola, tekst: x })),
         mecz,
+        turniej,
         boisko: boisko?.name,
       });
       if (nr !== rozmowa.current) return;
       setWpisy([...noweWpisy, { rola: 'assistant', tekst: odp.odpowiedz, przyciski: odp.przyciski, link: odp.link }]);
       setZostalo(odp.zostalo ?? null);
       // A side question ("a co z rezerwą?") must not throw the match away.
-      if (odp.mecz) {
-        if (odp.mecz.miejsce !== mecz?.miejsce) setBoisko(null);
-        setMecz(odp.mecz);
+      const nowe = odp.turniej ?? odp.mecz;
+      if (nowe) {
+        if (nowe.miejsce !== (turniej ?? mecz)?.miejsce) setBoisko(null);
+        setMecz(odp.turniej ? null : odp.mecz);
+        setTurniej(odp.turniej);
       }
     } catch (e) {
       if (nr !== rozmowa.current) return;
@@ -118,18 +124,20 @@ export default function OknoAsystenta({ otwarte }: { otwarte: boolean }) {
 
   const odNowa = () => {
     rozmowa.current += 1;
-    setWpisy([]); setMecz(null); setBoisko(null); setTekst(''); setBlad(null); setCzekam(false);
+    setWpisy([]); setMecz(null); setTurniej(null); setBoisko(null); setTekst(''); setBlad(null); setCzekam(false);
   };
 
   const doKreatora = () => {
-    if (!mecz) return;
-    przekazDoKreatora({ mecz, boisko });
+    if (turniej) przekazTurniej({ turniej, boisko });
+    else if (mecz) przekazDoKreatora({ mecz, boisko });
+    else return;
     if (!komputer) ustawOknoAsystenta(false);
-    if (pathname !== KREATOR) router.push(KREATOR);
+    const cel = KREATOR[turniej ? 'turniej' : 'mecz'];
+    if (pathname !== cel) router.push(cel);
   };
 
   const ostatni = wpisy[wpisy.length - 1];
-  const koszt = mecz ? opisKosztu(mecz) : null;
+  const propozycja = turniej ?? mecz;
 
   return (
     <div
@@ -140,12 +148,12 @@ export default function OknoAsystenta({ otwarte }: { otwarte: boolean }) {
       <section
         role="dialog"
         aria-modal={!komputer}
-        aria-label="Zapytaj Bojo"
+        aria-label="Napisz, co mam zrobić"
         data-okno-asystenta
         className="absolute inset-x-0 bottom-0 top-10 flex flex-col overflow-hidden rounded-t-3xl border border-slate-700 bg-canvas shadow-xl md:top-0 md:rounded-none md:border-y-0 md:border-r-0"
       >
         <header className="flex items-center gap-1 border-b border-slate-700 py-2 pl-4 pr-2">
-          <h2 className="min-w-0 flex-1 truncate font-display text-lg font-bold text-white">Zapytaj Bojo</h2>
+          <h2 className="min-w-0 flex-1 truncate font-display text-lg font-bold text-white">Napisz, co mam zrobić</h2>
           {wpisy.length > 0 && (
             <button type="button" onClick={odNowa} aria-label="Zacznij rozmowę od nowa" className="flex h-11 w-11 items-center justify-center rounded-lg text-slate-500 hover:text-white">
               <RotateCcw className="h-5 w-5" />
@@ -157,12 +165,7 @@ export default function OknoAsystenta({ otwarte }: { otwarte: boolean }) {
         </header>
 
         <div className="flex-1 space-y-3 overflow-y-auto overscroll-contain px-4 py-4" aria-live="polite">
-          {wpisy.length === 0 && (
-            <>
-              <Dymek>Cześć! Zapytaj, jak coś zrobić w Bojo, albo wklej ogłoszenie o meczu, a przygotuję z niego formularz.</Dymek>
-              <Przyciski lista={NA_START} onWybierz={wyslij} />
-            </>
-          )}
+          {wpisy.length === 0 && !czekam && <PoczatekAsystenta onZlec={(t) => void wyslij(t)} />}
           {wpisy.map((w, i) => (
             <div key={i} className="space-y-2">
               <Dymek moj={w.rola === 'user'}>{w.tekst}</Dymek>
@@ -177,24 +180,34 @@ export default function OknoAsystenta({ otwarte }: { otwarte: boolean }) {
               )}
             </div>
           ))}
-          {czekam && <Dymek><span className="animate-pulse">Piszę…</span></Dymek>}
+          {czekam && <Dymek><span className="animate-pulse">Już robię…</span></Dymek>}
           {!czekam && ostatni?.przyciski && <Przyciski lista={ostatni.przyciski} onWybierz={wyslij} />}
 
-          {!czekam && mecz?.miejsce && !boisko && <WyborBoiska fraza={mecz.miejsce} sport={mecz.sport} onWybierz={setBoisko} />}
+          {!czekam && propozycja?.miejsce && !boisko && <WyborBoiska fraza={propozycja.miejsce} sport={propozycja.sport} onWybierz={setBoisko} />}
 
-          {!czekam && gotowyDoKreatora(mecz) && (
-            <div className="rounded-2xl border border-slate-600 bg-slate-800 p-4" data-karta-meczu>
-              <p className="font-display text-lg font-bold text-white">{mecz.tytul ?? sportLabel(mecz.sport ?? 'piłka nożna')}</p>
-              <ul className="mt-1 space-y-0.5 text-sm text-slate-700">
-                <li>{opisDaty(mecz.data!).split(' · ')[0]}, {mecz.godzina}</li>
-                <li>{boisko?.name ?? 'Miejsce wybierzesz w formularzu'}</li>
-                {mecz.gracze && <li>{withCount(mecz.gracze, 'miejsce', 'miejsca', 'miejsc')}</li>}
-                {koszt && <li>{koszt}</li>}
-              </ul>
-              <button type="button" onClick={doKreatora} className="mt-3 flex min-h-[48px] w-full items-center justify-center rounded-xl bg-accent-500 px-4 text-[15px] font-bold text-[#1a1205] transition-colors hover:bg-accent-400">
-                Sprawdź i utwórz
-              </button>
-            </div>
+          {!czekam && turniejGotowy(turniej) && (
+            <KartaGotowe
+              tytul={turniej.nazwa ?? 'Nowy turniej'}
+              wiersze={[
+                [opisDaty(turniej.data!).split(' · ')[0], turniej.godzina].filter(Boolean).join(', '),
+                boisko?.name ?? 'Miejsce wybierzesz w formularzu',
+                [turniej.maxDruzyn && withCount(turniej.maxDruzyn, 'drużyna', 'drużyny', 'drużyn'), turniej.format && FORMAT_LABEL[turniej.format].toLowerCase()].filter(Boolean).join(', '),
+                turniej.wpisoweZl ? `${turniej.wpisoweZl} zł wpisowego` : null,
+              ]}
+              onOtworz={doKreatora}
+            />
+          )}
+          {!czekam && !turniej && gotowyDoKreatora(mecz) && (
+            <KartaGotowe
+              tytul={mecz.tytul ?? sportLabel(mecz.sport ?? 'piłka nożna')}
+              wiersze={[
+                `${opisDaty(mecz.data!).split(' · ')[0]}, ${mecz.godzina}`,
+                boisko?.name ?? 'Miejsce wybierzesz w formularzu',
+                mecz.gracze ? withCount(mecz.gracze, 'miejsce', 'miejsca', 'miejsc') : null,
+                opisKosztu(mecz),
+              ]}
+              onOtworz={doKreatora}
+            />
           )}
           {blad && <p role="alert" className="text-sm text-red-400">{blad}</p>}
           <div ref={koniec} />
@@ -217,7 +230,7 @@ export default function OknoAsystenta({ otwarte }: { otwarte: boolean }) {
               }}
               rows={tekst.length > 80 || tekst.includes('\n') ? 4 : 1}
               maxLength={MAKS_ZNAKOW_WIADOMOSCI}
-              placeholder="Zapytaj albo wklej ogłoszenie"
+              placeholder="Napisz albo wklej ogłoszenie"
               aria-label="Wiadomość do Bojo"
               className="min-h-[48px] min-w-0 flex-1 resize-none rounded-xl border border-slate-600 bg-slate-800 px-3 py-3 text-base text-white outline-none placeholder:text-slate-400 focus:ring-2 focus:ring-primary-500"
             />
@@ -231,7 +244,7 @@ export default function OknoAsystenta({ otwarte }: { otwarte: boolean }) {
             </button>
           </div>
           <p className="mt-2 text-xs text-slate-500">
-            Asystent AI, może się mylić. Nic nie zapisze bez Twojej zgody.
+            Asystent AI, może się mylić. Nic nie powstanie bez Twojego zatwierdzenia.
             {zostalo !== null && zostalo <= 5 && ` Zostało na dziś: ${withCount(zostalo, 'wiadomość', 'wiadomości', 'wiadomości')}.`}
           </p>
         </form>

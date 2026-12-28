@@ -35,7 +35,7 @@ const odpowiedzModelu = (o: unknown, stop_reason = 'end_turn') => ({
 
 beforeEach(() => {
   stan.uzytkownik = { id: 'u1' }; stan.admin = true; stan.limit = { data: 29, error: null };
-  stan.model.mockReset().mockResolvedValue(odpowiedzModelu({ odpowiedz: 'Tak.', przyciski: [], link: 'brak', mecz: [] }));
+  stan.model.mockReset().mockResolvedValue(odpowiedzModelu({ odpowiedz: 'Tak.', przyciski: [], link: 'brak', mecz: [], turniej: [] }));
   stan.rpc.mockReset();
   vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'https://x.supabase.co');
   vi.stubEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY', 'anon');
@@ -81,15 +81,19 @@ describe('POST /api/asystent: rozmowa z modelem', () => {
   it('oddaje sprawdzoną odpowiedź i licznik', async () => {
     const r = await zapytaj(PYTANIE);
     expect(r.status).toBe(200);
-    expect(await r.json()).toEqual({ odpowiedz: 'Tak.', przyciski: [], link: null, mecz: null, zostalo: 29 });
+    expect(await r.json()).toEqual({ odpowiedz: 'Tak.', przyciski: [], link: null, mecz: null, turniej: null, zostalo: 29 });
   });
   it('stan meczu jedzie z ostatnią wiadomością, a stała część jest buforowana', async () => {
     await zapytaj({ ...PYTANIE, mecz: { godzina: '18:00', sport: 'szachy' }, boisko: 'Orlik Rolna' });
     const p = stan.model.mock.calls[0][0];
-    expect(p.messages.at(-1).content).toContain('"mecz":{"godzina":"18:00"},"boiskoWybrane":"Orlik Rolna"');
+    expect(p.messages.at(-1).content).toContain('"mecz":{"godzina":"18:00"},"turniej":null,"boiskoWybrane":"Orlik Rolna"');
     expect(p.system[0].cache_control).toEqual({ type: 'ephemeral' });
     expect(p.system[0].text).not.toContain('Teraz w Polsce');
     expect(p.system[1].text).toContain('Teraz w Polsce');
+  });
+  it('stan turnieju też jedzie, po sprawdzeniu', async () => {
+    await zapytaj({ ...PYTANIE, turniej: { maxDruzyn: 8, format: 'szwajcar' } });
+    expect(stan.model.mock.calls[0][0].messages.at(-1).content).toContain('"turniej":{"maxDruzyn":8}');
   });
   it('długa rozmowa zaczyna się od wiadomości człowieka', async () => {
     const wiadomosci = Array.from({ length: 31 }, (_, i) => ({ rola: i % 2 ? 'assistant' : 'user', tekst: `w${i}` }));

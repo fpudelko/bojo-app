@@ -32,11 +32,11 @@ przez funkcję w skrót z solą dnia i nie trafia do tabeli. (Wyjątek nr 2,
 `app/api/turniej-media/`, opisany niżej przy mediach turnieju.)
 
 **Wąski wyjątek nr 4: `app/api/asystent/` (migracja `237`, 2026-12-28)** — asystent
-„Zapytaj Bojo”. Klucz do modelu językowego nie może trafić do przeglądarki. Endpoint
+AI. Klucz do modelu językowego nie może trafić do przeglądarki. Endpoint
 sprawdza token i rolę admina, podbija dzienny licznik (`zuzyj_wiadomosc_asystenta()`),
 pyta model i oddaje propozycję meczu. Nie czyta danych użytkownika i nic nie zapisuje;
 treści rozmów nie loguje. **Model jest źródłem niezaufanym:** każde pole przechodzi przez
-`normalizujMecz()` (`lib/asystent/mecz.ts`), a wartość bez sensu (termin w przeszłości,
+`normalizujMecz()` albo `normalizujTurniej()` (`lib/asystent/mecz.ts`), a wartość bez sensu (termin w przeszłości,
 5000 graczy) wypada, zamiast być przycinana. Linki są z zamkniętej listy, bo wklejony
 tekst może próbować podsunąć obcy adres.
 

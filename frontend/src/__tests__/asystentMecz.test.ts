@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { SCHEMAT_ODPOWIEDZI, gotowyDoKreatora, normalizujMecz, normalizujOdpowiedz } from '@/lib/asystent/mecz';
+import { SCHEMAT_ODPOWIEDZI, gotowyDoKreatora, normalizujMecz, normalizujOdpowiedz, normalizujTurniej, turniejGotowy } from '@/lib/asystent/mecz';
 import { wariantySzukania } from '@/lib/asystent/szukajBoiska';
 
 const TERAZ = { data: '2026-12-28', godzina: '20:00' };
@@ -52,7 +52,7 @@ describe('normalizujOdpowiedz', () => {
     const o = normalizujOdpowiedz({
       odpowiedz: 'Jasne — zrobimy to', przyciski: ['a', 'a', 'b', '', 'c', 'd', 'e'], link: 'https://zlo.example', mecz: [],
     }, TERAZ);
-    expect(o).toEqual({ odpowiedz: 'Jasne, zrobimy to', przyciski: ['a', 'b', 'c', 'd'], link: null, mecz: null });
+    expect(o).toEqual({ odpowiedz: 'Jasne, zrobimy to', przyciski: ['a', 'b', 'c', 'd'], link: null, mecz: null, turniej: null });
     expect(normalizujOdpowiedz({ odpowiedz: 'x', link: 'toString' }, TERAZ)?.link).toBeNull();
     expect(normalizujOdpowiedz({ odpowiedz: 'x', link: 'kontakt' }, TERAZ)?.link).toBe('kontakt');
   });
@@ -82,5 +82,36 @@ describe('wariantySzukania', () => {
   it('nie szuka pustej frazy', () => {
     expect(wariantySzukania('boisko')).toEqual(['boisko']);
     expect(wariantySzukania(' ')).toEqual([]);
+  });
+});
+
+describe('normalizujTurniej', () => {
+  const PUSTY_TURNIEJ = {
+    nazwa: '', sport: 'nieznany', data: '', godzina: '', miejsce: '', format: 'nieznany', maxDruzyn: 0, maxZawodnikow: 0, liczbaBoisk: 0,
+    czasMeczuMin: 0, przerwaMin: -1, zapisyDo: '', wpisoweZl: 0, publiczny: 'nieznane', akceptacja: 'nieznane', regulamin: '', opis: '',
+  };
+  it('przepuszcza kompletne ogłoszenie', () => {
+    const t = normalizujTurniej({
+      ...PUSTY_TURNIEJ, nazwa: 'Kejbi Cup', sport: 'piłka nożna', data: '2027-01-16', godzina: '09:00', miejsce: 'hala Pawłowice', format: 'liga',
+      maxDruzyn: 7, maxZawodnikow: 10, czasMeczuMin: 11, przerwaMin: 0, zapisyDo: '2027-01-10', wpisoweZl: 199.999, akceptacja: 'nie',
+    }, TERAZ);
+    expect(t).toEqual({
+      nazwa: 'Kejbi Cup', sport: 'piłka nożna', data: '2027-01-16', godzina: '09:00', miejsce: 'hala Pawłowice', format: 'liga',
+      maxDruzyn: 7, maxZawodnikow: 10, czasMeczuMin: 11, przerwaMin: 0, zapisyDo: '2027-01-10', wpisoweZl: 200, akceptacja: false,
+    });
+    expect(turniejGotowy(t)).toBe(true);
+  });
+  it('same niewiadome to brak turnieju', () => {
+    expect(normalizujTurniej(PUSTY_TURNIEJ, TERAZ)).toBeNull();
+    expect(turniejGotowy(null)).toBe(false);
+  });
+  it('odrzuca to, czego formularz albo baza by nie przyjęły', () => {
+    expect(normalizujTurniej({
+      data: '2027-01-16', zapisyDo: '2027-01-17', maxDruzyn: 100, maxZawodnikow: 41, liczbaBoisk: 13, czasMeczuMin: 3, przerwaMin: 90, format: 'inna',
+    }, TERAZ)).toEqual({ data: '2027-01-16' });
+  });
+  it('odpowiedź niesie jedno: turniej wygrywa z meczem', () => {
+    const o = normalizujOdpowiedz({ odpowiedz: 'x', mecz: [{ gracze: 10 }], turniej: [{ maxDruzyn: 8 }] }, TERAZ);
+    expect(o).toMatchObject({ mecz: null, turniej: { maxDruzyn: 8 } });
   });
 });

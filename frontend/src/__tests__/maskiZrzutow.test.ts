@@ -132,6 +132,7 @@ describe('maski zrzutów', () => {
         'data-tekst-brakujacych',
         'data-termin-meczu',
         'data-z-ogloszenia',
+        'data-zasady-opcjonalne',
         'data-zrzut-maskuj',
       ]);
   });

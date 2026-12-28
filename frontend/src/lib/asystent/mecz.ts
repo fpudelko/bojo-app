@@ -1,9 +1,9 @@
-// What the assistant "Zapytaj Bojo" may say about a match, and the only door
+// What the assistant may say about a match or a tournament, and the only door
 // its answer goes through before it reaches the wizard. The model is an
 // untrusted source: every field is checked here, and a field that does not
 // make sense is dropped, so the wizard keeps its own default instead.
 import { FOCUS_SPORTS } from '@/lib/sports';
-import type { PaymentMethod } from '@/types';
+import type { PaymentMethod, TurniejFormat } from '@/types';
 
 export type SportAsystenta = (typeof FOCUS_SPORTS)[number];
 
@@ -28,6 +28,28 @@ export interface MeczZRozmowy {
   opis?: string;
 }
 
+/** Every field has its twin in the tournament form (`/turnieje/nowe`). Team
+ *  names are not here: they are pasted in the panel, after the tournament exists. */
+export interface TurniejZRozmowy {
+  nazwa?: string;
+  sport?: SportAsystenta;
+  data?: string;
+  godzina?: string;
+  miejsce?: string;
+  format?: TurniejFormat;
+  maxDruzyn?: number;
+  maxZawodnikow?: number;
+  liczbaBoisk?: number;
+  czasMeczuMin?: number;
+  przerwaMin?: number;
+  zapisyDo?: string;
+  wpisoweZl?: number;
+  publiczny?: boolean;
+  akceptacja?: boolean;
+  regulamin?: string;
+  opis?: string;
+}
+
 /** Screens the assistant may point at. A closed list, so a pasted text can
  *  never talk the model into showing somebody a foreign link. */
 export const LINKI_ASYSTENTA = {
@@ -48,7 +70,9 @@ export interface OdpowiedzAsystenta {
   odpowiedz: string;
   przyciski: string[];
   link: LinkAsystenta | null;
+  /** At most one of the two: a conversation prepares one thing at a time. */
   mecz: MeczZRozmowy | null;
+  turniej: TurniejZRozmowy | null;
   /** Messages left today; absent when unknown. */
   zostalo?: number;
 }
@@ -62,6 +86,7 @@ export const MAKS_ZNAKOW_WIADOMOSCI = 4000;
 export const MAKS_WIADOMOSCI = 20;
 
 const METODY: PaymentMethod[] = ['blik', 'gotowka', 'inne'];
+const FORMATY: TurniejFormat[] = ['grupy_puchar', 'grupy_finalowa', 'puchar', 'liga'];
 const TAK_NIE = { type: 'string', enum: ['tak', 'nie', 'nieznane'] } as const;
 
 /** Schema sent to the API. "Unknown" is an empty string, 0 or `nieznane`
@@ -69,7 +94,7 @@ const TAK_NIE = { type: 'string', enum: ['tak', 'nie', 'nieznane'] } as const;
 export const SCHEMAT_ODPOWIEDZI = {
   type: 'object',
   additionalProperties: false,
-  required: ['odpowiedz', 'przyciski', 'link', 'mecz'],
+  required: ['odpowiedz', 'przyciski', 'link', 'mecz', 'turniej'],
   properties: {
     odpowiedz: { type: 'string' },
     przyciski: { type: 'array', items: { type: 'string' } },
@@ -103,8 +128,41 @@ export const SCHEMAT_ODPOWIEDZI = {
         },
       },
     },
+    turniej: {
+      type: 'array',
+      description: 'Pusta lista, gdy rozmowa nie dotyczy zakładania turnieju albo ligi. Inaczej dokładnie jeden turniej.',
+      items: {
+        type: 'object',
+        additionalProperties: false,
+        required: [
+          'nazwa', 'sport', 'data', 'godzina', 'miejsce', 'format', 'maxDruzyn', 'maxZawodnikow', 'liczbaBoisk',
+          'czasMeczuMin', 'przerwaMin', 'zapisyDo', 'wpisoweZl', 'publiczny', 'akceptacja', 'regulamin', 'opis',
+        ],
+        properties: {
+          nazwa: { type: 'string' },
+          sport: { type: 'string', enum: ['nieznany', ...FOCUS_SPORTS] },
+          data: { type: 'string', description: 'Dzień startu, YYYY-MM-DD albo pusty tekst' },
+          godzina: { type: 'string', description: 'Pierwszy mecz, HH:MM albo pusty tekst' },
+          miejsce: { type: 'string', description: 'Słowa do wyszukania boiska w mianowniku: nazwa, ulica, miasto' },
+          format: { type: 'string', enum: ['nieznany', ...FORMATY] },
+          maxDruzyn: { type: 'integer', description: 'Liczba drużyn, 0 gdy nie podano' },
+          maxZawodnikow: { type: 'integer', description: 'Najwięcej zawodników w jednej drużynie razem z rezerwą, 0 gdy nie podano' },
+          liczbaBoisk: { type: 'integer', description: 'Ile meczów gra się naraz, 0 gdy nie podano' },
+          czasMeczuMin: { type: 'integer', description: 'Minuty, 0 gdy nie podano' },
+          przerwaMin: { type: 'integer', description: 'Minuty między meczami, -1 gdy nie podano' },
+          zapisyDo: { type: 'string', description: 'YYYY-MM-DD albo pusty tekst' },
+          wpisoweZl: { type: 'number', description: 'Wpisowe za drużynę, 0 gdy nie podano' },
+          publiczny: TAK_NIE,
+          akceptacja: TAK_NIE,
+          regulamin: { type: 'string' },
+          opis: { type: 'string' },
+        },
+      },
+    },
   },
 } as const;
+
+const GODZINA = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 function tekst(v: unknown, maks: number): string | undefined {
   if (typeof v !== 'string') return undefined;
@@ -137,7 +195,7 @@ export function normalizujMecz(surowe: unknown, teraz: { data: string; godzina: 
 
   if ((FOCUS_SPORTS as readonly unknown[]).includes(s.sport)) m.sport = s.sport as SportAsystenta;
 
-  if (typeof s.godzina === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(s.godzina)) m.godzina = s.godzina;
+  if (typeof s.godzina === 'string' && GODZINA.test(s.godzina)) m.godzina = s.godzina;
   if (typeof s.data === 'string' && prawdziwaData(s.data) && s.data >= teraz.data) {
     // "Today at 18:00" pasted at 20:00: keep the hour, ask about the day.
     if (!(s.data === teraz.data && m.godzina && m.godzina <= teraz.godzina)) m.data = s.data;
@@ -175,6 +233,42 @@ export function normalizujMecz(surowe: unknown, teraz: { data: string; godzina: 
   return Object.keys(wynik).length ? wynik : null;
 }
 
+export function normalizujTurniej(surowe: unknown, teraz: { data: string; godzina: string }): TurniejZRozmowy | null {
+  if (!surowe || typeof surowe !== 'object') return null;
+  const s = surowe as Record<string, unknown>;
+  const calkowita = (v: unknown, min: number, maks: number) => {
+    const n = liczba(v, min, maks);
+    return n === undefined ? undefined : Math.round(n);
+  };
+  const dzien = (v: unknown) => (typeof v === 'string' && prawdziwaData(v) && v >= teraz.data ? v : undefined);
+  const data = dzien(s.data);
+  const zapisyDo = dzien(s.zapisyDo);
+  const wpisowe = liczba(s.wpisoweZl, 0.01, 20_000);
+  const t: TurniejZRozmowy = {
+    nazwa: tekst(s.nazwa, 80),
+    sport: (FOCUS_SPORTS as readonly unknown[]).includes(s.sport) ? (s.sport as SportAsystenta) : undefined,
+    data,
+    godzina: typeof s.godzina === 'string' && GODZINA.test(s.godzina) ? s.godzina : undefined,
+    miejsce: tekst(s.miejsce, 120),
+    format: FORMATY.find((f) => f === s.format),
+    // The same limits as the fields of the form and the CHECKs behind them.
+    maxDruzyn: calkowita(s.maxDruzyn, 2, 64),
+    maxZawodnikow: calkowita(s.maxZawodnikow, 1, 40),
+    liczbaBoisk: calkowita(s.liczbaBoisk, 1, 12),
+    czasMeczuMin: calkowita(s.czasMeczuMin, 5, 120),
+    przerwaMin: calkowita(s.przerwaMin, 0, 60),
+    // Sign-ups ending after the start would lock the form's own button.
+    zapisyDo: zapisyDo && (!data || zapisyDo <= data) ? zapisyDo : undefined,
+    wpisoweZl: wpisowe && Math.round(wpisowe * 100) / 100,
+    publiczny: takNie(s.publiczny),
+    akceptacja: takNie(s.akceptacja),
+    regulamin: tekst(s.regulamin, 4000),
+    opis: tekst(s.opis, 1000),
+  };
+  const wynik = Object.fromEntries(Object.entries(t).filter(([, v]) => v !== undefined)) as TurniejZRozmowy;
+  return Object.keys(wynik).length ? wynik : null;
+}
+
 export function normalizujOdpowiedz(surowe: unknown, teraz: { data: string; godzina: string }): OdpowiedzAsystenta | null {
   if (!surowe || typeof surowe !== 'object') return null;
   const s = surowe as Record<string, unknown>;
@@ -184,10 +278,17 @@ export function normalizujOdpowiedz(surowe: unknown, teraz: { data: string; godz
     ? Array.from(new Set(s.przyciski.map((p) => tekst(p, 40)).filter((p): p is string => !!p))).slice(0, 4)
     : [];
   const link = typeof s.link === 'string' && Object.hasOwn(LINKI_ASYSTENTA, s.link) ? (s.link as LinkAsystenta) : null;
-  return { odpowiedz, przyciski, link, mecz: normalizujMecz(Array.isArray(s.mecz) ? s.mecz[0] : null, teraz) };
+  const turniej = normalizujTurniej(Array.isArray(s.turniej) ? s.turniej[0] : null, teraz);
+  const mecz = turniej ? null : normalizujMecz(Array.isArray(s.mecz) ? s.mecz[0] : null, teraz);
+  return { odpowiedz, przyciski, link, mecz, turniej };
 }
 
 /** Enough to be worth opening the wizard; the rest has defaults there. */
 export function gotowyDoKreatora(m: MeczZRozmowy | null): m is MeczZRozmowy {
   return !!m?.data && !!m.godzina;
+}
+
+/** The tournament form needs a name and a day; the name is easy to type there. */
+export function turniejGotowy(t: TurniejZRozmowy | null): t is TurniejZRozmowy {
+  return !!t?.data;
 }

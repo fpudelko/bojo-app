@@ -1,7 +1,7 @@
-// "Zapytaj Bojo": the only place that talks to the language model, because the
+// The in-app assistant: the only place that talks to the language model, because the
 // API key must never reach the browser. It reads nothing from the user's data
-// and writes nothing: the answer is text plus a proposal for the match wizard,
-// which a person checks and submits themselves.
+// and writes nothing: the answer is text plus a proposal for the match or
+// tournament form, which a person checks and submits themselves.
 //
 // The conversation is not stored or logged here; only the daily count is
 // (`zuzyj_wiadomosc_asystenta()`, migration 237).
@@ -10,7 +10,7 @@ import { createClient } from '@supabase/supabase-js';
 import Anthropic from '@anthropic-ai/sdk';
 import { terazWPolsce } from '@/lib/czasPolski';
 import {
-  MAKS_WIADOMOSCI, MAKS_ZNAKOW_WIADOMOSCI, SCHEMAT_ODPOWIEDZI, normalizujMecz, normalizujOdpowiedz,
+  MAKS_WIADOMOSCI, MAKS_ZNAKOW_WIADOMOSCI, SCHEMAT_ODPOWIEDZI, normalizujMecz, normalizujOdpowiedz, normalizujTurniej,
   type WiadomoscAsystenta,
 } from '@/lib/asystent/mecz';
 import { kalendarz, polecenieSystemowe } from './_polecenie';
@@ -39,7 +39,7 @@ function wczytajWiadomosci(surowe: unknown): WiadomoscAsystenta[] | null {
 
 export async function POST(req: Request) {
   const token = (req.headers.get('authorization') ?? '').replace(/^Bearer /, '');
-  if (!token) return blad(401, 'Zaloguj się, żeby zapytać Bojo.');
+  if (!token) return blad(401, 'Zaloguj się, żeby skorzystać z asystenta.');
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -50,7 +50,7 @@ export async function POST(req: Request) {
     global: { headers: { Authorization: `Bearer ${token}` } },
   });
   const { data: konto } = await supabase.auth.getUser(token);
-  if (!konto.user) return blad(401, 'Zaloguj się, żeby zapytać Bojo.');
+  if (!konto.user) return blad(401, 'Zaloguj się, żeby skorzystać z asystenta.');
 
   // Stage 1: admins only. Hiding the button is not a gate; this is.
   const { data: profil } = await supabase.from('profiles').select('is_admin').eq('id', konto.user.id).maybeSingle();
@@ -71,6 +71,7 @@ export async function POST(req: Request) {
   const teraz = terazWPolsce();
   const stan = {
     mecz: normalizujMecz(body?.mecz, teraz),
+    turniej: normalizujTurniej(body?.turniej, teraz),
     boiskoWybrane: typeof body?.boisko === 'string' ? body.boisko.slice(0, 120) : null,
   };
 
@@ -86,7 +87,7 @@ export async function POST(req: Request) {
       output_config: { effort: 'low', format: { type: 'json_schema', schema: SCHEMAT_ODPOWIEDZI } },
       messages: wiadomosci.map((w, i) => ({
         role: w.rola,
-        content: i === wiadomosci.length - 1 && (stan.mecz || stan.boiskoWybrane)
+        content: i === wiadomosci.length - 1 && (stan.mecz || stan.turniej || stan.boiskoWybrane)
           ? `<stan_rozmowy>${JSON.stringify(stan)}</stan_rozmowy>\n\n${w.tekst}`
           : w.tekst,
       })),
@@ -95,7 +96,7 @@ export async function POST(req: Request) {
     if (odp.stop_reason === 'refusal') {
       return NextResponse.json({
         odpowiedz: 'W tym nie pomogę. Zapytaj mnie o mecze, turnieje albo boiska w Bojo.',
-        przyciski: [], link: null, mecz: stan.mecz, zostalo,
+        przyciski: [], link: null, mecz: stan.mecz, turniej: stan.turniej, zostalo,
       });
     }
     if (odp.stop_reason !== 'end_turn') {

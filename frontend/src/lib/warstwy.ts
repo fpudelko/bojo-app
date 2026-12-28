@@ -19,7 +19,7 @@ export const WARSTWA = {
   przyciskPlywajacy: 'z-[1150]',
   /** Dolna nawigacja na telefonie. */
   nawigacjaDolna: 'z-[1200]',
-  /** „Zapytaj Bojo”: nad nawigacją i zachętą do instalacji, POD modalami,
+  /** Okno asystenta: nad nawigacją i zachętą do instalacji, POD modalami,
    *  bo na komputerze stoi obok strony, która może otworzyć własne okno. */
   panelAsystenta: 'z-[1260]',
   /** Tło modala — przykrywa wszystko łącznie z nawigacją. */
