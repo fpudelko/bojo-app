@@ -579,7 +579,7 @@ MECHANIKA: `components/turnieje/GrafikaTurnieju.tsx`, `KartaTurnieju.tsx`, `Kart
 PROBLEM: impreza z kilkoma kategoriami ma w Bojo wspólną stronę `/cykl/<nazwa>`, ale jej
 organizator nie miał gdzie dodać plakatu ani zdjęcia; okładkę ustawiało się tylko w pojedynczym turnieju.
 
-ROZWIĄZANIE BOJO: organizator całej imprezy dodaje zdjęcie wprost na wspólnej stronie, wybiera
+ROZWIĄZANIE BOJO: organizator całej imprezy dodaje zdjęcie na wspólnej stronie w karcie „Ustawienia”, wybiera
 kształt i kadr, a potem może je poprawić, zmienić albo usunąć. Zdjęcie widać na górze strony
 i na kaflu imprezy na liście turniejów Bojo. Kategorie zachowują własne okładki.
 

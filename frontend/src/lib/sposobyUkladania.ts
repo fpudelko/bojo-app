@@ -33,8 +33,6 @@ export interface OpcjeUkladania {
   przerwy?: readonly TurniejPrzerwa[];
   zyczenia?: readonly ZyczenieDruzyny[];
   otwarcie?: { a: string; b: string };
-  /** Pary drużyn jednego klubu, które mają zagrać ze sobą na początku. */
-  derby?: readonly (readonly [string, string])[];
   /** Grupa, która zaczyna przy `grupami` i `na_zmiane`. */
   pierwszaGrupa?: string;
   wariant?: number;
@@ -195,23 +193,18 @@ function szukajLepszego(pola: (NowyMecz | null)[], boisk: number, starty: readon
     if (z.od) { const t = new Date(instantZCzasuPolskiego(dzien, z.od)).getTime(); const i = starty.findIndex((s) => s >= t); odTury[d] = i < 0 ? tur : i; }
     if (z.do) { const t = new Date(instantZCzasuPolskiego(dzien, z.do)).getTime(); doTury[d] = starty.filter((s) => s + o.czasMeczuMin * 60_000 <= t).length - 1; }
   }
-  const derby = new Set((o.derby ?? []).map(([a, b]) => [druzyny.get(a), druzyny.get(b)].sort().join()));
-  const czyDerby = mecze.map((_, i) => derby.has([A[i], B[i]].sort().join()));
   const otwarcie = otwarcieId ? mecze.findIndex((m) => m.id === otwarcieId) : -1;
 
   const ostatnia = new Int32Array(druzyny.size);
-  const zagrane = new Int32Array(druzyny.size);
   const zwarcie = o.sposob === 'zwarcie';
   const koszt = (): number => {
     ostatnia.fill(-1);
-    zagrane.fill(0);
     let suma = 0;
     for (let i = 0; i < uklad.length; i++) {
       const m = uklad[i];
       if (m < 0) continue;
       const t = (i / boisk) | 0;
       if (m === otwarcie) suma += 400 * t;
-      if (czyDerby[m]) suma += 300 * (zagrane[A[m]] + zagrane[B[m]]);
       for (let s = 0; s < 2; s++) {
         const d = s === 0 ? A[m] : B[m];
         if (t < odTury[d]) suma += 2000 + 100 * (odTury[d] - t);
@@ -225,7 +218,6 @@ function szukajLepszego(pola: (NowyMecz | null)[], boisk: number, starty: readon
           }
         }
         ostatnia[d] = t;
-        zagrane[d]++;
       }
     }
     return suma;
@@ -299,22 +291,4 @@ export function zmiescDo(mecze: readonly NowyMecz[], o: OpcjeUkladania, koniecDo
     }
   }
   return { mozliwe: wynik.length > 0, miesciSie: false, propozycje: wynik.slice(-3) };
-}
-
-/** Pary drużyn jednego klubu, po nazwie: „KEJBI Pawłowice 1” i „KEJBI 2”. */
-const SKROTY_KLUBOW = new Set(['ks', 'gks', 'mks', 'uks', 'lks', 'rks', 'wks', 'tks', 'mrks', 'fc', 'sc', 'ap', 'sp', 'sms', 'klub', 'akademia', 'football', 'szkoła', 'team', 'drużyna']);
-export function paryKlubowe(druzyny: readonly { id: string; nazwa: string; grupaId?: string }[]): [string, string][] {
-  const rdzen = (nazwa: string) => nazwa.toLowerCase().trim().split(/\s+/);
-  const bezNumeru = (nazwa: string) => {
-    const s = rdzen(nazwa);
-    while (s.length > 1 && /^(\d+|[ivx]+|[a-d])$/.test(s[s.length - 1])) s.pop();
-    return s;
-  };
-  const wynik: [string, string][] = [];
-  druzyny.forEach((a, i) => druzyny.slice(i + 1).forEach((b) => {
-    if (a.grupaId !== b.grupaId) return;
-    const [x, y] = [bezNumeru(a.nazwa), bezNumeru(b.nazwa)].sort((p, q) => p.length - q.length);
-    if (x.every((s, j) => y[j] === s) && !(x.length === 1 && SKROTY_KLUBOW.has(x[0]))) wynik.push([a.id, b.id]);
-  }));
-  return wynik;
 }
