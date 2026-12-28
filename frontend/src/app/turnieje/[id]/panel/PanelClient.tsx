@@ -73,6 +73,9 @@ import {
   odmienZawodnikow, odmienDruzyny, etykietaTerminu, etykietaTerminuTurnieju, FORMAT_LABEL, porownajTermin, terminarzZPrzerwami, kolejkaDnia,
   meczeNachodzaceNaPrzerwe, przesuniecieZaPrzerwe,
   nazwaGrupyPelna,
+  czyBaraz,
+  BARAZE_BEZ_AUTOMATU,
+  KTO_WIDZI_TURNIEJ,
   opisRoliProwadzacego,
   tytulGrupy,
   opisGenerowaniaTerminarza, opisCzasuMeczu,
@@ -687,6 +690,9 @@ export default function PanelClient() {
   }).filter(({ grupa, wiersze }) => wiersze.some((w) => w.mecze > 0)
     && (!!grupa.kolejnoscReczna || maRemisWTabeli(wiersze)));
   const grupyPoId = new Map(grupy.map((g) => [g.id, g]));
+  // The generator does not know play-off groups yet: running it would drop
+  // them from the schedule without a word (2026-12-28).
+  const maBaraze = grupy.some((g) => czyBaraz(g.nazwa));
   const liczbaGrupDomyslna = liczbaGrupDoLosowania(turniej.liczbaGrup, wTurnieju.length);
 
   /** Przeniesienie drużyny do innej grupy po losowaniu (2026-11-08). */
@@ -704,6 +710,7 @@ export default function PanelClient() {
   };
 
   const losujGrupy = async (bezLosowania = false) => {
+    if (maBaraze) { toast(BARAZE_BEZ_AUTOMATU, 'error'); return; }
     const n = liczbaGrupWybor ?? liczbaGrupDomyslna;
     if (grupy.length > 0) {
       const wynik = await potwierdz({
@@ -790,6 +797,7 @@ export default function PanelClient() {
   const opcjeUkladania = (w: WyborUkladania) => opcjeZWyboru(w, turniej, areny.map((a) => a.id), przerwy, druzynyDoUkladania);
 
   const generujPodglad = async () => {
+    if (maBaraze) { toast(BARAZE_BEZ_AUTOMATU, 'error'); return; }
     if (wTurnieju.length < 2) { toast('Potrzeba co najmniej 2 przyjętych drużyn', 'error'); return; }
     if (potrzebujeGrup && grupyZwykle.length === 0) { toast('Najpierw wylosuj grupy', 'error'); naMiejsce('druzyny', 'grupy'); return; }
     try {
@@ -2644,19 +2652,23 @@ export default function PanelClient() {
                 </div>
             </>))}
 
-            {wiersz('widocznosc', `Kto widzi ${slowo.biernik}`, turniej.widocznosc === 'publiczny' ? 'Każdy, jest na liście w Bojo' : 'Tylko osoby z linkiem', 'widocznosc' in szkic, (<>
+            {wiersz('widocznosc', `Kto widzi ${slowo.biernik}`, KTO_WIDZI_TURNIEJ[turniej.widocznosc], 'widocznosc' in szkic, (<>
               <div>
                 <SegmentedToggle
                   value={szkic.widocznosc ?? turniej.widocznosc}
                   onChange={(v) => ustawWSzkicu('widocznosc', v, turniej.widocznosc)}
                   ariaLabel="Widoczność turnieju"
                   options={[
-                    { value: 'publiczny', label: 'Na liście turniejów' },
-                    { value: 'na_link', label: 'Tylko z linku' },
+                    // Three segments have to fit a phone, hence the shorter labels.
+                    { value: 'publiczny', label: jestAdmin ? 'Na liście' : 'Na liście turniejów' },
+                    { value: 'na_link', label: jestAdmin ? 'Z linku' : 'Tylko z linku' },
+                    // Only an admin can read a hidden one, so only an admin gets to choose it (235).
+                    ...(jestAdmin ? [{ value: 'ukryty' as const, label: 'Tylko admin' }] : []),
                   ]}
                 />
                 <p className="mt-1 text-xs text-slate-500">
-                  „Tylko z linku": turnieju nie ma na liście w Bojo, ale każdy, kto dostanie link, go zobaczy.
+                  „{jestAdmin ? 'Z linku' : 'Tylko z linku'}”: turnieju nie ma na liście w Bojo, ale każdy, kto dostanie link, go zobaczy.
+                  {jestAdmin && ' „Tylko admin”: link też nie zadziała, dopóki tego nie zmienisz.'}
                 </p>
               </div>
             </>))}

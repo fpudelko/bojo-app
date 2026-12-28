@@ -3344,6 +3344,47 @@ RESET ROLE;
 UPDATE profiles SET is_admin = false WHERE id = :CZLONEK::uuid;
 DELETE FROM strony_robocze;
 
+SELECT _sekcja('Ukryty turniej: tylko admin (235)');
+INSERT INTO turnieje (id, organizator_id, nazwa, sport, format, status, widocznosc, data_startu)
+VALUES ('00000000-0000-0000-0235-000000000001', :ORGANIZATOR::uuid, 'Ukryty RLS', 'piłka nożna', 'grupy_puchar', 'zapisy', 'ukryty', CURRENT_DATE);
+\set UT '''00000000-0000-0000-0235-000000000001'''
+INSERT INTO turniej_grupy (turniej_id, nazwa) VALUES (:UT::uuid, 'A');
+INSERT INTO turniej_druzyny (turniej_id, nazwa, status) VALUES (:UT::uuid, 'Ukryta', 'przyjeta');
+INSERT INTO turniej_zawodnicy (druzyna_id, turniej_id, imie) SELECT id, turniej_id, 'Ktoś' FROM turniej_druzyny WHERE turniej_id = :UT::uuid;
+INSERT INTO turniej_mecze (turniej_id, numer) VALUES (:UT::uuid, 1);
+INSERT INTO turniej_ogloszenia (turniej_id, tresc) VALUES (:UT::uuid, 'x');
+CREATE FUNCTION _ile_ukrytego(p uuid) RETURNS bigint LANGUAGE sql SECURITY INVOKER AS $$
+  SELECT (SELECT count(*) FROM turnieje WHERE id = p)
+       + (SELECT count(*) FROM turniej_grupy WHERE turniej_id = p)
+       + (SELECT count(*) FROM turniej_areny WHERE turniej_id = p)
+       + (SELECT count(*) FROM turniej_druzyny WHERE turniej_id = p)
+       + (SELECT count(*) FROM turniej_zawodnicy WHERE turniej_id = p)
+       + (SELECT count(*) FROM turniej_mecze WHERE turniej_id = p)
+       + (SELECT count(*) FROM turniej_ogloszenia WHERE turniej_id = p) $$;
+GRANT EXECUTE ON FUNCTION _ile_ukrytego(uuid) TO anon, authenticated;
+UPDATE profiles SET is_admin = true WHERE id = :CZLONEK::uuid;
+SET ROLE anon;
+SELECT set_config('request.jwt.claim.sub', '', false);
+SELECT _oczekuj('niezalogowany nie widzi nic', _ile_ukrytego(:UT::uuid), 0);
+SELECT _oczekuj('ani adresu z nazwą', (SELECT count(*) FROM adresy_z_nazwa WHERE turniej_id = :UT::uuid), 0);
+SELECT _oczekuj('ani w pasku turniejów', (SELECT count(*) FROM pasek_turniejow() WHERE turniej_id = :UT::uuid), 0);
+RESET ROLE;
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub', :OBCY, false);
+SELECT _oczekuj('gracz nie widzi nic', _ile_ukrytego(:UT::uuid), 0);
+SELECT set_config('request.jwt.claim.sub', :CZLONEK, false);
+SELECT _oczekuj('admin widzi wszystko', _ile_ukrytego(:UT::uuid), 7);
+UPDATE turnieje SET widocznosc = 'na_link' WHERE id = :UT::uuid;
+RESET ROLE;
+SET ROLE anon;
+SELECT set_config('request.jwt.claim.sub', '', false);
+SELECT _oczekuj('po odkryciu widzi każdy', _ile_ukrytego(:UT::uuid), 7);
+SELECT _oczekuj('razem z adresem', (SELECT count(*) FROM adresy_z_nazwa WHERE turniej_id = :UT::uuid), 1);
+RESET ROLE;
+UPDATE profiles SET is_admin = false WHERE id = :CZLONEK::uuid;
+DELETE FROM turnieje WHERE id = :UT::uuid;
+DROP FUNCTION _ile_ukrytego(uuid);
+
 SELECT _sekcja('Każda tabela w public ma włączone RLS');
 DO $$
 DECLARE

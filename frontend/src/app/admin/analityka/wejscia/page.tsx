@@ -164,7 +164,7 @@ export default function WejsciaPage() {
                       </Link>
                       <p className="text-xs text-slate-500">
                         {krotkaData(t.data_startu)}{t.miasto ? ` · ${t.miasto}` : ''}
-                        {t.widocznosc === 'na_link' ? ' · tylko z linku' : ''}
+                        {t.widocznosc === 'na_link' ? ' · tylko z linku' : t.widocznosc === 'ukryty' ? ' · tylko admin' : ''}
                       </p>
                     </td>
                     <td className="px-2 py-2.5 text-right font-semibold tabular-nums">{t.goscie}</td>

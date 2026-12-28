@@ -9,7 +9,7 @@ import { chwilaWPolsce, terazWPolsce } from '@/lib/czasPolski';
 import { czasGryMeczu } from '@/lib/zegarMeczu';
 import { czyLiga } from '@/lib/rodzajTurnieju';
 import { stawkaMeczuOMiejsce } from '@/lib/turniejFormat';
-import type { DruzynaStatus, MeczFaza, MeczStatus, TurniejFormat, TurniejStatus, Turniej, TurniejMecz, TurniejGrupa, TurniejPrzerwa, TurniejZdarzenie, SezonLigi } from '@/types';
+import type { DruzynaStatus, MeczFaza, MeczStatus, TurniejFormat, TurniejStatus, Turniej, TurniejMecz, TurniejGrupa, TurniejPrzerwa, TurniejZdarzenie, SezonLigi, TurniejWidocznosc } from '@/types';
 
 export const STATUS_TURNIEJU: Record<TurniejStatus, { label: string; ton: string }> = {
   szkic:            { label: 'W przygotowaniu', ton: 'bg-slate-100 text-slate-600' },
@@ -195,8 +195,13 @@ export const FAZA_LABEL: Record<MeczFaza, string> = {
 };
 
 /** Zdanie po ludzku pod nazwą formatu w kreatorze i na stronie turnieju. */
-export function opisFormatu(t: Pick<Turniej, 'format'>, liczbaDruzyn: number): string {
+export function opisFormatu(t: Pick<Turniej, 'format'> & Partial<Pick<Turniej, 'awansujeZGrupy'>>, liczbaDruzyn: number): string {
   const baza = FORMAT_OPIS[t.format];
+  // The generic text promises two teams per group; a tournament set to one
+  // said something untrue to every team that came second (2026-12-28).
+  if (t.format === 'grupy_puchar' && t.awansujeZGrupy === 1) {
+    return 'Drużyny grają najpierw w grupach, zwycięzca każdej awansuje do drabinki pucharowej.';
+  }
   if (t.format === 'liga') {
     // No accepted teams yet: "0 drużyn gra między sobą" said nothing (audit J4).
     if (liczbaDruzyn <= 0) return baza;
@@ -599,7 +604,28 @@ export function miejsceTurnieju(t: { miejsceNazwa?: string | null; miasto?: stri
   return [t.miasto?.trim(), t.miejsceNazwa?.trim()].filter(Boolean).join(', ');
 }
 
+/** Who can see the tournament, as said in the panel's settings row. */
+export const KTO_WIDZI_TURNIEJ: Record<TurniejWidocznosc, string> = {
+  publiczny: 'Każdy, jest na liście w Bojo',
+  na_link: 'Tylko osoby z linkiem',
+  ukryty: 'Tylko admini Bojo',
+};
+
+/**
+ * Play-off group: second places meet in a small group and only its winner
+ * joins the bracket. Technically a `finalowa` group (teams come from other
+ * groups), but it decides neither the podium nor a final, so it keeps its own
+ * name („Baraż 1”), the same way „T1” means „Tura 1”.
+ */
+export function czyBaraz(nazwa: string | undefined): boolean {
+  return !!nazwa && /^baraż( |$)/i.test(nazwa.trim());
+}
+
+export const BARAZE_BEZ_AUTOMATU =
+  'Ten turniej ma baraże, a automat jeszcze ich nie układa. Zmień nazwę drużyny albo godzinę przy meczu.';
+
 export function nazwaGrupyPelna(nazwa: string): string {
+  if (czyBaraz(nazwa)) return nazwa.trim();
   const tura = /^T(\d{1,2})$/.exec(nazwa.trim());
   if (tura) return `Tura ${tura[1]}`;
   const miejsca = miejscaGrupy(nazwa);
@@ -626,7 +652,7 @@ export function tytulGrupy(
   grupa: Pick<TurniejGrupa, 'nazwa' | 'finalowa'>,
   grupy: Iterable<Pick<TurniejGrupa, 'nazwa' | 'finalowa'>>,
 ): string {
-  if (grupa.finalowa && miejscaGrupy(grupa.nazwa)) return nazwaGrupyPelna(grupa.nazwa);
+  if (grupa.finalowa && (miejscaGrupy(grupa.nazwa) || czyBaraz(grupa.nazwa))) return nazwaGrupyPelna(grupa.nazwa);
   return `Grupa ${grupa.nazwa}${grupa.finalowa ? ` (${rodzajGrupyFinalowej(grupy)})` : ''}`;
 }
 
@@ -641,7 +667,7 @@ export function rodzajGrupyFinalowej(
   grupy: Iterable<Pick<TurniejGrupa, 'finalowa'> & { nazwa?: string }>,
 ): 'finałowa' | 'półfinałowa' {
   // Grupy „o miejsca” (`miejscaGrupy()`) nie są półfinałami, choćby było ich kilka.
-  const ile = Array.from(grupy).filter((g) => g.finalowa && !(g.nazwa && miejscaGrupy(g.nazwa))).length;
+  const ile = Array.from(grupy).filter((g) => g.finalowa && !(g.nazwa && (miejscaGrupy(g.nazwa) || czyBaraz(g.nazwa)))).length;
   return ile >= 2 ? 'półfinałowa' : 'finałowa';
 }
 
@@ -672,7 +698,7 @@ export function etykietaFazyMeczu(
 ): string {
   const grupa = mecz.faza === 'grupa' && mecz.grupaId ? grupyPoId?.get(mecz.grupaId) : undefined;
   if (grupa) {
-    if (grupa.finalowa && miejscaGrupy(grupa.nazwa)) return nazwaGrupyPelna(grupa.nazwa);
+    if (grupa.finalowa && (miejscaGrupy(grupa.nazwa) || czyBaraz(grupa.nazwa))) return nazwaGrupyPelna(grupa.nazwa);
     return grupa.finalowa
       ? `Grupa ${rodzajGrupyFinalowej(grupyPoId!.values())} ${grupa.nazwa}`
       : nazwaGrupyPelna(grupa.nazwa);
