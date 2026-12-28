@@ -3327,6 +3327,23 @@ SELECT _oczekuj('autor bez roli admina traci dostęp', (SELECT count(*) FROM roz
 RESET ROLE;
 DELETE FROM rozgrywki_robocze;
 
+SELECT _sekcja('Strony robocze: każdy admin, nikt inny (234)');
+INSERT INTO strony_robocze (klucz, tresc) VALUES ('rls-proba', '{}');
+UPDATE profiles SET is_admin = true WHERE id = :CZLONEK::uuid;
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub', :CZLONEK, false);
+SELECT _oczekuj('admin czyta', (SELECT count(*) FROM strony_robocze), 1);
+SELECT set_config('request.jwt.claim.sub', :OBCY, false);
+SELECT _oczekuj('gracz nie czyta', (SELECT count(*) FROM strony_robocze), 0);
+SELECT _oczekuj_wyjatek('gracz nie zapisze', 'INSERT INTO strony_robocze (klucz, tresc) VALUES (''x'', ''{}'')');
+RESET ROLE;
+SET ROLE anon;
+SELECT set_config('request.jwt.claim.sub', '', false);
+SELECT _oczekuj_wyjatek('niezalogowany nie ma dostępu do tabeli', 'SELECT count(*) FROM strony_robocze');
+RESET ROLE;
+UPDATE profiles SET is_admin = false WHERE id = :CZLONEK::uuid;
+DELETE FROM strony_robocze;
+
 SELECT _sekcja('Każda tabela w public ma włączone RLS');
 DO $$
 DECLARE
