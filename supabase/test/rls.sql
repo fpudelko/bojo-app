@@ -3255,6 +3255,33 @@ DELETE FROM notifications WHERE turniej_id = :NZ_T::uuid;
 DELETE FROM turnieje WHERE id = :NZ_T::uuid;
 UPDATE profiles SET is_admin = false WHERE id = :CZLONEK::uuid;
 
+SELECT _sekcja('Rozgrywki robocze: tylko autor, gdy jest adminem (232)');
+UPDATE profiles SET is_admin = true WHERE id IN (:ORGANIZATOR::uuid, :CZLONEK::uuid);
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub', :ORGANIZATOR, false);
+INSERT INTO rozgrywki_robocze (nazwa, dane) VALUES ('RLS robocze', '{}');
+SELECT _oczekuj('autor widzi swoje', (SELECT count(*) FROM rozgrywki_robocze), 1);
+SELECT _oczekuj_wyjatek('autor nie zapisze wiersza na kogoś innego', format('INSERT INTO rozgrywki_robocze (autor, nazwa, dane) VALUES (%L, ''x'', ''{}'')', :CZLONEK));
+SELECT set_config('request.jwt.claim.sub', :CZLONEK, false);
+SELECT _oczekuj('inny admin nie widzi cudzych', (SELECT count(*) FROM rozgrywki_robocze), 0);
+UPDATE rozgrywki_robocze SET nazwa = 'przejęte';
+DELETE FROM rozgrywki_robocze;
+SELECT set_config('request.jwt.claim.sub', :OBCY, false);
+SELECT _oczekuj('gracz nie widzi nic', (SELECT count(*) FROM rozgrywki_robocze), 0);
+SELECT _oczekuj_wyjatek('gracz nie założy', 'INSERT INTO rozgrywki_robocze (nazwa, dane) VALUES (''x'', ''{}'')');
+RESET ROLE;
+SET ROLE anon;
+SELECT set_config('request.jwt.claim.sub', '', false);
+SELECT _oczekuj_wyjatek('niezalogowany nie ma dostępu do tabeli', 'SELECT count(*) FROM rozgrywki_robocze');
+RESET ROLE;
+SELECT _oczekuj('inny admin niczego nie zmienił ani nie skasował', (SELECT count(*) FROM rozgrywki_robocze WHERE nazwa = 'RLS robocze'), 1);
+UPDATE profiles SET is_admin = false WHERE id IN (:ORGANIZATOR::uuid, :CZLONEK::uuid);
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub', :ORGANIZATOR, false);
+SELECT _oczekuj('autor bez roli admina traci dostęp', (SELECT count(*) FROM rozgrywki_robocze), 0);
+RESET ROLE;
+DELETE FROM rozgrywki_robocze;
+
 SELECT _sekcja('Każda tabela w public ma włączone RLS');
 DO $$
 DECLARE
