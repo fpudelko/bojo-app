@@ -86,6 +86,19 @@ export function trescKodu(kod: string): string | null {
     : null;
 }
 
+/** Treść żądania `POST /messages/sms`.
+ *  `cid` = identyfikator wiersza `sms_kolejka`, żeby dało się go znaleźć w panelu
+ *  bramki. Bramka przyjmuje najwyżej 32 znaki, a UUID ma 36, więc bez myślników. */
+export function zadanieSms(id: string, numer: string, tresc: string, nadawca: string) {
+  return {
+    recipients: { nr: `+${numer}`, cid: id.replace(/-/g, '').slice(0, 32) },
+    message: tresc,
+    ...(nadawca !== '-' ? { sender: nadawca } : {}),
+    type: 1, // SMS PRO: jedyny typ z własną nazwą nadawcy
+    unicode: false,
+  };
+}
+
 /** Odpowiedź SzybkiSMS (`POST /messages/sms`) → wynik do dziennika.
  *  HTTP 200 nie znaczy „przyjęte": odrzuconą wiadomość oddaje z kodem 200
  *  i `status_code: "REJECTED"`. Błędy żądania to RFC 9457 (`title`, `detail`). */

@@ -1,5 +1,5 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
-import { type DaneSms, opisKonta, trescKodu, trescSms, wynikSzybkiSms } from './tresc.ts';
+import { type DaneSms, opisKonta, trescKodu, trescSms, wynikSzybkiSms, zadanieSms } from './tresc.ts';
 
 /**
  * SMS z Bojo: kod potwierdzający numer (`236`) i wiadomość o meczu do gościa
@@ -88,14 +88,7 @@ serve(async (req) => {
         Authorization: `Bearer ${TOKEN}`,
         'Content-Type': 'application/json', Accept: 'application/json',
       },
-      body: JSON.stringify({
-        // `cid` = nasz identyfikator, żeby wiersz dziennika dało się znaleźć w panelu.
-        recipients: { nr: `+${dane.numer}`, cid: dane.id },
-        message: tresc,
-        ...(NADAWCA !== '-' ? { sender: NADAWCA } : {}),
-        type: 1, // SMS PRO: jedyny typ z własną nazwą nadawcy
-        unicode: false,
-      }),
+      body: JSON.stringify(zadanieSms(dane.id, dane.numer, tresc, NADAWCA)),
       signal: AbortSignal.timeout(15_000),
     });
     const wynik = wynikSzybkiSms(res.status, await res.json().catch(() => null));

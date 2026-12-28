@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { LIMIT, doAscii, opisKonta, trescKodu, trescSms, wynikSzybkiSms, type DaneSms, type Powod } from '../../../supabase/functions/wyslij-sms/tresc';
+import { LIMIT, doAscii, opisKonta, trescKodu, trescSms, wynikSzybkiSms, zadanieSms, type DaneSms, type Powod } from '../../../supabase/functions/wyslij-sms/tresc';
 
 const TOKEN = '5a5a5a5a-0000-4000-8000-000000000001';
 const dane = (z: Partial<DaneSms> = {}): DaneSms => ({
@@ -65,6 +65,22 @@ describe('sprawdzenie połączenia', () => {
   });
   it('zły token mówi, który sekret poprawić', () => {
     expect(opisKonta(401, null, 'bojo.pl').blad).toContain('GSMSERVICE_TOKEN');
+  });
+});
+
+describe('żądanie do SzybkiSMS', () => {
+  const id = 'b184c537-15ac-4b3f-86e1-a1aa3185ab88';
+
+  it('identyfikator mieści się w 32 znakach, bo dłuższy bramka odrzuca z kodem 400', () => {
+    const { cid, nr } = zadanieSms(id, '48500100200', 'x', 'bojo.pl').recipients;
+    expect(cid).toBe('b184c53715ac4b3f86e1a1aa3185ab88');
+    expect(cid.length).toBeLessThanOrEqual(32);
+    expect(nr).toBe('+48500100200');
+  });
+
+  it('nadawca „-” znaczy nazwę domyślną bramki, czyli brak pola', () => {
+    expect(zadanieSms(id, '48500100200', 'x', '-')).not.toHaveProperty('sender');
+    expect(zadanieSms(id, '48500100200', 'x', 'bojo.pl')).toHaveProperty('sender', 'bojo.pl');
   });
 });
 
