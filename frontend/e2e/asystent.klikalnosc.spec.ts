@@ -132,3 +132,15 @@ test('bez roli admina nie ma ani przycisku, ani karty', async ({ page }) => {
   await expect(page.locator('[data-karta-ogloszenia]')).toHaveCount(0);
   await expect(page.locator('[data-asystent-otworz]')).toHaveCount(0);
 });
+
+test('tytuły ekranów mieszczą się w jednej linii obok ikon', async ({ page }) => {
+  await wejdz(page);
+  await page.setViewportSize({ width: 360, height: 800 });
+  for (const [adres, tytul] of [['/turnieje', 'Turnieje i ligi'], ['/moje-gry', 'Moje mecze']]) {
+    await page.goto(adres);
+    const h1 = page.getByRole('heading', { level: 1, name: tytul }).filter({ visible: true });
+    await expect(h1).toBeVisible();
+    await expect(page.locator('[data-asystent-otworz]').filter({ visible: true })).toBeVisible();
+    expect((await h1.boundingBox())!.height, tytul).toBeLessThan(40);
+  }
+});
