@@ -817,15 +817,17 @@ export default function DruzynaClient() {
                   adres na ekranie nic nie mówi zawodnikowi, liczą się trzy
                   drogi: udostępnij, skopiuj, pokaż kod QR na hali. „Zaproś
                   z ekipy” na razie schowane. */}
-              <div className="grid grid-cols-3 gap-2">
-                <Button onClick={wyslij} disabled={!link} className="inline-flex items-center justify-center gap-1 whitespace-nowrap px-1.5">
+              {/* Trzy w rzędzie dopiero od `sm`: na telefonie „Udostępnij”
+                  z ikoną wystawało poza przycisk (2026-12-28). */}
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                <Button onClick={wyslij} disabled={!link} className="col-span-2 min-h-[44px] whitespace-nowrap sm:col-span-1">
                   <Share2 className="h-4 w-4 shrink-0" /> Udostępnij
                 </Button>
                 <Button
                   variant="outline"
                   disabled={!link}
                   onClick={() => kopiuj(`Dołącz do drużyny ${druzyna.nazwa} w turnieju ${turniej.nazwa}, ${etykietaTerminu(turniej.dataStartu, turniej.godzinaStartu)}\n${link}`, 'Zaproszenie')}
-                  className="inline-flex items-center justify-center gap-1 whitespace-nowrap px-1.5"
+                  className="min-h-[44px] whitespace-nowrap"
                 >
                   <Copy className="h-4 w-4 shrink-0" /> Kopiuj
                 </Button>
@@ -839,7 +841,7 @@ export default function DruzynaClient() {
                     opis: 'Zawodnik skanuje kod aparatem telefonu, loguje się i dołącza do składu.',
                     link,
                   })}
-                  className="inline-flex items-center justify-center gap-1 whitespace-nowrap px-1.5"
+                  className="min-h-[44px] whitespace-nowrap"
                 >
                   <QrCode className="h-4 w-4 shrink-0" /> Kod QR
                 </Button>
@@ -849,12 +851,12 @@ export default function DruzynaClient() {
                   <p className="text-sm text-slate-600 dark:text-slate-300">
                     Drużyna nie ma kapitana. Wyślij mu jednorazowy link: po zalogowaniu przejmie drużynę.
                   </p>
-                  <div className="flex gap-2">
-                    <Button variant="outline" onClick={wyslijLinkKapitana} className="flex-1 inline-flex items-center justify-center gap-1.5">
-                      <UserCog className="h-4 w-4" /> Wyślij link dla kapitana
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    <Button variant="outline" onClick={wyslijLinkKapitana} className="min-h-[44px] whitespace-nowrap">
+                      <UserCog className="h-4 w-4 shrink-0" /> Wyślij link dla kapitana
                     </Button>
-                    <Button variant="outline" onClick={pokazQrKapitana} className="shrink-0 inline-flex items-center justify-center gap-1.5">
-                      <QrCode className="h-4 w-4" /> Kod QR
+                    <Button variant="outline" onClick={pokazQrKapitana} className="min-h-[44px] whitespace-nowrap">
+                      <QrCode className="h-4 w-4 shrink-0" /> Kod QR dla kapitana
                     </Button>
                   </div>
                 </div>

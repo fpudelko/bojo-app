@@ -3829,7 +3829,7 @@ właściciela z makiet).** Zastępuje opisy niżej w tym, co dotyczy nagłówka:
   „Zapłać” dla gracza ze składu), niebieskie „Wymaga akceptacji” (nie dla obcego, który
   widzi kartę z wyjaśnieniem tuż pod spodem), ekipa (`canManageEvent`: otwiera
   `WybierzGrupeDialog`, „Dodaj do ekipy”; pozostali: link do `/grupy/[id]`).
-- **Termin zawsze w jednej linii** (`TerminJednaLinia` w `EventDetailClient.tsx`,
+- **Termin zawsze w jednej linii** (`components/events/TerminJednaLinia.tsx`,
   `data-termin-meczu`). Na wąskim telefonie data z godziną i odliczaniem łamała się na
   dwie linie. Komponent mierzy po renderze (`scrollWidth > clientWidth`) i schodzi
   o krok, póki się nie mieści: krótki dzień tygodnia („Śr., 23 grudnia”, pełny miesiąc
@@ -6488,7 +6488,7 @@ wyliczona jako szary pas z ikoną; legenda awansu nad tabelami; nagłówek stron
     ma strzelców) albo `PLAKAT_KOSZYKOWKA` („Każdy punkt…”, klasyfikacja punktujących) po
     `rodzajWyniku()` z `lib/turniejEtykiety.ts`. Ten sam helper steruje resztą słów zależnych
     od sportu: `maBramkarza()` (wyróżnienie „Najlepszy bramkarz” tylko w piłce),
-    `coTrafiDoProfilu()` (potwierdzenie „To ja”), `opisRoliProwadzacego()` (panel, „Ludzie
+    `coTrafiDoProfilu()` (potwierdzenie „To ja”), `opisRoliProwadzacego()` (panel, „Kto pomaga
     przy turnieju”) i `opisUkladu()` w `lib/ekranTurnieju.ts` (opisy w „Wyniki na TV”). **A4 i A3 mają ten sam układ** (proporcje
     1 : √2): rozmiary w `em` od `font-size: 2.1cqw` arkusza, format zmienia wyłącznie
     `@page size` (`?format=A3` w adresie, `adresPlakatu()`). Na wydruku widać tylko arkusz
@@ -6645,7 +6645,7 @@ wyliczona jako szary pas z ikoną; legenda awansu nad tabelami; nagłówek stron
   „Edytuj” w panelu ma podzakładki Terminarz, Drużyny, Wygląd strony (`?tab=wyglad`: okładka,
   nazwa, opis, regulamin, galeria, sponsorzy, prośba o wygląd) i Ustawienia (`?tab=ustawienia`:
   ludzie przy turnieju, tablica wyników, termin, areny, zasady, zapisy); pasek zapisu wspólny.
-  Link „Zarządzaj galerią” na stronie turnieju prowadzi do Wyglądu. W „Ludzie przy turnieju”
+  Link „Zarządzaj galerią” na stronie turnieju prowadzi do Wyglądu. W „Kto pomaga przy turnieju”
   obok dodawania po e-mailu jest „Zaproś linkiem (prowadzący mecze | współorganizator)”:
   `utworzZaproszenieOsoby()` daje kod, `tekstZaproszeniaOsoby()` składa wiadomość z linkiem
   `/o/<kod>`, która ląduje w schowku i w polu do skopiowania. Bojo nie wysyła maila.
@@ -6721,7 +6721,7 @@ wyliczona jako szary pas z ikoną; legenda awansu nad tabelami; nagłówek stron
   potwierdzenia, potem `resetujMecz()` (`lib/turniejMecze.ts`): gole, kartki, wynik i zegar
   znikają, mecz wraca do „do rozegrania” i odpala się od nowa.
 - **Zaproszenie mailem do prowadzenia turnieju (2026-11-27, migracja `192`):** w Ustawienia →
-  „Ludzie przy turnieju” jedno pole e-mail i dwa przyciski: „Wyślij zaproszenie” (`zaprosOsobeMailem()`
+  „Kto pomaga przy turnieju” jedno pole e-mail i dwa przyciski: „Wyślij zaproszenie” (`zaprosOsobeMailem()`
   w `lib/turnieje.ts`, Bojo wysyła przez Resend maila z przyciskiem „Dołącz jako współorganizator /
   prowadzący mecze” prowadzącym na `/o/<kod>`, także do kogoś bez konta) i „Dodaj od razu” (gdy
   adres ma już konto, jak wcześniej). „Zaproś linkiem” zostaje dla kogoś, czyjego e-maila nie
@@ -6840,7 +6840,7 @@ wyliczona jako szary pas z ikoną; legenda awansu nad tabelami; nagłówek stron
   `turnieje.krol_strzelcow_zawodnik_id` i `krol_strzelcow_uzasadnienie`); bez wskazania
   podium i „Udostępnij wyniki” pokazują „Królowie strzelców (ex aequo)”. Wskazanie przestaje
   działać, gdy zawodnik już nie prowadzi. Wcześniej remis rozstrzygała liczba meczów i alfabet.
-- **Prowadzący mecze (2026-11-25, migracja `185`):** Ustawienia → „Ludzie przy turnieju”:
+- **Prowadzący mecze (2026-11-25, migracja `185`):** Ustawienia → „Kto pomaga przy turnieju”:
   organizator albo współorganizator dodaje po e-mailu współorganizatora albo prowadzącego mecze (od `210`)
   (`dodajOsobeTurnieju()`, przełącznik roli, domyślnie prowadzący). Prowadzący wchodzi
   przyciskiem „Prowadź mecze” na stronie turnieju i widzi w panelu tylko Terminarz

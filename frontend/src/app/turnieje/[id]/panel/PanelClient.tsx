@@ -78,6 +78,7 @@ import {
   czyBaraz,
   BARAZE_BEZ_AUTOMATU,
   KTO_WIDZI_TURNIEJ,
+  opisPomocnikow,
   opisRoliProwadzacego,
   tytulGrupy,
   opisGenerowaniaTerminarza, opisCzasuMeczu,
@@ -2474,7 +2475,7 @@ export default function PanelClient() {
               </div>
             </>))}
 
-            {wiersz('ludzie', 'Ludzie', osoby.length === 0 ? 'Na razie tylko Ty. Dodaj kogoś do wpisywania wyników' : osoby.map((o) => o.imie ?? 'Bez nazwy').join(', '), false, (<>
+            {wiersz('ludzie', `Kto pomaga przy ${slowo.miejscownik}`, opisPomocnikow(osoby), false, (<>
               <p className="text-xs text-slate-500 dark:text-slate-400">Każdy loguje się na swoim koncie. Nie musisz nikomu dawać swojego.</p>
                 {([
                   ['wspolorganizator', 'Współorganizatorzy', 'Mogą wszystko co Ty, poza usunięciem turnieju i przekazaniem organizacji. „Przekaż organizację” robi z tej osoby organizatora widocznego na stronie turnieju.'],
@@ -2528,6 +2529,31 @@ export default function PanelClient() {
                       </button>
                     ))}
                   </div>
+                  <div className="space-y-2 pt-1">
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                      Wyślij link WhatsAppem albo SMS-em. Po kliknięciu ta osoba zaloguje się
+                      albo założy konto i dostanie wybraną rolę. Link działa raz.
+                    </p>
+                    <Button onClick={zaprosLinkiem} className="min-h-[44px] w-full">
+                      Zaproś linkiem ({rolaNowejOsoby === 'prowadzacy' ? 'prowadzący mecze' : 'współorganizator'})
+                    </Button>
+                    {wiadomoscZaproszenia && (
+                      <div className="space-y-1.5">
+                        <textarea
+                          readOnly
+                          value={wiadomoscZaproszenia}
+                          rows={7}
+                          onFocus={(e) => e.target.select()}
+                          aria-label="Wiadomość z zaproszeniem"
+                          className={inputCls}
+                        />
+                        <Button size="sm" variant="outline" onClick={() => kopiuj(wiadomoscZaproszenia, 'Wiadomość')} className="w-full">
+                          Kopiuj wiadomość
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                  <p className="pt-1 text-xs font-medium text-slate-500 dark:text-slate-400">Albo e-mailem</p>
                   <div className="flex gap-2">
                     <input
                       type="email"
@@ -2543,6 +2569,7 @@ export default function PanelClient() {
                   <div className="grid grid-cols-2 gap-2">
                     <Button
                       size="sm"
+                      variant="outline"
                       onClick={zaprosMailemAkcja}
                       disabled={!emailWspolorganizatora.includes('@') || wysylaMail}
                       className="inline-flex items-center justify-center gap-1.5"
@@ -2564,30 +2591,6 @@ export default function PanelClient() {
                     {rolaNowejOsoby === 'prowadzacy' ? ' prowadzący mecze' : ' współorganizator'}”, także do kogoś bez konta.
                     „Dodaj od razu”: gdy ta osoba ma już konto w Bojo na ten adres.
                   </p>
-                  <div className="space-y-2 pt-1">
-                    <p className="text-xs text-slate-500 dark:text-slate-400">
-                      Nie znasz e-maila? Wyślij link WhatsAppem albo SMS-em. Po kliknięciu ta osoba zaloguje się
-                      albo założy konto i dostanie wybraną rolę. Link działa raz.
-                    </p>
-                    <Button size="sm" variant="outline" onClick={zaprosLinkiem} className="w-full">
-                      Zaproś linkiem ({rolaNowejOsoby === 'prowadzacy' ? 'prowadzący mecze' : 'współorganizator'})
-                    </Button>
-                    {wiadomoscZaproszenia && (
-                      <div className="space-y-1.5">
-                        <textarea
-                          readOnly
-                          value={wiadomoscZaproszenia}
-                          rows={7}
-                          onFocus={(e) => e.target.select()}
-                          aria-label="Wiadomość z zaproszeniem"
-                          className={inputCls}
-                        />
-                        <Button size="sm" variant="outline" onClick={() => kopiuj(wiadomoscZaproszenia, 'Wiadomość')} className="w-full">
-                          Kopiuj wiadomość
-                        </Button>
-                      </div>
-                    )}
-                  </div>
                 </div>
             </>))}
 

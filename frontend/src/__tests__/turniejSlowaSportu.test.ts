@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { coTrafiDoProfilu, maBramkarza, opisRoliProwadzacego, rodzajWyniku } from '@/lib/turniejEtykiety';
+import { coTrafiDoProfilu, maBramkarza, opisPomocnikow, opisRoliProwadzacego, rodzajWyniku } from '@/lib/turniejEtykiety';
 import { UKLADY_EKRANU, opisUkladu } from '@/lib/ekranTurnieju';
 
 // Turniej siatkówki nie może mówić o golach, strzelcach ani bramkarzach
@@ -36,5 +36,19 @@ describe('słowa zależne od sportu turnieju', () => {
     expect(coTrafiDoProfilu('piłka nożna')).toBe('Gole i kartki z tego turnieju trafią do Twojego profilu');
     expect(opisRoliProwadzacego('piłka nożna')).toContain('wpisują gole, kartki i wynik');
     expect(opisUkladu(UKLADY_EKRANU[0], 'piłka nożna')).toBe(UKLADY_EKRANU[0].opis);
+  });
+});
+
+describe('opisPomocnikow', () => {
+  const wyjasnienie = 'Mogą wpisywać wyniki albo zmieniać ustawienia.';
+  it('zawsze mówi, co te osoby mogą', () => {
+    expect(opisPomocnikow([])).toBe(`${wyjasnienie}\nNa razie nikogo nie ma.`);
+  });
+  it('podaje imiona z rolą', () => {
+    expect(opisPomocnikow([
+      { imie: 'Jan', mozeEdytowac: true, mozeProwadzic: true },
+      { imie: 'Ola', mozeEdytowac: true, mozeProwadzic: true },
+      { imie: undefined, mozeEdytowac: false, mozeProwadzic: true },
+    ])).toBe(`${wyjasnienie}\nWspółorganizatorzy: Jan, Ola\nProwadzi mecze: Bez nazwy`);
   });
 });

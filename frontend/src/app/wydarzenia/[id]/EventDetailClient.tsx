@@ -4,7 +4,6 @@ import { NAPIS_ZAPISY_ZAMKNIETE } from '@/lib/stanZapisow';
 import PoleDaty from '@/components/ui/PoleDaty';
 import { useAdres, useAdresWPasku } from '@/lib/useAdres';
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import { usePrzedMalowaniem } from '@/lib/pamiecEkranu';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { format, parseISO } from 'date-fns';
@@ -49,6 +48,7 @@ import TwojaPlatnosc from '@/components/events/TwojaPlatnosc';
 import { zl } from '@/lib/kwota';
 import { pobierzIcs, linkGoogleKalendarz } from '@/lib/kalendarz';
 import PrzyciskKalendarza from '@/components/events/PrzyciskKalendarza';
+import TerminJednaLinia from '@/components/events/TerminJednaLinia';
 import { komuDojdzie, konsekwencjeOdwolania, konsekwencjeZapisu } from '@/lib/zmianyMeczu';
 import { pozycjaWKolejce, pozycjaPoZapisie, pominietyWKolejce, terminOferty } from '@/lib/kolejkaRezerwy';
 import { HideBottomNav } from '@/lib/bottomNavVisibility';
@@ -458,55 +458,6 @@ function Switch({ checked, onChange, disabled, label }: {
         checked ? 'translate-x-5' : 'translate-x-0',
       ].join(' ')} />
     </button>
-  );
-}
-
-/**
- * Date row of the header card, always ONE line (owner, 2026-12-21). Measured
- * after render, so it follows the real width (font, phone, rotation) instead of
- * a guessed character count. While the line overflows it gives up, in order:
- * the long weekday („Śr., 23 grudnia": a full month reads better than „gru"),
- * the long month („Śr., 23 gru"), the end time and finally the countdown pill
- * (a cut „za …" pill reads as a glitch). Only then an ellipsis.
- */
-function TerminJednaLinia({ daty, start, koniec, zaCzas }: { daty: string; start: string; koniec: string; zaCzas: string | null }) {
-  // `daty`: the date forms joined with „|" so the prop compares by value.
-  const warianty = useMemo(() => {
-    const w = daty.split('|').map((data) => ({ data, godzina: koniec ? `${start}–${koniec}` : start, zaCzas }));
-    const ost = w[w.length - 1];
-    if (koniec) w.push({ ...ost, godzina: start });
-    if (zaCzas) w.push({ ...w[w.length - 1], zaCzas: null });
-    return w;
-  }, [daty, start, koniec, zaCzas]);
-  const ref = useRef<HTMLSpanElement>(null);
-  const [poziom, setPoziom] = useState(0);
-  useEffect(() => { setPoziom(0); }, [warianty]);
-  // One step down per paint while the line still overflows.
-  usePrzedMalowaniem(() => {
-    const el = ref.current;
-    if (el && el.scrollWidth > el.clientWidth + 1 && poziom < warianty.length - 1) setPoziom(poziom + 1);
-  });
-  useEffect(() => {
-    const el = ref.current;
-    if (!el || typeof ResizeObserver === 'undefined') return;
-    let szer = el.clientWidth;
-    const ro = new ResizeObserver(() => {
-      if (el.clientWidth !== szer) { szer = el.clientWidth; setPoziom(0); }
-    });
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-  const w = warianty[Math.min(poziom, warianty.length - 1)];
-  return (
-    // `data-termin-meczu`: everything here changes from day to day, scenario
-    // screenshots mask it.
-    <span ref={ref} className="min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap py-2 text-sm" data-termin-meczu>
-      <span className="font-semibold text-white">{w.data}</span>
-      {w.godzina && <span className="text-slate-400"> · {w.godzina}</span>}
-      {w.zaCzas && (
-        <span className="ml-1.5 rounded-full bg-primary-950 px-2 py-0.5 text-xs font-bold text-primary-300">{w.zaCzas}</span>
-      )}
-    </span>
   );
 }
 
