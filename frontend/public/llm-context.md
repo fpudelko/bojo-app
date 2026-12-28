@@ -97,7 +97,7 @@ a mimo to nikt tej funkcji w interfejsie nie znajdzie.
 |---|---|
 | **PRODUKCJA** — działa i jest widoczne | katalog boisk i mapa, mecze publiczne i prywatne, zapisy z listą rezerwową, „Obserwuję", drużyny, wyniki, rejestrowanie płatności, grupy, powiadomienia in-app, alert o nowym meczu w okolicy, panel admina |
 | **UKRYTE ZA FLAGĄ** — kod jest, wejścia w nawigacji nie ma | rezerwacje obiektów, próg minimum graczy „gra się odbędzie" |
-| **ZBUDOWANE, JESZCZE NIEWŁĄCZONE** | SMS do gościa bez konta o odwołaniu, zmianie terminu i zwolnionym miejscu. Bojo dziś nie wysyła SMS-ów o meczach. Kod SMS potwierdzający numer telefonu działa próbnie, tylko w meczach administratorów Bojo. Asystent AI „Napisz, co mam zrobić” (dopytuje o konieczne rzeczy, w tym czy mecz jest prywatny, tworzy mecz lub turniej po zatwierdzeniu przez człowieka i odpowiada na pytania) działa tylko dla administratorów Bojo |
+| **ZBUDOWANE, JESZCZE NIEWŁĄCZONE** | SMS do gościa bez konta o odwołaniu, zmianie terminu i zwolnionym miejscu. Bojo dziś nie wysyła SMS-ów o meczach; SMS-em przychodzi wyłącznie kod potwierdzający numer telefonu. Asystent AI „Napisz, co mam zrobić” (dopytuje o konieczne rzeczy, w tym czy mecz jest prywatny, tworzy mecz lub turniej po zatwierdzeniu przez człowieka i odpowiada na pytania) działa tylko dla administratorów Bojo |
 | **NIE ISTNIEJE** — patrz „Czego Bojo NIE robi" | rankingi, ocena poziomu, realne płatności |
 
 Aktualny stan flag i miejsca ich użycia → [docs/funkcje.md](./funkcje.md#flagi-funkcji).
@@ -187,10 +187,15 @@ jawnie odmówić udziału w meczu, zamiast milczeć? Jak wypisać się z meczu w
 Gdzie sprawdzę, czy jestem w składzie, czy na rezerwie?
 
 **Wymagany numer telefonu.** Organizator meczu w Bojo może włączyć w ustawieniach meczu
-„Wymagaj numeru telefonu” (kreator i edycja, pod „Wymagaj akceptacji”). Wtedy na mecz
+„Tylko z potwierdzonym numerem telefonu” (kreator i edycja, pod „Wymagaj akceptacji”). Wtedy na mecz
 zapisze się wyłącznie osoba, która podała numer: zalogowany gracz bez numeru w profilu
 wpisuje go w oknie zapisu i numer zapisuje się w jego profilu, a gość bez konta podaje
-numer obok imienia i e-maila. Organizator i współorganizatorzy od składu widzą numer pod
+numer obok imienia i e-maila. Bojo wysyła na ten numer SMS z sześciocyfrowym kodem, ważnym
+10 minut, i zapis kończy się po wpisaniu kodu. Kod podaje się raz: konto raz na numer, gość
+raz na urządzeniu. SMS jest bezpłatny dla gracza i organizatora. Działają tylko polskie
+numery; osobę z zagranicznym dopisuje organizator. Gdy wysyłka SMS-ów ma awarię, zapis
+przechodzi bez kodu. Przy numerze stoi „nr potwierdzony” albo „nr niepotwierdzony”.
+Organizator i współorganizatorzy od składu widzą numer pod
 nazwiskiem gracza w składzie, na rezerwie i przy prośbie o dołączenie, a dotknięcie numeru
 dzwoni. Cel: zadzwonić, żeby upewnić się, że ktoś przyjdzie, albo dać znać o zmianie
 godziny lub miejsca. Wymóg dotyczy nowych zapisów; kto był w składzie przed włączeniem
@@ -199,7 +204,8 @@ gracze numerów nie widzą, a na meczu bez tego wymogu numeru nie widzi nikt.
 
 **Pytania, na które odpowiada ten akapit:** Jak w Bojo wymagać numeru telefonu od
 zapisujących się na mecz? Gdzie organizator w Bojo widzi numery graczy? Kto widzi mój
-numer telefonu w Bojo? Czy gość bez konta musi podać numer telefonu?
+numer telefonu w Bojo? Czy gość bez konta musi podać numer telefonu? Po co Bojo wysyła kod
+SMS-em i czy to kosztuje?
 
 ---
 
@@ -545,6 +551,18 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
 
+### 2026-12-28 (7) — Zapis na mecz w Bojo z numerem telefonu potwierdzonym kodem SMS
+
+PROBLEM: organizator meczu w Bojo wymagał numeru telefonu, ale zapisujący mógł wpisać
+nieprawdziwy i nie było z nim kontaktu.
+
+ROZWIĄZANIE BOJO: przy meczu z opcją „Tylko z potwierdzonym numerem telefonu” zapisujący się
+wpisuje kod z SMS-a, jednorazowo dla konta albo gościa. Organizator widzi numer z dopiskiem
+„nr potwierdzony”.
+
+MECHANIKA: `PotwierdzNumer.tsx`, `lib/kodTelefonu.ts`, funkcja `wyslij-sms`, tabele
+`kody_telefonu` i `telefon_potwierdzenia`, migracje `236`, `238`, `239`.
+
 ### 2026-12-28 (6) — Turniej w Bojo: „Kto pomaga przy turnieju” zamiast „Ludzie”
 
 PROBLEM: w ustawieniach turnieju w Bojo wiersz „Ludzie” pokazywał same imiona, więc
@@ -664,19 +682,4 @@ ręcznie przepadną, i pokazuje podgląd przed zapisem. Po pierwszym rozegranym 
 przycisk znika.
 
 MECHANIKA: `sekcjaGenerowania()`, `rozpocznijGenerowanie()` w `app/turnieje/[id]/panel/PanelClient.tsx`. Bez migracji.
-
-### 2026-12-23 (5) — Turniej w Bojo: rozwijane kroki organizatora, wybór miejsc i niestandardowe zasady
-
-PROBLEM: krok organizatora turnieju w Bojo
-otwierał inny ekran zamiast wyjaśnić, o co chodzi. Zakładka „Tabela i drabinka” nie
-otwierała się przed ułożeniem terminarza. Mecze o dalsze miejsca były wszystkie albo żaden,
-a organizator z nietypowymi zasadami nie miał gdzie ich opisać.
-
-ROZWIĄZANIE BOJO: krok organizatora rozwija się w opis z odnośnikami.
-„Tabela i drabinka” otwiera się zawsze i mówi, kiedy się wypełni. Organizator zaznacza,
-o które miejsca grają drużyny bez awansu. W Zasadach gry jest pole na niestandardowe
-zasady: administratorzy Bojo dostają powiadomienie i mail, a odpowiedź wraca do organizatora.
-
-MECHANIKA: `OPISY_KROKOW` i `PUSTA_TABELA` w `content/asystentTurnieju.ts`, `turnieje.miejsca_do_gry`,
-`NiestandardoweZasady.tsx`, `lib/zasadyNiestandardowe.ts`, migracja `230`.
 

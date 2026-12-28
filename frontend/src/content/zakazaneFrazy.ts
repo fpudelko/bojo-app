@@ -12,7 +12,7 @@
 //    "Czego Bojo NIE robi" w `docs/funkcje.md`.
 
 export const ZAKAZANE_NA_LANDINGU = [
-  'sms', // kanał z migracji 224 czeka na włączenie
+  'sms', // idzie nim tylko kod potwierdzający numer (236), nie wiadomości o meczu (224)
   // Przypomnienia ISTNIEJĄ od migracji `129` (zadanie `bojo-przypomnienia`),
   // więc komentarz „no scheduler exists" był nieaktualny. Fraza zostaje zakazana
   // NA LANDINGU mimo to — z tego samego powodu co 'powiadom' niżej: landing jest

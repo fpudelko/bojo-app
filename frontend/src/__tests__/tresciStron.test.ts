@@ -216,11 +216,12 @@ describe('strony treści — brak obietnic bez pokrycia w kodzie', () => {
     }
   });
 
-  it('każda jednostka wspominająca SMS mówi, że Bojo go nie wysyła', () => {
+  // SMS-em idzie wyłącznie kod potwierdzający numer (`236`); wiadomości o meczu
+  // do gości (`224`) są wyłączone. Zdanie bez „kodu” obiecywałoby te drugie.
+  it('każda jednostka wspominająca SMS mówi o kodzie potwierdzającym numer', () => {
     for (const { etykieta, tekst } of jednostki) {
       if (/\bsms\b/i.test(tekst)) {
-        expect(tekst, `${etykieta}: SMS bez zaprzeczenia — "${tekst}"`)
-          .toMatch(/nie wysyła|nie wyśle|nie ma|bez /i);
+        expect(tekst, `${etykieta}: SMS bez kodu — "${tekst}"`).toMatch(/\bkod/i);
       }
     }
   });
@@ -238,14 +239,15 @@ describe('strony treści — brak obietnic bez pokrycia w kodzie', () => {
   // był nazwany, więc test wyżej też świecił na zielono.
   //
   // Lista trzyma się kanałów, nie pojedynczych zdań: dopisując kanał, dopisz
-  // wzorzec jego zaprzeczenia. SMS-a tu NIE MA i mieć nie powinno — jego Bojo
-  // faktycznie nie wysyła: kanał z migracji `224` jest zbudowany, ale wyłączony.
+  // wzorzec jego zaprzeczenia. „Nie wysyła SMS-ów o meczach” jest prawdą (kanał
+  // z migracji `224` jest wyłączony), samo „nie wysyła SMS-ów” już nie.
   const NIEPRAWDZIWE_ZAPRZECZENIA: { kanal: string; odkad: string; re: RegExp }[] = [
     // `\S+` zamiast `\w+` NIE jest kosmetyką: w JS `\w` to ASCII, więc wzorzec
     // z `\w` przepuszczał dokładnie to zdanie, które ten test ma łapać —
     // „nie wysyła SMS-ów ani maili" (`SMS-ów` ma i myślnik, i `ó`).
     { kanal: 'push na telefon', odkad: 'migracja 102', re: /nie ma powiadomień push|bez powiadomień push|nie wysyła (?:\S+ ){0,3}powiadomień push/i },
     { kanal: 'poczta', odkad: 'migracje 133, 137 i 140', re: /nie wysyła (?:\S+ ){0,3}maili|nie wyśle (?:\S+ ){0,3}maila/i },
+    { kanal: 'kod w SMS-ie', odkad: 'migracja 236', re: /nie wysyła sms-ów(?! o mecz)|sms-ów nie wysyła|nie wyśle sms/i },
     { kanal: 'przypomnienie dzień przed', odkad: 'migracja 129', re: /nie przypomina|bez przypomnień|nie wysyła (?:\S+ ){0,3}przypomnie/i },
   ];
 
