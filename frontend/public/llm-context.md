@@ -582,7 +582,7 @@ po dwóch liniach, a turnieje bez grafiki wyglądały przy pozostałych ubogo. N
 pionowy plakat wypełniał ekran telefonu i spychał datę na dół.
 
 ROZWIĄZANIE BOJO: na listach Bojo każdy mecz, turniej, liga i impreza z kategoriami ma datę
-i godzinę na rysunku boiska swojego sportu; kafel turnieju pokazuje pełną nazwę, bez grafiki organizatora. Grafika jest na stronie
+i godzinę na rysunku boiska swojego sportu (w siatkówce plażowej zakres dat rozdziela narysowana siatka: początek nad nią, koniec pod); kafel turnieju pokazuje pełną nazwę, bez grafiki organizatora. Grafika jest na stronie
 turnieju, zawsze widoczna w całości: plakat stoi obok
 daty i godziny, a szerokie logo nad datą. Dotknięcie grafiki na stronie otwiera całe zdjęcie.
 

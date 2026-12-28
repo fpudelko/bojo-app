@@ -833,13 +833,15 @@ export function etykietaTerminuTurnieju(
   return `${dzien(t.dataStartu)} - ${dzien(t.dataKonca)}`;
 }
 
-/** Termin rozbity na kolumnę kafla (`TerminNaBoisku`): „9 / sty / 08:30”,
+export interface TerminKafla { duze: string; male: string; godzina?: string }
+
+/** Termin rozbity na kolumnę kafla (`KolumnaTerminu`): „9 / sty / 08:30”,
  *  „20-28 / lut”, „28 lut / - 2 mar”, liga „lis - gru / 2026”. */
 export function terminNaKafel(
   t: Pick<Turniej, 'dataStartu' | 'dataKonca'> & { godzinaStartu?: string },
   liga = false,
   dzisiaj: Date = new Date(),
-): { duze: string; male: string; godzina?: string } {
+): TerminKafla {
   const miesiace = ['sty', 'lut', 'mar', 'kwi', 'maj', 'cze', 'lip', 'sie', 'wrz', 'paź', 'lis', 'gru'];
   const [r1, m1, d1] = t.dataStartu.split('-').map(Number);
   const [r2, m2, d2] = (t.dataKonca && t.dataKonca > t.dataStartu ? t.dataKonca : t.dataStartu).split('-').map(Number);
@@ -856,6 +858,15 @@ export function terminNaKafel(
   return /^\d+$/.test(krotka)
     ? { duze: krotka, male: miesiace[m1 - 1], godzina }
     : { duze: krotka, male: '', godzina };
+}
+
+/** Zakres z `terminNaKafel()` rozcięty na początek i koniec, dla boiska
+ *  plażowego: siatka stoi między nimi zamiast myślnika. Jeden dzień albo jeden
+ *  miesiąc ligi nie jest zakresem i zwraca `undefined`. */
+export function podzielTermin({ duze, male }: TerminKafla): { od: string; do: string; dopisek?: string } | undefined {
+  if (male.startsWith('- ')) return { od: duze, do: male.slice(2) };
+  const [od, koniec] = duze.split(/ ?- ?/);
+  return koniec ? { od, do: koniec, dopisek: male } : undefined;
 }
 
 /** What the league tile says about the season, from its schedule. */
