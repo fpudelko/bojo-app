@@ -17,7 +17,7 @@ export default function WejscieAsystenta({ rodzaj }: { rodzaj: keyof typeof TRES
   return (
     <button
       type="button"
-      onClick={() => ustawOknoAsystenta(true)}
+      onClick={() => ustawOknoAsystenta(true, 'nowy')}
       data-wejscie-asystenta
       className="mb-5 flex min-h-[60px] w-full items-center gap-3 rounded-2xl border border-slate-700 bg-slate-800 px-4 py-2.5 text-left transition-colors hover:border-accent-500"
     >
