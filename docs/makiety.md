@@ -39,6 +39,16 @@ ekrany w `ekrany/*.tsx`. Wszystko statyczne: zero zapytań do bazy, dane zmyślo
   akceptacja i komplet, pomarańczowy nowość (kropka), szary zamknięte zapisy, zielona
   liczba meczów. Czerwony wyłącznie przy usuwaniu i odwoływaniu.
 
+## Sparingi (makieta 2026-12-28, funkcja NIE istnieje)
+
+Ekrany `sparing-*` (`ekrany/sparingi.tsx`) to projekt nowej funkcji, nie nowy wygląd.
+Ustalone z właścicielem: ogłoszenia stoją między otwartymi meczami w „Szukaj”, wszystkie
+sporty z filtrów, na start drużyny 18+. Ogłoszenie wystawia zawsze OSOBA, a ekipa jest
+opcjonalna: można podać samą nazwę drużyny spoza Bojo, a „załóż ekipę” podpowiadamy po
+publikacji (delikatnie) i po dogadaniu (wyraźnie). Po wyborze rywala powstaje zwykły
+prywatny mecz; osobne limity i składy dwóch ekip dopiero, gdy sparingi się przyjmą.
+Istniejące alerty nie wysyłają sparingów bez zgody.
+
 ## Otwarte decyzje
 
 - Ciemny motyw dla całej aplikacji czy tylko dla landingu i tablicy meczu.
