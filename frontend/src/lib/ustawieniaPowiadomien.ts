@@ -294,6 +294,12 @@ export const RODZAJE_POWIADOMIEN: RodzajPowiadomienia[] = [
     nazwa: 'Odpowiedź w sprawie zasad turnieju',
     opis: 'Bojo odpisało na Twoją prośbę o niestandardowe zasady',
   },
+  // Zapis na mecz z wymaganym numerem (migracja 240).
+  {
+    typ: 'zagraniczny_numer',
+    nazwa: 'Zagraniczny numer przy zapisie',
+    opis: 'Tylko administratorzy Bojo: ktoś chciał się zapisać na mecz z numerem spoza Polski',
+  },
   // „To ja” bez zatwierdzenia (migracja 199): kapitan dowiaduje się, że ktoś
   // przypiął się do wpisu w składzie, i może to cofnąć na ekranie drużyny.
   {

@@ -228,6 +228,26 @@ SET ROLE anon;
 SELECT set_config('request.jwt.claim.sub', '', false);
 SELECT _k('po udanym sprawdzeniu numer znów dostaje kod', wyslij_kod_telefonu(:K_M::uuid, '502000011')->>'stan', 'wyslany');
 
+-- ---- Zagraniczny numer: znak dla administratora (240) -------------------------
+RESET ROLE;
+UPDATE profiles SET is_admin = true WHERE id = :K_G2::uuid;
+SET ROLE anon;
+SELECT zglos_zagraniczny_numer(:K_M::uuid, '380'), zglos_zagraniczny_numer(:K_M::uuid, '380'),
+       zglos_zagraniczny_numer(:K_M::uuid, '485'), zglos_zagraniczny_numer(:K_M::uuid, '380501234567'),
+       zglos_zagraniczny_numer(:K_ZW::uuid, '380'), zglos_zagraniczny_numer(NULL, '380');
+RESET ROLE;
+SELECT _k('zagraniczny numer: administrator dostaje jedno powiadomienie z krajem',
+  (SELECT string_agg(body, ' | ') FROM notifications WHERE type = 'zagraniczny_numer' AND user_id = :K_G2::uuid),
+  'Ktoś chciał się zapisać na „Z numerem”. Kraj: Ukraina (+380). Bojo przyjmuje tylko polskie numery.');
+SELECT _k('…a zwykły gracz żadnego',
+  (SELECT count(*)::text FROM notifications WHERE type = 'zagraniczny_numer' AND user_id = :K_G1::uuid), '0');
+SET ROLE anon;
+SELECT zglos_zagraniczny_numer(:K_M::uuid, p) FROM unnest(ARRAY['491','441','331','341','391','420','421']) p;
+RESET ROLE;
+SELECT _k('…i najwyżej pięć na dobę',
+  (SELECT count(*)::text FROM notifications WHERE type = 'zagraniczny_numer' AND user_id = :K_G2::uuid), '5');
+UPDATE profiles SET is_admin = false WHERE id = :K_G2::uuid;
+
 -- ---- Kto co widzi ------------------------------------------------------------
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', :K_ORG, false);

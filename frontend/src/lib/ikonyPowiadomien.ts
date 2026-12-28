@@ -137,6 +137,8 @@ export const IKONY: Record<string, IkonaPowiadomienia> = {
   // Niestandardowe zasady (230): prośba do administratora Bojo i odpowiedź.
   turniej_prosba_o_zasady:    { Ikona: MessageCircle, klasa: 'bg-slate-100 text-slate-600',    rodzaj: 'Zasady' },
   turniej_zasady_gotowe:      { Ikona: CheckCircle,   klasa: 'bg-primary-50 text-primary-700', rodzaj: 'Zasady' },
+  // Próba zapisu z zagranicznym numerem (240): informacja dla administratora.
+  zagraniczny_numer:          { Ikona: UserPlus,      klasa: 'bg-slate-100 text-slate-600',    rodzaj: 'Numer' },
   turniej_wynik_rozpatrzony:  { Ikona: CheckCircle,   klasa: 'bg-slate-100 text-slate-600',    rodzaj: 'Decyzja' },
 };
 
