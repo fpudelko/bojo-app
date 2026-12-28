@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { ulozTerminarz, zmiescDo, paryKlubowe, niespelnioneZyczenia, type OpcjeUkladania, type SposobUkladania } from '@/lib/sposobyUkladania';
+import { ulozTerminarz, zmiescDo, niespelnioneZyczenia, type OpcjeUkladania, type SposobUkladania } from '@/lib/sposobyUkladania';
 import { meczeKazdyZKazdym, drabinkaZGrup, type NowyMecz } from '@/lib/turniejFormat';
 import { problemyUkladu, odpoczynekDruzyn, koniecUkladu } from '@/lib/ukladMeczow';
 import { chwilaWPolsce, instantZCzasuPolskiego } from '@/lib/czasPolski';
@@ -56,14 +56,12 @@ describe('ulozTerminarz', () => {
     expect(k).toEqual([...k].sort());
   });
 
-  it('życzenia, otwarcie i mecz drużyn jednego klubu', () => {
+  it('życzenia i mecz otwarcia', () => {
     const zyczenia = [{ druzynaId: 'd3', od: '14:30' }, { druzynaId: 'd5', do: '16:45' }];
-    const o = opcje({ zyczenia, otwarcie: { a: 'd1', b: 'd4' }, derby: [['d2', 'd6']] });
+    const o = opcje({ zyczenia, otwarcie: { a: 'd1', b: 'd4' } });
     const m = ulozTerminarz(liga(7), o);
     expect([m[0].druzynaAId, m[0].druzynaBId].sort()).toEqual(['d1', 'd4']);
     expect(niespelnioneZyczenia(m, zyczenia, o)).toEqual([]);
-    const pierwszy = m.find((x) => [x.druzynaAId, x.druzynaBId].includes('d2'))!;
-    expect([pierwszy.druzynaAId, pierwszy.druzynaBId].sort()).toEqual(['d2', 'd6']);
     expect(niespelnioneZyczenia(m, [{ druzynaId: 'd1', od: '17:00' }], o)).toHaveLength(1);
   });
 
@@ -105,10 +103,4 @@ it('zmieść do: proponuje dłuższy mecz kosztem przerwy', () => {
   expect(w.propozycje.map((p) => [p.czasMeczuMin, p.przerwaMin])).toEqual([[10, 2], [11, 1]]);
   expect(zmiescDo(liga(7), o, instantZCzasuPolskiego(DZIEN, '19:00')).miesciSie).toBe(true);
   expect(zmiescDo(liga(7), o, instantZCzasuPolskiego(DZIEN, '13:40')).mozliwe).toBe(false);
-});
-
-it('drużyny jednego klubu', () => {
-  const n = (...nazwy: string[]) => paryKlubowe(nazwy.map((nazwa) => ({ id: nazwa, nazwa })));
-  expect(n('KEJBI Pawłowice 1', 'KEJBI 2', 'GKS Jastrzębie', 'GKS Katowice', 'Polonia Niewiadom')).toEqual([['KEJBI Pawłowice 1', 'KEJBI 2']]);
-  expect(n('Burza Borowa Wieś I', 'Burza Borowa Wieś II')).toHaveLength(1);
 });

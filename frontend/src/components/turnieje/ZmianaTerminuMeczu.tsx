@@ -6,6 +6,7 @@
 // The panel's time editor keeps the day (one-day tournaments); this form is
 // the only place that moves a match to another day. Saved with `updateMecz()`,
 // guarded by RLS `czy_prowadzi_mecz` like every other change of a match.
+import PoleGodziny from '@/components/ui/PoleGodziny';
 import { useState } from 'react';
 import Button from '@/components/ui/Button';
 import { chwilaWPolsce, instantZCzasuPolskiego } from '@/lib/czasPolski';
@@ -67,7 +68,7 @@ export default function ZmianaTerminuMeczu({ mecz, areny, domyslnyDzien, onZapis
         </label>
         <label className="space-y-1 text-xs text-slate-500">
           Godzina
-          <input type="time" value={godzina} onChange={(e) => setGodzina(e.target.value)} className={pole} />
+          <PoleGodziny value={godzina} onChange={(e) => setGodzina(e.target.value)} className={pole} />
         </label>
       </div>
       {areny.length > 1 && (

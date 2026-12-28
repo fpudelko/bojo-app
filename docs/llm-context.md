@@ -580,7 +580,7 @@ MECHANIKA: `components/ui/KolumnaBoiska.tsx`, `EventBrowseCard.tsx`, `GrafikaTur
 PROBLEM: impreza z kilkoma kategoriami ma w Bojo wspólną stronę `/cykl/<nazwa>`, ale jej
 organizator nie mógł na niej nic zmienić: ani dodać plakatu, ani poprawić nazwy, miejsca czy telefonu.
 
-ROZWIĄZANIE BOJO: organizator całej imprezy dodaje zdjęcie wprost na wspólnej stronie, wybiera
+ROZWIĄZANIE BOJO: organizator całej imprezy dodaje zdjęcie na wspólnej stronie w karcie „Ustawienia”, wybiera
 kształt i kadr, a potem może je poprawić, zmienić albo usunąć. Zdjęcie widać na górze strony. Na tej samej stronie zmienia nazwę, miasto, miejsce,
 adres, telefon do zgłoszeń i opis; link do strony zostaje ten sam. Kategorie zachowują własne okładki.
 

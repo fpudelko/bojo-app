@@ -3,11 +3,12 @@
 // JAK UŁOŻYĆ MECZE: karta przed wygenerowaniem terminarza i, zwinięta, nad
 // podglądem (2026-12-28, prośba właściciela). Na wierzchu są trzy rzeczy, które
 // zmienia prawie każdy: sposób, czas meczu z przerwą i godzina końca. Życzenia
-// drużyn, mecz otwarcia i drużyny jednego klubu siedzą pod „Więcej”.
+// drużyn i mecz otwarcia siedzą w zwiniętej części niżej.
 import { useMemo } from 'react';
 import { ChevronDown, Plus, X } from 'lucide-react';
+import PoleGodziny from '@/components/ui/PoleGodziny';
 import {
-  dostepneSposoby, zmiescDo, paryKlubowe, ulozTerminarz, type OpcjeUkladania, type SposobUkladania, type ZyczenieDruzyny,
+  dostepneSposoby, zmiescDo, ulozTerminarz, type OpcjeUkladania, type SposobUkladania, type ZyczenieDruzyny,
 } from '@/lib/sposobyUkladania';
 import { koniecUkladu } from '@/lib/ukladMeczow';
 import { chwilaWPolsce, instantZCzasuPolskiego } from '@/lib/czasPolski';
@@ -25,7 +26,6 @@ export interface WyborUkladania {
   pierwszaGrupa: string;
   otwarcieA: string;
   otwarcieB: string;
-  klubowe: boolean;
   zyczenia: ZyczenieDruzyny[];
 }
 
@@ -36,12 +36,12 @@ export function domyslnyWybor(t: Turniej): WyborUkladania {
   return {
     sposob: wieleDni ? 'na_zmiane' : 'rowno',
     czasMeczuMin: t.czasMeczuMin, czasMeczuPucharMin: t.czasMeczuPucharMin, przerwaMin: t.przerwaMin,
-    skonczycDo: '', pierwszaGrupa: '', otwarcieA: '', otwarcieB: '', klubowe: false, zyczenia: [],
+    skonczycDo: '', pierwszaGrupa: '', otwarcieA: '', otwarcieB: '', zyczenia: [],
   };
 }
 
 export function opcjeZWyboru(
-  w: WyborUkladania, t: Turniej, arenyId: readonly string[], przerwy: readonly TurniejPrzerwa[], druzyny: readonly DruzynaDoUkladania[],
+  w: WyborUkladania, t: Turniej, arenyId: readonly string[], przerwy: readonly TurniejPrzerwa[],
 ): OpcjeUkladania {
   return {
     sposob: w.sposob, arenyId, przerwy,
@@ -50,7 +50,6 @@ export function opcjeZWyboru(
     czasMeczuMin: w.czasMeczuMin, czasMeczuPucharMin: w.czasMeczuPucharMin, przerwaMin: w.przerwaMin,
     pierwszaGrupa: w.pierwszaGrupa || undefined,
     otwarcie: w.otwarcieA && w.otwarcieB ? { a: w.otwarcieA, b: w.otwarcieB } : undefined,
-    derby: w.klubowe ? paryKlubowe(druzyny) : [],
     zyczenia: w.zyczenia.filter((z) => z.druzynaId && (z.od || z.do)),
   };
 }
@@ -81,21 +80,19 @@ export default function UstawieniaUkladania({ turniej, grupy, druzyny, arenyId, 
   const zmien = (z: Partial<WyborUkladania>) => onZmiana({ ...w, ...z });
   const sposoby = dostepneSposoby(turniej.format, grupy.length);
   const maGrupy = sposoby.includes('grupami');
-  const pary = useMemo(() => paryKlubowe(druzyny), [druzyny]);
-  const nazwa = (id: string) => druzyny.find((d) => d.id === id)?.nazwa ?? '';
   const wieleDni = !!turniej.dataKonca && turniej.dataKonca > turniej.dataStartu;
   const pucharOsobno = w.czasMeczuPucharMin !== undefined;
 
   const { koniec, plan } = useMemo(() => {
     if (szacunek.length === 0) return { koniec: undefined, plan: undefined };
-    const o = opcjeZWyboru(w, turniej, arenyId, przerwy, druzyny);
+    const o = opcjeZWyboru(w, turniej, arenyId, przerwy);
     const k = koniecUkladu(ulozTerminarz(szacunek, { ...o, szukaj: false }), o);
     return { koniec: k, plan: w.skonczycDo ? zmiescDo(szacunek, o, instantZCzasuPolskiego(turniej.dataStartu, w.skonczycDo)) : undefined };
-  }, [szacunek, w, turniej, arenyId, przerwy, druzyny]);
+  }, [szacunek, w, turniej, arenyId, przerwy]);
 
   // Mecz otwarcia: rywal tylko z tej samej grupy, bo tylko taki mecz istnieje.
   const rywale = druzyny.filter((d) => d.id !== w.otwarcieA && d.grupaId === druzyny.find((x) => x.id === w.otwarcieA)?.grupaId);
-  const ileWiecej = (w.otwarcieA && w.otwarcieB ? 1 : 0) + (w.klubowe ? 1 : 0) + (w.pierwszaGrupa ? 1 : 0) + w.zyczenia.filter((z) => z.druzynaId && (z.od || z.do)).length;
+  const ileWiecej = (w.otwarcieA && w.otwarcieB ? 1 : 0) + (w.pierwszaGrupa ? 1 : 0) + w.zyczenia.filter((z) => z.druzynaId && (z.od || z.do)).length;
 
   return (
     <div className="space-y-5" data-ustawienia-ukladania>
@@ -126,7 +123,7 @@ export default function UstawieniaUkladania({ turniej, grupy, druzyny, arenyId, 
         {!wieleDni && (
           <div className={`min-w-0 ${pucharOsobno ? '' : 'col-span-2 sm:col-span-1'}`}>
             <label htmlFor="uklad-koniec" className={podpis}>Skończyć do (opcjonalnie)</label>
-            <input id="uklad-koniec" type="time" value={w.skonczycDo} onChange={(e) => zmien({ skonczycDo: e.target.value })} className={pole} />
+            <PoleGodziny id="uklad-koniec" pusto="Wybierz godzinę" value={w.skonczycDo} onChange={(e) => zmien({ skonczycDo: e.target.value })} className={pole} />
           </div>
         )}
       </div>
@@ -190,16 +187,6 @@ export default function UstawieniaUkladania({ turniej, grupy, druzyny, arenyId, 
               </div>
             </fieldset>
 
-            {pary.length > 0 && (
-              <label className="flex min-h-[44px] cursor-pointer items-start gap-3">
-                <input type="checkbox" checked={w.klubowe} onChange={(e) => zmien({ klubowe: e.target.checked })} className="mt-0.5 h-5 w-5 shrink-0 rounded accent-primary-600" />
-                <span className="text-sm text-slate-700 dark:text-slate-200">
-                  Drużyny jednego klubu grają ze sobą na początku
-                  <span className="block text-xs text-slate-500 dark:text-slate-400">{pary.map(([a, b]) => `${nazwa(a)} i ${nazwa(b)}`).join(', ')}</span>
-                </span>
-              </label>
-            )}
-
             <div className="space-y-2">
               <p className={podpis}>Drużyna przyjeżdża później albo wyjeżdża wcześniej</p>
               {w.zyczenia.map((z, i) => {
@@ -210,8 +197,8 @@ export default function UstawieniaUkladania({ turniej, grupy, druzyny, arenyId, 
                       <option value="">Wybierz drużynę</option>
                       {druzyny.map((d) => <option key={d.id} value={d.id}>{d.nazwa}</option>)}
                     </select>
-                    <label className="min-w-0 text-xs text-slate-600 dark:text-slate-300">Gra od<input type="time" value={z.od ?? ''} onChange={(e) => zmienZ({ od: e.target.value || undefined })} className={`${pole} mt-1`} /></label>
-                    <label className="min-w-0 text-xs text-slate-600 dark:text-slate-300">Kończy do<input type="time" value={z.do ?? ''} onChange={(e) => zmienZ({ do: e.target.value || undefined })} className={`${pole} mt-1`} /></label>
+                    <label className="min-w-0 text-xs text-slate-600 dark:text-slate-300">Gra od<PoleGodziny pusto="Godzina" value={z.od ?? ''} onChange={(e) => zmienZ({ od: e.target.value || undefined })} className={`${pole} mt-1`} /></label>
+                    <label className="min-w-0 text-xs text-slate-600 dark:text-slate-300">Kończy do<PoleGodziny pusto="Godzina" value={z.do ?? ''} onChange={(e) => zmienZ({ do: e.target.value || undefined })} className={`${pole} mt-1`} /></label>
                     <button type="button" aria-label="Usuń życzenie" onClick={() => zmien({ zyczenia: w.zyczenia.filter((_, j) => j !== i) })} className="flex h-11 w-11 items-center justify-center text-slate-400 hover:text-ink"><X className="h-4 w-4" aria-hidden /></button>
                   </div>
                 );
