@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { czyLiga, sciezkaTurnieju, sekcjaTurnieju, slowoTurnieju } from '@/lib/rodzajTurnieju';
 import {
-  biezacaKolejka, czyBezTerminu, czyZalegly, etykietaSezonu, kolejkiLigi, ligaWieleDni, podsumujSezon, stanTurnieju, zakresKolejki,
+  biezacaKolejka, czyBezTerminu, czyZalegly, kolejkiLigi, ligaWieleDni, podsumujSezon, stanTurnieju, zakresKolejki,
 } from '@/lib/turniejEtykiety';
 import type { MeczStatus } from '@/types';
 import { doUdostepnieniaTurnieju, linkDoTurnieju } from '@/lib/turniejShare';
@@ -74,11 +74,6 @@ describe('słowo i adres', () => {
 });
 
 describe('karta ligi', () => {
-  it('miesiące sezonu', () => {
-    expect(etykietaSezonu(LIGA)).toBe('sie 2026 - maj 2027');
-    expect(etykietaSezonu({ dataStartu: '2026-11-16', dataKonca: '2026-12-28' })).toBe('lis - gru 2026');
-    expect(etykietaSezonu({ dataStartu: '2026-11-02', dataKonca: '2026-11-30' })).toBe('lis 2026');
-  });
 
   it('kolejka, następny dzień gry i rozegrane; zaległy mecz niczego nie cofa', () => {
     expect(podsumujSezon([

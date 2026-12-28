@@ -10,13 +10,14 @@ import { eventUrl, shareEvent, tekstBrakujacych } from '@/lib/eventShare';
 import { track } from '@/lib/analytics';
 import type { EventItem } from '@/types';
 import type { MyEventStatus, MyEventRelation } from '@/lib/events';
-import { sportColor, sportLabel } from '@/lib/sports';
+import { sportColor } from '@/lib/sports';
 import { miejsceZMiastem } from '@/lib/utils';
 import { eventDisplayTitle } from '@/lib/eventTitle';
 import { timeUntil } from './EventListCard';
 import { isUpcoming } from './EventCard';
 import { withCount } from '@/lib/plural';
 import { plakietkaStanuZapisow, kolorPaskaStanuZapisow } from '@/lib/stanZapisow';
+import KolumnaBoiska from '@/components/ui/KolumnaBoiska';
 import { usePoMontazu } from '@/lib/usePoMontazu';
 
 /**
@@ -246,7 +247,7 @@ export function EventBrowseCard({ event, distance, relation, unreadMessages, odz
   return (
     <Link
       href={`/wydarzenia/${event.id}`}
-      className={`flex items-stretch gap-3.5 rounded-[18px] border p-3.5 transition-colors active:scale-[0.995] ${
+      className={`flex items-stretch gap-3.5 overflow-hidden rounded-[18px] border p-3.5 transition-colors active:scale-[0.995] ${
         gram
           ? 'border-primary-600 bg-primary-950/60'
           : zaproszenie
@@ -254,8 +255,8 @@ export function EventBrowseCard({ event, distance, relation, unreadMessages, odz
             : 'border-slate-700 bg-slate-800'
       } ${past ? 'opacity-60' : 'hover:border-[#2c6a49]'}`}
     >
-      {/* Time column: hour in the display face, sport as one word (mockup). */}
-      <div className="relative flex w-16 shrink-0 flex-col items-center justify-center text-center">
+      {/* Time column on the pitch of the match's sport, edge to edge. */}
+      <KolumnaBoiska sport={event.sport} className="-my-3.5 -ml-3.5">
         <span className="font-display text-[22px] font-extrabold leading-none tracking-[-0.02em] text-white tabular-nums">
           {timeLabel || '--:--'}
         </span>
@@ -264,13 +265,12 @@ export function EventBrowseCard({ event, distance, relation, unreadMessages, odz
         {dayLabel && (
           <span className="mt-1 whitespace-nowrap text-[11px] font-semibold text-slate-200">{dayLabel}</span>
         )}
-        <span className="mt-0.5 text-[11px] text-slate-400">{sportLabel(event.sport).split(' ')[0]}</span>
         {/* Countdown sits under the hour it counts down to (owner's call,
             2026-12-04). */}
         {until && !cancelled && (
           <span className="mt-1 text-[11px] font-bold leading-tight text-accent-500">{until}</span>
         )}
-      </div>
+      </KolumnaBoiska>
 
       {/* min-w-0: lets long titles clamp instead of pushing the counter out. */}
       <div className="flex min-w-0 flex-1 flex-col gap-1">

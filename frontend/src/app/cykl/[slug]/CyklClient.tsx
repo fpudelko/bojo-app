@@ -140,7 +140,7 @@ export default function CyklClient({ slug }: { slug: string }) {
         {(jestAdmin || user?.id === cykl.organizatorId) && (
           <section className="rounded-[20px] border border-slate-700 bg-slate-800 p-4" aria-label="Ustawienia strony" data-ustawienia-cyklu>
             <h2 className="text-sm font-semibold text-slate-400">Ustawienia strony</h2>
-            <p className="mb-3 mt-1 text-xs text-slate-400">Zdjęcie widać na górze tej strony i na liście turniejów.</p>
+            <p className="mb-3 mt-1 text-xs text-slate-400">Zdjęcie widać na górze tej strony.</p>
             <CoverUpload
               wariant="baner"
               bezPodgladu

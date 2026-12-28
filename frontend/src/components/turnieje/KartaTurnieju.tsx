@@ -4,11 +4,11 @@
 // `/moje-gry` (od 2026-11-22). `rola` dopisuje, skąd turniej jest „mój”.
 import Link from 'next/link';
 import { czyTurniejProbny, type RolaWTurnieju } from '@/lib/turnieje';
-import { stanTurnieju, etykietaSezonu, etykietaTerminu, etykietaTerminuKrotka, etykietaTerminuTurnieju, miejsceTurnieju } from '@/lib/turniejEtykiety';
+import { stanTurnieju, etykietaTerminu, miejsceTurnieju, terminNaKafel } from '@/lib/turniejEtykiety';
 import { czyLiga, sciezkaTurnieju } from '@/lib/rodzajTurnieju';
 import { PLAKIETKA_KOMPLET } from '@/lib/komplet';
 import { sportEmoji } from '@/lib/sports';
-import { KafelZGrafika } from './GrafikaTurnieju';
+import KolumnaBoiska, { TerminNaBoisku } from '@/components/ui/KolumnaBoiska';
 import type { Turniej } from '@/types';
 
 export const ETYKIETA_ROLI: Record<RolaWTurnieju, string> = {
@@ -44,31 +44,24 @@ export default function KartaTurnieju({ t, rola, druzyna }: { t: Turniej; rola?:
   const liga = czyLiga(t);
   const sezon = liga && t.status === 'trwa' ? t.sezon : undefined;
   const etykietaStanu = sezon?.kolejka && sezon.kolejek ? `Kolejka ${sezon.kolejka} z ${sezon.kolejek}` : stan.label;
-  const termin = liga ? etykietaSezonu(t) : t.dataKonca && t.dataKonca > t.dataStartu
-    // Tournament over a few days: the range, not its first evening.
-    ? etykietaTerminuTurnieju(t)
-    : etykietaTerminuKrotka(t.dataStartu, t.godzinaStartu);
   const miejsce = miejsceTurnieju(t);
   return (
     <Link prefetch={false}
       href={sciezkaTurnieju(t.id, t)}
       className="flex h-full w-full min-w-0 flex-col overflow-hidden rounded-[20px] border border-slate-700 bg-slate-800 transition-colors hover:border-[#2c6a49]"
     >
-      <KafelZGrafika url={t.okladkaUrl}>
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
-            <p className="grow text-xs font-bold uppercase tracking-[0.06em] text-accent-500" data-termin-turnieju>
-              {termin}
-            </p>
+      <div className="flex flex-1">
+        <KolumnaBoiska sport={t.sport}><TerminNaBoisku termin={terminNaKafel(t, liga)} /></KolumnaBoiska>
+        <div className="flex min-w-0 flex-1 flex-col px-4 py-3.5">
             {rola && (
-              <span className="shrink-0 rounded-full bg-primary-700 px-2.5 py-1 text-[11px] font-bold text-white">
+              <span className="mb-1.5 self-start rounded-full bg-primary-700 px-2.5 py-1 text-[11px] font-bold text-white">
                 {rola === 'grasz' ? 'Twoja drużyna gra' : ETYKIETA_ROLI[rola]}
               </span>
             )}
-          </div>
           {/* Same size for every tile (owner 2026-12-08). Up to five lines
               (2026-12-28): a name cut in half doesn't say which tournament
               it is. `overflow-wrap:anywhere` breaks long words. */}
-          <h3 className="mt-1.5 text-balance font-display text-[18px] font-extrabold leading-tight tracking-[-0.02em] text-white line-clamp-5 [overflow-wrap:anywhere]">{t.nazwa}</h3>
+          <h3 className="text-balance font-display text-[18px] font-extrabold leading-tight tracking-[-0.02em] text-white line-clamp-5 [overflow-wrap:anywhere]">{t.nazwa}</h3>
           {miejsce && (
             <p className="mt-1 line-clamp-2 text-sm leading-snug text-slate-400">{miejsce}</p>
           )}
@@ -96,7 +89,8 @@ export default function KartaTurnieju({ t, rola, druzyna }: { t: Turniej; rola?:
           {rola === 'grasz' && druzyna && (
             <p className="mt-1 text-xs font-semibold text-primary-400">Grasz w: {druzyna}</p>
           )}
-      </KafelZGrafika>
+        </div>
+      </div>
           {/* PRÓBA WPROST NA LIŚCIE (uwaga właściciela 2026-11-22): w „Wszystkie”
               pojawiał się turniej „Próba: …” i nie było wiadomo, skąd się wziął. */}
           {czyTurniejProbny(t) && (

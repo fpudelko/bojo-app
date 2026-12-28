@@ -561,17 +561,18 @@ Drużyny dostają powiadomienie o nowych godzinach tylko, gdy organizator to zaz
 MECHANIKA: `lib/sposobyUkladania.ts`, `lib/ukladMeczow.ts`, `EdytorTerminarza.tsx`,
 `UkladTerminarza.tsx`, `UstawieniaUkladania.tsx`, funkcja `zapisz_kolejnosc_meczow()` (migracja `233`).
 
-### 2026-12-28 (2) — Turnieje w Bojo z grafiką: plakat z boku kafla i obok daty
+### 2026-12-28 (2) — Listy meczów i turniejów w Bojo: data na tle boiska, plakat obok daty na stronie turnieju
 
 PROBLEM: na liście turniejów Bojo miniatura grafiki zabierała miejsce nazwie, która urywała się
-po dwóch liniach, a logo i plakaty były przycięte do małego kwadratu. Na stronie turnieju
+po dwóch liniach, a turnieje bez grafiki wyglądały przy pozostałych ubogo. Na stronie turnieju
 pionowy plakat wypełniał ekran telefonu i spychał datę na dół.
 
-ROZWIĄZANIE BOJO: grafika turnieju, ligi i imprezy z kategoriami jest zawsze widoczna w całości.
-Na liście stoi z lewej strony kafla, a pełna nazwa obok. Na stronie turnieju plakat stoi obok
+ROZWIĄZANIE BOJO: na listach Bojo każdy mecz, turniej, liga i impreza z kategoriami ma datę
+i godzinę na rysunku boiska swojego sportu; kafel turnieju pokazuje pełną nazwę, bez grafiki organizatora. Grafika jest na stronie
+turnieju, zawsze widoczna w całości: plakat stoi obok
 daty i godziny, a szerokie logo nad datą. Dotknięcie grafiki na stronie otwiera całe zdjęcie.
 
-MECHANIKA: `components/turnieje/GrafikaTurnieju.tsx`, `KartaTurnieju.tsx`, `KartaCyklu.tsx`,
+MECHANIKA: `components/ui/KolumnaBoiska.tsx`, `EventBrowseCard.tsx`, `GrafikaTurnieju.tsx`, `KartaTurnieju.tsx`, `KartaCyklu.tsx`,
 `Okladka.tsx`, `app/turnieje/[id]/TurniejClient.tsx`, `app/cykl/[slug]/CyklClient.tsx`. Bez migracji.
 
 ### 2026-12-28 — Organizator edytuje wspólną stronę kategorii turnieju w Bojo
@@ -580,8 +581,7 @@ PROBLEM: impreza z kilkoma kategoriami ma w Bojo wspólną stronę `/cykl/<nazwa
 organizator nie mógł na niej nic zmienić: ani dodać plakatu, ani poprawić nazwy, miejsca czy telefonu.
 
 ROZWIĄZANIE BOJO: organizator całej imprezy dodaje zdjęcie wprost na wspólnej stronie, wybiera
-kształt i kadr, a potem może je poprawić, zmienić albo usunąć. Zdjęcie widać na górze strony
-i na kaflu imprezy na liście turniejów Bojo. Na tej samej stronie zmienia nazwę, miasto, miejsce,
+kształt i kadr, a potem może je poprawić, zmienić albo usunąć. Zdjęcie widać na górze strony. Na tej samej stronie zmienia nazwę, miasto, miejsce,
 adres, telefon do zgłoszeń i opis; link do strony zostaje ten sam. Kategorie zachowują własne okładki.
 
 MECHANIKA: `setOkladkaCyklu()` i `zapiszDaneCyklu()` w `lib/turniejCykle.ts`, `CoverUpload.tsx`, `EdycjaCyklu.tsx`, `app/cykl/[slug]/CyklClient.tsx`,
@@ -612,7 +612,7 @@ rozgrywek w panelu: Ustawienia, Termin i miejsce.
 Turniej z pełną listą drużyn ma w Bojo plakietkę „Komplet”, także gdy organizator zamknął
 zapisy; „Zapisy zamknięte” znaczy, że są wolne miejsca, ale zgłoszeń już nie ma.
 
-MECHANIKA: `czyLiga()` w `lib/rodzajTurnieju.ts`, `podsumujSezon()` i `etykietaSezonu()`
+MECHANIKA: `czyLiga()` w `lib/rodzajTurnieju.ts`, `podsumujSezon()` i `terminNaKafel()`
 w `lib/turniejEtykiety.ts` (tam też `pelnaLista()`), `dolaczSezony()` w `lib/turnieje.ts`, `KartaTurnieju.tsx`,
 kolumny `turnieje.data_startu` i `data_konca`. Bez migracji.
 
