@@ -1,8 +1,10 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import { Globe, Lock } from 'lucide-react';
 import ToggleRow from '@/components/ui/ToggleRow';
 import { opisWidocznosciWGrupie } from '@/lib/eventFeatures';
+import { kodyDostepne } from '@/lib/kodTelefonu';
 import type { Visibility } from '@/types';
 
 /**
@@ -38,6 +40,14 @@ export default function EventVisibilityFields({
   liczbaCzlonkowGrupy?: number;
 }) {
   const opisGrupy = opisWidocznosciWGrupie(visibility, grupaNazwa, liczbaCzlonkowGrupy);
+  // Potwierdzony numer obiecujemy tylko wtedy, gdy kody SMS naprawdę działają
+  // (migracja `236`). Bez nich przełącznik wymaga samego numeru.
+  const [kody, setKody] = useState(false);
+  useEffect(() => {
+    let anulowane = false;
+    void kodyDostepne().then((v) => { if (!anulowane) setKody(v); });
+    return () => { anulowane = true; };
+  }, []);
   return (
     <div>
       <label className="block text-sm font-medium text-slate-700 mb-2">Widoczność</label>
@@ -77,8 +87,10 @@ export default function EventVisibilityFields({
           onChange={setRequireApproval}
         />
         <ToggleRow
-          label="Wymagaj numeru telefonu"
-          desc="Zapisze się tylko ktoś, kto poda numer. Zobaczysz go przy nazwisku w składzie, żeby zadzwonić w sprawie meczu"
+          label={kody ? 'Tylko z potwierdzonym numerem telefonu' : 'Wymagaj numeru telefonu'}
+          desc={kody
+            ? 'Gdy ktoś się zapisze, zobaczysz jego numer przy nazwisku, żeby mieć z nim kontakt'
+            : 'Zapisze się tylko ktoś, kto poda numer. Zobaczysz go przy nazwisku w składzie, żeby zadzwonić w sprawie meczu'}
           checked={requirePhone}
           onChange={setRequirePhone}
         />

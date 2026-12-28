@@ -915,6 +915,9 @@ export async function joinEventAsGuest(
   /** Numer gościa, już znormalizowany (`przygotujTelefon`). Wymagany przez
    *  bazę, gdy mecz ma `requirePhone` (migracja `198`). */
   phone?: string | null,
+  /** Potwierdzenie numeru kodem z SMS-a (migracja `236`). Zapis idzie wtedy
+   *  przez `dolacz_do_meczu_z_kodem`, które sprawdza je w bazie. */
+  potwierdzenie?: string | null,
 ): Promise<{ claimToken: string | null; isReserve: boolean; alreadyJoined: boolean; hasAccount: boolean; pendingApproval: boolean }> {
   const { validateEmail } = await import('./validation');
   const safeName = validateName(name, 'Imię i nazwisko', 80);
@@ -938,8 +941,11 @@ export async function joinEventAsGuest(
   // Only when given, so a match without the phone requirement does not
   // depend on migration `198` being applied.
   if (phone) argumenty.p_telefon = phone;
-  let { data, error } = await supabase.rpc('dolacz_do_meczu_jako_goscie', argumenty);
-  if (error?.code === 'PGRST202' && 'p_dostawca_karty' in argumenty) {
+  const zKodem = !!phone && !!potwierdzenie;
+  if (zKodem) argumenty.p_potwierdzenie = potwierdzenie;
+  let { data, error } = await supabase.rpc(
+    zKodem ? 'dolacz_do_meczu_z_kodem' : 'dolacz_do_meczu_jako_goscie', argumenty);
+  if (!zKodem && error?.code === 'PGRST202' && 'p_dostawca_karty' in argumenty) {
     const bezDostawcy = { ...argumenty };
     delete bezDostawcy.p_dostawca_karty;
     ({ data, error } = await supabase.rpc('dolacz_do_meczu_jako_goscie', bezDostawcy));

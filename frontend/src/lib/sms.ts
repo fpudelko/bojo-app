@@ -78,7 +78,7 @@ export interface WierszSms {
   created_at: string;
   wyslij_po: string;
   powod: string | null;
-  rodzaj: 'mecz' | 'oferta';
+  rodzaj: 'mecz' | 'oferta' | 'kod';
   status: 'czeka' | 'wysylane' | 'wyslane' | 'niepewne' | 'blad' | 'pominiete';
   czesci: number;
   blad: string | null;
@@ -87,6 +87,8 @@ export interface WierszSms {
 
 export interface StanSms {
   tryb: 'wylaczony' | 'test' | 'wlaczony';
+  /** Kody potwierdzające numer (migracja `236`); brak = migracja nie poszła. */
+  kody_tryb?: 'wylaczony' | 'test' | 'wlaczony';
   skonfigurowany: boolean;
   limit: number;
   zuzyte: number;

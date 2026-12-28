@@ -26,6 +26,7 @@ const POWOD: Record<string, string> = {
   przywrocenie: 'Mecz przywrócony',
   zmiana: 'Zmiana w meczu',
   oferta: 'Zwolnione miejsce',
+  kod: 'Kod potwierdzający numer',
 };
 
 function kiedy(iso: string) {
@@ -74,7 +75,11 @@ export default function AdminSmsPage() {
               <>
                 <dl className="mb-6 space-y-2 rounded-2xl border border-slate-200 bg-white p-4 text-sm">
                   <div className="flex justify-between gap-4">
-                    <dt className="text-slate-500">Stan</dt>
+                    <dt className="text-slate-500">Kody potwierdzające numer</dt>
+                    <dd className="text-right font-semibold text-ink">{TRYB[stan.kody_tryb ?? 'wylaczony']}</dd>
+                  </div>
+                  <div className="flex justify-between gap-4">
+                    <dt className="text-slate-500">SMS-y o meczu do gości</dt>
                     <dd className="text-right font-semibold text-ink">
                       {TRYB[stan.tryb]}{!stan.skonfigurowany && ' (brak konfiguracji)'}
                     </dd>
