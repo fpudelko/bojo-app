@@ -259,7 +259,7 @@ export default function Header({
                 pięć miejsc jest zajętych, a powiadomienia mają być widoczne na
                 KAŻDYM ekranie — nagłówek jest jedynym elementem obecnym wszędzie.
 
-                Wylogowany: mapa + „Zaloguj się” (od 2026-12-04, wcześniej „Dołącz” i ikona). Pasek jest tu
+                Wylogowany: menu + „Zaloguj” (od 2026-12-04, wcześniej „Dołącz” i ikona). Pasek jest tu
                 marketingowy, nie nawigacyjny — do /wydarzenia i /wydarzenia/nowe
                 prowadzą CTA w treści landingu, klikalny krok „Stwórz mecz”,
                 pływający przycisk + oraz linki w stopce. */}
@@ -293,7 +293,9 @@ export default function Header({
                     href={loginHref}
                     className="inline-flex min-h-[40px] shrink-0 items-center whitespace-nowrap rounded-[12px] bg-white/10 px-3 text-sm min-[400px]:px-4 font-semibold text-white transition-colors hover:bg-white/15"
                   >
-                    Zaloguj się
+                    {/* Short form on phones only: "Zaloguj się" ran off a 320 px
+                        screen (owner, 2026-12-28). */}
+                    Zaloguj
                   </Link>
                 </>
               )}

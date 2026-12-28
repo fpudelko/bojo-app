@@ -1036,7 +1036,8 @@ ich układ, nie tylko kolory.
   Czasownik zostaje („kto gra”, „grasz”), tak samo terminy turniejowe („czas gry”,
   „zasady gry”, „awans bez gry”). Adresy bez zmian: `/moje-gry`, `?gry=0`. Reguła
   zakazanych fraz (`ZAKAZANE_W_TSX`) łapie też „otwarte mecze … w okolicy”.
-- **Nagłówek dla niezalogowanego**: jeden przycisk „Zaloguj się” (wcześniej
+- **Nagłówek dla niezalogowanego**: jeden przycisk „Zaloguj się”, na telefonie „Zaloguj” (od 2026-12-28, bo
+  przy 320 px wychodził za ekran) (wcześniej
   „Dołącz” i ikona konta); zakładanie konta jest na ekranie logowania („Załóż je”).
   Tło strony głównej i logowania to linie boiska z kołem środkowym i łukami przed
   polami karnymi (`components/home/landing/LinieBoiska.tsx`).
