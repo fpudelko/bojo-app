@@ -59,9 +59,9 @@ export default function WynikiDoZatwierdzenia({
         const b = (m.druzynaBId && druzynyPoId.get(m.druzynaBId)) || 'Drużyna B';
         const strzelcow = z.strzelcyA.length + z.strzelcyB.length;
         return (
-          <div key={z.id} className="flex flex-wrap items-center gap-2 rounded-xl bg-white p-3 dark:bg-slate-800">
-            <Link prefetch={false} href={hrefMeczu(z.meczId)} className="min-w-0 flex-1">
-              <p className="text-sm font-medium text-ink">
+          <div key={z.id} className="flex flex-col gap-3 rounded-xl bg-white p-3 dark:bg-slate-800 sm:flex-row sm:items-center">
+            <Link prefetch={false} href={hrefMeczu(z.meczId)} className="min-w-0 sm:flex-1">
+              <p className="break-words text-sm font-medium text-ink">
                 {a} <span className="font-mono font-bold">{z.wynikA}:{z.wynikB}</span> {b}
               </p>
               <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -72,7 +72,7 @@ export default function WynikiDoZatwierdzenia({
               type="button"
               onClick={() => zatwierdz(z, m)}
               disabled={wTrakcie === z.id}
-              className="inline-flex min-h-[40px] shrink-0 items-center gap-1 rounded-lg bg-blue-600 px-3 text-sm font-semibold text-white hover:bg-blue-700"
+              className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1 rounded-lg bg-blue-600 px-3 text-sm font-semibold text-white hover:bg-blue-700"
             >
               <Check className="h-4 w-4" aria-hidden /> Zatwierdź
             </button>
