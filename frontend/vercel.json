@@ -1,3 +1,11 @@
 {
-  "framework": "nextjs"
+  "framework": "nextjs",
+  "git": {
+    "deploymentEnabled": {
+      "master": true,
+      "dev": true,
+      "podglad-zrzutow": false,
+      "*/**": false
+    }
+  }
 }

@@ -346,6 +346,10 @@ Te warto znać, bo wyjaśniają, dlaczego coś działa tak, a nie inaczej:
 | `233_kolejnosc_meczow_turnieju` | **Przestawianie meczów w terminarzu (2026-12-28, prośba właściciela).** `zapisz_kolejnosc_meczow(turniej, mecze, przerwy, powiadom)`: godziny, boiska i numery wielu meczów oraz godziny przerw w jednej transakcji. `czy_zarzadza_turniejem()`, tylko mecze `zaplanowany` i boiska tego turnieju; numery idą przez wartości ujemne, bo indeks `(turniej_id, numer)` jest sprawdzany od razu. Powiadomienie `turniej_zmiana_terminu` tylko na życzenie i tylko do drużyn, którym zmieniła się godzina albo boisko. Bez nowych tabel. |
 | `234_strony_robocze` | **Treść stron przed ogłoszeniem (2026-12-28), czyta ją wyłącznie admin.** Tabela `strony_robocze` (`klucz`, `tresc` jsonb). Szablon jest w kodzie, a miejsce, daty i kwoty tutaj, bo repo i paczka JS są publiczne. Automatem |
 | `235_turniej_ukryty` | **Turniej widoczny tylko dla admina (2026-12-28, prośba właściciela).** `turnieje.widocznosc = 'ukryty'`: czyta go wyłącznie `czy_admin()`. Tabele turnieju mają politykę RESTRICTIVE „Tylko z widocznego turnieju”, a `adresy_z_nazwa` nie oddaje adresu ukrytego nikomu. „Przetestuj” robi z niego ukrytą próbę. Automatem |
+| `236_kod_potwierdzajacy_telefon` | **Numer potwierdzony kodem z SMS-a (2026-12-28, plan: [sms-plan.md](./sms-plan.md) §0).** Dotyczy meczów z `require_phone`; stan w `konfiguracja_sms.kody_tryb`, domyślnie wyłączone. Tabele bez polityk i bez dostępu przez API: `kody_telefonu` (skrót kodu, próby, limity; kasowane po 2 dniach) i `telefon_potwierdzenia` (konto, wpis gościa albo urządzenie → **skrót numeru**, więc zmiana numeru sama unieważnia potwierdzenie i nie ma znacznika do podrobienia). RPC: `wyslij_kod_telefonu`, `stan_kodu_telefonu`, `potwierdz_kod_telefonu`, `dolacz_do_meczu_z_kodem` (gość), `telefony_potwierdzone` (organizator), `kody_dostepne`. `pilnuj_wymaganego_telefonu()` odbija zapis bez potwierdzenia, chyba że `kod_awaria()`. Kod to też wiersz `sms_kolejka` z `rodzaj='kod'` i pustym `numer_skrot`: liczy się do limitu miesięcznego, nie do limitów SMS-ów o meczu. Testy: `supabase/test/kod-telefonu.sql` |
+| `237_asystent_limit` | **Dzienny limit wiadomości do asystenta AI (2026-12-28).** Tabela `asystent_uzycie` (konto, dzień, liczba; bez treści rozmów, bez polityk i bez dostępu przez API) i funkcja `zuzyj_wiadomosc_asystenta()`: podbija licznik i oddaje, ile zostało z 30, albo `-1` po limicie. Doba liczona w Polsce. |
+| `238_diagnoza_sms` | **Powód, dla którego SMS nie wyszedł (2026-12-28).** `sms_kolejka.http_id` pamięta żądanie `pg_net`, a `rozlicz_sms_http()` zamienia odmowę funkcji (zły albo brakujący sekret, brak wdrożenia) w „Błąd” z opisem w `/admin/sms` i `/admin/bledy`. `sprawdz_sms()` i `wynik_sprawdzenia_sms()` (admin): przycisk „Sprawdź połączenie”, bez wysyłania SMS-a |
+| `239_proba_kodow_na_kazdy_numer` | **Próba kodów SMS na każdy numer (2026-12-28).** `kod_wymagany()` w trybie `test` nie patrzy już na `numery_testowe`; granicą jest mecz założony przez administratora. Lista zostaje dla SMS-ów o meczu do gości (`224`) |
 
 **Powiadomienia mogą powstawać wyłącznie z wyzwalaczy albo z wąsko uprawnionych
 funkcji RPC** (np. `zglos_brak_pelnej_nazwy`, `086`) — nigdy z gołego INSERT-a
@@ -677,23 +681,22 @@ NEXT_PUBLIC_SITE_URL=http://localhost:3000
 
 ### Stały adres dev: gałąź `dev`
 
-Podglądy Vercela są per PR, więc adres zmienia się z każdą gałęzią i znika po
-merge'u. Do klikania „tego, co jest na produkcji, ale na bazie testowej" potrzeba
-JEDNEGO adresu, który się nie zmienia:
+Vercel buduje sam tylko `master` (od 2026-12-28, żeby nie płacić za podglądy, których
+nikt nie otwiera). Podgląd na bazie testowej ma JEDEN stały adres i powstaje na żądanie:
 
 ```
 https://bojo-app-git-dev-franciszek-pudelkos-projects.vercel.app
 ```
 
 Stoi za tym gałąź `dev`, którą workflow `.github/workflows/srodowisko-dev.yml`
-przesuwa na aktualnego mastera po każdym merge'u. Kod jest tam **identyczny** jak
-na `bojo.pl` — różni się wyłącznie baza, bo Vercel traktuje `dev` jak każdą inną
+przesuwa na kod PR-a po nadaniu mu etykiety `podglad` albo na aktualnego mastera po
+Actions → „Podgląd na żądanie (dev)” → Run workflow. Baza jest testowa, bo Vercel traktuje `dev` jak każdą inną
 gałąź, czyli buduje ją ze zmiennymi środowiska `Preview` (projekt `BojoDev`).
 
 Dwie konsekwencje, o które łatwo się potknąć:
 
-- **Na `dev` się nie commituje.** To etykieta na commicie mastera, nie gałąź
-  robocza: następny merge zmiata z niej wszystko `--force`. Własna zmiana idzie
+- **Na `dev` się nie commituje.** To etykieta na cudzym commicie, nie gałąź
+  robocza: następny podgląd zmiata z niej wszystko `--force`. Własna zmiana idzie
   przez PR, jak każda inna.
 - **Adres `dev` jest już objęty wildcardem** z kroku 7 (`bojo-app-git-*-…`), więc
   logowanie działa tam bez dodatkowej konfiguracji.

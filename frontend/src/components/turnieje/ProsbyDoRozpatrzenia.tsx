@@ -50,17 +50,19 @@ export default function ProsbyDoRozpatrzenia({
     <section className="space-y-2 rounded-2xl border border-blue-200 bg-blue-50 p-4 dark:border-blue-900 dark:bg-blue-950/40" aria-label="Prośby do rozpatrzenia">
       <h2 className="text-sm font-semibold text-blue-900 dark:text-blue-200">Prośby do rozpatrzenia ({prosby.length})</h2>
       {prosby.map((p) => (
-        <div key={p.id} className="flex flex-wrap items-center gap-2 rounded-xl bg-white p-3 dark:bg-slate-800">
-          <div className="min-w-0 flex-1">
-            <p className="text-sm font-medium text-ink">{opisProsby(p)}</p>
-            {!druzynaId && p.druzynaNazwa && <p className="text-xs text-slate-500 dark:text-slate-400">{p.druzynaNazwa}</p>}
+        // Stacked on phones: next to two buttons the text got ~120 px and broke
+        // into one word per line (flex-1 has zero basis, so flex-wrap never wrapped).
+        <div key={p.id} className="flex flex-col gap-3 rounded-xl bg-white p-3 dark:bg-slate-800 sm:flex-row sm:items-center">
+          <div className="min-w-0 sm:flex-1">
+            <p className="break-words text-sm font-medium text-ink">{opisProsby(p)}</p>
+            {!druzynaId && p.druzynaNazwa && <p className="break-words text-xs text-slate-500 dark:text-slate-400">{p.druzynaNazwa}</p>}
           </div>
-          <div className="flex shrink-0 gap-2">
+          <div className="grid grid-cols-2 gap-2 sm:flex sm:shrink-0">
             <button
               type="button"
               onClick={() => decyzja(p, false)}
               disabled={wTrakcie === p.id}
-              className="inline-flex min-h-[40px] items-center gap-1 rounded-lg border border-slate-200 px-3 text-sm font-medium text-slate-600 dark:border-slate-600 dark:text-slate-300"
+              className="inline-flex min-h-[44px] items-center justify-center gap-1 rounded-lg border border-slate-200 px-3 text-sm font-medium text-slate-600 dark:border-slate-600 dark:text-slate-300"
             >
               <X className="h-4 w-4" aria-hidden /> Odrzuć
             </button>
@@ -68,7 +70,7 @@ export default function ProsbyDoRozpatrzenia({
               type="button"
               onClick={() => decyzja(p, true)}
               disabled={wTrakcie === p.id}
-              className="inline-flex min-h-[40px] items-center gap-1 rounded-lg bg-blue-600 px-3 text-sm font-semibold text-white hover:bg-blue-700"
+              className="inline-flex min-h-[44px] items-center justify-center gap-1 rounded-lg bg-blue-600 px-3 text-sm font-semibold text-white hover:bg-blue-700"
             >
               <Check className="h-4 w-4" aria-hidden /> Przyjmij
             </button>

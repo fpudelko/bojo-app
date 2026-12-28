@@ -40,6 +40,7 @@ import EventTitleDescriptionField from '@/components/events/EventTitleDescriptio
 import { podpowiedzNazwyMeczu } from '@/lib/podpowiedzNazwyMeczu';
 import { MiejscaWSkladzie, UstawieniaRezerwy, UstawieniaBramkarzy } from '@/components/events/EventCapacityFields';
 import OpcjaMeczu from '@/components/events/OpcjaMeczu';
+import WejscieAsystenta from '@/components/asystent/WejscieAsystenta';
 import EventDateTimeField, { addMinutes } from '@/components/events/EventDateTimeField';
 import type { Group } from '@/types';
 import type { Visibility, PaymentMethod, SportsCardProvider } from '@/types';
@@ -889,6 +890,8 @@ function NewEventForm() {
         <h1 className="mb-6 font-display text-[36px] font-extrabold leading-none tracking-[-0.02em] text-white">
           {TYTULY_KROKOW[step - 1]}
         </h1>
+
+        {step === 1 && <WejscieAsystenta rodzaj="mecz" />}
 
         <form onSubmit={handleSubmit} onKeyDown={blokujEnter} className="space-y-5">
 

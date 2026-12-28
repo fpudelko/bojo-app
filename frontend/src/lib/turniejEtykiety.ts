@@ -9,7 +9,7 @@ import { chwilaWPolsce, terazWPolsce } from '@/lib/czasPolski';
 import { czasGryMeczu } from '@/lib/zegarMeczu';
 import { czyLiga } from '@/lib/rodzajTurnieju';
 import { stawkaMeczuOMiejsce } from '@/lib/turniejFormat';
-import type { DruzynaStatus, MeczFaza, MeczStatus, TurniejFormat, TurniejStatus, Turniej, TurniejMecz, TurniejGrupa, TurniejPrzerwa, TurniejZdarzenie, SezonLigi, TurniejWidocznosc } from '@/types';
+import type { DruzynaStatus, MeczFaza, MeczStatus, TurniejFormat, TurniejStatus, Turniej, TurniejMecz, TurniejGrupa, TurniejPrzerwa, TurniejZdarzenie, SezonLigi, TurniejWidocznosc, TurniejOsoba } from '@/types';
 
 export const STATUS_TURNIEJU: Record<TurniejStatus, { label: string; ton: string }> = {
   szkic:            { label: 'W przygotowaniu', ton: 'bg-slate-100 text-slate-600' },
@@ -99,6 +99,19 @@ export function opisRoliProwadzacego(sport: string | null | undefined): string {
     sety: 'wpisują punkty i wyniki setów',
   }[rodzajWyniku(sport)];
   return `Obsługują stolik: startują mecze, ${co}. Nie zmieniają ustawień, drużyn ani terminarza.`;
+}
+
+/**
+ * Podpis wiersza „Współorganizatorzy”: sama liczba, jedna linia. Imiona i opis
+ * ról są po rozwinięciu.
+ */
+export function podpisWspolorganizatorow(osoby: readonly Pick<TurniejOsoba, 'mozeEdytowac' | 'mozeProwadzic'>[]): string {
+  const wspol = osoby.filter((o) => o.mozeEdytowac).length;
+  const wyniki = osoby.filter((o) => !o.mozeEdytowac && o.mozeProwadzic).length;
+  if (wspol + wyniki === 0) return 'Dodaj kogoś do pomocy';
+  const razem = withCount(wspol + wyniki, 'osoba', 'osoby', 'osób');
+  if (wyniki === 0) return razem;
+  return wspol === 0 ? `${razem}, tylko do wyników` : `${razem}, w tym ${wyniki} tylko do wyników`;
 }
 
 /**
@@ -833,13 +846,15 @@ export function etykietaTerminuTurnieju(
   return `${dzien(t.dataStartu)} - ${dzien(t.dataKonca)}`;
 }
 
-/** Termin rozbity na kolumnę kafla (`TerminNaBoisku`): „9 / sty / 08:30”,
+export interface TerminKafla { duze: string; male: string; godzina?: string }
+
+/** Termin rozbity na kolumnę kafla (`KolumnaTerminu`): „9 / sty / 08:30”,
  *  „20-28 / lut”, „28 lut / - 2 mar”, liga „lis - gru / 2026”. */
 export function terminNaKafel(
   t: Pick<Turniej, 'dataStartu' | 'dataKonca'> & { godzinaStartu?: string },
   liga = false,
   dzisiaj: Date = new Date(),
-): { duze: string; male: string; godzina?: string } {
+): TerminKafla {
   const miesiace = ['sty', 'lut', 'mar', 'kwi', 'maj', 'cze', 'lip', 'sie', 'wrz', 'paź', 'lis', 'gru'];
   const [r1, m1, d1] = t.dataStartu.split('-').map(Number);
   const [r2, m2, d2] = (t.dataKonca && t.dataKonca > t.dataStartu ? t.dataKonca : t.dataStartu).split('-').map(Number);
@@ -856,6 +871,15 @@ export function terminNaKafel(
   return /^\d+$/.test(krotka)
     ? { duze: krotka, male: miesiace[m1 - 1], godzina }
     : { duze: krotka, male: '', godzina };
+}
+
+/** Zakres z `terminNaKafel()` rozcięty na początek i koniec, dla boiska
+ *  plażowego: siatka stoi między nimi zamiast myślnika. Jeden dzień albo jeden
+ *  miesiąc ligi nie jest zakresem i zwraca `undefined`. */
+export function podzielTermin({ duze, male }: TerminKafla): { od: string; do: string; dopisek?: string } | undefined {
+  if (male.startsWith('- ')) return { od: duze, do: male.slice(2) };
+  const [od, koniec] = duze.split(/ ?- ?/);
+  return koniec ? { od, do: koniec, dopisek: male } : undefined;
 }
 
 /** What the league tile says about the season, from its schedule. */

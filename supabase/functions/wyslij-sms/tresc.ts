@@ -78,13 +78,48 @@ export function trescSms(d: DaneSms, strona = 'bojo.pl'): string | null {
   return null;
 }
 
-/** Odpowiedź SMSAPI (`format=json`, `details=1`) → wynik do dziennika.
- *  Błąd potrafi przyjść z kodem HTTP 200, więc o wyniku decyduje treść. */
-export function wynikSmsapi(json: unknown): { ok: boolean; id?: string; czesci: number; blad?: string } {
-  const j = (json ?? {}) as Record<string, unknown>;
-  if (j.error) return { ok: false, czesci: 1, blad: `SMSAPI ${j.error}: ${j.message ?? ''}`.trim() };
-  const w = (Array.isArray(j.list) ? j.list[0] : undefined) as Record<string, unknown> | undefined;
-  if (!w) return { ok: false, czesci: 1, blad: 'SMSAPI: nieoczekiwana odpowiedź' };
-  if (w.error) return { ok: false, czesci: 1, blad: `SMSAPI ${w.error}` };
-  return { ok: true, id: w.id == null ? undefined : String(w.id), czesci: Math.max(1, Number(j.parts ?? w.parts ?? 1) || 1) };
+/** Kod potwierdzający numer (migracja `236`). Bez linku: wiadomość z kodem
+ *  i linkiem wygląda jak próba wyłudzenia. */
+export function trescKodu(kod: string): string | null {
+  return /^[0-9]{6}$/.test(kod)
+    ? `Twoj kod Bojo: ${kod}. Wazny 10 minut. Jesli to nie Ty, zignoruj te wiadomosc.`
+    : null;
+}
+
+/** Treść żądania `POST /messages/sms`.
+ *  `cid` = identyfikator wiersza `sms_kolejka`, żeby dało się go znaleźć w panelu
+ *  bramki. Bramka przyjmuje najwyżej 32 znaki, a UUID ma 36, więc bez myślników. */
+export function zadanieSms(id: string, numer: string, tresc: string, nadawca: string) {
+  return {
+    recipients: { nr: `+${numer}`, cid: id.replace(/-/g, '').slice(0, 32) },
+    message: tresc,
+    ...(nadawca !== '-' ? { sender: nadawca } : {}),
+    type: 1, // SMS PRO: jedyny typ z własną nazwą nadawcy
+    unicode: false,
+  };
+}
+
+/** Odpowiedź SzybkiSMS (`POST /messages/sms`) → wynik do dziennika.
+ *  HTTP 200 nie znaczy „przyjęte": odrzuconą wiadomość oddaje z kodem 200
+ *  i `status_code: "REJECTED"`. Błędy żądania to RFC 9457 (`title`, `detail`). */
+export function wynikSzybkiSms(http: number, json: unknown): { ok: boolean; id?: string; czesci: number; blad?: string } {
+  const w = ((Array.isArray(json) ? json[0] : json) ?? {}) as Record<string, unknown>;
+  const opis = [w.status_code, w.status_description, w.title, w.detail]
+    .filter((x) => typeof x === 'string' && x).join(': ');
+  const odrzucona = /REJECT|ERROR|FAIL/i.test(String(w.status_code ?? ''));
+  if (http < 200 || http > 299 || w.id == null || odrzucona) {
+    return { ok: false, czesci: 1, blad: `SzybkiSMS ${http} ${opis || 'nieoczekiwana odpowiedź'}`.slice(0, 300) };
+  }
+  return { ok: true, id: String(w.id), czesci: Math.max(1, Number(w.parts ?? 1) || 1) };
+}
+
+/** Odpowiedź `GET /account` → zdanie dla administratora. Bez loginu i nazwiska. */
+export function opisKonta(http: number, json: unknown, nadawca: string): { opis?: string; blad?: string } {
+  const k = (json ?? {}) as Record<string, unknown>;
+  if (http === 401 || http === 403) return { blad: `SzybkiSMS odrzuca token GSMSERVICE_TOKEN (${http}).` };
+  if (http !== 200) return { blad: `SzybkiSMS odpowiada błędem ${http}.` };
+  const saldo = typeof k.credit === 'number' ? `${k.credit} ${typeof k.currency === 'string' ? k.currency : ''}`.trim() : null;
+  return {
+    opis: `Połączenie działa.${saldo ? ` Saldo: ${saldo}.` : ''} Nadawca: ${nadawca === '-' ? 'domyślny bramki' : nadawca}.`,
+  };
 }

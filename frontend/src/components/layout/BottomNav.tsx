@@ -15,6 +15,9 @@ import { SHOW_TURNIEJE } from '@/lib/features';
 import { ustawLicznikRozmow } from '@/lib/licznikRozmow';
 import { WARSTWA } from '@/lib/warstwy';
 import { useDlugieWcisniecie } from '@/lib/useDlugieWcisniecie';
+import { groupIdFromPathname } from '@/lib/ekipaZeSciezki';
+import { useAdmin } from '@/lib/admin';
+import { ustawOknoAsystenta } from '@/lib/asystent/okno';
 
 /**
  * Do ilu plakietka pokazuje dokładną liczbę, zanim przejdzie na "N+".
@@ -98,12 +101,17 @@ const RIGHT_ITEMS: readonly { href: '/rozmowy' | '/turnieje' | '/grupy'; label: 
   { href: '/grupy',   label: 'Ekipy',   Icon: UsersIcon },
 ];
 
-/** `/grupy/<uuid>` (nie `/grupy/nowe`, nie `/grupy/<uuid>/edytuj`) — wyłącznie
- *  strona konkretnej ekipy niesie kontekst grupy do kreatora meczu. */
-function groupIdFromPathname(pathname: string): string | null {
-  const m = pathname.match(/^\/grupy\/([^/]+)$/);
-  if (!m || m[1] === 'nowe') return null;
-  return m[1];
+const KLASA_NOWEGO = 'flex h-full flex-col items-center justify-center gap-0.5 pb-2 group';
+
+function IkonaNowego() {
+  return (
+    <>
+      <span className="flex h-12 w-12 -mt-4 items-center justify-center rounded-full bg-accent-500 text-[#1a1205] shadow-[0_8px_24px_rgba(245,166,35,0.35)] ring-4 ring-slate-950 group-active:scale-95 transition-transform">
+        <Plus className="w-6 h-6" />
+      </span>
+      <span className="text-[10px] font-semibold text-slate-400 tracking-wide">Nowy</span>
+    </>
+  );
 }
 
 export default function BottomNav({ hidden = false }: { hidden?: boolean }) {
@@ -115,6 +123,7 @@ export default function BottomNav({ hidden = false }: { hidden?: boolean }) {
   const kluczTrasy = useKluczOdswiezania(pathname, 30_000);
   const router = useRouter();
   const { user } = useAuth();
+  const admin = useAdmin();
   const groupId = groupIdFromPathname(pathname);
   const nowyHref = groupId ? `/wydarzenia/nowe?group=${groupId}` : '/wydarzenia/nowe';
 
@@ -295,16 +304,23 @@ export default function BottomNav({ hidden = false }: { hidden?: boolean }) {
         {/* Centre FAB — always accessible, can't be deselected. Na stronie
             konkretnej ekipy prowadzi do kreatora z już wybraną grupą — to jest
             "przycisk nowy tworzy mecz od razu przypisany do tej grupy". */}
-        <Link
-          href={nowyHref}
-          aria-label="Stwórz nowy mecz"
-          className="flex h-full flex-col items-center justify-center gap-0.5 pb-2 group"
-        >
-          <span className="flex h-12 w-12 -mt-4 items-center justify-center rounded-full bg-accent-500 text-[#1a1205] shadow-[0_8px_24px_rgba(245,166,35,0.35)] ring-4 ring-slate-950 group-active:scale-95 transition-transform">
-            <Plus className="w-6 h-6" />
-          </span>
-          <span className="text-[10px] font-semibold text-slate-400 tracking-wide">Nowy</span>
-        </Link>
+        {admin ? (
+          // Admins first (2026-12-28): the same plus opens the assistant, which
+          // creates a match or a tournament; the forms are one tap further.
+          <button
+            type="button"
+            onClick={() => ustawOknoAsystenta(true)}
+            aria-label="Nowy mecz albo turniej"
+            data-nowy-z-asystentem
+            className={KLASA_NOWEGO}
+          >
+            <IkonaNowego />
+          </button>
+        ) : (
+          <Link href={nowyHref} aria-label="Stwórz nowy mecz" className={KLASA_NOWEGO}>
+            <IkonaNowego />
+          </Link>
+        )}
 
         {RIGHT_ITEMS.map((item) => {
           // ROZMOWY: LICZBA, NIE CHMURKA. Chmurka mówiła „ktoś napisał" i na

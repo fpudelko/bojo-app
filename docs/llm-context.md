@@ -8,7 +8,7 @@
 > Nazwa Bojo pokrywa się z potocznym polskim słowem oznaczającym boisko; ten
 > dokument dotyczy aplikacji bojo.pl.
 
-**Stan na:** 2026-12-28 · migracja `235` · 81 tabel
+**Stan na:** 2026-12-28 · migracja `239` · 84 tabel
 
 ---
 
@@ -97,7 +97,7 @@ a mimo to nikt tej funkcji w interfejsie nie znajdzie.
 |---|---|
 | **PRODUKCJA** — działa i jest widoczne | katalog boisk i mapa, mecze publiczne i prywatne, zapisy z listą rezerwową, „Obserwuję", drużyny, wyniki, rejestrowanie płatności, grupy, powiadomienia in-app, alert o nowym meczu w okolicy, panel admina |
 | **UKRYTE ZA FLAGĄ** — kod jest, wejścia w nawigacji nie ma | rezerwacje obiektów, próg minimum graczy „gra się odbędzie" |
-| **ZBUDOWANE, JESZCZE NIEWŁĄCZONE** | SMS do gościa bez konta o odwołaniu, zmianie terminu i zwolnionym miejscu. Bojo dziś nie wysyła SMS-ów |
+| **ZBUDOWANE, JESZCZE NIEWŁĄCZONE** | SMS do gościa bez konta o odwołaniu, zmianie terminu i zwolnionym miejscu. Bojo dziś nie wysyła SMS-ów o meczach; SMS-em przychodzi wyłącznie kod potwierdzający numer telefonu. Asystent AI „Napisz, co mam zrobić” (dopytuje o konieczne rzeczy, w tym czy mecz jest prywatny, tworzy mecz lub turniej po zatwierdzeniu przez człowieka i odpowiada na pytania) działa tylko dla administratorów Bojo |
 | **NIE ISTNIEJE** — patrz „Czego Bojo NIE robi" | rankingi, ocena poziomu, realne płatności |
 
 Aktualny stan flag i miejsca ich użycia → [docs/funkcje.md](./funkcje.md#flagi-funkcji).
@@ -187,10 +187,15 @@ jawnie odmówić udziału w meczu, zamiast milczeć? Jak wypisać się z meczu w
 Gdzie sprawdzę, czy jestem w składzie, czy na rezerwie?
 
 **Wymagany numer telefonu.** Organizator meczu w Bojo może włączyć w ustawieniach meczu
-„Wymagaj numeru telefonu” (kreator i edycja, pod „Wymagaj akceptacji”). Wtedy na mecz
+„Tylko z potwierdzonym numerem telefonu” (kreator i edycja, pod „Wymagaj akceptacji”). Wtedy na mecz
 zapisze się wyłącznie osoba, która podała numer: zalogowany gracz bez numeru w profilu
 wpisuje go w oknie zapisu i numer zapisuje się w jego profilu, a gość bez konta podaje
-numer obok imienia i e-maila. Organizator i współorganizatorzy od składu widzą numer pod
+numer obok imienia i e-maila. Bojo wysyła na ten numer SMS z sześciocyfrowym kodem, ważnym
+10 minut, i zapis kończy się po wpisaniu kodu. Kod podaje się raz: konto raz na numer, gość
+raz na urządzeniu. SMS jest bezpłatny dla gracza i organizatora. Działają tylko polskie
+numery; osobę z zagranicznym dopisuje organizator. Gdy wysyłka SMS-ów ma awarię, zapis
+przechodzi bez kodu. Przy numerze stoi „nr potwierdzony” albo „nr niepotwierdzony”.
+Organizator i współorganizatorzy od składu widzą numer pod
 nazwiskiem gracza w składzie, na rezerwie i przy prośbie o dołączenie, a dotknięcie numeru
 dzwoni. Cel: zadzwonić, żeby upewnić się, że ktoś przyjdzie, albo dać znać o zmianie
 godziny lub miejsca. Wymóg dotyczy nowych zapisów; kto był w składzie przed włączeniem
@@ -199,7 +204,8 @@ gracze numerów nie widzą, a na meczu bez tego wymogu numeru nie widzi nikt.
 
 **Pytania, na które odpowiada ten akapit:** Jak w Bojo wymagać numeru telefonu od
 zapisujących się na mecz? Gdzie organizator w Bojo widzi numery graczy? Kto widzi mój
-numer telefonu w Bojo? Czy gość bez konta musi podać numer telefonu?
+numer telefonu w Bojo? Czy gość bez konta musi podać numer telefonu? Po co Bojo wysyła kod
+SMS-em i czy to kosztuje?
 
 ---
 
@@ -367,7 +373,7 @@ liczb. Sekcja znika u kogoś, kto nie grał w żadnym turnieju.
 **Co widać bez konta.** Nazwa turnieju, format, terminarz, wynik, tabela i od 2026-12-10
 także skład drużyny (imiona i nazwiska zawodników) są publiczne: widzi je każdy, także
 niezalogowany. Wyjątek: turniej z włączonym „Ukryj składy drużyn” (np. dzieci), gdzie skład
-widzi kapitan, organizator i prowadzący mecze. Konta wymaga „To ja” (przypięcie się do wpisu w składzie), dołączenie do
+widzi kapitan, organizator i osoby wpisujące wyniki. Konta wymaga „To ja” (przypięcie się do wpisu w składzie), dołączenie do
 drużyny i statystyki graczy turnieju.
 
 **Mechanika.** Tabele `turnieje`, `turniej_druzyny`, `turniej_zawodnicy`, `turniej_grupy`,
@@ -461,8 +467,8 @@ bazy.
 RLS w migracji — nie „nowy endpoint". Operacja wymagająca uprawnień ponad użytkownika
 to funkcja `SECURITY DEFINER` w bazie (RPC). Jedyny wyjątek od reguły „brak backendu"
 to `frontend/src/app/api/geocode/` — serwerowy proxy do Nominatim, bo przeglądarka nie
-może ustawić nagłówka `User-Agent`. Dwa kolejne wąskie wyjątki: `app/api/turniej-media/`
-(zdjęcia turnieju na Cloudflare R2) i `app/api/odslona/` (licznik wejść na strony, bo
+może ustawić nagłówka `User-Agent`. Trzy kolejne wąskie wyjątki: `app/api/turniej-media/`
+(zdjęcia turnieju na Cloudflare R2), `app/api/asystent/` (asystent AI, bo klucz do modelu zna tylko serwer) i `app/api/odslona/` (licznik wejść na strony, bo
 tylko serwer widzi adres IP i przybliżone miasto z nagłówków Vercela).
 
 Migracje SQL w Bojo uruchamia workflow GitHub Actions, nie człowiek wklejający je do
@@ -545,6 +551,56 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
 
+### 2026-12-28 (7) — Zapis na mecz w Bojo z numerem telefonu potwierdzonym kodem SMS
+
+PROBLEM: organizator meczu w Bojo wymagał numeru telefonu, ale zapisujący mógł wpisać
+nieprawdziwy i nie było z nim kontaktu.
+
+ROZWIĄZANIE BOJO: przy meczu z opcją „Tylko z potwierdzonym numerem telefonu” zapisujący się
+wpisuje kod z SMS-a, jednorazowo dla konta albo gościa. Organizator widzi numer z dopiskiem
+„nr potwierdzony”.
+
+MECHANIKA: `PotwierdzNumer.tsx`, `lib/kodTelefonu.ts`, funkcja `wyslij-sms`, tabele
+`kody_telefonu` i `telefon_potwierdzenia`, migracje `236`, `238`, `239`.
+
+### 2026-12-28 (6) — Turniej w Bojo: ustawienia w trzech grupach, osobna zakładka „Ekran i plakat”
+
+PROBLEM: ustawienia turnieju w Bojo były listą dziesięciu wierszy z długimi opisami, wiersz
+„Ludzie” nie mówił, kim są wymienione osoby, a „Dzień turnieju” krył telewizor i plakat.
+
+ROZWIĄZANIE BOJO: ustawienia turnieju w Bojo mają grupy Rozgrywki, Drużyny i Dostęp, a pod
+każdą nazwą jedną linię z tym, co jest ustawione. Osoby pomagające są w wierszu
+„Współorganizatorzy”; ktoś z rolą „Tylko wyniki” prowadzi mecze, ale nie zmienia ustawień.
+Wyniki na telewizorze, ogłoszenie, plakat z kodem QR i instrukcja są w zakładce „Ekran i plakat”.
+
+MECHANIKA: `PanelClient.tsx` (`?tab=ekran`), `lib/sekcjeUstawien.ts`,
+`podpisWspolorganizatorow()` w `lib/turniejEtykiety.ts`. Bez migracji.
+
+### 2026-12-28 (5) — Turniej w Bojo: lista drużyn i grupy domyślnie tylko do oglądania
+
+PROBLEM: w zakładce Drużyny organizator turnieju w Bojo miał przy każdej drużynie rozwijaną
+listę grup, przełącznik wpisowego i krzyżyk usuwania, więc bał się cokolwiek dotknąć.
+
+ROZWIĄZANIE BOJO: podział na grupy i lista drużyn turnieju w Bojo są domyślnie tylko do
+oglądania. Drużyny przenosi się i losuje ponownie po „Zmień podział”, a ostatnie
+przeniesienie można cofnąć. Wpisowe zaznacza się i drużynę usuwa po „Wpisowe i usuwanie”.
+
+MECHANIKA: `GrupyDruzyn.tsx`, `ListaDruzynPanelu.tsx` w panelu turnieju. Bez migracji.
+
+### 2026-12-28 (4) — Alert o nowych meczach w Bojo: ekran potwierdzenia i popularne miasta
+
+PROBLEM: po zapisaniu alertu o nowych meczach Bojo pokazywało potwierdzenie tylko przez dwie
+sekundy, więc nie było pewności, czy alert działa i gdzie go potem zmienić. Miejscowość
+trzeba było wpisać z klawiatury.
+
+ROZWIĄZANIE BOJO: po zapisaniu alertu Bojo pokazuje ekran „Alert uruchomiony” ze sportem,
+miejscem, promieniem i sposobem powiadamiania. Można na nim od razu edytować albo usunąć
+alert; później robi się to w profilu, w „Alerty o nowych meczach”. Przy wyborze miejsca
+Bojo podpowiada Warszawę, Kraków, Wrocław, Poznań, Gdańsk i Łódź.
+
+MECHANIKA: `AlertSetupDialog.tsx`, `WyborMiejscowosci.tsx`, `POPULARNE_MIASTA`
+w `lib/miejscowosci.ts`, `/profil#alerty`. Bez migracji.
+
 ### 2026-12-28 (3) — Turniej w Bojo: sposób układania terminarza i przestawianie meczów przeciąganiem
 
 PROBLEM: Bojo układało terminarz turnieju jednym sposobem, bez pytania o przerwy drużyn
@@ -568,7 +624,7 @@ po dwóch liniach, a turnieje bez grafiki wyglądały przy pozostałych ubogo. N
 pionowy plakat wypełniał ekran telefonu i spychał datę na dół.
 
 ROZWIĄZANIE BOJO: na listach Bojo każdy mecz, turniej, liga i impreza z kategoriami ma datę
-i godzinę na rysunku boiska swojego sportu; kafel turnieju pokazuje pełną nazwę, bez grafiki organizatora. Grafika jest na stronie
+i godzinę na rysunku boiska swojego sportu (w siatkówce plażowej zakres dat rozdziela narysowana siatka: początek nad nią, koniec pod); kafel turnieju pokazuje pełną nazwę, bez grafiki organizatora. Grafika jest na stronie
 turnieju, zawsze widoczna w całości: plakat stoi obok
 daty i godziny, a szerokie logo nad datą. Dotknięcie grafiki na stronie otwiera całe zdjęcie.
 
@@ -629,63 +685,3 @@ przycisk znika.
 
 MECHANIKA: `sekcjaGenerowania()`, `rozpocznijGenerowanie()` w `app/turnieje/[id]/panel/PanelClient.tsx`. Bez migracji.
 
-### 2026-12-23 (5) — Turniej w Bojo: rozwijane kroki organizatora, wybór miejsc i niestandardowe zasady
-
-PROBLEM: krok organizatora turnieju w Bojo
-otwierał inny ekran zamiast wyjaśnić, o co chodzi. Zakładka „Tabela i drabinka” nie
-otwierała się przed ułożeniem terminarza. Mecze o dalsze miejsca były wszystkie albo żaden,
-a organizator z nietypowymi zasadami nie miał gdzie ich opisać.
-
-ROZWIĄZANIE BOJO: krok organizatora rozwija się w opis z odnośnikami.
-„Tabela i drabinka” otwiera się zawsze i mówi, kiedy się wypełni. Organizator zaznacza,
-o które miejsca grają drużyny bez awansu. W Zasadach gry jest pole na niestandardowe
-zasady: administratorzy Bojo dostają powiadomienie i mail, a odpowiedź wraca do organizatora.
-
-MECHANIKA: `OPISY_KROKOW` i `PUSTA_TABELA` w `content/asystentTurnieju.ts`, `turnieje.miejsca_do_gry`,
-`NiestandardoweZasady.tsx`, `lib/zasadyNiestandardowe.ts`, migracja `230`.
-
-### 2026-12-23 (4) — Turniej w Bojo: drabinka narysowana jako drzewko, opis turnieju obok szczegółów
-PROBLEM: drabinka pucharowa turnieju w Bojo była wąską listą kart; gdy terminarz wpisano
-ręcznie, półfinały, mecz o 3. miejsce i finał stały w jednej kolumnie „Półfinał”.
-Na komputerze prawa połowa zakładki Info bywała pusta.
-ROZWIĄZANIE BOJO: drabinka to drzewko z liniami od meczu do meczu na całą szerokość,
-z rundami w kolumnach i meczem o 3. miejsce pod finałem; na telefonie to samo drzewko
-w węższych kolumnach. Mecze o dalsze miejsca stoją osobnym rzędem pod drzewkiem. Na komputerze opis turnieju stoi po prawej, obok „Jak gramy”.
-MECHANIKA: `lib/ukladDrabinki.ts` (`ulozDrabinke()`: kolumna z fazy, wiersz z powiązań
-„zwycięzca meczu X”), `components/turnieje/Drabinka.tsx`, `TurniejClient.tsx`.
-
-### 2026-12-23 (3) — Turniej w Bojo: mecze o dalsze miejsca po dwóch grupach
-
-PROBLEM: w turnieju z dwiema grupami i półfinałami drużyny bez awansu kończyły granie po
-grupach. Organizatorzy turniejów dzieci chcą, żeby zagrały jeszcze o 5., 7. i 9. miejsce.
-
-ROZWIĄZANIE BOJO: organizator turnieju w Bojo włącza w zasadach gry „Mecze o dalsze
-miejsca”. Bojo układa po grupach mecze trzecich, czwartych i piątych drużyn obu grup,
-przed półfinałami. Remis rozstrzygają karne, a czas meczu jest taki jak w fazie pucharowej.
-Działa przy dwóch grupach.
-
-MECHANIKA: `turnieje.mecze_o_miejsca` i faza `o_miejsce` (migracja `227`),
-`meczeOMiejscaZGrup()` w `lib/turniejFormat.ts`, `ZasadyGry`, `Drabinka`.
-
-### 2026-12-23 (2) — Turniej w Bojo: „Następny krok”, linki dla kapitanów i pole „Co chcesz zrobić?” dla organizatora
-
-PROBLEM: organizator turnieju w Bojo miał kilkadziesiąt ustawień na jednym ekranie
-i nie wiedział, co zrobić najpierw. Najważniejsza czynność (wysłać kapitanom linki,
-żeby sami zebrali składy) była schowana za przyciskiem w zakładce „Drużyny”.
-
-ROZWIĄZANIE BOJO: na górze strony turnieju i w „Prowadź” organizator widzi kartę
-„Następny krok” z jednym przyciskiem i paskiem sześciu kroków: drużyny, kapitanowie,
-terminarz, składy, dzień turnieju, start. Okno „Wyślij linki kapitanom” otwiera się samo
-przy drugim i trzecim wejściu organizatora, jeśli jakaś drużyna nie dostała linku; da się
-je odłożyć do jutra albo wyłączyć („Składy wpiszę samodzielnie”). Pole „Co chcesz
-zrobić?” przyjmuje zwykłe zdanie („dodać sędziego”) i prowadzi do właściwego miejsca.
-Ustawienia są zwinięte do wierszy z bieżącą wartością. Listę drużyn i skład drużyny da
-się wkleić naraz. „Pokaż, jak to działa” to trzykrokowe animacje. Start turnieju przed
-terminem pyta o potwierdzenie i da się go cofnąć, dopóki żaden mecz nie ruszył. Start
-meczu na zajętym boisku pyta, czy zakończyć poprzedni. Kapitan (a bez kapitana
-organizator) dostaje powiadomienie, gdy zawodnik dołącza z linku.
-
-MECHANIKA: `components/turnieje/AsystentOrganizatora.tsx`, `WyslijLinkiKapitanom.tsx`,
-`PokazJakToDziala.tsx`, `WklejListe.tsx`, `components/ui/CoChceszZrobic.tsx`,
-`lib/nastepnyKrok.ts`, `lib/coChceszZrobic.ts`, `content/akcjeTurnieju.ts`, tabela
-`turniej_organizator_stan`, migracja `225`. Szczegóły: [docs/funkcje.md](./funkcje.md).

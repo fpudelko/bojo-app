@@ -7,11 +7,13 @@ import { Plus, LogOut, User, Settings } from 'lucide-react';
 import { clsx } from 'clsx';
 import { useAuth, displayName, avatarUrl } from '@/lib/auth';
 import { useAdmin } from '@/lib/admin';
+import { ustawOknoAsystenta } from '@/lib/asystent/okno';
 import { hasManagedVenue } from '@/lib/api';
 import { ADMIN_LINKS } from '@/lib/adminLinks';
 import { LogoIcon } from '@/components/Logo';
 import NotificationBell from './NotificationBell';
 import PrzyciskRozmow from './PrzyciskRozmow';
+import PrzyciskAsystenta from '@/components/asystent/PrzyciskAsystenta';
 import { SHOW_TURNIEJE } from '@/lib/features';
 import BanerTurniejuNaZywo from '@/components/turnieje/BanerTurniejuNaZywo';
 
@@ -60,6 +62,8 @@ interface HeaderProps {
    *  przewijaniu; przyklejony był za wysoki (ćwierć ekranu telefonu). */
   banerTurnieju?: boolean;
 }
+
+const KLASA_NOWEGO = 'inline-flex items-center gap-1.5 whitespace-nowrap px-3.5 py-2 rounded-xl text-sm font-bold bg-accent-500 text-[#1a1205] shadow-sm hover:bg-accent-400 active:scale-[0.97] transition-all';
 
 /** Czy konto zarządza obiektem — wspólne dla kolejnych montaży nagłówka. */
 let obiektKonta: { userId: string; ma: boolean } | null = null;
@@ -207,14 +211,18 @@ export default function Header({
                     </Link>
                   )}
                   {isAdmin && <AdminMenu pathname={pathname} />}
+                  <PrzyciskAsystenta />
                   <NotificationBell />
                   {SHOW_TURNIEJE && <PrzyciskRozmow />}
-                  <Link
-                    href="/wydarzenia/nowe"
-                    className="inline-flex items-center gap-1.5 whitespace-nowrap px-3.5 py-2 rounded-xl text-sm font-bold bg-accent-500 text-[#1a1205] shadow-sm hover:bg-accent-400 active:scale-[0.97] transition-all"
-                  >
-                    <Plus className="w-4 h-4" /> Nowy mecz
-                  </Link>
+                  {isAdmin ? (
+                    <button type="button" onClick={() => ustawOknoAsystenta(true)} aria-label="Nowy mecz albo turniej" data-nowy-z-asystentem className={KLASA_NOWEGO}>
+                      <Plus className="w-4 h-4" /> Nowy
+                    </button>
+                  ) : (
+                    <Link href="/wydarzenia/nowe" className={KLASA_NOWEGO}>
+                      <Plus className="w-4 h-4" /> Nowy mecz
+                    </Link>
+                  )}
                   <Link
                     href="/profil"
                     className="text-sm text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 max-w-[140px] truncate flex items-center gap-1.5 transition-colors"
@@ -259,7 +267,7 @@ export default function Header({
                 pięć miejsc jest zajętych, a powiadomienia mają być widoczne na
                 KAŻDYM ekranie — nagłówek jest jedynym elementem obecnym wszędzie.
 
-                Wylogowany: mapa + „Zaloguj się” (od 2026-12-04, wcześniej „Dołącz” i ikona). Pasek jest tu
+                Wylogowany: menu + „Zaloguj” (od 2026-12-04, wcześniej „Dołącz” i ikona). Pasek jest tu
                 marketingowy, nie nawigacyjny — do /wydarzenia i /wydarzenia/nowe
                 prowadzą CTA w treści landingu, klikalny krok „Stwórz mecz”,
                 pływający przycisk + oraz linki w stopce. */}
@@ -293,12 +301,15 @@ export default function Header({
                     href={loginHref}
                     className="inline-flex min-h-[40px] shrink-0 items-center whitespace-nowrap rounded-[12px] bg-white/10 px-3 text-sm min-[400px]:px-4 font-semibold text-white transition-colors hover:bg-white/15"
                   >
-                    Zaloguj się
+                    {/* Short form on phones only: "Zaloguj się" ran off a 320 px
+                        screen (owner, 2026-12-28). */}
+                    Zaloguj
                   </Link>
                 </>
               )}
               {!loading && user && !suppressMobileBar && (
                 <>
+                  <PrzyciskAsystenta />
                   <NotificationBell />
                   {SHOW_TURNIEJE && <PrzyciskRozmow />}
                   <Link href="/profil" aria-label="Twój profil" className="shrink-0">

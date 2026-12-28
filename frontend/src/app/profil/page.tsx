@@ -35,11 +35,16 @@ function WierszUstawien({ id, Ikona, tytul, wartosc, otwarteZKotwicy = false, ch
   children: ReactNode;
 }) {
   const [otwarte, setOtwarte] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (otwarteZKotwicy && id && window.location.hash === `#${id}`) setOtwarte(true);
+    if (!otwarteZKotwicy || !id || window.location.hash !== `#${id}`) return;
+    setOtwarte(true);
+    // The profile renders after the session loads, so the browser's own jump
+    // to the anchor has nothing to land on yet.
+    ref.current?.scrollIntoView?.();
   }, [id, otwarteZKotwicy]);
   return (
-    <div id={id} className="scroll-mt-20">
+    <div ref={ref} id={id} className="scroll-mt-20">
       <button
         type="button"
         onClick={() => setOtwarte((o) => !o)}
@@ -372,7 +377,7 @@ export default function ProfilePage() {
           </WierszUstawien>
           {/* New-match alerts: the only settings home for them (migration 149
               made alerts open-ended, so they must be switchable off here). */}
-          <WierszUstawien Ikona={MapPin} tytul="Alerty o nowych meczach">
+          <WierszUstawien id="alerty" Ikona={MapPin} tytul="Alerty o nowych meczach" otwarteZKotwicy>
             <MojeAlerty />
           </WierszUstawien>
           <WierszUstawien Ikona={Phone} tytul="Numer telefonu" wartosc={phone || 'Nie podano'}>

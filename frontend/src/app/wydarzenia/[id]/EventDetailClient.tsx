@@ -4,7 +4,6 @@ import { NAPIS_ZAPISY_ZAMKNIETE } from '@/lib/stanZapisow';
 import PoleDaty from '@/components/ui/PoleDaty';
 import { useAdres, useAdresWPasku } from '@/lib/useAdres';
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import { usePrzedMalowaniem } from '@/lib/pamiecEkranu';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { format, parseISO } from 'date-fns';
@@ -49,6 +48,7 @@ import TwojaPlatnosc from '@/components/events/TwojaPlatnosc';
 import { zl } from '@/lib/kwota';
 import { pobierzIcs, linkGoogleKalendarz } from '@/lib/kalendarz';
 import PrzyciskKalendarza from '@/components/events/PrzyciskKalendarza';
+import TerminJednaLinia from '@/components/events/TerminJednaLinia';
 import { komuDojdzie, konsekwencjeOdwolania, konsekwencjeZapisu } from '@/lib/zmianyMeczu';
 import { pozycjaWKolejce, pozycjaPoZapisie, pominietyWKolejce, terminOferty } from '@/lib/kolejkaRezerwy';
 import { HideBottomNav } from '@/lib/bottomNavVisibility';
@@ -64,6 +64,8 @@ import {
 import { mojTelefon, zapiszMojTelefon, telefonySkladu, przygotujTelefon, czyBladBrakuTelefonu } from '@/lib/telefon';
 import { smsDlaMeczu, goscieZSms, numerDoSms, ustawTelefonGoscia, ustawSmsGoscia } from '@/lib/sms';
 import ZgodaSms from '@/components/events/ZgodaSms';
+import { telefonyPotwierdzone } from '@/lib/kodTelefonu';
+import { usePotwierdzenieNumeru } from '@/components/events/PotwierdzNumer';
 import TelefonUczestnika from '@/components/events/TelefonUczestnika';
 import { invitePlayers, odbiorcyPowtorki, poprzedniSklad } from '@/lib/playerInvites';
 import {
@@ -459,55 +461,6 @@ function Switch({ checked, onChange, disabled, label }: {
   );
 }
 
-/**
- * Date row of the header card, always ONE line (owner, 2026-12-21). Measured
- * after render, so it follows the real width (font, phone, rotation) instead of
- * a guessed character count. While the line overflows it gives up, in order:
- * the long weekday („Śr., 23 grudnia": a full month reads better than „gru"),
- * the long month („Śr., 23 gru"), the end time and finally the countdown pill
- * (a cut „za …" pill reads as a glitch). Only then an ellipsis.
- */
-function TerminJednaLinia({ daty, start, koniec, zaCzas }: { daty: string; start: string; koniec: string; zaCzas: string | null }) {
-  // `daty`: the date forms joined with „|" so the prop compares by value.
-  const warianty = useMemo(() => {
-    const w = daty.split('|').map((data) => ({ data, godzina: koniec ? `${start}–${koniec}` : start, zaCzas }));
-    const ost = w[w.length - 1];
-    if (koniec) w.push({ ...ost, godzina: start });
-    if (zaCzas) w.push({ ...w[w.length - 1], zaCzas: null });
-    return w;
-  }, [daty, start, koniec, zaCzas]);
-  const ref = useRef<HTMLSpanElement>(null);
-  const [poziom, setPoziom] = useState(0);
-  useEffect(() => { setPoziom(0); }, [warianty]);
-  // One step down per paint while the line still overflows.
-  usePrzedMalowaniem(() => {
-    const el = ref.current;
-    if (el && el.scrollWidth > el.clientWidth + 1 && poziom < warianty.length - 1) setPoziom(poziom + 1);
-  });
-  useEffect(() => {
-    const el = ref.current;
-    if (!el || typeof ResizeObserver === 'undefined') return;
-    let szer = el.clientWidth;
-    const ro = new ResizeObserver(() => {
-      if (el.clientWidth !== szer) { szer = el.clientWidth; setPoziom(0); }
-    });
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-  const w = warianty[Math.min(poziom, warianty.length - 1)];
-  return (
-    // `data-termin-meczu`: everything here changes from day to day, scenario
-    // screenshots mask it.
-    <span ref={ref} className="min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap py-2 text-sm" data-termin-meczu>
-      <span className="font-semibold text-white">{w.data}</span>
-      {w.godzina && <span className="text-slate-400"> · {w.godzina}</span>}
-      {w.zaCzas && (
-        <span className="ml-1.5 rounded-full bg-primary-950 px-2 py-0.5 text-xs font-bold text-primary-300">{w.zaCzas}</span>
-      )}
-    </span>
-  );
-}
-
 export default function EventDetailClient() {
   const { id } = useParams<{ id: string }>();
   // Adres z nazwą (177): do linków udostępniania i do paska przeglądarki.
@@ -654,6 +607,9 @@ export default function EventDetailClient() {
   const [wpisyZSms, setWpisyZSms] = useState<Set<string>>(new Set());
   // Numery składu dla organizatora: id wpisu → numer (`telefony_skladu()`).
   const [telefonySkladuMapa, setTelefonySkladuMapa] = useState<Record<string, string> | null>(null);
+  const [potwierdzoneNumery, setPotwierdzoneNumery] = useState<Record<string, boolean>>({});
+  // Kod z SMS-a przy meczu z wymogiem numeru (migracja `236`).
+  const { potwierdz: potwierdzNumer, okno: oknoKodu } = usePotwierdzenieNumeru();
   // Guest self-signup
   const [guestName, setGuestName] = useState('');
   // OSOBNY stan od `guestName`, który jest współdzielony z oknem zapisu gościa
@@ -1079,6 +1035,7 @@ export default function EventDetailClient() {
     telefonySkladu(event.id)
       .then((m) => { if (!anulowane) setTelefonySkladuMapa(m); })
       .catch((e) => console.warn('[telefony_skladu]', e));
+    void telefonyPotwierdzone(event.id).then((m) => { if (!anulowane) setPotwierdzoneNumery(m); });
     return () => { anulowane = true; };
   }, [widzeTelefonySkladu, event, participants]);
 
@@ -1499,15 +1456,16 @@ export default function EventDetailClient() {
     finally { setBusy(false); }
   };
 
-  /** Okno zapisu przy meczu z wymogiem numeru, gdy profil numeru nie ma:
-   *  sprawdza numer z pola i zapisuje go w profilu, ZANIM okno się zamknie.
-   *  Zwraca `false`, gdy trzeba zostać w oknie (zły numer, błąd zapisu). */
+  /** Okno zapisu przy meczu z wymogiem numeru: bierze numer z profilu albo
+   *  z pola, potwierdza go kodem z SMS-a (jeśli baza tego chce) i zapisuje
+   *  w profilu, ZANIM okno się zamknie. Zwraca `false`, gdy trzeba zostać
+   *  w oknie (zły numer, rezygnacja z kodu, błąd zapisu). */
   const upewnijSieNumeru = async (): Promise<boolean> => {
-    if (!wymagaTelefonuOdMnie || mojNumer) return true;
+    if (!wymagaTelefonuOdMnie || !event) return true;
     setJoinPhoneError(null);
     let numer: string | null;
     try {
-      numer = przygotujTelefon(joinPhone);
+      numer = mojNumer || przygotujTelefon(joinPhone);
     } catch (e) {
       setJoinPhoneError(e instanceof Error ? e.message : 'Nieprawidłowy numer');
       return false;
@@ -1516,6 +1474,20 @@ export default function EventDetailClient() {
       setJoinPhoneError('Podaj numer telefonu, organizator tego meczu go wymaga.');
       return false;
     }
+    // Numer z profilu nie ma pola w oknie. Gdy trzeba go zmienić, pole wraca.
+    const wrocDoPola = () => {
+      if (!mojNumer) return;
+      setJoinPhone(mojNumer);
+      setMojNumer(null);
+    };
+    try {
+      if (!(await potwierdzNumer(event.id, numer)).ok) { wrocDoPola(); return false; }
+    } catch (e) {
+      wrocDoPola();
+      setJoinPhoneError(e instanceof Error ? e.message : 'Nie udało się potwierdzić numeru');
+      return false;
+    }
+    if (mojNumer) return true;
     try {
       // Zgoda = świadome podanie numeru w oknie, które mówi wprost, kto go
       // zobaczy i po co. Ta sama zgoda, którą `/profil` zbiera checkboxem.
@@ -1604,6 +1576,8 @@ export default function EventDetailClient() {
       // Sprawdzany PRZED zapisem: literówka w numerze nie może wyjść dopiero
       // wtedy, gdy człowiek jest już w składzie, a okno zniknęło.
       const numerSms = smsCzynne && smsZgodaGoscia ? numerDoSms(guestPhone) : null;
+      const kod = numerGoscia ? await potwierdzNumer(event.id, numerGoscia) : null;
+      if (kod && !kod.ok) return;
       const result = await joinEventAsGuest(
         event.id,
         guestName,
@@ -1611,6 +1585,7 @@ export default function EventDetailClient() {
         guestRole === 'goalkeeper',
         payment,
         numerGoscia,
+        kod?.ok ? kod.potwierdzenie : null,
       );
       if (numerSms && result.claimToken) {
         await ustawTelefonGoscia(result.claimToken, numerSms)
@@ -4269,7 +4244,7 @@ export default function EventDetailClient() {
                       {p.isGoalkeeper && <span className="text-[11px] text-slate-500">Bramkarz 🧤</span>}
                       {/* Przy prośbie numer przydaje się najbardziej: można
                           zadzwonić, ZANIM się kogoś przyjmie. */}
-                      {telefonySkladuMapa && <TelefonUczestnika telefon={telefonySkladuMapa[p.id]} />}
+                      {telefonySkladuMapa && <TelefonUczestnika telefon={telefonySkladuMapa[p.id]} potwierdzony={potwierdzoneNumery[p.id]} />}
                     </span>
                     <div className="flex gap-1.5 shrink-0">
                       <button
@@ -4534,7 +4509,7 @@ export default function EventDetailClient() {
                           organizatorowi meczu z wymogiem numeru. Przy samym
                           organizatorze nie ma czego pokazywać. */}
                       {telefonySkladuMapa && p.userId !== event.organizerId && (
-                        <TelefonUczestnika telefon={telefonySkladuMapa[p.id]} />
+                        <TelefonUczestnika telefon={telefonySkladuMapa[p.id]} potwierdzony={potwierdzoneNumery[p.id]} />
                       )}
                       {/* Gość może przejąć swój wpis po założeniu konta —
                           link jest jednorazowy i wędruje kanałem, który wybierze
@@ -4709,7 +4684,7 @@ export default function EventDetailClient() {
                             );
                           })()}
                           {telefonySkladuMapa && p.userId !== event.organizerId && (
-                            <TelefonUczestnika telefon={telefonySkladuMapa[p.id]} className="ml-9" />
+                            <TelefonUczestnika telefon={telefonySkladuMapa[p.id]} potwierdzony={potwierdzoneNumery[p.id]} className="ml-9" />
                           )}
                           {/* KOGO KOLEJKA POMINIE. Oferta zwolnionego miejsca
                               idzie powiadomieniem (konto) albo mailem (gość
@@ -6449,6 +6424,9 @@ export default function EventDetailClient() {
           </div>
         </div>
       )}
+
+      {/* Nad oknem zapisu: ta sama warstwa, później w drzewie. */}
+      {oknoKodu}
 
       {/* Window after a logged-in join (Lovable 21.12, P2). */}
       {oknoPoZapisie && (

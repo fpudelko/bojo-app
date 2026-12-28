@@ -55,7 +55,8 @@ export const O_BOJO_DZIALA: readonly string[] = [
 export const O_BOJO_NIE_MA: readonly string[] = [
   'Bojo nie znajdzie Ci dziś brakujących graczy. Otwartych meczów jest za mało, więc ' +
   'otwarcie meczu publicznie to dodatkowa szansa, nie gwarancja kompletu.',
-  'Bojo nie wysyła SMS-ów.',
+  'Bojo nie wysyła SMS-ów o meczach. SMS-em przychodzi tylko kod potwierdzający numer ' +
+  'telefonu, gdy organizator go wymaga.',
   'Bojo nie przelewa pieniędzy: liczy, kto ile jest winien, i pilnuje, kto już oddał. ' +
   'Rozliczacie się jak dotąd.',
   'Bojo nie rezerwuje obiektu. Halę czy orlik załatwiasz bezpośrednio, tak jak dotąd; ' +

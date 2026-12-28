@@ -224,6 +224,12 @@ body {
 
    Mobile-first: reguła bazowa dotyczy telefonu, bo tam pasek istnieje
    (`md:hidden`); od 768 px zerujemy ją media query z `min-width`. */
+/* Otwarty panel asystenta na komputerze: strona robi mu miejsce, żeby
+   stał OBOK formularza, a nie na nim. Szerokość jak w `OknoAsystenta`. */
+@media (min-width: 1024px) {
+  html[data-asystent='1'] body { padding-right: 400px; }
+}
+
 :root { --bottom-nav-h: 0px; }
 
 html[data-bottom-nav='1'] { --bottom-nav-h: calc(3.5rem + env(safe-area-inset-bottom)); }

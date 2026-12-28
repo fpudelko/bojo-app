@@ -1,10 +1,12 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
-import { type DaneSms, trescSms, wynikSmsapi } from './tresc.ts';
+import { type DaneSms, opisKonta, trescKodu, trescSms, wynikSzybkiSms, zadanieSms } from './tresc.ts';
 
 /**
- * SMS do gościa bez konta — wysyłka przez SMSAPI.
+ * SMS z Bojo: kod potwierdzający numer (`236`) i wiadomość o meczu do gościa
+ * bez konta (`224`). Wysyłka przez SzybkiSMS (dawniej GSMService).
  *
- * KTO TO WOŁA: baza, przez `pg_net` (`wyslij_sms_z_kolejki()`, migracja `224`).
+ * KTO TO WOŁA: baza, przez `pg_net` (`wyslij_kod_telefonu()`,
+ * `wyslij_sms_z_kolejki()`).
  * Kto, kiedy i czy w ogóle ma dostać SMS, rozstrzyga baza; tutaj jest tylko
  * złożenie treści, jedno żądanie i odpisanie wyniku do `sms_kolejka`.
  *
@@ -12,16 +14,19 @@ import { type DaneSms, trescSms, wynikSmsapi } from './tresc.ts';
  * „Wdróż funkcje brzegowe"). Uwierzytelnienie: nagłówek `x-bojo-sekret`.
  *
  * SEKRETY (Supabase → Edge Functions → Secrets):
- *   SMSAPI_TOKEN      — token OAuth z panelu SMSAPI, z prawem do wysyłki SMS,
+ *   GSMSERVICE_TOKEN  — REST API Access Token z panelu SzybkiSMS,
  *   BOJO_SMS_SEKRET   — ta sama wartość co `sekret` w `konfiguracja_sms`,
- *   BOJO_SMS_NADAWCA  — opcjonalny, domyślnie "Bojo". Wartość "-" wysyła bez
- *                       pola nadawcy: do prób, zanim SMSAPI zatwierdzi nazwę.
+ *   BOJO_SMS_NADAWCA  — opcjonalny, domyślnie "bojo.pl". Wartość "-" wysyła
+ *                       z nazwą domyślną bramki: do prób, zanim ją zatwierdzą,
+ *   BOJO_SMS_PIASKOWNICA — opcjonalny, "1" = tryb testowy bramki: nic nie
+ *                       wychodzi i nic nie kosztuje.
  * SUPABASE_URL i SUPABASE_SERVICE_ROLE_KEY Supabase podaje sam.
  */
 
-const TOKEN = Deno.env.get('SMSAPI_TOKEN') ?? '';
-const SEKRET = Deno.env.get('BOJO_SMS_SEKRET') ?? '';
-const NADAWCA = Deno.env.get('BOJO_SMS_NADAWCA') ?? 'Bojo';
+const TOKEN = Deno.env.get('GSMSERVICE_TOKEN')?.trim() ?? '';
+const SEKRET = Deno.env.get('BOJO_SMS_SEKRET')?.trim() ?? '';
+const NADAWCA = Deno.env.get('BOJO_SMS_NADAWCA')?.trim() ?? 'bojo.pl';
+const PIASKOWNICA = Deno.env.get('BOJO_SMS_PIASKOWNICA') === '1';
 const BAZA = Deno.env.get('SUPABASE_URL') ?? '';
 const KLUCZ = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
 
@@ -39,56 +44,64 @@ async function zapisz(id: string, pola: Record<string, unknown>) {
 
 const odpowiedz = (o: unknown) => new Response(JSON.stringify(o), { status: 200 });
 
+/** „Sprawdź połączenie" z /admin/sms: czy bramka przyjmuje token i ile jest na koncie. */
+async function sprawdzKonto(): Promise<{ opis?: string; blad?: string }> {
+  if (!TOKEN) return { blad: 'Brakuje sekretu GSMSERVICE_TOKEN.' };
+  try {
+    const res = await fetch(`https://api.szybkisms.pl/${PIASKOWNICA ? 'rest-sandbox' : 'rest'}/account`, {
+      headers: { Authorization: `Bearer ${TOKEN}`, Accept: 'application/json' },
+      signal: AbortSignal.timeout(15_000),
+    });
+    return opisKonta(res.status, await res.json().catch(() => null), NADAWCA);
+  } catch {
+    return { blad: 'Bramka SzybkiSMS nie odpowiada.' };
+  }
+}
+
 serve(async (req) => {
   if (req.method !== 'POST') return new Response('Method not allowed', { status: 405 });
-  if (!SEKRET || req.headers.get('x-bojo-sekret') !== SEKRET) {
-    return new Response('Unauthorized', { status: 401 });
+  // Treść czyta `opis_odmowy_sms()` w bazie (`238`), żeby powód był w /admin/sms.
+  if (!SEKRET) return new Response('Brak BOJO_SMS_SEKRET', { status: 401 });
+  if (req.headers.get('x-bojo-sekret') !== SEKRET) {
+    return new Response('Zły sekret', { status: 401 });
   }
 
-  const dane = (await req.json().catch(() => null)) as DaneSms | null;
-  if (!dane?.id || !dane?.numer || !dane?.token) return odpowiedz({ pominiete: 'brak danych' });
+  const dane = (await req.json().catch(() => null)) as (DaneSms & { kod?: string; test?: boolean }) | null;
+  if (dane?.test === true) return odpowiedz({ test: true, ...(await sprawdzKonto()) });
+  const toKod = (dane?.powod as string | undefined) === 'kod';
+  if (!dane?.id || !dane?.numer || !(toKod ? dane.kod : dane.token)) return odpowiedz({ pominiete: 'brak danych' });
 
-  const tresc = trescSms(dane);
+  const tresc = toKod ? trescKodu(dane.kod ?? '') : trescSms(dane);
   if (!tresc) {
     await zapisz(dane.id, { status: 'blad', blad: 'nie da się złożyć treści' });
     return odpowiedz({ wyslane: false });
   }
   if (!TOKEN) {
-    await zapisz(dane.id, { status: 'blad', blad: 'brak sekretu SMSAPI_TOKEN' });
+    await zapisz(dane.id, { status: 'blad', blad: 'brak sekretu GSMSERVICE_TOKEN' });
     return odpowiedz({ wyslane: false });
   }
 
   try {
-    const res = await fetch('https://api.smsapi.pl/sms.do', {
+    const res = await fetch(`https://api.szybkisms.pl/${PIASKOWNICA ? 'rest-sandbox' : 'rest'}/messages/sms`, {
       method: 'POST',
-      headers: { Authorization: `Bearer ${TOKEN}`, 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({
-        to: dane.numer,
-        message: tresc,
-        ...(NADAWCA !== '-' ? { from: NADAWCA } : {}),
-        format: 'json',
-        encoding: 'utf-8',
-        details: '1',
-        // Druga linia obrony przed kosztem: ponad jedną część albo znak spoza
-        // ASCII dostawca ma odrzucić, nie wysłać drożej.
-        max_parts: '1',
-        nounicode: '1',
-        // To samo żądanie powtórzone przez pg_net nie wyśle drugiego SMS-a.
-        idx: dane.id,
-        check_idx: '1',
-      }).toString(),
+      headers: {
+        Authorization: `Bearer ${TOKEN}`,
+        'Content-Type': 'application/json', Accept: 'application/json',
+      },
+      body: JSON.stringify(zadanieSms(dane.id, dane.numer, tresc, NADAWCA)),
+      signal: AbortSignal.timeout(15_000),
     });
-    const wynik = wynikSmsapi(await res.json().catch(() => null));
-    if (!wynik.ok) console.error('[wyslij-sms]', res.status, wynik.blad);
+    const wynik = wynikSzybkiSms(res.status, await res.json().catch(() => null));
+    if (!wynik.ok) console.error('[wyslij-sms]', wynik.blad);
     await zapisz(dane.id, wynik.ok
-      ? { status: 'wyslane', dostawca_id: wynik.id ?? null, czesci: wynik.czesci, blad: null }
-      : { status: 'blad', blad: (res.ok ? '' : `HTTP ${res.status} `) + wynik.blad });
+      ? { status: 'wyslane', dostawca_id: wynik.id ?? null, czesci: wynik.czesci, blad: PIASKOWNICA ? 'tryb testowy bramki, SMS nie wyszedł' : null }
+      : { status: 'blad', blad: wynik.blad });
     return odpowiedz({ wyslane: wynik.ok });
   } catch (e) {
-    // Nie wiemy, czy SMSAPI przyjęło wiadomość. `niepewne` liczy się do limitu
+    // Nie wiemy, czy bramka przyjęła wiadomość. `niepewne` liczy się do limitu
     // i nie jest ponawiane: lepiej nie dosłać, niż wysłać dwa razy.
     console.error('[wyslij-sms]', e);
-    await zapisz(dane.id, { status: 'niepewne', blad: 'przerwane połączenie z SMSAPI' });
+    await zapisz(dane.id, { status: 'niepewne', blad: 'przerwane połączenie z SzybkiSMS' });
     return odpowiedz({ wyslane: false });
   }
 });

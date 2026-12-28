@@ -113,19 +113,28 @@ describe('maski zrzutów', () => {
     // `data-brakuje-do-kompletu` i `data-tekst-brakujacych` (karta „Brakuje N”,
     // test „Kopiuj tekst”) oraz `data-okno-po-zapisie` (okno po zapisie
     // zalogowanego, które zastąpiło dymek „Dołączyłeś do meczu!”).
+    // Od 2026-12-28 zaczepy asystenta (`asystent.klikalnosc.spec.ts`).
     const wszystkie = new Set(pliki.flatMap((p) => maskowaneAtrybuty(readFileSync(p, 'utf8'))));
     expect(Array.from(wszystkie).sort())
       .toEqual([
+        'data-asystent-otworz',
         'data-brakuje-do-kompletu',
+        'data-karta-meczu',
         'data-licznik-meczu',
+        'data-mapa-asystenta',
+        'data-nowy-z-asystentem',
+        'data-okno-asystenta',
         'data-okno-po-zapisie',
         'data-pasek-dolny',
         'data-pasek-zorganizuj',
         'data-pole-daty',
+        'data-przyklad-asystenta',
         'data-status-meczu',
         'data-tablica-hero',
         'data-tekst-brakujacych',
         'data-termin-meczu',
+        'data-wejscie-asystenta',
+        'data-wybor-boiska',
         'data-zrzut-maskuj',
       ]);
   });

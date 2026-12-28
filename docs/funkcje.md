@@ -129,6 +129,51 @@ i grafiki rysowane z linii boiska i litery B z logo.
   grupie finałowej (`175`). **Generator ich nie układa**, więc panel odmawia losowania grup
   i układania terminarza od nowa, zamiast po cichu skasować baraże.
 
+## Asystent AI „Napisz, co mam zrobić” (tylko admin, od 2026-12-28)
+
+Tworzy mecz albo turniej z rozmowy i odpowiada na pytania o Bojo. **Dopytuje o to, co
+konieczne, a powstaje to dopiero po kliknięciu „Utwórz mecz” / „Utwórz turniej”** na
+podsumowaniu. Opcje (cena, bramkarze, zasady) ustawia się po utworzeniu.
+
+- **Zlecenia, nie pogawędka** (decyzja właściciela po uwagach z testów, 2026-12-28).
+  Pierwszy ekran (`PoczatekAsystenta.tsx`) mówi, co napisać i kto zatwierdza, a pod
+  spodem pokazuje pomniejszony przykład: obawa „automat coś namiesza” ma zniknąć, zanim
+  ktoś cokolwiek napisze. Przyciski z zadaniami były tu przez jeden dzień i właściciel
+  zamienił je na wyjaśnienie. Nie wracaj do nich, do „Zapytaj Bojo” ani do powitania.
+- **Klawiatura na telefonie.** Tło okna sięga poza dół ekranu, a do widocznego obszaru
+  przycięta jest tylko treść. Okno przycięte w całości odsłaniało stronę między polem
+  a klawiaturą, bo Safari nie wlicza tam pływającego paska adresu.
+
+- **Wejścia.** Plus „Nowy” na środku dolnego paska (na komputerze przycisk „Nowy”) dla
+  kogoś, kto chce coś utworzyć, znak zapytania obok dzwonka (`PrzyciskAsystenta.tsx`) dla
+  kogoś, kto nie wie, jak coś zrobić, i wiersz „Opisz mecz, a ja go utworzę” nad
+  formularzami (`WejscieAsystenta.tsx`). Wszystkie otwierają tę samą rozmowę. Kto nie jest
+  adminem, ma pod plusem dawny formularz meczu. Formularze zostają w oknie pod „Wolisz
+  formularz?”. Karta do wklejania („Masz już ogłoszenie?”) została usunięta decyzją
+  właściciela. Celowo nie dymek czatu: dymek znaczy rozmowy z ludźmi.
+- **Ekipa.** Okno otwarte na stronie ekipy tworzy mecz tej ekipy i podpowiada jej sport
+  oraz boisko.
+- **Okno** (`OknoAsystenta.tsx`): na telefonie prawie cały ekran, od 768 px panel po
+  prawej; od 1024 px strona robi mu miejsce (`html[data-asystent]` w `globals.css`).
+  Zamknięcie nie kasuje rozmowy, odświeżenie strony tak.
+- **Kto pyta.** Model o sport, dzień, godzinę, liczbę osób albo drużyn, miejsce i nazwę
+  turnieju. Aplikacja o boisko z katalogu (`lib/asystent/szukajBoiska.ts`, także gdy
+  trafienie jest jedno) i **zawsze** o prywatny czy publiczny (`WyborWidocznosci.tsx`),
+  chyba że użytkownik sam to napisał. Pytanie nie zależy od modelu, żeby nie dało się go
+  pominąć ani zgadnąć.
+- **Zapis** (`lib/asystent/utworz.ts`) idzie przez `createEvent()` i `createTurniej()`
+  z domyślnymi wartościami formularza. Miejsce spoza katalogu wskazuje się na mapie nałożonej na
+  rozmowę (`MapaAsystenta.tsx`), po czym rozmowa toczy się dalej; formularz się nie
+  otwiera. Turniej może też zostać przy samej nazwie miejsca. Nazwy drużyn wkleja się
+  w panelu, gdy turniej już istnieje.
+- **Skąd wie.** `public/llm-context.md` bez części technicznych plus `content/faq.ts`
+  (`app/api/asystent/_polecenie.ts`). Aktualizacja `docs/llm-context.md` uczy więc też asystenta.
+- **Granice.** Rolę admina sprawdza serwer, nie tylko przycisk. 30 wiadomości na konto
+  dziennie (migracja `237`). Nie czyta meczów ani turniejów użytkownika. Wymaga
+  `ANTHROPIC_API_KEY` w Vercelu; bez niego albo przy awarii zostaje zwykły formularz.
+- **Dalej:** zmiany w istniejących meczach i turniejach za potwierdzeniem, potem dla
+  wszystkich organizatorów, po sprawdzeniu trafności na prawdziwych opisach.
+
 ## Gdzie jest spis tras
 
 Celowo nie utrzymujemy tu inwentarza tras i komponentów — agent znajdzie je szybciej
@@ -154,6 +199,7 @@ Włączane per mecz przy tworzeniu lub edycji, obsługiwane przez `lib/eventFeat
 | Bramkarze | `goalkeepers_enabled`, `max_goalkeepers` | Osobny limit; nadmiarowi na rezerwę |
 | Akceptacja zapisów | `require_approval` | Zapis nie zajmuje miejsca do akceptacji |
 | Wymagany numer telefonu | `require_phone` (migracja `198`) | Przełącznik „Wymagaj numeru telefonu” pod „Wymagaj akceptacji” (`EventVisibilityFields.tsx`, kreator i edycja; przenosi go też `repeatEvent`). Zapis bez numeru odbija baza (`pilnuj_wymaganego_telefonu()`), więc warunek w interfejsie jest tylko wygodą. Okno zapisu zalogowanego pokazuje pole numeru, gdy profil go nie ma, i zapisuje numer w profilu (`zapiszMojTelefon()`, `lib/telefon.ts`) PRZED zapisem na mecz; okno gościa bez konta ma pole obowiązkowe (`guest_phone`). „Gram” jednym kliknięciem (`OdpowiedzJednymKlikiem.tsx`) przy braku numeru przenosi na mecz z otwartym oknem zapisu (`?dolacz=1`). Organizator i delegat od składu widzą numer pod nazwiskiem w składzie, na rezerwie i przy prośbach o dołączenie (`TelefonUczestnika.tsx`, `telefony_skladu()`), dotknięcie dzwoni; „bez numeru” znaczy: gracz był w składzie przed włączeniem wymogu albo został dopisany ręcznie. Numer z profilu jest od `198` niewidoczny dla kogokolwiek poza właścicielem i tym organizatorem |
+| Numer potwierdzony kodem SMS | `konfiguracja_sms.kody_tryb` (migracje `236`, `239`), WŁĄCZONE dla wszystkich od 2026-12-28 | Nie jest osobnym przełącznikiem: gdy kody działają, „Wymagaj numeru telefonu” nazywa się „Tylko z potwierdzonym numerem telefonu” (`kodyDostepne()`), a zapis na taki mecz otwiera okno z kodem (`usePotwierdzenieNumeru()`, `PotwierdzNumer.tsx`, `lib/kodTelefonu.ts`). Jednorazowo dla konta (raz na numer) i gościa (raz na urządzeniu). Zapis bez kodu odbija baza. Awaria bramki przepuszcza zapis; organizator widzi przy numerze „nr potwierdzony” albo „nr niepotwierdzony”. Zasady i limity: [sms-plan.md](./sms-plan.md) §0 |
 | Goście bez konta | `allow_guest_adds` | Uczestnicy mogą dopisywać gości — formularz „Dopisz osobę bez konta" widoczny dla każdego potwierdzonego uczestnika (także rezerwowego) do startu meczu, nie tylko organizatora. **Ustawiane wyłącznie w edycji meczu** (`/wydarzenia/[id]/edytuj`, przełącznik w `EventDetailClient.tsx`) — kreator (`/wydarzenia/nowe`) nie ma tej kontrolki i `createEvent()` jej nie wysyła, więc każdy nowy mecz startuje z domyślnym `false`. **Do migracji `132` ten przełącznik nie działał** — polityka zapisu do składu dopuszczała `auth.uid() = user_id`, a wiersz gościa ma `user_id IS NULL`, więc warunek wychodził NULL i uczestnik po kliknięciu „Dodaj” dostawał komunikat o braku uprawnień. Dziś przepuszcza go osobna, wąska gałąź (`czy_moze_dopisac_goscia()`): wiersz musi być gościem bez konta z `added_by = auth.uid()`, mecz musi mieć włączony przełącznik, a dopisujący musi sam być w składzie i nie czekać na akceptację |
 | Kod dołączenia | `join_code` | Wejście przez `/d/[code]` |
 | Przejęcie wpisu gościa | `claim_token` (wydawany funkcją `token_wpisu_goscia()`, nie czytany z wiersza — migracja `127`) | Osoba dopisana ręcznie ma swój zapis pod `/gracz/przejmij/[token]` — sprawdza tam skład, koszt i numer BLIK, wypisuje się i (od Z-5, migracja `168`) sama zostawia e-mail pod przypomnienia, bez zakładania konta; wiązanie z kontem jest jedną z opcji na tej samej stronie, nie jej jedynym celem. Przed startem meczu przycisk przy imieniu w składzie mówi „Wyślij link do zapisu" (treść z `tekstZaproszeniaGoscia()`, wariant skład/rezerwa — Z-4); po starcie, na karcie „Po meczu", zostaje „Zaproś do Bojo" i prosi o konto (wariant `poMeczu`). Wysłać może też ten, kto gościa dopisał (`allowGuestAdds`), nie tylko organizator — `mozeZaprosic()` w `EventDetailClient.tsx`. Przycisk jest identyczny w składzie i na rezerwie — gość-rezerwowy też ma `claim_token`. Zaraz po dodaniu gościa (`handleAddGuest()`) otwiera się modal `GuestInviteNudge.tsx` z tą samą argumentacją, proaktywnie — raz na wydarzenie (`localStorage`, klucz `bojo:goscie-cta-widziano:<eventId>`), żeby organizator dopisujący kilkanaście osób pod rząd nie dostał tylu samo modali. Toast „Gość dodany"/„Komplet — gość dodany na rezerwę" pokazuje się tylko wtedy, gdy modal NIE wyskakuje (już widziany dla tego meczu) — inaczej dwa komunikaty niosące tę samą informację pokazywały się naraz. Gdy modal wyskakuje, informację o rezerwie przejmuje jego podtytuł (`naRezerwie`), a przycisk „Dodaj kolejnego" wraca do formularza bez dodatkowego resetowania (pole jest już czyszczone po udanym dodaniu). **E-mail gościa** (`ustaw_email_goscia()`, migracja `168`) ustawia się przez formularz na stronie zapisu TYLKO RAZ — token jest uprawnieniem do pierwszego adresu, nie hasłem, więc nie pozwala nadpisać już ustawionego; po sukcesie leci potwierdzenie istniejącym powodem `zapis` (`133`) |
@@ -1036,7 +1082,8 @@ ich układ, nie tylko kolory.
   Czasownik zostaje („kto gra”, „grasz”), tak samo terminy turniejowe („czas gry”,
   „zasady gry”, „awans bez gry”). Adresy bez zmian: `/moje-gry`, `?gry=0`. Reguła
   zakazanych fraz (`ZAKAZANE_W_TSX`) łapie też „otwarte mecze … w okolicy”.
-- **Nagłówek dla niezalogowanego**: jeden przycisk „Zaloguj się” (wcześniej
+- **Nagłówek dla niezalogowanego**: jeden przycisk „Zaloguj się”, na telefonie „Zaloguj” (od 2026-12-28, bo
+  przy 320 px wychodził za ekran) (wcześniej
   „Dołącz” i ikona konta); zakładanie konta jest na ekranie logowania („Załóż je”).
   Tło strony głównej i logowania to linie boiska z kołem środkowym i łukami przed
   polami karnymi (`components/home/landing/LinieBoiska.tsx`).
@@ -2308,8 +2355,8 @@ wcześniej strona treści i katalog boisk nie odsyłały do siebie nawzajem.
 przeczenie na czysto sprzedażowej stronie brzmi jak reklama) i `ZAKAZANE_WSZEDZIE` (strony
 treści mogą o nich pisać wyłącznie w zdaniu, które je zaprzecza). `landingContent.test.ts`
 i `tresciStron.test.ts` sprawdzają odpowiednio każdą z nich, plus dwa testy pozytywne: każda
-wzmianka o powiadomieniach mówi „w aplikacji"/„pod dzwonkiem", każda wzmianka o SMS-ie mówi,
-że Bojo go nie wysyła.
+wzmianka o powiadomieniach mówi „w aplikacji"/„pod dzwonkiem", każda wzmianka o SMS-ie mówi
+o kodzie potwierdzającym numer (`236`), bo wiadomości o meczu (`224`) są wyłączone.
 
 **Nawigacja do stron treści:** link „Zobacz krok po kroku…" pod „Trzy kroki do składu"
 (`LandingHowItWorks.tsx`) do `/jak-dziala-bojo`; link „Wszystkie pytania i odpowiedzi"
@@ -2811,7 +2858,7 @@ wymagało migracji**.
 | `nazwaAlertu()` / `opisAlertu()` | podpis wiersza składany z treści |
 | `znajdzPodobnyAlert()` | wykrycie bliźniaka, patrz niżej |
 
-**ALERTY MAJĄ DOM: `/profil#powiadomienia`** (`components/profil/MojeAlerty.tsx`),
+**ALERTY MAJĄ DOM: `/profil#alerty`** (`components/profil/MojeAlerty.tsx`),
 trzecia karta obok pusha i poczty. Do tej pory alert nie istniał w żadnych
 ustawieniach — żeby go wyłączyć, trzeba było wejść do WYSZUKIWARKI MECZÓW
 i natknąć się na jedno z wejść. Odkąd alert jest domyślnie bezterminowy
@@ -2944,13 +2991,23 @@ i działa wszędzie; pinezka w nim jest skrótem, nie jedyną drogą.
 | Sekcja | Co robi |
 |---|---|
 | **Sport** | `SportChip`, ten sam co w arkuszu filtrów i tak samo WIELOKROTNY (migracja `152`) — dotknięcie dokłada sport albo go zdejmuje. Pusty wybór = dowolny sport, dzięki czemu nie trzeba piątej ikony „Wszystkie" |
-| **Gdzie** *(wymagane)* | `WyborMiejscowosci` — pole na nazwę/kod pocztowy z pinezką obok, a po wybraniu suwak promienia po wspólnej skali `PROMIENIE_SUWAK_KM` |
+| **Gdzie** *(wymagane)* | `WyborMiejscowosci` — pole na nazwę/kod pocztowy z pinezką obok, a po wybraniu suwak promienia po wspólnej skali `PROMIENIE_SUWAK_KM`. Pod pustym polem sześć przycisków `POPULARNE_MIASTA` (tylko tu, prop `popularneMiasta`; w filtrach ich nie ma) |
 | **Czym dać znać** | dzwonek (zawsze) / mail (`kanal_email`) / push (stan + włącznik) / SMS do gościa bez konta (`224`, domyślnie wyłączony w bazie) |
 
 Wartości z filtrów (`domyslneZFiltrow`) nadal **wypełniają** trzy pierwsze pola przy
 otwarciu — więc kto przyszedł z ustawionych filtrów, sprawdza je wzrokiem zamiast
 wpisywać od nowa. Pilnuje tego `alertZFiltrow.test.tsx`: osobna asercja sprawdza, że
 okno w ogóle MA `WyborMiejscowosci`, a nie sam przycisk lokalizacji.
+
+#### Po zapisie: ekran „Alert uruchomiony” — od 2026-12-28
+
+Okno zamienia się w ekran potwierdzenia z zapisanymi wartościami (sport, miejsce
+z promieniem, kanały) i zostaje, dopóki człowiek go nie zamknie. Wcześniej był to pasek
+w stopce znikający po 2,2 s, a przy zakładaniu alertu z profilu nie pokazywał się wcale,
+bo `onSaved` zamykał okno. **`onSaved` nie może zamykać okna**; do odświeżenia listy po
+usunięciu służy `onDeleted`. „Edytuj” wraca do formularza i aktualizuje TEN SAM wiersz,
+„Usuń” kasuje alert, a link prowadzi do `/profil#alerty`, gdzie wiersz ustawień rozwija
+się sam. Po edycji nagłówek brzmi „Zmiany zapisane”. Test: `alertPotwierdzenie.test.tsx`.
 
 #### Okno alertu nie ma ŻADNEGO wymiaru czasu — domknięte 2026-09-15
 
@@ -3786,7 +3843,7 @@ właściciela z makiet).** Zastępuje opisy niżej w tym, co dotyczy nagłówka:
   „Zapłać” dla gracza ze składu), niebieskie „Wymaga akceptacji” (nie dla obcego, który
   widzi kartę z wyjaśnieniem tuż pod spodem), ekipa (`canManageEvent`: otwiera
   `WybierzGrupeDialog`, „Dodaj do ekipy”; pozostali: link do `/grupy/[id]`).
-- **Termin zawsze w jednej linii** (`TerminJednaLinia` w `EventDetailClient.tsx`,
+- **Termin zawsze w jednej linii** (`components/events/TerminJednaLinia.tsx`,
   `data-termin-meczu`). Na wąskim telefonie data z godziną i odliczaniem łamała się na
   dwie linie. Komponent mierzy po renderze (`scrollWidth > clientWidth`) i schodzi
   o krok, póki się nie mieści: krótki dzień tygodnia („Śr., 23 grudnia”, pełny miesiąc
@@ -4710,7 +4767,7 @@ powodu (patrz niżej, „`reply_to` ma tylko NASZA poczta").
 
 Treść i renderery są w `notify-game-alert/tresc.ts` (czysty TS, bez `Deno`), testowane
 w `frontend/src/__tests__/alertGry.test.ts` — tym samym wzorcem co `powiadom-goscia`.
-| SMS do gościa bez konta | Migracja `224` — `sms_kolejka`, `pg_cron` → edge function `wyslij-sms` → SMSAPI. **Wyłączony, dopóki `konfiguracja_sms.tryb` nie jest `wlaczony`** |
+| SMS do gościa bez konta | Migracja `224` — `sms_kolejka`, `pg_cron` → edge function `wyslij-sms` → SzybkiSMS. **Wyłączony, dopóki `konfiguracja_sms.tryb` nie jest `wlaczony`** |
 
 Wpisy do `notifications` powstają wyłącznie z wyzwalaczy w bazie albo z wąsko
 uprawnionych funkcji RPC (`SECURITY DEFINER`) — tabela ma polityki SELECT i UPDATE dla
@@ -5525,8 +5582,12 @@ ekipy) pokazuje kadr i po dotknięciu otwiera całe zdjęcie.
 
 **Boisko na kaflu, plakat obok daty (2026-12-28, decyzja właściciela).** Kafle na listach
 nie pokazują grafiki organizatora: termin stoi w lewej kolumnie na rysunku boiska swojego sportu
-(`ui/KolumnaBoiska.tsx`, ta sama na karcie meczu; murawa dla piłki, ceglasta hala dla reszty,
+(`ui/KolumnaBoiska.tsx`, ta sama na karcie meczu; murawa dla piłki, pomarańczowe pole
+z niebieskim wybiegiem dla siatkówki halowej, piasek z niebieskimi liniami i żółtą siatką dla
+plażowej, ceglasta hala dla reszty,
 „inne” bez linii), skrót daty liczy `terminNaKafel()`, a nazwa ma do pięciu linii.
+Na plaży siatka rozdziela termin: godzina nad nią, data pod; przy zakresie początek nad, koniec pod
+(`podzielTermin()`: „lis” / „gru 2026”). Inne sporty piszą zakres w jednym wierszu.
 Plakat z boku kafla był na produkcji kilka godzin i został wycofany; nie przywracaj miniatur.
 `components/turnieje/GrafikaTurnieju.tsx`: grafika turnieju, ligi i cyklu nigdy nie jest
 przycinana, puste boki wypełnia jej rozmyta kopia (`GrafikaCala`). Na stronie turnieju i cyklu (`BiletZGrafika`) plakat stoi obok daty
@@ -6057,6 +6118,13 @@ Powód: przejście organizatora od pustego turnieju do pierwszego gwizdka
   `akcjeTurnieju.test.ts` pilnuje, że każda kotwica istnieje.
 - **Ustawienia → Ogólne** to zwinięte wiersze z bieżącą wartością (`WierszUstawien.tsx`),
   adres `?tab=ustawienia&sekcja=<klucz>` (`lib/sekcjeUstawien.ts`) otwiera konkretny.
+  Od 2026-12-28 w trzech grupach (Rozgrywki, Drużyny, Dostęp), pod nazwą **jedna linia**:
+  co jest ustawione, bez wyjaśnień. „Odwołaj / usuń” to ciche linki na dole, nie wiersz.
+  Osoby: „Współorganizatorzy” z liczbą (`podpisWspolorganizatorow()`), po rozwinięciu
+  listy „Współorganizatorzy” i „Tylko wyniki” (w bazie dalej rola `prowadzacy`).
+- **Ustawienia → Ekran i plakat** (`?tab=ekran`, dawny wiersz „Dzień turnieju”): układ na
+  telewizor, ogłoszenie i kod QR zbiórki, plakat, instrukcja. Z telefonu także link
+  „Telewizor i plakat” na górze „Prowadź”. Stary adres `sekcja=dzien` otwiera tę zakładkę.
 - **Wklejanie list** drużyn i zawodników (`WklejListe.tsx`, `rozbijListe()`): numery z przodu
   znikają, powtórki i nadmiar są wypisane przed zapisem.
 - **Jedna zakładka „Drużyny”**: kto zarządza, dostaje narzędzia z panelu; stary adres
@@ -6250,8 +6318,14 @@ wyliczona jako szary pas z ikoną; legenda awansu nad tabelami; nagłówek stron
   meczem. Lista „Wpisz wynik” wypadła: terminarz jest tą listą. „Zakończ turniej” pod
   terminarzem.
 - **Podział na grupy w Drużynach:** osobna karta „Podział na grupy” (losowanie, ustawienie
-  ręczne, „Losuj ponownie”) z grupami jedna pod drugą i przełącznikiem grupy przy każdej
-  drużynie (zablokowany po pierwszym rozegranym meczu). Pod nią zwykła lista „W turnieju”:
+  ręczne, „Losuj ponownie”) z grupami jedna pod drugą. **Od 2026-12-28 karta i lista są
+  domyślnie tylko do oglądania** (`GrupyDruzyn.tsx`, `ListaDruzynPanelu.tsx`): organizator
+  bał się dotknąć ekranu z 20 rozwijanymi listami i 20 krzyżykami. Przełącznik grupy,
+  „Losuj ponownie” i „Ustaw ręcznie od nowa” pojawiają się po „Zmień podział” (po pierwszym
+  rozegranym meczu nie ma go wcale), a ostatnie przeniesienie cofa „Cofnij”. Wyjątek:
+  drużyna bez grupy ma wybór od razu, bo czeka na decyzję. Wpisowe i usuwanie drużyny są
+  po „Wpisowe i usuwanie” nad listą; poza tym trybem wiersz tylko otwiera drużynę.
+  Pod nią zwykła lista „W turnieju”:
   nazwa w dwóch liniach, skład, kapitan, wpisowe, usunięcie. „Link do drużyny” wypadł
   z wiersza (2026-11-21, rozpychał go na telefonie); link wysyła się z ekranu drużyny.
 - **Areny w Ustawieniach** (nazwa, dodanie, usunięcie przy dwóch i więcej). Arena to boisko,
@@ -6435,8 +6509,8 @@ wyliczona jako szary pas z ikoną; legenda awansu nad tabelami; nagłówek stron
     ma strzelców) albo `PLAKAT_KOSZYKOWKA` („Każdy punkt…”, klasyfikacja punktujących) po
     `rodzajWyniku()` z `lib/turniejEtykiety.ts`. Ten sam helper steruje resztą słów zależnych
     od sportu: `maBramkarza()` (wyróżnienie „Najlepszy bramkarz” tylko w piłce),
-    `coTrafiDoProfilu()` (potwierdzenie „To ja”), `opisRoliProwadzacego()` (panel, „Ludzie
-    przy turnieju”) i `opisUkladu()` w `lib/ekranTurnieju.ts` (opisy w „Wyniki na TV”). **A4 i A3 mają ten sam układ** (proporcje
+    `coTrafiDoProfilu()` (potwierdzenie „To ja”), `opisRoliProwadzacego()` (panel,
+    „Współorganizatorzy”) i `opisUkladu()` w `lib/ekranTurnieju.ts` (opisy w „Wyniki na TV”). **A4 i A3 mają ten sam układ** (proporcje
     1 : √2): rozmiary w `em` od `font-size: 2.1cqw` arkusza, format zmienia wyłącznie
     `@page size` (`?format=A3` w adresie, `adresPlakatu()`). Na wydruku widać tylko arkusz
     (`visibility` w `@media print`), marginesy 0, `print-color-adjust: exact`, jedna strona.
@@ -6592,8 +6666,8 @@ wyliczona jako szary pas z ikoną; legenda awansu nad tabelami; nagłówek stron
   „Edytuj” w panelu ma podzakładki Terminarz, Drużyny, Wygląd strony (`?tab=wyglad`: okładka,
   nazwa, opis, regulamin, galeria, sponsorzy, prośba o wygląd) i Ustawienia (`?tab=ustawienia`:
   ludzie przy turnieju, tablica wyników, termin, areny, zasady, zapisy); pasek zapisu wspólny.
-  Link „Zarządzaj galerią” na stronie turnieju prowadzi do Wyglądu. W „Ludzie przy turnieju”
-  obok dodawania po e-mailu jest „Zaproś linkiem (prowadzący mecze | współorganizator)”:
+  Link „Zarządzaj galerią” na stronie turnieju prowadzi do Wyglądu. W „Współorganizatorzy”
+  obok dodawania po e-mailu jest „Zaproś linkiem (tylko wyniki | współorganizator)”:
   `utworzZaproszenieOsoby()` daje kod, `tekstZaproszeniaOsoby()` składa wiadomość z linkiem
   `/o/<kod>`, która ląduje w schowku i w polu do skopiowania. Bojo nie wysyła maila.
   `/o/[kod]` pokazuje, kto i do czego zaprasza; niezalogowany idzie przez
@@ -6668,9 +6742,9 @@ wyliczona jako szary pas z ikoną; legenda awansu nad tabelami; nagłówek stron
   potwierdzenia, potem `resetujMecz()` (`lib/turniejMecze.ts`): gole, kartki, wynik i zegar
   znikają, mecz wraca do „do rozegrania” i odpala się od nowa.
 - **Zaproszenie mailem do prowadzenia turnieju (2026-11-27, migracja `192`):** w Ustawienia →
-  „Ludzie przy turnieju” jedno pole e-mail i dwa przyciski: „Wyślij zaproszenie” (`zaprosOsobeMailem()`
-  w `lib/turnieje.ts`, Bojo wysyła przez Resend maila z przyciskiem „Dołącz jako współorganizator /
-  prowadzący mecze” prowadzącym na `/o/<kod>`, także do kogoś bez konta) i „Dodaj od razu” (gdy
+  „Współorganizatorzy” jedno pole e-mail i dwa przyciski: „Wyślij zaproszenie” (`zaprosOsobeMailem()`
+  w `lib/turnieje.ts`, Bojo wysyła przez Resend maila z przyciskiem „Dołącz jako współorganizator” albo
+  „Dołącz do wpisywania wyników” prowadzącym na `/o/<kod>`, także do kogoś bez konta) i „Dodaj od razu” (gdy
   adres ma już konto, jak wcześniej). „Zaproś linkiem” zostaje dla kogoś, czyjego e-maila nie
   znamy. Treść maila: powód `zaproszenie_do_turnieju` w `supabase/functions/powiadom-goscia/tresc.ts`.
 - **Terminarz z PDF wgrany skryptem (2026-11-27):** `supabase/zadania/turniej-marysi-terminarz-28-11.sql`
@@ -6787,7 +6861,7 @@ wyliczona jako szary pas z ikoną; legenda awansu nad tabelami; nagłówek stron
   `turnieje.krol_strzelcow_zawodnik_id` i `krol_strzelcow_uzasadnienie`); bez wskazania
   podium i „Udostępnij wyniki” pokazują „Królowie strzelców (ex aequo)”. Wskazanie przestaje
   działać, gdy zawodnik już nie prowadzi. Wcześniej remis rozstrzygała liczba meczów i alfabet.
-- **Prowadzący mecze (2026-11-25, migracja `185`):** Ustawienia → „Ludzie przy turnieju”:
+- **Prowadzący mecze (2026-11-25, migracja `185`):** Ustawienia → „Współorganizatorzy”:
   organizator albo współorganizator dodaje po e-mailu współorganizatora albo prowadzącego mecze (od `210`)
   (`dodajOsobeTurnieju()`, przełącznik roli, domyślnie prowadzący). Prowadzący wchodzi
   przyciskiem „Prowadź mecze” na stronie turnieju i widzi w panelu tylko Terminarz
@@ -7500,7 +7574,7 @@ Gość, który ma e-mail, dostaje SMS dopiero poniżej 48 h do meczu.
 | „Dopisz osobę bez konta" | numer z oświadczeniem, że osoba wie i się zgadza (`DopiszGoscia.tsx`) |
 | `/gracz/przejmij/[token]` | zostawienie numeru i „Nie wysyłajcie mi SMS-ów", także po odwołaniu (`SmsGoscia.tsx`) |
 | Okna odwołania i zmiany terminu | „N gości bez konta dostanie SMS" (`komuDojdzie()`) |
-| `/admin/sms` | stan, zużycie limitu, 50 ostatnich z powodem błędu; bez numerów |
+| `/admin/sms` | „Sprawdź połączenie” (sekret, wdrożenie, token, saldo; `238`), stan, zużycie limitu, 50 ostatnich z powodem błędu; bez numerów |
 
 **Pola pokazują się tylko przy włączonym kanale.** Stan siedzi w bazie
 (`konfiguracja_sms.tryb`: `wylaczony`, `test`, `wlaczony`), nie we fladze: próbę na

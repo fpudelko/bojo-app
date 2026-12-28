@@ -91,7 +91,7 @@ export const OPISY_KROKOW: Record<KluczKroku, { opis: string; odnosniki: readonl
   dzien: {
     opis: 'Plakat z kodem QR przy wejściu, wyniki na telewizorze i druga osoba do wpisywania goli. Nic z tego nie jest obowiązkowe.',
     odnosniki: [
-      { etykieta: 'Plakat i telewizor', cel: { typ: 'panel', tab: 'ustawienia', sekcja: 'dzien' } },
+      { etykieta: 'Plakat i telewizor', cel: { typ: 'panel', tab: 'ekran' } },
       { etykieta: 'Dodaj osobę do wyników', cel: { typ: 'panel', tab: 'ustawienia', sekcja: 'ludzie' } },
     ],
   },

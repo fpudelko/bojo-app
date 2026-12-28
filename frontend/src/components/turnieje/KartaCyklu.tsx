@@ -6,7 +6,7 @@ import { miejsceTurnieju, terminNaKafel } from '@/lib/turniejEtykiety';
 import { withCount } from '@/lib/plural';
 import { PLAKIETKA_KOMPLET } from '@/lib/komplet';
 import type { RolaWTurnieju } from '@/lib/turnieje';
-import KolumnaBoiska, { TerminNaBoisku } from '@/components/ui/KolumnaBoiska';
+import { KolumnaTerminu } from '@/components/ui/KolumnaBoiska';
 import { ETYKIETA_ROLI } from './KartaTurnieju';
 import type { Turniej, TurniejCykl } from '@/types';
 
@@ -24,7 +24,7 @@ export default function KartaCyklu({ cykl, turnieje, rola }: { cykl: TurniejCykl
     >
       <div className="flex flex-1">
         {daty.length > 0 && (
-          <KolumnaBoiska sport={turnieje[0].sport}><TerminNaBoisku termin={terminNaKafel({ dataStartu: daty[0], dataKonca: daty[daty.length - 1] })} /></KolumnaBoiska>
+          <KolumnaTerminu sport={turnieje[0].sport} termin={terminNaKafel({ dataStartu: daty[0], dataKonca: daty[daty.length - 1] })} />
         )}
         <div className="flex min-w-0 flex-1 flex-col px-4 py-3.5">
             {rola && <span className="mb-1.5 self-start rounded-full bg-primary-700 px-2.5 py-1 text-[11px] font-bold text-white">{ETYKIETA_ROLI[rola]}</span>}

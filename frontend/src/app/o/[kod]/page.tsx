@@ -9,7 +9,7 @@ export async function generateMetadata({ params }: { params: { kod: string } }):
     const cykl = await metadataPrzejeciaCyklu(params.kod).catch(() => null);
     if (cykl) return cykl;
   }
-  const rola = z?.rola === 'wspolorganizator' ? 'Zaproszenie do współorganizowania' : 'Zaproszenie do prowadzenia meczów';
+  const rola = z?.rola === 'wspolorganizator' ? 'Zaproszenie do współorganizowania' : 'Zaproszenie do wpisywania wyników';
   return metadataLinkuTurnieju(z?.turniejId, (nazwa) => `${rola} · ${nazwa}`, `/o/${params.kod}`);
 }
 

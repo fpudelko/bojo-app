@@ -4,13 +4,16 @@ import { useCallback, useEffect, useState } from 'react';
 import { Loader2, RefreshCw } from 'lucide-react';
 import Header from '@/components/layout/Header';
 import { useAdmin } from '@/lib/admin';
-import { stanSms, type StanSms, type WierszSms } from '@/lib/sms';
+import { sprawdzPolaczenieSms, stanSms, type StanSms, type WierszSms } from '@/lib/sms';
 
 const TRYB: Record<StanSms['tryb'], string> = {
   wylaczony: 'Wyłączone',
   test: 'Próba, tylko numery z listy',
   wlaczony: 'Włączone dla wszystkich',
 };
+
+// Kody w próbie nie patrzą na listę numerów, tylko na to, kto założył mecz (`239`).
+const TRYB_KODOW = { ...TRYB, test: 'Próba: każdy numer, tylko mecze administratora' };
 
 const STATUS: Record<WierszSms['status'], string> = {
   czeka: 'Czeka',
@@ -26,6 +29,7 @@ const POWOD: Record<string, string> = {
   przywrocenie: 'Mecz przywrócony',
   zmiana: 'Zmiana w meczu',
   oferta: 'Zwolnione miejsce',
+  kod: 'Kod potwierdzający numer',
 };
 
 function kiedy(iso: string) {
@@ -37,6 +41,9 @@ export default function AdminSmsPage() {
   const jestAdmin = useAdmin();
   const [stan, setStan] = useState<StanSms | null>(null);
   const [blad, setBlad] = useState<string | null>(null);
+
+  const [sprawdzam, setSprawdzam] = useState(false);
+  const [polaczenie, setPolaczenie] = useState<{ ok: boolean; opis: string } | null>(null);
 
   const wczytaj = useCallback(async () => {
     setBlad(null);
@@ -74,7 +81,11 @@ export default function AdminSmsPage() {
               <>
                 <dl className="mb-6 space-y-2 rounded-2xl border border-slate-200 bg-white p-4 text-sm">
                   <div className="flex justify-between gap-4">
-                    <dt className="text-slate-500">Stan</dt>
+                    <dt className="text-slate-500">Kody potwierdzające numer</dt>
+                    <dd className="text-right font-semibold text-ink">{TRYB_KODOW[stan.kody_tryb ?? 'wylaczony']}</dd>
+                  </div>
+                  <div className="flex justify-between gap-4">
+                    <dt className="text-slate-500">SMS-y o meczu do gości</dt>
                     <dd className="text-right font-semibold text-ink">
                       {TRYB[stan.tryb]}{!stan.skonfigurowany && ' (brak konfiguracji)'}
                     </dd>
@@ -88,6 +99,25 @@ export default function AdminSmsPage() {
                     <dd className="font-semibold text-ink">{stan.wypisani}</dd>
                   </div>
                 </dl>
+
+                <button
+                  type="button"
+                  disabled={sprawdzam}
+                  onClick={async () => {
+                    setSprawdzam(true);
+                    setPolaczenie(null);
+                    setPolaczenie(await sprawdzPolaczenieSms().catch(() => ({ ok: false, opis: 'Nie udało się sprawdzić.' })));
+                    setSprawdzam(false);
+                    void wczytaj();
+                  }}
+                  className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-slate-200 px-4 text-sm font-semibold text-ink transition hover:bg-slate-50 disabled:opacity-60"
+                >
+                  {sprawdzam && <Loader2 className="h-4 w-4 animate-spin" />}
+                  {sprawdzam ? 'Sprawdzam…' : 'Sprawdź połączenie (nie wysyła SMS-a)'}
+                </button>
+                <p role="status" className={`mb-6 mt-2 text-sm ${polaczenie && !polaczenie.ok ? 'text-red-600' : 'text-slate-600'}`}>
+                  {polaczenie?.opis}
+                </p>
 
                 <h2 className="mb-2 font-semibold text-ink">Ostatnie 50</h2>
                 {stan.ostatnie.length === 0 ? (

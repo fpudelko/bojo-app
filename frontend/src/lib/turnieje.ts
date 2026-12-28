@@ -587,7 +587,7 @@ export async function dodajOsobeTurnieju(turniejId: string, email: string, rola:
   if (error) {
     if (error.code === 'PGRST202') {
       if (rola === 'wspolorganizator') return dodajWspolorganizatora(turniejId, email);
-      throw new Error('Prowadzący mecze jeszcze nie działa na tej bazie (brak migracji 185).');
+      throw new Error('Rola „Tylko wyniki” jeszcze nie działa na tej bazie (brak migracji 185).');
     }
     throw new Error(error.message);
   }
@@ -645,7 +645,7 @@ export function tekstZaproszeniaOsoby(opcje: {
   nazwaTurnieju: string; zapraszajacy: string; rola: RolaOsobyTurnieju; link: string;
 }): string {
   const coRobi = opcje.rola === 'prowadzacy'
-    ? 'prowadzenia meczów (start meczu, gole, kartki i wynik)'
+    ? 'wpisywania wyników (start meczu, gole, kartki i wynik)'
     : 'współorganizowania turnieju';
   return [
     `Cześć! ${opcje.zapraszajacy} zaprasza Cię do ${coRobi}: *${opcje.nazwaTurnieju}* w Bojo.`,

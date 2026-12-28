@@ -26,6 +26,7 @@ import { linkDoTurnieju, udostepnijTurniej } from '@/lib/turniejShare';
 import { FORMAT_LABEL, FORMAT_OPIS } from '@/lib/turniejEtykiety';
 import { FOCUS_SPORTS, sportLabel, sportEmoji } from '@/lib/sports';
 import type { TurniejFormat, TurniejWidocznosc } from '@/types';
+import WejscieAsystenta from '@/components/asystent/WejscieAsystenta';
 
 const FORMATY: TurniejFormat[] = ['grupy_puchar', 'grupy_finalowa', 'puchar', 'liga'];
 
@@ -248,6 +249,8 @@ export default function NowyTurniejPage() {
           Wszystko zmienisz później w panelu turnieju.
         </p>
 
+        <WejscieAsystenta rodzaj="turniej" />
+
         <div className="space-y-6 rounded-2xl border border-slate-100 dark:border-slate-700 bg-white dark:bg-slate-800 p-6 shadow-sm">
           {/* Podstawy */}
           <div>
@@ -375,7 +378,7 @@ export default function NowyTurniejPage() {
               a lot of work before anything was visible. Name, date, place,
               teams and format make a working tournament; everything below
               has a sane default and lives in the panel too. */}
-          <details className="group rounded-xl border border-slate-100 dark:border-slate-700" data-zasady-opcjonalne>
+          <details className="group rounded-xl border border-slate-100 dark:border-slate-700">
             <summary className="flex min-h-[48px] cursor-pointer list-none items-center justify-between gap-2 px-3.5 text-sm font-semibold text-ink">
               <span>Zasady, opcjonalnie</span>
               <span className="text-xs font-normal text-slate-400 group-open:hidden">zapisy, wpisowe, czas meczu, regulamin</span>

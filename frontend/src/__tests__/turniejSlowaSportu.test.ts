@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { coTrafiDoProfilu, maBramkarza, opisRoliProwadzacego, rodzajWyniku } from '@/lib/turniejEtykiety';
+import { coTrafiDoProfilu, maBramkarza, opisRoliProwadzacego, podpisWspolorganizatorow, rodzajWyniku } from '@/lib/turniejEtykiety';
 import { UKLADY_EKRANU, opisUkladu } from '@/lib/ekranTurnieju';
 
 // Turniej siatkówki nie może mówić o golach, strzelcach ani bramkarzach
@@ -36,5 +36,19 @@ describe('słowa zależne od sportu turnieju', () => {
     expect(coTrafiDoProfilu('piłka nożna')).toBe('Gole i kartki z tego turnieju trafią do Twojego profilu');
     expect(opisRoliProwadzacego('piłka nożna')).toContain('wpisują gole, kartki i wynik');
     expect(opisUkladu(UKLADY_EKRANU[0], 'piłka nożna')).toBe(UKLADY_EKRANU[0].opis);
+  });
+});
+
+describe('podpisWspolorganizatorow', () => {
+  const wspol = { mozeEdytowac: true, mozeProwadzic: true };
+  const wyniki = { mozeEdytowac: false, mozeProwadzic: true };
+  it.each([
+    [[], 'Dodaj kogoś do pomocy'],
+    [[wspol], '1 osoba'],
+    [[wspol, wspol, wspol], '3 osoby'],
+    [[wspol, wspol, wyniki], '3 osoby, w tym 1 tylko do wyników'],
+    [[wyniki, wyniki], '2 osoby, tylko do wyników'],
+  ])('%j', (osoby, podpis) => {
+    expect(podpisWspolorganizatorow(osoby)).toBe(podpis);
   });
 });

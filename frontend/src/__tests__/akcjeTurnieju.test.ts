@@ -46,6 +46,12 @@ describe('„Co chcesz zrobić?”', () => {
     }
   });
 
+  it('telewizor jest w swojej zakładce, a stary link do „Dnia turnieju” dalej działa', () => {
+    expect(AKCJE_TURNIEJU.find((a) => a.id === 'ekran')?.cel).toMatchObject({ tab: 'ekran' });
+    const panel = readFileSync('src/app/turnieje/[id]/panel/PanelClient.tsx', 'utf8');
+    expect(panel).toContain("searchParams.get('sekcja') === 'dzien') ? 'ekran'");
+  });
+
   it('identyfikatory są różne, a skróty istnieją', () => {
     const id = AKCJE_TURNIEJU.map((a) => a.id);
     expect(new Set(id).size).toBe(id.length);

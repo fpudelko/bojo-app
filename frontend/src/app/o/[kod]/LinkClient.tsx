@@ -20,7 +20,7 @@ import { adresRejestracjiZLinku, pilnujPowrotu } from '@/lib/powrotPoLogowaniu';
 import { withCount } from '@/lib/plural';
 
 const OPIS_ROLI = {
-  prowadzacy: { nazwa: 'Prowadzący mecze', co: 'Startujesz mecze, prowadzisz zegar, wpisujesz gole, kartki i wynik.' },
+  prowadzacy: { nazwa: 'Wpisywanie wyników', co: 'Startujesz mecze, prowadzisz zegar, wpisujesz gole, kartki i wynik.' },
   wspolorganizator: { nazwa: 'Współorganizator', co: 'Możesz wszystko co organizator, poza usunięciem turnieju.' },
 } as const;
 
@@ -103,7 +103,7 @@ export default function ZaproszenieOsobyPage() {
     setBlad(null);
     try {
       const dalej = await info.przyjmij();
-      toast(`Jesteś w turnieju jako: ${info.rola}`);
+      toast(`Twoja rola: ${info.rola}`);
       router.push(dalej);
     } catch (e) {
       setBlad(e instanceof Error ? e.message : 'Nie udało się przyjąć zaproszenia');

@@ -1,7 +1,7 @@
 -- ============================================================================
 -- BOJO — migracje, część 3 z 3
 -- ============================================================================
--- Zawiera 192 migracji: 041_join_code.sql → 235_turniej_ukryty.sql
+-- Zawiera 196 migracji: 041_join_code.sql → 239_proba_kodow_na_kazdy_numer.sql
 -- 
 -- Wklej CAŁOŚĆ do Supabase → SQL Editor → Run.
 -- Uruchamiaj części PO KOLEI — późniejsze migracje zakładają wcześniejsze.
@@ -26380,3 +26380,959 @@ BEGIN
   RETURN v_id;
 END $$;
 GRANT EXECUTE ON FUNCTION utworz_probe_turnieju(uuid) TO authenticated;
+
+
+-- ─────────────────────────────────────────────────────────────────────────
+-- 236_kod_potwierdzajacy_telefon.sql
+-- ─────────────────────────────────────────────────────────────────────────
+-- 236 — Potwierdzenie numeru telefonu kodem z SMS-a
+--
+-- DLACZEGO. „Wymagaj numeru telefonu" (`198`) sprawdza tylko KSZTAŁT numeru:
+-- wpisane 500000000 przechodzi, a organizator dowiaduje się, że numer jest
+-- zmyślony, gdy próbuje zadzwonić przed meczem. Decyzja właściciela
+-- (2026-12-28): na mecz z tym wymogiem wchodzi się z numerem potwierdzonym.
+-- Zasady: docs/sms-plan.md, sekcja „Kod potwierdzający numer".
+--
+-- KOGO DOTYCZY. Dokładnie tych, których pyta `198`: gracza zapisującego
+-- siebie i gościa zapisującego się bez konta. Organizator oraz ktoś dopisany
+-- przez kogoś innego kodu nie potrzebują.
+--
+-- ILE RAZY. Jednorazowo. Konto raz na numer (zmiana numeru wymaga nowego kodu).
+-- Gość raz na urządzeniu: przeglądarka dostaje potwierdzenie, którego baza zna
+-- tylko skrót. Wygasa dopiero po roku bez zapisu, bo numery wracają do obiegu.
+--
+-- AWARIA BRAMKI NIE ZAMYKA ZAPISÓW. Gdy kodu nie da się wysłać (błąd dostawcy,
+-- brak środków, wyczerpany limit), zapis przechodzi, a organizator widzi
+-- „niepotwierdzony". Limit na numer i na urządzenie awarią NIE jest, bo
+-- inaczej trzy kliknięcia „wyślij kod" omijałyby cały wymóg.
+--
+-- STAN w `konfiguracja_sms.kody_tryb` (`wylaczony` | `test` | `wlaczony`),
+-- niezależnie od `tryb` z `224`: kody ruszają przed SMS-ami o meczu. W trybie
+-- `test` kod dotyczy WYŁĄCZNIE numerów z `numery_testowe` i meczów
+-- organizatora-administratora; wszyscy inni zapisują się jak dotąd.
+--
+-- Migracja tylko DOKŁADA i jest IDEMPOTENTNA.
+
+-- ---------------------------------------------------------------------------
+-- 1. Tabele — bez polityk, przez API nieczytelne
+-- ---------------------------------------------------------------------------
+-- Każdy kod to też wiersz `sms_kolejka` (wspólny limit miesięczny, dziennik).
+-- `numer_skrot` zostaje TAM pusty: limity „3 SMS-y na numer na dobę" z `224`
+-- dotyczą wiadomości o meczu i kod nie może ich zjadać.
+ALTER TABLE sms_kolejka DROP CONSTRAINT IF EXISTS sms_kolejka_rodzaj_check;
+ALTER TABLE sms_kolejka ADD CONSTRAINT sms_kolejka_rodzaj_check
+  CHECK (rodzaj IN ('mecz', 'oferta', 'kod'));
+
+CREATE TABLE IF NOT EXISTS kody_telefonu (
+  id            UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  -- NULL = kod nie poszedł, bo wyczerpał się limit albo brakuje konfiguracji.
+  kolejka_id    UUID REFERENCES sms_kolejka(id) ON DELETE SET NULL,
+  user_id       UUID REFERENCES auth.users(id) ON DELETE CASCADE,
+  numer_skrot   TEXT NOT NULL,
+  kod_skrot     TEXT,
+  -- Skrót adresu IP z dzienną solą, tylko do limitu wysyłek.
+  nadawca_skrot TEXT,
+  awaria        BOOLEAN NOT NULL DEFAULT false,
+  proby         INTEGER NOT NULL DEFAULT 0,
+  uzyty_at      TIMESTAMPTZ,
+  created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+ALTER TABLE kody_telefonu ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON kody_telefonu FROM anon, authenticated;
+CREATE INDEX IF NOT EXISTS kody_telefonu_numer_idx ON kody_telefonu (numer_skrot, created_at);
+CREATE INDEX IF NOT EXISTS kody_telefonu_nadawca_idx ON kody_telefonu (nadawca_skrot, created_at);
+CREATE INDEX IF NOT EXISTS kody_telefonu_created_idx ON kody_telefonu (created_at);
+CREATE INDEX IF NOT EXISTS kody_telefonu_user_idx ON kody_telefonu (user_id);
+CREATE INDEX IF NOT EXISTS kody_telefonu_kolejka_idx ON kody_telefonu (kolejka_id);
+
+-- Potwierdzenie trzyma SKRÓT NUMERU, nie znacznik „potwierdzone" przy profilu
+-- ani wpisie. Klient może zmienić swój numer dowolną drogą, a potwierdzenie
+-- samo przestaje pasować; nie ma też kolumny, którą dałoby się podrobić.
+CREATE TABLE IF NOT EXISTS telefon_potwierdzenia (
+  id           UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id      UUID UNIQUE REFERENCES auth.users(id) ON DELETE CASCADE,
+  uczestnik_id UUID UNIQUE REFERENCES event_participants(id) ON DELETE CASCADE,
+  token_skrot  TEXT UNIQUE,
+  numer_skrot  TEXT NOT NULL,
+  wygasa_at    TIMESTAMPTZ,
+  created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+  CHECK (num_nonnulls(user_id, uczestnik_id, token_skrot) = 1)
+);
+ALTER TABLE telefon_potwierdzenia ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON telefon_potwierdzenia FROM anon, authenticated;
+
+-- ---------------------------------------------------------------------------
+-- 2. Reguły
+-- ---------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION kody_dla_meczu(p_event_id UUID)
+RETURNS BOOLEAN
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+  SELECT EXISTS (
+    SELECT 1 FROM events e LEFT JOIN profiles p ON p.id = e.organizer_id
+     WHERE e.id = p_event_id AND e.require_phone
+       AND CASE coalesce(sms_ustawienie('kody_tryb'), 'wylaczony')
+             WHEN 'wlaczony' THEN true
+             WHEN 'test' THEN coalesce(p.is_admin, false)
+             ELSE false END);
+$$;
+
+-- Czy przełącznik w kreatorze ma obiecywać potwierdzony numer, czy sam numer.
+CREATE OR REPLACE FUNCTION kody_dostepne()
+RETURNS BOOLEAN
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+  SELECT CASE coalesce(sms_ustawienie('kody_tryb'), 'wylaczony')
+           WHEN 'wlaczony' THEN true
+           WHEN 'test' THEN coalesce(czy_admin(), false)
+           ELSE false END;
+$$;
+
+-- Czy TEN numer w TYM meczu trzeba potwierdzić.
+CREATE OR REPLACE FUNCTION kod_wymagany(p_event_id UUID, p_numer TEXT)
+RETURNS BOOLEAN
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+  SELECT kody_dla_meczu(p_event_id)
+     AND (sms_ustawienie('kody_tryb') = 'wlaczony' OR EXISTS (
+       SELECT 1 FROM unnest(string_to_array(coalesce(sms_ustawienie('numery_testowe'), ''), ',')) AS t(n)
+        WHERE sms_numer(t.n) = p_numer));
+$$;
+
+-- Bramka zawiodła przy tym numerze w ostatniej pół godzinie. Czterdzieści
+-- sekund bez odpowiedzi funkcji brzegowej to też awaria.
+CREATE OR REPLACE FUNCTION kod_awaria(p_numer_skrot TEXT)
+RETURNS BOOLEAN
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+  SELECT EXISTS (
+    SELECT 1 FROM kody_telefonu k LEFT JOIN sms_kolejka s ON s.id = k.kolejka_id
+     WHERE k.numer_skrot = p_numer_skrot AND k.created_at > now() - interval '30 minutes'
+       AND (k.awaria OR s.status IN ('blad', 'niepewne')
+            OR (s.status = 'wysylane' AND s.wyslano_at < now() - interval '40 seconds')));
+$$;
+
+CREATE OR REPLACE FUNCTION limit_kodow_dzienny()
+RETURNS INTEGER
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+  SELECT coalesce((SELECT CASE WHEN wartosc ~ '^[0-9]{1,6}$' THEN wartosc::int END
+                     FROM konfiguracja_sms WHERE klucz = 'limit_kodow_dzienny'), 40);
+$$;
+
+-- ---------------------------------------------------------------------------
+-- 3. Wysłanie kodu
+-- ---------------------------------------------------------------------------
+-- stan: 'niepotrzebny' | 'potwierdzony' | 'wyslany' (id, za) | 'awaria'
+--       | 'zly_numer' | 'limit'
+CREATE OR REPLACE FUNCTION wyslij_kod_telefonu(
+  p_event_id UUID, p_telefon TEXT, p_potwierdzenie UUID DEFAULT NULL)
+RETURNS JSONB
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, extensions, pg_temp
+AS $$
+DECLARE
+  v_ja      UUID := auth.uid();
+  v_numer   TEXT := sms_numer(p_telefon);
+  v_skrot   TEXT;
+  v_naglowki JSONB;
+  v_ip      TEXT;
+  v_nadawca TEXT;
+  v_ost     RECORD;
+  v_kod     TEXT;
+  v_id      UUID := gen_random_uuid();
+  v_kolejka UUID;
+BEGIN
+  IF NOT kod_wymagany(p_event_id, v_numer) THEN
+    RETURN jsonb_build_object('stan', 'niepotrzebny');
+  END IF;
+  IF EXISTS (SELECT 1 FROM events WHERE id = p_event_id
+              AND (status = 'cancelled' OR (event_date + event_time) <= teraz_pl())) THEN
+    RETURN jsonb_build_object('stan', 'niepotrzebny');
+  END IF;
+  IF v_numer IS NULL THEN RETURN jsonb_build_object('stan', 'zly_numer'); END IF;
+  v_skrot := sms_skrot(v_numer);
+
+  IF EXISTS (SELECT 1 FROM telefon_potwierdzenia
+              WHERE numer_skrot = v_skrot
+                AND ((v_ja IS NOT NULL AND user_id = v_ja)
+                  OR (v_ja IS NULL AND p_potwierdzenie IS NOT NULL
+                      AND token_skrot = sms_skrot(p_potwierdzenie::text) AND wygasa_at > now()))) THEN
+    RETURN jsonb_build_object('stan', 'potwierdzony');
+  END IF;
+
+  -- Równoległe żądania przeszłyby limity obok siebie.
+  PERFORM pg_advisory_xact_lock(hashtext('bojo-kody'));
+  DELETE FROM kody_telefonu WHERE created_at < now() - interval '2 days';
+  DELETE FROM telefon_potwierdzenia WHERE wygasa_at < now();
+
+  v_naglowki := nullif(current_setting('request.headers', true), '')::jsonb;
+  v_ip := coalesce(v_naglowki->>'cf-connecting-ip', split_part(v_naglowki->>'x-forwarded-for', ',', 1));
+  v_nadawca := CASE WHEN nullif(btrim(v_ip), '') IS NOT NULL
+    THEN sms_skrot(btrim(v_ip) || coalesce(sms_ustawienie('sekret'), '') || current_date::text) END;
+
+  -- Kod sprzed chwili: oddajemy ten sam zamiast płacić za drugi.
+  SELECT id, created_at INTO v_ost FROM kody_telefonu
+   WHERE numer_skrot = v_skrot AND NOT awaria AND uzyty_at IS NULL AND proby < 5
+     AND user_id IS NOT DISTINCT FROM v_ja AND nadawca_skrot IS NOT DISTINCT FROM v_nadawca
+     AND created_at > now() - interval '60 seconds'
+   ORDER BY created_at DESC LIMIT 1;
+  IF FOUND THEN
+    RETURN jsonb_build_object('stan', 'wyslany', 'id', v_ost.id,
+      'za', greatest(1, ceil(60 - extract(epoch FROM now() - v_ost.created_at)))::int);
+  END IF;
+
+  IF kod_awaria(v_skrot) THEN RETURN jsonb_build_object('stan', 'awaria'); END IF;
+
+  IF (SELECT count(*) FROM kody_telefonu WHERE numer_skrot = v_skrot
+        AND created_at > now() - interval '24 hours') >= 3
+     OR (v_ja IS NOT NULL AND (SELECT count(*) FROM kody_telefonu WHERE user_id = v_ja
+        AND created_at > now() - interval '24 hours') >= 5)
+     OR (v_nadawca IS NOT NULL AND (SELECT count(*) FROM kody_telefonu WHERE nadawca_skrot = v_nadawca
+        AND created_at > now() - interval '1 hour') >= 10) THEN
+    RETURN jsonb_build_object('stan', 'limit');
+  END IF;
+
+  IF sms_ustawienie('url') IS NULL OR sms_ustawienie('sekret') IS NULL
+     OR sms_zuzyte_w_miesiacu() >= sms_limit_miesieczny()
+     OR (SELECT count(*) FROM sms_kolejka WHERE rodzaj = 'kod'
+          AND created_at > now() - interval '24 hours') >= limit_kodow_dzienny() THEN
+    INSERT INTO kody_telefonu (user_id, numer_skrot, nadawca_skrot, awaria)
+    VALUES (v_ja, v_skrot, v_nadawca, true);
+    INSERT INTO zgloszenia_bledow (rodzaj, odcisk, opis, adres)
+    VALUES ('awaria', 'sms-kody-' || to_char(teraz_pl(), 'YYYY-MM-DD'),
+            'Kody SMS: wyczerpany limit albo brak konfiguracji. Gracze zapisują się bez potwierdzania numeru.',
+            '/admin/sms')
+    ON CONFLICT (odcisk) WHERE odcisk IS NOT NULL DO NOTHING;
+    RETURN jsonb_build_object('stan', 'awaria');
+  END IF;
+
+  v_kod := lpad((('x' || encode(gen_random_bytes(4), 'hex'))::bit(32)::bigint % 1000000)::text, 6, '0');
+  INSERT INTO sms_kolejka (event_id, rodzaj, powod, status, wyslano_at)
+  VALUES (p_event_id, 'kod', 'kod', 'wysylane', now()) RETURNING id INTO v_kolejka;
+  INSERT INTO kody_telefonu (id, kolejka_id, user_id, numer_skrot, kod_skrot, nadawca_skrot)
+  VALUES (v_id, v_kolejka, v_ja, v_skrot, sms_skrot(v_id::text || v_kod), v_nadawca);
+
+  PERFORM net.http_post(
+    url     := sms_ustawienie('url'),
+    headers := jsonb_build_object('Content-Type', 'application/json', 'x-bojo-sekret', sms_ustawienie('sekret')),
+    body    := jsonb_build_object('id', v_kolejka, 'numer', v_numer, 'powod', 'kod', 'kod', v_kod));
+
+  RETURN jsonb_build_object('stan', 'wyslany', 'id', v_id, 'za', 60);
+END;
+$$;
+
+-- Czy kod wyszedł. Okno pyta co kilka sekund, żeby przy awarii nie kazać
+-- człowiekowi czekać na SMS, który nie przyjdzie.
+CREATE OR REPLACE FUNCTION stan_kodu_telefonu(p_id UUID)
+RETURNS TEXT
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+  SELECT CASE
+           WHEN k.awaria OR s.status IN ('blad', 'niepewne')
+             OR (s.status = 'wysylane' AND s.wyslano_at < now() - interval '40 seconds') THEN 'awaria'
+           WHEN s.status = 'wyslane' THEN 'wyslany'
+           ELSE 'w_drodze' END
+    FROM kody_telefonu k LEFT JOIN sms_kolejka s ON s.id = k.kolejka_id
+   WHERE k.id = p_id AND k.user_id IS NOT DISTINCT FROM auth.uid();
+$$;
+
+-- ---------------------------------------------------------------------------
+-- 4. Sprawdzenie kodu
+-- ---------------------------------------------------------------------------
+-- stan: 'ok' (gość dostaje też `potwierdzenie`) | 'zly' (zostalo) | 'niewazny'
+CREATE OR REPLACE FUNCTION potwierdz_kod_telefonu(p_id UUID, p_kod TEXT)
+RETURNS JSONB
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+  v_k     kody_telefonu%ROWTYPE;
+  v_token UUID;
+BEGIN
+  SELECT * INTO v_k FROM kody_telefonu
+   WHERE id = p_id AND user_id IS NOT DISTINCT FROM auth.uid() FOR UPDATE;
+  IF NOT FOUND OR v_k.kod_skrot IS NULL OR v_k.uzyty_at IS NOT NULL OR v_k.proby >= 5
+     OR v_k.created_at < now() - interval '10 minutes' THEN
+    RETURN jsonb_build_object('stan', 'niewazny');
+  END IF;
+
+  IF v_k.kod_skrot <> sms_skrot(p_id::text || regexp_replace(coalesce(p_kod, ''), '[^0-9]', '', 'g')) THEN
+    UPDATE kody_telefonu SET proby = proby + 1 WHERE id = p_id;
+    RETURN jsonb_build_object('stan', CASE WHEN v_k.proby + 1 >= 5 THEN 'niewazny' ELSE 'zly' END,
+                              'zostalo', 4 - v_k.proby);
+  END IF;
+
+  UPDATE kody_telefonu SET uzyty_at = now() WHERE id = p_id;
+  IF v_k.user_id IS NOT NULL THEN
+    INSERT INTO telefon_potwierdzenia (user_id, numer_skrot) VALUES (v_k.user_id, v_k.numer_skrot)
+    ON CONFLICT (user_id) DO UPDATE SET numer_skrot = EXCLUDED.numer_skrot, created_at = now();
+    RETURN jsonb_build_object('stan', 'ok');
+  END IF;
+  v_token := gen_random_uuid();
+  INSERT INTO telefon_potwierdzenia (token_skrot, numer_skrot, wygasa_at)
+  VALUES (sms_skrot(v_token::text), v_k.numer_skrot, now() + interval '1 year');
+  RETURN jsonb_build_object('stan', 'ok', 'potwierdzenie', v_token);
+END;
+$$;
+
+-- ---------------------------------------------------------------------------
+-- 5. Strażnik na wejściu do składu
+-- ---------------------------------------------------------------------------
+-- Ciało z `198`; dopisane są oba bloki `kod_wymagany`.
+CREATE OR REPLACE FUNCTION pilnuj_wymaganego_telefonu()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_ja uuid := auth.uid();
+  v_wymaga boolean;
+  v_organizator uuid;
+  v_numer text;
+BEGIN
+  -- „Obserwuję" nie jest udziałem.
+  IF coalesce(NEW.rsvp, 'yes') <> 'yes' THEN
+    RETURN NEW;
+  END IF;
+  -- Na UPDATE liczy się wyłącznie przejście „obserwuję → gram". Każda inna
+  -- zmiana wiersza (płatność, rola, przejęcie wpisu gościa) nie jest wejściem.
+  IF TG_OP = 'UPDATE' AND coalesce(OLD.rsvp, 'yes') = 'yes' THEN
+    RETURN NEW;
+  END IF;
+
+  SELECT require_phone, organizer_id
+    INTO v_wymaga, v_organizator
+    FROM events WHERE id = NEW.event_id;
+  IF NOT coalesce(v_wymaga, false) THEN
+    RETURN NEW;
+  END IF;
+
+  IF v_ja IS NOT NULL THEN
+    -- Ktoś dopisuje KOGOŚ INNEGO (organizator, delegat, gracz z gościem) albo
+    -- organizator zapisuje sam siebie — patrz „czego nie blokuje" w `198`.
+    IF NEW.user_id IS DISTINCT FROM v_ja OR v_ja = v_organizator THEN
+      RETURN NEW;
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM profiles
+                    WHERE id = v_ja AND telefon_poprawny(phone)) THEN
+      RAISE EXCEPTION 'Ten mecz wymaga numeru telefonu. Dodaj go, żeby się zapisać.';
+    END IF;
+    SELECT sms_numer(phone) INTO v_numer FROM profiles WHERE id = v_ja;
+    IF kod_wymagany(NEW.event_id, v_numer)
+       AND NOT EXISTS (SELECT 1 FROM telefon_potwierdzenia
+                        WHERE user_id = v_ja AND numer_skrot = sms_skrot(v_numer))
+       AND NOT coalesce(kod_awaria(sms_skrot(v_numer)), false) THEN
+      RAISE EXCEPTION 'Potwierdź swój numer kodem z SMS-a. Otwórz stronę meczu i dołącz stamtąd.';
+    END IF;
+  ELSIF NEW.is_guest AND NEW.user_id IS NULL AND NEW.added_by IS NULL THEN
+    -- Gość zapisujący się sam (`dolacz_do_meczu_jako_goscie`, wołane jako anon).
+    IF NOT telefon_poprawny(NEW.guest_phone) THEN
+      RAISE EXCEPTION 'Ten mecz wymaga numeru telefonu. Dodaj go, żeby się zapisać.';
+    END IF;
+    v_numer := sms_numer(NEW.guest_phone);
+    IF kod_wymagany(NEW.event_id, v_numer)
+       -- Ustawia wyłącznie `dolacz_do_meczu_z_kodem()`, w tej samej transakcji.
+       AND current_setting('bojo.telefon_potwierdzony', true) IS DISTINCT FROM sms_skrot(v_numer)
+       AND NOT coalesce(kod_awaria(sms_skrot(v_numer)), false) THEN
+      RAISE EXCEPTION 'Potwierdź swój numer kodem z SMS-a. Otwórz stronę meczu i dołącz stamtąd.';
+    END IF;
+  END IF;
+
+  RETURN NEW;
+END;
+$$;
+
+-- Zapis gościa z potwierdzeniem. Osobna funkcja zamiast dziewiątego argumentu
+-- w `dolacz_do_meczu_jako_goscie`: tamtej nie trzeba przepisywać znak w znak.
+CREATE OR REPLACE FUNCTION dolacz_do_meczu_z_kodem(
+  p_potwierdzenie UUID,
+  p_event_id UUID,
+  p_imie TEXT,
+  p_email TEXT,
+  p_telefon TEXT,
+  p_bramkarz BOOLEAN DEFAULT false,
+  p_metoda_platnosci TEXT DEFAULT NULL,
+  p_karta_sportowa BOOLEAN DEFAULT false,
+  p_dostawca_karty TEXT DEFAULT NULL
+)
+RETURNS TABLE (claim_token UUID, event_id UUID, already_joined BOOLEAN, has_account BOOLEAN)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+  v_skrot TEXT := sms_skrot(sms_numer(p_telefon));
+  v_wynik RECORD;
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM telefon_potwierdzenia t
+                  WHERE t.token_skrot = sms_skrot(p_potwierdzenie::text)
+                    AND t.numer_skrot = v_skrot AND t.wygasa_at > now()) THEN
+    v_skrot := NULL;
+  ELSE
+    UPDATE telefon_potwierdzenia t SET wygasa_at = now() + interval '1 year'
+     WHERE t.token_skrot = sms_skrot(p_potwierdzenie::text);
+  END IF;
+  PERFORM set_config('bojo.telefon_potwierdzony', coalesce(v_skrot, ''), true);
+  SELECT * INTO v_wynik FROM dolacz_do_meczu_jako_goscie(
+    p_event_id, p_imie, p_email, p_bramkarz, p_metoda_platnosci, p_karta_sportowa, p_dostawca_karty, p_telefon);
+  PERFORM set_config('bojo.telefon_potwierdzony', '', true);
+
+  IF v_skrot IS NOT NULL AND v_wynik.claim_token IS NOT NULL AND NOT v_wynik.already_joined THEN
+    INSERT INTO telefon_potwierdzenia (uczestnik_id, numer_skrot)
+    SELECT ep.id, v_skrot FROM event_participants ep WHERE ep.claim_token = v_wynik.claim_token
+    ON CONFLICT (uczestnik_id) DO NOTHING;
+  END IF;
+  RETURN QUERY SELECT v_wynik.claim_token, v_wynik.event_id, v_wynik.already_joined, v_wynik.has_account;
+END;
+$$;
+
+-- ---------------------------------------------------------------------------
+-- 6. Co widzi organizator i administrator
+-- ---------------------------------------------------------------------------
+-- Pusto, gdy mecz kodów nie używa: wtedy „niepotwierdzony" nic by nie znaczyło.
+CREATE OR REPLACE FUNCTION telefony_potwierdzone(p_event_id UUID)
+RETURNS TABLE (uczestnik UUID, potwierdzony BOOLEAN)
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+  SELECT ep.id, EXISTS (
+           SELECT 1 FROM telefon_potwierdzenia t
+            WHERE (t.user_id = ep.user_id OR t.uczestnik_id = ep.id)
+              AND t.numer_skrot = sms_skrot(sms_numer(
+                    coalesce(nullif(btrim(p.phone), ''), nullif(btrim(ep.guest_phone), '')))))
+    FROM event_participants ep
+    LEFT JOIN profiles p ON p.id = ep.user_id
+   WHERE ep.event_id = p_event_id
+     AND can_manage_squad(p_event_id)
+     AND kody_dla_meczu(p_event_id);
+$$;
+
+-- Ciało z `224`, dopisane `kody_tryb`.
+CREATE OR REPLACE FUNCTION stan_sms()
+RETURNS JSONB
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+BEGIN
+  IF NOT coalesce(czy_admin(), false) THEN RAISE EXCEPTION 'Tylko dla administratora'; END IF;
+  RETURN jsonb_build_object(
+    'tryb', coalesce(sms_ustawienie('tryb'), 'wylaczony'),
+    'kody_tryb', coalesce(sms_ustawienie('kody_tryb'), 'wylaczony'),
+    'skonfigurowany', sms_ustawienie('url') IS NOT NULL AND sms_ustawienie('sekret') IS NOT NULL,
+    'limit', sms_limit_miesieczny(),
+    'zuzyte', sms_zuzyte_w_miesiacu(),
+    'wypisani', (SELECT count(*) FROM sms_wypisani),
+    'ostatnie', coalesce((SELECT jsonb_agg(to_jsonb(o)) FROM (
+      SELECT k.id, k.created_at, k.wyslij_po, k.powod, k.rodzaj, k.status, k.czesci, k.blad,
+             coalesce(e.title, e.sport) AS mecz
+        FROM sms_kolejka k LEFT JOIN events e ON e.id = k.event_id
+       ORDER BY k.created_at DESC LIMIT 50) o), '[]'::jsonb));
+END;
+$$;
+
+-- ---------------------------------------------------------------------------
+-- 7. Uprawnienia: domyślnie nic, jawnie tylko wejścia
+-- ---------------------------------------------------------------------------
+REVOKE ALL ON FUNCTION kody_dla_meczu(UUID), kod_wymagany(UUID, TEXT), kod_awaria(TEXT), limit_kodow_dzienny(),
+  kody_dostepne(),
+  wyslij_kod_telefonu(UUID, TEXT, UUID), stan_kodu_telefonu(UUID), potwierdz_kod_telefonu(UUID, TEXT),
+  dolacz_do_meczu_z_kodem(UUID, UUID, TEXT, TEXT, TEXT, BOOLEAN, TEXT, BOOLEAN, TEXT),
+  telefony_potwierdzone(UUID)
+  FROM PUBLIC, anon, authenticated;
+
+GRANT EXECUTE ON FUNCTION wyslij_kod_telefonu(UUID, TEXT, UUID), stan_kodu_telefonu(UUID),
+  potwierdz_kod_telefonu(UUID, TEXT),
+  dolacz_do_meczu_z_kodem(UUID, UUID, TEXT, TEXT, TEXT, BOOLEAN, TEXT, BOOLEAN, TEXT)
+  TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION telefony_potwierdzone(UUID), kody_dostepne() TO authenticated;
+
+
+-- ─────────────────────────────────────────────────────────────────────────
+-- 237_asystent_limit.sql
+-- ─────────────────────────────────────────────────────────────────────────
+-- ============================================================================
+-- 237_asystent_limit.sql: dzienny limit wiadomości do asystenta „Zapytaj Bojo”
+-- ----------------------------------------------------------------------------
+-- DLACZEGO. Każda wiadomość do asystenta kosztuje (zewnętrzny model językowy).
+-- Bez licznika po stronie bazy jedno konto albo jeden zapętlony skrypt może
+-- wydać dowolnie dużo: funkcja serwerowa na Vercelu nie ma własnej pamięci
+-- między wywołaniami.
+--
+-- Tabela trzyma WYŁĄCZNIE liczbę wiadomości danego dnia. Treści rozmów Bojo
+-- nie zapisuje nigdzie.
+--
+-- Tylko dokłada, więc jedzie automatem. Można puścić drugi raz.
+-- ============================================================================
+
+CREATE TABLE IF NOT EXISTS asystent_uzycie (
+  user_id uuid    NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  dzien   date    NOT NULL,
+  ile     integer NOT NULL DEFAULT 0,
+  PRIMARY KEY (user_id, dzien)
+);
+
+-- Bez polityk: licznik czyta i podbija wyłącznie funkcja niżej. Inaczej konto
+-- mogłoby wyzerować własny limit.
+ALTER TABLE asystent_uzycie ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON asystent_uzycie FROM anon, authenticated;
+
+-- Podbija licznik i zwraca, ile wiadomości zostało na dziś; -1, gdy limit
+-- jest już wyczerpany (wtedy licznik nie rośnie). Doba liczona w Polsce.
+CREATE OR REPLACE FUNCTION public.zuzyj_wiadomosc_asystenta()
+RETURNS integer LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE
+  c_limit CONSTANT integer := 30;
+  v_ile   integer;
+BEGIN
+  IF auth.uid() IS NULL THEN
+    RAISE EXCEPTION 'Zaloguj się, żeby zapytać Bojo.';
+  END IF;
+
+  INSERT INTO asystent_uzycie AS u (user_id, dzien, ile)
+  VALUES (auth.uid(), (now() AT TIME ZONE 'Europe/Warsaw')::date, 1)
+  ON CONFLICT (user_id, dzien) DO UPDATE SET ile = u.ile + 1
+    WHERE u.ile < c_limit
+  RETURNING u.ile INTO v_ile;
+
+  RETURN CASE WHEN v_ile IS NULL THEN -1 ELSE c_limit - v_ile END;
+END $$;
+
+REVOKE ALL ON FUNCTION public.zuzyj_wiadomosc_asystenta() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.zuzyj_wiadomosc_asystenta() TO authenticated;
+
+
+-- ─────────────────────────────────────────────────────────────────────────
+-- 238_diagnoza_sms.sql
+-- ─────────────────────────────────────────────────────────────────────────
+-- 238 — Powód, dla którego SMS nie wyszedł, widać w /admin/sms
+--
+-- DLACZEGO. Przy pierwszej próbie na produkcji (2026-12-28) SMS stał na
+-- „Wysyłany" i nic nie mówiło dlaczego. Funkcja brzegowa przy złym sekrecie
+-- odpowiada 401 i NICZEGO nie zapisuje (słusznie: nie wie, kto pyta), a baza
+-- wyrzucała numer żądania zamiast sprawdzić odpowiedź w `net._http_response`.
+-- Zły sekret, brak wdrożenia i zły adres wyglądały więc tak samo jak awaria.
+--
+-- CO SIĘ ZMIENIA.
+--   1. `sms_kolejka.http_id` pamięta żądanie, a `rozlicz_sms_http()` zamienia
+--      odmowę funkcji w „Błąd" z powodem, także w `/admin/bledy`. Przy okazji
+--      gracz nie czeka 40 sekund na kod, który nie przyjdzie.
+--   2. `sprawdz_sms()` + `wynik_sprawdzenia_sms()`: przycisk „Sprawdź
+--      połączenie". Sprawdza sekret, wdrożenie, token i saldo, bez wysyłania.
+--      Udane sprawdzenie kasuje pamięć awarii (`kod_awaria`, 30 minut), żeby
+--      następny zapis naprawdę wysłał kod.
+--
+-- Migracja tylko DOKŁADA i jest IDEMPOTENTNA.
+
+ALTER TABLE sms_kolejka ADD COLUMN IF NOT EXISTS http_id BIGINT;
+
+-- Odpowiedź na żądanie pg_net albo NULL, gdy jeszcze jej nie ma. Dynamicznie,
+-- bo na bazie testowej nie ma `pg_net`; brak dostępu nie może nic wywrócić.
+CREATE OR REPLACE FUNCTION odpowiedz_http(p_id BIGINT)
+RETURNS JSONB
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+DECLARE v JSONB;
+BEGIN
+  EXECUTE 'SELECT jsonb_build_object(''kod'', status_code, ''tresc'', content, ''blad'', error_msg)
+             FROM net._http_response WHERE id = $1' INTO v USING p_id;
+  RETURN v;
+EXCEPTION WHEN OTHERS THEN
+  RETURN NULL;
+END;
+$$;
+
+-- NULL = funkcja przyjęła żądanie (wynik zapisze sama) albo nie wiadomo.
+CREATE OR REPLACE FUNCTION opis_odmowy_sms(p_odp JSONB)
+RETURNS TEXT
+LANGUAGE sql
+IMMUTABLE
+SET search_path = public, pg_temp
+AS $$
+  SELECT CASE
+    WHEN p_odp->>'kod' = '401' AND p_odp->>'tresc' LIKE '%Brak BOJO_SMS_SEKRET%'
+      THEN 'W Supabase brakuje sekretu BOJO_SMS_SEKRET (Edge Functions → Secrets)'
+    WHEN p_odp->>'kod' = '401'
+      THEN 'Zły sekret: BOJO_SMS_SEKRET w Supabase jest inny niż „sekret" w konfiguracja_sms'
+    WHEN p_odp->>'kod' = '404'
+      THEN 'Funkcja wyslij-sms nie jest wdrożona albo „url" w konfiguracja_sms jest zły'
+    WHEN p_odp->>'kod' IS NOT NULL AND p_odp->>'kod' <> '200'
+      THEN 'Funkcja wyslij-sms odpowiedziała błędem ' || (p_odp->>'kod')
+  END;
+$$;
+
+CREATE OR REPLACE FUNCTION rozlicz_sms_http(p_id UUID)
+RETURNS VOID
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+  v_odp  JSONB;
+  v_opis TEXT;
+BEGIN
+  SELECT odpowiedz_http(http_id) INTO v_odp FROM sms_kolejka
+   WHERE id = p_id AND status IN ('wysylane', 'niepewne');
+  v_opis := opis_odmowy_sms(v_odp);
+  IF v_opis IS NULL THEN RETURN; END IF;
+  -- 401 i 404 padają przed wysyłką. Przy 5xx nie wiadomo, czy SMS wyszedł.
+  UPDATE sms_kolejka
+     SET status = CASE WHEN v_odp->>'kod' IN ('401', '404') THEN 'blad' ELSE 'niepewne' END, blad = v_opis
+   WHERE id = p_id AND status IN ('wysylane', 'niepewne');
+  INSERT INTO zgloszenia_bledow (rodzaj, odcisk, opis, adres)
+  VALUES ('awaria', 'sms-odmowa-' || to_char(teraz_pl(), 'YYYY-MM-DD'), 'SMS-y nie wychodzą. ' || v_opis || '.', '/admin/sms')
+  ON CONFLICT (odcisk) WHERE odcisk IS NOT NULL DO NOTHING;
+END;
+$$;
+
+-- ---------------------------------------------------------------------------
+-- Sprawdzenie połączenia bez wysyłania SMS-a
+-- ---------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION sprawdz_sms()
+RETURNS BIGINT
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+DECLARE v_http BIGINT;
+BEGIN
+  IF NOT coalesce(czy_admin(), false) THEN RAISE EXCEPTION 'Tylko dla administratora'; END IF;
+  IF sms_ustawienie('url') IS NULL OR sms_ustawienie('sekret') IS NULL THEN
+    RAISE EXCEPTION 'Brakuje „url" albo „sekret" w tabeli konfiguracja_sms';
+  END IF;
+  SELECT net.http_post(
+    url     := sms_ustawienie('url'),
+    headers := jsonb_build_object('Content-Type', 'application/json', 'x-bojo-sekret', sms_ustawienie('sekret')),
+    body    := jsonb_build_object('test', true),
+    timeout_milliseconds := 20000) INTO v_http;
+  RETURN v_http;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION wynik_sprawdzenia_sms(p_id BIGINT)
+RETURNS JSONB
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+  v_odp JSONB;
+  v_t   JSONB;
+BEGIN
+  IF NOT coalesce(czy_admin(), false) THEN RAISE EXCEPTION 'Tylko dla administratora'; END IF;
+  v_odp := odpowiedz_http(p_id);
+  IF v_odp IS NULL THEN RETURN jsonb_build_object('stan', 'czeka'); END IF;
+  IF v_odp->>'kod' IS DISTINCT FROM '200' THEN
+    RETURN jsonb_build_object('stan', 'blad', 'opis',
+      coalesce(opis_odmowy_sms(v_odp), 'Baza nie połączyła się z funkcją: ' || coalesce(v_odp->>'blad', 'brak odpowiedzi')));
+  END IF;
+  BEGIN
+    v_t := (v_odp->>'tresc')::jsonb;
+  EXCEPTION WHEN OTHERS THEN
+    v_t := NULL;
+  END;
+  -- Poprzednia wersja funkcji nie zna sprawdzenia, ale sekret już przyjęła.
+  IF coalesce(v_t->>'test', '') <> 'true' THEN
+    RETURN jsonb_build_object('stan', 'blad', 'opis', 'Sekret jest dobry, ale działa stara wersja funkcji. Wdróż wyslij-sms jeszcze raz.');
+  END IF;
+  IF v_t->>'blad' IS NOT NULL THEN
+    RETURN jsonb_build_object('stan', 'blad', 'opis', 'Sekret jest dobry. ' || (v_t->>'blad'));
+  END IF;
+  DELETE FROM kody_telefonu k
+   WHERE k.awaria OR EXISTS (SELECT 1 FROM sms_kolejka s WHERE s.id = k.kolejka_id AND s.status IN ('blad', 'niepewne'));
+  RETURN jsonb_build_object('stan', 'ok', 'opis', v_t->>'opis');
+END;
+$$;
+
+-- ---------------------------------------------------------------------------
+-- Ciała z `224` i `236`; zmienione tylko zapamiętanie żądania i rozliczenie.
+-- ---------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION wyslij_sms_z_kolejki(p_id UUID)
+RETURNS VOID
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, extensions, pg_temp
+AS $$
+DECLARE
+  v_k     RECORD;
+  v_p     RECORD;
+  v_e     events%ROWTYPE;
+  v_teraz JSONB;
+  v_powod TEXT;
+  v_stop  TEXT;
+  v_numer TEXT;
+  v_do    TEXT;
+  v_http  BIGINT;
+BEGIN
+  SELECT * INTO v_k FROM sms_kolejka WHERE id = p_id AND status = 'czeka' FOR UPDATE;
+  IF NOT FOUND THEN RETURN; END IF;
+
+  v_stop := sms_przeszkoda(v_k.uczestnik_id);
+
+  IF v_stop IS NULL THEN
+    SELECT * INTO v_p FROM event_participants WHERE id = v_k.uczestnik_id;
+    SELECT * INTO v_e FROM events WHERE id = v_p.event_id;
+    v_teraz := sms_stan_meczu(v_e);
+
+    IF v_k.rodzaj = 'oferta' THEN
+      v_powod := 'oferta';
+      v_do := to_char((v_p.claim_offered_at
+                + (coalesce(v_e.reserve_claim_minutes, 180) || ' minutes')::interval)
+                AT TIME ZONE 'Europe/Warsaw', 'DD.MM HH24:MI');
+      IF v_p.claim_offered_at IS NULL OR v_e.status = 'cancelled' THEN v_stop := 'oferta nieaktualna'; END IF;
+    ELSIF v_teraz = v_k.stan_przed THEN
+      v_stop := 'bez zmian';
+    ELSIF (v_teraz->>'odwolany')::boolean THEN
+      v_powod := 'odwolanie';
+      IF (v_k.stan_przed->>'odwolany')::boolean THEN v_stop := 'nadal odwołany'; END IF;
+    ELSIF (v_k.stan_przed->>'odwolany')::boolean THEN
+      v_powod := 'przywrocenie';
+    ELSE
+      v_powod := 'zmiana';
+    END IF;
+
+    -- Mecz, który i według starego, i według nowego terminu już się zaczął.
+    IF v_stop IS NULL
+       AND greatest((v_teraz->>'start')::timestamp,
+                    coalesce((v_k.stan_przed->>'start')::timestamp, (v_teraz->>'start')::timestamp)) <= teraz_pl() THEN
+      v_stop := 'mecz już się zaczął';
+    END IF;
+  END IF;
+
+  IF v_stop IS NOT NULL THEN
+    UPDATE sms_kolejka SET status = 'pominiete', powod = v_powod, blad = v_stop WHERE id = p_id;
+    RETURN;
+  END IF;
+
+  v_numer := sms_numer(v_p.guest_phone);
+  UPDATE sms_kolejka
+     SET status = 'wysylane', powod = v_powod, numer_skrot = sms_skrot(v_numer), wyslano_at = now()
+   WHERE id = p_id;
+
+  SELECT net.http_post(
+    url     := sms_ustawienie('url'),
+    headers := jsonb_build_object('Content-Type', 'application/json', 'x-bojo-sekret', sms_ustawienie('sekret')),
+    body    := jsonb_build_object(
+      'id',      p_id,
+      'numer',   v_numer,
+      'powod',   v_powod,
+      'tytul',   coalesce(v_e.title, v_e.sport),
+      'data',    to_char(v_e.event_date, 'DD.MM'),
+      'godzina', to_char(v_e.event_time, 'HH24:MI'),
+      'miejsce', v_teraz->>'miejsce',
+      'oferta_do', v_do,
+      -- D-1: pierwszy SMS do osoby dopisanej przez kogoś mówi, skąd numer.
+      'od_organizatora', v_p.sms_zgoda_od = 'organizator' AND NOT EXISTS (
+        SELECT 1 FROM sms_kolejka k WHERE k.id <> p_id AND k.numer_skrot = sms_skrot(v_numer)
+           AND k.status IN ('wysylane', 'wyslane', 'niepewne')),
+      'token',   v_p.claim_token
+    )
+  ) INTO v_http;
+  UPDATE sms_kolejka SET http_id = v_http WHERE id = p_id;
+EXCEPTION WHEN OTHERS THEN
+  -- Zakres wyjątku cofnął zmianę statusu, więc wiersz czekałby bez końca.
+  UPDATE sms_kolejka SET status = 'blad', blad = left('baza: ' || SQLERRM, 200) WHERE id = p_id;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION wyslij_kod_telefonu(
+  p_event_id UUID, p_telefon TEXT, p_potwierdzenie UUID DEFAULT NULL)
+RETURNS JSONB
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, extensions, pg_temp
+AS $$
+DECLARE
+  v_ja      UUID := auth.uid();
+  v_numer   TEXT := sms_numer(p_telefon);
+  v_skrot   TEXT;
+  v_naglowki JSONB;
+  v_ip      TEXT;
+  v_nadawca TEXT;
+  v_ost     RECORD;
+  v_kod     TEXT;
+  v_id      UUID := gen_random_uuid();
+  v_kolejka UUID;
+  v_http    BIGINT;
+BEGIN
+  IF NOT kod_wymagany(p_event_id, v_numer) THEN
+    RETURN jsonb_build_object('stan', 'niepotrzebny');
+  END IF;
+  IF EXISTS (SELECT 1 FROM events WHERE id = p_event_id
+              AND (status = 'cancelled' OR (event_date + event_time) <= teraz_pl())) THEN
+    RETURN jsonb_build_object('stan', 'niepotrzebny');
+  END IF;
+  IF v_numer IS NULL THEN RETURN jsonb_build_object('stan', 'zly_numer'); END IF;
+  v_skrot := sms_skrot(v_numer);
+
+  IF EXISTS (SELECT 1 FROM telefon_potwierdzenia
+              WHERE numer_skrot = v_skrot
+                AND ((v_ja IS NOT NULL AND user_id = v_ja)
+                  OR (v_ja IS NULL AND p_potwierdzenie IS NOT NULL
+                      AND token_skrot = sms_skrot(p_potwierdzenie::text) AND wygasa_at > now()))) THEN
+    RETURN jsonb_build_object('stan', 'potwierdzony');
+  END IF;
+
+  -- Równoległe żądania przeszłyby limity obok siebie.
+  PERFORM pg_advisory_xact_lock(hashtext('bojo-kody'));
+  DELETE FROM kody_telefonu WHERE created_at < now() - interval '2 days';
+  DELETE FROM telefon_potwierdzenia WHERE wygasa_at < now();
+
+  v_naglowki := nullif(current_setting('request.headers', true), '')::jsonb;
+  v_ip := coalesce(v_naglowki->>'cf-connecting-ip', split_part(v_naglowki->>'x-forwarded-for', ',', 1));
+  v_nadawca := CASE WHEN nullif(btrim(v_ip), '') IS NOT NULL
+    THEN sms_skrot(btrim(v_ip) || coalesce(sms_ustawienie('sekret'), '') || current_date::text) END;
+
+  -- Kod sprzed chwili: oddajemy ten sam zamiast płacić za drugi.
+  SELECT id, created_at INTO v_ost FROM kody_telefonu
+   WHERE numer_skrot = v_skrot AND NOT awaria AND uzyty_at IS NULL AND proby < 5
+     AND user_id IS NOT DISTINCT FROM v_ja AND nadawca_skrot IS NOT DISTINCT FROM v_nadawca
+     AND created_at > now() - interval '60 seconds'
+   ORDER BY created_at DESC LIMIT 1;
+  IF FOUND THEN
+    RETURN jsonb_build_object('stan', 'wyslany', 'id', v_ost.id,
+      'za', greatest(1, ceil(60 - extract(epoch FROM now() - v_ost.created_at)))::int);
+  END IF;
+
+  IF kod_awaria(v_skrot) THEN RETURN jsonb_build_object('stan', 'awaria'); END IF;
+
+  IF (SELECT count(*) FROM kody_telefonu WHERE numer_skrot = v_skrot
+        AND created_at > now() - interval '24 hours') >= 3
+     OR (v_ja IS NOT NULL AND (SELECT count(*) FROM kody_telefonu WHERE user_id = v_ja
+        AND created_at > now() - interval '24 hours') >= 5)
+     OR (v_nadawca IS NOT NULL AND (SELECT count(*) FROM kody_telefonu WHERE nadawca_skrot = v_nadawca
+        AND created_at > now() - interval '1 hour') >= 10) THEN
+    RETURN jsonb_build_object('stan', 'limit');
+  END IF;
+
+  IF sms_ustawienie('url') IS NULL OR sms_ustawienie('sekret') IS NULL
+     OR sms_zuzyte_w_miesiacu() >= sms_limit_miesieczny()
+     OR (SELECT count(*) FROM sms_kolejka WHERE rodzaj = 'kod'
+          AND created_at > now() - interval '24 hours') >= limit_kodow_dzienny() THEN
+    INSERT INTO kody_telefonu (user_id, numer_skrot, nadawca_skrot, awaria)
+    VALUES (v_ja, v_skrot, v_nadawca, true);
+    INSERT INTO zgloszenia_bledow (rodzaj, odcisk, opis, adres)
+    VALUES ('awaria', 'sms-kody-' || to_char(teraz_pl(), 'YYYY-MM-DD'),
+            'Kody SMS: wyczerpany limit albo brak konfiguracji. Gracze zapisują się bez potwierdzania numeru.',
+            '/admin/sms')
+    ON CONFLICT (odcisk) WHERE odcisk IS NOT NULL DO NOTHING;
+    RETURN jsonb_build_object('stan', 'awaria');
+  END IF;
+
+  v_kod := lpad((('x' || encode(gen_random_bytes(4), 'hex'))::bit(32)::bigint % 1000000)::text, 6, '0');
+  INSERT INTO sms_kolejka (event_id, rodzaj, powod, status, wyslano_at)
+  VALUES (p_event_id, 'kod', 'kod', 'wysylane', now()) RETURNING id INTO v_kolejka;
+  INSERT INTO kody_telefonu (id, kolejka_id, user_id, numer_skrot, kod_skrot, nadawca_skrot)
+  VALUES (v_id, v_kolejka, v_ja, v_skrot, sms_skrot(v_id::text || v_kod), v_nadawca);
+
+  SELECT net.http_post(
+    url     := sms_ustawienie('url'),
+    headers := jsonb_build_object('Content-Type', 'application/json', 'x-bojo-sekret', sms_ustawienie('sekret')),
+    body    := jsonb_build_object('id', v_kolejka, 'numer', v_numer, 'powod', 'kod', 'kod', v_kod),
+    timeout_milliseconds := 20000) INTO v_http;
+  UPDATE sms_kolejka SET http_id = v_http WHERE id = v_kolejka;
+
+  RETURN jsonb_build_object('stan', 'wyslany', 'id', v_id, 'za', 60);
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION stan_kodu_telefonu(p_id UUID)
+RETURNS TEXT
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+BEGIN
+  PERFORM rozlicz_sms_http(k.kolejka_id) FROM kody_telefonu k
+   WHERE k.id = p_id AND k.user_id IS NOT DISTINCT FROM auth.uid() AND k.kolejka_id IS NOT NULL;
+  RETURN (
+    SELECT CASE
+             WHEN k.awaria OR s.status IN ('blad', 'niepewne')
+               OR (s.status = 'wysylane' AND s.wyslano_at < now() - interval '40 seconds') THEN 'awaria'
+             WHEN s.status = 'wyslane' THEN 'wyslany'
+             ELSE 'w_drodze' END
+      FROM kody_telefonu k LEFT JOIN sms_kolejka s ON s.id = k.kolejka_id
+     WHERE k.id = p_id AND k.user_id IS NOT DISTINCT FROM auth.uid());
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION stan_sms()
+RETURNS JSONB
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+BEGIN
+  IF NOT coalesce(czy_admin(), false) THEN RAISE EXCEPTION 'Tylko dla administratora'; END IF;
+  PERFORM rozlicz_sms_http(id) FROM sms_kolejka
+   WHERE status IN ('wysylane', 'niepewne') AND http_id IS NOT NULL AND created_at > now() - interval '1 day';
+  RETURN jsonb_build_object(
+    'tryb', coalesce(sms_ustawienie('tryb'), 'wylaczony'),
+    'kody_tryb', coalesce(sms_ustawienie('kody_tryb'), 'wylaczony'),
+    'skonfigurowany', sms_ustawienie('url') IS NOT NULL AND sms_ustawienie('sekret') IS NOT NULL,
+    'limit', sms_limit_miesieczny(),
+    'zuzyte', sms_zuzyte_w_miesiacu(),
+    'wypisani', (SELECT count(*) FROM sms_wypisani),
+    'ostatnie', coalesce((SELECT jsonb_agg(to_jsonb(o)) FROM (
+      SELECT k.id, k.created_at, k.wyslij_po, k.powod, k.rodzaj, k.status, k.czesci, k.blad,
+             coalesce(e.title, e.sport) AS mecz
+        FROM sms_kolejka k LEFT JOIN events e ON e.id = k.event_id
+       ORDER BY k.created_at DESC LIMIT 50) o), '[]'::jsonb));
+END;
+$$;
+
+REVOKE ALL ON FUNCTION odpowiedz_http(BIGINT), opis_odmowy_sms(JSONB), rozlicz_sms_http(UUID),
+  sprawdz_sms(), wynik_sprawdzenia_sms(BIGINT) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION sprawdz_sms(), wynik_sprawdzenia_sms(BIGINT) TO authenticated;
+
+
+-- ─────────────────────────────────────────────────────────────────────────
+-- 239_proba_kodow_na_kazdy_numer.sql
+-- ─────────────────────────────────────────────────────────────────────────
+-- 239: próba kodów SMS działa na KAŻDY numer, nadal tylko w meczach administratora.
+--
+-- DLACZEGO: w trybie `test` (`konfiguracja_sms.kody_tryb`, migracja `236`) kodu
+-- wymagały wyłącznie numery z `numery_testowe`, więc każdego znajomego trzeba było
+-- najpierw dopisać w SQL Editorze. Granicą próby jest sam mecz: musi go założyć
+-- administrator (`kody_dla_meczu()`), a koszt trzymają limity z `236`.
+-- `numery_testowe` zostaje dla SMS-ów o meczu do gości (`tryb`, migracja `224`).
+--
+-- Parametr `p_numer` jest nieużywany, ale zostaje: funkcję wołają wyzwalacz zapisu
+-- i `wyslij_kod_telefonu()`. `CREATE OR REPLACE` zachowuje odebrane uprawnienia.
+
+CREATE OR REPLACE FUNCTION kod_wymagany(p_event_id UUID, p_numer TEXT)
+RETURNS BOOLEAN
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+  SELECT kody_dla_meczu(p_event_id);
+$$;

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { LIMIT, doAscii, trescSms, wynikSmsapi, type DaneSms, type Powod } from '../../../supabase/functions/wyslij-sms/tresc';
+import { LIMIT, doAscii, opisKonta, trescKodu, trescSms, wynikSzybkiSms, zadanieSms, type DaneSms, type Powod } from '../../../supabase/functions/wyslij-sms/tresc';
 
 const TOKEN = '5a5a5a5a-0000-4000-8000-000000000001';
 const dane = (z: Partial<DaneSms> = {}): DaneSms => ({
@@ -44,14 +44,58 @@ describe('treść SMS', () => {
   });
 });
 
-describe('odpowiedź SMSAPI', () => {
-  it('sukces niesie identyfikator i liczbę części', () => {
-    expect(wynikSmsapi({ count: 1, parts: 1, list: [{ id: 'ABC', status: 'QUEUE', error: null }] }))
-      .toEqual({ ok: true, id: 'ABC', czesci: 1 });
+describe('kod potwierdzający numer', () => {
+  it('jedna część, ASCII, sześć cyfr i żadnego linku', () => {
+    const sms = trescKodu('012345')!;
+    expect(sms).toContain('012345');
+    expect(sms.length).toBeLessThanOrEqual(LIMIT);
+    expect(sms).toMatch(/^[\x20-\x7e]+$/);
+    expect(sms).not.toMatch(/bojo\.pl|http/);
   });
-  it('błąd rozpoznaje po treści, nie po kodzie HTTP', () => {
-    expect(wynikSmsapi({ error: 101, message: 'Authorization failed' }).ok).toBe(false);
-    expect(wynikSmsapi({ list: [{ error: 13 }] }).ok).toBe(false);
-    expect(wynikSmsapi(null).ok).toBe(false);
+  it('nic poza sześcioma cyframi nie wychodzi', () => {
+    expect(trescKodu('12345')).toBeNull();
+    expect(trescKodu('wejdz na x.pl')).toBeNull();
+  });
+});
+
+describe('sprawdzenie połączenia', () => {
+  it('saldo i nadawca, bez danych właściciela konta', () => {
+    const w = opisKonta(200, { credit: 12.5, currency: 'PLN', name: 'Jan Kowalski', login: 'jan' }, '-');
+    expect(w.opis).toBe('Połączenie działa. Saldo: 12.5 PLN. Nadawca: domyślny bramki.');
+  });
+  it('zły token mówi, który sekret poprawić', () => {
+    expect(opisKonta(401, null, 'bojo.pl').blad).toContain('GSMSERVICE_TOKEN');
+  });
+});
+
+describe('żądanie do SzybkiSMS', () => {
+  const id = 'b184c537-15ac-4b3f-86e1-a1aa3185ab88';
+
+  it('identyfikator mieści się w 32 znakach, bo dłuższy bramka odrzuca z kodem 400', () => {
+    const { cid, nr } = zadanieSms(id, '48500100200', 'x', 'bojo.pl').recipients;
+    expect(cid).toBe('b184c53715ac4b3f86e1a1aa3185ab88');
+    expect(cid.length).toBeLessThanOrEqual(32);
+    expect(nr).toBe('+48500100200');
+  });
+
+  it('nadawca „-” znaczy nazwę domyślną bramki, czyli brak pola', () => {
+    expect(zadanieSms(id, '48500100200', 'x', '-')).not.toHaveProperty('sender');
+    expect(zadanieSms(id, '48500100200', 'x', 'bojo.pl')).toHaveProperty('sender', 'bojo.pl');
+  });
+});
+
+describe('odpowiedź SzybkiSMS', () => {
+  it('sukces niesie identyfikator i liczbę części', () => {
+    expect(wynikSzybkiSms(200, [{ id: 43456, parts: 1, status_code: 'QUEUED' }])).toEqual({ ok: true, id: '43456', czesci: 1 });
+  });
+  it('odrzucenie z kodem HTTP 200 to błąd', () => {
+    const w = wynikSzybkiSms(200, [{ id: 1, status_code: 'REJECTED', status_description: 'Brak środków' }]);
+    expect(w.ok).toBe(false);
+    expect(w.blad).toContain('Brak środków');
+  });
+  it('błąd żądania i śmieć zamiast odpowiedzi', () => {
+    expect(wynikSzybkiSms(401, { title: 'Unauthorized' }).blad).toContain('401 Unauthorized');
+    expect(wynikSzybkiSms(502, null).ok).toBe(false);
+    expect(wynikSzybkiSms(200, []).ok).toBe(false);
   });
 });

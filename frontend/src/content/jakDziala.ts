@@ -217,7 +217,8 @@ export const JAK_DZIALA: readonly SekcjaJakDziala[] = [
       'Poza dzwonkiem w aplikacji te same zdarzenia trafiają na telefon, jeśli włączysz ' +
       'powiadomienia w przeglądarce. Osoba zapisana bez konta nie ma dzwonka, więc ' +
       'dostaje je mailem, na adres podany przy zapisie; bez adresu nie dostaje nic ' +
-      'i musi ją powiadomić organizator. Bojo nie wysyła SMS-ów.',
+      'i musi ją powiadomić organizator. SMS-em Bojo wysyła tylko ' +
+      'kod potwierdzający numer telefonu, gdy organizator wymaga numeru przy zapisie.',
       'Kanałem, który i tak dociera najpewniej, jest link wysłany tam, gdzie ekipa już ' +
       'rozmawia, dlatego to na nim opiera się cały produkt, a powiadomienia w aplikacji, ' +
       'na telefonie i mailem są wsparciem, nie podstawą.',

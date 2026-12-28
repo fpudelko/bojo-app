@@ -10,8 +10,10 @@ import { linkTelefonu } from '@/lib/telefon';
  * albo gracz skasował numer z profilu), a pusty wiersz czytałby się jak błąd
  * ładowania.
  */
-export default function TelefonUczestnika({ telefon, className = '' }: {
+export default function TelefonUczestnika({ telefon, potwierdzony, className = '' }: {
   telefon?: string;
+  /** Kod z SMS-a (migracja `236`). `undefined` = mecz kodów nie używa. */
+  potwierdzony?: boolean;
   className?: string;
 }) {
   if (!telefon) {
@@ -22,11 +24,13 @@ export default function TelefonUczestnika({ telefon, className = '' }: {
     );
   }
   return (
-    <a
-      href={linkTelefonu(telefon)}
-      className={`mt-0.5 inline-flex items-center gap-1 text-[11px] font-medium text-primary-700 hover:underline ${className}`}
-    >
-      <Phone className="h-3 w-3 shrink-0" /> {telefon}
-    </a>
+    <span className={`mt-0.5 inline-flex flex-wrap items-center gap-x-1.5 text-[11px] ${className}`}>
+      <a href={linkTelefonu(telefon)} className="inline-flex items-center gap-1 font-medium text-primary-700 hover:underline">
+        <Phone className="h-3 w-3 shrink-0" /> {telefon}
+      </a>
+      {potwierdzony !== undefined && (
+        <span className="text-slate-500">{potwierdzony ? 'nr potwierdzony' : 'nr niepotwierdzony'}</span>
+      )}
+    </span>
   );
 }
