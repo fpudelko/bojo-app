@@ -326,6 +326,14 @@ widoczny dla żadnego innego narzędzia w repo — Playwright zgłasza go wprost
 
 Uzasadnienia i granice → [docs/domena.md](./docs/domena.md#granice-architektury).
 
+**Vercel buduje sam tylko `master`. Podgląd jest na żądanie** (od 2026-12-28, decyzja
+właściciela: buildy były połową rachunku). Etykieta `podglad` na PR-ze stawia jego kod pod
+stałym adresem `bojo-app-git-dev-…vercel.app` na bazie dev; Actions → „Podgląd na żądanie
+(dev)” → Run workflow stawia tam mastera. Jeden adres, więc jeden podgląd naraz. Agent
+nadaje etykietę tylko wtedy, gdy ktoś ma ten podgląd obejrzeć. Skoro PR nie ma już buildu
+na Vercelu, błędy `next build` łapie wyłącznie CI. Reguły gałęzi są w `vercel.json`
+i `frontend/vercel.json` (trzymaj je takie same).
+
 ## Strefy podwyższonego ryzyka
 
 Zmiany w tych miejscach wymagają testu i zielonego CI (uruchamia `tsc`, Vitest
@@ -384,8 +392,8 @@ wie dziennik `schema_migracje` w bazie.
 | merge do mastera | dev (wszystko) **oraz produkcja (tylko bezpieczne)** |
 | Actions → Migracje → Run workflow | dev albo produkcja, wszystko |
 
-**Migracje z gałęzi idą na dev od 2026-09-22**, bo Vercel stawia podgląd dla każdego
-PR-a i celuje nim w dev: dopóki migracja czekała na merge, podgląd PR-a pokazywał
+**Migracje z gałęzi idą na dev od 2026-09-22**, bo podgląd PR-a (dziś na
+żądanie, etykieta `podglad`) celuje w dev: dopóki migracja czekała na merge, podgląd PR-a pokazywał
 aplikację, której baza nie zna. Ceną jest jedna baza dev zbierająca zmiany z wielu
 gałęzi, więc `migruj.sh` **zatrzymuje się** na trzech stanach, które z tego wynikają
 (poprawiona migracja, która już poszła; kolizja numerów między gałęziami; schemat
@@ -748,7 +756,7 @@ ponownie i zacommituj wynik.
 
 - **NIE pushuj bezpośrednio na `master`. Każda zmiana idzie przez pull request** —
   branch → PR → **merge przez agenta** → deploy. Powód: PR zostaje jako czytelny
-  zapis zmiany (diff, opis, preview z Vercela), nawet jeśli nikt go nie recenzuje
+  zapis zmiany (diff, opis), nawet jeśli nikt go nie recenzuje
   na żywo. Merge do mastera to deploy NA PRODUKCJĘ — obok jest dev (`BojoDev`,
   patrz „Pułapki” wyżej), ale ten jeden merge trafia na żywo, nie na podgląd.
 - **Agent sam mergueje swój PR**, gdy CI jest zielone. Nie czekaj na potwierdzenie

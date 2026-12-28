@@ -10,8 +10,8 @@ name: Migracje
 #                                                               →  PRODUKCJA, tylko BEZPIECZNE
 #   ręczne uruchomienie (Actions → Run workflow)                →  dev albo PRODUKCJA, wszystko
 #
-# DLACZEGO JUŻ Z GAŁĘZI, A NIE DOPIERO PO MERGE'U: Vercel stawia podgląd dla
-# każdego PR-a i celuje nim w bazę dev. Dopóki migracja czekała na merge,
+# DLACZEGO JUŻ Z GAŁĘZI, A NIE DOPIERO PO MERGE'U: podgląd PR-a (na żądanie,
+# etykieta `podglad`) celuje w bazę dev. Dopóki migracja czekała na merge,
 # podgląd PR-a z migracją pokazywał aplikację, której baza nie zna — czyli
 # dokładnie to, czego podgląd ma nie robić.
 #

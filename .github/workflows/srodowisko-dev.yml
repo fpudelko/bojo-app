@@ -1,67 +1,70 @@
-name: Środowisko dev
+name: Podgląd na żądanie (dev)
 
-# Przesuwa gałąź `dev` na aktualnego mastera po każdym merge'u.
+# Stawia wybrany kod pod JEDNYM stałym adresem, na bazie testowej (`BojoDev`):
+#   https://bojo-app-git-dev-franciszek-pudelkos-projects.vercel.app
 #
-# PO CO: podglądy Vercela są per PR, więc adres zmienia się z każdą gałęzią
-# i znika po merge'u. Do klikania „tego, co jest na produkcji, ale na bazie
-# testowej" potrzeba JEDNEGO adresu, który się nie zmienia —
-# `bojo-app-git-dev-…vercel.app`. Kod tam jest identyczny jak na `bojo.pl`,
-# różni się wyłącznie baza: zmienne dla środowiska `Preview` wskazują projekt
-# `BojoDev` (patrz docs/baza-danych.md, „Osobna baza (dev / preview)").
+# - etykieta `podglad` na PR-ze → kod tego PR-a (etykieta znika sama, więc nadanie
+#   jej drugi raz odświeża podgląd),
+# - Actions → ten workflow → Run workflow → aktualny master.
 #
-# DLACZEGO OSOBNA GAŁĄŹ, A NIE „PREVIEW Z MASTERA": Vercel buduje podgląd
-# z gałęzi, a master ma jedno przeznaczenie — produkcję. Gałąź `dev` jest tylko
-# etykietą na tym samym commicie, więc nie ma czego utrzymywać: nikt na nią nie
-# commituje, nie ma osobnej historii i nie ma jak się rozjechać.
+# DLACZEGO NIE AUTOMATYCZNIE (do 2026-12-28 dev szedł za każdym merge'em, a każda
+# gałąź miała własny podgląd): buildy były połową rachunku za Vercel, a trzy czwarte
+# z nich to podglądy, których nikt nie otwierał. `git.deploymentEnabled`
+# w `frontend/vercel.json` buduje dziś wyłącznie `master` i `dev`.
 #
-# `--force` jest tu poprawny i nie niszczy niczyjej pracy: `dev` jest gałęzią
-# WYŁĄCZNIE odtwarzaną z mastera. Gdyby ktoś dopchnął na nią commit, następny
-# merge do mastera go zmiecie — i o to chodzi. Chcesz swoją gałąź? Zrób PR-a.
+# `--force` nie niszczy niczyjej pracy: `dev` to etykieta na cudzym commicie,
+# nikt na nią nie commituje.
 #
-# Push robiony tokenem `GITHUB_TOKEN` NIE uruchamia workflowów (celowe
-# ograniczenie GitHuba przeciw pętlom), więc CI nie liczy tego samego commita
-# drugi raz. Vercel dostaje webhooka niezależnie od tego i buduje podgląd.
+# Push tokenem `GITHUB_TOKEN` nie uruchamia workflowów (ochrona przed pętlami),
+# a Vercel dostaje własnego webhooka i buduje podgląd.
 
 on:
-  push:
-    branches: [master]
-    # Zapytania diagnostyczne nie zmieniają aplikacji — nie ma czego odświeżać.
-    paths-ignore:
-      - 'supabase/zapytania/**'
+  pull_request:
+    types: [labeled]
   workflow_dispatch:
 
-# Dwa merge'e pod rząd: liczy się ostatni. Bez tego dwa przebiegi ścigałyby się
-# o tę samą gałąź i `dev` mógłby zostać na starszym commicie.
 concurrency:
-  group: srodowisko-dev
+  group: srodowisko-dev-${{ github.event.label.name || 'master' }}
   cancel-in-progress: true
 
 permissions:
   contents: write
+  pull-requests: write
+  issues: write
 
 jobs:
   przesun:
+    # PR z forka nie ma prawa zapisu ani swojego commita w tym repo.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.label.name == 'podglad' &&
+       github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ github.event.pull_request.head.sha || 'master' }}
           fetch-depth: 0
 
-      - name: Przesuń gałąź dev na mastera
+      - name: Przesuń gałąź dev
         run: |
           set -euo pipefail
-          git push --force origin "${GITHUB_SHA}:refs/heads/dev"
-          echo "dev → ${GITHUB_SHA}"
+          git push --force origin "HEAD:refs/heads/dev"
+          echo "dev → $(git rev-parse HEAD)"
+
+      - name: Zdejmij etykietę
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: gh api -X DELETE "repos/$GITHUB_REPOSITORY/issues/$PR/labels/podglad" > /dev/null
 
       - name: Gdzie to zobaczyć
         run: |
           {
-            echo "### Środowisko dev odświeżone ✅"
+            echo "### Podgląd się buduje"
             echo ""
-            echo "Kod: \`${GITHUB_SHA}\` (ten sam co na produkcji po tym merge'u)."
-            echo "Baza: projekt \`BojoDev\` — zmienne \`Preview\` w Vercelu."
+            echo "Kod: \`$(git rev-parse HEAD)\`, baza: \`BojoDev\`. Gotowy za około minutę:"
             echo ""
-            echo "Adres: https://bojo-app-git-dev-franciszek-pudelkos-projects.vercel.app"
-            echo ""
-            echo "Build trwa jeszcze chwilę po tym kroku — Vercel dostaje własnego webhooka."
+            echo "https://bojo-app-git-dev-franciszek-pudelkos-projects.vercel.app"
           } >> "$GITHUB_STEP_SUMMARY"

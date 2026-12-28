@@ -3,8 +3,10 @@
   "framework": "nextjs",
   "git": {
     "deploymentEnabled": {
-      "claude/sql/*": false
+      "master": true,
+      "dev": true,
+      "podglad-zrzutow": false,
+      "*/**": false
     }
-  },
-  "ignoreCommand": "bash scripts/vercel-czy-budowac.sh"
+  }
 }
