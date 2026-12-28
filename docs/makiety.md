@@ -61,11 +61,17 @@ DRUŻYN w miejscu próśb o dołączenie, jedna duża karta naraz („Brakuje ry
 **Drużyny nie widzą nawzajem składu ani liczby
 zapisanych**, w obie strony. W tekstach zgłoszenie się „akceptuje”, nie „wybiera rywala”.
 
-**„Wymagaj potwierdzonego numeru telefonu”**: przełącznik w formularzu i pod zębatką.
-Domyślnie WŁĄCZONY (decyzja właściciela). Numer potwierdzają kodem z SMS-a OBAJ kapitanowie
-(nie zawodnicy), raz na konto: ogłaszający przy publikacji, rywal przy zgłoszeniu.
-Ogłaszający widzi numer przy zgłoszeniu, rywal dopiero po akceptacji. To coś innego niż `events.require_phone` (`198`), które wymaga numeru, ale go nie
-sprawdza. Potwierdzania numeru w Bojo dziś NIE MA; potrzebny kanał SMS i osobny limit.
+**„Tylko z potwierdzonym numerem telefonu”**: przełącznik w formularzu i pod zębatką, nazwa
+jak w zwykłym meczu. Domyślnie WŁĄCZONY (decyzja właściciela). Numer potwierdzają kodem
+z SMS-a OBAJ kapitanowie (nie zawodnicy), raz na konto: ogłaszający przy publikacji, rywal
+przy zgłoszeniu. Ogłaszający widzi numer przy zgłoszeniu, rywal dopiero po akceptacji.
+
+Kody SMS działają od 2026-12-28 (`236`, `239`), ale tylko przy ZAPISIE NA MECZ. Do sparingu
+trzeba dołożyć: wysyłkę kodu bez istniejącego meczu (ogłaszający potwierdza numer, zanim
+ogłoszenie powstanie; dziś `wyslij_kod_telefonu()` wymaga `event_id`), wymóg także dla
+organizatora (`pilnuj_wymaganego_telefonu()` go pomija) i sprawdzenie przy zgłoszeniu drużyny.
+Potwierdzenie konta, okno z kodem i limity są wspólne: kto potwierdził numer w meczu,
+nie robi tego drugi raz.
 
 Istniejące alerty nie wysyłają sparingów bez zgody.
 

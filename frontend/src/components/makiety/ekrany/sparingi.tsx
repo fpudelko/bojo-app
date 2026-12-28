@@ -116,10 +116,11 @@ type SparingNaLiscie = { sport: string; godzina: string; dzien: string; kto: str
 export function KartaSparingu({ s, href }: { s: SparingNaLiscie; href?: string }) {
   const tresc = (
     <>
-      <KolumnaBoiska sport={s.sport} className="-my-3.5 -ml-3.5">
-        <span className={`font-display font-extrabold leading-tight tracking-[-0.02em] text-white ${s.godzina.length > 5 ? 'text-[15px]' : 'text-[22px]'}`}>{s.godzina}</span>
-        <span className="mt-1 text-[11px] font-semibold leading-tight text-slate-200">{s.dzien}</span>
-      </KolumnaBoiska>
+      <KolumnaBoiska
+        sport={s.sport} className="-my-3.5 -ml-3.5"
+        gora={<span className={`font-display font-extrabold leading-tight tracking-[-0.02em] text-[color:var(--tekst-boiska)] ${s.godzina.length > 5 ? 'text-[15px]' : 'text-[22px]'}`}>{s.godzina}</span>}
+        dol={<span className="mt-1 text-[11px] font-semibold leading-tight text-[color:var(--data-boiska)]">{s.dzien}</span>}
+      />
       <div className="flex min-w-0 flex-1 flex-col items-start gap-1">
         <span className="flex items-center gap-2"><PlakietkaSparing /><span className="whitespace-nowrap font-display text-[15px] font-extrabold">{s.format}</span></span>
         <h3 className="line-clamp-2 break-words text-[15px] font-semibold leading-snug">{s.kto} szuka rywala</h3>
@@ -135,10 +136,11 @@ export function KartaSparingu({ s, href }: { s: SparingNaLiscie; href?: string }
 function KartaMeczu({ sport, godzina, dzien, tytul, miejsce, cena, ile, z }: { sport: string; godzina: string; dzien: string; tytul: string; miejsce: string; cena: string; ile: number; z: number }) {
   return (
     <Link href={m('mecz')} className={`${T.karta} flex items-stretch gap-3.5 overflow-hidden rounded-[18px] p-3.5 transition hover:border-[#2c6a49]`}>
-      <KolumnaBoiska sport={sport} className="-my-3.5 -ml-3.5">
-        <span className="font-display text-[22px] font-extrabold leading-none text-white">{godzina}</span>
-        <span className="mt-1 text-[11px] font-semibold text-slate-200">{dzien}</span>
-      </KolumnaBoiska>
+      <KolumnaBoiska
+        sport={sport} className="-my-3.5 -ml-3.5"
+        gora={<span className="font-display text-[22px] font-extrabold leading-none text-[color:var(--tekst-boiska)]">{godzina}</span>}
+        dol={<span className="mt-1 text-[11px] font-semibold text-[color:var(--data-boiska)]">{dzien}</span>}
+      />
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <h3 className="line-clamp-2 text-[15px] font-semibold leading-snug">{tytul}</h3>
         <span className={`line-clamp-2 text-[13px] ${T.przygaszony}`}>{miejsce}</span>
@@ -293,7 +295,7 @@ export function SparingNowy() {
 
 const MIEJSC = 7;
 const OPCJA_TELEFON = {
-  tytul: 'Wymagaj potwierdzonego numeru telefonu',
+  tytul: 'Tylko z potwierdzonym numerem telefonu',
   opis: 'Ty i kapitan rywali potwierdzacie numer kodem z SMS-a. Jego numer zobaczysz przy zgłoszeniu, on Twój po akceptacji.',
 };
 
