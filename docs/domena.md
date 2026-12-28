@@ -1092,7 +1092,7 @@ drugiej), a limit drużyn, status zapisów, godzina startu i podium są w turnie
 Wspólna jest tylko strona `/cykl/<slug>` (`lib/turniejCykle.ts`) i kafel na `/turnieje`
 (`zwinCykle()`). Cykl zakłada na razie skrypt SQL, nie panel. Wzór:
 `supabase/turniej_tur_jaktorow_cup_2027_02.sql`.
-Zdjęcie cyklu (`setOkladkaCyklu()`) zmienia organizator CYKLU albo admin, nie współorganizator
+Zdjęcie (`setOkladkaCyklu()`) i dane strony cyklu (`zapiszDaneCyklu()`) zmienia organizator CYKLU albo admin, nie współorganizator
 pojedynczej kategorii; okładek kategorii nie nadpisuje.
 Organizatora, podpis „Organizuje …” i widoczność wszystkich turniejów cyklu zmienia naraz
 `ustaw_cykl()` (231), **tylko admin**: w odróżnieniu od przekazania organizacji (183) nowy

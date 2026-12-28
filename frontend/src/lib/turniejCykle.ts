@@ -59,6 +59,51 @@ export async function setOkladkaCyklu(cyklId: string, url: string | null): Promi
   await zaktualizujJedenWiersz('turniej_cykle', cyklId, { okladka_url: url }, 'Nie udało się zapisać zdjęcia');
 }
 
+/** Pola formularza na stronie cyklu; puste = brak. */
+export interface DaneCyklu {
+  nazwa: string;
+  opis: string;
+  miejsceNazwa: string;
+  miejsceAdres: string;
+  miasto: string;
+  telefonZgloszen: string;
+}
+
+/** Co poprawić przed zapisem; `null`, gdy wszystko w porządku. Granice jak w CHECK z migracji 223. */
+export function bladDanychCyklu(d: DaneCyklu): string | null {
+  const nazwa = d.nazwa.trim();
+  if (nazwa.length < 3 || nazwa.length > 80) return 'Nazwa ma mieć od 3 do 80 znaków.';
+  if (d.opis.trim().length > 4000) return 'Opis może mieć najwyżej 4000 znaków.';
+  const telefon = d.telefonZgloszen.trim();
+  if (telefon && (telefon.length > 30 || !/^\+?[\d\s()-]+$/.test(telefon) || telefon.replace(/\D/g, '').length < 9)) {
+    return 'Podaj pełny numer telefonu, np. 600 100 200, albo zostaw puste pole.';
+  }
+  return null;
+}
+
+/** Zapis danych strony cyklu; oddaje pola do podmiany na ekranie. Slug (link z plakatu) zostaje. */
+export async function zapiszDaneCyklu(
+  cyklId: string, d: DaneCyklu,
+): Promise<Pick<TurniejCykl, 'nazwa' | 'opis' | 'miejsceNazwa' | 'miejsceAdres' | 'miasto' | 'telefonZgloszen'>> {
+  const wiersz = {
+    nazwa: d.nazwa.trim(),
+    opis: d.opis.trim() || null,
+    miejsce_nazwa: d.miejsceNazwa.trim() || null,
+    miejsce_adres: d.miejsceAdres.trim() || null,
+    miasto: d.miasto.trim() || null,
+    telefon_zgloszen: d.telefonZgloszen.trim() || null,
+  };
+  await zaktualizujJedenWiersz('turniej_cykle', cyklId, wiersz, 'Nie udało się zapisać zmian');
+  return {
+    nazwa: wiersz.nazwa,
+    opis: wiersz.opis ?? undefined,
+    miejsceNazwa: wiersz.miejsce_nazwa ?? undefined,
+    miejsceAdres: wiersz.miejsce_adres ?? undefined,
+    miasto: wiersz.miasto ?? undefined,
+    telefonZgloszen: wiersz.telefon_zgloszen ?? undefined,
+  };
+}
+
 const BRAK_231 = 'Ta funkcja jeszcze nie działa na tej bazie (brak migracji 231).';
 
 export interface ZmianaCyklu {
