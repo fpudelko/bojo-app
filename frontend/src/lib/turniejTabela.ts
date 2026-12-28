@@ -147,6 +147,7 @@ export function opisAwansu(
   rozmiaryGrup: readonly number[],
   awansujeZGrupy: number,
   dokad: 'puchar' | 'grupa_finalowa' = 'puchar',
+  baraze = false,
 ): string | null {
   if (awansujeZGrupy < 1) return null;
   if (!rozmiaryGrup.some((n) => n > awansujeZGrupy)) return null;
@@ -154,7 +155,8 @@ export function opisAwansu(
   const awansuja = plural(awansujeZGrupy, 'awansuje', 'awansują', 'awansuje');
   const liczba = awansujeZGrupy === 1 ? 'Pierwsze' : `Pierwsze ${awansujeZGrupy}`;
   const cel = dokad === 'grupa_finalowa' ? 'do grupy finałowej' : 'do fazy pucharowej';
-  return `${liczba} ${miejsca} w grupie ${awansuja} ${cel}`;
+  const dalej = baraze ? `, ${awansujeZGrupy === 1 ? 'drugie' : `${awansujeZGrupy + 1}.`} gra w barażach` : '';
+  return `${liczba} ${miejsca} w grupie ${awansuja} ${cel}${dalej}`;
 }
 
 /**

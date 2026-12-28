@@ -722,5 +722,8 @@ export function grupaFinalowaZGrup(
 
 /** „Zwycięzca A", „2. miejsce B": podpis miejsca, zanim grupa się rozstrzygnie. */
 export function nazwaMiejscaWGrupie(nazwaGrupy: string, miejsce: number): string {
+  // „Zwycięzca barażu 1”: the name is a Polish noun here, not a letter.
+  const baraz = /^baraż\s+(.+)$/i.exec(nazwaGrupy.trim());
+  if (baraz) return miejsce === 1 ? `Zwycięzca barażu ${baraz[1]}` : `${miejsce}. miejsce, baraż ${baraz[1]}`;
   return miejsce === 1 ? `Zwycięzca ${nazwaGrupy}` : `${miejsce}. miejsce ${nazwaGrupy}`;
 }

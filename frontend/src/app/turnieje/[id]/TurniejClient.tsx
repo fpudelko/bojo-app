@@ -30,7 +30,7 @@ import WierszPrzerwy from '@/components/turnieje/WierszPrzerwy';
 import WierszDnia from '@/components/turnieje/WierszDnia';
 import TerminarzLigi from '@/components/turnieje/TerminarzLigi';
 import { chwilaWPolsce } from '@/lib/czasPolski';
-import { etykietaFazyMeczu, FORMAT_LABEL, opisFormatu, etykietaTerminuTurnieju, kolejkaDnia, stanTurnieju, stanZapisowTurnieju, liczDruzynyWTurnieju, liczCzekajaceZgloszenia, etykietaZdobyczy, maBramkarza, etykietaTerminuMeczu, porownajTermin, terminarzZPrzerwami, meczPrzed, zawezDoMeczow, nazwaGrupyPelna, tytulGrupy, terminMinal, miejsceTurnieju, ligaWieleDni, opisCzasuMeczu } from '@/lib/turniejEtykiety';
+import { etykietaFazyMeczu, FORMAT_LABEL, opisFormatu, etykietaTerminuTurnieju, kolejkaDnia, stanTurnieju, stanZapisowTurnieju, liczDruzynyWTurnieju, liczCzekajaceZgloszenia, etykietaZdobyczy, maBramkarza, etykietaTerminuMeczu, porownajTermin, terminarzZPrzerwami, meczPrzed, zawezDoMeczow, czyBaraz, nazwaGrupyPelna, tytulGrupy, terminMinal, miejsceTurnieju, ligaWieleDni, opisCzasuMeczu } from '@/lib/turniejEtykiety';
 import { kolejnoscEtapow, najpierwMoje, opisAwansu, tabeleTurnieju, type EtapTabeli } from '@/lib/turniejTabela';
 import { krolStrzelcow as wyznaczKrolaStrzelcow, obliczKlasyfikacje, posortujKlasyfikacje } from '@/lib/turniejStatystyki';
 import { useLinkPubliczny } from '@/lib/useLinkPubliczny';
@@ -563,6 +563,7 @@ export default function TurniejClient() {
     tabeleGrup.filter((t) => t.grupa && !t.grupa.finalowa).map((t) => t.wiersze.length),
     turniej.awansujeZGrupy,
     turniej.format === 'grupy_finalowa' ? 'grupa_finalowa' : 'puchar',
+    grupy.some((g) => czyBaraz(g.nazwa)),
   );
 
   // Without `?tab=` the page ALWAYS opens on Info (owner's decision
@@ -855,7 +856,11 @@ export default function TurniejClient() {
       <main className={`miejsce-na-przycisk-nowy mx-auto w-full ${szerokosc} flex-1 space-y-4 px-4 pt-5`}>
         <div className={`flex flex-col gap-4 ${kolumna}`}>
         <div className="space-y-4 empty:hidden">
-        {turniej.status === 'szkic' && uprawnienia.mozeEdytowac && (
+        {turniej.widocznosc === 'ukryty' ? (
+          <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-sm text-slate-700 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200">
+            {slowo.ten} widzą tylko admini Bojo. Nikt inny tej strony nie otworzy, nawet z linkiem.
+          </div>
+        ) : turniej.status === 'szkic' && uprawnienia.mozeEdytowac && (
           <div className="rounded-xl border border-amber-200 bg-amber-50 dark:bg-amber-950/40 p-3.5 text-sm text-amber-800 dark:text-amber-300">
             {slowo.ten} jest szkicem: nie ma {liga ? 'jej' : 'go'} na liście, ale każdy, kto ma link, {liga ? 'ją' : 'go'} zobaczy.
           </div>

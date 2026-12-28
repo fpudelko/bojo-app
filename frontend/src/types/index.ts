@@ -579,7 +579,8 @@ export type TurniejStatus =
   | 'trwa'
   | 'zakonczony'
   | 'odwolany';
-export type TurniejWidocznosc = 'publiczny' | 'na_link';
+/** `ukryty` (235): only admins can read it, enforced by RLS. */
+export type TurniejWidocznosc = 'publiczny' | 'na_link' | 'ukryty';
 export type DruzynaStatus =
   | 'zgloszona'
   | 'przyjeta'

@@ -119,6 +119,16 @@ i grafiki rysowane z linii boiska i litery B z logo.
   do `content/` ani do komponentu.
 - Liczenie: `lib/turniejTrojki.ts`. To osobny format od `lib/rozgrywki.ts` (grupy po 4).
 
+## Ukryty turniej i baraże (od 2026-12-28)
+
+- **„Tylko admin”** to trzecia opcja w Ustawienia → Kto widzi turniej, widoczna tylko dla admina
+  (`widocznosc = 'ukryty'`, `235`). Granicę trzyma RLS: turniej, drużyny i mecze czyta wyłącznie
+  admin. Organizator bez roli admina też go nie zobaczy. Działa tylko link z identyfikatorem.
+- **Baraże:** grupa `finalowa` o nazwie „Baraż 1” (`czyBaraz()`). Drugie miejsca wchodzą do niej
+  jako „miejsce w grupie”, a jej zwycięzca do drabinki; awans liczą te same wyzwalacze co przy
+  grupie finałowej (`175`). **Generator ich nie układa**, więc panel odmawia losowania grup
+  i układania terminarza od nowa, zamiast po cichu skasować baraże.
+
 ## Gdzie jest spis tras
 
 Celowo nie utrzymujemy tu inwentarza tras i komponentów — agent znajdzie je szybciej
