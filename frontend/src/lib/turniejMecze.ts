@@ -618,3 +618,23 @@ export async function zapiszPrzesuniecieTerminarza(p: {
     await Promise.all(zadania.slice(i, i + 8).map((z) => z()));
   }
 }
+
+/**
+ * Zapis przestawionych meczów i przerw (233): jedna transakcja, wszystko albo
+ * nic. Wysyłamy tylko to, co się zmieniło (`zmianyUkladu()`).
+ */
+export async function zapiszKolejnoscMeczow(turniejId: string, p: {
+  mecze: readonly { id: string; numer: number; arenaId?: string; zaplanowanyAt: string }[];
+  przerwy: readonly { id: string; odAt: string; doAt: string }[];
+  powiadom?: boolean;
+}): Promise<void> {
+  const { error } = await supabase.rpc('zapisz_kolejnosc_meczow', {
+    p_turniej: turniejId,
+    p_mecze: p.mecze.map((m) => ({ id: m.id, numer: m.numer, arenaId: m.arenaId ?? null, zaplanowanyAt: m.zaplanowanyAt })),
+    p_przerwy: p.przerwy.map((x) => ({ id: x.id, odAt: x.odAt, doAt: x.doAt })),
+    p_powiadom: !!p.powiadom,
+  });
+  if (error) {
+    throw new Error(error.code === 'PGRST202' ? 'Przestawianie meczów jeszcze nie działa na tej bazie (brak migracji 233).' : error.message);
+  }
+}

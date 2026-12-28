@@ -6154,6 +6154,20 @@ mecze grupy C, a w harmonogramie są przerwy (konkurs obijania poprzeczki, dekor
   niosą źródło „miejsce w grupie”, karta pokazuje „Zwycięzca A” / „2. miejsce B”
   (`nazwaMiejscaWGrupie()`), a baza wpisuje drużyny, gdy grupa rozegra ostatni mecz
   (`wypelnij_z_grupy()`, [domena.md](./domena.md#turniej-miejsca-z-grup-i-grupa-finałowa-175)).
+- **Układanie i przestawianie terminarza (2026-12-28, migracja `233`).** Panel → Terminarz.
+  *Przed wygenerowaniem* (`UstawieniaUkladania.tsx`): sposób („Równe przerwy”, „Grupa po
+  grupie”, „Kolejka po kolejce”, „Najkrócej w hali”), czas meczu i odstęp, „Skończyć do”
+  z propozycjami krótszych meczów, a pod „Życzenia drużyn i mecz otwarcia”: grupa, która
+  zaczyna, mecz otwarcia, drużyny jednego klubu na początku, godziny drużyny. Sposobów nie
+  ma przy samym pucharze (kolejność wynika z drabinki), a „Grupa po grupie” wymaga dwóch grup.
+  *Podgląd i zapisany terminarz* to ten sam `EdytorTerminarza.tsx`: godziny po lewej, od `lg`
+  boiska w kolumnach. Uchwyt meczu upuszczony NA mecz zamienia oba, MIĘDZY mecze wstawia
+  i przesuwa resztę; podpis mówi, co się stanie i o której. Dotknięcie dwóch meczów po kolei
+  robi to samo bez przeciągania. Przerwy z nazwą też się przeciąga. Zmiany czekają na
+  „Zapisz”, jest „Cofnij”, a powiadomienie drużyn jest opcją (domyślnie nie wychodzi).
+  Mecze rozegrane i w toku stoją. Bojo ostrzega o dwóch meczach pod rząd, a odmawia, gdy
+  drużyna grałaby naraz w dwóch meczach albo mecz pucharowy przed swoim półfinałem lub końcem grup.
+  „Ułóż inaczej” daje następny układ, poprzedni zostaje pod „Cofnij”.
 - **Ręczne godziny.** Panel → Terminarz → „Zmień godziny”: pole godziny przy każdym
   zaplanowanym meczu, zapis jednym przyciskiem z potwierdzeniem „Zapisano godziny (N meczów)”.
   Dzień zostaje dotychczasowy. Listy meczów (panel, Mecze na stronie turnieju, grupa

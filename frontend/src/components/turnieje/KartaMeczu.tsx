@@ -8,10 +8,11 @@ import { nazwaMiejscaWGrupie } from '@/lib/turniejFormat';
 import type { TurniejGrupa, TurniejMecz } from '@/types';
 
 export function nazwaSlotu(
-  mecz: TurniejMecz,
+  mecz: Pick<TurniejMecz, 'druzynaAId' | 'druzynaBId' | 'zrodloAGrupaId' | 'zrodloBGrupaId' | 'zrodloAMiejsce' | 'zrodloBMiejsce'
+    | 'zrodloAMeczId' | 'zrodloBMeczId' | 'zrodloATyp' | 'zrodloBTyp'>,
   strona: 'a' | 'b',
-  druzynyPoId: Map<string, string>,
-  meczePoId: Map<string, TurniejMecz>,
+  druzynyPoId: ReadonlyMap<string, string>,
+  meczePoId: ReadonlyMap<string, { numer: number }>,
   grupyPoId?: ReadonlyMap<string, TurniejGrupa>,
 ): string {
   const druzynaId = strona === 'a' ? mecz.druzynaAId : mecz.druzynaBId;

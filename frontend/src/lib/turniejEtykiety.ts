@@ -1126,7 +1126,7 @@ export function opisGenerowaniaTerminarza(
   if (o.liczbaAren > 0 && t.godzinaStartu) {
     zdania.push(
       `Godziny: od ${bezSekund(t.godzinaStartu)} na ${withCount(o.liczbaAren, 'arenie', 'arenach', 'arenach')}, `
-      + `${opisCzasuMeczu(t)}, przerwa ${t.przerwaMin} min. Zmienisz to w Ustawieniach → Ogólne.`,
+      + `${opisCzasuMeczu(t)}, przerwa ${t.przerwaMin} min.`,
     );
   }
   zdania.push('Najpierw zobaczysz podgląd. Drużyny i kibice zobaczą terminarz dopiero, gdy klikniesz „Zapisz terminarz”.');

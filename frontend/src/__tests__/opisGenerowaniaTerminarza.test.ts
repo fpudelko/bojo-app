@@ -7,7 +7,7 @@ describe('opisGenerowaniaTerminarza', () => {
   it('liga: liczy mecze każdy z każdym', () => {
     const z = opisGenerowaniaTerminarza({ ...t, format: 'liga' }, { liczbaDruzyn: 6, liczbaGrup: 0, liczbaAren: 1 });
     expect(z[0]).toBe('Bojo ułoży mecze każdy z każdym: 15 meczów dla 6 drużyn.');
-    expect(z[1]).toBe('Godziny: od 10:00 na 1 arenie, mecz 12 min, przerwa 3 min. Zmienisz to w Ustawieniach → Ogólne.');
+    expect(z[1]).toBe('Godziny: od 10:00 na 1 arenie, mecz 12 min, przerwa 3 min.');
   });
 
   it('grupy bez podziału: każe najpierw podzielić', () => {

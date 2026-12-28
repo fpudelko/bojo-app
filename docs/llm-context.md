@@ -8,7 +8,7 @@
 > Nazwa Bojo pokrywa się z potocznym polskim słowem oznaczającym boisko; ten
 > dokument dotyczy aplikacji bojo.pl.
 
-**Stan na:** 2026-12-28 · migracja `232` · 80 tabel
+**Stan na:** 2026-12-28 · migracja `233` · 80 tabel
 
 ---
 
@@ -309,7 +309,7 @@ areny/boiska bez kolizji drużyny w jednym slocie), a w podglądzie pucharu zami
 miejscami dwie drużyny pierwszej rundy dotknięciem. Przy formatach z grupami terminarz
 od razu zawiera kolejną fazę: mecze drabinki albo grupy finałowej z podpisem „Zwycięzca A”
 czy „2. miejsce B”, a Bojo wpisuje w nie drużyny samo, gdy grupa rozegra ostatni mecz.
-Organizator przepisuje godziny meczów ręcznie („Zmień godziny” w terminarzu panelu), więc
+Organizator przestawia mecze przeciąganiem albo przepisuje godziny ręcznie („Zmień godziny” w terminarzu panelu), więc
 odwzoruje harmonogram z przerwą na konkurs czy meczem finałowym wplecionym między mecze
 grup; lista meczów układa się po godzinie i pokazuje przerwy. Godziny w terminarzu są
 orientacyjne i niczego nie uruchamiają same. Obok „Rozpocznij turniej” stoi „Przetestuj”: kopia turnieju
@@ -545,6 +545,22 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
 
+### 2026-12-28 (3) — Turniej w Bojo: sposób układania terminarza i przestawianie meczów przeciąganiem
+
+PROBLEM: Bojo układało terminarz turnieju jednym sposobem, bez pytania o przerwy drużyn
+ani godzinę końca, a zamiana dwóch meczów wymagała przepisania ich godzin ręcznie.
+
+ROZWIĄZANIE BOJO: przed wygenerowaniem organizator turnieju w Bojo wybiera sposób: równe
+przerwy, grupa po grupie, kolejka po kolejce albo jak najkrócej w hali. Może podać godzinę,
+do której musi skończyć (Bojo proponuje długość meczu), mecz otwarcia i drużyny, które
+przyjeżdżają później. W terminarzu przeciąga mecz: na inny mecz, żeby je zamienić, albo
+między mecze, żeby go wstawić. Bez przeciągania wystarczy dotknąć dwóch meczów po kolei.
+Bojo ostrzega o dwóch meczach pod rząd i nie pozwala, żeby drużyna grała w dwóch naraz.
+Drużyny dostają powiadomienie o nowych godzinach tylko, gdy organizator to zaznaczy.
+
+MECHANIKA: `lib/sposobyUkladania.ts`, `lib/ukladMeczow.ts`, `EdytorTerminarza.tsx`,
+`UkladTerminarza.tsx`, `UstawieniaUkladania.tsx`, funkcja `zapisz_kolejnosc_meczow()` (migracja `233`).
+
 ### 2026-12-28 (2) — Turnieje w Bojo z grafiką: plakat z boku kafla i obok daty
 
 PROBLEM: na liście turniejów Bojo miniatura grafiki zabierała miejsce nazwie, która urywała się
@@ -672,19 +688,3 @@ MECHANIKA: `components/turnieje/AsystentOrganizatora.tsx`, `WyslijLinkiKapitanom
 `PokazJakToDziala.tsx`, `WklejListe.tsx`, `components/ui/CoChceszZrobic.tsx`,
 `lib/nastepnyKrok.ts`, `lib/coChceszZrobic.ts`, `content/akcjeTurnieju.ts`, tabela
 `turniej_organizator_stan`, migracja `225`. Szczegóły: [docs/funkcje.md](./funkcje.md).
-
-### 2026-12-23 — Bojo: przygotowany SMS do gościa bez konta (jeszcze niewłączony)
-
-PROBLEM: osoba dopisana do meczu Bojo ręcznie, bez konta i bez e-maila, nie dowiadywała
-się o odwołaniu ani o zmianie godziny. Organizator musiał napisać do niej sam.
-
-ROZWIĄZANIE BOJO: gość bez konta może zostawić numer i osobno zgodzić się na SMS, a kto
-dopisuje osobę, może podać jej numer za jej zgodą. SMS wychodzi przy odwołaniu,
-przywróceniu, zmianie terminu lub miejsca i przy zwolnionym miejscu z rezerwy. Nie
-wychodzi przy zmianie kosztu, jako przypomnienie ani jako reklama. Każdy SMS ma link do
-strony zapisu, na której SMS-y wyłącza się jednym kliknięciem. Osoby z kontem SMS-ów nie
-dostają. **Kanał jest zbudowany, ale wyłączony: dziś Bojo nie wysyła SMS-ów.**
-
-MECHANIKA: migracja `224` (`konfiguracja_sms`, `sms_kolejka`, `sms_wypisani`), zadanie
-`bojo-sms`, funkcja brzegowa `wyslij-sms` (SMSAPI), `lib/sms.ts`, `ZgodaSms.tsx`,
-`SmsGoscia.tsx`, `/admin/sms`. Szczegóły: [docs/sms-plan.md](./sms-plan.md).

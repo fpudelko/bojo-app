@@ -1289,6 +1289,16 @@ w trzech miejscach: `posortujTabele()` i `miejscaWTabeli()` (front) oraz
 `supabase/test/turniej-male-punkty.sql`. Tabela pokazuje w siatkówce kolumny „S” (sety)
 i „MP” (małe punkty) zamiast „B”.
 
+**Układanie a kolejność (2026-12-28).** `lib/turniejFormat.ts` mówi, KTO z kim gra,
+`lib/sposobyUkladania.ts` (`ulozTerminarz()`), KIEDY: mecze ze znanymi drużynami układa
+sam (poprawny układ startowy i losowe zamiany z jawnym ziarnem, więc ten sam `wariant`
+daje ten sam wynik), a drabinkę i grupę finałową stawia za nimi `ulozHarmonogram()`.
+Przerwy z nazwą są omijane. `lib/ukladMeczow.ts` przestawia mecze: **godziny stoją,
+mecze się ruszają**, więc zamiana ani wstawienie nie wydłużają dnia, a numery idą po
+godzinie. `problemyUkladu()` rozróżnia blokady (nie da się zagrać) od uwag (da się, ale
+warto wiedzieć); odrzucamy tylko NOWE blokady, żeby stary błąd dało się naprawić. Zapis:
+`zapisz_kolejnosc_meczow()` (`233`), jedna transakcja; mecz, który już ruszył, odrzuca całość.
+
 **Terminarz bez meczów pod rząd.** `ulozHarmonogram()` układa pierwszą falę każdej
 kolejki z meczów bez drużyn z poprzedniej fali; przestawione mecze wymieniają się
 numerami, żeby „M3” dalej grał przed „M4”. Bez tego na jednym boisku ostatni mecz
