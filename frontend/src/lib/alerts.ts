@@ -158,7 +158,8 @@ export async function wylaczAlertTokenem(token: string): Promise<boolean> {
 }
 
 export async function deleteMyAlert(id: string): Promise<void> {
-  await supabase.from('game_alerts').delete().eq('id', id);
+  const { error } = await supabase.from('game_alerts').delete().eq('id', id);
+  if (error) throw error;
 }
 
 /** Count users with active alerts matching a potential event — shown on create form */

@@ -1,15 +1,16 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { X, Loader2, Bell, BellOff, Smartphone, Check } from 'lucide-react';
+import Link from 'next/link';
+import { X, Loader2, Bell, BellOff, Smartphone, Check, MapPin, Pencil, Trash2 } from 'lucide-react';
 import {
   getMojeAlerty, saveAlert, zaktualizujAlert, deleteMyAlert, nazwaAlertu, nazwaSportow,
-  opisAlertu,
   znajdzPodobnyAlert, PROMIEN_DOMYSLNY,
   type AlertInput,
 } from '@/lib/alerts';
 import { pozycjaBezPytania } from '@/lib/geo';
 import { useAuth } from '@/lib/auth';
+import { useToast } from '@/lib/toast';
 import { FOCUS_SPORTS, sportEmoji, sportLabel } from '@/lib/sports';
 import { stanPush, wlaczPush, type StanPush } from '@/lib/push';
 import SportChip from '@/components/ui/SportChip';
@@ -35,7 +36,11 @@ const OPIS_PUSHA: Record<StanPush, string> = {
 
 interface Props {
   onClose: () => void;
+  /** Fires on save. Do NOT close the dialog here: it switches to the
+   *  confirmation screen and stays until the user closes it. */
   onSaved?: (alert: GameAlert) => void;
+  /** Fires after the alert is deleted, so the caller can refresh its list. */
+  onDeleted?: () => void;
   /** Podany = EDYCJA tego alertu (ten sam wiersz, to samo `id` i token).
    *  Pusty = nowy alert; wtedy pola startują z `default*` niżej. */
   alert?: GameAlert;
@@ -94,10 +99,14 @@ interface Props {
  * wyjście to przełącznik przy wierszu w profilu.
  */
 export default function AlertSetupDialog({
-  onClose, onSaved, alert,
+  onClose, onSaved, onDeleted, alert: alertZProps,
   defaultSports, defaultRadiusKm, defaultLat, defaultLng, defaultLabel,
 }: Props) {
   const { user } = useAuth();
+  const { toast } = useToast();
+  // Local, not just the prop: „Edytuj" on the confirmation screen must update
+  // the alert that was created a moment ago instead of inserting a second one.
+  const [alert, setAlert] = useState<GameAlert | undefined>(alertZProps);
   const edycja = alert != null;
 
   // WIELE SPORTÓW NA JEDEN ALERT — zgłoszone wprost (2026-09-15), migracja
@@ -123,7 +132,8 @@ export default function AlertSetupDialog({
 
   const [saving,   setSaving]   = useState(false);
   const [deleting, setDeleting] = useState(false);
-  const [saved,    setSaved]    = useState(false);
+  /** What the confirmation screen says; null = the form is showing. */
+  const [potwierdzenie, setPotwierdzenie] = useState<'nowy' | 'zmiana' | null>(null);
 
   useEffect(() => { stanPush().then(setPush).catch(() => setPush('nieobslugiwane')); }, []);
 
@@ -200,9 +210,11 @@ export default function AlertSetupDialog({
       const zapisany = alert
         ? await zaktualizujAlert(alert.id, input)
         : await saveAlert(user.id, input);
-      setSaved(true);
+      setPotwierdzenie(alert ? 'zmiana' : 'nowy');
+      setAlert(zapisany);
       onSaved?.(zapisany);
-      setTimeout(onClose, 2200);
+    } catch {
+      toast('Nie udało się zapisać alertu', 'error');
     } finally {
       setSaving(false);
     }
@@ -211,9 +223,16 @@ export default function AlertSetupDialog({
   const handleDelete = async () => {
     if (!alert) return;
     setDeleting(true);
-    await deleteMyAlert(alert.id);
-    setDeleting(false);
-    onClose();
+    try {
+      await deleteMyAlert(alert.id);
+      toast('Alert usunięty');
+      onDeleted?.();
+      onClose();
+    } catch {
+      toast('Nie udało się usunąć alertu', 'error');
+    } finally {
+      setDeleting(false);
+    }
   };
 
   const naglowekSekcji = 'text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2';
@@ -229,6 +248,83 @@ export default function AlertSetupDialog({
   // urządzenia. Reszta dzieje się w filtrach i okno mówi to wprost, zamiast
   // wyszarzyć przycisk bez słowa wyjaśnienia.
   const brakMiejsca = !miejsce;
+
+  // CONFIRMATION SCREEN (owner's pick, 2026-12-28). It used to be a strip in
+  // the footer that vanished after 2.2 s, and from the profile it never showed
+  // at all. It stays until closed and shows the values that were SAVED.
+  if (potwierdzenie && alert) {
+    const wiersz = 'flex items-center gap-3 text-[15px] text-ink';
+    const przyciskPoboczny = 'flex h-12 flex-1 items-center justify-center gap-2 rounded-2xl border border-slate-300 text-[15px] font-semibold disabled:opacity-60 dark:border-slate-600';
+    return (
+      <div className={`fixed inset-0 ${WARSTWA.modal} flex items-end sm:items-center justify-center p-0 sm:p-4`}>
+        <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={onClose} />
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="alert-potwierdzenie"
+          className="relative z-10 max-h-[90vh] w-full overflow-y-auto rounded-t-3xl bg-white px-5 pb-[calc(env(safe-area-inset-bottom)+1.25rem)] pt-10 text-center shadow-2xl sm:max-w-md sm:rounded-2xl dark:bg-slate-800"
+        >
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Zamknij"
+            className="absolute right-2 top-2 flex h-11 w-11 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-700"
+          >
+            <X className="h-5 w-5" aria-hidden />
+          </button>
+          <div className="mx-auto flex h-[76px] w-[76px] items-center justify-center rounded-full bg-primary-700">
+            <Bell className="h-9 w-9 text-white" aria-hidden />
+          </div>
+          <h2 id="alert-potwierdzenie" className="mt-4 font-display text-[26px] font-bold leading-tight text-ink">
+            {potwierdzenie === 'nowy' ? 'Alert uruchomiony' : 'Zmiany zapisane'}
+          </h2>
+          <p className="mx-auto mt-2 max-w-[300px] text-[15px] leading-snug text-slate-600 dark:text-slate-300">
+            Damy Ci znać, gdy ktoś doda mecz w tej okolicy.
+          </p>
+
+          <div className="mt-5 space-y-3 rounded-2xl bg-primary-50 p-4 text-left">
+            <p className={wiersz}>
+              <span aria-hidden className="w-5 shrink-0 text-center text-lg leading-none">
+                {alert.sports.length === 1 ? sportEmoji(alert.sports[0]) : '🏟️'}
+              </span>
+              <span className="min-w-0">{alert.sports.length ? alert.sports.map(sportLabel).join(', ') : nazwaSportow([])}</span>
+            </p>
+            <p className={wiersz}>
+              <MapPin className="h-5 w-5 shrink-0 text-primary-700" aria-hidden />
+              <span className="min-w-0 break-words">{alert.cityLabel || 'Moja okolica'}, do {alert.radiusKm} km</span>
+            </p>
+            <p className={wiersz}>
+              <Bell className="h-5 w-5 shrink-0 text-primary-700" aria-hidden />
+              <span>{alert.kanalEmail ? 'Dzwonek w aplikacji i mail' : 'Dzwonek w aplikacji'}</span>
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={onClose}
+            className="mt-5 h-12 w-full rounded-2xl bg-primary-700 text-[15px] font-semibold text-white transition-transform active:scale-[0.98]"
+          >
+            Gotowe
+          </button>
+          <div className="mt-2.5 flex gap-2.5">
+            <button type="button" onClick={() => setPotwierdzenie(null)} disabled={deleting} className={`${przyciskPoboczny} text-ink`}>
+              <Pencil className="h-4 w-4" aria-hidden /> Edytuj
+            </button>
+            <button type="button" onClick={handleDelete} disabled={deleting} className={`${przyciskPoboczny} text-red-700 dark:text-red-300`}>
+              <Trash2 className="h-4 w-4" aria-hidden /> {deleting ? 'Usuwam…' : 'Usuń'}
+            </button>
+          </div>
+          <p className="mt-4 text-[13px] leading-relaxed text-slate-500 dark:text-slate-400">
+            Później zmienisz lub usuniesz go w profilu:
+            <br />
+            <Link href="/profil#alerty" onClick={onClose} className="inline-block py-1 font-semibold text-primary-700 underline underline-offset-2">
+              Alerty o nowych meczach
+            </Link>
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className={`fixed inset-0 ${WARSTWA.modal} flex items-end sm:items-center justify-center p-0 sm:p-4`}>
@@ -308,6 +404,7 @@ export default function AlertSetupDialog({
             <WyborMiejscowosci
               wybrana={miejsce}
               promienKm={promienKm}
+              popularneMiasta
               naZmiane={(m, km) => { setMiejsce(m); setPromienKm(km); }}
             />
             {/* BYŁ TU trzyzdaniowy akapit tłumaczący, po co alertowi punkt na
@@ -404,29 +501,7 @@ export default function AlertSetupDialog({
         </div>
 
         <div className="px-5 pb-5 pt-3 border-t border-slate-100 space-y-2 dark:border-slate-700">
-          {saved ? (
-            /* POTWIERDZENIE NAZYWA, CZEGO DOTYCZY — zgłoszone w przeglądzie
-               („nie wiadomo, o czym i jak powiadomimy"). Samo „Alert zapisany!"
-               zostawiało człowieka z pytaniem, co właściwie zostało zapisane,
-               dokładnie w chwili, w której okno się zamyka i nie da się już
-               sprawdzić. Zdanie składa się z tych samych funkcji, które opisują
-               wiersz w profilu, więc oba miejsca mówią o alercie tak samo. */
-            <div className="rounded-2xl bg-green-50 px-4 py-3 text-center dark:bg-green-950">
-              <p className="flex items-center justify-center gap-2 text-sm font-semibold text-green-700 dark:text-green-300">
-                <Bell className="w-4 h-4 shrink-0" /> Damy znać o nowych meczach
-              </p>
-              {miejsce && (
-                <p className="mt-1 text-xs text-green-800 dark:text-green-400">
-                  {nazwaAlertu({ sports: sporty, cityLabel: miejsce.nazwa, radiusKm: promienKm })}
-                  {' · '}
-                  {opisAlertu({ expiresAt: undefined, kanalEmail })}
-                </p>
-              )}
-              <p className="mt-1.5 text-[11px] text-green-700/80 dark:text-green-500">
-                Zmienisz i wyłączysz to w profilu, w ustawieniach powiadomień.
-              </p>
-            </div>
-          ) : bliźniak ? (
+          {bliźniak ? (
             /* BLIŹNIAK — pytanie zamiast przycisku, w tym samym miejscu ekranu.
                Drugie okno nad oknem byłoby tu gorsze: człowiek jest w połowie
                formularza i musi zobaczyć, że wybór dotyczy TEGO zapisu. */
@@ -478,7 +553,7 @@ export default function AlertSetupDialog({
             </>
           )}
 
-          {edycja && !saved && (
+          {edycja && (
             <button
               onClick={handleDelete}
               disabled={deleting}

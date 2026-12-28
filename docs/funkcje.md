@@ -2811,7 +2811,7 @@ wymagało migracji**.
 | `nazwaAlertu()` / `opisAlertu()` | podpis wiersza składany z treści |
 | `znajdzPodobnyAlert()` | wykrycie bliźniaka, patrz niżej |
 
-**ALERTY MAJĄ DOM: `/profil#powiadomienia`** (`components/profil/MojeAlerty.tsx`),
+**ALERTY MAJĄ DOM: `/profil#alerty`** (`components/profil/MojeAlerty.tsx`),
 trzecia karta obok pusha i poczty. Do tej pory alert nie istniał w żadnych
 ustawieniach — żeby go wyłączyć, trzeba było wejść do WYSZUKIWARKI MECZÓW
 i natknąć się na jedno z wejść. Odkąd alert jest domyślnie bezterminowy
@@ -2944,13 +2944,23 @@ i działa wszędzie; pinezka w nim jest skrótem, nie jedyną drogą.
 | Sekcja | Co robi |
 |---|---|
 | **Sport** | `SportChip`, ten sam co w arkuszu filtrów i tak samo WIELOKROTNY (migracja `152`) — dotknięcie dokłada sport albo go zdejmuje. Pusty wybór = dowolny sport, dzięki czemu nie trzeba piątej ikony „Wszystkie" |
-| **Gdzie** *(wymagane)* | `WyborMiejscowosci` — pole na nazwę/kod pocztowy z pinezką obok, a po wybraniu suwak promienia po wspólnej skali `PROMIENIE_SUWAK_KM` |
+| **Gdzie** *(wymagane)* | `WyborMiejscowosci` — pole na nazwę/kod pocztowy z pinezką obok, a po wybraniu suwak promienia po wspólnej skali `PROMIENIE_SUWAK_KM`. Pod pustym polem sześć przycisków `POPULARNE_MIASTA` (tylko tu, prop `popularneMiasta`; w filtrach ich nie ma) |
 | **Czym dać znać** | dzwonek (zawsze) / mail (`kanal_email`) / push (stan + włącznik) / SMS do gościa bez konta (`224`, domyślnie wyłączony w bazie) |
 
 Wartości z filtrów (`domyslneZFiltrow`) nadal **wypełniają** trzy pierwsze pola przy
 otwarciu — więc kto przyszedł z ustawionych filtrów, sprawdza je wzrokiem zamiast
 wpisywać od nowa. Pilnuje tego `alertZFiltrow.test.tsx`: osobna asercja sprawdza, że
 okno w ogóle MA `WyborMiejscowosci`, a nie sam przycisk lokalizacji.
+
+#### Po zapisie: ekran „Alert uruchomiony” — od 2026-12-28
+
+Okno zamienia się w ekran potwierdzenia z zapisanymi wartościami (sport, miejsce
+z promieniem, kanały) i zostaje, dopóki człowiek go nie zamknie. Wcześniej był to pasek
+w stopce znikający po 2,2 s, a przy zakładaniu alertu z profilu nie pokazywał się wcale,
+bo `onSaved` zamykał okno. **`onSaved` nie może zamykać okna**; do odświeżenia listy po
+usunięciu służy `onDeleted`. „Edytuj” wraca do formularza i aktualizuje TEN SAM wiersz,
+„Usuń” kasuje alert, a link prowadzi do `/profil#alerty`, gdzie wiersz ustawień rozwija
+się sam. Po edycji nagłówek brzmi „Zmiany zapisane”. Test: `alertPotwierdzenie.test.tsx`.
 
 #### Okno alertu nie ma ŻADNEGO wymiaru czasu — domknięte 2026-09-15
 
