@@ -11,6 +11,8 @@ import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { kwotaWpisowego, maWpisowe } from '@/lib/turniejWpisowe';
 import { czySekcja, type SekcjaUstawien } from '@/lib/sekcjeUstawien';
+import GrupyDruzyn from '@/components/turnieje/GrupyDruzyn';
+import ListaDruzynPanelu from '@/components/turnieje/ListaDruzynPanelu';
 import { przewinDo } from '@/lib/miejsceWPanelu';
 import { dniDoStartu, zaIleDni } from '@/lib/nastepnyKrok';
 import { Download, Plus, Check, X as XIcon, Trash2, Ban, ChevronRight, ClipboardList, Loader2, Mail, Printer, BookOpen, Share2, Shuffle, SlidersHorizontal, AlertTriangle } from 'lucide-react';
@@ -71,9 +73,8 @@ import {
   meczeOMiejscaZGrup,
 } from '@/lib/turniejFormat';
 import {
-  odmienZawodnikow, odmienDruzyny, etykietaTerminu, etykietaTerminuTurnieju, FORMAT_LABEL, porownajTermin, terminarzZPrzerwami, kolejkaDnia,
+  odmienZawodnikow, etykietaTerminu, etykietaTerminuTurnieju, FORMAT_LABEL, porownajTermin, terminarzZPrzerwami, kolejkaDnia,
   meczeNachodzaceNaPrzerwe, przesuniecieZaPrzerwe,
-  nazwaGrupyPelna,
   czyBaraz,
   BARAZE_BEZ_AUTOMATU,
   KTO_WIDZI_TURNIEJ,
@@ -697,16 +698,18 @@ export default function PanelClient() {
   const liczbaGrupDomyslna = liczbaGrupDoLosowania(turniej.liczbaGrup, wTurnieju.length);
 
   /** Przeniesienie drużyny do innej grupy po losowaniu (2026-11-08). */
-  const przeniesDoGrupy = async (druzyna: TurniejDruzyna, grupaId: string) => {
-    if (druzyna.grupaId === grupaId) return;
+  const przeniesDoGrupy = async (druzyna: TurniejDruzyna, grupaId: string): Promise<boolean> => {
+    if (druzyna.grupaId === grupaId) return true;
     try {
       await ustawGrupeDruzyny(druzyna.id, grupaId);
       setPodglad(null);
       await wczytaj();
       const g = grupy.find((x) => x.id === grupaId);
       toast(`${druzyna.nazwa} w grupie ${g?.nazwa ?? ''}`.trim());
+      return true;
     } catch (e) {
       toast(e instanceof Error ? e.message : 'Nie udało się przenieść drużyny', 'error');
+      return false;
     }
   };
 
@@ -716,7 +719,7 @@ export default function PanelClient() {
     if (grupy.length > 0) {
       const wynik = await potwierdz({
         tytul: bezLosowania ? 'Ułożyć grupy od nowa?' : 'Wylosować grupy jeszcze raz?',
-        konsekwencje: ['Obecny podział na grupy zniknie', 'Wygenerowany wcześniej terminarz trzeba będzie zrobić od nowa'],
+        konsekwencje: ['Obecny podział na grupy zniknie i nie da się go przywrócić', ...(mecze.length > 0 ? ['Wygenerowany wcześniej terminarz trzeba będzie zrobić od nowa'] : [])],
         potwierdzLabel: bezLosowania ? 'Ułóż od nowa' : 'Losuj ponownie',
       });
       if (wynik !== 'tak') return;
@@ -1866,12 +1869,12 @@ export default function PanelClient() {
             )}
 
             {/* PODZIAŁ NA GRUPY W OSOBNEJ KARCIE (2026-11-21): grupy jedna pod
-                drugą z drużynami i przełącznikiem przy każdej. Lista „W turnieju”
+                drugą z drużynami; przenoszenie dopiero po „Zmień podział”. Lista „W turnieju”
                 niżej jest już tylko listą drużyn (skład, kapitan, wpisowe). */}
             {potrzebujeGrup && (
               <div id="grupy" className="scroll-mt-32 rounded-2xl border border-slate-100 dark:border-slate-700 bg-white dark:bg-slate-800 p-4 space-y-3 shadow-sm">
-                <h2 className="text-sm font-semibold text-ink">Podział na grupy</h2>
-                {grupyZwykle.length === 0 ? (
+                {grupyZwykle.length === 0 ? (<>
+                  <h2 className="text-sm font-semibold text-ink">Podział na grupy</h2>
                   <div className="flex flex-wrap items-center gap-2">
                     <label htmlFor="liczba-grup" className="text-sm text-slate-600 dark:text-slate-300">Ile grup</label>
                     <input
@@ -1896,95 +1899,30 @@ export default function PanelClient() {
                       </button>
                     )}
                   </div>
-                ) : (
-                  <>
-                    {[...grupyZwykle.map((g) => ({ klucz: g.id, nazwa: nazwaGrupyPelna(g.nazwa), druzyny: wTurnieju.filter((d) => d.grupaId === g.id), bez: false })),
-                      { klucz: 'bez', nazwa: 'Bez grupy', druzyny: wTurnieju.filter((d) => !d.grupaId || !grupyZwykle.some((g) => g.id === d.grupaId)), bez: true }]
-                      .filter((g) => !g.bez || g.druzyny.length > 0)
-                      .map((g) => (
-                        <div key={g.klucz} className={`rounded-xl border p-3 ${g.bez ? 'border-amber-100 bg-amber-50/60 dark:border-amber-900 dark:bg-amber-950/30' : 'border-slate-100 dark:border-slate-700'}`}>
-                          <p className={`text-xs font-semibold ${g.bez ? 'text-amber-700 dark:text-amber-300' : 'text-slate-500 dark:text-slate-300'}`}>
-                            {g.nazwa} · {odmienDruzyny(g.druzyny.length)}
-                          </p>
-                          {g.druzyny.length === 0 && <p className="mt-1 text-sm text-slate-500">Pusta</p>}
-                          <ul className="mt-1 divide-y divide-slate-100 dark:divide-slate-700">
-                            {g.druzyny.map((d) => (
-                              <li key={d.id} className="flex min-h-[44px] items-center gap-2 py-1">
-                                <span className="min-w-0 flex-1 break-words text-sm font-medium text-ink">{d.nazwa}</span>
-                                {/* Przełącznik grupy: po pierwszym rozegranym meczu
-                                    zablokowany, jak układanie terminarza. */}
-                                {rozegranych === 0 && (
-                                  <select
-                                    value={g.bez ? '' : g.klucz}
-                                    onChange={(e) => e.target.value && przeniesDoGrupy(d, e.target.value)}
-                                    aria-label={`Grupa drużyny ${d.nazwa}`}
-                                    className="shrink-0 rounded-lg border border-slate-300 dark:border-slate-600 bg-white px-2 py-1.5 text-xs font-medium dark:bg-slate-700 dark:text-slate-100"
-                                  >
-                                    {g.bez && <option value="">Wybierz…</option>}
-                                    {grupyZwykle.map((x) => <option key={x.id} value={x.id}>Grupa {x.nazwa}</option>)}
-                                  </select>
-                                )}
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
-                      ))}
-                    {rozegranych > 0 ? (
-                      <p className="text-xs text-slate-500">Rozegrano już mecze, więc grup nie da się zmienić.</p>
-                    ) : (
-                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-                        {/* Liczba grup także PO losowaniu (2026-12-20): wcześniej pole
-                            znikało razem z pierwszym podziałem, więc zły podział
-                            (5 grup zamiast 4) dało się tylko powtórzyć, nie poprawić. */}
-                        <label className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
-                          Ile grup
-                          <input
-                            type="number"
-                            min={1}
-                            value={liczbaGrupWybor ?? liczbaGrupDomyslna}
-                            onChange={(e) => setLiczbaGrupWybor(e.target.value === '' ? null : Number(e.target.value))}
-                            onBlur={() => setLiczbaGrupWybor((v) => (v ? Math.max(1, v) : null))}
-                            className={`${inputCls} w-20`}
-                          />
-                        </label>
-                        <button onClick={() => losujGrupy()} className="min-h-[44px] text-sm font-medium text-primary-600">Losuj ponownie</button>
-                        <button onClick={() => losujGrupy(true)} className="min-h-[44px] text-sm font-medium text-primary-600">Ustaw ręcznie od nowa</button>
-                        {mecze.length > 0 && <p className="text-xs text-slate-500">Po zmianie grup wygeneruj terminarz od nowa.</p>}
-                      </div>
-                    )}
-                  </>
+                </>) : (
+                  <GrupyDruzyn
+                    grupy={grupyZwykle}
+                    druzyny={wTurnieju}
+                    rozegrano={rozegranych > 0}
+                    maTerminarz={mecze.length > 0}
+                    liczbaGrup={liczbaGrupWybor ?? liczbaGrupDomyslna}
+                    onLiczbaGrup={setLiczbaGrupWybor}
+                    onPrzenies={przeniesDoGrupy}
+                    onLosuj={() => losujGrupy()}
+                    onUstawRecznie={() => losujGrupy(true)}
+                  />
                 )}
               </div>
             )}
 
             <div id="w-turnieju" className="scroll-mt-32 space-y-2">
-              <h2 className="text-sm font-semibold text-slate-500">W turnieju ({wTurnieju.length})</h2>
-              {/* Wiersz: nazwa (dwie linie, bez wielokropka) i pod nią skład,
-                  po prawej wpisowe i usunięcie. „Link do drużyny” wypadł
-                  (2026-11-21): rozpychał wiersz na telefonie, a link wysyła się
-                  z ekranu drużyny (dotknięcie nazwy). */}
-              {wTurnieju.map((d) => (
-                <div key={d.id} className="flex items-center gap-2 rounded-xl border border-slate-100 dark:border-slate-700 bg-white dark:bg-slate-800 p-3">
-                  <Link prefetch={false} href={`/${sekcjaUrl}/${id}/druzyna/${d.id}`} className="min-w-0 flex-1">
-                    <span className="block line-clamp-2 break-words font-medium text-ink">{d.nazwa}</span>
-                    <span className="block text-xs text-slate-500 dark:text-slate-400">
-                      {d.liczbaZawodnikow ? `${odmienZawodnikow(d.liczbaZawodnikow)} · ` : ''}{d.kapitanId ? 'ma kapitana' : 'bez kapitana'}
-                    </span>
-                  </Link>
-                  {maWpisowe(turniej) && (
-                    <button
-                      onClick={() => przelaczOplacone(d)}
-                      className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${d.wpisoweOplaconeAt ? 'bg-primary-50 text-primary-700' : 'bg-slate-100 text-slate-500'}`}
-                    >
-                      {d.wpisoweOplaconeAt ? 'Opłacone ✓' : 'Nieopłacone'}
-                    </button>
-                  )}
-                  <button onClick={() => usunDruzyneZTurnieju(d)} className="flex h-11 w-11 shrink-0 items-center justify-center text-slate-400 hover:text-red-500" aria-label={`Usuń drużynę ${d.nazwa}`}>
-                    <XIcon className="h-4 w-4" />
-                  </button>
-                </div>
-              ))}
-              {wTurnieju.length === 0 && <p className="text-sm text-slate-400">Jeszcze nikogo.</p>}
+              <ListaDruzynPanelu
+                druzyny={wTurnieju}
+                wpisowe={maWpisowe(turniej)}
+                hrefDruzyny={(druzynaId) => `/${sekcjaUrl}/${id}/druzyna/${druzynaId}`}
+                onOplacone={przelaczOplacone}
+                onUsun={usunDruzyneZTurnieju}
+              />
             </div>
 
             {rezerwa.length > 0 && (

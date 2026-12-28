@@ -6289,8 +6289,14 @@ wyliczona jako szary pas z ikoną; legenda awansu nad tabelami; nagłówek stron
   meczem. Lista „Wpisz wynik” wypadła: terminarz jest tą listą. „Zakończ turniej” pod
   terminarzem.
 - **Podział na grupy w Drużynach:** osobna karta „Podział na grupy” (losowanie, ustawienie
-  ręczne, „Losuj ponownie”) z grupami jedna pod drugą i przełącznikiem grupy przy każdej
-  drużynie (zablokowany po pierwszym rozegranym meczu). Pod nią zwykła lista „W turnieju”:
+  ręczne, „Losuj ponownie”) z grupami jedna pod drugą. **Od 2026-12-28 karta i lista są
+  domyślnie tylko do oglądania** (`GrupyDruzyn.tsx`, `ListaDruzynPanelu.tsx`): organizator
+  bał się dotknąć ekranu z 20 rozwijanymi listami i 20 krzyżykami. Przełącznik grupy,
+  „Losuj ponownie” i „Ustaw ręcznie od nowa” pojawiają się po „Zmień podział” (po pierwszym
+  rozegranym meczu nie ma go wcale), a ostatnie przeniesienie cofa „Cofnij”. Wyjątek:
+  drużyna bez grupy ma wybór od razu, bo czeka na decyzję. Wpisowe i usuwanie drużyny są
+  po „Wpisowe i usuwanie” nad listą; poza tym trybem wiersz tylko otwiera drużynę.
+  Pod nią zwykła lista „W turnieju”:
   nazwa w dwóch liniach, skład, kapitan, wpisowe, usunięcie. „Link do drużyny” wypadł
   z wiersza (2026-11-21, rozpychał go na telefonie); link wysyła się z ekranu drużyny.
 - **Areny w Ustawieniach** (nazwa, dodanie, usunięcie przy dwóch i więcej). Arena to boisko,
