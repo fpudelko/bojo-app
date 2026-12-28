@@ -89,7 +89,7 @@ export default function EventVisibilityFields({
         <ToggleRow
           label={kody ? 'Tylko z potwierdzonym numerem telefonu' : 'Wymagaj numeru telefonu'}
           desc={kody
-            ? 'Przy zapisie gracz jednorazowo potwierdza numer kodem z SMS-a. Zobaczysz ten numer przy nazwisku w składzie, więc masz z nim kontakt'
+            ? 'Gdy ktoś się zapisze, zobaczysz jego numer przy nazwisku, żeby mieć z nim kontakt'
             : 'Zapisze się tylko ktoś, kto poda numer. Zobaczysz go przy nazwisku w składzie, żeby zadzwonić w sprawie meczu'}
           checked={requirePhone}
           onChange={setRequirePhone}

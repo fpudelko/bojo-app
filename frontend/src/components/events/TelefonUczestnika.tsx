@@ -29,7 +29,7 @@ export default function TelefonUczestnika({ telefon, potwierdzony, className = '
         <Phone className="h-3 w-3 shrink-0" /> {telefon}
       </a>
       {potwierdzony !== undefined && (
-        <span className="text-slate-500">{potwierdzony ? 'potwierdzony' : 'niepotwierdzony'}</span>
+        <span className="text-slate-500">{potwierdzony ? 'nr potwierdzony' : 'nr niepotwierdzony'}</span>
       )}
     </span>
   );
