@@ -99,3 +99,14 @@ export function wynikSzybkiSms(http: number, json: unknown): { ok: boolean; id?:
   }
   return { ok: true, id: String(w.id), czesci: Math.max(1, Number(w.parts ?? 1) || 1) };
 }
+
+/** Odpowiedź `GET /account` → zdanie dla administratora. Bez loginu i nazwiska. */
+export function opisKonta(http: number, json: unknown, nadawca: string): { opis?: string; blad?: string } {
+  const k = (json ?? {}) as Record<string, unknown>;
+  if (http === 401 || http === 403) return { blad: `SzybkiSMS odrzuca token GSMSERVICE_TOKEN (${http}).` };
+  if (http !== 200) return { blad: `SzybkiSMS odpowiada błędem ${http}.` };
+  const saldo = typeof k.credit === 'number' ? `${k.credit} ${typeof k.currency === 'string' ? k.currency : ''}`.trim() : null;
+  return {
+    opis: `Połączenie działa.${saldo ? ` Saldo: ${saldo}.` : ''} Nadawca: ${nadawca === '-' ? 'domyślny bramki' : nadawca}.`,
+  };
+}

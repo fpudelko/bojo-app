@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Loader2, RefreshCw } from 'lucide-react';
 import Header from '@/components/layout/Header';
 import { useAdmin } from '@/lib/admin';
-import { stanSms, type StanSms, type WierszSms } from '@/lib/sms';
+import { sprawdzPolaczenieSms, stanSms, type StanSms, type WierszSms } from '@/lib/sms';
 
 const TRYB: Record<StanSms['tryb'], string> = {
   wylaczony: 'Wyłączone',
@@ -38,6 +38,9 @@ export default function AdminSmsPage() {
   const jestAdmin = useAdmin();
   const [stan, setStan] = useState<StanSms | null>(null);
   const [blad, setBlad] = useState<string | null>(null);
+
+  const [sprawdzam, setSprawdzam] = useState(false);
+  const [polaczenie, setPolaczenie] = useState<{ ok: boolean; opis: string } | null>(null);
 
   const wczytaj = useCallback(async () => {
     setBlad(null);
@@ -93,6 +96,25 @@ export default function AdminSmsPage() {
                     <dd className="font-semibold text-ink">{stan.wypisani}</dd>
                   </div>
                 </dl>
+
+                <button
+                  type="button"
+                  disabled={sprawdzam}
+                  onClick={async () => {
+                    setSprawdzam(true);
+                    setPolaczenie(null);
+                    setPolaczenie(await sprawdzPolaczenieSms().catch(() => ({ ok: false, opis: 'Nie udało się sprawdzić.' })));
+                    setSprawdzam(false);
+                    void wczytaj();
+                  }}
+                  className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-slate-200 px-4 text-sm font-semibold text-ink transition hover:bg-slate-50 disabled:opacity-60"
+                >
+                  {sprawdzam && <Loader2 className="h-4 w-4 animate-spin" />}
+                  {sprawdzam ? 'Sprawdzam…' : 'Sprawdź połączenie (nie wysyła SMS-a)'}
+                </button>
+                <p role="status" className={`mb-6 mt-2 text-sm ${polaczenie && !polaczenie.ok ? 'text-red-600' : 'text-slate-600'}`}>
+                  {polaczenie?.opis}
+                </p>
 
                 <h2 className="mb-2 font-semibold text-ink">Ostatnie 50</h2>
                 {stan.ostatnie.length === 0 ? (

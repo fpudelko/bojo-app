@@ -191,6 +191,44 @@ INSERT INTO konfiguracja_sms VALUES ('limit_kodow_dzienny', '2');
 SET ROLE anon;
 SELECT _k('limit dzienny też', wyslij_kod_telefonu(:K_M::uuid, '502000010')->>'stan', 'awaria');
 
+-- ---- Diagnoza (`237`): odmowa funkcji ma powód, a nie wieczne „Wysyłany" ------
+RESET ROLE;
+DELETE FROM konfiguracja_sms WHERE klucz = 'limit_kodow_dzienny';
+CREATE TABLE IF NOT EXISTS net._http_response (id BIGINT, status_code INT, content TEXT, error_msg TEXT);
+SET ROLE anon;
+SELECT wyslij_kod_telefonu(:K_M::uuid, '502000011')->>'id' AS kod11 \gset
+SELECT _k('bez odpowiedzi kod jest w drodze', stan_kodu_telefonu(:'kod11'::uuid), 'w_drodze');
+RESET ROLE;
+INSERT INTO net._http_response SELECT s.http_id, 401, 'Zły sekret' FROM kody_telefonu k JOIN sms_kolejka s ON s.id = k.kolejka_id WHERE k.id = :'kod11'::uuid;
+SET ROLE anon;
+SELECT _k('zły sekret od razu jest awarią, bez czekania 40 s', stan_kodu_telefonu(:'kod11'::uuid), 'awaria');
+SELECT _k_pada('gość nie sprawdzi połączenia', 'SELECT sprawdz_sms()', 'permission denied');
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub', :K_G1, false);
+SELECT _k_pada('zwykły gracz też nie', 'SELECT sprawdz_sms()', 'Tylko dla administratora');
+RESET ROLE;
+SELECT _k('powód jest w dzienniku', (SELECT (blad LIKE 'Zły sekret%')::text FROM sms_kolejka s JOIN kody_telefonu k ON k.kolejka_id = s.id WHERE k.id = :'kod11'::uuid), 'true');
+SELECT _k('i w zgłoszeniach', (SELECT count(*)::text FROM zgloszenia_bledow WHERE odcisk LIKE 'sms-odmowa-%'), '1');
+UPDATE profiles SET is_admin = true WHERE id = :K_G2::uuid;
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub', :K_G2, false);
+SELECT sprawdz_sms() AS spr \gset
+RESET ROLE;
+DELETE FROM net._http_response;
+SET ROLE authenticated;
+SELECT _k('sprawdzenie czeka na odpowiedź', wynik_sprawdzenia_sms(:spr)->>'stan', 'czeka');
+RESET ROLE;
+INSERT INTO net._http_response VALUES (:spr, 200, '{"test":true,"blad":"SzybkiSMS odrzuca token"}');
+SET ROLE authenticated;
+SELECT _k('zły token to błąd z powodem', wynik_sprawdzenia_sms(:spr)->>'opis', 'Sekret jest dobry. SzybkiSMS odrzuca token');
+RESET ROLE;
+UPDATE net._http_response SET content = '{"test":true,"opis":"Połączenie działa."}';
+SET ROLE authenticated;
+SELECT _k('działa', wynik_sprawdzenia_sms(:spr)->>'stan', 'ok');
+SET ROLE anon;
+SELECT set_config('request.jwt.claim.sub', '', false);
+SELECT _k('po udanym sprawdzeniu numer znów dostaje kod', wyslij_kod_telefonu(:K_M::uuid, '502000011')->>'stan', 'wyslany');
+
 -- ---- Kto co widzi ------------------------------------------------------------
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', :K_ORG, false);

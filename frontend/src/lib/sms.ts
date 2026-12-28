@@ -101,3 +101,18 @@ export async function stanSms(): Promise<StanSms> {
   if (error) throw new Error(error.message);
   return data as StanSms;
 }
+
+/**
+ * „Sprawdź połączenie" (migracja `237`): sekret, wdrożenie funkcji, token i saldo,
+ * bez wysyłania SMS-a. Baza dostaje odpowiedź po chwili, więc pytamy do skutku.
+ */
+export async function sprawdzPolaczenieSms(): Promise<{ ok: boolean; opis: string }> {
+  const { data: id, error } = await supabase.rpc('sprawdz_sms');
+  if (error) return { ok: false, opis: error.message };
+  for (let i = 0; i < 12; i += 1) {
+    await new Promise((r) => setTimeout(r, 1500));
+    const { data } = await supabase.rpc('wynik_sprawdzenia_sms', { p_id: id });
+    if (data?.stan === 'ok' || data?.stan === 'blad') return { ok: data.stan === 'ok', opis: data.opis };
+  }
+  return { ok: false, opis: 'Funkcja wyslij-sms nie odpowiedziała. Sprawdź „url" w konfiguracja_sms.' };
+}

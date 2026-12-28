@@ -43,7 +43,11 @@ i zapisuje wynik w `sms_kolejka`. Zasady: [docs/sms-plan.md](../../../docs/sms-p
 
 ## Gdy SMS nie przychodzi
 
+**Zacznij od „Sprawdź połączenie" w `/admin/sms`**: sprawdza sekret, wdrożenie, token
+i saldo, niczego nie wysyła i mówi, co poprawić. Udane sprawdzenie kasuje też 30-minutową
+pamięć awarii, przez którą kolejny zapis przechodziłby bez kodu.
+
 `/admin/sms` pokazuje status i powód. „Wysłany" znaczy, że bramka przyjęła wiadomość;
 czy dotarła na telefon, widać w panelu SzybkiSMS. „Wysyłany" przez dłużej niż 10 minut
-zmienia się w „Niepewny": funkcja nie odpowiedziała, zwykle brak wdrożenia albo zły sekret.
+zmienia się w „Niepewny": funkcja nie odpowiedziała. Zły sekret i brak wdrożenia są opisane wprost (`237`).
 Kod bez odpowiedzi po 40 sekundach jest awarią: zapis przechodzi, a numer jest „niepotwierdzony".
