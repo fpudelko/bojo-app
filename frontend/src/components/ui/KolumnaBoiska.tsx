@@ -7,13 +7,13 @@ import { sportLabel } from '@/lib/sports';
 
 const RAMKA = 'M8 8H96V152H8Z';
 const PILKA = `${RAMKA}M8 80H96M30 8V30H74V8M30 152V130H74V152M30 80a22 22 0 1 0 44 0a22 22 0 1 0-44 0`;
-// Halls get a brick floor, not blue: blue means "full" and "needs approval".
+// Other halls get a brick floor, not blue: blue means "full" and "needs approval".
 // Both ramps are dark enough for the amber hour on top.
 const MURAWA = 'linear-gradient(155deg, #125434, #0c3d25)';
 const HALA = 'linear-gradient(155deg, #6f371e, #4a2212)';
 
 // Indoor volleyball in the colours of a real competition floor: orange court,
-// green free zone. 9 x 18 m in scale, attack lines 3 m from the net. Amber text
+// blue free zone (owner's pick, 2026-12-28; decoration, not the "full" status). 9 x 18 m in scale, attack lines 3 m from the net. Amber text
 // drowns on orange, so this court brings its own accent (`--akcent-boiska`).
 const SIATKOWKA = 'M16 8H88V152H16Z';
 
@@ -35,7 +35,7 @@ const BOISKA: Record<string, Boisko | undefined> = {
   'piłka nożna': { tlo: MURAWA, linie: PILKA },
   futsal: { tlo: MURAWA, linie: PILKA },
   'siatkówka': {
-    tlo: 'linear-gradient(155deg, #14705a, #0d5141)',
+    tlo: 'linear-gradient(155deg, #1f5fa8, #174a86)',
     linie: SIATKOWKA,
     linieAtaku: 'M16 56H88M16 104H88',
     siatka: true,
