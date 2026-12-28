@@ -36,7 +36,7 @@ export default function PrywatnosePage() {
             <li>
               <strong>Numer telefonu</strong>: opcjonalny, podawany wyłącznie za wyraźną
               zgodą. Jeśli organizator meczu wymaga numeru, widzi go przy Twoim zapisie,
-              żeby mieć z Tobą kontakt. Przy zapisie na taki mecz możemy wysłać Ci SMS
+              żeby mieć z Tobą kontakt. Przy zapisie na taki mecz wysyłamy Ci SMS
               z kodem, żeby sprawdzić, że numer jest Twój. Powiadomienia SMS o meczach
               nie są jeszcze uruchomione. Numer z konta możesz w każdej chwili usunąć
               w Profilu.

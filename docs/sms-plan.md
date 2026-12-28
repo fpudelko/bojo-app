@@ -1,7 +1,7 @@
 # SMS w Bojo: kod potwierdzający numer i wiadomości do gości
 
-> **Status (2026-12-28): kod potwierdzający numer (`236`) i SMS-y do gości (`224`)
-> zbudowane, oba WYŁĄCZONE.** Kody ruszają pierwsze. Do działania brakuje kroków z §6.
+> **Status (2026-12-28): kod potwierdzający numer (`236`) WŁĄCZONY dla wszystkich**, po
+> udanej próbie na prawdziwym numerze. SMS-y o meczu do gości (`224`) zbudowane, WYŁĄCZONE.
 > Bramka: SzybkiSMS (dawniej GSMService) przez API, konto prywatne. SMSAPI odpadło:
 > przyjmuje tylko firmy i jest droższe. Telefon z kartą SIM (Brama SMS, SMSGate)
 > odrzucony jako kanał produkcyjny: jeden telefon to jeden punkt awarii, a operator może
@@ -161,10 +161,9 @@ zostały w bazie, bo ich kasowanie wymagałoby ręcznej migracji.
 | oferta wygasająca nocą idzie w nocy | gość z samym numerem nie dostaje oferty 22–7 | kolejka proponuje miejsce następnej osobie, która ma inny kanał; rano wraca do niego |
 | raport doręczenia | tylko przyjęcie przez bramkę | doręczenie widać w panelu SzybkiSMS; własny odbiór raportów to dodatkowy publiczny adres |
 
-**Zostaje do zrobienia przy włączeniu dla wszystkich:** zmienić zdania „Bojo nie wysyła
-SMS-ów” w `content/faq.ts`, `content/jakDziala.ts`, `content/oBojo.ts`,
-`content/dlaczego.ts`, `public/llms.txt` i `docs/llm-context.md` (razem z testem w
-`tresciStron.test.ts`). Do tego czasu są prawdziwe, więc zostały.
+**Zdania publiczne mówią dziś o samym kodzie** (2026-12-28). Przy włączeniu SMS-ów o meczu
+do zmiany: `content/faq.ts`, `content/jakDziala.ts`, `content/oBojo.ts`, `public/llms.txt`,
+`docs/llm-context.md` i testy w `tresciStron.test.ts`.
 
 **Polityka prywatności też czeka (właściciel, 2026-12-23: do konfiguracji bramki wszystko
 ukryte).** Przed włączeniem w `app/prywatnosc/page.tsx`: §2 opisać osobną zgodę na SMS,
