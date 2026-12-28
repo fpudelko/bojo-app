@@ -43,10 +43,15 @@ ekrany w `ekrany/*.tsx`. Wszystko statyczne: zero zapytań do bazy, dane zmyślo
 
 Ekrany `sparing-*` (`ekrany/sparingi.tsx`) to projekt nowej funkcji, nie nowy wygląd.
 Ustalone z właścicielem: ogłoszenia stoją między otwartymi meczami w „Szukaj”, wszystkie
-sporty z filtrów, na start drużyny 18+. Ogłoszenie wystawia zawsze OSOBA, a ekipa jest
-opcjonalna: można podać samą nazwę drużyny spoza Bojo, a „załóż ekipę” podpowiadamy po
-publikacji (delikatnie) i po dogadaniu (wyraźnie). Po wyborze rywala powstaje zwykły
-prywatny mecz; osobne limity i składy dwóch ekip dopiero, gdy sparingi się przyjmą.
+sporty z filtrów, na start drużyny 18+. Ogłoszenie wystawia OSOBA i podaje samą nazwę
+drużyny; istniejąca ekipa jest tylko skrótem, który tę nazwę wypełnia.
+
+**Nie wciskamy ekipy** (uwaga właściciela po pierwszej wersji). Kapitan zbiera SKŁAD na ten
+sparing: osobny link dla swoich, limit miejsc na stronę, dopisywanie ręczne, także zanim
+znajdzie się rywal. „Zapisz ten skład jako ekipę” to jedna cicha linijka pod składem,
+widoczna dopiero, gdy zebrała się ponad połowa. Nie ma jej w formularzu, po publikacji ani
+w oknie wyboru rywala. Wniosek dla budowy: dwa składy z osobnymi limitami i kapitanami
+należą do PIERWSZEJ wersji, zwykły mecz ze wspólną pulą nie wystarczy.
 Istniejące alerty nie wysyłają sparingów bez zgody.
 
 ## Otwarte decyzje

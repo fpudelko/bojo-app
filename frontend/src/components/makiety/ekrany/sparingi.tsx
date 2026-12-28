@@ -92,31 +92,21 @@ function DolnyPasek({ children }: { children: ReactNode }) {
   );
 }
 
-/** "Who is playing": shared by the ad form and by the "Zagramy" sheet. */
-function KtoGra({ kto, ustaw, nazwa, ustawNazwe, opis, ustawOpis }: { kto: Kto; ustaw: (k: Kto) => void; nazwa: string; ustawNazwe: (s: string) => void; opis: string; ustawOpis: (s: string) => void }) {
+/** Team name, one field. An existing ekipa is only a shortcut that fills it in. */
+function PoleDruzyny({ nazwa, ustaw }: { nazwa: string; ustaw: (s: string) => void }) {
   return (
-    <div className="flex flex-col gap-2.5">
-      <div role="radiogroup" aria-label="Kto gra?" className="flex flex-col gap-2.5">
-        <Wybor zaznaczony={kto === 'ekipa'} onClick={() => ustaw('ekipa')} ikona="ludzie" tytul="Czwartek Rataje" opis="Twoja ekipa w Bojo, 14 osób" />
-        <Wybor zaznaczony={kto === 'druzyna'} onClick={() => ustaw('druzyna')} ikona="plus" tytul="Mam drużynę, ale nie w Bojo" opis="Wystarczy nazwa. Ekipę możesz założyć później" />
+    <div className="flex flex-col gap-2">
+      <label className={`flex flex-col gap-1.5 text-[15px] font-semibold ${T.jasny}`}>
+        Nazwa drużyny
+        <input value={nazwa} onChange={(e) => ustaw(e.target.value)} placeholder="np. FC Winogrady" className={`${poleTekstowe} font-normal`} />
+      </label>
+      <div className={`flex flex-wrap items-center gap-2 text-[13px] ${T.przygaszony}`}>
+        Twoja ekipa:
+        <Pigulka zaznaczona={nazwa === 'Czwartek Rataje'} onClick={() => ustaw('Czwartek Rataje')}>Czwartek Rataje</Pigulka>
       </div>
-      {kto === 'druzyna' && (
-        <div className="flex flex-col gap-2.5">
-          <label className={`flex flex-col gap-1.5 text-sm ${T.jasny}`}>
-            Nazwa drużyny
-            <input value={nazwa} onChange={(e) => ustawNazwe(e.target.value)} placeholder="np. FC Winogrady" className={poleTekstowe} />
-          </label>
-          <label className={`flex flex-col gap-1.5 text-sm ${T.jasny}`}>
-            Kilka słów o was (opcjonalnie)
-            <textarea value={opis} onChange={(e) => ustawOpis(e.target.value)} rows={2} placeholder="np. gramy razem 3 lata, co czwartek na Ratajach" className={poleTekstowe} />
-          </label>
-        </div>
-      )}
     </div>
   );
 }
-
-type Kto = 'ekipa' | 'druzyna';
 
 // ------------------------------------------------------------------ the list
 
@@ -201,10 +191,8 @@ export function SparingLista() {
 export function SparingOgloszenie() {
   const [okno, setOkno] = useState(false);
   const [wyslane, setWyslane] = useState(false);
-  const [kto, setKto] = useState<Kto>('ekipa');
   const [nazwa, setNazwa] = useState('');
-  const [opis, setOpis] = useState('');
-  const brakNazwy = kto === 'druzyna' && !nazwa.trim();
+  const brakNazwy = !nazwa.trim();
   return (
     <Ekran zDolem>
       <GornaNawigacja aktywna="szukaj" />
@@ -229,7 +217,7 @@ export function SparingOgloszenie() {
         <section className={`${T.karta} flex flex-col gap-2 p-4`}>
           <Nadtytul>Kto wystawia</Nadtytul>
           <div className="text-[15px] font-semibold">Kuba Maj, FC Winogrady</div>
-          <div className={`text-[13px] ${T.przygaszony}`}>Drużyna spoza Bojo · Kuba ma 12 rozegranych meczów w Bojo</div>
+          <div className={`text-[13px] ${T.przygaszony}`}>Kuba ma 12 rozegranych meczów w Bojo</div>
           <p className={`text-[15px] ${T.jasny}`}>Gramy razem 3 lata, głównie czwartki. Szukamy kogoś na wyrównany mecz, bez spiny.</p>
         </section>
       </Kolumna>
@@ -245,10 +233,10 @@ export function SparingOgloszenie() {
       </DolnyPasek>
       {okno && (
         <Okno tytul="Kto zagra z FC Winogrady?" zamknij={() => setOkno(false)}>
-          <KtoGra kto={kto} ustaw={setKto} nazwa={nazwa} ustawNazwe={setNazwa} opis={opis} ustawOpis={setOpis} />
+          <PoleDruzyny nazwa={nazwa} ustaw={setNazwa} />
           <label className={`flex flex-col gap-1.5 text-sm ${T.jasny}`}>
             Wiadomość do Kuby (opcjonalnie)
-            <textarea rows={2} placeholder="np. pasuje nam, mamy swoje koszulki" className={poleTekstowe} />
+            <textarea rows={2} placeholder="np. gramy razem od roku, mamy swoje koszulki" className={poleTekstowe} />
           </label>
           <button type="button" disabled={brakNazwy} onClick={() => { setWyslane(true); setOkno(false); window.scrollTo(0, 0); }} className={`${T.akcja} w-full disabled:opacity-40`}>Wyślij zgłoszenie</button>
           {brakNazwy && <p className={`text-center text-[13px] ${T.przygaszony}`}>Podaj nazwę drużyny, żeby wysłać.</p>}
@@ -261,7 +249,6 @@ export function SparingOgloszenie() {
 // --------------------------------------------------------- creating the ad
 
 export function SparingNowy() {
-  const [kto, setKto] = useState<Kto>('druzyna');
   const [nazwa, setNazwa] = useState('FC Winogrady');
   const [opis, setOpis] = useState('');
   const [sport, setSport] = useState(SPORTY[0]);
@@ -270,9 +257,8 @@ export function SparingNowy() {
   const [kiedy, setKiedy] = useState('Weekendy');
   const [poziom, setPoziom] = useState(1);
   const [gotowe, setGotowe] = useState(false);
-  const [ekipa, setEkipa] = useState(false);
 
-  const druzyna = kto === 'ekipa' ? 'Czwartek Rataje' : nazwa.trim();
+  const druzyna = nazwa.trim();
   const podglad: SparingNaLiscie = {
     sport: sport.id, format, poziom: POZIOMY[poziom].nazwa, kto: druzyna || 'Twoja drużyna',
     godzina: staly ? '18:00' : kiedy, dzien: staly ? 'Sob. 9 sty' : 'do ustalenia',
@@ -283,25 +269,13 @@ export function SparingNowy() {
     return (
       <Ekran zDolem>
         <Kolumna className="flex flex-col gap-5 pt-10">
-          <h1 className="font-display text-[38px] font-extrabold leading-none tracking-[-0.02em]">Ogłoszenie wisi. Wyślij je dalej.</h1>
-          <p className={T.jasny}>Wrzuć link na grupę na Facebooku albo do znajomych kapitanów. Zgłoszenia zbiorą się w jednym miejscu.</p>
+          <h1 className="font-display text-[38px] font-extrabold leading-none tracking-[-0.02em]">Ogłoszenie wisi. Wyślij je kapitanom.</h1>
+          <p className={T.jasny}>Wrzuć link na grupę na Facebooku albo do znajomych drużyn. Zgłoszenia zbiorą się w jednym miejscu.</p>
           <KartaSparingu s={podglad} />
           <button type="button" className={`${T.akcja} w-full`}><Ikona nazwa="udostepnij" />Wyślij link</button>
-          {kto === 'druzyna' && (
-            <section className={`${T.karta} flex flex-col gap-3 p-4`}>
-              {ekipa ? (
-                <div role="status"><div className="font-semibold">Ekipa {druzyna} gotowa</div><p className={`mt-1 text-sm ${T.jasny}`}>Jest już podpięta pod ogłoszenie. Link do zaproszenia ludzi znajdziesz na stronie ekipy.</p></div>
-              ) : (
-                <>
-                  <div><div className="font-semibold">Zrób z {druzyna} ekipę w Bojo</div><p className={`mt-1 text-sm ${T.jasny}`}>Rywale zobaczą, z kim grają, a Ty zbierzesz skład jednym linkiem.</p></div>
-                  <button type="button" onClick={() => setEkipa(true)} className={T.akcjaDruga}>Załóż ekipę</button>
-                </>
-              )}
-            </section>
-          )}
           <button type="button" onClick={() => setGotowe(false)} className={`min-h-[44px] text-sm underline ${T.przygaszony}`}>Wróć do formularza</button>
         </Kolumna>
-        <DolnyPasek><Link href={m('sparing-zgloszenia')} className={`${T.akcjaDruga} w-full`}>Zobacz, jak wyglądają zgłoszenia</Link></DolnyPasek>
+        <DolnyPasek><Link href={m('sparing-zgloszenia')} className={`${T.akcjaDruga} w-full`}>Przejdź do sparingu</Link></DolnyPasek>
       </Ekran>
     );
   }
@@ -315,7 +289,7 @@ export function SparingNowy() {
           <span aria-current="page" className="flex min-h-[44px] items-center justify-center rounded-[10px] bg-primary-700">Sparing</span>
           <Link href={m('turnieje')} className={`flex min-h-[44px] items-center justify-center ${T.jasny}`}>Turniej</Link>
         </nav>
-        <Grupa tytul="Kto gra?"><KtoGra kto={kto} ustaw={setKto} nazwa={nazwa} ustawNazwe={setNazwa} opis={opis} ustawOpis={setOpis} /></Grupa>
+        <PoleDruzyny nazwa={nazwa} ustaw={setNazwa} />
         <Grupa tytul="W co?">
           <div className="grid grid-cols-2 gap-2.5">
             {SPORTY.map((s) => <Wybor key={s.id} zaznaczony={sport.id === s.id} onClick={() => { setSport(s); setFormat(s.formaty[0]); }} ikona={s.ikona} tytul={s.nazwa} />)}
@@ -347,6 +321,10 @@ export function SparingNowy() {
             {POZIOMY.map((p, i) => <Wybor key={p.nazwa} zaznaczony={poziom === i} onClick={() => setPoziom(i)} tytul={p.nazwa} opis={p.opis} />)}
           </div>
         </Grupa>
+        <label className={`flex flex-col gap-1.5 text-[15px] font-semibold ${T.jasny}`}>
+          Kilka słów o was (opcjonalnie)
+          <textarea value={opis} onChange={(e) => setOpis(e.target.value)} rows={2} placeholder="np. gramy razem 3 lata, szukamy wyrównanego meczu" className={`${poleTekstowe} font-normal`} />
+        </label>
         <Grupa tytul="Tak zobaczą to inni"><KartaSparingu s={podglad} /></Grupa>
         <p className={`pb-6 text-[13px] ${T.przygaszony}`}>Sparingi są na razie dla drużyn dorosłych (18+). Ogłoszenie {staly ? 'znika po terminie meczu' : 'znika po 30 dniach'} albo gdy wybierzesz rywala.</p>
       </Kolumna>
@@ -355,77 +333,133 @@ export function SparingNowy() {
   );
 }
 
-// ------------------------------------------- the author picks an opponent
+// ------------------------ the author's page: opponents and own squad, one place
 
 const ZGLOSZENIA = [
-  { nazwa: 'Czwartek Rataje', kto: 'Marek Nowak', skad: 'Ekipa w Bojo · 14 osób · 31 meczów', tekst: 'Pasuje nam termin, mamy żółte koszulki.' },
-  { nazwa: 'Orły Piątkowo', kto: 'Tomek Lis', skad: 'Drużyna spoza Bojo', tekst: 'Gramy razem od wiosny, chętnie się sprawdzimy.' },
-  { nazwa: 'Dębiec Team', kto: 'Paweł Kania', skad: 'Ekipa w Bojo · 9 osób · 6 meczów', tekst: '' },
+  { nazwa: 'Czwartek Rataje', kto: 'Marek Nowak, 31 meczów w Bojo', tekst: 'Pasuje nam termin, mamy żółte koszulki.' },
+  { nazwa: 'Orły Piątkowo', kto: 'Tomek Lis, nowy w Bojo', tekst: 'Gramy razem od wiosny, chętnie się sprawdzimy.' },
+  { nazwa: 'Dębiec Team', kto: 'Paweł Kania, 6 meczów w Bojo', tekst: '' },
 ];
+
+const MIEJSC = 7;
+const ZAPISANI = ['Bartek W.', 'Olek P.', 'Michał Z.', 'Darek S.', 'Igor N.'];
+
+/** One side of the match: who plays, how to add more. */
+function MojSklad({ sklad, dodaj }: { sklad: string[]; dodaj: (nowi: string[]) => void }) {
+  const [reczne, setReczne] = useState(false);
+  const [imie, setImie] = useState('');
+  const [ekipa, setEkipa] = useState(false);
+  const wolne = MIEJSC - sklad.length;
+  const dopisz = () => { if (imie.trim() && wolne > 0) { dodaj([imie.trim()]); setImie(''); } };
+  return (
+    <section aria-label="Twój skład" className={`${T.karta} flex flex-col gap-4 p-4`}>
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 className="text-lg font-semibold">Twój skład</h2>
+        <span className="font-display text-2xl font-extrabold">{sklad.length}/{MIEJSC}</span>
+      </div>
+      <ul className="flex flex-wrap gap-2">
+        {sklad.map((o, i) => <li key={`${o}-${i}`} className={`rounded-full border px-3 py-1.5 text-sm ${T.ramka}`}>{o}</li>)}
+        {wolne > 0 && <li className={`rounded-full border border-dashed border-[#4f7a62] px-3 py-1.5 text-sm ${T.przygaszony}`}>Wolne miejsca: {wolne}</li>}
+      </ul>
+      {wolne > 0 && (
+        <>
+          <button type="button" onClick={() => dodaj(ZAPISANI.filter((o) => !sklad.includes(o)).slice(0, wolne))} className={`${T.akcjaDruga} w-full`}><Ikona nazwa="udostepnij" rozmiar={18} />Wyślij link swoim</button>
+          {reczne ? (
+            <form onSubmit={(e) => { e.preventDefault(); dopisz(); }} className="flex gap-2">
+              <input aria-label="Imię zawodnika" value={imie} onChange={(e) => setImie(e.target.value)} placeholder="Imię" className={`${poleTekstowe} min-w-0 flex-1`} />
+              <button type="submit" className={T.akcjaDruga}>Dopisz</button>
+            </form>
+          ) : (
+            <button type="button" onClick={() => setReczne(true)} className={`min-h-[44px] text-sm underline ${T.przygaszony}`}>Dopisz kogoś ręcznie</button>
+          )}
+        </>
+      )}
+      {sklad.length > MIEJSC / 2 && (
+        <div className={`border-t pt-2 ${T.ramka}`}>
+          {ekipa
+            ? <p role="status" className={`py-2.5 text-sm ${T.jasny}`}>Zapisane. FC Winogrady znajdziesz w zakładce Ekipy.</p>
+            : <button type="button" onClick={() => setEkipa(true)} className={`min-h-[44px] text-left text-sm ${T.przygaszony}`}>Gracie częściej? <span className="underline">Zapisz ten skład jako ekipę</span></button>}
+        </div>
+      )}
+    </section>
+  );
+}
 
 export function SparingZgloszenia() {
   const [pytam, setPytam] = useState<string | null>(null);
   const [rywal, setRywal] = useState<string | null>(null);
-  const [ekipa, setEkipa] = useState(false);
-
-  if (rywal) {
-    return (
-      <Ekran zDolem>
-        <Kolumna className="flex flex-col gap-5 pt-10">
-          <Nadtytul>Sparing dogadany</Nadtytul>
-          <h1 className="font-display text-[42px] font-extrabold leading-none tracking-[-0.02em]">FC Winogrady<br /><span className={T.przygaszony}>kontra</span><br />{rywal}</h1>
-          <p className={T.jasny}>Sobota, 9 stycznia, 18:00 · Orlik Winogrady</p>
-          <section className={`${T.karta} flex flex-col gap-3 p-4`}>
-            {ekipa ? (
-              <>
-                <div role="status"><div className="text-lg font-semibold">Ekipa gotowa. Zaproś ludzi.</div><p className={`mt-1 text-sm ${T.jasny}`}>Kto wejdzie z linku, dołącza do ekipy i od razu widzi mecz z {rywal}.</p></div>
-                <button type="button" className={`${T.akcja} w-full`}><Ikona nazwa="udostepnij" />Wyślij link ekipie</button>
-              </>
-            ) : (
-              <>
-                <div><div className="text-lg font-semibold">Teraz zbierz skład</div><p className={`mt-1 text-sm ${T.jasny}`}>Zrób z FC Winogrady ekipę. Nazwę, sport i miasto już mamy, zostaje wysłanie linku.</p></div>
-                <button type="button" onClick={() => setEkipa(true)} className={`${T.akcja} w-full`}>Załóż ekipę i zbierz skład</button>
-                <button type="button" className={`${T.akcjaDruga} w-full`}>Wyślij sam link do meczu</button>
-              </>
-            )}
-          </section>
-          <Link href={m('rozmowa')} className={`${T.akcjaDruga} w-full`}><Ikona nazwa="czat" rozmiar={18} />Napisz do kapitana rywali</Link>
-          <button type="button" onClick={() => { setRywal(null); setEkipa(false); }} className={`min-h-[44px] text-sm underline ${T.przygaszony}`}>Wróć do zgłoszeń</button>
-        </Kolumna>
-        <DolnyPasek><Link href={m('mecz-organizator')} className={`${T.akcjaDruga} w-full`}>Otwórz mecz</Link></DolnyPasek>
-      </Ekran>
-    );
-  }
-
+  const [sklad, setSklad] = useState(['Kuba M. (Ty)']);
   return (
     <Ekran zDolem>
       <GornaNawigacja aktywna="mecze" />
-      <Kolumna className="flex flex-col gap-4 md:max-w-2xl md:py-6">
-        <div className="-mx-5"><Naglowek tytul="Wybierz rywala" wstecz={m('sparing-lista')} /></div>
-        <p className={T.jasny}>Zgłosiły się 3 drużyny na sobotę, 9 stycznia, 18:00.</p>
-        {ZGLOSZENIA.map((z) => (
-          <article key={z.nazwa} className={`${T.karta} flex flex-col gap-3 p-4`}>
-            <div>
-              <h2 className="text-lg font-semibold">{z.nazwa}</h2>
-              <div className={`text-[13px] ${T.przygaszony}`}>{z.skad}</div>
-              <div className={`text-[13px] ${T.przygaszony}`}>Kapitan: {z.kto}</div>
-            </div>
-            {z.tekst && <p className={`text-[15px] ${T.jasny}`}>„{z.tekst}”</p>}
-            <div className="flex gap-2.5">
-              <Link href={m('rozmowa')} className={`${T.akcjaDruga} flex-1`}>Napisz</Link>
-              <button type="button" onClick={() => setPytam(z.nazwa)} className="flex min-h-[48px] flex-1 items-center justify-center rounded-[12px] bg-primary-700 text-[15px] font-bold hover:bg-primary-600">Gramy z nimi</button>
-            </div>
-          </article>
-        ))}
+      <Kolumna className="flex flex-col gap-5 md:max-w-2xl md:py-6">
+        <div className="-mx-5 -mb-3"><Naglowek wstecz={m('sparing-lista')} /></div>
+        <div className="flex flex-col items-start gap-3">
+          <PlakietkaSparing />
+          <h1 className="font-display text-[36px] font-extrabold leading-none tracking-[-0.02em]">
+            FC Winogrady<br /><span className={T.przygaszony}>{rywal ? `kontra ${rywal}` : 'szuka rywala'}</span>
+          </h1>
+          <p className={T.jasny}>Sobota, 9 stycznia, 18:00 · Orlik Winogrady</p>
+        </div>
+        {rywal ? (
+          <section aria-label="Rywal" className={`${T.karta} flex items-center justify-between gap-3 p-4`}>
+            <div className="min-w-0"><h2 className="truncate text-lg font-semibold">{rywal}</h2><div className={`text-[13px] ${T.przygaszony}`}>Skład rywala: 4/{MIEJSC}</div></div>
+            <Link href={m('rozmowa')} className={T.akcjaDruga}>Napisz</Link>
+          </section>
+        ) : (
+          <section aria-label="Zgłoszenia rywali" className="flex flex-col gap-2.5">
+            <h2 className="text-lg font-semibold">Chcą z wami zagrać: 3</h2>
+            {ZGLOSZENIA.map((z) => (
+              <article key={z.nazwa} className={`${T.karta} flex flex-col gap-2.5 p-4`}>
+                <div><h3 className="font-semibold">{z.nazwa}</h3><div className={`text-[13px] ${T.przygaszony}`}>{z.kto}</div></div>
+                {z.tekst && <p className={`text-[15px] ${T.jasny}`}>„{z.tekst}”</p>}
+                <div className="flex gap-2.5">
+                  <Link href={m('rozmowa')} className={`${T.akcjaDruga} flex-1`}>Napisz</Link>
+                  <button type="button" onClick={() => setPytam(z.nazwa)} className="flex min-h-[48px] flex-1 items-center justify-center rounded-[12px] bg-primary-700 text-[15px] font-bold hover:bg-primary-600">Gramy z nimi</button>
+                </div>
+              </article>
+            ))}
+          </section>
+        )}
+        <MojSklad sklad={sklad} dodaj={(nowi) => setSklad((x) => [...x, ...nowi])} />
+        <Link href={m('sparing-dla-zawodnika')} className={`min-h-[44px] text-center text-[13px] underline ${T.przygaszony}`}>Makieta: zobacz, co widzi zawodnik po wejściu z linku</Link>
       </Kolumna>
       <DolnaNawigacja aktywna="mecze" />
       {pytam && (
         <Okno tytul={`Gracie z ${pytam}?`} zamknij={() => setPytam(null)}>
-          <p className={T.jasny}>Powstanie prywatny mecz, a obaj kapitanowie dostaną do niego link. Pozostałe dwie drużyny dowiedzą się, że termin jest już zajęty.</p>
+          <p className={T.jasny}>Ogłoszenie zniknie z listy, a pozostałe dwie drużyny dowiedzą się, że termin jest zajęty. Każdy kapitan zbiera swój skład.</p>
           <button type="button" onClick={() => { setRywal(pytam); setPytam(null); window.scrollTo(0, 0); }} className={`${T.akcja} w-full`}>Tak, gramy</button>
           <button type="button" onClick={() => setPytam(null)} className={`${T.akcjaDruga} w-full`}>Jeszcze nie</button>
         </Okno>
       )}
+    </Ekran>
+  );
+}
+
+// ------------------------------------ a team member opens the squad link
+
+export function SparingDlaZawodnika() {
+  const [gram, setGram] = useState<boolean | null>(null);
+  return (
+    <Ekran zDolem>
+      <Kolumna className="flex flex-col gap-5 pt-10">
+        <p className={T.jasny}>Kuba zbiera skład FC Winogrady</p>
+        <h1 className="font-display text-[42px] font-extrabold leading-none tracking-[-0.02em]">Grasz z nami w sobotę?</h1>
+        <dl className={`${T.karta} divide-y divide-[#1d4a32] px-4`}>
+          {[['Kiedy', 'Sobota, 9 stycznia, 18:00'], ['Gdzie', 'Orlik Winogrady, Poznań'], ['Z kim', 'Czwartek Rataje, 7 na 7'], ['Skład', `${gram ? 5 : 4}/${MIEJSC}: Kuba, Bartek, Olek, Michał${gram ? ', Ty' : ''}`]].map(([k, w]) => (
+            <div key={k} className="flex gap-4 py-3.5"><dt className={`w-14 shrink-0 text-sm ${T.przygaszony}`}>{k}</dt><dd className="min-w-0 text-[15px] font-semibold">{w}</dd></div>
+          ))}
+        </dl>
+        {gram !== null && <p role="status" className="font-semibold">{gram ? 'Jesteś w składzie. Do zobaczenia w sobotę.' : 'Dzięki, Kuba wie, że Cię nie będzie.'}</p>}
+      </Kolumna>
+      <DolnyPasek>
+        {gram === null ? (
+          <div className="flex gap-2.5">
+            <button type="button" onClick={() => setGram(false)} className={`${T.akcjaDruga} min-h-[56px]`}>Nie mogę</button>
+            <button type="button" onClick={() => setGram(true)} className={`${T.akcja} flex-1`}>Gram</button>
+          </div>
+        ) : <button type="button" onClick={() => setGram(null)} className={`${T.akcjaDruga} w-full`}>Zmień odpowiedź</button>}
+      </DolnyPasek>
     </Ekran>
   );
 }

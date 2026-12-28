@@ -6,7 +6,7 @@ import { Mapa, Mecz, MeczGram, MeczKomplet, MeczOrganizator, MojeGry, Rozliczeni
 import { KreatorMiejsce, KreatorSport, KreatorZasady, MeczGotowy } from './ekrany/kreator';
 import { Ekipa, Ekipy, Powiadomienia, Rozmowa, Rozmowy } from './ekrany/spolecznosc';
 import { Gracz, Obiekt, Profil, Turniej, Turnieje } from './ekrany/inne';
-import { SparingLista, SparingNowy, SparingOgloszenie, SparingZgloszenia } from './ekrany/sparingi';
+import { SparingDlaZawodnika, SparingLista, SparingNowy, SparingOgloszenie, SparingZgloszenia } from './ekrany/sparingi';
 
 export type Makieta = { slug: string; tytul: string; grupa: string; opis: string; Ekran: ComponentType };
 
@@ -22,8 +22,9 @@ export const MAKIETY: Makieta[] = [
 
   { slug: 'sparing-lista', tytul: 'Sparing 1: na liście gier', grupa: 'Sparingi', opis: 'Ogłoszenia między otwartymi meczami, filtr', Ekran: SparingLista },
   { slug: 'sparing-ogloszenie', tytul: 'Sparing 2: ogłoszenie', grupa: 'Sparingi', opis: 'Widok rywala i zgłoszenie „Zagramy”', Ekran: SparingOgloszenie },
-  { slug: 'sparing-nowy', tytul: 'Sparing 3: dodawanie', grupa: 'Sparingi', opis: 'Ekipa albo drużyna spoza Bojo, wysłanie linku', Ekran: SparingNowy },
-  { slug: 'sparing-zgloszenia', tytul: 'Sparing 4: wybór rywala', grupa: 'Sparingi', opis: 'Zgłoszenia, akceptacja, założenie ekipy', Ekran: SparingZgloszenia },
+  { slug: 'sparing-nowy', tytul: 'Sparing 3: dodawanie', grupa: 'Sparingi', opis: 'Formularz i wysłanie linku rywalom', Ekran: SparingNowy },
+  { slug: 'sparing-zgloszenia', tytul: 'Sparing 4: rywal i skład', grupa: 'Sparingi', opis: 'Zgłoszenia rywali i zbieranie swoich ludzi', Ekran: SparingZgloszenia },
+  { slug: 'sparing-dla-zawodnika', tytul: 'Sparing 5: link dla swoich', grupa: 'Sparingi', opis: 'Zawodnik odpowiada, czy gra', Ekran: SparingDlaZawodnika },
 
   { slug: 'mecz', tytul: 'Mecz: przed dołączeniem', grupa: 'Mecz', opis: 'Tablica 9/10, skład, przycisk Dołącz', Ekran: Mecz },
   { slug: 'mecz-gram', tytul: 'Mecz: grasz', grupa: 'Mecz', opis: 'Po dołączeniu: płatność, kalendarz, dojazd', Ekran: MeczGram },
