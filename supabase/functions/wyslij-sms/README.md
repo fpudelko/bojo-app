@@ -25,7 +25,6 @@ i zapisuje wynik w `sms_kolejka`. Zasady: [docs/sms-plan.md](../../../docs/sms-p
    INSERT INTO konfiguracja_sms (klucz, wartosc) VALUES
      ('url',                 'https://<projekt>.supabase.co/functions/v1/wyslij-sms'),
      ('sekret',              '<to samo co BOJO_SMS_SEKRET>'),
-     ('numery_testowe',      '501234567, 601234567'),
      ('limit_miesieczny',    '200'),
      ('limit_kodow_dzienny', '40'),
      ('kody_tryb',           'test'),
@@ -33,11 +32,12 @@ i zapisuje wynik w `sms_kolejka`. Zasady: [docs/sms-plan.md](../../../docs/sms-p
    ON CONFLICT (klucz) DO UPDATE SET wartosc = EXCLUDED.wartosc;
    ```
 
-   W trybie `test` kodu wymagają tylko mecze organizatora-administratora i tylko numery
-   z listy. Wszyscy inni zapisują się bez kodu, jak dotąd.
+   W trybie `test` kodu wymagają tylko mecze organizatora-administratora, za to na każdy
+   numer (`239`). Na pozostałe mecze zapis idzie bez kodu, jak dotąd.
 5. **Kody dla wszystkich:** `UPDATE konfiguracja_sms SET wartosc = 'wlaczony' WHERE klucz = 'kody_tryb';`
    Najpierw polityka prywatności i zdania publiczne ([docs/sms-plan.md](../../../docs/sms-plan.md), §5).
 6. **SMS-y o meczu do gości** mają osobny stan, klucz `tryb`: `wylaczony`, `test`, `wlaczony`.
+   W próbie wychodzą tylko na numery z klucza `numery_testowe` (po przecinku).
 
 **Zatrzymanie od razu, bez wdrożenia:** ta sama linia z `'wylaczony'`.
 

@@ -157,7 +157,7 @@ zostały w bazie, bo ich kasowanie wymagałoby ręcznej migracji.
 | Plan | Jest | Powód |
 |---|---|---|
 | flaga `SHOW_SMS_FEATURES` | `konfiguracja_sms.tryb` w bazie | próba na własnych numerach i zatrzymanie kanału bez wdrożenia; jedno źródło prawdy dla interfejsu i wysyłki |
-| `wlaczone` tak/nie | `wylaczony` / `test` / `wlaczony` | w próbie SMS wychodzi tylko na `numery_testowe` |
+| `wlaczone` tak/nie | `wylaczony` / `test` / `wlaczony` | w próbie SMS o meczu wychodzi tylko na `numery_testowe`; kod (`kody_tryb`) na każdy numer, ale tylko w meczach administratora (`239`) |
 | oferta wygasająca nocą idzie w nocy | gość z samym numerem nie dostaje oferty 22–7 | kolejka proponuje miejsce następnej osobie, która ma inny kanał; rano wraca do niego |
 | raport doręczenia | tylko przyjęcie przez bramkę | doręczenie widać w panelu SzybkiSMS; własny odbiór raportów to dodatkowy publiczny adres |
 
@@ -169,8 +169,9 @@ SMS-ów” w `content/faq.ts`, `content/jakDziala.ts`, `content/oBojo.ts`,
 **Polityka prywatności też czeka (właściciel, 2026-12-23: do konfiguracji bramki wszystko
 ukryte).** Przed włączeniem w `app/prywatnosc/page.tsx`: §2 opisać osobną zgodę na SMS,
 numer podany przez dopisującego i wyłączenie linkiem; §7 wpisać nazwę dostawcy z umowy
-(dziś SzybkiSMS, dawniej GSMService). Musi to wejść przed `wlaczony`, także
-dla samych kodów (`kody_tryb`): numer trafia wtedy do dostawcy bramki.
+(dziś SzybkiSMS, dawniej GSMService). Musi to wejść przed `tryb = wlaczony`.
+**Część o kodach już jest** (2026-12-28, z `239`): §2, §4 i §7 mówią, że numer trafia do
+SzybkiSMS.
 
 ---
 

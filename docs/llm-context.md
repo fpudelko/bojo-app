@@ -8,7 +8,7 @@
 > Nazwa Bojo pokrywa się z potocznym polskim słowem oznaczającym boisko; ten
 > dokument dotyczy aplikacji bojo.pl.
 
-**Stan na:** 2026-12-28 · migracja `238` · 84 tabel
+**Stan na:** 2026-12-28 · migracja `239` · 84 tabel
 
 ---
 
@@ -97,7 +97,7 @@ a mimo to nikt tej funkcji w interfejsie nie znajdzie.
 |---|---|
 | **PRODUKCJA** — działa i jest widoczne | katalog boisk i mapa, mecze publiczne i prywatne, zapisy z listą rezerwową, „Obserwuję", drużyny, wyniki, rejestrowanie płatności, grupy, powiadomienia in-app, alert o nowym meczu w okolicy, panel admina |
 | **UKRYTE ZA FLAGĄ** — kod jest, wejścia w nawigacji nie ma | rezerwacje obiektów, próg minimum graczy „gra się odbędzie" |
-| **ZBUDOWANE, JESZCZE NIEWŁĄCZONE** | SMS do gościa bez konta o odwołaniu, zmianie terminu i zwolnionym miejscu. Bojo dziś nie wysyła SMS-ów. Asystent AI „Napisz, co mam zrobić” (z rozmowy albo wklejonego ogłoszenia wypełnia formularz meczu lub turnieju, który zatwierdza człowiek, i odpowiada na pytania) działa tylko dla administratorów Bojo |
+| **ZBUDOWANE, JESZCZE NIEWŁĄCZONE** | SMS do gościa bez konta o odwołaniu, zmianie terminu i zwolnionym miejscu. Bojo dziś nie wysyła SMS-ów o meczach. Kod SMS potwierdzający numer telefonu działa próbnie, tylko w meczach administratorów Bojo. Asystent AI „Napisz, co mam zrobić” (z rozmowy albo wklejonego ogłoszenia wypełnia formularz meczu lub turnieju, który zatwierdza człowiek, i odpowiada na pytania) działa tylko dla administratorów Bojo |
 | **NIE ISTNIEJE** — patrz „Czego Bojo NIE robi" | rankingi, ocena poziomu, realne płatności |
 
 Aktualny stan flag i miejsca ich użycia → [docs/funkcje.md](./funkcje.md#flagi-funkcji).

@@ -12,6 +12,9 @@ const TRYB: Record<StanSms['tryb'], string> = {
   wlaczony: 'Włączone dla wszystkich',
 };
 
+// Kody w próbie nie patrzą na listę numerów, tylko na to, kto założył mecz (`239`).
+const TRYB_KODOW = { ...TRYB, test: 'Próba: każdy numer, tylko mecze administratora' };
+
 const STATUS: Record<WierszSms['status'], string> = {
   czeka: 'Czeka',
   wysylane: 'Wysyłany',
@@ -79,7 +82,7 @@ export default function AdminSmsPage() {
                 <dl className="mb-6 space-y-2 rounded-2xl border border-slate-200 bg-white p-4 text-sm">
                   <div className="flex justify-between gap-4">
                     <dt className="text-slate-500">Kody potwierdzające numer</dt>
-                    <dd className="text-right font-semibold text-ink">{TRYB[stan.kody_tryb ?? 'wylaczony']}</dd>
+                    <dd className="text-right font-semibold text-ink">{TRYB_KODOW[stan.kody_tryb ?? 'wylaczony']}</dd>
                   </div>
                   <div className="flex justify-between gap-4">
                     <dt className="text-slate-500">SMS-y o meczu do gości</dt>
