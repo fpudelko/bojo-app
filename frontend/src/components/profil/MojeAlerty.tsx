@@ -171,7 +171,8 @@ export default function MojeAlerty() {
         <AlertSetupDialog
           alert={okno.alert}
           onClose={() => setOkno(null)}
-          onSaved={() => { setOkno(null); wczytaj(); }}
+          onSaved={wczytaj}
+          onDeleted={wczytaj}
         />
       )}
     </div>

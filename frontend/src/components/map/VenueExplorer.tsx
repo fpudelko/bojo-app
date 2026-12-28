@@ -2334,6 +2334,7 @@ export default function VenueExplorer({
           defaultLabel={domyslneAlertu.lat != null ? (miejscowosc?.nazwa ?? 'Moja lokalizacja') : undefined}
           onClose={() => setOknoAlertu(false)}
           onSaved={() => setMaAlert(true)}
+          onDeleted={() => { getMojeAlerty().then((a) => setMaAlert(maAktywnyAlert(a))).catch(() => {}); }}
         />
       )}
 

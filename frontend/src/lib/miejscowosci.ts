@@ -107,6 +107,17 @@ export async function szukajMiejscowosci(fraza: string, sygnal?: AbortSignal): P
   }
 }
 
+/** Shortcuts shown under an empty place field in the alert dialog: one tap
+ *  instead of typing. Coordinates are city centres, so no geocoding call. */
+export const POPULARNE_MIASTA: readonly Miejscowosc[] = [
+  { nazwa: 'Warszawa', kontekst: 'mazowieckie',   lat: 52.2297, lng: 21.0122 },
+  { nazwa: 'Kraków',   kontekst: 'małopolskie',   lat: 50.0614, lng: 19.9372 },
+  { nazwa: 'Wrocław',  kontekst: 'dolnośląskie',  lat: 51.1100, lng: 17.0325 },
+  { nazwa: 'Poznań',   kontekst: 'wielkopolskie', lat: 52.4082, lng: 16.9335 },
+  { nazwa: 'Gdańsk',   kontekst: 'pomorskie',     lat: 54.3520, lng: 18.6466 },
+  { nazwa: 'Łódź',     kontekst: 'łódzkie',       lat: 51.7687, lng: 19.4569 },
+];
+
 /**
  * Nominatim potrafi zwrócić tę samą miejscowość dwa razy — różne obiekty OSM
  * (węzeł administracyjny i punkt osady) trafiające na tę samą nazwę i okolicę

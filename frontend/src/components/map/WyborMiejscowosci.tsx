@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { MapPin, X } from 'lucide-react';
 import {
-  szukajMiejscowosci, toKodPocztowy, PROMIENIE_SUWAK_KM, indeksPromienia, promienZIndeksu,
+  szukajMiejscowosci, toKodPocztowy, PROMIENIE_SUWAK_KM, POPULARNE_MIASTA, indeksPromienia, promienZIndeksu,
   type Miejscowosc,
 } from '@/lib/miejscowosci';
 import PrzyciskMojaLokalizacja from '@/components/ui/PrzyciskMojaLokalizacja';
@@ -21,11 +21,14 @@ import RangeSlider from '@/components/ui/RangeSlider';
  * zna na pewno o okolicy, w której nie mieszka.
  */
 export default function WyborMiejscowosci({
-  wybrana, promienKm, naZmiane,
+  wybrana, promienKm, naZmiane, popularneMiasta = false,
 }: {
   wybrana: Miejscowosc | null;
   promienKm: number;
   naZmiane: (m: Miejscowosc | null, promienKm: number) => void;
+  /** Big-city shortcuts under the empty field. Only the alert dialog asks for
+   *  them: a place is required there, in the filters it is optional. */
+  popularneMiasta?: boolean;
 }) {
   const [fraza, setFraza] = useState('');
   const [podpowiedzi, setPodpowiedzi] = useState<Miejscowosc[]>([]);
@@ -133,6 +136,23 @@ export default function WyborMiejscowosci({
           className="h-11 w-full rounded-xl border border-slate-300 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
         />
       </PrzyciskMojaLokalizacja>
+      {popularneMiasta && fraza.trim().length < 2 && (
+        <div className="mt-3">
+          <p className="mb-2 text-[13px] text-slate-500 dark:text-slate-400">Popularne miasta</p>
+          <div className="flex flex-wrap gap-2">
+            {POPULARNE_MIASTA.map((m) => (
+              <button
+                key={m.nazwa}
+                type="button"
+                onClick={() => { setFraza(''); naZmiane(m, promienKm); }}
+                className="h-11 rounded-full border border-slate-300 px-3.5 text-sm font-medium text-ink transition-colors hover:bg-slate-50 dark:border-slate-600 dark:hover:bg-slate-700"
+              >
+                {m.nazwa}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
       {fraza.trim().length >= 2 && (
         <div className="mt-2 space-y-1">
           {szuka && <p className="px-1 text-xs text-slate-400">Szukam…</p>}

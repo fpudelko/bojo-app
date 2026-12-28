@@ -545,6 +545,20 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
 
+### 2026-12-28 (4) — Alert o nowych meczach w Bojo: ekran potwierdzenia i popularne miasta
+
+PROBLEM: po zapisaniu alertu o nowych meczach Bojo pokazywało potwierdzenie tylko przez dwie
+sekundy, więc nie było pewności, czy alert działa i gdzie go potem zmienić. Miejscowość
+trzeba było wpisać z klawiatury.
+
+ROZWIĄZANIE BOJO: po zapisaniu alertu Bojo pokazuje ekran „Alert uruchomiony” ze sportem,
+miejscem, promieniem i sposobem powiadamiania. Można na nim od razu edytować albo usunąć
+alert; później robi się to w profilu, w „Alerty o nowych meczach”. Przy wyborze miejsca
+Bojo podpowiada Warszawę, Kraków, Wrocław, Poznań, Gdańsk i Łódź.
+
+MECHANIKA: `AlertSetupDialog.tsx`, `WyborMiejscowosci.tsx`, `POPULARNE_MIASTA`
+w `lib/miejscowosci.ts`, `/profil#alerty`. Bez migracji.
+
 ### 2026-12-28 (3) — Turniej w Bojo: sposób układania terminarza i przestawianie meczów przeciąganiem
 
 PROBLEM: Bojo układało terminarz turnieju jednym sposobem, bez pytania o przerwy drużyn
@@ -666,26 +680,3 @@ Działa przy dwóch grupach.
 
 MECHANIKA: `turnieje.mecze_o_miejsca` i faza `o_miejsce` (migracja `227`),
 `meczeOMiejscaZGrup()` w `lib/turniejFormat.ts`, `ZasadyGry`, `Drabinka`.
-
-### 2026-12-23 (2) — Turniej w Bojo: „Następny krok”, linki dla kapitanów i pole „Co chcesz zrobić?” dla organizatora
-
-PROBLEM: organizator turnieju w Bojo miał kilkadziesiąt ustawień na jednym ekranie
-i nie wiedział, co zrobić najpierw. Najważniejsza czynność (wysłać kapitanom linki,
-żeby sami zebrali składy) była schowana za przyciskiem w zakładce „Drużyny”.
-
-ROZWIĄZANIE BOJO: na górze strony turnieju i w „Prowadź” organizator widzi kartę
-„Następny krok” z jednym przyciskiem i paskiem sześciu kroków: drużyny, kapitanowie,
-terminarz, składy, dzień turnieju, start. Okno „Wyślij linki kapitanom” otwiera się samo
-przy drugim i trzecim wejściu organizatora, jeśli jakaś drużyna nie dostała linku; da się
-je odłożyć do jutra albo wyłączyć („Składy wpiszę samodzielnie”). Pole „Co chcesz
-zrobić?” przyjmuje zwykłe zdanie („dodać sędziego”) i prowadzi do właściwego miejsca.
-Ustawienia są zwinięte do wierszy z bieżącą wartością. Listę drużyn i skład drużyny da
-się wkleić naraz. „Pokaż, jak to działa” to trzykrokowe animacje. Start turnieju przed
-terminem pyta o potwierdzenie i da się go cofnąć, dopóki żaden mecz nie ruszył. Start
-meczu na zajętym boisku pyta, czy zakończyć poprzedni. Kapitan (a bez kapitana
-organizator) dostaje powiadomienie, gdy zawodnik dołącza z linku.
-
-MECHANIKA: `components/turnieje/AsystentOrganizatora.tsx`, `WyslijLinkiKapitanom.tsx`,
-`PokazJakToDziala.tsx`, `WklejListe.tsx`, `components/ui/CoChceszZrobic.tsx`,
-`lib/nastepnyKrok.ts`, `lib/coChceszZrobic.ts`, `content/akcjeTurnieju.ts`, tabela
-`turniej_organizator_stan`, migracja `225`. Szczegóły: [docs/funkcje.md](./funkcje.md).
