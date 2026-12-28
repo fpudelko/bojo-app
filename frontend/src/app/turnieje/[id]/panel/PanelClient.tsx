@@ -1,6 +1,7 @@
 'use client';
 
 import PoleDaty from '@/components/ui/PoleDaty';
+import PoleGodziny from '@/components/ui/PoleGodziny';
 import { tabeleGrupTurnieju, maRemisWTabeli } from '@/lib/turniejTabela';
 import { useAdmin } from '@/lib/admin';
 import { useAdresTurniejuWPasku, useSekcjaTurnieju } from '@/lib/useAdres';
@@ -787,7 +788,7 @@ export default function PanelClient() {
 
   const wybor = wyborUkladania ?? domyslnyWybor(turniej);
   const druzynyDoUkladania = wTurnieju.map((d) => ({ id: d.id, nazwa: d.nazwa, grupaId: potrzebujeGrup ? d.grupaId : undefined }));
-  const opcjeUkladania = (w: WyborUkladania) => opcjeZWyboru(w, turniej, areny.map((a) => a.id), przerwy, druzynyDoUkladania);
+  const opcjeUkladania = (w: WyborUkladania) => opcjeZWyboru(w, turniej, areny.map((a) => a.id), przerwy);
 
   const generujPodglad = async () => {
     if (wTurnieju.length < 2) { toast('Potrzeba co najmniej 2 przyjętych drużyn', 'error'); return; }
@@ -1041,15 +1042,15 @@ export default function PanelClient() {
       <div className="grid grid-cols-2 gap-3">
         <div className="min-w-0">
           <label htmlFor="przerwa-od" className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">Od</label>
-          <input id="przerwa-od" type="time" value={przerwaEdycja.od}
+          <PoleGodziny id="przerwa-od" pusto="Godzina" value={przerwaEdycja.od}
             onChange={(e) => setPrzerwaEdycja((p) => (p ? { ...p, od: e.target.value } : p))}
-            className={`${inputCls} min-w-0 appearance-none`} />
+            className={inputCls} />
         </div>
         <div className="min-w-0">
           <label htmlFor="przerwa-do" className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">Do</label>
-          <input id="przerwa-do" type="time" value={przerwaEdycja.do}
+          <PoleGodziny id="przerwa-do" pusto="Godzina" value={przerwaEdycja.do}
             onChange={(e) => setPrzerwaEdycja((p) => (p ? { ...p, do: e.target.value } : p))}
-            className={`${inputCls} min-w-0 appearance-none`} />
+            className={inputCls} />
         </div>
       </div>
       <div>
@@ -2152,12 +2153,12 @@ export default function PanelClient() {
                         {edytowalny ? (
                           <div className="flex items-center gap-2">
                             <div className="flex w-28 shrink-0 flex-col gap-1.5">
-                              <input
-                                type="time"
+                              <PoleGodziny
+                                pusto="Godzina"
                                 aria-label={`Godzina meczu M${m.numer}`}
                                 value={godzinyEdycja[m.id] ?? ''}
                                 onChange={(e) => setGodzinyEdycja((g) => (g ? { ...g, [m.id]: e.target.value } : g))}
-                                className={`${inputCls} min-w-0 appearance-none px-2`}
+                                className={`${inputCls} px-2`}
                               />
                               {/* Arena tylko, gdy jest z czego wybierać. */}
                               {areny.length > 1 && (
@@ -2335,11 +2336,11 @@ export default function PanelClient() {
                 </div>
                 <div className="min-w-0">
                   <label className="block text-sm font-medium text-slate-700 dark:text-slate-300">Godzina startu</label>
-                  <input
-                    type="time"
+                  <PoleGodziny
+                    pusto="Godzina"
                     defaultValue={szkic.godzinaStartu ?? (turniej.godzinaStartu ?? '').slice(0, 5)}
                     onChange={(e) => ustawWSzkicu('godzinaStartu', e.target.value, (turniej.godzinaStartu ?? '').slice(0, 5))}
-                    className={`${inputCls} min-w-0 appearance-none`}
+                    className={inputCls}
                   />
                 </div>
               </div>

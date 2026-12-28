@@ -5903,7 +5903,10 @@ na liście jedną kategorię, widzi jej zwykły kafel.
 na telewizor, instrukcja „znajdź swoją drużynę”, wyniki i linki kapitanów oraz drużyn. Na stronie turnieju i po zgłoszeniu
 drużyny stoi przejście do pozostałych (`LinkDoCyklu`). Cykl zakłada skrypt SQL.
 Gdy wszystkie kategorie są „tylko z linku”, strona cyklu ma `noindex`.
-**Ustawienia strony (2026-12-28).** Organizator cyklu i admin zmieniają na niej nazwę, miasto,
+**Dwie karty dla organizatora (2026-12-28).** Organizator cyklu i admin widzą na górze „Info i kategorie”
+(domyślna, to samo co goście) oraz „Ustawienia” (`?tab=ustawienia`): ustawienia strony, a u admina
+także karta admina. Gość nie widzi kart.
+**Ustawienia strony (2026-12-28).** Organizator cyklu i admin zmieniają w „Ustawieniach” nazwę, miasto,
 miejsce, adres, telefon do zgłoszeń i opis (`EdycjaCyklu.tsx`, `zapiszDaneCyklu()`); slug, czyli
 link z plakatu, zostaje, a dane kategorii się nie zmieniają. W tej samej karcie jest zdjęcie:
 dodanie z wyborem kształtu i kadru, „Popraw kadr”, zmiana i usunięcie (`<CoverUpload>`, bucket
@@ -6171,7 +6174,7 @@ mecze grupy C, a w harmonogramie są przerwy (konkurs obijania poprzeczki, dekor
   *Przed wygenerowaniem* (`UstawieniaUkladania.tsx`): sposób („Równe przerwy”, „Grupa po
   grupie”, „Kolejka po kolejce”, „Najkrócej w hali”), czas meczu i odstęp, „Skończyć do”
   z propozycjami krótszych meczów, a pod „Życzenia drużyn i mecz otwarcia”: grupa, która
-  zaczyna, mecz otwarcia, drużyny jednego klubu na początku, godziny drużyny. Sposobów nie
+  zaczyna, mecz otwarcia, godziny drużyny. Sposobów nie
   ma przy samym pucharze (kolejność wynika z drabinki), a „Grupa po grupie” wymaga dwóch grup.
   *Podgląd i zapisany terminarz* to ten sam `EdytorTerminarza.tsx`: godziny po lewej, od `lg`
   boiska w kolumnach. Uchwyt meczu upuszczony NA mecz zamienia oba, MIĘDZY mecze wstawia

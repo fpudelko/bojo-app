@@ -35,6 +35,15 @@ export default function CyklClient({ slug }: { slug: string }) {
   const [organizator, setOrganizator] = useState<OrganizatorTurnieju | null>(null);
   const [stan, setStan] = useState<'laduje' | 'gotowe' | 'blad'>('laduje');
   const [qr, setQr] = useState(false);
+  // Ustawienia w osobnej karcie (2026-12-28): organizator widzi najpierw to, co
+  // widzą goście. Adres czytany po montażu, bo `useSearchParams` wywraca build.
+  const [karta, setKarta] = useState<'info' | 'ustawienia'>('info');
+  useEffect(() => {
+    const zAdresu = () => setKarta(new URLSearchParams(window.location.search).get('tab') === 'ustawienia' ? 'ustawienia' : 'info');
+    zAdresu();
+    window.addEventListener('popstate', zAdresu);
+    return () => window.removeEventListener('popstate', zAdresu);
+  }, []);
 
   const pobierz = useCallback(async () => {
     const c = await getCyklPoSlugu(slug);
@@ -83,6 +92,13 @@ export default function CyklClient({ slug }: { slug: string }) {
     );
   }
 
+  const zarzadza = jestAdmin || user?.id === cykl.organizatorId;
+  const naKarte = (k: typeof karta) => {
+    if (k === karta) return;
+    window.history.pushState(null, '', `${window.location.pathname}${k === 'ustawienia' ? '?tab=ustawienia' : ''}`);
+    setKarta(k);
+    window.scrollTo({ top: 0 });
+  };
   const link = linkDoCyklu(cykl.slug);
   const miejsce = miejsceTurnieju(cykl);
   const dojazd = cykl.miejsceAdres
@@ -108,6 +124,48 @@ export default function CyklClient({ slug }: { slug: string }) {
     <div className="flex min-h-screen flex-col bg-canvas">
       <Header />
       <main className="mx-auto w-full max-w-2xl flex-1 space-y-5 px-4 pb-28 pt-6" data-cykl>
+        {zarzadza && (
+          <nav aria-label="Karty turnieju" className="flex gap-1">
+            {([['info', 'Info i kategorie'], ['ustawienia', 'Ustawienia']] as const).map(([k, nazwa]) => (
+              <button
+                key={k}
+                type="button"
+                onClick={() => naKarte(k)}
+                aria-current={karta === k ? 'page' : undefined}
+                className={`inline-flex min-h-[44px] items-center rounded-[12px] px-3.5 text-sm transition-colors ${karta === k ? 'bg-primary-700 font-bold text-white' : 'font-semibold text-slate-200 hover:bg-slate-800'}`}
+              >
+                {nazwa}
+              </button>
+            ))}
+          </nav>
+        )}
+        {zarzadza && karta === 'ustawienia' ? (
+        <>
+        <h1 className="font-display text-xl font-bold text-ink [overflow-wrap:anywhere]">{cykl.nazwa}</h1>
+          <section className="rounded-[20px] border border-slate-700 bg-slate-800 p-4" aria-label="Ustawienia strony" data-ustawienia-cyklu>
+            <h2 className="text-sm font-semibold text-slate-400">Ustawienia strony</h2>
+            <p className="mb-3 mt-1 text-xs text-slate-400">Zdjęcie widać na górze strony imprezy i na liście turniejów.</p>
+            <CoverUpload
+              wariant="baner"
+              bezPodgladu
+              currentUrl={cykl.okladkaUrl}
+              path={`cykle/${cykl.id}/cover`}
+              onSaved={async (url) => {
+                await setOkladkaCyklu(cykl.id, url);
+                setCykl((c) => (c ? { ...c, okladkaUrl: url ?? undefined } : c));
+              }}
+            />
+            <div className="mt-3 border-t border-slate-700 pt-3">
+              <EdycjaCyklu cykl={cykl} onZapisano={(dane) => setCykl((c) => (c ? { ...c, ...dane } : c))} />
+            </div>
+          </section>
+
+        {jestAdmin && (
+          <PanelCyklu cykl={cykl} turnieje={turnieje} organizator={organizator?.nazwa ?? null} onZmiana={async () => pokaz(await pobierz())} />
+        )}
+        </>
+        ) : (
+        <>
         <div className="rounded-[20px] border border-slate-700 bg-slate-800 p-4">
           <BiletZGrafika url={cykl.okladkaUrl} opis={`Okładka: ${cykl.nazwa}`}>
           <p className="text-xs font-bold uppercase tracking-[0.06em] text-accent-500">{zakresCyklu(turnieje)}</p>
@@ -136,30 +194,6 @@ export default function CyklClient({ slug }: { slug: string }) {
             </button>
           </div>
         </div>
-
-        {(jestAdmin || user?.id === cykl.organizatorId) && (
-          <section className="rounded-[20px] border border-slate-700 bg-slate-800 p-4" aria-label="Ustawienia strony" data-ustawienia-cyklu>
-            <h2 className="text-sm font-semibold text-slate-400">Ustawienia strony</h2>
-            <p className="mb-3 mt-1 text-xs text-slate-400">Zdjęcie widać na górze tej strony i na liście turniejów.</p>
-            <CoverUpload
-              wariant="baner"
-              bezPodgladu
-              currentUrl={cykl.okladkaUrl}
-              path={`cykle/${cykl.id}/cover`}
-              onSaved={async (url) => {
-                await setOkladkaCyklu(cykl.id, url);
-                setCykl((c) => (c ? { ...c, okladkaUrl: url ?? undefined } : c));
-              }}
-            />
-            <div className="mt-3 border-t border-slate-700 pt-3">
-              <EdycjaCyklu cykl={cykl} onZapisano={(dane) => setCykl((c) => (c ? { ...c, ...dane } : c))} />
-            </div>
-          </section>
-        )}
-
-        {jestAdmin && (
-          <PanelCyklu cykl={cykl} turnieje={turnieje} organizator={organizator?.nazwa ?? null} onZmiana={async () => pokaz(await pobierz())} />
-        )}
 
         <div>
           <h2 className="font-display text-xl font-bold text-ink">Wybierz kategorię</h2>
@@ -225,6 +259,8 @@ export default function CyklClient({ slug }: { slug: string }) {
         )}
         {organizator?.nazwa && czyPokazacOrganizatora(organizator.nazwa, cykl.organizatorWidoczny) && (
           <WierszOrganizatora id={cykl.organizatorId} nazwa={organizator.nazwa} avatar={organizator.avatar} />
+        )}
+        </>
         )}
       </main>
       {qr && <OknoKoduQr tytul={cykl.nazwa} opis="Po zeskanowaniu otwiera się lista kategorii z zapisami." link={link} onZamknij={() => setQr(false)} />}
