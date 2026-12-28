@@ -324,7 +324,7 @@ export function EventBrowseCard({ event, distance, relation, unreadMessages, odz
         {max > 0 && (
           <span className={`text-right font-display font-extrabold leading-none tabular-nums ${kolorLicznika}`}>
             <span className="text-2xl tracking-[-0.03em]">{taken}/{max}</span>
-            <span className="block text-[11px] font-semibold tracking-normal text-slate-400"> graczy</span>
+            <span className="sr-only"> graczy</span>
           </span>
         )}
         {past ? (
@@ -341,11 +341,12 @@ export function EventBrowseCard({ event, distance, relation, unreadMessages, odz
           </span>
         ) : stanZapisow ? (
           <span className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${stanZapisow.klasy}`}>{stanZapisow.napis}</span>
-        ) : max > 0 ? (
-          <span className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${left <= 2 ? 'bg-accent-500 text-[#1a1205]' : 'border border-slate-600 text-slate-300'}`}>
-            {/* "Brakuje N" (Lovable audit F4): the organiser's word for it, and
-                the reason to join this match rather than another. */}
-            {left <= 2 ? `Brakuje ${left}` : `Wolne ${left}`}
+        ) : max > 0 && left <= 2 ? (
+          // Only the last places get a pill (Lovable audit F4: the reason to
+          // join this match rather than another). "Wolne 10" and the word
+          // "graczy" repeated the fraction and the bar (owner, 2026-12-28).
+          <span className="rounded-full bg-accent-500 px-2.5 py-1 text-[11px] font-bold text-[#1a1205]">
+            Brakuje {left}
           </span>
         ) : null}
       </div>

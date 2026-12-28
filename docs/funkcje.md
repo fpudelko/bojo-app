@@ -974,6 +974,7 @@ ich układ, nie tylko kolory.
   2026-12-08 na prośbę właściciela; te same zakresy są w oknie filtrów), „Dziś · środa”. Karta meczu
   (`EventBrowseCard`): godzina i dzień na tle boiska po lewej, pod nimi odliczanie „za 43 min”
   (bursztyn, tylko w ciągu doby), licznik `X/Y` jak tablica wyników po prawej
+  (od 2026-12-28 bez słowa „graczy” i plakietki „Wolne N”, zostaje „Brakuje N” przy 1-2 miejscach)
   w kolorze stanu: biały wolne, bursztyn 1-2 miejsca, błękit komplet, szarość
   zamknięte. Pusta lista to „0 / 0” i „Na razie cisza na boiskach w okolicy.”
   z bursztynowym „Zorganizuj mecz” i „Powiadom mnie, gdy się pojawi” pod nim, na
