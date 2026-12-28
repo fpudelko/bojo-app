@@ -50,19 +50,21 @@ drużyny; istniejąca ekipa jest tylko skrótem, który tę nazwę wypełnia.
 sparing: osobny link dla swoich, limit miejsc na stronę, dopisywanie ręczne, także zanim
 znajdzie się rywal. „Zapisz ten skład jako ekipę” to jedna cicha linijka pod składem,
 widoczna dopiero, gdy zebrała się ponad połowa. Nie ma jej w formularzu, po publikacji ani
-w oknie wyboru rywala. Wniosek dla budowy: dwa składy z osobnymi limitami i kapitanami
+w oknie akceptacji. Wniosek dla budowy: dwa składy z osobnymi limitami i kapitanami
 należą do PIERWSZEJ wersji, zwykły mecz ze wspólną pulą nie wystarczy.
 
 **Strona sparingu to strona meczu** (prośba właściciela 2026-12-28): ten sam szkielet co
 `EventDetailClient` we wszystkich trzech widokach (obcy kapitan, organizator, zawodnik).
-Różnice tylko tam, gdzie muszą być: tytuł z dwiema drużynami, dwa liczniki, zgłoszenia
+Różnice tylko tam, gdzie muszą być: tytuł z dwiema drużynami, zgłoszenia
 DRUŻYN w miejscu próśb o dołączenie, jedna duża karta naraz („Brakuje rywala”, potem
 „Brakuje N”). „Zagramy” jest niebieskie jak „Poproś o miejsce”, bo wymaga akceptacji.
-Rywale widzą liczbę zawodników, nie nazwiska.
+**Drużyny nie widzą nawzajem składu ani liczby
+zapisanych**, w obie strony. W tekstach zgłoszenie się „akceptuje”, nie „wybiera rywala”.
 
 **„Wymagaj potwierdzonego numeru telefonu”**: przełącznik w formularzu i pod zębatką.
-Numer potwierdza kodem z SMS-a KAPITAN zgłaszającej się drużyny (nie zawodnicy), raz na
-konto. To coś innego niż `events.require_phone` (`198`), które wymaga numeru, ale go nie
+Domyślnie WŁĄCZONY (decyzja właściciela). Numer potwierdzają kodem z SMS-a OBAJ kapitanowie
+(nie zawodnicy), raz na konto: ogłaszający przy publikacji, rywal przy zgłoszeniu.
+Ogłaszający widzi numer przy zgłoszeniu, rywal dopiero po akceptacji. To coś innego niż `events.require_phone` (`198`), które wymaga numeru, ale go nie
 sprawdza. Potwierdzania numeru w Bojo dziś NIE MA; potrzebny kanał SMS i osobny limit.
 
 Istniejące alerty nie wysyłają sparingów bez zgody.
