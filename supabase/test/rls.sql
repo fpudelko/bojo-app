@@ -3109,11 +3109,16 @@ SELECT _oczekuj('kapitan nie widzi cudzego ukrytego składu',
 SELECT _oczekuj_wyjatek('obcy nie dopnie turnieju do cudzego cyklu', format(
   'INSERT INTO turnieje (organizator_id, nazwa, sport, data_startu, cykl_id) VALUES (%L, %L, %L, CURRENT_DATE, %L)',
   :T_KAPITAN1, 'Wcinam się', 'piłka nożna', :'us_cykl'));
-UPDATE turniej_cykle SET nazwa = 'Przejęty' WHERE id = :'us_cykl'::uuid;
+UPDATE turniej_cykle SET nazwa = 'Przejęty', okladka_url = 'https://example.com/obca.jpg' WHERE id = :'us_cykl'::uuid;
+SELECT _oczekuj('obcy nie zmienia nazwy ani zdjęcia cyklu',
+                (SELECT count(*) FROM turniej_cykle WHERE id = :'us_cykl'::uuid AND nazwa <> 'Przejęty' AND okladka_url IS NULL), 1);
 SELECT set_config('request.jwt.claim.sub', :T_ORGANIZATOR, false);
 SELECT _oczekuj('organizator widzi ukryte składy wszystkich drużyn',
                 (SELECT count(*) FROM turniej_zawodnicy WHERE turniej_id = :TURNIEJ::uuid), :us_wszyscy);
 UPDATE turnieje SET cykl_id = :'us_cykl'::uuid WHERE id = :TURNIEJ::uuid;
+UPDATE turniej_cykle SET okladka_url = 'https://example.com/cykl.jpg' WHERE id = :'us_cykl'::uuid;
+SELECT _oczekuj('organizator ustawia zdjęcie cyklu',
+                (SELECT count(*) FROM turniej_cykle WHERE id = :'us_cykl'::uuid AND okladka_url = 'https://example.com/cykl.jpg'), 1);
 SELECT _oczekuj_wyjatek('organizator bez admina nie używa ustaw_cykl (231)',
   format('SELECT ustaw_cykl(%L, NULL, true)', :'us_cykl'));
 RESET ROLE;

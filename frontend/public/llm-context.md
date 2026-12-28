@@ -561,6 +561,18 @@ Drużyny dostają powiadomienie o nowych godzinach tylko, gdy organizator to zaz
 MECHANIKA: `lib/sposobyUkladania.ts`, `lib/ukladMeczow.ts`, `EdytorTerminarza.tsx`,
 `UkladTerminarza.tsx`, `UstawieniaUkladania.tsx`, funkcja `zapisz_kolejnosc_meczow()` (migracja `233`).
 
+### 2026-12-28 — Wspólna strona kategorii turnieju w Bojo ma własne zdjęcie
+
+PROBLEM: impreza z kilkoma kategoriami ma w Bojo wspólną stronę `/cykl/<nazwa>`, ale jej
+organizator nie miał gdzie dodać plakatu ani zdjęcia; okładkę ustawiało się tylko w pojedynczym turnieju.
+
+ROZWIĄZANIE BOJO: organizator całej imprezy dodaje zdjęcie wprost na wspólnej stronie, wybiera
+kształt i kadr, a potem może je poprawić, zmienić albo usunąć. Zdjęcie widać na górze strony
+i na kaflu imprezy na liście turniejów Bojo. Kategorie zachowują własne okładki.
+
+MECHANIKA: `setOkladkaCyklu()` w `lib/turniejCykle.ts`, `CoverUpload.tsx`, `app/cykl/[slug]/CyklClient.tsx`,
+kolumna `turniej_cykle.okladka_url` (migracja `223`). Bez nowej migracji.
+
 ### 2026-12-25 (2) — Okładki w Bojo: wybór kadru i powiększanie
 
 PROBLEM: okładka turnieju w Bojo była niskim paskiem wyciętym ze środka zdjęcia, więc plakat
@@ -679,23 +691,3 @@ dostają. **Kanał jest zbudowany, ale wyłączony: dziś Bojo nie wysyła SMS-�
 MECHANIKA: migracja `224` (`konfiguracja_sms`, `sms_kolejka`, `sms_wypisani`), zadanie
 `bojo-sms`, funkcja brzegowa `wyslij-sms` (SMSAPI), `lib/sms.ts`, `ZgodaSms.tsx`,
 `SmsGoscia.tsx`, `/admin/sms`. Szczegóły: [docs/sms-plan.md](./sms-plan.md).
-
-### 2026-12-23 — Turniej w Bojo: kilka kategorii pod jednym linkiem i ukryte składy dzieci
-
-PROBLEM: impreza z kategoriami wiekowymi (np. roczniki 2015-2019 i OPEN w różne dni) to
-w Bojo kilka osobnych turniejów, a na plakat wchodzi jeden link. Skład drużyny był
-publiczny, więc w turnieju dzieci każdy widział imiona i nazwiska zawodników.
-
-ROZWIĄZANIE BOJO: strona `/cykl/<nazwa>` zbiera kategorie jednej imprezy po dniach,
-z wolnymi miejscami i przyciskiem „Zgłoś drużynę” przy każdej. Trener może zgłosić po
-jednej drużynie w każdej kategorii. Na liście turniejów Bojo impreza jest jednym kaflem.
-Organizator turnieju włącza „Ukryj składy drużyn”: zawodników widzi wtedy tylko kapitan,
-organizator i prowadzący mecze; nazwy drużyn, terminarz i wyniki zostają publiczne.
-Wspólną stronę zakłada dziś zespół Bojo, nie organizator w panelu. Zespół Bojo ustawia też
-jedną osobę organizatorem wszystkich kategorii (po e-mailu albo jednorazowym linkiem, po
-którym zakłada ona konto i przejmuje turniej); na stronie widać wtedy „Organizuje …”.
-
-MECHANIKA: tabela `turniej_cykle`, kolumny `turnieje.cykl_id`, `kategoria`,
-`sklad_ukryty` i polityka RLS na `turniej_zawodnicy` (migracja `223`), `ustaw_cykl()` (migracja `231`);
-`lib/turniejCykle.ts`, `lib/useLinkPubliczny.ts` (udostępnianie i kody QR kategorii prowadzą na
-wspólną stronę), `app/cykl/[slug]`, `KartaCyklu`, `LinkDoCyklu`.
