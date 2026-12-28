@@ -2,6 +2,7 @@
 // turniejów, np. kategorie wiekowe. Strona `/cykl/<slug>` daje im wspólny link
 // do zapisów; rozgrywki, limit i tabela zostają przy każdym turnieju osobno.
 import { supabase } from './supabase';
+import { zaktualizujJedenWiersz } from './zapytania';
 import { toTurniej, przyjmujeZgloszenia } from './turnieje';
 import { pelnaLista, stanTurnieju, stanZapisowTurnieju, terminMinal } from './turniejEtykiety';
 import { kanonicznyOrigin } from './powrotPoLogowaniu';
@@ -51,6 +52,11 @@ export async function getTurniejeCyklu(cyklId: string): Promise<Turniej[]> {
     .order('godzina_startu', { ascending: true });
   if (error) throw new Error(error.message);
   return (data ?? []).map(toTurniej);
+}
+
+/** Zdjęcie na stronie cyklu i jego kaflu; `null` zdejmuje. Organizator cyklu albo admin (RLS z 223). */
+export async function setOkladkaCyklu(cyklId: string, url: string | null): Promise<void> {
+  await zaktualizujJedenWiersz('turniej_cykle', cyklId, { okladka_url: url }, 'Nie udało się zapisać zdjęcia');
 }
 
 const BRAK_231 = 'Ta funkcja jeszcze nie działa na tej bazie (brak migracji 231).';

@@ -4,6 +4,7 @@
 // kategorii, zgłoszenie drużyny.
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
+import CoverUpload from '@/components/ui/CoverUpload';
 import Okladka from '@/components/ui/Okladka';
 import { MapPin, Navigation, Phone, QrCode, Share2 } from 'lucide-react';
 import Header from '@/components/layout/Header';
@@ -19,7 +20,7 @@ import { zDopiskiemZrodla } from '@/lib/odslony';
 import { adresZgloszeniaGoscia } from '@/lib/zgloszenieDruzyny';
 import { sciezkaTurnieju } from '@/lib/rodzajTurnieju';
 import { etykietaTerminu, miejsceTurnieju } from '@/lib/turniejEtykiety';
-import { dniCyklu, getCyklPoSlugu, getTurniejeCyklu, linkDoCyklu, nazwaKategorii, stanKategorii, zakresCyklu } from '@/lib/turniejCykle';
+import { dniCyklu, getCyklPoSlugu, getTurniejeCyklu, linkDoCyklu, nazwaKategorii, setOkladkaCyklu, stanKategorii, zakresCyklu } from '@/lib/turniejCykle';
 import type { Turniej, TurniejCykl } from '@/types';
 
 const wielka = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -135,6 +136,23 @@ export default function CyklClient({ slug }: { slug: string }) {
             </button>
           </div>
         </div>
+
+        {(jestAdmin || user?.id === cykl.organizatorId) && (
+          <section className="rounded-[20px] border border-slate-700 bg-slate-800 p-4" aria-label="Zdjęcie" data-zdjecie-cyklu>
+            <h2 className="text-sm font-semibold text-slate-400">Zdjęcie</h2>
+            <p className="mb-3 mt-1 text-xs text-slate-400">Widać je na górze tej strony i na liście turniejów.</p>
+            <CoverUpload
+              wariant="baner"
+              bezPodgladu
+              currentUrl={cykl.okladkaUrl}
+              path={`cykle/${cykl.id}/cover`}
+              onSaved={async (url) => {
+                await setOkladkaCyklu(cykl.id, url);
+                setCykl((c) => (c ? { ...c, okladkaUrl: url ?? undefined } : c));
+              }}
+            />
+          </section>
+        )}
 
         {jestAdmin && (
           <PanelCyklu cykl={cykl} turnieje={turnieje} organizator={organizator?.nazwa ?? null} onZmiana={async () => pokaz(await pobierz())} />
