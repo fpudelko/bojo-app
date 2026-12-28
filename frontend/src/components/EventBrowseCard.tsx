@@ -256,21 +256,27 @@ export function EventBrowseCard({ event, distance, relation, unreadMessages, odz
       } ${past ? 'opacity-60' : 'hover:border-[#2c6a49]'}`}
     >
       {/* Time column on the pitch of the match's sport, edge to edge. */}
-      <KolumnaBoiska sport={event.sport} className="-my-3.5 -ml-3.5">
-        <span className="font-display text-[22px] font-extrabold leading-none tracking-[-0.02em] text-white tabular-nums">
-          {timeLabel || '--:--'}
-        </span>
-        {/* Date under the hour (owner, 2026-12-05): the left column reads as
-            "when", and the middle row has room for the whole place. */}
-        {dayLabel && (
-          <span className="mt-1 whitespace-nowrap text-[11px] font-semibold text-slate-200">{dayLabel}</span>
-        )}
-        {/* Countdown sits under the hour it counts down to (owner's call,
-            2026-12-04). */}
-        {until && !cancelled && (
-          <span className="mt-1 text-[11px] font-bold leading-tight text-accent-500">{until}</span>
-        )}
-      </KolumnaBoiska>
+      <KolumnaBoiska
+        sport={event.sport}
+        className="-my-3.5 -ml-3.5"
+        gora={
+          <span className="font-display text-[22px] font-extrabold leading-none tracking-[-0.02em] text-[color:var(--tekst-boiska)] tabular-nums">
+            {timeLabel || '--:--'}
+          </span>
+        }
+        dol={<>
+          {/* Date under the hour (owner, 2026-12-05): the left column reads as
+              "when", and the middle row has room for the whole place. */}
+          {dayLabel && (
+            <span className="mt-1 whitespace-nowrap text-[11px] font-semibold text-[color:var(--data-boiska)]">{dayLabel}</span>
+          )}
+          {/* Countdown sits under the hour it counts down to (owner's call,
+              2026-12-04). */}
+          {until && !cancelled && (
+            <span className="mt-1 text-[11px] font-bold leading-tight text-[color:var(--akcent-boiska)]">{until}</span>
+          )}
+        </>}
+      />
 
       {/* min-w-0: lets long titles clamp instead of pushing the counter out. */}
       <div className="flex min-w-0 flex-1 flex-col gap-1">
