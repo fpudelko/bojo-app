@@ -1,9 +1,9 @@
 # Zrzuty — PR #656 · scenariusze-za-logowaniem
 
-Przebieg [`52362376810`](https://github.com/fpudelko/bojo-app/actions/runs/52362376810)
+Przebieg [`52363366767`](https://github.com/fpudelko/bojo-app/actions/runs/52363366767)
  · [wróć do PR-a](https://github.com/fpudelko/bojo-app/pull/656)
 
-Zmienione widoki: **6** · nowe widoki: **0**
+Zmienione widoki: **11** · nowe widoki: **0**
 
 Raport kasuje się sam po 7 dniach.
 
@@ -53,6 +53,28 @@ w czytelnej skali, potem całe strony obok siebie.
 <details><summary>nakładka z podświetlonymi pikselami</summary>
 
 <img src="roznica__bramkarze-wspolna-licznik__diff.png" width="100%">
+
+</details>
+
+### grupa-nowa-formularz
+
+<table><tr>
+<td width="50%" align="center"><b>było</b><br>
+<img src="wycinek__grupa-nowa-formularz__expected.png" width="100%"></td>
+<td width="50%" align="center"><b>jest</b><br>
+<img src="wycinek__grupa-nowa-formularz__actual.png" width="100%"></td>
+</tr></table>
+
+<table><tr>
+<td width="50%" align="center"><b>cała strona — było</b><br>
+<img src="roznica__grupa-nowa-formularz__expected.png" width="100%"></td>
+<td width="50%" align="center"><b>cała strona — jest</b><br>
+<img src="roznica__grupa-nowa-formularz__actual.png" width="100%"></td>
+</tr></table>
+
+<details><summary>nakładka z podświetlonymi pikselami</summary>
+
+<img src="roznica__grupa-nowa-formularz__diff.png" width="100%">
 
 </details>
 
@@ -141,6 +163,94 @@ w czytelnej skali, potem całe strony obok siebie.
 <details><summary>nakładka z podświetlonymi pikselami</summary>
 
 <img src="roznica__mecz-odwolany-baner__diff.png" width="100%">
+
+</details>
+
+### oczekuje-na-akceptacje
+
+<table><tr>
+<td width="50%" align="center"><b>było</b><br>
+<img src="wycinek__oczekuje-na-akceptacje__expected.png" width="100%"></td>
+<td width="50%" align="center"><b>jest</b><br>
+<img src="wycinek__oczekuje-na-akceptacje__actual.png" width="100%"></td>
+</tr></table>
+
+<table><tr>
+<td width="50%" align="center"><b>cała strona — było</b><br>
+<img src="roznica__oczekuje-na-akceptacje__expected.png" width="100%"></td>
+<td width="50%" align="center"><b>cała strona — jest</b><br>
+<img src="roznica__oczekuje-na-akceptacje__actual.png" width="100%"></td>
+</tr></table>
+
+<details><summary>nakładka z podświetlonymi pikselami</summary>
+
+<img src="roznica__oczekuje-na-akceptacje__diff.png" width="100%">
+
+</details>
+
+### okno-filtrow
+
+<table><tr>
+<td width="50%" align="center"><b>było</b><br>
+<img src="wycinek__okno-filtrow__expected.png" width="100%"></td>
+<td width="50%" align="center"><b>jest</b><br>
+<img src="wycinek__okno-filtrow__actual.png" width="100%"></td>
+</tr></table>
+
+<table><tr>
+<td width="50%" align="center"><b>cała strona — było</b><br>
+<img src="roznica__okno-filtrow__expected.png" width="100%"></td>
+<td width="50%" align="center"><b>cała strona — jest</b><br>
+<img src="roznica__okno-filtrow__actual.png" width="100%"></td>
+</tr></table>
+
+<details><summary>nakładka z podświetlonymi pikselami</summary>
+
+<img src="roznica__okno-filtrow__diff.png" width="100%">
+
+</details>
+
+### prosby-organizator
+
+<table><tr>
+<td width="50%" align="center"><b>było</b><br>
+<img src="wycinek__prosby-organizator__expected.png" width="100%"></td>
+<td width="50%" align="center"><b>jest</b><br>
+<img src="wycinek__prosby-organizator__actual.png" width="100%"></td>
+</tr></table>
+
+<table><tr>
+<td width="50%" align="center"><b>cała strona — było</b><br>
+<img src="roznica__prosby-organizator__expected.png" width="100%"></td>
+<td width="50%" align="center"><b>cała strona — jest</b><br>
+<img src="roznica__prosby-organizator__actual.png" width="100%"></td>
+</tr></table>
+
+<details><summary>nakładka z podświetlonymi pikselami</summary>
+
+<img src="roznica__prosby-organizator__diff.png" width="100%">
+
+</details>
+
+### sklad-oznaczenie-pola
+
+<table><tr>
+<td width="50%" align="center"><b>było</b><br>
+<img src="wycinek__sklad-oznaczenie-pola__expected.png" width="100%"></td>
+<td width="50%" align="center"><b>jest</b><br>
+<img src="wycinek__sklad-oznaczenie-pola__actual.png" width="100%"></td>
+</tr></table>
+
+<table><tr>
+<td width="50%" align="center"><b>cała strona — było</b><br>
+<img src="roznica__sklad-oznaczenie-pola__expected.png" width="100%"></td>
+<td width="50%" align="center"><b>cała strona — jest</b><br>
+<img src="roznica__sklad-oznaczenie-pola__actual.png" width="100%"></td>
+</tr></table>
+
+<details><summary>nakładka z podświetlonymi pikselami</summary>
+
+<img src="roznica__sklad-oznaczenie-pola__diff.png" width="100%">
 
 </details>
 
