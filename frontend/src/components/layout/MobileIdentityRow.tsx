@@ -21,7 +21,7 @@ export default function MobileIdentityRow() {
   if (!user) return null;
   const userAvatar = avatarUrl(user);
   return (
-    <div className="flex shrink-0 items-center gap-1">
+    <div className="flex shrink-0 items-center">
       <PrzyciskAsystenta />
       <NotificationBell />
       {SHOW_TURNIEJE && <PrzyciskRozmow />}

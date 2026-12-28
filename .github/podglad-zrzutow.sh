@@ -282,6 +282,11 @@ else
 fi
 
 # --- Wypchnięcie ----------------------------------------------------------
+# Vercel czyta konfigurację z gałęzi, którą dostał. Tu nie ma aplikacji, więc bez
+# tego pliku każdy raport kończył się nieudanym wdrożeniem (2026-12-28: 23 na 100).
+mkdir -p "$KOPIA/frontend"
+echo '{"git":{"deploymentEnabled":false}}' | tee "$KOPIA/vercel.json" > "$KOPIA/frontend/vercel.json"
+
 git -C "$KOPIA" config user.name  "github-actions[bot]"
 git -C "$KOPIA" config user.email "github-actions[bot]@users.noreply.github.com"
 git -C "$KOPIA" add -A

@@ -680,23 +680,22 @@ NEXT_PUBLIC_SITE_URL=http://localhost:3000
 
 ### Stały adres dev: gałąź `dev`
 
-Podglądy Vercela są per PR, więc adres zmienia się z każdą gałęzią i znika po
-merge'u. Do klikania „tego, co jest na produkcji, ale na bazie testowej" potrzeba
-JEDNEGO adresu, który się nie zmienia:
+Vercel buduje sam tylko `master` (od 2026-12-28, żeby nie płacić za podglądy, których
+nikt nie otwiera). Podgląd na bazie testowej ma JEDEN stały adres i powstaje na żądanie:
 
 ```
 https://bojo-app-git-dev-franciszek-pudelkos-projects.vercel.app
 ```
 
 Stoi za tym gałąź `dev`, którą workflow `.github/workflows/srodowisko-dev.yml`
-przesuwa na aktualnego mastera po każdym merge'u. Kod jest tam **identyczny** jak
-na `bojo.pl` — różni się wyłącznie baza, bo Vercel traktuje `dev` jak każdą inną
+przesuwa na kod PR-a po nadaniu mu etykiety `podglad` albo na aktualnego mastera po
+Actions → „Podgląd na żądanie (dev)” → Run workflow. Baza jest testowa, bo Vercel traktuje `dev` jak każdą inną
 gałąź, czyli buduje ją ze zmiennymi środowiska `Preview` (projekt `BojoDev`).
 
 Dwie konsekwencje, o które łatwo się potknąć:
 
-- **Na `dev` się nie commituje.** To etykieta na commicie mastera, nie gałąź
-  robocza: następny merge zmiata z niej wszystko `--force`. Własna zmiana idzie
+- **Na `dev` się nie commituje.** To etykieta na cudzym commicie, nie gałąź
+  robocza: następny podgląd zmiata z niej wszystko `--force`. Własna zmiana idzie
   przez PR, jak każda inna.
 - **Adres `dev` jest już objęty wildcardem** z kroku 7 (`bojo-app-git-*-…`), więc
   logowanie działa tam bez dodatkowej konfiguracji.
