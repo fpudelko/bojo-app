@@ -5866,6 +5866,10 @@ na liście jedną kategorię, widzi jej zwykły kafel.
 na telewizor, instrukcja „znajdź swoją drużynę”, wyniki i linki kapitanów oraz drużyn. Na stronie turnieju i po zgłoszeniu
 drużyny stoi przejście do pozostałych (`LinkDoCyklu`). Cykl zakłada skrypt SQL.
 Gdy wszystkie kategorie są „tylko z linku”, strona cyklu ma `noindex`.
+**Zdjęcie imprezy (2026-12-28).** Organizator cyklu i admin mają na tej stronie kartę „Zdjęcie”:
+dodanie z wyborem kształtu i kadru, „Popraw kadr”, zmiana i usunięcie (`<CoverUpload>`, bucket
+`covers`, `cykle/<id>/cover`, `setOkladkaCyklu()`). Zdjęcie stoi na górze strony i na `KartaCyklu`;
+kategorie mają własne okładki w swoich panelach.
 **Karta admina** (`PanelCyklu.tsx`, 2026-12-23, migracja `231`): „Skopiuj link dla organizatora”
 (`/o/<kod>`, rejestracja i „Przejmij turniej” w jednym przejściu), organizator po e-mailu dla
 wszystkich kategorii naraz (dotychczasowy zostaje współorganizatorem), „Pokaż organizatora na

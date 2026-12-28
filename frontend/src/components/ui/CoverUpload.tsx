@@ -13,6 +13,8 @@ interface Props {
   /** `baner`: organizer picks the shape. `kwadrat`: group covers, which are
    *  only ever shown as small square tiles. */
   wariant: 'baner' | 'kwadrat';
+  /** The page already shows the photo right above the buttons. */
+  bezPodgladu?: boolean;
 }
 
 const KSZTALTY: Record<Props['wariant'], readonly KsztaltKadru[]> = {
@@ -30,7 +32,7 @@ const KSZTALTY: Record<Props['wariant'], readonly KsztaltKadru[]> = {
  * photo) → crop dialog → uploads the full photo and the crop to storage/covers
  * → calls onSaved(url of the crop).
  */
-export default function CoverUpload({ currentUrl, path, onSaved, wariant }: Props) {
+export default function CoverUpload({ currentUrl, path, onSaved, wariant, bezPodgladu }: Props) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [doKadru, setDoKadru] = useState<File | null>(null);
   const [zajete, setZajete] = useState(false);
@@ -73,11 +75,13 @@ export default function CoverUpload({ currentUrl, path, onSaved, wariant }: Prop
   };
 
   const remove = async () => {
+    setError('');
     setZajete(true);
     try {
-      await supabase.storage.from('covers').remove([path, path + DOPISEK_ORYGINALU]);
+      // The row first: a failed save must not leave a link to a deleted file.
       await onSaved(null);
-    } catch { /* ignore */ }
+      await supabase.storage.from('covers').remove([path, path + DOPISEK_ORYGINALU]);
+    } catch { setError('Nie udało się usunąć zdjęcia. Spróbuj ponownie.'); }
     finally { setZajete(false); }
   };
 
@@ -86,7 +90,7 @@ export default function CoverUpload({ currentUrl, path, onSaved, wariant }: Prop
 
   return (
     <div className="space-y-3">
-      {currentUrl && (
+      {currentUrl && !bezPodgladu && (
         <div
           className={`overflow-hidden rounded-xl ${wariant === 'kwadrat' ? 'h-28 w-28' : proporcja ? '' : 'h-36'}`}
           style={wariant === 'baner' && proporcja ? { aspectRatio: proporcja, width: `min(100%, calc(40vh * ${proporcja}))` } : undefined}

@@ -8,7 +8,7 @@
 > Nazwa Bojo pokrywa się z potocznym polskim słowem oznaczającym boisko; ten
 > dokument dotyczy aplikacji bojo.pl.
 
-**Stan na:** 2026-12-25 · migracja `231` · 79 tabel
+**Stan na:** 2026-12-28 · migracja `231` · 79 tabel
 
 ---
 
@@ -545,6 +545,18 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
 
+### 2026-12-28 — Wspólna strona kategorii turnieju w Bojo ma własne zdjęcie
+
+PROBLEM: impreza z kilkoma kategoriami ma w Bojo wspólną stronę `/cykl/<nazwa>`, ale jej
+organizator nie miał gdzie dodać plakatu ani zdjęcia; okładkę ustawiało się tylko w pojedynczym turnieju.
+
+ROZWIĄZANIE BOJO: organizator całej imprezy dodaje zdjęcie wprost na wspólnej stronie, wybiera
+kształt i kadr, a potem może je poprawić, zmienić albo usunąć. Zdjęcie widać na górze strony
+i na kaflu imprezy na liście turniejów Bojo. Kategorie zachowują własne okładki.
+
+MECHANIKA: `setOkladkaCyklu()` w `lib/turniejCykle.ts`, `CoverUpload.tsx`, `app/cykl/[slug]/CyklClient.tsx`,
+kolumna `turniej_cykle.okladka_url` (migracja `223`). Bez nowej migracji.
+
 ### 2026-12-25 (2) — Okładki w Bojo: wybór kadru i powiększanie
 
 PROBLEM: okładka turnieju w Bojo była niskim paskiem wyciętym ze środka zdjęcia, więc plakat
@@ -683,18 +695,3 @@ MECHANIKA: tabela `turniej_cykle`, kolumny `turnieje.cykl_id`, `kategoria`,
 `sklad_ukryty` i polityka RLS na `turniej_zawodnicy` (migracja `223`), `ustaw_cykl()` (migracja `231`);
 `lib/turniejCykle.ts`, `lib/useLinkPubliczny.ts` (udostępnianie i kody QR kategorii prowadzą na
 wspólną stronę), `app/cykl/[slug]`, `KartaCyklu`, `LinkDoCyklu`.
-
-### 2026-12-23 — Strona turnieju w Bojo na komputerze wykorzystuje całą szerokość
-
-PROBLEM: na komputerze strona turnieju w Bojo pokazywała każdą zakładkę w wąskiej
-kolumnie na środku ekranu, z pustymi pasami po bokach. Dwie grupy tabeli, mecze grane
-równocześnie na kilku boiskach i lista drużyn wymagały przewijania.
-
-ROZWIĄZANIE BOJO: od szerokości 1024 px zakładka Info ma dwie kolumny (opis turnieju
-po lewej, zapisy, Twoja drużyna, ogłoszenia i podium po prawej). Zakładka Mecze stawia
-mecze o tej samej godzinie obok siebie (po jednym na boisko, najwyżej trzy). Tabela
-pokazuje grupy po dwie obok siebie, drabinka zostaje na całą szerokość. Drużyny stoją
-w kolumnach według grup. Na telefonie strona turnieju wygląda tak samo jak wcześniej.
-
-MECHANIKA: `app/turnieje/[id]/TurniejClient.tsx`, klasy od `lg`. Bez migracji.
-Szczegóły: [docs/funkcje.md](./funkcje.md).
