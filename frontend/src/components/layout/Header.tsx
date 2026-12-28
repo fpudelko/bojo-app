@@ -12,6 +12,7 @@ import { ADMIN_LINKS } from '@/lib/adminLinks';
 import { LogoIcon } from '@/components/Logo';
 import NotificationBell from './NotificationBell';
 import PrzyciskRozmow from './PrzyciskRozmow';
+import PrzyciskAsystenta from '@/components/asystent/PrzyciskAsystenta';
 import { SHOW_TURNIEJE } from '@/lib/features';
 import BanerTurniejuNaZywo from '@/components/turnieje/BanerTurniejuNaZywo';
 
@@ -207,6 +208,7 @@ export default function Header({
                     </Link>
                   )}
                   {isAdmin && <AdminMenu pathname={pathname} />}
+                  <PrzyciskAsystenta zPodpisem />
                   <NotificationBell />
                   {SHOW_TURNIEJE && <PrzyciskRozmow />}
                   <Link
@@ -301,6 +303,7 @@ export default function Header({
               )}
               {!loading && user && !suppressMobileBar && (
                 <>
+                  <PrzyciskAsystenta />
                   <NotificationBell />
                   {SHOW_TURNIEJE && <PrzyciskRozmow />}
                   <Link href="/profil" aria-label="Twój profil" className="shrink-0">

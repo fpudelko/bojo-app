@@ -129,6 +129,29 @@ i grafiki rysowane z linii boiska i litery B z logo.
   grupie finałowej (`175`). **Generator ich nie układa**, więc panel odmawia losowania grup
   i układania terminarza od nowa, zamiast po cichu skasować baraże.
 
+## Asystent „Zapytaj Bojo” (tylko admin, od 2026-12-28)
+
+Etap 1 z czterech: odpowiada na pytania o Bojo i przygotowuje mecz z rozmowy albo
+z wklejonego ogłoszenia. **Niczego nie zapisuje:** wynik ląduje w zwykłym kreatorze,
+a mecz publikuje człowiek.
+
+- **Wejścia.** Znak zapytania obok dzwonka (`PrzyciskAsystenta.tsx`; na komputerze
+  „Zapytaj”) i zwinięta karta „Masz już ogłoszenie?” na kroku 1 kreatora
+  (`KartaOgloszenia.tsx`). Celowo nie dymek czatu: dymek znaczy rozmowy z ludźmi.
+- **Okno** (`OknoAsystenta.tsx`): na telefonie prawie cały ekran, od 768 px panel po
+  prawej; od 1024 px strona robi mu miejsce (`html[data-asystent]` w `globals.css`).
+  Zamknięcie nie kasuje rozmowy, odświeżenie strony tak.
+- **Boisko wybiera człowiek.** Model podaje tylko słowa do wyszukania, trafienia pochodzą
+  z katalogu (`lib/asystent/szukajBoiska.ts`), a potwierdzić trzeba nawet jedyne.
+- **Kreator** wpisuje wyłącznie to, co było w tekście, i mówi, czego w nim brakowało.
+- **Skąd wie.** `public/llm-context.md` bez części technicznych plus `content/faq.ts`
+  (`app/api/asystent/_polecenie.ts`). Aktualizacja `docs/llm-context.md` uczy więc też asystenta.
+- **Granice.** Rolę admina sprawdza serwer, nie tylko przycisk. 30 wiadomości na konto
+  dziennie (migracja `237`). Nie czyta meczów ani turniejów użytkownika. Wymaga
+  `ANTHROPIC_API_KEY` w Vercelu; bez niego albo przy awarii zostaje zwykły formularz.
+- **Dalej:** etap 2 turnieje i „co teraz”, etap 3 zmiany za potwierdzeniem, etap 4 dla
+  wszystkich organizatorów, po sprawdzeniu trafności na prawdziwych ogłoszeniach.
+
 ## Gdzie jest spis tras
 
 Celowo nie utrzymujemy tu inwentarza tras i komponentów — agent znajdzie je szybciej

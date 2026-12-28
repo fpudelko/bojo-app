@@ -4,6 +4,7 @@ import { ThemeProvider } from 'next-themes';
 import './globals.css';
 import { AuthProvider } from '@/lib/auth';
 import { ToastProvider } from '@/lib/toast';
+import AsystentGate from '@/components/asystent/AsystentGate';
 import CookieBanner from '@/components/CookieBanner';
 import LicznikOdslon from '@/components/LicznikOdslon';
 import BottomNavGate from '@/components/layout/BottomNavGate';
@@ -167,6 +168,7 @@ export default function RootLayout({
                 {children}
                 <BottomNavGate />
                 <CookieBanner />
+                <AsystentGate />
                 <PostSignupRoleModal />
                 <RejestracjaSW />
                 <ZachetaInstalacji />
