@@ -8,7 +8,7 @@ import { stanTurnieju, etykietaTerminu, miejsceTurnieju, terminNaKafel } from '@
 import { czyLiga, sciezkaTurnieju } from '@/lib/rodzajTurnieju';
 import { PLAKIETKA_KOMPLET } from '@/lib/komplet';
 import { sportEmoji } from '@/lib/sports';
-import KolumnaBoiska, { TerminNaBoisku } from '@/components/ui/KolumnaBoiska';
+import { KolumnaTerminu } from '@/components/ui/KolumnaBoiska';
 import type { Turniej } from '@/types';
 
 export const ETYKIETA_ROLI: Record<RolaWTurnieju, string> = {
@@ -51,7 +51,7 @@ export default function KartaTurnieju({ t, rola, druzyna }: { t: Turniej; rola?:
       className="flex h-full w-full min-w-0 flex-col overflow-hidden rounded-[20px] border border-slate-700 bg-slate-800 transition-colors hover:border-[#2c6a49]"
     >
       <div className="flex flex-1">
-        <KolumnaBoiska sport={t.sport}><TerminNaBoisku termin={terminNaKafel(t, liga)} /></KolumnaBoiska>
+        <KolumnaTerminu sport={t.sport} termin={terminNaKafel(t, liga)} />
         <div className="flex min-w-0 flex-1 flex-col px-4 py-3.5">
             {rola && (
               <span className="mb-1.5 self-start rounded-full bg-primary-700 px-2.5 py-1 text-[11px] font-bold text-white">

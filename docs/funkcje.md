@@ -5560,8 +5560,12 @@ ekipy) pokazuje kadr i po dotknięciu otwiera całe zdjęcie.
 
 **Boisko na kaflu, plakat obok daty (2026-12-28, decyzja właściciela).** Kafle na listach
 nie pokazują grafiki organizatora: termin stoi w lewej kolumnie na rysunku boiska swojego sportu
-(`ui/KolumnaBoiska.tsx`, ta sama na karcie meczu; murawa dla piłki, ceglasta hala dla reszty,
+(`ui/KolumnaBoiska.tsx`, ta sama na karcie meczu; murawa dla piłki, pomarańczowe pole
+z niebieskim wybiegiem dla siatkówki halowej, piasek z niebieskimi liniami i żółtą siatką dla
+plażowej, ceglasta hala dla reszty,
 „inne” bez linii), skrót daty liczy `terminNaKafel()`, a nazwa ma do pięciu linii.
+Na plaży siatka rozdziela termin: godzina nad nią, data pod; przy zakresie początek nad, koniec pod
+(`podzielTermin()`: „lis” / „gru 2026”). Inne sporty piszą zakres w jednym wierszu.
 Plakat z boku kafla był na produkcji kilka godzin i został wycofany; nie przywracaj miniatur.
 `components/turnieje/GrafikaTurnieju.tsx`: grafika turnieju, ligi i cyklu nigdy nie jest
 przycinana, puste boki wypełnia jej rozmyta kopia (`GrafikaCala`). Na stronie turnieju i cyklu (`BiletZGrafika`) plakat stoi obok daty
