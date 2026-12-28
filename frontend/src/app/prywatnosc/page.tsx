@@ -35,9 +35,11 @@ export default function PrywatnosePage() {
             <li><strong>Zdjęcie profilowe</strong>: opcjonalne, wgrywane przez użytkownika.</li>
             <li>
               <strong>Numer telefonu</strong>: opcjonalny, podawany wyłącznie za wyraźną
-              zgodą. Wysyłka SMS nie jest jeszcze uruchomiona, numer jest wyłącznie
-              przechowywany na potrzeby przyszłych powiadomień i możesz go w każdej
-              chwili usunąć w Profilu.
+              zgodą. Jeśli organizator meczu wymaga numeru, widzi go przy Twoim zapisie,
+              żeby mieć z Tobą kontakt. Przy zapisie na taki mecz możemy wysłać Ci SMS
+              z kodem, żeby sprawdzić, że numer jest Twój. Powiadomienia SMS o meczach
+              nie są jeszcze uruchomione. Numer z konta możesz w każdej chwili usunąć
+              w Profilu.
             </li>
             <li>
               <strong>Lokalizacje wydarzeń</strong>: współrzędne lub adresy boisk i miejsc
@@ -68,6 +70,7 @@ export default function PrywatnosePage() {
             <li>Umożliwienie logowania i identyfikacji użytkownika w Serwisie.</li>
             <li>Organizowanie i zarządzanie wydarzeniami sportowymi.</li>
             <li>Wysyłka powiadomień o wydarzeniach (SMS, e-mail): wyłącznie za zgodą.</li>
+            <li>Potwierdzenie numeru telefonu kodem SMS przy zapisie na mecz, który wymaga numeru.</li>
             <li>Prowadzenie statystyk aktywności gracza.</li>
             <li>Zapewnienie bezpieczeństwa Serwisu (rate limiting, logi).</li>
           </ul>
@@ -110,9 +113,9 @@ export default function PrywatnosePage() {
               wiadomości w danym dniu. Nie wklejaj danych, których nie chcesz przekazać.
             </li>
             <li>
-              <strong>Dostawca bramki SMS</strong>: dopiero gdy funkcja powiadomień SMS
-              zostanie uruchomiona i wyłącznie dla użytkowników, którzy wyrażą na to
-              zgodę. Jego nazwa zostanie podana w tej polityce przed pierwszą wysyłką.
+              <strong>SzybkiSMS</strong> (dawniej GSMService): polska bramka, przez którą
+              wysyłamy SMS z kodem potwierdzającym numer. Dostaje Twój numer telefonu
+              i treść wiadomości, bez imienia i bez informacji o meczu.
             </li>
             <li>Nie sprzedajemy danych osobowych żadnym podmiotom trzecim.</li>
           </ul>

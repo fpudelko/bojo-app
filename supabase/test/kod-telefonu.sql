@@ -72,7 +72,7 @@ INSERT INTO events (id, organizer_id, organizer_name, sport, field_name, event_d
   (:K_ZW::uuid, :K_ORG::uuid, 'Org', 'piłka nożna', 'Orlik', CURRENT_DATE + 6, '18:00', 20, 'public', 'Zwykły', false);
 DELETE FROM konfiguracja_sms;
 INSERT INTO konfiguracja_sms (klucz, wartosc) VALUES
-  ('url', 'http://test/wyslij-sms'), ('sekret', 's'), ('numery_testowe', '502 000 001, 502000009'), ('limit_miesieczny', '1000');
+  ('url', 'http://test/wyslij-sms'), ('sekret', 's'), ('limit_miesieczny', '1000');
 \o
 \echo ''
 \echo '  Kod potwierdzający numer (236)'
@@ -86,13 +86,12 @@ RESET ROLE;
 INSERT INTO konfiguracja_sms VALUES ('kody_tryb', 'test');
 SET ROLE anon;
 SELECT _k('test: mecz zwykłego organizatora działa jak dotąd', wyslij_kod_telefonu(:K_M::uuid, '502000001')->>'stan', 'niepotrzebny');
+SELECT * FROM dolacz_do_meczu_jako_goscie(:K_M::uuid, 'Zwykły Gość', 'kod-zw@example.com', p_telefon => '502000003');
 RESET ROLE;
 UPDATE profiles SET is_admin = true WHERE id = :K_ORG::uuid;
 SET ROLE anon;
-SELECT _k('test: numer spoza listy zapisuje się bez kodu', wyslij_kod_telefonu(:K_M::uuid, '502000003')->>'stan', 'niepotrzebny');
-SELECT * FROM dolacz_do_meczu_jako_goscie(:K_M::uuid, 'Zwykły Gość', 'kod-zw@example.com', p_telefon => '502000003');
-SELECT _k_pada('test: numer z listy musi podać kod',
-  format('SELECT * FROM dolacz_do_meczu_jako_goscie(%L, %L, %L, p_telefon => %L)', :K_M, 'Gość', 'kod-a@example.com', '502000009'),
+SELECT _k_pada('test: w meczu administratora każdy numer musi podać kod, bez listy (239)',
+  format('SELECT * FROM dolacz_do_meczu_jako_goscie(%L, %L, %L, p_telefon => %L)', :K_M, 'Gość', 'kod-a@example.com', '502000008'),
   'Potwierdź swój numer');
 RESET ROLE;
 UPDATE profiles SET is_admin = false WHERE id = :K_ORG::uuid;
