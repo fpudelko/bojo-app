@@ -14,21 +14,27 @@ import { withCount } from '@/lib/plural';
 import { sportLabel } from '@/lib/sports';
 import { zapytajBojo } from '@/lib/asystent/klient';
 import { FORMAT_LABEL } from '@/lib/turniejEtykiety';
-import { przekazDoKreatora, przekazTurniej, ustawOknoAsystenta } from '@/lib/asystent/okno';
+import { przekazDoKreatora, ustawOknoAsystenta } from '@/lib/asystent/okno';
+import { brakujeMeczowi, brakujeTurniejowi, cenaOdOsoby, meczDoZapisu, turniejDoZapisu } from '@/lib/asystent/utworz';
+import { displayName, useAuth } from '@/lib/auth';
+import { createEvent } from '@/lib/events';
+import { createTurniej } from '@/lib/turnieje';
+import { dodajArene } from '@/lib/turniejMecze';
+import { zapiszOstatnieBoisko } from '@/lib/lastVenue';
+import { useToast } from '@/lib/toast';
 import {
-  LINKI_ASYSTENTA, MAKS_WIADOMOSCI, MAKS_ZNAKOW_WIADOMOSCI, gotowyDoKreatora, turniejGotowy,
+  LINKI_ASYSTENTA, MAKS_WIADOMOSCI, MAKS_ZNAKOW_WIADOMOSCI,
   type LinkAsystenta, type MeczZRozmowy, type TurniejZRozmowy, type WiadomoscAsystenta,
 } from '@/lib/asystent/mecz';
 import KartaGotowe from './KartaGotowe';
 import PoczatekAsystenta from './PoczatekAsystenta';
 import WyborBoiska from './WyborBoiska';
+import WyborWidocznosci from './WyborWidocznosci';
 
 interface Wpis extends WiadomoscAsystenta {
   przyciski?: string[];
   link?: LinkAsystenta | null;
 }
-
-const KREATOR = { mecz: '/wydarzenia/nowe', turniej: '/turnieje/nowe' };
 
 function useKomputer(): boolean {
   const [tak, setTak] = useState(false);
@@ -42,20 +48,19 @@ function useKomputer(): boolean {
   return tak;
 }
 
-function opisKosztu(m: MeczZRozmowy): string | null {
-  if (m.cenaOdOsobyZl) return `${m.cenaOdOsobyZl} zł od osoby`;
-  if (m.kosztObiektuZl) return `${m.kosztObiektuZl} zł za boisko`;
-  return null;
-}
-
 export default function OknoAsystenta({ otwarte }: { otwarte: boolean }) {
   const router = useRouter();
   const pathname = usePathname();
   const komputer = useKomputer();
+  const { user } = useAuth();
+  const { toast } = useToast();
   const [wpisy, setWpisy] = useState<Wpis[]>([]);
   const [mecz, setMecz] = useState<MeczZRozmowy | null>(null);
   const [turniej, setTurniej] = useState<TurniejZRozmowy | null>(null);
   const [boisko, setBoisko] = useState<Field | null>(null);
+  /** Tournament only: the place stays as written, without a venue. */
+  const [samaNazwa, setSamaNazwa] = useState(false);
+  const [tworze, setTworze] = useState(false);
   const [tekst, setTekst] = useState('');
   const [czekam, setCzekam] = useState(false);
   const [blad, setBlad] = useState<string | null>(null);
@@ -81,13 +86,23 @@ export default function OknoAsystenta({ otwarte }: { otwarte: boolean }) {
     };
   }, [otwarte]);
 
-  // Not on a phone: the keyboard would cover the suggestions.
+  // Not on a phone: the keyboard would cover the example.
   useEffect(() => { if (otwarte && komputer) pole.current?.focus(); }, [otwarte, komputer]);
-  useEffect(() => { if (wpisy.length) koniec.current?.scrollIntoView({ block: 'end' }); }, [wpisy, czekam, blad, mecz, turniej, boisko, otwarte]);
+  useEffect(() => { if (wpisy.length) koniec.current?.scrollIntoView({ block: 'end' }); }, [wpisy, czekam, blad, mecz, turniej, boisko, samaNazwa, otwarte]);
+
+  // The field grows with the text, up to a third of a small screen.
+  useEffect(() => {
+    const p = pole.current;
+    if (!p || !otwarte) return;
+    p.style.height = 'auto';
+    p.style.height = `${Math.min(p.scrollHeight + 2, 160)}px`;
+  }, [tekst, otwarte]);
 
   const wyslij = async (tresc: string) => {
     const t = tresc.trim();
-    if (!t || czekam) return;
+    if (!t || czekam || tworze) return;
+    // Phone: the answer needs the space the keyboard takes.
+    if (!komputer) pole.current?.blur();
     const nr = rozmowa.current;
     const noweWpisy: Wpis[] = [...wpisy, { rola: 'user', tekst: t }];
     setWpisy(noweWpisy);
@@ -107,9 +122,11 @@ export default function OknoAsystenta({ otwarte }: { otwarte: boolean }) {
       // A side question ("a co z rezerwą?") must not throw the match away.
       const nowe = odp.turniej ?? odp.mecz;
       if (nowe) {
-        if (nowe.miejsce !== (turniej ?? mecz)?.miejsce) setBoisko(null);
-        setMecz(odp.turniej ? null : odp.mecz);
-        setTurniej(odp.turniej);
+        if (nowe.miejsce !== (turniej ?? mecz)?.miejsce) { setBoisko(null); setSamaNazwa(false); }
+        // The person's own choice survives an answer that forgot about it.
+        const publiczny = nowe.publiczny ?? (turniej ?? mecz)?.publiczny;
+        setMecz(odp.mecz && !odp.turniej ? { ...odp.mecz, publiczny } : null);
+        setTurniej(odp.turniej && { ...odp.turniej, publiczny });
       }
     } catch (e) {
       if (nr !== rozmowa.current) return;
@@ -124,25 +141,60 @@ export default function OknoAsystenta({ otwarte }: { otwarte: boolean }) {
 
   const odNowa = () => {
     rozmowa.current += 1;
-    setWpisy([]); setMecz(null); setTurniej(null); setBoisko(null); setTekst(''); setBlad(null); setCzekam(false);
+    setWpisy([]); setMecz(null); setTurniej(null); setBoisko(null); setSamaNazwa(false); setTekst(''); setBlad(null); setCzekam(false);
   };
 
-  const doKreatora = () => {
-    if (turniej) przekazTurniej({ turniej, boisko });
-    else if (mecz) przekazDoKreatora({ mecz, boisko });
-    else return;
-    if (!komputer) ustawOknoAsystenta(false);
-    const cel = KREATOR[turniej ? 'turniej' : 'mecz'];
-    if (pathname !== cel) router.push(cel);
+  const naMape = () => {
+    if (!mecz) return;
+    przekazDoKreatora(mecz);
+    odNowa();
+    ustawOknoAsystenta(false);
+    if (pathname !== '/wydarzenia/nowe') router.push('/wydarzenia/nowe');
+  };
+
+  // The one place where something comes into being, always from a click.
+  const utworz = async () => {
+    if (!user || tworze) return;
+    setTworze(true);
+    setBlad(null);
+    try {
+      let cel: string;
+      if (turniej) {
+        const id = await createTurniej(turniejDoZapisu(turniej, boisko), user.id);
+        // The first pitch comes from a trigger; a failure here leaves a
+        // tournament that works, so it must not look like nothing was created.
+        for (let i = 2; i <= (turniej.liczbaBoisk ?? 1); i++) {
+          try { await dodajArene(id, `Boisko ${i}`, i); }
+          catch { toast('Nie wszystkie boiska się dodały, uzupełnisz je w panelu (Terminarz)', 'error'); break; }
+        }
+        toast('Turniej utworzony');
+        cel = `/turnieje/${id}`;
+      } else if (mecz && boisko) {
+        const id = await createEvent(meczDoZapisu(mecz, boisko), user.id, displayName(user), mecz.organizatorGra ?? true);
+        zapiszOstatnieBoisko({ id: boisko.id, name: boisko.name, lat: boisko.lat, lng: boisko.lng, address: boisko.address });
+        cel = `/wydarzenia/${id}?utworzono=1`;
+      } else return;
+      odNowa();
+      ustawOknoAsystenta(false);
+      router.push(cel);
+    } catch (e) {
+      setBlad(e instanceof Error ? e.message : 'Nie udało się utworzyć. Spróbuj jeszcze raz.');
+    } finally {
+      setTworze(false);
+    }
   };
 
   const ostatni = wpisy[wpisy.length - 1];
   const propozycja = turniej ?? mecz;
+  const brakuje = turniej ? brakujeTurniejowi(turniej) : mecz ? brakujeMeczowi(mecz) : [];
+  // One question at a time: first the model's, then the venue, then who sees it.
+  const komplet = !czekam && !!propozycja && brakuje.length === 0;
+  const maMiejsce = !!boisko || samaNazwa;
+  const doZatwierdzenia = komplet && maMiejsce && propozycja.publiczny !== undefined;
 
   return (
     <div
       className={clsx('fixed inset-0 md:left-auto md:w-[400px]', WARSTWA.panelAsystenta, !otwarte && 'hidden')}
-      style={!komputer && okno.wysokosc !== null ? { height: okno.wysokosc } : undefined}
     >
       <div className="absolute inset-0 bg-black/60 md:hidden" onClick={() => ustawOknoAsystenta(false)} aria-hidden="true" />
       <section
@@ -150,8 +202,15 @@ export default function OknoAsystenta({ otwarte }: { otwarte: boolean }) {
         aria-modal={!komputer}
         aria-label="Napisz, co mam zrobić"
         data-okno-asystenta
-        className="absolute inset-x-0 bottom-0 top-10 flex flex-col overflow-hidden rounded-t-3xl border border-slate-700 bg-canvas shadow-xl md:top-0 md:rounded-none md:border-y-0 md:border-r-0"
+        // Phone: the background runs past the bottom of the screen. Safari's
+        // visible area ends above its floating address bar, so a panel cut to
+        // that height let the page show through between it and the keyboard.
+        className="absolute inset-x-0 -bottom-[50vh] top-10 overflow-hidden rounded-t-3xl border border-slate-700 bg-canvas shadow-xl md:bottom-0 md:top-0 md:rounded-none md:border-y-0 md:border-r-0"
       >
+       <div
+        className="flex h-[calc(100dvh_-_2.5rem)] flex-col md:h-full"
+        style={!komputer && okno.wysokosc !== null ? { height: `calc(${okno.wysokosc}px - 2.5rem)` } : undefined}
+       >
         <header className="flex items-center gap-1 border-b border-slate-700 py-2 pl-4 pr-2">
           <h2 className="min-w-0 flex-1 truncate font-display text-lg font-bold text-white">Napisz, co mam zrobić</h2>
           {wpisy.length > 0 && (
@@ -165,7 +224,7 @@ export default function OknoAsystenta({ otwarte }: { otwarte: boolean }) {
         </header>
 
         <div className="flex-1 space-y-3 overflow-y-auto overscroll-contain px-4 py-4" aria-live="polite">
-          {wpisy.length === 0 && !czekam && <PoczatekAsystenta onZlec={(t) => void wyslij(t)} />}
+          {wpisy.length === 0 && !czekam && <PoczatekAsystenta zPrzykladem={!okno.klawiatura} />}
           {wpisy.map((w, i) => (
             <div key={i} className="space-y-2">
               <Dymek moj={w.rola === 'user'}>{w.tekst}</Dymek>
@@ -183,30 +242,53 @@ export default function OknoAsystenta({ otwarte }: { otwarte: boolean }) {
           {czekam && <Dymek><span className="animate-pulse">Już robię…</span></Dymek>}
           {!czekam && ostatni?.przyciski && <Przyciski lista={ostatni.przyciski} onWybierz={wyslij} />}
 
-          {!czekam && propozycja?.miejsce && !boisko && <WyborBoiska fraza={propozycja.miejsce} sport={propozycja.sport} onWybierz={setBoisko} />}
-
-          {!czekam && turniejGotowy(turniej) && (
-            <KartaGotowe
-              tytul={turniej.nazwa ?? 'Nowy turniej'}
-              wiersze={[
-                [opisDaty(turniej.data!).split(' · ')[0], turniej.godzina].filter(Boolean).join(', '),
-                boisko?.name ?? 'Miejsce wybierzesz w formularzu',
-                [turniej.maxDruzyn && withCount(turniej.maxDruzyn, 'drużyna', 'drużyny', 'drużyn'), turniej.format && FORMAT_LABEL[turniej.format].toLowerCase()].filter(Boolean).join(', '),
-                turniej.wpisoweZl ? `${turniej.wpisoweZl} zł wpisowego` : null,
-              ]}
-              onOtworz={doKreatora}
+          {!czekam && !!propozycja && brakuje.length > 0 && !ostatni?.przyciski?.length && (
+            <p className="text-sm text-slate-500">Brakuje jeszcze: {brakuje.join(', ')}.</p>
+          )}
+          {komplet && !maMiejsce && (
+            <WyborBoiska
+              fraza={propozycja.miejsce!}
+              sport={propozycja.sport}
+              onWybierz={setBoisko}
+              inne={turniej
+                ? { etykieta: `Zostaw samą nazwę: ${turniej.miejsce}`, onClick: () => setSamaNazwa(true) }
+                : { etykieta: 'Wskażę inne miejsce na mapie', onClick: naMape }}
             />
           )}
-          {!czekam && !turniej && gotowyDoKreatora(mecz) && (
+          {komplet && maMiejsce && propozycja.publiczny === undefined && (
+            <WyborWidocznosci
+              rodzaj={turniej ? 'turniej' : 'mecz'}
+              onWybierz={(publiczny) => (turniej ? setTurniej({ ...turniej, publiczny }) : setMecz(mecz && { ...mecz, publiczny }))}
+            />
+          )}
+
+          {doZatwierdzenia && turniej && (
             <KartaGotowe
-              tytul={mecz.tytul ?? sportLabel(mecz.sport ?? 'piłka nożna')}
+              tytul={turniej.nazwa!}
+              wiersze={[
+                `${opisDaty(turniej.data!).split(' · ')[0]}, ${turniej.godzina}`,
+                boisko?.name ?? turniej.miejsce!,
+                `${sportLabel(turniej.sport!)}, ${withCount(turniej.maxDruzyn!, 'drużyna', 'drużyny', 'drużyn')}, ${FORMAT_LABEL[turniej.format ?? 'grupy_puchar'].toLowerCase()}`,
+                turniej.wpisoweZl ? `${turniej.wpisoweZl} zł wpisowego` : 'Bez wpisowego',
+                turniej.publiczny ? 'Publiczny, każdy może zgłosić drużynę' : 'Prywatny, tylko z linku',
+              ]}
+              przycisk="Utwórz turniej"
+              onUtworz={() => void utworz()}
+              tworze={tworze}
+            />
+          )}
+          {doZatwierdzenia && !turniej && mecz && (
+            <KartaGotowe
+              tytul={mecz.tytul ?? sportLabel(mecz.sport!)}
               wiersze={[
                 `${opisDaty(mecz.data!).split(' · ')[0]}, ${mecz.godzina}`,
-                boisko?.name ?? 'Miejsce wybierzesz w formularzu',
-                mecz.gracze ? withCount(mecz.gracze, 'miejsce', 'miejsca', 'miejsc') : null,
-                opisKosztu(mecz),
+                boisko?.name ?? null,
+                `${withCount(mecz.gracze!, 'miejsce', 'miejsca', 'miejsc')}, ${cenaOdOsoby(mecz) ? `${String(cenaOdOsoby(mecz)).replace('.', ',')} zł od osoby` : 'bez opłat'}`,
+                mecz.publiczny ? 'Publiczny, każdy może się zapisać' : 'Prywatny, tylko z linku',
               ]}
-              onOtworz={doKreatora}
+              przycisk="Utwórz mecz"
+              onUtworz={() => void utworz()}
+              tworze={tworze}
             />
           )}
           {blad && <p role="alert" className="text-sm text-red-400">{blad}</p>}
@@ -215,7 +297,7 @@ export default function OknoAsystenta({ otwarte }: { otwarte: boolean }) {
 
         <form
           onSubmit={(e) => { e.preventDefault(); void wyslij(tekst); }}
-          className="border-t border-slate-700 px-4 pt-3 pb-[max(12px,env(safe-area-inset-bottom))]"
+          className={clsx('border-t border-slate-700 px-4 pt-3', okno.klawiatura ? 'pb-3' : 'pb-[max(12px,env(safe-area-inset-bottom))]')}
         >
           <div className="flex items-end gap-2">
             <textarea
@@ -228,14 +310,17 @@ export default function OknoAsystenta({ otwarte }: { otwarte: boolean }) {
                   void wyslij(tekst);
                 }
               }}
-              rows={tekst.length > 80 || tekst.includes('\n') ? 4 : 1}
+              rows={1}
               maxLength={MAKS_ZNAKOW_WIADOMOSCI}
-              placeholder="Napisz albo wklej ogłoszenie"
+              placeholder={propozycja ? 'Coś zmienić? Napisz' : 'Napisz, co, gdzie i kiedy'}
               aria-label="Wiadomość do Bojo"
               className="min-h-[48px] min-w-0 flex-1 resize-none rounded-xl border border-slate-600 bg-slate-800 px-3 py-3 text-base text-white outline-none placeholder:text-slate-400 focus:ring-2 focus:ring-primary-500"
             />
             <button
               type="submit"
+              // Keeps the focus in the field until the click lands: losing it
+              // moves the button away from under the finger.
+              onMouseDown={(e) => e.preventDefault()}
               disabled={!tekst.trim() || czekam}
               aria-label="Wyślij"
               className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-accent-500 text-[#1a1205] disabled:opacity-40"
@@ -243,11 +328,12 @@ export default function OknoAsystenta({ otwarte }: { otwarte: boolean }) {
               <ArrowUp className="h-5 w-5" />
             </button>
           </div>
-          <p className="mt-2 text-xs text-slate-500">
-            Asystent AI, może się mylić. Nic nie powstanie bez Twojego zatwierdzenia.
+          <p className={clsx('mt-2 text-xs text-slate-500', okno.klawiatura && 'hidden')}>
+            Asystent AI może się mylić.
             {zostalo !== null && zostalo <= 5 && ` Zostało na dziś: ${withCount(zostalo, 'wiadomość', 'wiadomości', 'wiadomości')}.`}
           </p>
         </form>
+       </div>
       </section>
     </div>
   );

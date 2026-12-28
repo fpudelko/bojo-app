@@ -2,7 +2,7 @@
 
 import PoleDaty from '@/components/ui/PoleDaty';
 import { useAdres } from '@/lib/useAdres';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, Check, Copy, Loader2, Share2, Timer } from 'lucide-react';
 import { withCount } from '@/lib/plural';
@@ -26,9 +26,7 @@ import { linkDoTurnieju, udostepnijTurniej } from '@/lib/turniejShare';
 import { FORMAT_LABEL, FORMAT_OPIS } from '@/lib/turniejEtykiety';
 import { FOCUS_SPORTS, sportLabel, sportEmoji } from '@/lib/sports';
 import type { TurniejFormat, TurniejWidocznosc } from '@/types';
-import KartaOgloszenia from '@/components/asystent/KartaOgloszenia';
-import PasekWypelnione, { type Wypelnione } from '@/components/asystent/PasekWypelnione';
-import { odebranoTurniej, useTurniejDoKreatora } from '@/lib/asystent/okno';
+import WejscieAsystenta from '@/components/asystent/WejscieAsystenta';
 
 const FORMATY: TurniejFormat[] = ['grupy_puchar', 'grupy_finalowa', 'puchar', 'liga'];
 
@@ -76,51 +74,6 @@ export default function NowyTurniejPage() {
   const [utworzony, setUtworzony] = useState<string | null>(null);
   // Adres z nazwą (177) do linku na plakacie; do odczytu zostaje uuid.
   const adresUtworzonego = useAdres('turniej', utworzony ?? undefined);
-
-  // A tournament prepared by the assistant (pasted ad or conversation). Only
-  // what the text said is filled in; the organiser still creates it below.
-  const zAsystenta = useTurniejDoKreatora();
-  const [wypelnione, setWypelnione] = useState<Wypelnione | null>(null);
-  const [zasadyOtwarte, setZasadyOtwarte] = useState(false);
-  useEffect(() => {
-    if (!zAsystenta) return;
-    const { turniej: t, boisko } = zAsystenta;
-    odebranoTurniej();
-
-    if (t.nazwa) setNazwa(t.nazwa);
-    if (t.sport) setSport(t.sport);
-    if (t.data) setDataStartu(t.data);
-    if (t.godzina) setGodzinaStartu(t.godzina);
-    if (boisko) setLocation({ venue: boisko, lat: boisko.lat, lng: boisko.lng, address: boisko.address });
-    else if (t.miejsce) {
-      setLocation({ venue: null, lat: null, lng: null, address: '' });
-      // The form accepts a place by name alone, so the words are not lost.
-      setMiejsceNazwa(t.miejsce.slice(0, 80));
-    }
-    if (t.format) { setFormat(t.format); setInnaFormula(false); }
-    if (t.maxDruzyn) setMaxDruzyn(t.maxDruzyn);
-    if (t.maxZawodnikow) setMaxZawodnikow(t.maxZawodnikow);
-    if (t.liczbaBoisk) setLiczbaBoisk(t.liczbaBoisk);
-    if (t.czasMeczuMin !== undefined || t.przerwaMin !== undefined) {
-      setZasady((z) => ({ ...z, czasMeczuMin: t.czasMeczuMin ?? z.czasMeczuMin, przerwaMin: t.przerwaMin ?? z.przerwaMin }));
-    }
-    if (t.zapisyDo) setZapisyDo(t.zapisyDo);
-    if (t.wpisoweZl) { setWpisoweZl(String(t.wpisoweZl).replace('.', ',')); setWpisoweBezKwoty(false); }
-    if (t.publiczny !== undefined) setWidocznosc(t.publiczny ? 'publiczny' : 'na_link');
-    if (t.akceptacja !== undefined) setWymagaAkceptacji(t.akceptacja);
-    if (t.regulamin) setRegulamin(t.regulamin);
-    if (t.opis) setOpis(t.opis);
-
-    // Filled in but folded would mean: changed without telling anyone.
-    if (t.maxZawodnikow || t.liczbaBoisk || t.czasMeczuMin || t.przerwaMin !== undefined || t.zapisyDo || t.wpisoweZl
-      || t.akceptacja !== undefined || t.regulamin || t.opis) setZasadyOtwarte(true);
-    setWypelnione({
-      miejsce: boisko ? undefined : t.miejsce,
-      brakuje: [!t.nazwa && 'nazwy', !t.data && 'dnia', !t.godzina && 'godziny', !boisko && !t.miejsce && 'miejsca', !t.maxDruzyn && 'liczby drużyn']
-        .filter((x): x is string => !!x),
-    });
-    window.scrollTo(0, 0);
-  }, [zAsystenta]);
 
   const nazwaOk = nazwa.trim().length >= 3;
   const dataOk = !!dataStartu;
@@ -296,15 +249,7 @@ export default function NowyTurniejPage() {
           Wszystko zmienisz później w panelu turnieju.
         </p>
 
-        {wypelnione ? (
-          <PasekWypelnione
-            dane={wypelnione}
-            sport={sport}
-            wybrane={location.venue ? { nazwa: location.venue.name } : location.lat !== null ? {} : null}
-            onWybierz={(f) => setLocation({ venue: f, lat: f.lat, lng: f.lng, address: f.address })}
-            onZamknij={() => setWypelnione(null)}
-          />
-        ) : <KartaOgloszenia rodzaj="turniej" />}
+        <WejscieAsystenta rodzaj="turniej" />
 
         <div className="space-y-6 rounded-2xl border border-slate-100 dark:border-slate-700 bg-white dark:bg-slate-800 p-6 shadow-sm">
           {/* Podstawy */}
@@ -433,7 +378,7 @@ export default function NowyTurniejPage() {
               a lot of work before anything was visible. Name, date, place,
               teams and format make a working tournament; everything below
               has a sane default and lives in the panel too. */}
-          <details className="group rounded-xl border border-slate-100 dark:border-slate-700" data-zasady-opcjonalne open={zasadyOtwarte} onToggle={(e) => setZasadyOtwarte(e.currentTarget.open)}>
+          <details className="group rounded-xl border border-slate-100 dark:border-slate-700">
             <summary className="flex min-h-[48px] cursor-pointer list-none items-center justify-between gap-2 px-3.5 text-sm font-semibold text-ink">
               <span>Zasady, opcjonalnie</span>
               <span className="text-xs font-normal text-slate-400 group-open:hidden">zapisy, wpisowe, czas meczu, regulamin</span>

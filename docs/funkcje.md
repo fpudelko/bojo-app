@@ -131,34 +131,43 @@ i grafiki rysowane z linii boiska i litery B z logo.
 
 ## Asystent AI „Napisz, co mam zrobić” (tylko admin, od 2026-12-28)
 
-Przygotowuje mecz albo turniej z rozmowy lub z wklejonego ogłoszenia i odpowiada na
-pytania o Bojo. **Niczego nie zapisuje:** wynik ląduje w zwykłym formularzu, a tworzy
-człowiek.
+Tworzy mecz albo turniej z rozmowy i odpowiada na pytania o Bojo. **Dopytuje o to, co
+konieczne, a powstaje to dopiero po kliknięciu „Utwórz mecz” / „Utwórz turniej”** na
+podsumowaniu. Opcje (cena, bramkarze, zasady) ustawia się po utworzeniu.
 
 - **Zlecenia, nie pogawędka** (decyzja właściciela po uwagach z testów, 2026-12-28).
-  Nazwa i pierwszy ekran (`PoczatekAsystenta.tsx`) zapraszają do wydania polecenia
-  i pokazują przykład z przyciskiem zatwierdzenia: obawa „automat coś namiesza” ma
-  zniknąć, zanim ktoś cokolwiek napisze. Nie wracaj do „Zapytaj Bojo” ani do powitania.
+  Pierwszy ekran (`PoczatekAsystenta.tsx`) mówi, co napisać i kto zatwierdza, a pod
+  spodem pokazuje pomniejszony przykład: obawa „automat coś namiesza” ma zniknąć, zanim
+  ktoś cokolwiek napisze. Przyciski z zadaniami były tu przez jeden dzień i właściciel
+  zamienił je na wyjaśnienie. Nie wracaj do nich, do „Zapytaj Bojo” ani do powitania.
+- **Klawiatura na telefonie.** Tło okna sięga poza dół ekranu, a do widocznego obszaru
+  przycięta jest tylko treść. Okno przycięte w całości odsłaniało stronę między polem
+  a klawiaturą, bo Safari nie wlicza tam pływającego paska adresu.
 
 - **Wejścia.** Znak zapytania obok dzwonka (`PrzyciskAsystenta.tsx`; na komputerze
-  „Zrób za mnie”) i zwinięta karta „Masz już ogłoszenie?” w kreatorze meczu i turnieju
-  (`KartaOgloszenia.tsx`). Celowo nie dymek czatu: dymek znaczy rozmowy z ludźmi.
+  „Zrób za mnie”) i wiersz „Opisz mecz, a ja go utworzę” nad formularzem meczu i turnieju
+  (`WejscieAsystenta.tsx`). Oba otwierają tę samą rozmowę. Osobna karta do wklejania
+  („Masz już ogłoszenie?”), która tylko wypełniała formularz, została usunięta decyzją
+  właściciela. Celowo nie dymek czatu: dymek znaczy rozmowy z ludźmi.
 - **Okno** (`OknoAsystenta.tsx`): na telefonie prawie cały ekran, od 768 px panel po
   prawej; od 1024 px strona robi mu miejsce (`html[data-asystent]` w `globals.css`).
   Zamknięcie nie kasuje rozmowy, odświeżenie strony tak.
-- **Boisko wybiera człowiek.** Model podaje tylko słowa do wyszukania, trafienia pochodzą
-  z katalogu (`lib/asystent/szukajBoiska.ts`), a potwierdzić trzeba nawet jedyne.
-- **Formularz** wpisuje wyłącznie to, co było w tekście, i mówi, czego brakuje
-  (`PasekWypelnione.tsx`). Ogłoszenie o turnieju wklejone w kreatorze meczu samo przechodzi
-  do formularza turnieju i odwrotnie. Nazw drużyn asystent nie wpisuje: wkleja się je
-  w panelu, gdy turniej już istnieje.
+- **Kto pyta.** Model o sport, dzień, godzinę, liczbę osób albo drużyn, miejsce i nazwę
+  turnieju. Aplikacja o boisko z katalogu (`lib/asystent/szukajBoiska.ts`, także gdy
+  trafienie jest jedno) i **zawsze** o prywatny czy publiczny (`WyborWidocznosci.tsx`),
+  chyba że użytkownik sam to napisał. Pytanie nie zależy od modelu, żeby nie dało się go
+  pominąć ani zgadnąć.
+- **Zapis** (`lib/asystent/utworz.ts`) idzie przez `createEvent()` i `createTurniej()`
+  z domyślnymi wartościami formularza. Miejsce spoza katalogu: turniej dostaje samą
+  nazwę, a mecz potrzebuje pinezki, więc przechodzi do formularza na krok z mapą
+  (`PasekWypelnione.tsx`). Nazwy drużyn wkleja się w panelu, gdy turniej już istnieje.
 - **Skąd wie.** `public/llm-context.md` bez części technicznych plus `content/faq.ts`
   (`app/api/asystent/_polecenie.ts`). Aktualizacja `docs/llm-context.md` uczy więc też asystenta.
 - **Granice.** Rolę admina sprawdza serwer, nie tylko przycisk. 30 wiadomości na konto
   dziennie (migracja `237`). Nie czyta meczów ani turniejów użytkownika. Wymaga
   `ANTHROPIC_API_KEY` w Vercelu; bez niego albo przy awarii zostaje zwykły formularz.
 - **Dalej:** zmiany w istniejących meczach i turniejach za potwierdzeniem, potem dla
-  wszystkich organizatorów, po sprawdzeniu trafności na prawdziwych ogłoszeniach.
+  wszystkich organizatorów, po sprawdzeniu trafności na prawdziwych opisach.
 
 ## Gdzie jest spis tras
 

@@ -40,8 +40,8 @@ import EventTitleDescriptionField from '@/components/events/EventTitleDescriptio
 import { podpowiedzNazwyMeczu } from '@/lib/podpowiedzNazwyMeczu';
 import { MiejscaWSkladzie, UstawieniaRezerwy, UstawieniaBramkarzy } from '@/components/events/EventCapacityFields';
 import OpcjaMeczu from '@/components/events/OpcjaMeczu';
-import KartaOgloszenia from '@/components/asystent/KartaOgloszenia';
-import PasekWypelnione, { type Wypelnione } from '@/components/asystent/PasekWypelnione';
+import WejscieAsystenta from '@/components/asystent/WejscieAsystenta';
+import PasekWypelnione from '@/components/asystent/PasekWypelnione';
 import { odebranoWKreatorze, useMeczDoKreatora } from '@/lib/asystent/okno';
 import EventDateTimeField, { CZASY_GRY, addMinutes } from '@/components/events/EventDateTimeField';
 import type { Group } from '@/types';
@@ -505,17 +505,17 @@ function NewEventForm() {
     setFieldErrors({});
     setError(null);
     setDraftRestoredAt(null);
-    setZOgloszenia(null);
+    setZRozmowy(false);
   };
 
-  // Mecz od asystenta (karta ogłoszenia albo rozmowa). Wpisujemy tylko to,
-  // co było w tekście; reszta zostaje, jak była. Publikuje zawsze człowiek.
+  // A match from the assistant whose place is not in the catalogue. Everything
+  // settled in the conversation is filled in; the map step is what is left.
   const zAsystenta = useMeczDoKreatora();
-  const [zOgloszenia, setZOgloszenia] = useState<Wypelnione | null>(null);
+  const [zRozmowy, setZRozmowy] = useState(false);
   useEffect(() => {
     // Po odtworzeniu szkicu, inaczej szkic nadpisałby świeżo wpisane pola.
     if (!zAsystenta || !hydrated || !user) return;
-    const { mecz: m, boisko } = zAsystenta;
+    const m = zAsystenta;
     odebranoWKreatorze();
 
     if (m.sport) setSport(m.sport);
@@ -525,9 +525,9 @@ function NewEventForm() {
     if (m.godzina) setTime(m.godzina);
     if (m.czasMin) { setDurationMin(m.czasMin); setCzasWlasny(!CZASY_GRY.includes(m.czasMin)); }
 
-    if (boisko) setLocation({ venue: boisko, lat: boisko.lat, lng: boisko.lng, address: boisko.address });
-    // Boisko ze szkicu nie może zostać pod ogłoszeniem o innym miejscu.
-    else if (m.miejsce) { setLocation(EMPTY_LOCATION); setTrybMiejsca('lista'); }
+    // Boisko ze szkicu nie może zostać pod meczem z rozmowy o innym miejscu.
+    setLocation(EMPTY_LOCATION);
+    setTrybMiejsca('mapa');
     setSportZmienilMiejsce(false);
 
     if (m.cenaOdOsobyZl || m.kosztObiektuZl) {
@@ -547,12 +547,9 @@ function NewEventForm() {
 
     setFieldErrors({});
     setBannerDismissed(true);
-    setStep(1);
+    setStep(KROK_KREATORA.lokalizacja);
     window.scrollTo(0, 0);
-    setZOgloszenia({
-      miejsce: boisko ? undefined : m.miejsce,
-      brakuje: [!m.data && 'dnia', !m.godzina && 'godziny', !boisko && !m.miejsce && 'miejsca'].filter((x): x is string => !!x),
-    });
+    setZRozmowy(true);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [zAsystenta, hydrated, user]);
 
@@ -935,18 +932,7 @@ function NewEventForm() {
           </div>
         )}
 
-        {zOgloszenia && (
-          <PasekWypelnione
-            dane={zOgloszenia}
-            sport={sport}
-            wybrane={location.venue ? { nazwa: location.venue.name } : location.lat !== null ? {} : null}
-            onWybierz={(f) => {
-              setLocation({ venue: f, lat: f.lat, lng: f.lng, address: f.address });
-              setFieldErrors((fe) => ({ ...fe, location: '' }));
-            }}
-            onZamknij={() => setZOgloszenia(null)}
-          />
-        )}
+        {zRozmowy && <PasekWypelnione onZamknij={() => setZRozmowy(false)} />}
 
         {/* Mecz | Turniej only on the first step and without a squad picked
             in advance: a squad's match is never a tournament. */}
@@ -955,7 +941,7 @@ function NewEventForm() {
           {TYTULY_KROKOW[step - 1]}
         </h1>
 
-        {step === 1 && !zOgloszenia && <KartaOgloszenia rodzaj="mecz" />}
+        {step === 1 && !zRozmowy && <WejscieAsystenta rodzaj="mecz" />}
 
         <form onSubmit={handleSubmit} onKeyDown={blokujEnter} className="space-y-5">
 

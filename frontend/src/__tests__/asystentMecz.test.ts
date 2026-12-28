@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { SCHEMAT_ODPOWIEDZI, gotowyDoKreatora, normalizujMecz, normalizujOdpowiedz, normalizujTurniej, turniejGotowy } from '@/lib/asystent/mecz';
+import { SCHEMAT_ODPOWIEDZI, normalizujMecz, normalizujOdpowiedz, normalizujTurniej } from '@/lib/asystent/mecz';
 import { wariantySzukania } from '@/lib/asystent/szukajBoiska';
 
 const TERAZ = { data: '2026-12-28', godzina: '20:00' };
@@ -62,11 +62,6 @@ describe('normalizujOdpowiedz', () => {
   });
 });
 
-it('do kreatora trzeba dnia i godziny', () => {
-  expect(gotowyDoKreatora({ data: '2026-12-31' })).toBe(false);
-  expect(gotowyDoKreatora({ data: '2026-12-31', godzina: '18:00' })).toBe(true);
-});
-
 it('schemat wymaga każdego pola, jak chce tego API', () => {
   const mecz = SCHEMAT_ODPOWIEDZI.properties.mecz.items;
   expect([...mecz.required].sort()).toEqual(Object.keys(mecz.properties).sort());
@@ -99,11 +94,9 @@ describe('normalizujTurniej', () => {
       nazwa: 'Kejbi Cup', sport: 'piłka nożna', data: '2027-01-16', godzina: '09:00', miejsce: 'hala Pawłowice', format: 'liga',
       maxDruzyn: 7, maxZawodnikow: 10, czasMeczuMin: 11, przerwaMin: 0, zapisyDo: '2027-01-10', wpisoweZl: 200, akceptacja: false,
     });
-    expect(turniejGotowy(t)).toBe(true);
   });
   it('same niewiadome to brak turnieju', () => {
     expect(normalizujTurniej(PUSTY_TURNIEJ, TERAZ)).toBeNull();
-    expect(turniejGotowy(null)).toBe(false);
   });
   it('odrzuca to, czego formularz albo baza by nie przyjęły', () => {
     expect(normalizujTurniej({
