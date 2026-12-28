@@ -12,8 +12,9 @@
 // 2026-09-08 był to tylko dzwonek w aplikacji i tak brzmiały te treści —
 // tymczasem push działa od migracji `102`, przypomnienia od `129`, a poczta do
 // gościa bez konta od `133`. Strony zaniżały więc możliwości produktu, a po
-// włączeniu poczty zaczęłyby wprost kłamać. SMS-ów nadal NIE MA
-// (kanał z migracji `224` czeka na włączenie) i to zdanie musi zostać.
+// włączeniu poczty zaczęłyby wprost kłamać. SMS-em idzie WYŁĄCZNIE kod
+// potwierdzający numer (migracja `236`); wiadomości o meczu (`224`) są wyłączone,
+// więc każde zdanie o SMS-ie musi mówić o kodzie.
 
 export type KategoriaFaq = 'podstawy' | 'konto' | 'organizator' | 'pieniadze' | 'ekipa' | 'boiska';
 
@@ -183,12 +184,21 @@ export const FAQ: readonly PytanieFaq[] = [
   {
     kategoria: 'organizator',
     q: 'Czy Bojo wysyła SMS-y albo maile o meczu?',
-    a: 'SMS-ów nie wysyła. Powiadomienia (oferta zwolnionego miejsca, akceptacja zapisu, ' +
+    a: 'SMS-em przychodzi tylko kod potwierdzający numer telefonu, gdy organizator go ' +
+      'wymaga. Powiadomienia (oferta zwolnionego miejsca, akceptacja zapisu, ' +
       'zmiana terminu, odwołanie meczu, zmiana kompletu składu, przypomnienie dzień przed) ' +
       'trafiają w aplikacji, pod dzwonkiem, a jeśli włączysz powiadomienia, także na ' +
       'telefon. Osoba zapisana bez konta dostaje je mailem na adres podany przy zapisie, ' +
       'bo dzwonka nie ma. Do zbierania składu i tak najlepiej działa link wysłany tam, ' +
       'gdzie ekipa już rozmawia.',
+  },
+  {
+    kategoria: 'organizator',
+    q: 'Czy mogę wymagać numeru telefonu od osób, które się zapisują?',
+    a: 'Tak. W ustawieniach meczu włącz „Tylko z potwierdzonym numerem telefonu”. Kto się ' +
+      'zapisuje, podaje polski numer i wpisuje kod z SMS-a, a Ty widzisz numer w składzie, ' +
+      'żeby mieć z nim kontakt. Pozostali gracze numerów nie widzą. SMS z kodem nic nie ' +
+      'kosztuje ani Ciebie, ani gracza, a numer potwierdza się raz, nie przy każdym meczu.',
   },
   {
     kategoria: 'organizator',
