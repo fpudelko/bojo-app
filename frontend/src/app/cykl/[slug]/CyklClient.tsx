@@ -10,6 +10,7 @@ import Header from '@/components/layout/Header';
 import EkranLadowania from '@/components/ui/EkranLadowania';
 import OknoKoduQr from '@/components/turnieje/OknoKoduQr';
 import { BiletZGrafika } from '@/components/turnieje/GrafikaTurnieju';
+import EdycjaCyklu from '@/components/turnieje/EdycjaCyklu';
 import PanelCyklu from '@/components/turnieje/PanelCyklu';
 import WierszOrganizatora from '@/components/turnieje/WierszOrganizatora';
 import { useAdmin } from '@/lib/admin';
@@ -141,9 +142,9 @@ export default function CyklClient({ slug }: { slug: string }) {
         {zarzadza && karta === 'ustawienia' ? (
         <>
         <h1 className="font-display text-xl font-bold text-ink [overflow-wrap:anywhere]">{cykl.nazwa}</h1>
-          <section className="rounded-[20px] border border-slate-700 bg-slate-800 p-4" aria-label="Zdjęcie" data-zdjecie-cyklu>
-            <h2 className="text-sm font-semibold text-slate-400">Zdjęcie</h2>
-            <p className="mb-3 mt-1 text-xs text-slate-400">Widać je na górze tej strony i na liście turniejów.</p>
+          <section className="rounded-[20px] border border-slate-700 bg-slate-800 p-4" aria-label="Ustawienia strony" data-ustawienia-cyklu>
+            <h2 className="text-sm font-semibold text-slate-400">Ustawienia strony</h2>
+            <p className="mb-3 mt-1 text-xs text-slate-400">Zdjęcie widać na górze strony imprezy i na liście turniejów.</p>
             <CoverUpload
               wariant="baner"
               bezPodgladu
@@ -154,6 +155,9 @@ export default function CyklClient({ slug }: { slug: string }) {
                 setCykl((c) => (c ? { ...c, okladkaUrl: url ?? undefined } : c));
               }}
             />
+            <div className="mt-3 border-t border-slate-700 pt-3">
+              <EdycjaCyklu cykl={cykl} onZapisano={(dane) => setCykl((c) => (c ? { ...c, ...dane } : c))} />
+            </div>
           </section>
 
         {jestAdmin && (

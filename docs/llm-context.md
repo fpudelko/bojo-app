@@ -574,16 +574,17 @@ daty i godziny, a szerokie logo nad datą. Dotknięcie grafiki na stronie otwier
 MECHANIKA: `components/turnieje/GrafikaTurnieju.tsx`, `KartaTurnieju.tsx`, `KartaCyklu.tsx`,
 `Okladka.tsx`, `app/turnieje/[id]/TurniejClient.tsx`, `app/cykl/[slug]/CyklClient.tsx`. Bez migracji.
 
-### 2026-12-28 — Wspólna strona kategorii turnieju w Bojo ma własne zdjęcie
+### 2026-12-28 — Organizator edytuje wspólną stronę kategorii turnieju w Bojo
 
 PROBLEM: impreza z kilkoma kategoriami ma w Bojo wspólną stronę `/cykl/<nazwa>`, ale jej
-organizator nie miał gdzie dodać plakatu ani zdjęcia; okładkę ustawiało się tylko w pojedynczym turnieju.
+organizator nie mógł na niej nic zmienić: ani dodać plakatu, ani poprawić nazwy, miejsca czy telefonu.
 
 ROZWIĄZANIE BOJO: organizator całej imprezy dodaje zdjęcie na wspólnej stronie w karcie „Ustawienia”, wybiera
 kształt i kadr, a potem może je poprawić, zmienić albo usunąć. Zdjęcie widać na górze strony
-i na kaflu imprezy na liście turniejów Bojo. Kategorie zachowują własne okładki.
+i na kaflu imprezy na liście turniejów Bojo. Na tej samej stronie zmienia nazwę, miasto, miejsce,
+adres, telefon do zgłoszeń i opis; link do strony zostaje ten sam. Kategorie zachowują własne okładki.
 
-MECHANIKA: `setOkladkaCyklu()` w `lib/turniejCykle.ts`, `CoverUpload.tsx`, `app/cykl/[slug]/CyklClient.tsx`,
+MECHANIKA: `setOkladkaCyklu()` i `zapiszDaneCyklu()` w `lib/turniejCykle.ts`, `CoverUpload.tsx`, `EdycjaCyklu.tsx`, `app/cykl/[slug]/CyklClient.tsx`,
 kolumna `turniej_cykle.okladka_url` (migracja `223`). Bez nowej migracji.
 
 ### 2026-12-25 (2) — Okładki w Bojo: wybór kadru i powiększanie

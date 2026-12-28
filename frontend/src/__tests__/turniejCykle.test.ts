@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { toTurniej } from '@/lib/turnieje';
-import { dniCyklu, stanCyklu, stanKategorii, zakresCyklu, zwinCykle } from '@/lib/turniejCykle';
+import { bladDanychCyklu, dniCyklu, stanCyklu, stanKategorii, zakresCyklu, zwinCykle } from '@/lib/turniejCykle';
 import type { TurniejCykl } from '@/types';
 
 const TERAZ = new Date('2027-01-10T12:00:00Z');
@@ -48,5 +48,18 @@ describe('strona cyklu', () => {
     expect(zakresCyklu([t('a'), t('b', { data_startu: '2027-02-28' })])).toBe('20-28 lutego');
     expect(zakresCyklu([t('a'), t('b', { data_startu: '2027-03-01' })])).toBe('20 lutego - 1 marca');
     expect(zakresCyklu([t('a')])).toBe('20 lutego');
+  });
+});
+
+describe('edycja danych cyklu', () => {
+  const dane = { nazwa: 'Tur Cup', opis: '', miejsceNazwa: '', miejsceAdres: '', miasto: '', telefonZgloszen: '' };
+  it('puste pola poza nazwą są w porządku', () => {
+    expect(bladDanychCyklu(dane)).toBeNull();
+    expect(bladDanychCyklu({ ...dane, nazwa: '  ab ' })).toMatch(/Nazwa/);
+    expect(bladDanychCyklu({ ...dane, nazwa: 'a'.repeat(81) })).toMatch(/Nazwa/);
+  });
+  it('telefon: pełny numer w dowolnym zapisie', () => {
+    for (const ok of ['600 100 200', '+48 600-100-200', '(22) 600 10 20']) expect(bladDanychCyklu({ ...dane, telefonZgloszen: ok })).toBeNull();
+    for (const zly of ['600 100', 'zadzwoń 600100200']) expect(bladDanychCyklu({ ...dane, telefonZgloszen: zly })).toMatch(/telefon/);
   });
 });

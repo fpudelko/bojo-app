@@ -5904,9 +5904,11 @@ na telewizor, instrukcja „znajdź swoją drużynę”, wyniki i linki kapitan�
 drużyny stoi przejście do pozostałych (`LinkDoCyklu`). Cykl zakłada skrypt SQL.
 Gdy wszystkie kategorie są „tylko z linku”, strona cyklu ma `noindex`.
 **Dwie karty dla organizatora (2026-12-28).** Organizator cyklu i admin widzą na górze „Info i kategorie”
-(domyślna, to samo co goście) oraz „Ustawienia” (`?tab=ustawienia`): zdjęcie, a u admina także karta admina.
-Gość nie widzi kart.
-**Zdjęcie imprezy (2026-12-28).** Organizator cyklu i admin mają w „Ustawieniach” kartę „Zdjęcie”:
+(domyślna, to samo co goście) oraz „Ustawienia” (`?tab=ustawienia`): ustawienia strony, a u admina
+także karta admina. Gość nie widzi kart.
+**Ustawienia strony (2026-12-28).** Organizator cyklu i admin zmieniają w „Ustawieniach” nazwę, miasto,
+miejsce, adres, telefon do zgłoszeń i opis (`EdycjaCyklu.tsx`, `zapiszDaneCyklu()`); slug, czyli
+link z plakatu, zostaje, a dane kategorii się nie zmieniają. W tej samej karcie jest zdjęcie:
 dodanie z wyborem kształtu i kadru, „Popraw kadr”, zmiana i usunięcie (`<CoverUpload>`, bucket
 `covers`, `cykle/<id>/cover`, `setOkladkaCyklu()`). Zdjęcie stoi na górze strony i na `KartaCyklu`;
 kategorie mają własne okładki w swoich panelach.
