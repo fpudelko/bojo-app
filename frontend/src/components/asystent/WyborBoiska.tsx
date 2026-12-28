@@ -12,8 +12,8 @@ export default function WyborBoiska({ fraza, sport, onWybierz, inne }: {
   fraza: string;
   sport?: string;
   onWybierz: (f: Field) => void;
-  /** The way out when the place is not on the list. */
-  inne: { etykieta: string; onClick: () => void };
+  /** Ways out when the place is not on the list. */
+  inne: { etykieta: string; onClick: () => void }[];
 }) {
   const [trafienia, setTrafienia] = useState<Field[] | null>(null);
 
@@ -48,7 +48,9 @@ export default function WyborBoiska({ fraza, sport, onWybierz, inne }: {
           </span>
         </button>
       ))}
-      <button type="button" onClick={inne.onClick} className="min-h-[44px] text-left text-sm font-semibold text-accent-500">{inne.etykieta}</button>
+      {inne.map((i) => (
+        <button key={i.etykieta} type="button" onClick={i.onClick} className="block min-h-[44px] text-left text-sm font-semibold text-accent-500">{i.etykieta}</button>
+      ))}
     </div>
   );
 }

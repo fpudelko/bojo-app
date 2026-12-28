@@ -41,9 +41,7 @@ import { podpowiedzNazwyMeczu } from '@/lib/podpowiedzNazwyMeczu';
 import { MiejscaWSkladzie, UstawieniaRezerwy, UstawieniaBramkarzy } from '@/components/events/EventCapacityFields';
 import OpcjaMeczu from '@/components/events/OpcjaMeczu';
 import WejscieAsystenta from '@/components/asystent/WejscieAsystenta';
-import PasekWypelnione from '@/components/asystent/PasekWypelnione';
-import { odebranoWKreatorze, useMeczDoKreatora } from '@/lib/asystent/okno';
-import EventDateTimeField, { CZASY_GRY, addMinutes } from '@/components/events/EventDateTimeField';
+import EventDateTimeField, { addMinutes } from '@/components/events/EventDateTimeField';
 import type { Group } from '@/types';
 import type { Visibility, PaymentMethod, SportsCardProvider } from '@/types';
 import { zl } from '@/lib/kwota';
@@ -505,53 +503,7 @@ function NewEventForm() {
     setFieldErrors({});
     setError(null);
     setDraftRestoredAt(null);
-    setZRozmowy(false);
   };
-
-  // A match from the assistant whose place is not in the catalogue. Everything
-  // settled in the conversation is filled in; the map step is what is left.
-  const zAsystenta = useMeczDoKreatora();
-  const [zRozmowy, setZRozmowy] = useState(false);
-  useEffect(() => {
-    // Po odtworzeniu szkicu, inaczej szkic nadpisałby świeżo wpisane pola.
-    if (!zAsystenta || !hydrated || !user) return;
-    const m = zAsystenta;
-    odebranoWKreatorze();
-
-    if (m.sport) setSport(m.sport);
-    if (m.gracze) { setMaxPlayers(m.gracze); setMaxPlayersTouched(true); }
-    else if (m.sport && !maxPlayersTouched) setMaxPlayers(sportDefaultPlayers(m.sport));
-    if (m.data) setDate(m.data);
-    if (m.godzina) setTime(m.godzina);
-    if (m.czasMin) { setDurationMin(m.czasMin); setCzasWlasny(!CZASY_GRY.includes(m.czasMin)); }
-
-    // Boisko ze szkicu nie może zostać pod meczem z rozmowy o innym miejscu.
-    setLocation(EMPTY_LOCATION);
-    setTrybMiejsca('mapa');
-    setSportZmienilMiejsce(false);
-
-    if (m.cenaOdOsobyZl || m.kosztObiektuZl) {
-      setPlatny(true);
-      setKosztZaObiekt(!m.cenaOdOsobyZl);
-      setKosztObiektuPln(m.cenaOdOsobyZl ? '' : String(m.kosztObiektuZl));
-      if (m.cenaOdOsobyZl) setCostPln(String(m.cenaOdOsobyZl));
-      const metody = m.blik && !m.metody?.includes('blik') ? [...(m.metody ?? []), 'blik' as const] : m.metody;
-      if (metody) { domyslnaMetodaUstawiona.current = true; setAcceptedPaymentMethods(metody); }
-      if (m.blik) setBlikPhone(m.blik);
-    }
-    if (m.tytul) setTitle(m.tytul);
-    if (m.opis) setDescription(m.opis);
-    if (m.publiczny !== undefined) setVisibility(m.publiczny ? 'public' : 'private');
-    if (m.akceptacja !== undefined) setRequireApproval(m.akceptacja);
-    if (m.organizatorGra !== undefined) setOrganizerParticipates(m.organizatorGra);
-
-    setFieldErrors({});
-    setBannerDismissed(true);
-    setStep(KROK_KREATORA.lokalizacja);
-    window.scrollTo(0, 0);
-    setZRozmowy(true);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [zAsystenta, hydrated, user]);
 
   if (!loading && !user) {
     return (
@@ -932,8 +884,6 @@ function NewEventForm() {
           </div>
         )}
 
-        {zRozmowy && <PasekWypelnione onZamknij={() => setZRozmowy(false)} />}
-
         {/* Mecz | Turniej only on the first step and without a squad picked
             in advance: a squad's match is never a tournament. */}
         {SHOW_TURNIEJE && step === 1 && !groupId && <PrzelacznikTworzenia aktywny="mecz" />}
@@ -941,7 +891,7 @@ function NewEventForm() {
           {TYTULY_KROKOW[step - 1]}
         </h1>
 
-        {step === 1 && !zRozmowy && <WejscieAsystenta rodzaj="mecz" />}
+        {step === 1 && <WejscieAsystenta rodzaj="mecz" />}
 
         <form onSubmit={handleSubmit} onKeyDown={blokujEnter} className="space-y-5">
 

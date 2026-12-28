@@ -37,6 +37,13 @@ function wczytajWiadomosci(surowe: unknown): WiadomoscAsystenta[] | null {
   return lista.length && lista[lista.length - 1].rola === 'user' ? lista : null;
 }
 
+function ekipaZZapytania(e: unknown): { sport?: string; miejsce?: string } | null {
+  if (!e || typeof e !== 'object') return null;
+  // The same checks as for a match: only these two fields may pass.
+  const m = normalizujMecz({ sport: (e as { sport?: unknown }).sport, miejsce: (e as { miejsce?: unknown }).miejsce }, terazWPolsce());
+  return m && { sport: m.sport, miejsce: m.miejsce };
+}
+
 export async function POST(req: Request) {
   const token = (req.headers.get('authorization') ?? '').replace(/^Bearer /, '');
   if (!token) return blad(401, 'Zaloguj się, żeby skorzystać z asystenta.');
@@ -73,6 +80,7 @@ export async function POST(req: Request) {
     mecz: normalizujMecz(body?.mecz, teraz),
     turniej: normalizujTurniej(body?.turniej, teraz),
     boiskoWybrane: typeof body?.boisko === 'string' ? body.boisko.slice(0, 120) : null,
+    ekipa: ekipaZZapytania(body?.ekipa),
   };
 
   try {
@@ -87,7 +95,7 @@ export async function POST(req: Request) {
       output_config: { effort: 'low', format: { type: 'json_schema', schema: SCHEMAT_ODPOWIEDZI } },
       messages: wiadomosci.map((w, i) => ({
         role: w.rola,
-        content: i === wiadomosci.length - 1 && (stan.mecz || stan.turniej || stan.boiskoWybrane)
+        content: i === wiadomosci.length - 1 && (stan.mecz || stan.turniej || stan.boiskoWybrane || stan.ekipa)
           ? `<stan_rozmowy>${JSON.stringify(stan)}</stan_rozmowy>\n\n${w.tekst}`
           : w.tekst,
       })),

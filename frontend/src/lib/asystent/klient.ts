@@ -8,6 +8,8 @@ export async function zapytajBojo(zapytanie: {
   mecz?: MeczZRozmowy | null;
   turniej?: TurniejZRozmowy | null;
   boisko?: string;
+  /** The squad the match is for: its usual sport and venue. */
+  ekipa?: { sport?: string; miejsce?: string };
 }): Promise<OdpowiedzAsystenta> {
   const { data } = await supabase.auth.getSession();
   let res: Response;
