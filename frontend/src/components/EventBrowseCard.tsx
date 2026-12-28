@@ -268,7 +268,7 @@ export function EventBrowseCard({ event, distance, relation, unreadMessages, odz
         {/* Countdown sits under the hour it counts down to (owner's call,
             2026-12-04). */}
         {until && !cancelled && (
-          <span className="mt-1 text-[11px] font-bold leading-tight text-accent-500">{until}</span>
+          <span className="mt-1 text-[11px] font-bold leading-tight text-[color:var(--akcent-boiska)]">{until}</span>
         )}
       </KolumnaBoiska>
 

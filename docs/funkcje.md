@@ -5536,7 +5536,8 @@ ekipy) pokazuje kadr i po dotknięciu otwiera całe zdjęcie.
 
 **Boisko na kaflu, plakat obok daty (2026-12-28, decyzja właściciela).** Kafle na listach
 nie pokazują grafiki organizatora: termin stoi w lewej kolumnie na rysunku boiska swojego sportu
-(`ui/KolumnaBoiska.tsx`, ta sama na karcie meczu; murawa dla piłki, ceglasta hala dla reszty,
+(`ui/KolumnaBoiska.tsx`, ta sama na karcie meczu; murawa dla piłki, pomarańczowe pole
+z zielonym wybiegiem dla siatkówki halowej, ceglasta hala dla reszty,
 „inne” bez linii), skrót daty liczy `terminNaKafel()`, a nazwa ma do pięciu linii.
 Plakat z boku kafla był na produkcji kilka godzin i został wycofany; nie przywracaj miniatur.
 `components/turnieje/GrafikaTurnieju.tsx`: grafika turnieju, ligi i cyklu nigdy nie jest
