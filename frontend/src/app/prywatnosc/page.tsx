@@ -104,7 +104,7 @@ export default function PrywatnosePage() {
             </li>
             <li>
               <strong>Anthropic PBC</strong> (USA): dostawca modelu językowego, na którym
-              działa asystent „Zapytaj Bojo”. Dostaje treść wiadomości, które sam wpiszesz
+              działa asystent AI w Bojo. Dostaje treść wiadomości, które sam wpiszesz
               albo wkleisz do asystenta, i nic więcej: bez Twojego imienia, adresu e-mail
               i identyfikatora konta. Bojo nie zapisuje tych rozmów, liczy tylko liczbę
               wiadomości w danym dniu. Nie wklejaj danych, których nie chcesz przekazać.
@@ -124,7 +124,7 @@ export default function PrywatnosePage() {
             Gospodarczego (serwery w Frankfurcie). Logowanie przez Google może wiązać
             się z przetwarzaniem danych przez Google LLC w USA, podstawą takiego
             transferu są standardowe klauzule umowne oraz przynależność Google do
-            programu Data Privacy Framework UE–USA. Wiadomości do asystenta „Zapytaj Bojo”
+            programu Data Privacy Framework UE–USA. Wiadomości do asystenta AI
             trafiają do Anthropic PBC w USA; podstawą są standardowe klauzule umowne. Kto nie
             korzysta z asystenta, tego danych to nie dotyczy.
           </p>

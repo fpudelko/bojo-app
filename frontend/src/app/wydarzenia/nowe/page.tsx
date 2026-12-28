@@ -41,7 +41,7 @@ import { podpowiedzNazwyMeczu } from '@/lib/podpowiedzNazwyMeczu';
 import { MiejscaWSkladzie, UstawieniaRezerwy, UstawieniaBramkarzy } from '@/components/events/EventCapacityFields';
 import OpcjaMeczu from '@/components/events/OpcjaMeczu';
 import KartaOgloszenia from '@/components/asystent/KartaOgloszenia';
-import WyborBoiska from '@/components/asystent/WyborBoiska';
+import PasekWypelnione, { type Wypelnione } from '@/components/asystent/PasekWypelnione';
 import { odebranoWKreatorze, useMeczDoKreatora } from '@/lib/asystent/okno';
 import EventDateTimeField, { CZASY_GRY, addMinutes } from '@/components/events/EventDateTimeField';
 import type { Group } from '@/types';
@@ -508,10 +508,10 @@ function NewEventForm() {
     setZOgloszenia(null);
   };
 
-  // Mecz z „Zapytaj Bojo” (karta ogłoszenia albo rozmowa). Wpisujemy tylko to,
+  // Mecz od asystenta (karta ogłoszenia albo rozmowa). Wpisujemy tylko to,
   // co było w tekście; reszta zostaje, jak była. Publikuje zawsze człowiek.
   const zAsystenta = useMeczDoKreatora();
-  const [zOgloszenia, setZOgloszenia] = useState<{ miejsce?: string; brakuje: string[] } | null>(null);
+  const [zOgloszenia, setZOgloszenia] = useState<Wypelnione | null>(null);
   useEffect(() => {
     // Po odtworzeniu szkicu, inaczej szkic nadpisałby świeżo wpisane pola.
     if (!zAsystenta || !hydrated || !user) return;
@@ -936,30 +936,16 @@ function NewEventForm() {
         )}
 
         {zOgloszenia && (
-          <div className="mb-5 space-y-3 rounded-2xl border border-accent-500/50 bg-slate-800 px-4 py-3" data-z-ogloszenia>
-            <div className="flex items-start gap-3">
-              <p className="min-w-0 flex-1 text-sm text-slate-700">
-                Wypełnione z ogłoszenia. Zmień, co chcesz.
-                {zOgloszenia.brakuje.length > 0 && (
-                  <span className="mt-1 block font-semibold text-white">Nie znalazłem w nim: {zOgloszenia.brakuje.join(', ')}. Sprawdź te pola.</span>
-                )}
-              </p>
-              <button type="button" onClick={() => setZOgloszenia(null)} aria-label="Zamknij informację o ogłoszeniu" className="-mr-2 -mt-1 flex h-9 w-9 shrink-0 items-center justify-center text-slate-500 hover:text-white">
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-            {zOgloszenia.miejsce && !location.venue && location.lat === null && (
-              <WyborBoiska
-                fraza={zOgloszenia.miejsce}
-                sport={sport}
-                onWybierz={(f) => {
-                  setLocation({ venue: f, lat: f.lat, lng: f.lng, address: f.address });
-                  setFieldErrors((fe) => ({ ...fe, location: '' }));
-                }}
-              />
-            )}
-            {location.venue && <p className="truncate text-sm font-semibold text-white">Miejsce: {location.venue.name}</p>}
-          </div>
+          <PasekWypelnione
+            dane={zOgloszenia}
+            sport={sport}
+            wybrane={location.venue ? { nazwa: location.venue.name } : location.lat !== null ? {} : null}
+            onWybierz={(f) => {
+              setLocation({ venue: f, lat: f.lat, lng: f.lng, address: f.address });
+              setFieldErrors((fe) => ({ ...fe, location: '' }));
+            }}
+            onZamknij={() => setZOgloszenia(null)}
+          />
         )}
 
         {/* Mecz | Turniej only on the first step and without a squad picked
@@ -969,7 +955,7 @@ function NewEventForm() {
           {TYTULY_KROKOW[step - 1]}
         </h1>
 
-        {step === 1 && !zOgloszenia && <KartaOgloszenia />}
+        {step === 1 && !zOgloszenia && <KartaOgloszenia rodzaj="mecz" />}
 
         <form onSubmit={handleSubmit} onKeyDown={blokujEnter} className="space-y-5">
 

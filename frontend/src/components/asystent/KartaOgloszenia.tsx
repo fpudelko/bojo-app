@@ -1,17 +1,32 @@
 'use client';
 
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { ChevronDown, ClipboardPaste, Loader2 } from 'lucide-react';
 import { clsx } from 'clsx';
 import { useAdmin } from '@/lib/admin';
 import { zapytajBojo } from '@/lib/asystent/klient';
-import { przekazDoKreatora } from '@/lib/asystent/okno';
+import { przekazDoKreatora, przekazTurniej } from '@/lib/asystent/okno';
 import { MAKS_ZNAKOW_WIADOMOSCI } from '@/lib/asystent/mecz';
 
-/** "Masz już ogłoszenie?": one folded row above the wizard. Fills the form
+const TRESC = {
+  mecz: {
+    polecenie: 'Załóż mecz z tego ogłoszenia:',
+    przyklad: 'Wklej wiadomość z grupy, np. „Gramy w czwartek o 20, orlik na Rolnej, 15 zł, potrzeba 14 osób”',
+    zgoda: 'Mecz powstanie dopiero, gdy sam go opublikujesz.',
+  },
+  turniej: {
+    polecenie: 'Załóż turniej z tego ogłoszenia:',
+    przyklad: 'Wklej ogłoszenie, np. „Turniej 14 marca od 9:00, hala w Pawłowicach, 8 drużyn, grupy i finały, mecze po 12 minut, wpisowe 200 zł”',
+    zgoda: 'Turniej powstanie dopiero, gdy sam go utworzysz.',
+  },
+};
+
+/** "Masz już ogłoszenie?": one folded row above the form. Fills the form
  *  directly; what the ad leaves out is asked by the form itself. */
-export default function KartaOgloszenia() {
+export default function KartaOgloszenia({ rodzaj }: { rodzaj: keyof typeof TRESC }) {
   const admin = useAdmin();
+  const router = useRouter();
   const [otwarta, setOtwarta] = useState(false);
   const [tekst, setTekst] = useState('');
   const [czekam, setCzekam] = useState(false);
@@ -22,13 +37,17 @@ export default function KartaOgloszenia() {
     setCzekam(true);
     setBlad(null);
     try {
-      const odp = await zapytajBojo({ wiadomosci: [{ rola: 'user', tekst: `Załóż mecz z tego ogłoszenia:\n${tekst.trim()}` }] });
-      if (odp.mecz) {
-        przekazDoKreatora({ mecz: odp.mecz });
+      const odp = await zapytajBojo({ wiadomosci: [{ rola: 'user', tekst: `${TRESC[rodzaj].polecenie}\n${tekst.trim()}` }] });
+      if (odp.mecz || odp.turniej) {
+        // An ad for the other kind goes to its own form, with the text read.
+        if (odp.turniej) przekazTurniej({ turniej: odp.turniej });
+        else if (odp.mecz) przekazDoKreatora({ mecz: odp.mecz });
+        const wlasciwy = odp.turniej ? 'turniej' : 'mecz';
+        if (wlasciwy !== rodzaj) router.replace(wlasciwy === 'turniej' ? '/turnieje/nowe' : '/wydarzenia/nowe');
         setOtwarta(false);
         setTekst('');
       } else {
-        setBlad('Nie znalazłem w tym tekście meczu. Dopisz dzień, godzinę i miejsce albo wypełnij formularz niżej.');
+        setBlad('Nie znalazłem w tym tekście meczu ani turnieju. Dopisz dzień, godzinę i miejsce albo wypełnij formularz niżej.');
       }
     } catch (e) {
       setBlad(e instanceof Error ? e.message : 'Coś poszło nie tak. Spróbuj jeszcze raz.');
@@ -58,7 +77,7 @@ export default function KartaOgloszenia() {
             // Room for the instruction added before the text.
             maxLength={MAKS_ZNAKOW_WIADOMOSCI - 100}
             aria-label="Treść ogłoszenia"
-            placeholder="Wklej wiadomość z grupy, np. „Gramy w czwartek o 20, orlik na Rolnej, 15 zł, potrzeba 14 osób”"
+            placeholder={TRESC[rodzaj].przyklad}
             className="w-full resize-none rounded-xl border border-slate-600 bg-canvas px-3 py-3 text-base text-white outline-none placeholder:text-slate-400 focus:ring-2 focus:ring-primary-500"
           />
           <button
@@ -71,7 +90,7 @@ export default function KartaOgloszenia() {
             {czekam ? 'Czytam ogłoszenie…' : 'Wypełnij za mnie'}
           </button>
           {blad && <p role="alert" className="mt-2 text-sm text-red-400">{blad}</p>}
-          <p className="mt-2 text-xs text-slate-500">Tekst czyta asystent AI, może się pomylić. Mecz powstanie dopiero, gdy sam go opublikujesz.</p>
+          <p className="mt-2 text-xs text-slate-500">Tekst czyta asystent AI, może się pomylić. {TRESC[rodzaj].zgoda}</p>
         </div>
       )}
     </div>

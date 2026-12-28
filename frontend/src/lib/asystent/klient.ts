@@ -1,11 +1,12 @@
 import { supabase } from '@/lib/supabase';
-import type { MeczZRozmowy, OdpowiedzAsystenta, WiadomoscAsystenta } from './mecz';
+import type { MeczZRozmowy, OdpowiedzAsystenta, TurniejZRozmowy, WiadomoscAsystenta } from './mecz';
 
 const NIEDOSTEPNY = 'Asystent jest teraz niedostępny. Spróbuj za chwilę albo wypełnij formularz ręcznie.';
 
 export async function zapytajBojo(zapytanie: {
   wiadomosci: WiadomoscAsystenta[];
   mecz?: MeczZRozmowy | null;
+  turniej?: TurniejZRozmowy | null;
   boisko?: string;
 }): Promise<OdpowiedzAsystenta> {
   const { data } = await supabase.auth.getSession();
