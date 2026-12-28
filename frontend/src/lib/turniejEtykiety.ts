@@ -833,15 +833,29 @@ export function etykietaTerminuTurnieju(
   return `${dzien(t.dataStartu)} - ${dzien(t.dataKonca)}`;
 }
 
-/** Months of a season on the league tile: „SIE 2026 - MAJ 2027”, within one
- *  year „LIS - GRU 2026”, within one month „LIS 2026”. */
-export function etykietaSezonu(t: Pick<Turniej, 'dataStartu' | 'dataKonca'>): string {
+/** Termin rozbity na kolumnę kafla (`TerminNaBoisku`): „9 / sty / 08:30”,
+ *  „20-28 / lut”, „28 lut / - 2 mar”, liga „lis - gru / 2026”. */
+export function terminNaKafel(
+  t: Pick<Turniej, 'dataStartu' | 'dataKonca'> & { godzinaStartu?: string },
+  liga = false,
+  dzisiaj: Date = new Date(),
+): { duze: string; male: string; godzina?: string } {
   const miesiace = ['sty', 'lut', 'mar', 'kwi', 'maj', 'cze', 'lip', 'sie', 'wrz', 'paź', 'lis', 'gru'];
-  const [r1, m1] = t.dataStartu.split('-').map(Number);
-  const [r2, m2] = (t.dataKonca ?? t.dataStartu).split('-').map(Number);
-  const koniec = `${miesiace[m2 - 1]} ${r2}`;
-  if (r1 !== r2) return `${miesiace[m1 - 1]} ${r1} - ${koniec}`;
-  return m1 === m2 ? koniec : `${miesiace[m1 - 1]} - ${koniec}`;
+  const [r1, m1, d1] = t.dataStartu.split('-').map(Number);
+  const [r2, m2, d2] = (t.dataKonca && t.dataKonca > t.dataStartu ? t.dataKonca : t.dataStartu).split('-').map(Number);
+  if (liga) {
+    return r1 === r2 && m1 === m2
+      ? { duze: miesiace[m1 - 1], male: String(r1) }
+      : { duze: `${miesiace[m1 - 1]} - ${miesiace[m2 - 1]}`, male: r1 === r2 ? String(r1) : `${r1}/${String(r2).slice(2)}` };
+  }
+  if (r1 !== r2 || m1 !== m2) return { duze: `${d1} ${miesiace[m1 - 1]}`, male: `- ${d2} ${miesiace[m2 - 1]}` };
+  if (d1 !== d2) return { duze: `${d1}-${d2}`, male: miesiace[m1 - 1] };
+  const godzina = t.godzinaStartu ? bezSekund(t.godzinaStartu) : undefined;
+  // „Dziś” i „Jutro” zostają słowem, jak w etykiecie krótkiej.
+  const [krotka] = etykietaTerminuKrotka(t.dataStartu, undefined, dzisiaj).split(' ');
+  return /^\d+$/.test(krotka)
+    ? { duze: krotka, male: miesiace[m1 - 1], godzina }
+    : { duze: krotka, male: '', godzina };
 }
 
 /** What the league tile says about the season, from its schedule. */

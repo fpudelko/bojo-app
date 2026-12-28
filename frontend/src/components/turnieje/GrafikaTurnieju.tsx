@@ -3,6 +3,7 @@
 // Grafika turnieju, cyklu i ligi (2026-12-28, wybór właściciela z makiet):
 // plakat, logo i zdjęcie mają różne proporcje, więc nigdy ich nie przycinamy.
 // Zawsze widać całość, a puste boki wypełnia rozmyta kopia tej samej grafiki.
+// Tylko na stronie: na listach kafle grafiki nie mają (`KolumnaBoiska`).
 import type { ReactNode } from 'react';
 import Okladka from '@/components/ui/Okladka';
 import { proporcjaZAdresu } from '@/lib/kadr';
@@ -19,20 +20,6 @@ export function GrafikaCala({ url }: { url: string }) {
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={url} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-contain" />
     </>
-  );
-}
-
-/** Kafel listy: plakat na całą wysokość z lewej, treść obok. Bez grafiki sama treść. */
-export function KafelZGrafika({ url, children }: { url?: string; children: ReactNode }) {
-  return (
-    <div className="flex flex-1">
-      {url && (
-        <div className="relative w-[104px] shrink-0 overflow-hidden bg-slate-900" data-grafika-kafla>
-          <GrafikaCala url={url} />
-        </div>
-      )}
-      <div className={`flex min-w-0 flex-1 flex-col py-3.5 ${url ? 'px-4' : 'px-[18px]'}`}>{children}</div>
-    </div>
   );
 }
 

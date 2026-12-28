@@ -734,8 +734,8 @@ galeria i sponsorzy. Data i liczba drużyn nie powtarzają się już w dwóch mi
 `obserwujTurniej()` i tabela zostają.
 
 **Karta meczu: dzień pod godziną, miejsce od miejscowości (2026-12-05).** Lewa kolumna
-`EventBrowseCard` to „kiedy”: godzina, pod nią dzień („Dzisiaj”, „czw. 7 sty”), sport
-i odliczanie. Środkowy wiersz zostaje dla miejsca w dwóch liniach i zaczyna się od
+`EventBrowseCard` to „kiedy”: godzina, pod nią dzień („Dzisiaj”, „czw. 7 sty”)
+i odliczanie, od 2026-12-28 na tle boiska danego sportu zamiast napisu ze sportem (`ui/KolumnaBoiska.tsx`). Środkowy wiersz zostaje dla miejsca w dwóch liniach i zaczyna się od
 miejscowości: `miejsceZMiastem()` (`lib/utils.ts`) skleja „Poznań · Ośrodek…”, miasto
 bierze z `fields.city` (dociągane w `getPublicEvents()`, `getMyGroupEvents()`,
 `getMyParticipatedEvents()`, `getEventsByGroup()` i `getMyInvites()`; `toEvent()` czyta
@@ -982,8 +982,9 @@ ich układ, nie tylko kolory.
 - **Znajdź mecz** (`EventsListView`): tytuł ze znakiem „b”, pod nim pole szukania z kwadratowymi przyciskami mapy i filtrów obok (w wierszu tytułu tytuł zawijał się na 390 px),
   nagłówki dni (rząd szybkich chipów Dziś / 3 dni / Tydzień / sporty usunięty
   2026-12-08 na prośbę właściciela; te same zakresy są w oknie filtrów), „Dziś · środa”. Karta meczu
-  (`EventBrowseCard`): godzina i sport po lewej, pod nimi odliczanie „za 43 min”
+  (`EventBrowseCard`): godzina i dzień na tle boiska po lewej, pod nimi odliczanie „za 43 min”
   (bursztyn, tylko w ciągu doby), licznik `X/Y` jak tablica wyników po prawej
+  (od 2026-12-28 bez słowa „graczy” i plakietki „Wolne N”, zostaje „Brakuje N” przy 1-2 miejscach)
   w kolorze stanu: biały wolne, bursztyn 1-2 miejsca, błękit komplet, szarość
   zamknięte. Pusta lista to „0 / 0” i „Na razie cisza na boiskach w okolicy.”
   z bursztynowym „Zorganizuj mecz” i „Powiadom mnie, gdy się pojawi” pod nim, na
@@ -5462,7 +5463,7 @@ próby nie. Turniej kończy się sam z ostatnim meczem (migracja `220`).
 **Od 2026-12-25 turnieje i ligi są znów na jednej liście** (właściciel: podział „był głupi”).
 Przez dwa dni stały osobno, z przełącznikiem na telefonie, a do lig trafiały jednodniowe
 turnieje „każdy z każdym”. Dziś rozróżnia je karta: `KartaTurnieju` dla ligi (`czyLiga()`)
-pokazuje miesiące sezonu („SIE 2026 - MAJ 2027”, `etykietaSezonu()`), plakietkę „Liga”,
+pokazuje miesiące sezonu („sie - maj”, „2026/27”, `terminNaKafel()`), plakietkę „Liga”,
 „Kolejka 12 z 22”, pasek rozegranych meczów i „Następny: pon. 28 grudnia”. Dane sezonu
 dokłada `dolaczSezony()` (`lib/turnieje.ts`), jedno dodatkowe zapytanie tylko wtedy, gdy na
 liście jest liga w toku. W „Nadchodzących” liga w toku stoi przy dniu najbliższego meczu, nie
@@ -5519,11 +5520,13 @@ zdjęciu, także sprzed tej zmiany. W buckecie `covers` leżą dwa pliki: kadr p
 (`lib/kadr.ts`), więc bez migracji. `<Okladka>` (turniej Info, cykl, ekipa, zaproszenie do
 ekipy) pokazuje kadr i po dotknięciu otwiera całe zdjęcie.
 
-**Plakat z boku kafla i obok daty (2026-12-28, wybór właściciela z makiet).**
+**Boisko na kaflu, plakat obok daty (2026-12-28, decyzja właściciela).** Kafle na listach
+nie pokazują grafiki organizatora: termin stoi w lewej kolumnie na rysunku boiska swojego sportu
+(`ui/KolumnaBoiska.tsx`, ta sama na karcie meczu; murawa dla piłki, ceglasta hala dla reszty,
+„inne” bez linii), skrót daty liczy `terminNaKafel()`, a nazwa ma do pięciu linii.
+Plakat z boku kafla był na produkcji kilka godzin i został wycofany; nie przywracaj miniatur.
 `components/turnieje/GrafikaTurnieju.tsx`: grafika turnieju, ligi i cyklu nigdy nie jest
-przycinana, puste boki wypełnia jej rozmyta kopia (`GrafikaCala`). Na kaflu (`KafelZGrafika`)
-stoi z lewej na całą wysokość, a nazwa ma do pięciu linii zamiast dwóch i jedną wielkość
-czcionki na każdym kaflu. Na stronie turnieju i cyklu (`BiletZGrafika`) plakat stoi obok daty
+przycinana, puste boki wypełnia jej rozmyta kopia (`GrafikaCala`). Na stronie turnieju i cyklu (`BiletZGrafika`) plakat stoi obok daty
 (na stronie cyklu obok nazwy), więc termin jest na pierwszym ekranie; grafika o proporcji od
 1,5 (logo, baner) idzie nad datę na całą szerokość karty, bo obok byłaby nieczytelnym paskiem.
 Okładki sprzed kadrowania (bez `kadr`) mają ramkę 4:5.
@@ -5920,7 +5923,7 @@ także karta admina. Gość nie widzi kart.
 miejsce, adres, telefon do zgłoszeń i opis (`EdycjaCyklu.tsx`, `zapiszDaneCyklu()`); slug, czyli
 link z plakatu, zostaje, a dane kategorii się nie zmieniają. W tej samej karcie jest zdjęcie:
 dodanie z wyborem kształtu i kadru, „Popraw kadr”, zmiana i usunięcie (`<CoverUpload>`, bucket
-`covers`, `cykle/<id>/cover`, `setOkladkaCyklu()`). Zdjęcie stoi na górze strony i na `KartaCyklu`;
+`covers`, `cykle/<id>/cover`, `setOkladkaCyklu()`). Zdjęcie stoi na górze strony;
 kategorie mają własne okładki w swoich panelach.
 **Karta admina** (`PanelCyklu.tsx`, 2026-12-23, migracja `231`): „Skopiuj link dla organizatora”
 (`/o/<kod>`, rejestracja i „Przejmij turniej” w jednym przejściu), organizator po e-mailu dla

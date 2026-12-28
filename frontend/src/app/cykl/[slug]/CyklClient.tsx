@@ -144,7 +144,7 @@ export default function CyklClient({ slug }: { slug: string }) {
         <h1 className="font-display text-xl font-bold text-ink [overflow-wrap:anywhere]">{cykl.nazwa}</h1>
           <section className="rounded-[20px] border border-slate-700 bg-slate-800 p-4" aria-label="Ustawienia strony" data-ustawienia-cyklu>
             <h2 className="text-sm font-semibold text-slate-400">Ustawienia strony</h2>
-            <p className="mb-3 mt-1 text-xs text-slate-400">Zdjęcie widać na górze strony imprezy i na liście turniejów.</p>
+            <p className="mb-3 mt-1 text-xs text-slate-400">Zdjęcie widać na górze strony imprezy.</p>
             <CoverUpload
               wariant="baner"
               bezPodgladu
