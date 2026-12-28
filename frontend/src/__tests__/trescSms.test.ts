@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { LIMIT, doAscii, trescKodu, trescSms, wynikSzybkiSms, type DaneSms, type Powod } from '../../../supabase/functions/wyslij-sms/tresc';
+import { LIMIT, doAscii, opisKonta, trescKodu, trescSms, wynikSzybkiSms, type DaneSms, type Powod } from '../../../supabase/functions/wyslij-sms/tresc';
 
 const TOKEN = '5a5a5a5a-0000-4000-8000-000000000001';
 const dane = (z: Partial<DaneSms> = {}): DaneSms => ({
@@ -55,6 +55,16 @@ describe('kod potwierdzający numer', () => {
   it('nic poza sześcioma cyframi nie wychodzi', () => {
     expect(trescKodu('12345')).toBeNull();
     expect(trescKodu('wejdz na x.pl')).toBeNull();
+  });
+});
+
+describe('sprawdzenie połączenia', () => {
+  it('saldo i nadawca, bez danych właściciela konta', () => {
+    const w = opisKonta(200, { credit: 12.5, currency: 'PLN', name: 'Jan Kowalski', login: 'jan' }, '-');
+    expect(w.opis).toBe('Połączenie działa. Saldo: 12.5 PLN. Nadawca: domyślny bramki.');
+  });
+  it('zły token mówi, który sekret poprawić', () => {
+    expect(opisKonta(401, null, 'bojo.pl').blad).toContain('GSMSERVICE_TOKEN');
   });
 });
 

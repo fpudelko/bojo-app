@@ -1,5 +1,5 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
-import { type DaneSms, trescKodu, trescSms, wynikSzybkiSms } from './tresc.ts';
+import { type DaneSms, opisKonta, trescKodu, trescSms, wynikSzybkiSms } from './tresc.ts';
 
 /**
  * SMS z Bojo: kod potwierdzający numer (`236`) i wiadomość o meczu do gościa
@@ -23,9 +23,9 @@ import { type DaneSms, trescKodu, trescSms, wynikSzybkiSms } from './tresc.ts';
  * SUPABASE_URL i SUPABASE_SERVICE_ROLE_KEY Supabase podaje sam.
  */
 
-const TOKEN = Deno.env.get('GSMSERVICE_TOKEN') ?? '';
-const SEKRET = Deno.env.get('BOJO_SMS_SEKRET') ?? '';
-const NADAWCA = Deno.env.get('BOJO_SMS_NADAWCA') ?? 'bojo.pl';
+const TOKEN = Deno.env.get('GSMSERVICE_TOKEN')?.trim() ?? '';
+const SEKRET = Deno.env.get('BOJO_SMS_SEKRET')?.trim() ?? '';
+const NADAWCA = Deno.env.get('BOJO_SMS_NADAWCA')?.trim() ?? 'bojo.pl';
 const PIASKOWNICA = Deno.env.get('BOJO_SMS_PIASKOWNICA') === '1';
 const BAZA = Deno.env.get('SUPABASE_URL') ?? '';
 const KLUCZ = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
@@ -44,13 +44,30 @@ async function zapisz(id: string, pola: Record<string, unknown>) {
 
 const odpowiedz = (o: unknown) => new Response(JSON.stringify(o), { status: 200 });
 
+/** „Sprawdź połączenie" z /admin/sms: czy bramka przyjmuje token i ile jest na koncie. */
+async function sprawdzKonto(): Promise<{ opis?: string; blad?: string }> {
+  if (!TOKEN) return { blad: 'Brakuje sekretu GSMSERVICE_TOKEN.' };
+  try {
+    const res = await fetch(`https://api.szybkisms.pl/${PIASKOWNICA ? 'rest-sandbox' : 'rest'}/account`, {
+      headers: { Authorization: `Bearer ${TOKEN}`, Accept: 'application/json' },
+      signal: AbortSignal.timeout(15_000),
+    });
+    return opisKonta(res.status, await res.json().catch(() => null), NADAWCA);
+  } catch {
+    return { blad: 'Bramka SzybkiSMS nie odpowiada.' };
+  }
+}
+
 serve(async (req) => {
   if (req.method !== 'POST') return new Response('Method not allowed', { status: 405 });
-  if (!SEKRET || req.headers.get('x-bojo-sekret') !== SEKRET) {
-    return new Response('Unauthorized', { status: 401 });
+  // Treść czyta `opis_odmowy_sms()` w bazie (`238`), żeby powód był w /admin/sms.
+  if (!SEKRET) return new Response('Brak BOJO_SMS_SEKRET', { status: 401 });
+  if (req.headers.get('x-bojo-sekret') !== SEKRET) {
+    return new Response('Zły sekret', { status: 401 });
   }
 
-  const dane = (await req.json().catch(() => null)) as (DaneSms & { kod?: string }) | null;
+  const dane = (await req.json().catch(() => null)) as (DaneSms & { kod?: string; test?: boolean }) | null;
+  if (dane?.test === true) return odpowiedz({ test: true, ...(await sprawdzKonto()) });
   const toKod = (dane?.powod as string | undefined) === 'kod';
   if (!dane?.id || !dane?.numer || !(toKod ? dane.kod : dane.token)) return odpowiedz({ pominiete: 'brak danych' });
 
