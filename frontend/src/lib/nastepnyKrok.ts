@@ -21,7 +21,7 @@ export type StanKroku = 'gotowe' | 'czeka' | 'zrob' | 'pozniej';
 
 /** Co robi przycisk. Wykonuje to `KartaNastepnegoKroku`, ta funkcja tylko wskazuje. */
 export type CelKroku =
-  | { typ: 'panel'; tab: 'druzyny' | 'terminarz' | 'ustawienia' | 'prowadz' | 'wyglad'; sekcja?: string; kotwica?: string }
+  | { typ: 'panel'; tab: 'druzyny' | 'terminarz' | 'ustawienia' | 'prowadz' | 'wyglad' | 'ekran'; sekcja?: string; kotwica?: string }
   | { typ: 'linki' }
   | { typ: 'udostepnij' }
   | { typ: 'zamknij_zapisy' }
@@ -157,7 +157,7 @@ export function krokiOrganizatora(d: DaneKrokow): Krok[] {
     klucz: 'dzien', nazwa: 'Dzień turnieju', stan: d.dzienGotowy ? 'gotowe' : maTerminarz ? 'zrob' : 'pozniej',
     tytul: 'Przygotuj dzień turnieju',
     opis: 'Plakat z kodem QR na drzwi, wyniki na telewizorze i osoba, która będzie wpisywać gole.',
-    przycisk: { etykieta: 'Przygotuj', cel: { typ: 'panel', tab: 'ustawienia', sekcja: 'dzien' } },
+    przycisk: { etykieta: 'Przygotuj', cel: { typ: 'panel', tab: 'ekran' } },
     drugi: { etykieta: 'Mam to gotowe', cel: { typ: 'dzien_gotowy' } },
   };
 

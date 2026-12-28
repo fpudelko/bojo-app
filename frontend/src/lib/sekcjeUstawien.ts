@@ -1,6 +1,6 @@
 /** Sekcje jednego ekranu Ustawień turnieju, w kolejności na ekranie. Klucz idzie do adresu (`?tab=ustawienia&sekcja=zapisy`). */
 export const SEKCJE_USTAWIEN = [
-  'zapisy', 'termin', 'druzyny', 'wpisowe', 'zasady', 'boiska', 'ludzie', 'widocznosc', 'dzien', 'usun',
+  'termin', 'boiska', 'zasady', 'zapisy', 'druzyny', 'wpisowe', 'ludzie', 'widocznosc', 'usun',
 ] as const;
 export type SekcjaUstawien = (typeof SEKCJE_USTAWIEN)[number];
 

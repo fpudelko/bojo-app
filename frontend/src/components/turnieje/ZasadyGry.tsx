@@ -282,7 +282,7 @@ export default function ZasadyGry({ format, sport, wartosci, liczbaDruzyn, onCha
         <span>
           Ukryj składy drużyn
           <span className="block text-xs text-slate-500 dark:text-slate-400">
-            Np. turniej dzieci. Imiona i nazwiska zawodników widzą tylko kapitan drużyny, organizator i prowadzący mecze. Kibice nie zobaczą też nazwisk strzelców. Nazwy drużyn, terminarz i wyniki zostają publiczne.
+            Np. turniej dzieci. Imiona i nazwiska zawodników widzą tylko kapitan drużyny, organizator i osoby wpisujące wyniki. Kibice nie zobaczą też nazwisk strzelców. Nazwy drużyn, terminarz i wyniki zostają publiczne.
           </span>
         </span>
       </label>

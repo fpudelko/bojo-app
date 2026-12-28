@@ -211,7 +211,7 @@ export default function ZglosDruzynePage() {
           <p className="text-[15px] font-medium text-ink">{zdanie}</p>
           <p className="mb-6 mt-1 text-[15px] text-slate-400">
             {turniej.skladUkryty
-              ? 'To wszystko, drużyna jest zgłoszona. Listy zawodników nie musisz podawać, a jeśli ją wpiszesz, zobaczycie ją tylko Ty, organizator i prowadzący mecze.'
+              ? 'To wszystko, drużyna jest zgłoszona. Listy zawodników nie musisz podawać, a jeśli ją wpiszesz, zobaczycie ją tylko Ty, organizator i osoby wpisujące wyniki.'
               : 'Teraz wyślij link swoim: każdy, kto w niego wejdzie, dopisze się do składu sam.'}
           </p>
           {/* Hidden rosters (223) are children's teams: the coach enters the

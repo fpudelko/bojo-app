@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { coTrafiDoProfilu, maBramkarza, opisPomocnikow, opisRoliProwadzacego, rodzajWyniku } from '@/lib/turniejEtykiety';
+import { coTrafiDoProfilu, maBramkarza, opisRoliProwadzacego, podpisWspolorganizatorow, rodzajWyniku } from '@/lib/turniejEtykiety';
 import { UKLADY_EKRANU, opisUkladu } from '@/lib/ekranTurnieju';
 
 // Turniej siatkówki nie może mówić o golach, strzelcach ani bramkarzach
@@ -39,16 +39,16 @@ describe('słowa zależne od sportu turnieju', () => {
   });
 });
 
-describe('opisPomocnikow', () => {
-  const wyjasnienie = 'Mogą wpisywać wyniki albo zmieniać ustawienia.';
-  it('zawsze mówi, co te osoby mogą', () => {
-    expect(opisPomocnikow([])).toBe(`${wyjasnienie}\nNa razie nikogo nie ma.`);
-  });
-  it('podaje imiona z rolą', () => {
-    expect(opisPomocnikow([
-      { imie: 'Jan', mozeEdytowac: true, mozeProwadzic: true },
-      { imie: 'Ola', mozeEdytowac: true, mozeProwadzic: true },
-      { imie: undefined, mozeEdytowac: false, mozeProwadzic: true },
-    ])).toBe(`${wyjasnienie}\nWspółorganizatorzy: Jan, Ola\nProwadzi mecze: Bez nazwy`);
+describe('podpisWspolorganizatorow', () => {
+  const wspol = { mozeEdytowac: true, mozeProwadzic: true };
+  const wyniki = { mozeEdytowac: false, mozeProwadzic: true };
+  it.each([
+    [[], 'Dodaj kogoś do pomocy'],
+    [[wspol], '1 osoba'],
+    [[wspol, wspol, wspol], '3 osoby'],
+    [[wspol, wspol, wyniki], '3 osoby, w tym 1 tylko do wyników'],
+    [[wyniki, wyniki], '2 osoby, tylko do wyników'],
+  ])('%j', (osoby, podpis) => {
+    expect(podpisWspolorganizatorow(osoby)).toBe(podpis);
   });
 });

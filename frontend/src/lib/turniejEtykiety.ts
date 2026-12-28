@@ -102,19 +102,16 @@ export function opisRoliProwadzacego(sport: string | null | undefined): string {
 }
 
 /**
- * Podpis wiersza „Kto pomaga przy turnieju”. Same imiona pod nagłówkiem
- * „Ludzie” nie mówiły, kim te osoby są ani co mogą (2026-12-28), więc wyjaśnienie
- * stoi zawsze, a przy imionach jest rola.
+ * Podpis wiersza „Współorganizatorzy”: sama liczba, jedna linia. Imiona i opis
+ * ról są po rozwinięciu.
  */
-export function opisPomocnikow(osoby: readonly Pick<TurniejOsoba, 'imie' | 'mozeEdytowac' | 'mozeProwadzic'>[]): string {
-  const imiona = (lista: typeof osoby) => lista.map((o) => o.imie ?? 'Bez nazwy').join(', ');
-  const wspol = osoby.filter((o) => o.mozeEdytowac);
-  const prowadzacy = osoby.filter((o) => !o.mozeEdytowac && o.mozeProwadzic);
-  const czesci = ['Mogą wpisywać wyniki albo zmieniać ustawienia.'];
-  if (wspol.length > 0) czesci.push(`${wspol.length === 1 ? 'Współorganizator' : 'Współorganizatorzy'}: ${imiona(wspol)}`);
-  if (prowadzacy.length > 0) czesci.push(`${prowadzacy.length === 1 ? 'Prowadzi mecze' : 'Prowadzą mecze'}: ${imiona(prowadzacy)}`);
-  if (czesci.length === 1) czesci.push('Na razie nikogo nie ma.');
-  return czesci.join('\n');
+export function podpisWspolorganizatorow(osoby: readonly Pick<TurniejOsoba, 'mozeEdytowac' | 'mozeProwadzic'>[]): string {
+  const wspol = osoby.filter((o) => o.mozeEdytowac).length;
+  const wyniki = osoby.filter((o) => !o.mozeEdytowac && o.mozeProwadzic).length;
+  if (wspol + wyniki === 0) return 'Dodaj kogoś do pomocy';
+  const razem = withCount(wspol + wyniki, 'osoba', 'osoby', 'osób');
+  if (wyniki === 0) return razem;
+  return wspol === 0 ? `${razem}, tylko do wyników` : `${razem}, w tym ${wyniki} tylko do wyników`;
 }
 
 /**

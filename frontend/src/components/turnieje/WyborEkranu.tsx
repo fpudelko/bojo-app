@@ -1,7 +1,7 @@
 'use client';
 
 // Wybór układu i motywu ekranu na halę: menu w pasku panelu (komputer)
-// i sekcja w Ustawieniach (także telefon). Każdy układ to wiersz z nazwą
+// i zakładka „Ekran i plakat” (także telefon). Każdy układ to wiersz z nazwą
 // („Tablica wyników”, „Tabele grup”…) i opisem, a po rozwinięciu miniatura
 // tego, jak ekran wygląda (zrzut przykładowego turnieju w wybranym motywie,
 // `scripts/podglady-ekranu.mjs`) i przycisk otwarcia w nowej karcie: ekran
