@@ -282,13 +282,3 @@ export function normalizujOdpowiedz(surowe: unknown, teraz: { data: string; godz
   const mecz = turniej ? null : normalizujMecz(Array.isArray(s.mecz) ? s.mecz[0] : null, teraz);
   return { odpowiedz, przyciski, link, mecz, turniej };
 }
-
-/** Enough to be worth opening the wizard; the rest has defaults there. */
-export function gotowyDoKreatora(m: MeczZRozmowy | null): m is MeczZRozmowy {
-  return !!m?.data && !!m.godzina;
-}
-
-/** The tournament form needs a name and a day; the name is easy to type there. */
-export function turniejGotowy(t: TurniejZRozmowy | null): t is TurniejZRozmowy {
-  return !!t?.data;
-}

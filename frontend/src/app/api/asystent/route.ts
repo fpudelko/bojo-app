@@ -1,7 +1,7 @@
 // The in-app assistant: the only place that talks to the language model, because the
 // API key must never reach the browser. It reads nothing from the user's data
-// and writes nothing: the answer is text plus a proposal for the match or
-// tournament form, which a person checks and submits themselves.
+// and writes nothing: the answer is text plus a proposal of a match or
+// a tournament, which the browser creates only after the person's click.
 //
 // The conversation is not stored or logged here; only the daily count is
 // (`zuzyj_wiadomosc_asystenta()`, migration 237).

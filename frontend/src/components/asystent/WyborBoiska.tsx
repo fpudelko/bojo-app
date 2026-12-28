@@ -6,12 +6,14 @@ import type { Field } from '@/types';
 import { szukajBoiska } from '@/lib/asystent/szukajBoiska';
 import { skrocAdres } from '@/lib/utils';
 
-/** Venues from our catalogue matching the words from the ad. Always a choice,
+/** Venues from our catalogue matching the words from the conversation. Always a choice,
  *  even with one hit: a wrong venue set silently is only noticed on site. */
-export default function WyborBoiska({ fraza, sport, onWybierz }: {
+export default function WyborBoiska({ fraza, sport, onWybierz, inne }: {
   fraza: string;
   sport?: string;
   onWybierz: (f: Field) => void;
+  /** The way out when the place is not on the list. */
+  inne: { etykieta: string; onClick: () => void };
 }) {
   const [trafienia, setTrafienia] = useState<Field[] | null>(null);
 
@@ -27,12 +29,11 @@ export default function WyborBoiska({ fraza, sport, onWybierz }: {
   if (!trafienia) {
     return <p className="flex items-center gap-2 text-sm text-slate-500"><Loader2 className="h-4 w-4 animate-spin" /> Szukam boiska „{fraza}”…</p>;
   }
-  if (!trafienia.length) {
-    return <p className="text-sm text-slate-700">Nie znalazłem w katalogu „{fraza}”. Wskażesz miejsce na mapie w kroku „Gdzie”.</p>;
-  }
   return (
     <div className="space-y-2" data-wybor-boiska>
-      <p className="text-sm font-semibold text-white">{trafienia.length === 1 ? 'Czy to to boisko?' : 'Które to boisko?'}</p>
+      <p className="text-sm font-semibold text-white">
+        {!trafienia.length ? `Nie znalazłem w katalogu „${fraza}”. Napisz dokładniejszą nazwę albo:` : trafienia.length === 1 ? 'Czy to to boisko?' : 'Które to boisko?'}
+      </p>
       {trafienia.map((f) => (
         <button
           key={f.id}
@@ -47,6 +48,7 @@ export default function WyborBoiska({ fraza, sport, onWybierz }: {
           </span>
         </button>
       ))}
+      <button type="button" onClick={inne.onClick} className="min-h-[44px] text-left text-sm font-semibold text-accent-500">{inne.etykieta}</button>
     </div>
   );
 }

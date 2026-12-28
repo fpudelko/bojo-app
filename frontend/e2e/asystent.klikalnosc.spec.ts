@@ -1,12 +1,12 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Locator, type Page } from '@playwright/test';
 
 /**
- * Asystent AI: karta ogłoszenia w kreatorze i okno rozmowy.
+ * Asystent AI: rozmowa, z której powstaje mecz albo turniej.
  *
  * Odpowiedź modelu jest podstawiona w sieci (`/api/asystent`), reszta drogi
- * jest prawdziwa: pytanie, wybór boiska, przekazanie do kreatora, wypełnione
- * pola. To, co model naprawdę odpowiada, sprawdza się na żywych ogłoszeniach,
- * nie tutaj.
+ * jest prawdziwa: pytania, wybór boiska, prywatny czy publiczny, zapis do bazy
+ * po kliknięciu. To, co model naprawdę odpowiada, sprawdza się na żywych
+ * opisach, nie tutaj.
  */
 
 const ID = '00000000-0000-0000-0000-000000000001';
@@ -38,12 +38,15 @@ const MECZ = {
 
 async function wejdz(page: Page, { admin = true, odpowiedzi = [] as object[] } = {}) {
   const zapytania: Array<{ wiadomosci: { rola: string; tekst: string }[]; mecz?: unknown; boisko?: string }> = [];
+  /** Rows sent to `events` and `turnieje`: what really gets created. */
+  const zapisy: Record<string, unknown>[] = [];
   await page.addInitScript((sesja) => {
     localStorage.setItem('bojo_cookie_consent_v1', '1');
     localStorage.setItem('sb-placeholder-auth-token', JSON.stringify(sesja));
   }, SESJA);
   await page.route('**/auth/v1/**', (r) => r.fulfill({ json: SESJA }));
   await page.route('**/rest/v1/**', (r) => {
+    if (r.request().method() === 'POST' && /\/rest\/v1\/(events|turnieje)\?/.test(r.request().url())) zapisy.push(r.request().postDataJSON());
     if ((r.request().headers()['accept'] ?? '').includes('pgrst.object')) {
       return r.fulfill({ json: { id: ID, display_name: 'Jan Testowy', is_admin: admin } });
     }
@@ -52,6 +55,9 @@ async function wejdz(page: Page, { admin = true, odpowiedzi = [] as object[] } =
     if (u.includes('/fields')) return r.fulfill({ json: BOISKA });
     return r.fulfill({ headers: { 'content-range': '0-0/0' }, json: [] });
   });
+  // The finished page is rendered by a server that has no database here and
+  // retries for 14 s. The address is what these tests check.
+  await page.route(new RegExp(`/(wydarzenia|turnieje)/${ID}`), (r) => r.fulfill({ contentType: 'text/html', body: '<h1>Gotowe</h1>' }));
   await page.route('**/api/asystent', (r) => {
     zapytania.push(r.request().postDataJSON());
     const o = odpowiedzi.shift();
@@ -59,81 +65,118 @@ async function wejdz(page: Page, { admin = true, odpowiedzi = [] as object[] } =
       ? r.fulfill({ json: { przyciski: [], link: null, mecz: null, turniej: null, zostalo: 20, ...o } })
       : r.fulfill({ status: 502, json: { blad: 'Asystent jest teraz niedostępny.' } });
   });
-  return zapytania;
+  return { zapytania, zapisy };
 }
 
-test('ogłoszenie wypełnia kreator, a boisko wybiera człowiek', async ({ page }) => {
-  await wejdz(page, { odpowiedzi: [{ odpowiedz: 'Gotowe.', mecz: MECZ }] });
-  await page.goto('/wydarzenia/nowe');
-  await page.getByRole('button', { name: 'Masz już ogłoszenie?' }).click();
-  await page.getByLabel('Treść ogłoszenia').fill('Siatkówka w czwartek 20:30 na Rolnej, 12 osób, 15 zł');
-  await page.getByRole('button', { name: 'Wypełnij za mnie' }).click();
-
-  const pasek = page.locator('[data-z-ogloszenia]');
-  await expect(pasek).toContainText('Formularz wypełniony za Ciebie. Zmień, co chcesz. Nic jeszcze nie powstało.');
-  await expect(page.getByLabel('Wybierz sport')).toHaveValue('siatkówka');
-  await expect(page.locator('input[type="date"]').first()).toHaveValue(DATA);
-  await expect(page.getByLabel('Godzina')).toHaveValue('20');
-  await expect(page.getByLabel('Minuta')).toHaveValue('30');
-  await pasek.getByRole('button', { name: /Orlik Rolna/ }).click();
-  await expect(pasek).toContainText('Miejsce: Orlik Rolna');
-  await page.getByRole('button', { name: /^Dalej/ }).first().click();
-  await expect(page.getByRole('heading', { name: 'Gdzie gracie?' })).toBeVisible();
-  await expect(page.getByText('Orlik Rolna').last()).toBeVisible();
-});
-
-test('awaria asystenta zostawia tekst i zwykły formularz', async ({ page }) => {
-  await wejdz(page);
-  await page.goto('/wydarzenia/nowe');
-  await page.getByRole('button', { name: 'Masz już ogłoszenie?' }).click();
-  await page.getByLabel('Treść ogłoszenia').fill('Gramy jutro o 18');
-  await page.getByRole('button', { name: 'Wypełnij za mnie' }).click();
-  await expect(page.locator('[data-karta-ogloszenia]')).toContainText('niedostępny');
-  await expect(page.getByLabel('Treść ogłoszenia')).toHaveValue('Gramy jutro o 18');
-  await expect(page.getByRole('button', { name: /^Dalej/ }).first()).toBeEnabled();
-});
-
-test('rozmowa: dopytanie, boisko, karta meczu, kreator', async ({ page }) => {
-  const zapytania = await wejdz(page, {
-    odpowiedzi: [
-      { odpowiedz: 'O której gracie?', przyciski: ['18:00', '20:30'], mecz: { ...MECZ, godzina: undefined } },
-      { odpowiedz: 'Mecz jest gotowy do sprawdzenia.', mecz: MECZ },
-    ],
-  });
+async function otworz(page: Page) {
   await page.goto('/moje-gry');
   await page.locator('[data-asystent-otworz]').filter({ visible: true }).click();
-  const okno = page.locator('[data-okno-asystenta]');
-  await expect(okno.getByRole('heading', { name: 'Napisz, co mam zrobić' })).toBeVisible();
-  await expect(okno.getByRole('button', { name: /Utwórz mecz/ })).toBeInViewport({ ratio: 1 });
-  await expect(okno.getByText('Ja przygotowuję, Ty zatwierdzasz.')).toBeInViewport();
-  if (process.env.ZRZUTY_ASYSTENTA) await page.screenshot({ path: `${process.env.ZRZUTY_ASYSTENTA}/start-${test.info().project.name}.png` });
-  await okno.getByLabel('Wiadomość do Bojo').fill('Siatkówka w czwartek na Rolnej');
+  return page.locator('[data-okno-asystenta]');
+}
+async function napisz(okno: Locator, tekst: string) {
+  await okno.getByLabel('Wiadomość do Bojo').fill(tekst);
   await okno.getByRole('button', { name: 'Wyślij' }).click();
+}
+const zrzut = async (page: Page, nazwa: string) => {
+  if (process.env.ZRZUTY_ASYSTENTA) await page.screenshot({ path: `${process.env.ZRZUTY_ASYSTENTA}/${nazwa}-${test.info().project.name}.png` });
+};
+
+test('rozmowa: dopytanie, boisko, prywatny czy publiczny, mecz utworzony', async ({ page }) => {
+  const { zapytania, zapisy } = await wejdz(page, {
+    odpowiedzi: [
+      { odpowiedz: 'O której gracie?', przyciski: ['18:00', '20:30'], mecz: { ...MECZ, godzina: undefined } },
+      { odpowiedz: 'Dobrze, 20:30.', mecz: MECZ },
+    ],
+  });
+  const okno = await otworz(page);
+  await expect(okno.getByRole('heading', { name: 'Napisz, co mam zrobić' })).toBeVisible();
+  await expect(okno.getByText('gdy go zatwierdzisz')).toBeInViewport({ ratio: 1 });
+  await expect(okno.locator('[data-przyklad-asystenta]')).toBeInViewport({ ratio: 1 });
+  await zrzut(page, 'start');
+  await napisz(okno, 'Siatkówka w czwartek na Rolnej');
+  // Jedno pytanie naraz: dopóki brakuje godziny, aplikacja nie pyta o boisko.
+  await expect(okno.getByRole('button', { name: '20:30' })).toBeVisible();
+  await expect(okno.locator('[data-wybor-boiska]')).toHaveCount(0);
   await okno.getByRole('button', { name: '20:30' }).click();
   await okno.getByRole('button', { name: /Orlik Rolna/ }).click();
-  await expect(okno.locator('[data-karta-meczu]')).toContainText('Orlik Rolna');
   expect(zapytania[1].wiadomosci.map((w) => w.tekst)).toEqual(['Siatkówka w czwartek na Rolnej', 'O której gracie?', '20:30']);
   expect(zapytania[1].mecz).toMatchObject({ sport: 'siatkówka' });
-  if (process.env.ZRZUTY_ASYSTENTA) await page.screenshot({ path: `${process.env.ZRZUTY_ASYSTENTA}/okno-${test.info().project.name}.png` });
 
-  await okno.getByRole('button', { name: 'Sprawdź i utwórz' }).click();
+  await expect(okno.getByText('Mecz prywatny czy publiczny?')).toBeVisible();
+  await expect(okno.locator('[data-karta-meczu]')).toHaveCount(0);
+  await zrzut(page, 'widocznosc');
+  await okno.getByRole('button', { name: /^Prywatny/ }).click();
+  const karta = okno.locator('[data-karta-meczu]');
+  await expect(karta).toContainText('Orlik Rolna');
+  await expect(karta).toContainText('12 miejsc, 15 zł od osoby');
+  await expect(karta).toContainText('Prywatny, tylko z linku');
+  await zrzut(page, 'okno');
+
+  expect(zapisy).toEqual([]);
+  await karta.getByRole('button', { name: 'Utwórz mecz' }).click();
+  await expect(page).toHaveURL(new RegExp(`/wydarzenia/${ID}`));
+  await expect(okno).toBeHidden();
+  expect(zapisy).toHaveLength(1);
+  expect(zapisy[0]).toMatchObject({
+    sport: 'siatkówka', event_date: DATA, event_time: '20:30', end_time: '22:00', max_players: 12, visibility: 'private',
+    field_name: 'Orlik Rolna', cost_grosz: 1500, accepted_payment_methods: ['gotowka'],
+  });
+});
+
+test('miejsce spoza katalogu: reszta z rozmowy czeka w formularzu, na kroku z mapą', async ({ page }) => {
+  await wejdz(page, { odpowiedzi: [{ odpowiedz: 'Dobrze.', mecz: MECZ }] });
+  const okno = await otworz(page);
+  await napisz(okno, 'Siatkówka w czwartek 20:30, łąka za szkołą, 12 osób');
+  await okno.getByRole('button', { name: 'Wskażę inne miejsce na mapie' }).click();
   await expect(page).toHaveURL(/\/wydarzenia\/nowe/);
-  await expect(page.locator('[data-z-ogloszenia]')).toContainText('Miejsce: Orlik Rolna');
-  await expect(page.getByLabel('Godzina')).toHaveValue('20');
-  await expect(page.getByLabel('Minuta')).toHaveValue('30');
-  // Telefon: okno schodzi z drogi. Komputer: zostaje obok, a formularz jest klikalny.
-  if (test.info().project.name === 'telefon') await expect(okno).toBeHidden();
-  else await expect(okno).toBeVisible();
-  if (process.env.ZRZUTY_ASYSTENTA) await page.screenshot({ path: `${process.env.ZRZUTY_ASYSTENTA}/kreator-${test.info().project.name}.png` });
-  await page.getByRole('button', { name: /^Dalej/ }).first().click();
+  await expect(page.locator('[data-z-rozmowy]')).toContainText('Wskaż miejsce i przejdź dalej');
   await expect(page.getByRole('heading', { name: 'Gdzie gracie?' })).toBeVisible();
+});
+
+test('awaria asystenta oddaje tekst i niczego nie tworzy', async ({ page }) => {
+  const { zapisy } = await wejdz(page);
+  await page.goto('/wydarzenia/nowe');
+  await page.locator('[data-wejscie-asystenta]').click();
+  const okno = page.locator('[data-okno-asystenta]');
+  await napisz(okno, 'Gramy jutro o 18');
+  await expect(okno.getByRole('alert')).toContainText('niedostępny');
+  await expect(okno.getByLabel('Wiadomość do Bojo')).toHaveValue('Gramy jutro o 18');
+  expect(zapisy).toEqual([]);
+});
+
+// Klawiatury nie da się tu otworzyć, więc podstawiamy to, co zgłasza iPhone:
+// widoczny obszar niższy niż ekran, z paskiem adresu pływającym pod nim.
+test('klawiatura na telefonie: pole nad nią, strona nie prześwituje', async ({ page }) => {
+  test.skip(test.info().project.name !== 'telefon', 'tylko telefon');
+  await wejdz(page, { odpowiedzi: [{ odpowiedz: 'O której gracie?' }] });
+  const okno = await otworz(page);
+  const pole = okno.getByLabel('Wiadomość do Bojo');
+  await pole.click();
+  await page.evaluate(() => {
+    Object.defineProperty(window.visualViewport!, 'height', { configurable: true, get: () => 420 });
+    window.visualViewport!.dispatchEvent(new Event('resize'));
+  });
+  await expect(okno.locator('[data-przyklad-asystenta]')).toHaveCount(0);
+  await expect(okno.getByText('gdy go zatwierdzisz')).toBeVisible();
+  await pole.pressSequentially('Turniej 16 stycznia od 9, hala w Pawłowicach, 7 drużyn, każdy z każdym');
+  const ramka = (await pole.boundingBox())!;
+  expect(ramka.height).toBeGreaterThan(60);
+  expect(ramka.y + ramka.height).toBeLessThanOrEqual(420);
+  expect(ramka.y + ramka.height).toBeGreaterThan(390);
+  const podSpodem = await page.evaluate(() => [430, window.innerHeight - 2].map(
+    (y) => !!document.elementFromPoint(window.innerWidth / 2, y)?.closest('[data-okno-asystenta]')));
+  expect(podSpodem).toEqual([true, true]);
+  if (process.env.ZRZUTY_ASYSTENTA) await page.screenshot({ path: `${process.env.ZRZUTY_ASYSTENTA}/klawiatura.png` });
+  await okno.getByRole('button', { name: 'Wyślij' }).click();
+  await expect(okno.getByText('O której gracie?')).toBeVisible();
+  await expect(pole).not.toBeFocused();
 });
 
 test('bez roli admina nie ma ani przycisku, ani karty', async ({ page }) => {
   await wejdz(page, { admin: false });
   await page.goto('/wydarzenia/nowe');
   await expect(page.getByRole('button', { name: /^Dalej/ }).first()).toBeVisible();
-  await expect(page.locator('[data-karta-ogloszenia]')).toHaveCount(0);
+  await expect(page.locator('[data-wejscie-asystenta]')).toHaveCount(0);
   await expect(page.locator('[data-asystent-otworz]')).toHaveCount(0);
 });
 
@@ -153,33 +196,19 @@ const TURNIEJ = {
   nazwa: 'Kejbi Cup', sport: 'siatkówka', data: DATA, godzina: '09:00', miejsce: 'orlik Rolna Poznań', format: 'liga', maxDruzyn: 7, czasMeczuMin: 11, wpisoweZl: 150,
 };
 
-test('turniej z rozmowy trafia do formularza turnieju, a tworzy go człowiek', async ({ page }) => {
-  await wejdz(page, { odpowiedzi: [{ odpowiedz: 'Turniej jest gotowy do sprawdzenia.', turniej: TURNIEJ }] });
-  await page.goto('/moje-gry');
-  await page.locator('[data-asystent-otworz]').filter({ visible: true }).click();
-  const okno = page.locator('[data-okno-asystenta]');
-  await okno.getByRole('button', { name: /Utwórz turniej/ }).click();
-  await okno.getByRole('button', { name: /Orlik Rolna/ }).click();
-  await expect(okno.locator('[data-karta-meczu]')).toContainText('7 drużyn, każdy z każdym');
-  if (process.env.ZRZUTY_ASYSTENTA) await page.screenshot({ path: `${process.env.ZRZUTY_ASYSTENTA}/turniej-${test.info().project.name}.png` });
-  await okno.getByRole('button', { name: 'Sprawdź i utwórz' }).click();
-
-  await expect(page).toHaveURL(/\/turnieje\/nowe/);
-  await expect(page.locator('[data-z-ogloszenia]')).toContainText('Miejsce: Orlik Rolna');
-  await expect(page.getByPlaceholder('np. Orlik Cup 2026')).toHaveValue('Kejbi Cup');
-  await expect(page.getByLabel('Data startu')).toHaveValue(DATA);
-  // Pola wypełnione w zwiniętej sekcji muszą być widoczne.
-  await expect(page.locator('[data-zasady-opcjonalne]')).toHaveAttribute('open', '');
-  await expect(page.getByRole('button', { name: 'Utwórz turniej', exact: true })).toBeEnabled();
-  if (process.env.ZRZUTY_ASYSTENTA) await page.screenshot({ path: `${process.env.ZRZUTY_ASYSTENTA}/form-${test.info().project.name}.png` });
-});
-
-test('ogłoszenie o turnieju wklejone w kreatorze meczu przechodzi do turnieju', async ({ page }) => {
-  await wejdz(page, { odpowiedzi: [{ odpowiedz: 'Gotowe.', turniej: { ...TURNIEJ, nazwa: undefined } }] });
-  await page.goto('/wydarzenia/nowe');
-  await page.getByRole('button', { name: 'Masz już ogłoszenie?' }).click();
-  await page.getByLabel('Treść ogłoszenia').fill('Turniej siatkówki, 7 drużyn, każdy z każdym, 9:00');
-  await page.getByRole('button', { name: 'Wypełnij za mnie' }).click();
-  await expect(page).toHaveURL(/\/turnieje\/nowe/);
-  await expect(page.locator('[data-z-ogloszenia]')).toContainText('Brakuje: nazwy.');
+test('turniej z rozmowy powstaje po kliknięciu, zawsze po pytaniu o widoczność', async ({ page }) => {
+  const { zapisy } = await wejdz(page, { odpowiedzi: [{ odpowiedz: 'Mam wszystko o turnieju.', turniej: TURNIEJ }] });
+  const okno = await otworz(page);
+  await napisz(okno, 'Turniej Kejbi Cup, 7 drużyn, każdy z każdym');
+  await okno.getByRole('button', { name: /Zostaw samą nazwę/ }).click();
+  await okno.getByRole('button', { name: /^Publiczny/ }).click();
+  const karta = okno.locator('[data-karta-meczu]');
+  await expect(karta).toContainText('7 drużyn, każdy z każdym');
+  await expect(karta).toContainText('Publiczny');
+  await zrzut(page, 'turniej');
+  expect(zapisy).toEqual([]);
+  await karta.getByRole('button', { name: 'Utwórz turniej' }).click();
+  await expect(page).toHaveURL(new RegExp(`/turnieje/${ID}`));
+  expect(zapisy).toHaveLength(1);
+  expect(zapisy[0]).toMatchObject({ nazwa: 'Kejbi Cup', format: 'liga', max_druzyn: 7, widocznosc: 'publiczny', czas_meczu_min: 11, wpisowe_grosz: 15000 });
 });
