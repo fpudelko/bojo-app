@@ -8,7 +8,7 @@
 > Nazwa Bojo pokrywa się z potocznym polskim słowem oznaczającym boisko; ten
 > dokument dotyczy aplikacji bojo.pl.
 
-**Stan na:** 2026-12-28 · migracja `232` · 79 tabel
+**Stan na:** 2026-12-28 · migracja `233` · 80 tabel
 
 ---
 
@@ -559,7 +559,7 @@ Bojo ostrzega o dwóch meczach pod rząd i nie pozwala, żeby drużyna grała w 
 Drużyny dostają powiadomienie o nowych godzinach tylko, gdy organizator to zaznaczy.
 
 MECHANIKA: `lib/sposobyUkladania.ts`, `lib/ukladMeczow.ts`, `EdytorTerminarza.tsx`,
-`UkladTerminarza.tsx`, `UstawieniaUkladania.tsx`, funkcja `zapisz_kolejnosc_meczow()` (migracja `232`).
+`UkladTerminarza.tsx`, `UstawieniaUkladania.tsx`, funkcja `zapisz_kolejnosc_meczow()` (migracja `233`).
 
 ### 2026-12-25 (2) — Okładki w Bojo: wybór kadru i powiększanie
 

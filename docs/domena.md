@@ -1295,7 +1295,7 @@ Przerwy z nazwą są omijane. `lib/ukladMeczow.ts` przestawia mecze: **godziny s
 mecze się ruszają**, więc zamiana ani wstawienie nie wydłużają dnia, a numery idą po
 godzinie. `problemyUkladu()` rozróżnia blokady (nie da się zagrać) od uwag (da się, ale
 warto wiedzieć); odrzucamy tylko NOWE blokady, żeby stary błąd dało się naprawić. Zapis:
-`zapisz_kolejnosc_meczow()` (`232`), jedna transakcja; mecz, który już ruszył, odrzuca całość.
+`zapisz_kolejnosc_meczow()` (`233`), jedna transakcja; mecz, który już ruszył, odrzuca całość.
 
 **Terminarz bez meczów pod rząd.** `ulozHarmonogram()` układa pierwszą falę każdej
 kolejki z meczów bez drużyn z poprzedniej fali; przestawione mecze wymieniają się

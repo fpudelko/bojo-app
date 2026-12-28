@@ -620,7 +620,7 @@ export async function zapiszPrzesuniecieTerminarza(p: {
 }
 
 /**
- * Zapis przestawionych meczów i przerw (232): jedna transakcja, wszystko albo
+ * Zapis przestawionych meczów i przerw (233): jedna transakcja, wszystko albo
  * nic. Wysyłamy tylko to, co się zmieniło (`zmianyUkladu()`).
  */
 export async function zapiszKolejnoscMeczow(turniejId: string, p: {
@@ -635,6 +635,6 @@ export async function zapiszKolejnoscMeczow(turniejId: string, p: {
     p_powiadom: !!p.powiadom,
   });
   if (error) {
-    throw new Error(error.code === 'PGRST202' ? 'Przestawianie meczów jeszcze nie działa na tej bazie (brak migracji 232).' : error.message);
+    throw new Error(error.code === 'PGRST202' ? 'Przestawianie meczów jeszcze nie działa na tej bazie (brak migracji 233).' : error.message);
   }
 }

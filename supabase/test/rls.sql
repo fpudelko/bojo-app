@@ -861,12 +861,12 @@ SELECT _oczekuj_odmowe('prowadzący nie nada uprawnień komuś innemu', format(
   :TURNIEJ, :OBCY));
 RESET ROLE;
 
-SELECT _sekcja('Turniej: przestawianie meczów w terminarzu (migracja 232)');
+SELECT _sekcja('Turniej: przestawianie meczów w terminarzu (migracja 233)');
 
 INSERT INTO turniej_mecze (id, turniej_id, numer, faza, druzyna_a_id, druzyna_b_id, zaplanowany_at) VALUES
-  ('dddddddd-0232-4000-8000-000000000001', :TURNIEJ::uuid, 901, 'liga', :T_DRUZYNA1::uuid, :T_DRUZYNA2::uuid, '2030-01-01 10:00+00'),
-  ('dddddddd-0232-4000-8000-000000000002', :TURNIEJ::uuid, 902, 'liga', :T_DRUZYNA2::uuid, :T_DRUZYNA1::uuid, '2030-01-01 11:00+00');
-\set ZAMIANA '''[{"id":"dddddddd-0232-4000-8000-000000000001","numer":902,"zaplanowanyAt":"2030-01-01T11:00:00Z"},{"id":"dddddddd-0232-4000-8000-000000000002","numer":901,"zaplanowanyAt":"2030-01-01T10:00:00Z"}]'''
+  ('dddddddd-0233-4000-8000-000000000001', :TURNIEJ::uuid, 901, 'liga', :T_DRUZYNA1::uuid, :T_DRUZYNA2::uuid, '2030-01-01 10:00+00'),
+  ('dddddddd-0233-4000-8000-000000000002', :TURNIEJ::uuid, 902, 'liga', :T_DRUZYNA2::uuid, :T_DRUZYNA1::uuid, '2030-01-01 11:00+00');
+\set ZAMIANA '''[{"id":"dddddddd-0233-4000-8000-000000000001","numer":902,"zaplanowanyAt":"2030-01-01T11:00:00Z"},{"id":"dddddddd-0233-4000-8000-000000000002","numer":901,"zaplanowanyAt":"2030-01-01T10:00:00Z"}]'''
 
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', :OBCY, false);
@@ -880,26 +880,26 @@ SELECT _oczekuj('organizator zamienia dwa mecze jednym zapisem',
   zapisz_kolejnosc_meczow(:TURNIEJ::uuid, :ZAMIANA::jsonb, '[]'::jsonb, true)::bigint, 2);
 SELECT _oczekuj('numery i godziny zamienione',
   (SELECT count(*) FROM turniej_mecze WHERE (id, numer, zaplanowany_at) IN (
-    ('dddddddd-0232-4000-8000-000000000001'::uuid, 902, '2030-01-01 11:00+00'::timestamptz),
-    ('dddddddd-0232-4000-8000-000000000002'::uuid, 901, '2030-01-01 10:00+00'::timestamptz))), 2);
+    ('dddddddd-0233-4000-8000-000000000001'::uuid, 902, '2030-01-01 11:00+00'::timestamptz),
+    ('dddddddd-0233-4000-8000-000000000002'::uuid, 901, '2030-01-01 10:00+00'::timestamptz))), 2);
 RESET ROLE;
 SELECT _oczekuj('kapitan dostaje jedno powiadomienie o zmianie',
   (SELECT count(*) FROM notifications WHERE user_id = :T_KAPITAN1::uuid
      AND type = 'turniej_zmiana_terminu' AND turniej_id = :TURNIEJ::uuid), 1);
 -- „odwolany”, nie „trwa”: start meczu uruchamia cały turniej (190) i psuje asercje niżej.
-UPDATE turniej_mecze SET status = 'odwolany' WHERE id = 'dddddddd-0232-4000-8000-000000000001';
+UPDATE turniej_mecze SET status = 'odwolany' WHERE id = 'dddddddd-0233-4000-8000-000000000001';
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', :T_ORGANIZATOR, false);
 DO $$
 BEGIN
   PERFORM zapisz_kolejnosc_meczow('ffffffff-0000-4000-8000-000000000001',
-    '[{"id":"dddddddd-0232-4000-8000-000000000001","numer":901,"zaplanowanyAt":"2030-01-01T10:00:00Z"},{"id":"dddddddd-0232-4000-8000-000000000002","numer":902,"zaplanowanyAt":"2030-01-01T11:00:00Z"}]');
+    '[{"id":"dddddddd-0233-4000-8000-000000000001","numer":901,"zaplanowanyAt":"2030-01-01T10:00:00Z"},{"id":"dddddddd-0233-4000-8000-000000000002","numer":902,"zaplanowanyAt":"2030-01-01T11:00:00Z"}]');
 EXCEPTION WHEN raise_exception THEN NULL;  -- oczekiwane: „Terminarz zmienił się w międzyczasie”
 END $$;
 RESET ROLE;
 SELECT _oczekuj('mecz, który już nie czeka, odrzuca cały zapis: drugi mecz też stoi',
-  (SELECT count(*) FROM turniej_mecze WHERE id = 'dddddddd-0232-4000-8000-000000000002' AND numer = 901), 1);
-DELETE FROM turniej_mecze WHERE id IN ('dddddddd-0232-4000-8000-000000000001', 'dddddddd-0232-4000-8000-000000000002');
+  (SELECT count(*) FROM turniej_mecze WHERE id = 'dddddddd-0233-4000-8000-000000000002' AND numer = 901), 1);
+DELETE FROM turniej_mecze WHERE id IN ('dddddddd-0233-4000-8000-000000000001', 'dddddddd-0233-4000-8000-000000000002');
 
 SELECT _sekcja('Turniej: „To ja” przy wolnym wpisie składu (migracje 145, 199)');
 
@@ -3294,6 +3294,33 @@ RESET ROLE;
 DELETE FROM notifications WHERE turniej_id = :NZ_T::uuid;
 DELETE FROM turnieje WHERE id = :NZ_T::uuid;
 UPDATE profiles SET is_admin = false WHERE id = :CZLONEK::uuid;
+
+SELECT _sekcja('Rozgrywki robocze: tylko autor, gdy jest adminem (232)');
+UPDATE profiles SET is_admin = true WHERE id IN (:ORGANIZATOR::uuid, :CZLONEK::uuid);
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub', :ORGANIZATOR, false);
+INSERT INTO rozgrywki_robocze (nazwa, dane) VALUES ('RLS robocze', '{}');
+SELECT _oczekuj('autor widzi swoje', (SELECT count(*) FROM rozgrywki_robocze), 1);
+SELECT _oczekuj_wyjatek('autor nie zapisze wiersza na kogoś innego', format('INSERT INTO rozgrywki_robocze (autor, nazwa, dane) VALUES (%L, ''x'', ''{}'')', :CZLONEK));
+SELECT set_config('request.jwt.claim.sub', :CZLONEK, false);
+SELECT _oczekuj('inny admin nie widzi cudzych', (SELECT count(*) FROM rozgrywki_robocze), 0);
+UPDATE rozgrywki_robocze SET nazwa = 'przejęte';
+DELETE FROM rozgrywki_robocze;
+SELECT set_config('request.jwt.claim.sub', :OBCY, false);
+SELECT _oczekuj('gracz nie widzi nic', (SELECT count(*) FROM rozgrywki_robocze), 0);
+SELECT _oczekuj_wyjatek('gracz nie założy', 'INSERT INTO rozgrywki_robocze (nazwa, dane) VALUES (''x'', ''{}'')');
+RESET ROLE;
+SET ROLE anon;
+SELECT set_config('request.jwt.claim.sub', '', false);
+SELECT _oczekuj_wyjatek('niezalogowany nie ma dostępu do tabeli', 'SELECT count(*) FROM rozgrywki_robocze');
+RESET ROLE;
+SELECT _oczekuj('inny admin niczego nie zmienił ani nie skasował', (SELECT count(*) FROM rozgrywki_robocze WHERE nazwa = 'RLS robocze'), 1);
+UPDATE profiles SET is_admin = false WHERE id IN (:ORGANIZATOR::uuid, :CZLONEK::uuid);
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub', :ORGANIZATOR, false);
+SELECT _oczekuj('autor bez roli admina traci dostęp', (SELECT count(*) FROM rozgrywki_robocze), 0);
+RESET ROLE;
+DELETE FROM rozgrywki_robocze;
 
 SELECT _sekcja('Każda tabela w public ma włączone RLS');
 DO $$

@@ -90,6 +90,24 @@ Kod: `components/rezerwacje/`, `lib/rezerwacjeObiektu.ts` (czysta logika),
 `rezerwacjaGracza.ts` i `rezerwacjaGraczaApi.ts` (strona klienta), `rezerwacjeObiektuApi.ts` (Supabase), `rezerwacjeObiektuPokaz.ts` (pokaz). Oba źródła
 spełniają ten sam interfejs `ZrodloGrafiku`, więc ekran nie wie, na czym działa.
 
+## Rozgrywki robocze (tylko autor, od 2026-12-28)
+
+`/admin/rozgrywki` to narzędzie jednej osoby do prowadzenia turnieju na kilka tygodni,
+w którym drużyny wybierają termin z puli godzin. **Graczy tu nie ma:** autor wpisuje
+wszystko sam, a kapitanom wkleja gotową wiadomość z wolnymi godzinami.
+
+- **Widzi je tylko autor**, i tylko jako admin. Inny admin nie widzi ani wiersza (RLS, `232`),
+  dlatego trasy celowo nie ma w `lib/adminLinks.ts`; pilnuje tego `rozgrywki.test.ts`.
+- **Format:** 16 albo 32 drużyny, grupy po 4, po dwa tygodnie na rundę, od półfinałów jeden
+  dzień. Rywale z grupy mogą spotkać się ponownie dopiero w finale albo w meczu o 3. miejsce.
+- **Drabinka liczy się z wyników przy każdym odczycie** (`policz()` w `lib/rozgrywki.ts`), nie
+  jest zapisana. Dlatego wyniku, od którego zależy rozegrany już mecz, nie da się zmienić
+  (`blokadaZmiany()`).
+- **Remis o awans** we wszystkich kryteriach czeka na decyzję, nie rozstrzyga go alfabet.
+- **Wycofana drużyna** przegrywa resztę meczów 0:3; przed pierwszym wynikiem można ją zastąpić
+  rezerwową.
+- `/admin/rozgrywki/pokaz`: przykład w pamięci, nic nie zapisuje.
+
 ## Gdzie jest spis tras
 
 Celowo nie utrzymujemy tu inwentarza tras i komponentów — agent znajdzie je szybciej
@@ -6124,7 +6142,7 @@ mecze grupy C, a w harmonogramie są przerwy (konkurs obijania poprzeczki, dekor
   niosą źródło „miejsce w grupie”, karta pokazuje „Zwycięzca A” / „2. miejsce B”
   (`nazwaMiejscaWGrupie()`), a baza wpisuje drużyny, gdy grupa rozegra ostatni mecz
   (`wypelnij_z_grupy()`, [domena.md](./domena.md#turniej-miejsca-z-grup-i-grupa-finałowa-175)).
-- **Układanie i przestawianie terminarza (2026-12-28, migracja `232`).** Panel → Terminarz.
+- **Układanie i przestawianie terminarza (2026-12-28, migracja `233`).** Panel → Terminarz.
   *Przed wygenerowaniem* (`UstawieniaUkladania.tsx`): sposób („Równe przerwy”, „Grupa po
   grupie”, „Kolejka po kolejce”, „Najkrócej w hali”), czas meczu i odstęp, „Skończyć do”
   z propozycjami krótszych meczów, a pod „Życzenia drużyn i mecz otwarcia”: grupa, która

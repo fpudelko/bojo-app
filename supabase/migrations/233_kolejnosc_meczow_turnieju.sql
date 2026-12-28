@@ -1,4 +1,4 @@
--- 232_kolejnosc_meczow_turnieju.sql
+-- 233_kolejnosc_meczow_turnieju.sql
 -- Prośba właściciela z 2026-12-28: mecze w terminarzu przestawia się palcem
 -- albo myszą (zamiana dwóch meczów, wstawienie między inne, przesunięcie przerwy).
 --
