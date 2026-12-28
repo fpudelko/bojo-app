@@ -733,6 +733,9 @@ galeria i sponsorzy. Data i liczba drużyn nie powtarzają się już w dwóch mi
 „Obserwuj turniej” jest schowane (`POKAZ_OBSERWUJ = false` w `TurniejClient.tsx`);
 `obserwujTurniej()` i tabela zostają.
 
+**„Lista | Mapa” w Szukaj poniżej 380 px to same ikony (2026-12-28).** Z podpisami przełącznik
+spadał pod „Mecze | Obiekty”; nazwa zostaje dla czytnika (`SegmentedToggle`, `podpisy`).
+
 **Karta meczu: dzień pod godziną, miejsce od miejscowości (2026-12-05).** Lewa kolumna
 `EventBrowseCard` to „kiedy”: godzina, pod nią dzień („Dzisiaj”, „czw. 7 sty”)
 i odliczanie, od 2026-12-28 na tle boiska danego sportu zamiast napisu ze sportem (`ui/KolumnaBoiska.tsx`). Środkowy wiersz zostaje dla miejsca w dwóch liniach i zaczyna się od

@@ -33,7 +33,9 @@ export default function SegmentedToggle<T extends string>({
    *  o uwagę. */
   size?: 'md' | 'sm';
   /** Icon AND label side by side (2026-12-05, owner: "Lista | Mapa" with
-   *  words next to the icons; there is room since filters moved down). */
+   *  words next to the icons; there is room since filters moved down). Below
+   *  380 px icons only: the row next to "Mecze | Obiekty" wrapped into two
+   *  lines (owner, 2026-12-28); the label stays for screen readers. */
   podpisy?: boolean;
 }) {
   const n = options.length;
@@ -82,7 +84,7 @@ export default function SegmentedToggle<T extends string>({
             value === o.value ? 'text-primary-700' : 'text-slate-500 hover:text-slate-700',
           )}
         >
-          {zIkonami ? o.icon : <>{podpisy && o.icon}{o.label}</>}
+          {zIkonami ? o.icon : <>{podpisy && o.icon}{podpisy && o.icon ? <span className="sr-only min-[380px]:not-sr-only">{o.label}</span> : o.label}</>}
         </button>
       ))}
     </div>
