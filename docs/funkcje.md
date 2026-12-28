@@ -5496,8 +5496,16 @@ kwadrat, bo jej okładka jest wszędzie małym kafelkiem. „Popraw kadr” dzia
 zdjęciu, także sprzed tej zmiany. W buckecie `covers` leżą dwa pliki: kadr pod dotychczasową
 ścieżką i całe zdjęcie z dopiskiem `-oryginal`; proporcja siedzi w parametrze `kadr` adresu
 (`lib/kadr.ts`), więc bez migracji. `<Okladka>` (turniej Info, cykl, ekipa, zaproszenie do
-ekipy) pokazuje kadr i po dotknięciu otwiera całe zdjęcie. Okładka bez `kadr` zostaje niskim
-paskiem, dopóki organizator jej nie poprawi.
+ekipy) pokazuje kadr i po dotknięciu otwiera całe zdjęcie.
+
+**Plakat z boku kafla i obok daty (2026-12-28, wybór właściciela z makiet).**
+`components/turnieje/GrafikaTurnieju.tsx`: grafika turnieju, ligi i cyklu nigdy nie jest
+przycinana, puste boki wypełnia jej rozmyta kopia (`GrafikaCala`). Na kaflu (`KafelZGrafika`)
+stoi z lewej na całą wysokość, a nazwa ma do pięciu linii zamiast dwóch i jedną wielkość
+czcionki na każdym kaflu. Na stronie turnieju i cyklu (`BiletZGrafika`) plakat stoi obok daty
+(na stronie cyklu obok nazwy), więc termin jest na pierwszym ekranie; grafika o proporcji od
+1,5 (logo, baner) idzie nad datę na całą szerokość karty, bo obok byłaby nieczytelnym paskiem.
+Okładki sprzed kadrowania (bez `kadr`) mają ramkę 4:5.
 
 **Galeria zdjęć i sponsorzy (2026-09-22, migracja `159`).** Zakładka **Info** na
 `/turnieje/[id]` ma pod kartą szczegółów dwie sekcje: **Galeria** (`components/turnieje/Galeria.tsx`,
