@@ -7516,7 +7516,7 @@ Gość, który ma e-mail, dostaje SMS dopiero poniżej 48 h do meczu.
 | „Dopisz osobę bez konta" | numer z oświadczeniem, że osoba wie i się zgadza (`DopiszGoscia.tsx`) |
 | `/gracz/przejmij/[token]` | zostawienie numeru i „Nie wysyłajcie mi SMS-ów", także po odwołaniu (`SmsGoscia.tsx`) |
 | Okna odwołania i zmiany terminu | „N gości bez konta dostanie SMS" (`komuDojdzie()`) |
-| `/admin/sms` | „Sprawdź połączenie” (sekret, wdrożenie, token, saldo; `237`), stan, zużycie limitu, 50 ostatnich z powodem błędu; bez numerów |
+| `/admin/sms` | „Sprawdź połączenie” (sekret, wdrożenie, token, saldo; `238`), stan, zużycie limitu, 50 ostatnich z powodem błędu; bez numerów |
 
 **Pola pokazują się tylko przy włączonym kanale.** Stan siedzi w bazie
 (`konfiguracja_sms.tryb`: `wylaczony`, `test`, `wlaczony`), nie we fladze: próbę na

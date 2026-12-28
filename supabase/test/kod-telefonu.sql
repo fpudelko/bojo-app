@@ -191,7 +191,7 @@ INSERT INTO konfiguracja_sms VALUES ('limit_kodow_dzienny', '2');
 SET ROLE anon;
 SELECT _k('limit dzienny też', wyslij_kod_telefonu(:K_M::uuid, '502000010')->>'stan', 'awaria');
 
--- ---- Diagnoza (`237`): odmowa funkcji ma powód, a nie wieczne „Wysyłany" ------
+-- ---- Diagnoza (`238`): odmowa funkcji ma powód, a nie wieczne „Wysyłany" ------
 RESET ROLE;
 DELETE FROM konfiguracja_sms WHERE klucz = 'limit_kodow_dzienny';
 CREATE TABLE IF NOT EXISTS net._http_response (id BIGINT, status_code INT, content TEXT, error_msg TEXT);

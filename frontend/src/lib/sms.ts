@@ -103,7 +103,7 @@ export async function stanSms(): Promise<StanSms> {
 }
 
 /**
- * „Sprawdź połączenie" (migracja `237`): sekret, wdrożenie funkcji, token i saldo,
+ * „Sprawdź połączenie" (migracja `238`): sekret, wdrożenie funkcji, token i saldo,
  * bez wysyłania SMS-a. Baza dostaje odpowiedź po chwili, więc pytamy do skutku.
  */
 export async function sprawdzPolaczenieSms(): Promise<{ ok: boolean; opis: string }> {

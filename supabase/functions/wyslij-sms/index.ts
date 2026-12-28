@@ -60,7 +60,7 @@ async function sprawdzKonto(): Promise<{ opis?: string; blad?: string }> {
 
 serve(async (req) => {
   if (req.method !== 'POST') return new Response('Method not allowed', { status: 405 });
-  // Treść czyta `opis_odmowy_sms()` w bazie (`237`), żeby powód był w /admin/sms.
+  // Treść czyta `opis_odmowy_sms()` w bazie (`238`), żeby powód był w /admin/sms.
   if (!SEKRET) return new Response('Brak BOJO_SMS_SEKRET', { status: 401 });
   if (req.headers.get('x-bojo-sekret') !== SEKRET) {
     return new Response('Zły sekret', { status: 401 });

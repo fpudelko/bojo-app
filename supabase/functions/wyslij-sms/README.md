@@ -49,5 +49,5 @@ pamięć awarii, przez którą kolejny zapis przechodziłby bez kodu.
 
 `/admin/sms` pokazuje status i powód. „Wysłany" znaczy, że bramka przyjęła wiadomość;
 czy dotarła na telefon, widać w panelu SzybkiSMS. „Wysyłany" przez dłużej niż 10 minut
-zmienia się w „Niepewny": funkcja nie odpowiedziała. Zły sekret i brak wdrożenia są opisane wprost (`237`).
+zmienia się w „Niepewny": funkcja nie odpowiedziała. Zły sekret i brak wdrożenia są opisane wprost (`238`).
 Kod bez odpowiedzi po 40 sekundach jest awarią: zapis przechodzi, a numer jest „niepotwierdzony".

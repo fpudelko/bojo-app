@@ -1,4 +1,4 @@
--- 237 — Powód, dla którego SMS nie wyszedł, widać w /admin/sms
+-- 238 — Powód, dla którego SMS nie wyszedł, widać w /admin/sms
 --
 -- DLACZEGO. Przy pierwszej próbie na produkcji (2026-12-28) SMS stał na
 -- „Wysyłany" i nic nie mówiło dlaczego. Funkcja brzegowa przy złym sekrecie

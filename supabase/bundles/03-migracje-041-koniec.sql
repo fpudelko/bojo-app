@@ -1,7 +1,7 @@
 -- ============================================================================
 -- BOJO — migracje, część 3 z 3
 -- ============================================================================
--- Zawiera 194 migracji: 041_join_code.sql → 237_diagnoza_sms.sql
+-- Zawiera 194 migracji: 041_join_code.sql → 238_diagnoza_sms.sql
 -- 
 -- Wklej CAŁOŚĆ do Supabase → SQL Editor → Run.
 -- Uruchamiaj części PO KOLEI — późniejsze migracje zakładają wcześniejsze.
@@ -26874,9 +26874,9 @@ GRANT EXECUTE ON FUNCTION telefony_potwierdzone(UUID), kody_dostepne() TO authen
 
 
 -- ─────────────────────────────────────────────────────────────────────────
--- 237_diagnoza_sms.sql
+-- 238_diagnoza_sms.sql
 -- ─────────────────────────────────────────────────────────────────────────
--- 237 — Powód, dla którego SMS nie wyszedł, widać w /admin/sms
+-- 238 — Powód, dla którego SMS nie wyszedł, widać w /admin/sms
 --
 -- DLACZEGO. Przy pierwszej próbie na produkcji (2026-12-28) SMS stał na
 -- „Wysyłany" i nic nie mówiło dlaczego. Funkcja brzegowa przy złym sekrecie
