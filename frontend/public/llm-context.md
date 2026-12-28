@@ -545,6 +545,17 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
 
+### 2026-12-28 (6) — Turniej w Bojo: „Kto pomaga przy turnieju” zamiast „Ludzie”
+
+PROBLEM: w ustawieniach turnieju w Bojo wiersz „Ludzie” pokazywał same imiona, więc
+organizator nie wiedział, kim te osoby są i co mogą zrobić.
+
+ROZWIĄZANIE BOJO: wiersz nazywa się „Kto pomaga przy turnieju” i mówi, że te osoby mogą
+wpisywać wyniki albo zmieniać ustawienia; imiona stoją przy roli (współorganizator, prowadzi
+mecze). Zaproszenie linkiem jest pierwsze, e-mail niżej.
+
+MECHANIKA: `opisPomocnikow()` w `lib/turniejEtykiety.ts`, `PanelClient.tsx`. Bez migracji.
+
 ### 2026-12-28 (5) — Turniej w Bojo: lista drużyn i grupy domyślnie tylko do oglądania
 
 PROBLEM: w zakładce Drużyny organizator turnieju w Bojo miał przy każdej drużynie rozwijaną
@@ -669,12 +680,3 @@ zasady: administratorzy Bojo dostają powiadomienie i mail, a odpowiedź wraca d
 MECHANIKA: `OPISY_KROKOW` i `PUSTA_TABELA` w `content/asystentTurnieju.ts`, `turnieje.miejsca_do_gry`,
 `NiestandardoweZasady.tsx`, `lib/zasadyNiestandardowe.ts`, migracja `230`.
 
-### 2026-12-23 (4) — Turniej w Bojo: drabinka narysowana jako drzewko, opis turnieju obok szczegółów
-PROBLEM: drabinka pucharowa turnieju w Bojo była wąską listą kart; gdy terminarz wpisano
-ręcznie, półfinały, mecz o 3. miejsce i finał stały w jednej kolumnie „Półfinał”.
-Na komputerze prawa połowa zakładki Info bywała pusta.
-ROZWIĄZANIE BOJO: drabinka to drzewko z liniami od meczu do meczu na całą szerokość,
-z rundami w kolumnach i meczem o 3. miejsce pod finałem; na telefonie to samo drzewko
-w węższych kolumnach. Mecze o dalsze miejsca stoją osobnym rzędem pod drzewkiem. Na komputerze opis turnieju stoi po prawej, obok „Jak gramy”.
-MECHANIKA: `lib/ukladDrabinki.ts` (`ulozDrabinke()`: kolumna z fazy, wiersz z powiązań
-„zwycięzca meczu X”), `components/turnieje/Drabinka.tsx`, `TurniejClient.tsx`.

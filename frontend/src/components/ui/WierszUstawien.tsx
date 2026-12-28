@@ -24,7 +24,7 @@ export default function WierszUstawien({ id, tytul, wartosc, zmieniony = false, 
         <button type="button" onClick={onPrzelacz} aria-expanded={otwarty} aria-controls={`${id}-tresc`} className="flex min-h-[60px] w-full items-center gap-3 px-4 py-2.5 text-left">
           <span className="min-w-0 flex-1">
             <span className="block text-sm font-semibold text-ink">{tytul}</span>
-            <span className="block break-words font-sans text-sm font-normal text-slate-500 dark:text-slate-400">
+            <span className="block whitespace-pre-line break-words font-sans text-sm font-normal text-slate-500 dark:text-slate-400">
               {wartosc}{zmieniony && <span className="font-medium text-ink"> (niezapisane)</span>}
             </span>
           </span>

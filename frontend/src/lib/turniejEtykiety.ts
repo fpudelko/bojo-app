@@ -9,7 +9,7 @@ import { chwilaWPolsce, terazWPolsce } from '@/lib/czasPolski';
 import { czasGryMeczu } from '@/lib/zegarMeczu';
 import { czyLiga } from '@/lib/rodzajTurnieju';
 import { stawkaMeczuOMiejsce } from '@/lib/turniejFormat';
-import type { DruzynaStatus, MeczFaza, MeczStatus, TurniejFormat, TurniejStatus, Turniej, TurniejMecz, TurniejGrupa, TurniejPrzerwa, TurniejZdarzenie, SezonLigi, TurniejWidocznosc } from '@/types';
+import type { DruzynaStatus, MeczFaza, MeczStatus, TurniejFormat, TurniejStatus, Turniej, TurniejMecz, TurniejGrupa, TurniejPrzerwa, TurniejZdarzenie, SezonLigi, TurniejWidocznosc, TurniejOsoba } from '@/types';
 
 export const STATUS_TURNIEJU: Record<TurniejStatus, { label: string; ton: string }> = {
   szkic:            { label: 'W przygotowaniu', ton: 'bg-slate-100 text-slate-600' },
@@ -99,6 +99,22 @@ export function opisRoliProwadzacego(sport: string | null | undefined): string {
     sety: 'wpisują punkty i wyniki setów',
   }[rodzajWyniku(sport)];
   return `Obsługują stolik: startują mecze, ${co}. Nie zmieniają ustawień, drużyn ani terminarza.`;
+}
+
+/**
+ * Podpis wiersza „Kto pomaga przy turnieju”. Same imiona pod nagłówkiem
+ * „Ludzie” nie mówiły, kim te osoby są ani co mogą (2026-12-28), więc wyjaśnienie
+ * stoi zawsze, a przy imionach jest rola.
+ */
+export function opisPomocnikow(osoby: readonly Pick<TurniejOsoba, 'imie' | 'mozeEdytowac' | 'mozeProwadzic'>[]): string {
+  const imiona = (lista: typeof osoby) => lista.map((o) => o.imie ?? 'Bez nazwy').join(', ');
+  const wspol = osoby.filter((o) => o.mozeEdytowac);
+  const prowadzacy = osoby.filter((o) => !o.mozeEdytowac && o.mozeProwadzic);
+  const czesci = ['Mogą wpisywać wyniki albo zmieniać ustawienia.'];
+  if (wspol.length > 0) czesci.push(`${wspol.length === 1 ? 'Współorganizator' : 'Współorganizatorzy'}: ${imiona(wspol)}`);
+  if (prowadzacy.length > 0) czesci.push(`${prowadzacy.length === 1 ? 'Prowadzi mecze' : 'Prowadzą mecze'}: ${imiona(prowadzacy)}`);
+  if (czesci.length === 1) czesci.push('Na razie nikogo nie ma.');
+  return czesci.join('\n');
 }
 
 /**
