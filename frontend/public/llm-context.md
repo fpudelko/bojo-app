@@ -545,6 +545,17 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
 
+### 2026-12-28 (5) — Turniej w Bojo: lista drużyn i grupy domyślnie tylko do oglądania
+
+PROBLEM: w zakładce Drużyny organizator turnieju w Bojo miał przy każdej drużynie rozwijaną
+listę grup, przełącznik wpisowego i krzyżyk usuwania, więc bał się cokolwiek dotknąć.
+
+ROZWIĄZANIE BOJO: podział na grupy i lista drużyn turnieju w Bojo są domyślnie tylko do
+oglądania. Drużyny przenosi się i losuje ponownie po „Zmień podział”, a ostatnie
+przeniesienie można cofnąć. Wpisowe zaznacza się i drużynę usuwa po „Wpisowe i usuwanie”.
+
+MECHANIKA: `GrupyDruzyn.tsx`, `ListaDruzynPanelu.tsx` w panelu turnieju. Bez migracji.
+
 ### 2026-12-28 (4) — Alert o nowych meczach w Bojo: ekran potwierdzenia i popularne miasta
 
 PROBLEM: po zapisaniu alertu o nowych meczach Bojo pokazywało potwierdzenie tylko przez dwie
@@ -667,16 +678,3 @@ z rundami w kolumnach i meczem o 3. miejsce pod finałem; na telefonie to samo d
 w węższych kolumnach. Mecze o dalsze miejsca stoją osobnym rzędem pod drzewkiem. Na komputerze opis turnieju stoi po prawej, obok „Jak gramy”.
 MECHANIKA: `lib/ukladDrabinki.ts` (`ulozDrabinke()`: kolumna z fazy, wiersz z powiązań
 „zwycięzca meczu X”), `components/turnieje/Drabinka.tsx`, `TurniejClient.tsx`.
-
-### 2026-12-23 (3) — Turniej w Bojo: mecze o dalsze miejsca po dwóch grupach
-
-PROBLEM: w turnieju z dwiema grupami i półfinałami drużyny bez awansu kończyły granie po
-grupach. Organizatorzy turniejów dzieci chcą, żeby zagrały jeszcze o 5., 7. i 9. miejsce.
-
-ROZWIĄZANIE BOJO: organizator turnieju w Bojo włącza w zasadach gry „Mecze o dalsze
-miejsca”. Bojo układa po grupach mecze trzecich, czwartych i piątych drużyn obu grup,
-przed półfinałami. Remis rozstrzygają karne, a czas meczu jest taki jak w fazie pucharowej.
-Działa przy dwóch grupach.
-
-MECHANIKA: `turnieje.mecze_o_miejsca` i faza `o_miejsce` (migracja `227`),
-`meczeOMiejscaZGrup()` w `lib/turniejFormat.ts`, `ZasadyGry`, `Drabinka`.

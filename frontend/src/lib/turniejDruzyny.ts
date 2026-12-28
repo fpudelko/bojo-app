@@ -76,7 +76,10 @@ export async function getDruzyny(turniejId: string): Promise<TurniejDruzyna[]> {
     .from('turniej_druzyny')
     .select(DRUZYNA_COLS)
     .eq('turniej_id', turniejId)
-    .order('created_at', { ascending: true });
+    .order('created_at', { ascending: true })
+    // Drużyny z wklejonej listy mają ten sam `created_at`; bez drugiego klucza
+    // każdy zapis przestawiał wiersze pod palcem organizatora.
+    .order('id', { ascending: true });
   if (error) throw new Error(error.message);
   return zapamietaj(K.druzyny(turniejId), (data ?? []).map(toDruzyna));
 }
@@ -88,7 +91,10 @@ export async function getDruzynyZeSkladem(turniejId: string): Promise<TurniejDru
     .from('turniej_druzyny')
     .select(`${DRUZYNA_COLS}, turniej_zawodnicy(*)`)
     .eq('turniej_id', turniejId)
-    .order('created_at', { ascending: true });
+    .order('created_at', { ascending: true })
+    // Drużyny z wklejonej listy mają ten sam `created_at`; bez drugiego klucza
+    // każdy zapis przestawiał wiersze pod palcem organizatora.
+    .order('id', { ascending: true });
   if (error) throw new Error(error.message);
   return zapamietaj(K.druzynyZeSkladem(turniejId), (data ?? []).map(toDruzyna));
 }
