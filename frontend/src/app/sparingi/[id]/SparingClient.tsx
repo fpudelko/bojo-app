@@ -211,7 +211,7 @@ export default function SparingClient({ id }: { id: string }) {
               <div className="whitespace-nowrap font-display text-lg font-extrabold leading-tight">{s.data ? zWielkiejLitery(kosztTekst(s).replace(' / drużyna', '')) : 'Na pół'}</div>
             </div>
             {mozeZglosic ? (
-              <button type="button" onClick={() => setZglasza(true)} className="min-h-[52px] rounded-[14px] bg-blue-600 px-8 text-[17px] font-bold transition hover:bg-blue-500">Zagramy</button>
+              <button type="button" onClick={() => { if (user) setZglasza(true); else window.location.href = `/logowanie?next=${encodeURIComponent(`/sparingi/${s.id}`)}`; }} className="min-h-[52px] rounded-[14px] bg-blue-600 px-8 text-[17px] font-bold transition hover:bg-blue-500">Zagramy</button>
             ) : (
               <>
                 <Link href={`/rozmowy/${s.organizatorId}`} className={DRUGI}>Napisz</Link>

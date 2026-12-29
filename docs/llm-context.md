@@ -8,7 +8,7 @@
 > Nazwa Bojo pokrywa się z potocznym polskim słowem oznaczającym boisko; ten
 > dokument dotyczy aplikacji bojo.pl.
 
-**Stan na:** 2026-12-29 · migracja `244` · 89 tabel
+**Stan na:** 2026-12-29 · migracja `245` · 89 tabel
 
 ---
 
@@ -95,7 +95,7 @@ a mimo to nikt tej funkcji w interfejsie nie znajdzie.
 
 | Status | Co obejmuje |
 |---|---|
-| **PRODUKCJA** — działa i jest widoczne | katalog boisk i mapa, mecze publiczne i prywatne, zapisy z listą rezerwową, „Obserwuję", drużyny, wyniki, rejestrowanie płatności, grupy, powiadomienia in-app, alert o nowym meczu w okolicy, panel admina |
+| **PRODUKCJA** — działa i jest widoczne | katalog boisk i mapa, mecze publiczne i prywatne, zapisy z listą rezerwową, „Obserwuję", drużyny, wyniki, rejestrowanie płatności, grupy, powiadomienia in-app, alert o nowym meczu w okolicy, sparingi (drużyna szuka przeciwnika), panel admina |
 | **UKRYTE ZA FLAGĄ** — kod jest, wejścia w nawigacji nie ma | rezerwacje obiektów, próg minimum graczy „gra się odbędzie" |
 | **ZBUDOWANE, JESZCZE NIEWŁĄCZONE** | SMS do gościa bez konta o odwołaniu, zmianie terminu i zwolnionym miejscu. Bojo dziś nie wysyła SMS-ów o meczach; SMS-em przychodzi wyłącznie kod potwierdzający numer telefonu. Asystent AI (dopytuje o konieczne rzeczy, w tym czy mecz jest prywatny, tworzy mecz lub turniej po zatwierdzeniu przez człowieka i odpowiada na pytania) działa tylko dla administratorów Bojo |
 | **NIE ISTNIEJE** — patrz „Czego Bojo NIE robi" | rankingi, ocena poziomu, realne płatności |
@@ -427,6 +427,32 @@ dzieci? Czy mecze turnieju mogą zaczynać się i kończyć same według godzin?
 
 ---
 
+## Sparingi: drużyna szuka przeciwnika
+
+Sparing w Bojo to ogłoszenie drużyny, która szuka przeciwnika. Dodaje je osoba z kontem
+(kapitan), podając nazwę drużyny, sport, format i poziom oraz albo konkretny termin, boisko
+i koszt od drużyny, albo samą okolicę i porę. Ogłoszenia stoją w „Szukaj” (`/mapa?gry=1`)
+między meczami, z filtrem „Sparingi”; kapitan może też ukryć ogłoszenie i wysyłać sam link.
+
+- Rywal zgłasza drużynę przyciskiem „Zagramy”, a kapitan ogłaszający musi ją zaakceptować.
+  Po akceptacji ogłoszenie znika z listy.
+- Domyślnie obaj kapitanowie potwierdzają numer telefonu kodem SMS. Rywal widzi numer
+  ogłaszającego dopiero po akceptacji.
+- Każda drużyna zbiera skład osobnym, tajnym linkiem i ma własną rozmowę. Drużyny nie widzą
+  nawzajem składów ani liczby zapisanych.
+- Do składu można dołączyć bez konta, podając imię i opcjonalnie e-mail.
+- Dzień przed sparingiem Bojo przypomina zawodnikom i kapitanom, a kapitanowi mówi, ilu
+  osób brakuje. Sparingi są dla drużyn dorosłych (18+).
+
+**Mechanika.** `/sparingi/nowy`, `/sparingi/[id]`, `lib/sparingi.ts`, migracje `241`, `242`,
+`244`, `245`.
+
+**Pytania, na które odpowiada ta sekcja:** Jak znaleźć przeciwnika na sparing? Gdzie dać
+ogłoszenie, że drużyna szuka rywala? Czy zawodnik potrzebuje konta, żeby dołączyć do składu
+na sparing? Czy rywal zobaczy mój numer telefonu?
+
+---
+
 ## Boiska i mapa
 
 **Problem.** Informacje o boiskach są rozproszone po stronach miasta, klubów
@@ -557,6 +583,16 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
 
+### 2026-12-29 (2) — Sparingi w Bojo: drużyna szuka przeciwnika
+
+PROBLEM: drużyna, która ma ludzi i boisko, nie miała w Bojo jak znaleźć przeciwnika.
+
+ROZWIĄZANIE BOJO: ogłoszenie „szukamy rywala” między otwartymi meczami, zgłoszenia drużyn
+do akceptacji, osobne składy obu drużyn z linku (także bez konta) i przypomnienie dzień przed.
+
+MECHANIKA: `lib/sparingi.ts`, `/sparingi/[id]`, tabele `sparingi`, `sparing_zgloszenia`,
+`sparing_sklady`, `sparing_zawodnicy`, `sparing_wiadomosci`, migracje `241`, `242`, `244`, `245`.
+
 ### 2026-12-29 — Kreator w Bojo: mecz i turniej z podglądem karty, jednakowy układ
 
 PROBLEM: przy przełączaniu między meczem a turniejem w kreatorze Bojo ekran przeskakiwał,
@@ -674,19 +710,3 @@ turnieju, cyklu, ekipy i zaproszenia do ekipy otwiera całe zdjęcie.
 
 MECHANIKA: `KadrowanieZdjecia.tsx`, `CoverUpload.tsx`, `Okladka.tsx`, `lib/kadr.ts`. W buckecie
 `covers` leżą kadr i oryginał (`-oryginal`), proporcja w parametrze `kadr` adresu. Bez migracji.
-
-### 2026-12-25 — Turnieje i ligi w Bojo: jedna lista, liga to rozgrywki dłuższe niż tydzień
-
-PROBLEM: Bojo nazywało ligą każdy turniej grany systemem „każdy z każdym”, więc jednodniowe
-turnieje stały na liście jako ligi, a przełącznik „Turnieje / Ligi” chował połowę listy.
-
-ROZWIĄZANIE BOJO: liga w Bojo to rozgrywki trwające dłużej niż tydzień, turniej to jeden dzień
-albo kilka dni. Oba rodzaje są na jednej liście. Karta ligi pokazuje miesiące sezonu, bieżącą
-kolejkę, liczbę rozegranych meczów i dzień następnego meczu. Organizator ustawia ostatni dzień
-rozgrywek w panelu: Ustawienia, Termin i miejsce.
-Turniej z pełną listą drużyn ma w Bojo plakietkę „Komplet”, także gdy organizator zamknął
-zapisy; „Zapisy zamknięte” znaczy, że są wolne miejsca, ale zgłoszeń już nie ma.
-
-MECHANIKA: `czyLiga()` w `lib/rodzajTurnieju.ts`, `podsumujSezon()` i `terminNaKafel()`
-w `lib/turniejEtykiety.ts` (tam też `pelnaLista()`), `dolaczSezony()` w `lib/turnieje.ts`, `KartaTurnieju.tsx`,
-kolumny `turnieje.data_startu` i `data_konca`. Bez migracji.

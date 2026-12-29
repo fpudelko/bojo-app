@@ -3,12 +3,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '@/lib/auth';
 import { isUuid } from '@/lib/utils';
-import { pobierzSklad, pobierzSparing, pobierzWpisBezKonta, useSparingi, type SkladSparingu, type StronaSparingu, type WpisBezKonta } from '@/lib/sparingi';
+import { pobierzSklad, pobierzSparing, pobierzWpisBezKonta, type SkladSparingu, type StronaSparingu, type WpisBezKonta } from '@/lib/sparingi';
 
 /** `undefined` while loading, `null` when there is nothing to show this person. */
 export function useStronaSparingu(id: string) {
   const { user, loading } = useAuth();
-  const widzi = useSparingi();
   const [strona, setStrona] = useState<StronaSparingu | null | undefined>();
   const [sklad, setSklad] = useState<SkladSparingu | null>(null);
   /** Squad link this person came from (`?sklad=`). */
@@ -34,10 +33,8 @@ export function useStronaSparingu(id: string) {
   }, [id]);
 
   useEffect(() => {
-    if (loading || widzi === undefined) return;
-    if (!widzi) { setStrona(null); return; }
-    void odswiez();
-  }, [loading, user?.id, widzi, odswiez]);
+    if (!loading) void odswiez();
+  }, [loading, user?.id, odswiez]);
 
   return { strona, sklad, kod, wpis, blad, odswiez };
 }

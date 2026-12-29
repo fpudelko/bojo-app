@@ -283,7 +283,7 @@ export const RODZAJE_POWIADOMIEN: RodzajPowiadomienia[] = [
     nazwa: 'Decyzja o zgłoszonym wyniku',
     opis: 'Organizator zatwierdził albo odrzucił wynik, który zgłosiłeś',
   },
-  // Sparingi (migracja 241). Na liście tylko dla tych, którzy je widzą.
+  // Sparingi (migracja 241).
   {
     typ: 'sparing_zgloszenie',
     nazwa: 'Drużyna chce zagrać sparing',

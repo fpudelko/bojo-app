@@ -2,7 +2,6 @@ import { format, parseISO } from 'date-fns';
 import { pl } from 'date-fns/locale';
 import { supabase } from './supabase';
 import { isUuid } from './utils';
-import { useAdminStan } from './admin';
 import { sportLabel } from './sports';
 import { distanceKm } from './geo';
 import { foldText, foldedIncludes } from './searchText';
@@ -19,12 +18,6 @@ import type { EventComment } from '@/types';
  * Zapisy i dane kontaktowe idą wyłącznie przez funkcje bazy; ona decyduje, kto
  * widzi numer, zgłoszenia i nazwę rywala.
  */
-
-/** Sparingi widzą na razie administratorzy, tak samo jak `sparingi_dostepne()`
- *  w bazie. `undefined`, dopóki nie wiadomo. */
-export function useSparingi(): boolean | undefined {
-  return useAdminStan();
-}
 
 export type Poziom = 'zabawa' | 'regularnie' | 'liga';
 export type Kiedy = 'weekendy' | 'wieczory' | 'obojetnie';

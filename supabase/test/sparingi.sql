@@ -70,6 +70,12 @@ INSERT INTO konfiguracja_sms (klucz, wartosc) VALUES
 \echo '  Sparingi (241)'
 \o /dev/null
 
+SET ROLE anon;
+SELECT _s('sparingi są otwarte także bez konta (245)', sparingi_dostepne()::text, 'true');
+RESET ROLE;
+-- Wyłącznik awaryjny musi dalej działać, więc pierwsza część idzie przy zamkniętych.
+CREATE OR REPLACE FUNCTION sparingi_dostepne() RETURNS BOOLEAN LANGUAGE sql STABLE SECURITY DEFINER AS $$ SELECT coalesce(czy_admin(), false) $$;
+
 -- ---- Numer ogłaszającego ----------------------------------------------------
 SET ROLE authenticated;
 SELECT _ja(:S_ORG);
@@ -280,7 +286,17 @@ INSERT INTO konfiguracja_poczty (klucz, wartosc) VALUES ('url', 'http://test/poc
 CREATE FUNCTION _mail(p_email TEXT) RETURNS TEXT LANGUAGE sql SECURITY DEFINER AS $$
   SELECT count(*) || ' ' || coalesce((SELECT body->>'tytul' FROM net._wyslane WHERE body->>'email' = p_email ORDER BY id DESC LIMIT 1), '')
     FROM net._wyslane WHERE body->>'email' = p_email $$;
+SET ROLE authenticated;
+SELECT _ja(:S_ORG);
+CREATE TEMP TABLE _prywatny AS SELECT zapisz_sparing(NULL, _dane('{"publiczny": false, "wymaga_telefonu": false}')) AS id;
+GRANT SELECT ON _prywatny TO anon;
+SELECT _ja('');
 SET ROLE anon;
+SELECT id AS prywatny FROM _prywatny \gset
+SELECT _s('niezalogowany widzi publiczne ogłoszenie', (SELECT count(*)::text FROM sparingi WHERE id = :'s2'), '1');
+SELECT _s('a ogłoszenia tylko z linku nie ma na liście', (sparingi_lista()::text LIKE '%' || :'prywatny' || '%')::text || (SELECT count(*) FROM sparingi WHERE id = :'prywatny'), 'false0');
+SELECT _s('strona nie zdradza numeru kapitana', (sparing_strona(:'s2')::text LIKE '%502000011%')::text, 'false');
+SELECT _s_pada('bez konta nie doda ogłoszenia', 'SELECT zapisz_sparing(NULL, _dane())', 'permission denied');
 SELECT _s_pada('zły link', format('SELECT dolacz_do_skladu_bez_konta(%L, %L, %L)', :'s2', 'zly', 'Olek'), 'nie działa');
 SELECT _s_pada('zły adres', format('SELECT dolacz_do_skladu_bez_konta(%L, %L, %L, %L)', :'s2', :'kod2', 'Olek', 'olek'), 'e-mail');
 SELECT dolacz_do_skladu_bez_konta(:'s2', :'kod2', 'Olek', ' Olek@Example.com ') AS tok \gset

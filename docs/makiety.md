@@ -42,7 +42,7 @@ ekrany w `ekrany/*.tsx`. Wszystko statyczne: zero zapytań do bazy, dane zmyślo
 ## Sparingi (makieta 2026-12-28, zatwierdzona 2026-12-29)
 
 **Kroki 1 i 2 zbudowane, na razie tylko dla adminów** (ogłoszenia, zgłoszenia, kody, składy obu drużyn):
-[funkcje.md](./funkcje.md#sparingi-drużyna-szuka-rywala-tylko-admin-od-2026-12-29).
+[funkcje.md](./funkcje.md#sparingi-drużyna-szuka-rywala-od-2026-12-29).
 „Zapisz jako ekipę” i alerty (krok 3) są wyłącznie w makiecie.
 
 Ekrany `sparing-*` (`ekrany/sparingi.tsx`) to projekt nowej funkcji, nie nowy wygląd.

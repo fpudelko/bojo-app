@@ -1,7 +1,7 @@
 -- ============================================================================
 -- BOJO — migracje, część 3 z 3
 -- ============================================================================
--- Zawiera 201 migracji: 041_join_code.sql → 244_sparing_bez_konta_i_przypomnienia.sql
+-- Zawiera 202 migracji: 041_join_code.sql → 245_sparingi_dla_wszystkich.sql
 -- 
 -- Wklej CAŁOŚĆ do Supabase → SQL Editor → Run.
 -- Uruchamiaj części PO KOLEI — późniejsze migracje zakładają wcześniejsze.
@@ -29089,3 +29089,25 @@ EXCEPTION WHEN OTHERS THEN
   RAISE NOTICE 'pg_cron niedostępny (%), wołaj przypomnij_o_sparingach() ręcznie', SQLERRM;
 END
 $cron$;
+
+
+-- ─────────────────────────────────────────────────────────────────────────
+-- 245_sparingi_dla_wszystkich.sql
+-- ─────────────────────────────────────────────────────────────────────────
+-- 245: sparingi dla wszystkich (decyzja właściciela 2026-12-29).
+--
+-- Do tej pory widzieli je tylko administratorzy. Każda funkcja sparingów i polityka
+-- odczytu pyta `sparingi_dostepne()`, więc otwarcie to jedna funkcja. Zostaje jako
+-- wyłącznik awaryjny: `SELECT coalesce(czy_admin(), false)` zamyka je z powrotem.
+-- Niezalogowany czyta listę i stronę publicznego ogłoszenia oraz dołącza do składu
+-- z linkiem; dodanie ogłoszenia i zgłoszenie drużyny dalej wymagają konta.
+--
+-- Migracja jest IDEMPOTENTNA.
+
+CREATE OR REPLACE FUNCTION sparingi_dostepne()
+RETURNS BOOLEAN
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$ SELECT true $$;

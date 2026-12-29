@@ -133,7 +133,7 @@ export function useNumerKapitana(wymagany: boolean, opis: string) {
   return { pole, okno, przygotuj };
 }
 
-/** Shown to anyone the feature is closed to, and for a wrong or deleted id. */
+/** Shown for a wrong or deleted id. */
 export function BrakSparingu() {
   const { user } = useAuth();
   const sciezka = usePathname();
