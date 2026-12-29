@@ -350,6 +350,7 @@ Te warto znać, bo wyjaśniają, dlaczego coś działa tak, a nie inaczej:
 | `237_asystent_limit` | **Dzienny limit wiadomości do asystenta AI (2026-12-28).** Tabela `asystent_uzycie` (konto, dzień, liczba; bez treści rozmów, bez polityk i bez dostępu przez API) i funkcja `zuzyj_wiadomosc_asystenta()`: podbija licznik i oddaje, ile zostało z 30, albo `-1` po limicie. Doba liczona w Polsce. |
 | `238_diagnoza_sms` | **Powód, dla którego SMS nie wyszedł (2026-12-28).** `sms_kolejka.http_id` pamięta żądanie `pg_net`, a `rozlicz_sms_http()` zamienia odmowę funkcji (zły albo brakujący sekret, brak wdrożenia) w „Błąd” z opisem w `/admin/sms` i `/admin/bledy`. `sprawdz_sms()` i `wynik_sprawdzenia_sms()` (admin): przycisk „Sprawdź połączenie”, bez wysyłania SMS-a |
 | `239_proba_kodow_na_kazdy_numer` | **Próba kodów SMS na każdy numer (2026-12-28).** `kod_wymagany()` w trybie `test` nie patrzy już na `numery_testowe`; granicą jest mecz założony przez administratora. Lista zostaje dla SMS-ów o meczu do gości (`224`) |
+| `240_proba_z_zagranicznym_numerem` | **Znak dla administratora, że ktoś chciał się zapisać z zagranicznym numerem (2026-12-29).** `zglos_zagraniczny_numer(mecz, trzy cyfry)`, wołane także bez konta, wstawia `zagraniczny_numer` do `notifications` każdemu `is_admin`. Zna sam kraj, nie numer; raz na dobę na mecz i kraj, najwyżej 5 na dobę |
 
 **Powiadomienia mogą powstawać wyłącznie z wyzwalaczy albo z wąsko uprawnionych
 funkcji RPC** (np. `zglos_brak_pelnej_nazwy`, `086`) — nigdy z gołego INSERT-a

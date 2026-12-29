@@ -21,11 +21,26 @@ export function czyBladBrakuTelefonu(blad: unknown): boolean {
   return tekst.includes(BLAD_BRAK_TELEFONU);
 }
 
+/** Trzy pierwsze cyfry zagranicznego numeru („380”), `null` dla każdego innego wpisu. */
+export function prefiksZagraniczny(surowy: string): string | null {
+  const t = surowy.replace(/[\s\-().]/g, '');
+  // Bez plusa dopiero od 11 cyfr: krótszy wpis to raczej literówka w polskim numerze.
+  const m = /^(?:\+|00)([1-9]\d{6,14})$/.exec(t) ?? /^([1-9]\d{10,13})$/.exec(t);
+  return m && !m[1].startsWith('48') ? m[1].slice(0, 3) : null;
+}
+
 /** Sprawdza i normalizuje numer wpisany w formularzu. Pusty → `null`.
- *  Rzuca błąd z komunikatem do pokazania pod polem. */
-export function przygotujTelefon(surowy: string): string | null {
+ *  Rzuca błąd z komunikatem do pokazania pod polem. Z `eventId` (zapis na mecz)
+ *  zagraniczny numer daje znać administratorom Bojo: sam kraj, bez numeru (`240`). */
+export function przygotujTelefon(surowy: string, eventId?: string): string | null {
   const t = surowy.trim();
   if (!t) return null;
+  const prefiks = prefiksZagraniczny(t);
+  if (prefiks && eventId) {
+    void supabase.rpc('zglos_zagraniczny_numer', { p_event_id: eventId, p_prefiks: prefiks })
+      .then(() => undefined, () => undefined);
+    throw new Error('Na razie przyjmujemy tylko polskie numery. Podaj polski numer albo poproś organizatora, żeby Cię dopisał.');
+  }
   if (!validatePhone(t)) {
     throw new Error('Podaj numer w formacie 9-cyfrowym lub +48XXXXXXXXX.');
   }

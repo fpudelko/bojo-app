@@ -21,7 +21,7 @@ Decyzja właściciela (2026-12-28): na mecz z wymaganym numerem wchodzi się z n
 | Kod | 6 cyfr, 10 minut, 5 prób; nowy najwcześniej po minucie |
 | Limity | 3 kody na numer i 5 na konto na dobę, 10 na godzinę z jednego adresu IP, `limit_kodow_dzienny` (40) na całe Bojo, wspólny `limit_miesieczny` |
 | Awaria bramki | zapis przechodzi, organizator widzi „niepotwierdzony”. Wyczerpany limit całego Bojo działa tak samo i zgłasza się w `/admin`. Limit na numer NIE otwiera zapisów |
-| Numery zagraniczne | odmowa z prośbą, żeby dopisał organizator |
+| Numery zagraniczne | odmowa z prośbą, żeby dopisał organizator. Administratorzy dostają powiadomienie z krajem (`240`). Kraje dokładamy, gdy pojawi się taki gracz: Niemcy 0,45 zł, Ukraina 0,70 zł za SMS (2026-12-29); wtedy z osobnym limitem |
 
 **Słaby punkt, świadomie:** kto wyczerpie dzienny limit Bojo, ten wyłączy kody wszystkim do
 końca doby. Zamknięcie zapisów na wszystkie mecze byłoby gorsze.
