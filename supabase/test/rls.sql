@@ -3402,7 +3402,7 @@ SELECT _oczekuj('niezalogowany nie wywoła funkcji',
   has_function_privilege('anon', 'zuzyj_wiadomosc_asystenta()', 'EXECUTE')::int::bigint, 0);
 DELETE FROM asystent_uzycie;
 
-SELECT _sekcja('Asystent: powiadomienie o wyczerpanym limicie (242)');
+SELECT _sekcja('Asystent: powiadomienie o wyczerpanym limicie (243)');
 UPDATE profiles SET is_admin = true WHERE id = :CZLONEK::uuid;
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', :OBCY, false);

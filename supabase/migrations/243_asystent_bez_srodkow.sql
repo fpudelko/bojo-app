@@ -1,4 +1,4 @@
--- 242: administrator dowiaduje się, że asystent AI stanął, bo skończył się limit.
+-- 243: administrator dowiaduje się, że asystent AI stanął, bo skończył się limit.
 --
 -- DLACZEGO: miesięczny limit wydatków stoi po stronie Anthropic (na start 5 USD,
 -- decyzja właściciela 2026-12-29). Gdy się wyczerpie, asystent milknie dla

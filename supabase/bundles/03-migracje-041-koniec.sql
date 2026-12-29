@@ -1,7 +1,7 @@
 -- ============================================================================
 -- BOJO — migracje, część 3 z 3
 -- ============================================================================
--- Zawiera 199 migracji: 041_join_code.sql → 242_asystent_bez_srodkow.sql
+-- Zawiera 199 migracji: 041_join_code.sql → 243_asystent_bez_srodkow.sql
 -- 
 -- Wklej CAŁOŚĆ do Supabase → SQL Editor → Run.
 -- Uruchamiaj części PO KOLEI — późniejsze migracje zakładają wcześniejsze.
@@ -28062,9 +28062,9 @@ GRANT EXECUTE ON FUNCTION wyslij_kod_kapitana(TEXT), zapisz_sparing(UUID, JSONB)
 
 
 -- ─────────────────────────────────────────────────────────────────────────
--- 242_asystent_bez_srodkow.sql
+-- 243_asystent_bez_srodkow.sql
 -- ─────────────────────────────────────────────────────────────────────────
--- 242: administrator dowiaduje się, że asystent AI stanął, bo skończył się limit.
+-- 243: administrator dowiaduje się, że asystent AI stanął, bo skończył się limit.
 --
 -- DLACZEGO: miesięczny limit wydatków stoi po stronie Anthropic (na start 5 USD,
 -- decyzja właściciela 2026-12-29). Gdy się wyczerpie, asystent milknie dla

@@ -325,7 +325,7 @@ export const RODZAJE_POWIADOMIEN: RodzajPowiadomienia[] = [
     nazwa: 'Zagraniczny numer przy zapisie',
     opis: 'Tylko administratorzy Bojo: ktoś chciał się zapisać na mecz z numerem spoza Polski',
   },
-  // Asystent AI bez limitu albo środków (migracja 242).
+  // Asystent AI bez limitu albo środków (migracja 243).
   {
     typ: 'asystent_awaria',
     nazwa: 'Asystent AI nie działa',
