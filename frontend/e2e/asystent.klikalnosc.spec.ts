@@ -70,7 +70,7 @@ async function wejdz(page: Page, { admin = true, odpowiedzi = [] as object[] } =
 
 async function otworz(page: Page) {
   await page.goto('/moje-gry');
-  await page.locator('[data-asystent-otworz]').filter({ visible: true }).click();
+  await page.locator('[data-nowy-z-asystentem]').filter({ visible: true }).click();
   return page.locator('[data-okno-asystenta]');
 }
 async function napisz(okno: Locator, tekst: string) {
@@ -159,6 +159,25 @@ test('plus „Nowy” otwiera asystenta, a formularz jest o jedno dotknięcie da
   await okno.getByRole('link', { name: 'Turniej' }).click();
   await expect(page).toHaveURL(/\/turnieje\/nowe/);
   await expect(okno).toBeHidden();
+});
+
+test('znak zapytania podsuwa pytania, bez przykładu tworzenia', async ({ page }) => {
+  const { zapytania } = await wejdz(page, { odpowiedzi: [{ odpowiedz: 'Bojo nie wpuszcza rezerwowych automatycznie. Powiadom pierwszą osobę z kolejki na stronie meczu.' }] });
+  await page.goto('/moje-gry');
+  await page.locator('[data-asystent-otworz]').filter({ visible: true }).click();
+  const okno = page.locator('[data-okno-asystenta]');
+  await expect(okno.getByRole('heading', { name: 'Zapytaj o Bojo' })).toBeVisible();
+  await expect(okno.locator('[data-przyklad-asystenta]')).toHaveCount(0);
+  await expect(okno.getByText('Wolisz formularz?')).toHaveCount(0);
+  await zrzut(page, 'pytania');
+  await okno.getByRole('button', { name: 'Ktoś się wypisał, co z rezerwą?' }).click();
+  await expect(okno.getByText(/nie wpuszcza rezerwowych/)).toBeVisible();
+  await zrzut(page, 'pytanie-odp');
+  expect(zapytania[0].wiadomosci).toEqual([{ rola: 'user', tekst: 'Ktoś się wypisał, co z rezerwą?' }]);
+  // Plus po samych pytaniach zaczyna od przykładu tworzenia.
+  await okno.getByRole('button', { name: 'Zamknij' }).click();
+  await page.locator('[data-nowy-z-asystentem]').filter({ visible: true }).click();
+  await expect(okno.locator('[data-przyklad-asystenta]')).toBeVisible();
 });
 
 test('na stronie ekipy plus tworzy mecz tej ekipy', async ({ page }) => {

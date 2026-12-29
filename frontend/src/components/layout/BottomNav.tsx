@@ -309,7 +309,7 @@ export default function BottomNav({ hidden = false }: { hidden?: boolean }) {
           // creates a match or a tournament; the forms are one tap further.
           <button
             type="button"
-            onClick={() => ustawOknoAsystenta(true)}
+            onClick={() => ustawOknoAsystenta(true, 'nowy')}
             aria-label="Nowy mecz albo turniej"
             data-nowy-z-asystentem
             className={KLASA_NOWEGO}

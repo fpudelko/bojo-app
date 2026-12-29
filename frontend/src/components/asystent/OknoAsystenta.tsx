@@ -13,7 +13,7 @@ import { withCount } from '@/lib/plural';
 import { sportLabel } from '@/lib/sports';
 import { zapytajBojo } from '@/lib/asystent/klient';
 import { FORMAT_LABEL } from '@/lib/turniejEtykiety';
-import { ustawOknoAsystenta } from '@/lib/asystent/okno';
+import { ustawOknoAsystenta, useTrybAsystenta } from '@/lib/asystent/okno';
 import { groupIdFromPathname } from '@/lib/ekipaZeSciezki';
 import { getGroup } from '@/lib/groups';
 import { brakujeMeczowi, brakujeTurniejowi, cenaOdOsoby, meczDoZapisu, turniejDoZapisu, type MiejsceZRozmowy } from '@/lib/asystent/utworz';
@@ -30,6 +30,7 @@ import {
 import KartaGotowe from './KartaGotowe';
 import MapaAsystenta from './MapaAsystenta';
 import PoczatekAsystenta from './PoczatekAsystenta';
+import PoczatekPytan from './PoczatekPytan';
 import WyborBoiska from './WyborBoiska';
 import WyborWidocznosci from './WyborWidocznosci';
 
@@ -56,6 +57,7 @@ export default function OknoAsystenta({ otwarte }: { otwarte: boolean }) {
   const komputer = useKomputer();
   const { user } = useAuth();
   const { toast } = useToast();
+  const tryb = useTrybAsystenta();
   const [wpisy, setWpisy] = useState<Wpis[]>([]);
   const [mecz, setMecz] = useState<MeczZRozmowy | null>(null);
   const [turniej, setTurniej] = useState<TurniejZRozmowy | null>(null);
@@ -165,6 +167,16 @@ export default function OknoAsystenta({ otwarte }: { otwarte: boolean }) {
     setWpisy([]); setMecz(null); setTurniej(null); setBoisko(null); setSamaNazwa(false); setTekst(''); setBlad(null); setCzekam(false);
   };
 
+  // The other button starts its own conversation, unless a match or an unsent
+  // message would be lost.
+  const poprzedniTryb = useRef(tryb);
+  useEffect(() => {
+    if (poprzedniTryb.current === tryb) return;
+    poprzedniTryb.current = tryb;
+    if (wpisy.length && !mecz && !turniej && !czekam && !tekst.trim()) odNowa();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tryb]);
+
   // The one place where something comes into being, always from a click.
   const utworz = async () => {
     if (!user || tworze) return;
@@ -202,6 +214,7 @@ export default function OknoAsystenta({ otwarte }: { otwarte: boolean }) {
   const brakuje = turniej ? brakujeTurniejowi(turniej) : mecz ? brakujeMeczowi(mecz) : [];
   // One question at a time: first the model's, then the venue, then who sees it.
   const komplet = !czekam && !!propozycja && brakuje.length === 0;
+  const tytul = tryb === 'pytanie' && !propozycja ? 'Zapytaj o Bojo' : 'Napisz, co mam zrobić';
   const maMiejsce = !!boisko || samaNazwa;
   const doZatwierdzenia = komplet && maMiejsce && propozycja.publiczny !== undefined;
 
@@ -213,7 +226,7 @@ export default function OknoAsystenta({ otwarte }: { otwarte: boolean }) {
       <section
         role="dialog"
         aria-modal={!komputer}
-        aria-label="Napisz, co mam zrobić"
+        aria-label={tytul}
         data-okno-asystenta
         // Phone: the background runs past the bottom of the screen. Safari's
         // visible area ends above its floating address bar, so a panel cut to
@@ -225,7 +238,7 @@ export default function OknoAsystenta({ otwarte }: { otwarte: boolean }) {
         style={!komputer && okno.wysokosc !== null ? { height: `calc(${okno.wysokosc}px - 2.5rem)` } : undefined}
        >
         <header className="flex items-center gap-1 border-b border-slate-700 py-2 pl-4 pr-2">
-          <h2 className="min-w-0 flex-1 truncate font-display text-lg font-bold text-white">Napisz, co mam zrobić</h2>
+          <h2 className="min-w-0 flex-1 truncate font-display text-lg font-bold text-white">{tytul}</h2>
           {wpisy.length > 0 && (
             <button type="button" onClick={odNowa} aria-label="Zacznij rozmowę od nowa" className="flex h-11 w-11 items-center justify-center rounded-lg text-slate-500 hover:text-white">
               <RotateCcw className="h-5 w-5" />
@@ -237,7 +250,9 @@ export default function OknoAsystenta({ otwarte }: { otwarte: boolean }) {
         </header>
 
         <div className="flex-1 space-y-3 overflow-y-auto overscroll-contain px-4 py-4" aria-live="polite">
-          {wpisy.length === 0 && !czekam && <PoczatekAsystenta zPrzykladem={!okno.klawiatura} />}
+          {wpisy.length === 0 && !czekam && (tryb === 'pytanie'
+            ? <PoczatekPytan onZapytaj={(p) => void wyslij(p)} />
+            : <PoczatekAsystenta zPrzykladem={!okno.klawiatura} />)}
           {wpisy.map((w, i) => (
             <div key={i} className="space-y-2">
               <Dymek moj={w.rola === 'user'}>{w.tekst}</Dymek>
@@ -252,7 +267,7 @@ export default function OknoAsystenta({ otwarte }: { otwarte: boolean }) {
               )}
             </div>
           ))}
-          {czekam && <Dymek><span className="animate-pulse">Już robię…</span></Dymek>}
+          {czekam && <Dymek><span className="animate-pulse">{tryb === 'pytanie' && !propozycja ? 'Już sprawdzam…' : 'Już robię…'}</span></Dymek>}
           {!czekam && ostatni?.przyciski && <Przyciski lista={ostatni.przyciski} onWybierz={wyslij} />}
 
           {!czekam && !!propozycja && brakuje.length > 0 && !ostatni?.przyciski?.length && (
@@ -328,7 +343,7 @@ export default function OknoAsystenta({ otwarte }: { otwarte: boolean }) {
               }}
               rows={1}
               maxLength={MAKS_ZNAKOW_WIADOMOSCI}
-              placeholder={propozycja ? 'Coś zmienić? Napisz' : 'Napisz, co, gdzie i kiedy'}
+              placeholder={propozycja ? 'Coś zmienić? Napisz' : tryb === 'pytanie' ? 'Napisz pytanie' : 'Napisz, co, gdzie i kiedy'}
               aria-label="Wiadomość do Bojo"
               className="min-h-[48px] min-w-0 flex-1 resize-none rounded-xl border border-slate-600 bg-slate-800 px-3 py-3 text-base text-white outline-none placeholder:text-slate-400 focus:ring-2 focus:ring-primary-500"
             />
@@ -348,7 +363,7 @@ export default function OknoAsystenta({ otwarte }: { otwarte: boolean }) {
             Asystent AI może się mylić.
             {zostalo !== null && zostalo <= 5 && ` Zostało na dziś: ${withCount(zostalo, 'wiadomość', 'wiadomości', 'wiadomości')}.`}
           </p>
-          {wpisy.length === 0 && !czekam && (
+          {tryb === 'nowy' && wpisy.length === 0 && !czekam && (
             <p className={clsx('flex items-center gap-4 text-sm text-slate-700', okno.klawiatura && 'hidden')}>
               Wolisz formularz?
               <Link href={ekipa ? `/wydarzenia/nowe?group=${ekipa.id}` : '/wydarzenia/nowe'} onClick={() => ustawOknoAsystenta(false)} className="inline-flex min-h-[44px] items-center font-semibold text-accent-500">Mecz</Link>
