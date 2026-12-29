@@ -79,7 +79,7 @@ export default function PrywatnosePage() {
             <li>Wysyłka powiadomień o wydarzeniach (SMS, e-mail): wyłącznie za zgodą.</li>
             <li>Potwierdzenie numeru telefonu kodem SMS przy zapisie na mecz albo sparing, który wymaga numeru.</li>
             <li>Prowadzenie statystyk aktywności gracza.</li>
-            <li>Odpowiadanie na pytania i przygotowanie meczu albo turnieju przez asystenta AI, gdy z niego korzystasz.</li>
+            <li>Odpowiadanie na pytania i przygotowanie meczu, sparingu albo turnieju przez asystenta AI, gdy z niego korzystasz.</li>
             <li>Zapewnienie bezpieczeństwa Serwisu (rate limiting, logi).</li>
           </ul>
         </LegalSection>

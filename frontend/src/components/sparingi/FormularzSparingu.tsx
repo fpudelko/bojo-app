@@ -21,6 +21,7 @@ import { FOCUS_SPORTS } from '@/lib/sports';
 import { useToast } from '@/lib/toast';
 import { miastoMeczu, nazwaZAdresu } from '@/lib/utils';
 import { FORMATY, KIEDY, POZIOMY, udostepnijSparing, zapiszSparing, type DaneSparingu, type Kiedy, type Sparing } from '@/lib/sparingi';
+import WejscieAsystenta from '@/components/asystent/WejscieAsystenta';
 import KartaSparingu from './KartaSparingu';
 import { DRUGI, ETYKIETA, GLOWNY, Pigulka, POLE, PoleDruzyny, useNumerKapitana } from './czesci';
 
@@ -214,6 +215,7 @@ export default function FormularzSparingu({ sparing }: { sparing?: Sparing }) {
         <h1 className={TYTUL_KREATORA}>{sparing ? 'Zmień sparing' : 'Nowy sparing'}</h1>
         <form onSubmit={(e) => { e.preventDefault(); void zapisz(); }} onChange={() => setBlad(null)} className="flex flex-col gap-7">
           <WyborSportu sporty={FOCUS_SPORTS} sport={sport} onChange={(s) => { setSport(s); setNaStrone(FORMATY[s]?.[0] ?? null); setInnyFormat(false); }} />
+          {!sparing && <WejscieAsystenta rodzaj="sparing" />}
           <PoleDruzyny nazwa={druzyna} ustaw={setDruzyna} />
 
           <Grupa tytul="Ilu na ilu">

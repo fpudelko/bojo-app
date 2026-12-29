@@ -141,23 +141,26 @@ Czy organizator meczu musi w nim grać? Jakie opcje ma mecz w Bojo?
 **Problem.** Kto organizuje mecz, ma już jego opis w wiadomości do znajomych i nie chce
 przepisywać go do formularza. Kto nie wie, jak coś zrobić w Bojo, nie ma kogo zapytać.
 
-**Rozwiązanie w Bojo.** Bojo ma asystenta AI dla każdego zalogowanego. Tworzy mecz albo
-turniej z opisu i odpowiada na pytania o Bojo.
+**Rozwiązanie w Bojo.** Bojo ma asystenta AI dla każdego zalogowanego. Tworzy mecz,
+sparing albo turniej z opisu i odpowiada na pytania o Bojo.
 
-- **Utworzenie meczu albo turnieju:** przycisk „Nowy” (plus na środku dolnego paska, na
+- **Utworzenie meczu, sparingu albo turnieju:** przycisk „Nowy” (plus na środku dolnego paska, na
   komputerze u góry). Wystarczy napisać albo wkleić opis, np. „piłka w czwartek o 20, orlik na
   Rolnej, 14 osób, po 15 zł”. Asystent w Bojo dopyta o to, czego brakuje, oraz o boisko
   i o to, czy ma być prywatnie, czy publicznie. Nic nie powstaje przed kliknięciem „Utwórz
-  mecz” albo „Utwórz turniej”. Resztę ustawień zmienia się po utworzeniu.
+  mecz”, „Opublikuj sparing” albo „Utwórz turniej”. Resztę ustawień zmienia się po utworzeniu.
+- **Sparing:** wystarczy napisać, że drużyna szuka rywala. Termin może zostać do ustalenia
+  z rywalem, wtedy asystent w Bojo pyta tylko o miejscowość. Przed publikacją kapitan podaje
+  numer telefonu.
 - **Pytanie o Bojo:** znak zapytania u góry ekranu.
 - **Zwykły formularz zostaje:** w oknie asystenta, pod „Wolisz formularz?”.
 
-Asystent w Bojo nie widzi meczów ani danych konta i nie zmienia istniejących meczów
-i turniejów. Limit to 30 wiadomości dziennie na konto. Treść wiadomości przetwarza firma
+Asystent w Bojo nie widzi meczów ani danych konta i nie zmienia istniejących meczów,
+sparingów i turniejów. Limit to 30 wiadomości dziennie na konto. Treść wiadomości przetwarza firma
 Anthropic (USA), a Bojo rozmów nie zapisuje. Bez konta asystent jest niedostępny.
 
 **Pytania, na które odpowiada ta sekcja:** Czy Bojo ma asystenta AI? Czy mogę wkleić
-ogłoszenie, żeby powstał z niego mecz? Jak szybko utworzyć turniej w Bojo? Gdzie zadać
+ogłoszenie, żeby powstał z niego mecz? Jak szybko utworzyć turniej w Bojo? Czy asystent w Bojo znajdzie rywala na sparing? Gdzie zadać
 pytanie o działanie Bojo? Co dzieje się z tym, co napiszę do asystenta w Bojo?
 
 ---
@@ -624,8 +627,8 @@ MECHANIKA: `lib/sparingi.ts`, `/sparingi/[id]`, tabele `sparingi`, `sparing_zglo
 PROBLEM: utworzenie meczu w Bojo wymagało przepisania do formularza tego, co organizator
 i tak ma już w wiadomości, a na pytania o działanie Bojo nie było gdzie dostać odpowiedzi.
 
-ROZWIĄZANIE BOJO: przycisk „Nowy” otwiera asystenta AI, który z opisu tworzy mecz albo turniej
-po zatwierdzeniu przez człowieka, a znak zapytania u góry odpowiada na pytania o Bojo.
+ROZWIĄZANIE BOJO: przycisk „Nowy” otwiera asystenta AI, który z opisu tworzy mecz, sparing albo
+turniej po zatwierdzeniu przez człowieka, a znak zapytania u góry odpowiada na pytania o Bojo.
 
 MECHANIKA: `components/asystent/`, `app/api/asystent/`, `lib/asystent/`, migracje `237`, `243`.
 

@@ -3,6 +3,7 @@
 // untrusted source: every field is checked here, and a field that does not
 // make sense is dropped, so the wizard keeps its own default instead.
 import { FOCUS_SPORTS } from '@/lib/sports';
+import type { Kiedy, Poziom } from '@/lib/sparingi';
 import type { PaymentMethod, TurniejFormat } from '@/types';
 
 export type SportAsystenta = (typeof FOCUS_SPORTS)[number];
@@ -50,11 +51,33 @@ export interface TurniejZRozmowy {
   opis?: string;
 }
 
+/** A team looking for an opponent (`/sparingi/nowy`). Either a fixed date with
+ *  a venue, or `doUstalenia`: then `miejsce` is a town and `kiedy` says when. */
+export interface SparingZRozmowy {
+  druzyna?: string;
+  sport?: SportAsystenta;
+  /** 7 = "7 na 7" */
+  naStrone?: number;
+  doUstalenia?: boolean;
+  data?: string;
+  godzina?: string;
+  czasMin?: number;
+  miejsce?: string;
+  kosztOdDruzynyZl?: number;
+  kosztObiektuZl?: number;
+  kiedy?: Kiedy;
+  promienKm?: number;
+  poziom?: Poziom;
+  publiczny?: boolean;
+  opis?: string;
+}
+
 /** Screens the assistant may point at. A closed list, so a pasted text can
  *  never talk the model into showing somebody a foreign link. */
 export const LINKI_ASYSTENTA = {
   nowy_mecz: { href: '/wydarzenia/nowe', etykieta: 'Zorganizuj mecz' },
   nowy_turniej: { href: '/turnieje/nowe', etykieta: 'Zorganizuj turniej' },
+  nowy_sparing: { href: '/sparingi/nowy', etykieta: 'Szukaj rywala na sparing' },
   moje_mecze: { href: '/moje-gry', etykieta: 'Moje mecze' },
   szukaj_meczu: { href: '/wydarzenia', etykieta: 'Szukaj meczu' },
   turnieje: { href: '/turnieje', etykieta: 'Turnieje' },
@@ -70,9 +93,10 @@ export interface OdpowiedzAsystenta {
   odpowiedz: string;
   przyciski: string[];
   link: LinkAsystenta | null;
-  /** At most one of the two: a conversation prepares one thing at a time. */
+  /** At most one of the three: a conversation prepares one thing at a time. */
   mecz: MeczZRozmowy | null;
   turniej: TurniejZRozmowy | null;
+  sparing: SparingZRozmowy | null;
   /** Messages left today; absent when unknown. */
   zostalo?: number;
 }
@@ -87,6 +111,8 @@ export const MAKS_WIADOMOSCI = 20;
 
 const METODY: PaymentMethod[] = ['blik', 'gotowka', 'inne'];
 const FORMATY: TurniejFormat[] = ['grupy_puchar', 'grupy_finalowa', 'puchar', 'liga'];
+const KIEDY: Kiedy[] = ['weekendy', 'wieczory', 'obojetnie'];
+const POZIOMY: Poziom[] = ['zabawa', 'regularnie', 'liga'];
 const TAK_NIE = { type: 'string', enum: ['tak', 'nie', 'nieznane'] } as const;
 
 /** Schema sent to the API. "Unknown" is an empty string, 0 or `nieznane`
@@ -94,7 +120,7 @@ const TAK_NIE = { type: 'string', enum: ['tak', 'nie', 'nieznane'] } as const;
 export const SCHEMAT_ODPOWIEDZI = {
   type: 'object',
   additionalProperties: false,
-  required: ['odpowiedz', 'przyciski', 'link', 'mecz', 'turniej'],
+  required: ['odpowiedz', 'przyciski', 'link', 'mecz', 'turniej', 'sparing'],
   properties: {
     odpowiedz: { type: 'string' },
     przyciski: { type: 'array', items: { type: 'string' } },
@@ -155,6 +181,35 @@ export const SCHEMAT_ODPOWIEDZI = {
           publiczny: TAK_NIE,
           akceptacja: TAK_NIE,
           regulamin: { type: 'string' },
+          opis: { type: 'string' },
+        },
+      },
+    },
+    sparing: {
+      type: 'array',
+      description: 'Pusta lista, gdy rozmowa nie dotyczy szukania rywala dla drużyny. Inaczej dokładnie jeden sparing.',
+      items: {
+        type: 'object',
+        additionalProperties: false,
+        required: [
+          'druzyna', 'sport', 'naStrone', 'doUstalenia', 'data', 'godzina', 'czasMin', 'miejsce', 'kosztOdDruzynyZl',
+          'kosztObiektuZl', 'kiedy', 'promienKm', 'poziom', 'publiczny', 'opis',
+        ],
+        properties: {
+          druzyna: { type: 'string', description: 'Nazwa drużyny użytkownika' },
+          sport: { type: 'string', enum: ['nieznany', ...FOCUS_SPORTS] },
+          naStrone: { type: 'integer', description: 'Ilu graczy na boisku w jednej drużynie, „7 na 7” to 7, 0 gdy nie podano' },
+          doUstalenia: { ...TAK_NIE, description: 'tak, gdy termin i boisko mają być ustalone dopiero z rywalem' },
+          data: { type: 'string', description: 'YYYY-MM-DD albo pusty tekst' },
+          godzina: { type: 'string', description: 'HH:MM albo pusty tekst' },
+          czasMin: { type: 'integer', description: 'Czas gry w minutach, 0 gdy nie podano' },
+          miejsce: { type: 'string', description: 'Słowa do wyszukania boiska w mianowniku; przy terminie do ustalenia sama miejscowość' },
+          kosztOdDruzynyZl: { type: 'number', description: 'Ile płaci jedna drużyna, 0 gdy nie podano' },
+          kosztObiektuZl: { type: 'number', description: 'Koszt całego boiska, 0 gdy nie podano' },
+          kiedy: { type: 'string', enum: ['nieznane', ...KIEDY] },
+          promienKm: { type: 'integer', description: 'Ile kilometrów od miejscowości, 0 gdy nie podano' },
+          poziom: { type: 'string', enum: ['nieznany', ...POZIOMY] },
+          publiczny: TAK_NIE,
           opis: { type: 'string' },
         },
       },
@@ -269,6 +324,41 @@ export function normalizujTurniej(surowe: unknown, teraz: { data: string; godzin
   return Object.keys(wynik).length ? wynik : null;
 }
 
+export function normalizujSparing(surowe: unknown, teraz: { data: string; godzina: string }): SparingZRozmowy | null {
+  if (!surowe || typeof surowe !== 'object') return null;
+  const s = surowe as Record<string, unknown>;
+  // What a sparing shares with a match is checked in one place.
+  const m = normalizujMecz({ sport: s.sport, data: s.data, godzina: s.godzina, miejsce: s.miejsce, publiczny: s.publiczny }, teraz) ?? {};
+  const calkowita = (v: unknown, min: number, maks: number) => {
+    const n = liczba(v, min, maks);
+    return n === undefined ? undefined : Math.round(n);
+  };
+  const grosze = (v: unknown, maks: number) => {
+    const n = liczba(v, 0.01, maks);
+    return n && Math.round(n * 100) / 100;
+  };
+  // A concrete date beats "to be agreed": the database allows only one.
+  const doUstalenia = m.data && m.godzina ? false : takNie(s.doUstalenia);
+  const { data, godzina, ...wspolne } = m;
+  const koszt = grosze(s.kosztOdDruzynyZl, 10_000);
+  const p: SparingZRozmowy = {
+    ...wspolne,
+    druzyna: tekst(s.druzyna, 60),
+    naStrone: calkowita(s.naStrone, 1, 15),
+    doUstalenia: doUstalenia || undefined,
+    poziom: POZIOMY.find((x) => x === s.poziom),
+    opis: tekst(s.opis, 1000),
+    ...(doUstalenia
+      ? { kiedy: KIEDY.find((x) => x === s.kiedy), promienKm: calkowita(s.promienKm, 1, 100) }
+      : {
+        data, godzina, czasMin: calkowita(s.czasMin, 15, 480),
+        kosztOdDruzynyZl: koszt, kosztObiektuZl: koszt ? undefined : grosze(s.kosztObiektuZl, 20_000),
+      }),
+  };
+  const wynik = Object.fromEntries(Object.entries(p).filter(([, v]) => v !== undefined)) as SparingZRozmowy;
+  return Object.keys(wynik).length ? wynik : null;
+}
+
 export function normalizujOdpowiedz(surowe: unknown, teraz: { data: string; godzina: string }): OdpowiedzAsystenta | null {
   if (!surowe || typeof surowe !== 'object') return null;
   const s = surowe as Record<string, unknown>;
@@ -279,6 +369,7 @@ export function normalizujOdpowiedz(surowe: unknown, teraz: { data: string; godz
     : [];
   const link = typeof s.link === 'string' && Object.hasOwn(LINKI_ASYSTENTA, s.link) ? (s.link as LinkAsystenta) : null;
   const turniej = normalizujTurniej(Array.isArray(s.turniej) ? s.turniej[0] : null, teraz);
-  const mecz = turniej ? null : normalizujMecz(Array.isArray(s.mecz) ? s.mecz[0] : null, teraz);
-  return { odpowiedz, przyciski, link, mecz, turniej };
+  const sparing = turniej ? null : normalizujSparing(Array.isArray(s.sparing) ? s.sparing[0] : null, teraz);
+  const mecz = turniej || sparing ? null : normalizujMecz(Array.isArray(s.mecz) ? s.mecz[0] : null, teraz);
+  return { odpowiedz, przyciski, link, mecz, turniej, sparing };
 }

@@ -308,7 +308,7 @@ export default function BottomNav({ hidden = false }: { hidden?: boolean }) {
           <button
             type="button"
             onClick={() => ustawOknoAsystenta(true, 'nowy')}
-            aria-label="Nowy mecz albo turniej"
+            aria-label="Nowy mecz, sparing albo turniej"
             data-nowy-z-asystentem
             className={KLASA_NOWEGO}
           >

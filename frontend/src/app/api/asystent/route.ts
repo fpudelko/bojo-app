@@ -1,7 +1,7 @@
 // The in-app assistant: the only place that talks to the language model, because the
 // API key must never reach the browser. It reads nothing from the user's data
-// and writes nothing: the answer is text plus a proposal of a match or
-// a tournament, which the browser creates only after the person's click.
+// and writes nothing: the answer is text plus a proposal of a match,
+// a sparing or a tournament, which the browser creates only after the person's click.
 //
 // The conversation is not stored or logged here; only the daily count is
 // (`zuzyj_wiadomosc_asystenta()`, migration 237).
@@ -10,7 +10,7 @@ import { createClient } from '@supabase/supabase-js';
 import Anthropic from '@anthropic-ai/sdk';
 import { terazWPolsce } from '@/lib/czasPolski';
 import {
-  MAKS_WIADOMOSCI, MAKS_ZNAKOW_WIADOMOSCI, SCHEMAT_ODPOWIEDZI, normalizujMecz, normalizujOdpowiedz, normalizujTurniej,
+  MAKS_WIADOMOSCI, MAKS_ZNAKOW_WIADOMOSCI, SCHEMAT_ODPOWIEDZI, normalizujMecz, normalizujOdpowiedz, normalizujSparing, normalizujTurniej,
   type WiadomoscAsystenta,
 } from '@/lib/asystent/mecz';
 import { kalendarz, polecenieSystemowe } from './_polecenie';
@@ -22,7 +22,7 @@ export const maxDuration = 45;
 const MODEL = process.env.ASYSTENT_MODEL || 'claude-haiku-5-5';
 const NIEDOSTEPNY = 'Asystent jest teraz niedostępny. Spróbuj za chwilę albo wypełnij formularz ręcznie.';
 
-const PRZERWA = 'Asystent ma teraz przerwę. Mecz albo turniej utworzysz formularzem.';
+const PRZERWA = 'Asystent ma teraz przerwę. Mecz, sparing albo turniej utworzysz formularzem.';
 
 const blad = (status: number, tresc: string) => NextResponse.json({ blad: tresc }, { status });
 
@@ -89,6 +89,7 @@ export async function POST(req: Request) {
   const stan = {
     mecz: normalizujMecz(body?.mecz, teraz),
     turniej: normalizujTurniej(body?.turniej, teraz),
+    sparing: normalizujSparing(body?.sparing, teraz),
     boiskoWybrane: typeof body?.boisko === 'string' ? body.boisko.slice(0, 120) : null,
     ekipa: ekipaZZapytania(body?.ekipa),
   };
@@ -105,7 +106,7 @@ export async function POST(req: Request) {
       output_config: { effort: 'low', format: { type: 'json_schema', schema: SCHEMAT_ODPOWIEDZI } },
       messages: wiadomosci.map((w, i) => ({
         role: w.rola,
-        content: i === wiadomosci.length - 1 && (stan.mecz || stan.turniej || stan.boiskoWybrane || stan.ekipa)
+        content: i === wiadomosci.length - 1 && (stan.mecz || stan.turniej || stan.sparing || stan.boiskoWybrane || stan.ekipa)
           ? `<stan_rozmowy>${JSON.stringify(stan)}</stan_rozmowy>\n\n${w.tekst}`
           : w.tekst,
       })),
@@ -113,8 +114,8 @@ export async function POST(req: Request) {
 
     if (odp.stop_reason === 'refusal') {
       return NextResponse.json({
-        odpowiedz: 'W tym nie pomogę. Zapytaj mnie o mecze, turnieje albo boiska w Bojo.',
-        przyciski: [], link: null, mecz: stan.mecz, turniej: stan.turniej, zostalo,
+        odpowiedz: 'W tym nie pomogę. Zapytaj mnie o mecze, sparingi, turnieje albo boiska w Bojo.',
+        przyciski: [], link: null, mecz: stan.mecz, turniej: stan.turniej, sparing: stan.sparing, zostalo,
       });
     }
     if (odp.stop_reason !== 'end_turn') {

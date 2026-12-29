@@ -1,7 +1,7 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
 
 /**
- * Asystent AI: rozmowa, z której powstaje mecz albo turniej.
+ * Asystent AI: rozmowa, z której powstaje mecz, sparing albo turniej.
  *
  * Odpowiedź modelu jest podstawiona w sieci (`/api/asystent`), reszta drogi
  * jest prawdziwa: pytania, wybór boiska, prywatny czy publiczny, zapis do bazy
@@ -38,7 +38,7 @@ const MECZ = {
 
 async function wejdz(page: Page, { konto = true, odpowiedzi = [] as object[] } = {}) {
   const zapytania: Array<{ wiadomosci: { rola: string; tekst: string }[]; mecz?: unknown; boisko?: string }> = [];
-  /** Rows sent to `events` and `turnieje`: what really gets created. */
+  /** Rows sent to `events`, `turnieje` and `zapisz_sparing()`: what really gets created. */
   const zapisy: Record<string, unknown>[] = [];
   await page.addInitScript((sesja) => {
     localStorage.setItem('bojo_cookie_consent_v1', '1');
@@ -46,23 +46,24 @@ async function wejdz(page: Page, { konto = true, odpowiedzi = [] as object[] } =
   }, konto ? SESJA : null);
   await page.route('**/auth/v1/**', (r) => r.fulfill({ json: SESJA }));
   await page.route('**/rest/v1/**', (r) => {
-    if (r.request().method() === 'POST' && /\/rest\/v1\/(events|turnieje)\?/.test(r.request().url())) zapisy.push(r.request().postDataJSON());
+    if (r.request().method() === 'POST' && /\/rest\/v1\/((events|turnieje)\?|rpc\/zapisz_sparing)/.test(r.request().url())) zapisy.push(r.request().postDataJSON());
     if ((r.request().headers()['accept'] ?? '').includes('pgrst.object')) {
       return r.fulfill({ json: { id: ID, display_name: 'Jan Testowy', is_admin: false } });
     }
     const u = r.request().url();
     if (u.includes('/profiles')) return r.fulfill({ json: [{ id: ID, display_name: 'Jan Testowy', is_admin: false }] });
+    if (u.includes('/rpc/zapisz_sparing')) return r.fulfill({ json: ID });
     if (u.includes('/fields')) return r.fulfill({ json: BOISKA });
     return r.fulfill({ headers: { 'content-range': '0-0/0' }, json: [] });
   });
   // The finished page is rendered by a server that has no database here and
   // retries for 14 s. The address is what these tests check.
-  await page.route(new RegExp(`/(wydarzenia|turnieje)/${ID}`), (r) => r.fulfill({ contentType: 'text/html', body: '<h1>Gotowe</h1>' }));
+  await page.route(new RegExp(`/(wydarzenia|turnieje|sparingi)/${ID}`), (r) => r.fulfill({ contentType: 'text/html', body: '<h1>Gotowe</h1>' }));
   await page.route('**/api/asystent', (r) => {
     zapytania.push(r.request().postDataJSON());
     const o = odpowiedzi.shift();
     return o
-      ? r.fulfill({ json: { przyciski: [], link: null, mecz: null, turniej: null, zostalo: 20, ...o } })
+      ? r.fulfill({ json: { przyciski: [], link: null, mecz: null, turniej: null, sparing: null, zostalo: 20, ...o } })
       : r.fulfill({ status: 502, json: { blad: 'Asystent jest teraz niedostępny.' } });
   });
   return { zapytania, zapisy };
@@ -89,7 +90,7 @@ test('rozmowa: dopytanie, boisko, prywatny czy publiczny, mecz utworzony', async
     ],
   });
   const okno = await otworz(page);
-  await expect(okno.getByRole('heading', { name: 'Nowy mecz albo turniej' })).toBeVisible();
+  await expect(okno.getByRole('heading', { name: 'Mecz, sparing, turniej' })).toBeVisible();
   await expect(okno.getByText('Podaj szczegóły, ja go utworzę.')).toBeInViewport({ ratio: 1 });
   await expect(okno.locator('[data-przyklad-asystenta]')).toBeInViewport({ ratio: 1 });
   await zrzut(page, 'start');
@@ -283,4 +284,49 @@ test('turniej z rozmowy powstaje po kliknięciu, zawsze po pytaniu o widocznoś�
   await expect(page).toHaveURL(new RegExp(`/turnieje/${ID}`));
   expect(zapisy).toHaveLength(1);
   expect(zapisy[0]).toMatchObject({ nazwa: 'Kejbi Cup', format: 'liga', max_druzyn: 7, widocznosc: 'publiczny', czas_meczu_min: 11, wpisowe_grosz: 15000 });
+});
+
+test('sparing z rozmowy: nazwa drużyny, numer kapitana i zapis po kliknięciu', async ({ page }) => {
+  const { zapisy } = await wejdz(page, {
+    odpowiedzi: [{ odpowiedz: 'Jak nazywa się wasza drużyna?', sparing: { sport: 'piłka nożna', naStrone: 7, data: DATA, godzina: '20:00', miejsce: 'orlik Rolna Poznań' } }],
+  });
+  await page.route('**/rest/v1/groups?*', (r) => r.fulfill({
+    json: [{ id: ID, name: 'FC Winogrady', sport: 'piłka nożna', join_code: 'ABC', created_at: '2025-01-01T10:00:00Z', group_members: [] }],
+  }));
+  await page.route('**/rest/v1/group_members?*', (r) => r.fulfill({ json: [{ group_id: ID, user_id: ID, groups: { id: ID, name: 'FC Winogrady' } }] }));
+  const okno = await otworz(page);
+  await napisz(okno, 'Szukamy rywala na czwartek 20, orlik na Rolnej, 7 na 7');
+  await expect(okno.getByRole('heading', { name: 'Nowy sparing' })).toBeVisible();
+  await okno.getByRole('button', { name: 'FC Winogrady' }).click();
+  await okno.getByRole('button', { name: /Orlik Rolna/ }).click();
+  await expect(okno.getByText('Sparing prywatny czy publiczny?')).toBeVisible();
+  await okno.getByRole('button', { name: /^Publiczny/ }).click();
+  const karta = okno.locator('[data-karta-meczu]');
+  await expect(karta).toContainText('FC Winogrady szuka rywala');
+  await expect(karta).toContainText('7 na 7');
+  await zrzut(page, 'sparing');
+  // Bez numeru kapitana ogłoszenie nie wychodzi, tak samo jak w formularzu.
+  await karta.getByRole('button', { name: 'Opublikuj sparing' }).click();
+  await expect(karta.getByRole('alert')).toHaveText('Podaj numer telefonu.');
+  expect(zapisy).toEqual([]);
+  await karta.getByLabel('Twój numer telefonu').fill('600 100 200');
+  await karta.getByRole('button', { name: 'Opublikuj sparing' }).click();
+  await expect(page).toHaveURL(new RegExp(`/sparingi/${ID}`));
+  expect(zapisy).toHaveLength(1);
+  expect(JSON.stringify(zapisy[0])).toContain('FC Winogrady');
+});
+
+test('sparing bez terminu: aplikacja pyta o miejscowość zamiast o boisko', async ({ page }) => {
+  const { zapisy } = await wejdz(page, {
+    odpowiedzi: [{ odpowiedz: 'Mam wszystko.', sparing: { druzyna: 'FC Winogrady', sport: 'piłka nożna', naStrone: 7, doUstalenia: true, kiedy: 'weekendy', miejsce: 'Poznań', publiczny: true } }],
+  });
+  await page.route('**/api/geocode**', (r) => r.fulfill({ json: [{ nazwa: 'Poznań', kontekst: 'wielkopolskie', lat: 52.4, lng: 16.9 }] }));
+  const okno = await otworz(page);
+  await napisz(okno, 'Szukamy sparingu w weekendy, okolice Poznania');
+  await expect(okno.locator('[data-wybor-boiska]')).toHaveCount(0);
+  await okno.locator('[data-wybor-okolicy]').getByRole('button', { name: /Poznań/ }).click();
+  await expect(okno.locator('[data-karta-meczu]')).toContainText('Poznań i 15 km wokół');
+  await expect(okno.locator('[data-karta-meczu]')).toContainText('Koszt na pół');
+  await zrzut(page, 'sparing-okolica');
+  expect(zapisy).toEqual([]);
 });

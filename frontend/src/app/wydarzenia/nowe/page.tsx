@@ -892,8 +892,8 @@ function NewEventForm() {
           {step === 1 && (
             <>
               <WyborSportu sporty={SPORTS} sport={sport} onChange={selectSport} />
-              {/* Below the sport: the sparing has no such row, so above it the
-                  row pushed the whole form down when switching. */}
+              {/* Below the sport in all three creators, so switching does not
+                  move the form. */}
               <WejscieAsystenta rodzaj="mecz" />
 
               {/* Date / time */}
