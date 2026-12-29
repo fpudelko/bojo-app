@@ -1,16 +1,13 @@
 import KartaGotowe from './KartaGotowe';
 
-/** Opening screen: says what to write and who has the last word, then shows
- *  it. While the person types on a phone the example steps aside, so the
- *  explanation stays readable above the keyboard. */
+/** Opening screen under the plus: one sentence, the example says the rest
+ *  (what to write, and that nothing happens before the click). It steps aside
+ *  while the person types on a phone. */
 export default function PoczatekAsystenta({ zPrzykladem }: { zPrzykladem: boolean }) {
   return (
     <div data-poczatek-asystenta>
       <p className="text-lg font-semibold leading-snug text-white">
-        Napisz, kiedy i gdzie gracie, ile osób i po ile. Dopytam o resztę i utworzę mecz albo turniej, gdy go zatwierdzisz.
-      </p>
-      <p className="mt-2.5 text-[15px] leading-relaxed text-slate-700">
-        Możesz też wkleić wiadomość z grupy albo zapytać, jak coś zrobić w Bojo.
+        Opisz go, a ja go utworzę.
       </p>
 
       {zPrzykladem && (

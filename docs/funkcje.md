@@ -129,7 +129,7 @@ i grafiki rysowane z linii boiska i litery B z logo.
   grupie finałowej (`175`). **Generator ich nie układa**, więc panel odmawia losowania grup
   i układania terminarza od nowa, zamiast po cichu skasować baraże.
 
-## Asystent AI „Napisz, co mam zrobić” (tylko admin, od 2026-12-28)
+## Asystent AI (tylko admin, od 2026-12-28)
 
 Tworzy mecz albo turniej z rozmowy i odpowiada na pytania o Bojo. **Dopytuje o to, co
 konieczne, a powstaje to dopiero po kliknięciu „Utwórz mecz” / „Utwórz turniej”** na
