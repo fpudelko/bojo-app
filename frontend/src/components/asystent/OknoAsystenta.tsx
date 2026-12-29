@@ -362,7 +362,8 @@ export default function OknoAsystenta({ otwarte }: { otwarte: boolean }) {
             </button>
           </div>
           <p className={clsx('mt-2 text-xs text-slate-500', okno.klawiatura && 'hidden')}>
-            Asystent AI może się mylić.
+            Asystent AI może się mylić.{' '}
+            <Link href="/prywatnosc#asystent" onClick={() => { if (!komputer) ustawOknoAsystenta(false); }} className="-my-2 inline-block py-2 underline">Prywatność</Link>
             {zostalo !== null && zostalo <= 5 && ` Zostało na dziś: ${withCount(zostalo, 'wiadomość', 'wiadomości', 'wiadomości')}.`}
           </p>
           {tryb === 'nowy' && wpisy.length === 0 && !czekam && (

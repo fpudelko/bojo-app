@@ -1,16 +1,13 @@
 'use client';
 
 import { HelpCircle } from 'lucide-react';
-import { useAdmin } from '@/lib/admin';
 import { ustawOknoAsystenta } from '@/lib/asystent/okno';
 
 /** Question mark next to the bell: for somebody who does not know how to do
  *  something. Opens with questions to pick from; the plus ("Nowy") opens the same
  *  window with an example of creating. Deliberately not a chat bubble (that is "Rozmowy",
- *  i.e. people). Admins only for now; the server checks it too. */
+ *  i.e. people). Rendered only for a signed-in user, by its parents. */
 export default function PrzyciskAsystenta() {
-  const admin = useAdmin();
-  if (!admin) return null;
   return (
     <button
       type="button"

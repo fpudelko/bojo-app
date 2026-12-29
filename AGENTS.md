@@ -320,7 +320,7 @@ widoczny dla żadnego innego narzędzia w repo — Playwright zgłasza go wprost
   `/admin/analityka/wejscia`, `/admin/analityka/konta`. Kod QR do Bojo dostaje
   `zrodlo="qr-…"` w `<KodQr>`, inaczej skany wpadają w „Bezpośrednio”.
 - Czwarty: `frontend/src/app/api/asystent/` — asystent AI (migracja `237`,
-  tylko admin). Trzyma klucz modelu, nic nie zapisuje; odpowiedź modelu zawsze przez
+  dla zalogowanych). Trzyma klucz modelu, nic nie zapisuje; odpowiedź modelu zawsze przez
   `normalizujMecz()` / `normalizujTurniej()`. Zmiana w `docs/llm-context.md` zmienia też wiedzę asystenta.
 - Interfejs jest **po polsku**. Komentarze w kodzie po angielsku.
 

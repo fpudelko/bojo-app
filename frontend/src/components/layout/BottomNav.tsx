@@ -16,7 +16,6 @@ import { ustawLicznikRozmow } from '@/lib/licznikRozmow';
 import { WARSTWA } from '@/lib/warstwy';
 import { useDlugieWcisniecie } from '@/lib/useDlugieWcisniecie';
 import { groupIdFromPathname } from '@/lib/ekipaZeSciezki';
-import { useAdmin } from '@/lib/admin';
 import { ustawOknoAsystenta } from '@/lib/asystent/okno';
 
 /**
@@ -123,7 +122,6 @@ export default function BottomNav({ hidden = false }: { hidden?: boolean }) {
   const kluczTrasy = useKluczOdswiezania(pathname, 30_000);
   const router = useRouter();
   const { user } = useAuth();
-  const admin = useAdmin();
   const groupId = groupIdFromPathname(pathname);
   const nowyHref = groupId ? `/wydarzenia/nowe?group=${groupId}` : '/wydarzenia/nowe';
 
@@ -304,8 +302,8 @@ export default function BottomNav({ hidden = false }: { hidden?: boolean }) {
         {/* Centre FAB — always accessible, can't be deselected. Na stronie
             konkretnej ekipy prowadzi do kreatora z już wybraną grupą — to jest
             "przycisk nowy tworzy mecz od razu przypisany do tej grupy". */}
-        {admin ? (
-          // Admins first (2026-12-28): the same plus opens the assistant, which
+        {user ? (
+          // Signed in: the plus opens the assistant, which
           // creates a match or a tournament; the forms are one tap further.
           <button
             type="button"
