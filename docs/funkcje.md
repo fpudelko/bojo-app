@@ -206,7 +206,10 @@ podsumowaniu. Opcje (cena, bramkarze, zasady) ustawia się po utworzeniu.
 - **Skąd wie.** `public/llm-context.md` bez części technicznych plus `content/faq.ts`
   (`app/api/asystent/_polecenie.ts`). Aktualizacja `docs/llm-context.md` uczy więc też asystenta.
 - **Granice.** Rolę admina sprawdza serwer, nie tylko przycisk. 30 wiadomości na konto
-  dziennie (migracja `237`). Nie czyta meczów ani turniejów użytkownika. Wymaga
+  dziennie (migracja `237`). Limit miesięczny dla wszystkich razem (na start
+  5 USD) stoi w panelu Anthropic; gdy się wyczerpie, użytkownik widzi „Asystent ma teraz
+  przerwę”, a administratorzy dostają powiadomienie `asystent_awaria` (migracja `243`),
+  najwyżej raz na dobę. Nie czyta meczów ani turniejów użytkownika. Wymaga
   `ANTHROPIC_API_KEY` w Vercelu; bez niego albo przy awarii zostaje zwykły formularz.
 - **Dalej:** zmiany w istniejących meczach i turniejach za potwierdzeniem, potem dla
   wszystkich organizatorów, po sprawdzeniu trafności na prawdziwych opisach.
