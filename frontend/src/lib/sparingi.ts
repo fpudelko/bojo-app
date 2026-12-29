@@ -1,7 +1,7 @@
 import { format, parseISO } from 'date-fns';
 import { pl } from 'date-fns/locale';
 import { supabase } from './supabase';
-import { useAdminStan } from './admin';
+import { isUuid } from './utils';
 import { sportLabel } from './sports';
 import { distanceKm } from './geo';
 import { foldText, foldedIncludes } from './searchText';
@@ -18,12 +18,6 @@ import type { EventComment } from '@/types';
  * Zapisy i dane kontaktowe idą wyłącznie przez funkcje bazy; ona decyduje, kto
  * widzi numer, zgłoszenia i nazwę rywala.
  */
-
-/** Sparingi widzą na razie administratorzy, tak samo jak `sparingi_dostepne()`
- *  w bazie. `undefined`, dopóki nie wiadomo. */
-export function useSparingi(): boolean | undefined {
-  return useAdminStan();
-}
 
 export type Poziom = 'zabawa' | 'regularnie' | 'liga';
 export type Kiedy = 'weekendy' | 'wieczory' | 'obojetnie';
@@ -230,6 +224,32 @@ export const ileBrakuje = (k: Pick<SkladSparingu, 'miejsc' | 'zawodnicy'>): numb
 
 export const odpowiedzNaSklad = (id: string, gra: boolean, kod: string | null) =>
   rpc<void>('odpowiedz_na_sklad', { p_sparing: id, p_gra: gra, p_kod: kod });
+/** Wpis osoby bez konta. Jedynym dowodem, że to ona, jest token na jej telefonie. */
+export interface WpisBezKonta { imie: string; maEmail: boolean; kod: string; token: string }
+const kluczWpisu = (id: string) => `bojo:sparing-wpis:${id}`;
+function zapamietajWpis(id: string, token: string | null): void {
+  try { if (token) localStorage.setItem(kluczWpisu(id), token); else localStorage.removeItem(kluczWpisu(id)); } catch { /* tryb prywatny */ }
+}
+
+/** `zAdresu`: token z linku w mailu, działa także na innym telefonie. */
+export async function pobierzWpisBezKonta(id: string, zAdresu: string | null): Promise<WpisBezKonta | null> {
+  let zapisany: string | null = null;
+  try { zapisany = localStorage.getItem(kluczWpisu(id)); } catch { /* tryb prywatny */ }
+  // Token z adresu może być już po wypisaniu się, a ten z telefonu nowszy.
+  for (const token of [zAdresu, zapisany]) {
+    if (!isUuid(token ?? '')) continue;
+    const w = await rpc<any>('wpis_w_skladzie', { p_sparing: id, p_token: token });
+    if (w) { zapamietajWpis(id, token); return { imie: w.imie, maEmail: w.ma_email, kod: w.kod, token: token! }; }
+  }
+  if (zapisany) zapamietajWpis(id, null);
+  return null;
+}
+export async function dolaczBezKonta(id: string, kod: string | null, imie: string, email: string): Promise<void> {
+  zapamietajWpis(id, await rpc<string>('dolacz_do_skladu_bez_konta', { p_sparing: id, p_kod: kod, p_imie: imie, p_email: email || null }));
+}
+export const wypiszBezKonta = (id: string, token: string) => rpc<void>('wypisz_ze_skladu_bez_konta', { p_sparing: id, p_token: token });
+export const przeniesWpisNaKonto = (id: string, token: string) => rpc<void>('przenies_wpis_na_konto', { p_sparing: id, p_token: token });
+
 export const dopiszDoSkladu = (id: string, imie: string) => rpc<void>('dopisz_do_skladu', { p_sparing: id, p_imie: imie });
 export const usunZeSkladu = (id: string, zawodnikId: string) =>
   rpc<void>('usun_ze_skladu', { p_sparing: id, p_zawodnik: zawodnikId });

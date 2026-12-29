@@ -175,7 +175,9 @@ export type Powod = 'zapis' | 'zaakceptowano' | 'odrzucono' | 'odwolanie' | 'zmi
   | 'rezerwacja_prosba' | 'rezerwacja_potwierdzona' | 'rezerwacja_odmowa'
   | 'rezerwacja_wygasla' | 'rezerwacja_odwolana' | 'rezerwacja_zmieniona'
   // Migracja 230: niestandardowe zasady, prośba do administratora i odpowiedź.
-  | 'turniej_prosba_o_zasady' | 'turniej_zasady_gotowe';
+  | 'turniej_prosba_o_zasady' | 'turniej_zasady_gotowe'
+  // Migracja 244: osoba bez konta w składzie na sparing. `tytul` to temat maila.
+  | 'sparing';
 
 export interface Dane {
   powod: Powod;
@@ -213,6 +215,10 @@ export interface Dane {
   turniej_nazwa?: string;
   /** Powody z 230: turniej, którego dotyczą zasady; opis siedzi w `tresc`. */
   turniej_id?: string;
+  /** `sparing` (244): `druzyna`, `termin` gotowym tekstem, `kod` to link dla swoich. */
+  sparing_id?: string;
+  druzyna?: string;
+  termin?: string;
   zapraszajacy?: string;
   rola?: string;
   kod?: string;
@@ -287,6 +293,15 @@ export function tresc(d: Dane, cfg: Konfiguracja): Mail | null {
   const naglowek = przywitaj(d.imie);
 
   switch (d.powod) {
+    case 'sparing':
+      return { temat: d.tytul, naglowek, bloki: [
+        { typ: 'akapit', tekst: `${d.tytul}.` },
+        { typ: 'mecz', tytul: d.druzyna ?? '', szczegoly: d.termin ?? '' },
+        ...(d.tresc ? [{ typ: 'akapit', tekst: d.tresc } as Blok] : []),
+        { typ: 'przycisk', etykieta: 'Zobacz sparing', opis: 'Tym linkiem zobaczysz sparing i wypiszesz się, gdyby coś wypadło:',
+          url: `${cfg.strona}/sparingi/${d.sparing_id}?sklad=${d.kod}&wpis=${d.token}` },
+      ] };
+
     case 'zapis':
       if (d.czeka_na_akceptacje) {
         return { temat: `Prośba wysłana: ${d.tytul}`, naglowek, bloki: [

@@ -129,15 +129,15 @@ i grafiki rysowane z linii boiska i litery B z logo.
   grupie finałowej (`175`). **Generator ich nie układa**, więc panel odmawia losowania grup
   i układania terminarza od nowa, zamiast po cichu skasować baraże.
 
-## Sparingi: drużyna szuka rywala (tylko admin, od 2026-12-29)
+## Sparingi: drużyna szuka rywala (od 2026-12-29)
 
-Kroki 1 i 2 z trzech: ogłoszenia, zgłoszenia i składy obu drużyn. Dostęp otwiera jedna funkcja w bazie,
-`sparingi_dostepne()` (dziś `czy_admin()`), a w interfejsie `useSparingi()`. **Otwierasz dla
-ludzi → zmień oba miejsca.** Kiedy otworzyć, decyduje właściciel; do rozstrzygnięcia przedtem:
-dołączanie do składu bez konta (dziś wymaga konta) i przypomnienia przed sparingiem (dziś ich nie ma).
+Kroki 1 i 2 z trzech: ogłoszenia, zgłoszenia i składy obu drużyn. Otwarte dla wszystkich od
+migracji `245`. W interfejsie nie ma flagi; wyłącznikiem awaryjnym jest funkcja w bazie,
+`sparingi_dostepne()`: zwróci `false`, a listy będą puste i zapisy odrzucone.
 
 - **Trasy:** `/sparingi/nowy`, `/sparingi/[id]`, `/sparingi/[id]/edytuj`; wszystkie `noindex`
-  i poza `robots.txt`. Kto nie ma dostępu, widzi „Nie ma tu żadnego sparingu”.
+  i zamknięte w `robots.txt`. Zły albo stary adres pokazuje „Nie ma tu żadnego sparingu”.
+- **Bez konta** można oglądać ogłoszenia i dołączyć do składu z linku; „Nowy sparing” i „Zagramy” prowadzą do logowania.
 - **Wejścia:** „Sparing” w przełączniku kreatora (`PrzelacznikTworzenia`), „Szukaj”
   (`VenueExplorer`: karty między meczami według godziny, filtr Wszystko / Mecze / Sparingi,
   bez terminu na końcu listy) i „Twoje sparingi” w `/moje-gry`.
@@ -154,13 +154,17 @@ dołączanie do składu bez konta (dziś wymaga konta) i przypomnienia przed spa
   „Zagramy”. Kod w adresie przeżywa logowanie (`BrakSparingu`). Gdy jest rywal, a brakuje
   ludzi, dużą kartą jest „Brakuje N” z „Wyślij swoim”, a udostępnianie u góry też daje link
   dla swoich.
+- **Do składu bez konta** (`244`, `OknoDolaczenia`): imię i opcjonalny e-mail. Token wpisu leży
+  w `localStorage` (`bojo:sparing-wpis:<id>`) i w linku z maila (`&wpis=`), więc ta sama osoba
+  wraca, wypisuje się, a po zalogowaniu przenosi wpis na konto. Rozmowy składu bez konta nie ma.
 - **Rozmowa składu** używa `RozmowaWydarzenia` z propem `zrodlo`; pełny ekran:
   `/rozmowy/sparing/[id]`, wpis na liście `/rozmowy` i w plakietce (typ `sparing`).
 - **Numer kapitana** (domyślnie wymagany) potwierdza to samo okno co przy meczu:
   `usePotwierdzenieNumeru()` z `null` zamiast meczu.
 - **Powiadomienia** `sparing_zgloszenie`, `sparing_odpowiedz`, `sparing_zmiana`,
   `sparing_odwolany`, `sparing_sklad` (kapitan: komplet albo ubytek), `wiadomosc_w_skladzie`
-  (najwyżej raz na godzinę); w ustawieniach widzą je tylko ci, którzy mają sparingi.
+  (najwyżej raz na godzinę), `sparing_przypomnienie` (dzień przed).
+  Osoby bez konta z adresem dostają to samo mailem (powód `sparing` w `powiadom-goscia`).
 
 Reguły → [domena.md](./domena.md#sparingi-241). Makieta i ustalenia → [makiety.md](./makiety.md).
 

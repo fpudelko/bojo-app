@@ -25,7 +25,7 @@ import { EventBrowseCard } from '@/components/EventBrowseCard';
 import { useMyInvites } from '@/lib/useMyInvites';
 import KartaSparingu from '@/components/sparingi/KartaSparingu';
 import { Pigulka } from '@/components/sparingi/czesci';
-import { filtrujSparingi, pobierzSparingi, useSparingi, wplecSparingi, type Sparing } from '@/lib/sparingi';
+import { filtrujSparingi, pobierzSparingi, wplecSparingi, type Sparing } from '@/lib/sparingi';
 import { startKey } from '@/lib/eventFilters';
 import type { Field, EventItem } from '@/types';
 import {
@@ -1374,20 +1374,19 @@ export default function VenueExplorer({
 
   // Sparingi (241) stand between the matches, under the same filters. Matches
   // render without waiting for them; no pins on the map yet.
-  const widziSparingi = useSparingi() === true;
   const [sparingi, setSparingi] = useState<Sparing[]>([]);
   const [rodzajGier, setRodzajGier] = useState<'wszystko' | 'mecze' | 'sparingi'>('wszystko');
   useEffect(() => {
-    if (!widziSparingi || !showGames) return;
+    if (!showGames) return;
     let aktualne = true;
     pobierzSparingi().then((l) => { if (aktualne) setSparingi(l); }).catch(() => undefined);
     return () => { aktualne = false; };
-  }, [widziSparingi, showGames]);
-  const pokazMecze = !widziSparingi || rodzajGier !== 'sparingi';
+  }, [showGames]);
+  const pokazMecze = rodzajGier !== 'sparingi';
   const sparingiWidoczne = useMemo(
-    () => (!widziSparingi || rodzajGier === 'mecze' ? []
+    () => (rodzajGier === 'mecze' ? []
       : filtrujSparingi(sparingi, { sporty: sports, kiedy: gamesDate, szukaj: search, srodek: srodekGier, promienKm: promienGier })),
-    [widziSparingi, rodzajGier, sparingi, sports, gamesDate, search, srodekGier, promienGier],
+    [rodzajGier, sparingi, sports, gamesDate, search, srodekGier, promienGier],
   );
   const listaGier = useMemo(
     () => wplecSparingi(pokazMecze ? gamesRows : [], sparingiWidoczne, (w) => startKey(w.event)),
@@ -2121,14 +2120,12 @@ export default function VenueExplorer({
             {/* Cards wait for the player's own relation too ("Grasz ✓",
                 the frame): drawn without it they redrew a moment later. */}
             {(!meczeWczytane || relacjeLaduja) ? <EkranLadowania className="min-h-[50vh]" /> : <>
-            {widziSparingi && (
               <div className="flex gap-2 pb-1" role="group" aria-label="Co pokazać">
                 <Pigulka zaznaczona={rodzajGier === 'wszystko'} onClick={() => setRodzajGier('wszystko')}>Wszystko</Pigulka>
                 <Pigulka zaznaczona={rodzajGier === 'mecze'} onClick={() => setRodzajGier('mecze')}>Mecze</Pigulka>
                 <Pigulka zaznaczona={rodzajGier === 'sparingi'} onClick={() => setRodzajGier('sparingi')}>Sparingi</Pigulka>
               </div>
-            )}
-            {rodzajGier === 'sparingi' && widziSparingi && (
+            {rodzajGier === 'sparingi' && (
               <>
                 {sparingiWidoczne.length === 0 && (
                   <p className="px-2 py-6 text-center text-[15px] text-slate-300">{liczbaFiltrow > 0 || search.trim() ? 'Żaden sparing nie pasuje do filtrów.' : 'Nikt jeszcze nie szuka rywala.'}</p>

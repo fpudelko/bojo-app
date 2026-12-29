@@ -31,6 +31,12 @@ export default function PrywatnosePage() {
         <LegalSection title="2. Jakie dane zbieramy">
           <ul className="list-disc pl-5 space-y-1">
             <li><strong>Adres e-mail</strong>: pobierany od Google podczas logowania przez OAuth 2.0 albo podawany bezpośrednio przy logowaniu e-mailem.</li>
+            <li>
+              <strong>Dane osób bez konta</strong>: imię i adres e-mail podane przy zapisie
+              na mecz albo do składu na sparing. Imię widzą organizator i uczestnicy. Adres
+              służy tylko do wiadomości o tym meczu lub sparingu, a przy sparingu nie widzi
+              go nikt z uczestników.
+            </li>
             <li><strong>Imię / pseudonim</strong>: podawany przez użytkownika jako wyświetlana nazwa.</li>
             <li><strong>Zdjęcie profilowe</strong>: opcjonalne, wgrywane przez użytkownika.</li>
             <li>
@@ -38,7 +44,8 @@ export default function PrywatnosePage() {
               zgodą. Jeśli organizator meczu wymaga numeru, widzi go przy Twoim zapisie,
               żeby mieć z Tobą kontakt. Przy zapisie na taki mecz wysyłamy Ci SMS
               z kodem, żeby sprawdzić, że numer jest Twój. Powiadomienia SMS o meczach
-              nie są jeszcze uruchomione. Numer z konta możesz w każdej chwili usunąć
+              nie są jeszcze uruchomione. Przy sparingu numer kapitana widzi kapitan drugiej
+              drużyny: od zgłoszenia albo po akceptacji. Numer z konta możesz w każdej chwili usunąć
               w Profilu.
             </li>
             <li>
@@ -70,7 +77,7 @@ export default function PrywatnosePage() {
             <li>Umożliwienie logowania i identyfikacji użytkownika w Serwisie.</li>
             <li>Organizowanie i zarządzanie wydarzeniami sportowymi.</li>
             <li>Wysyłka powiadomień o wydarzeniach (SMS, e-mail): wyłącznie za zgodą.</li>
-            <li>Potwierdzenie numeru telefonu kodem SMS przy zapisie na mecz, który wymaga numeru.</li>
+            <li>Potwierdzenie numeru telefonu kodem SMS przy zapisie na mecz albo sparing, który wymaga numeru.</li>
             <li>Prowadzenie statystyk aktywności gracza.</li>
             <li>Odpowiadanie na pytania i przygotowanie meczu albo turnieju przez asystenta AI, gdy z niego korzystasz.</li>
             <li>Zapewnienie bezpieczeństwa Serwisu (rate limiting, logi).</li>

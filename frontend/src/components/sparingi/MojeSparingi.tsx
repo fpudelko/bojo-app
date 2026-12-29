@@ -1,21 +1,23 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useAuth } from '@/lib/auth';
 import { withCount } from '@/lib/plural';
-import { pobierzMojeSparingi, useSparingi, type MojSparing } from '@/lib/sparingi';
+import { pobierzMojeSparingi, type MojSparing } from '@/lib/sparingi';
 import KartaSparingu from './KartaSparingu';
 
 /** "Twoje sparingi" on /moje-gry: the ones I organise, applied to or play in.
  *  Nothing at all when there are none. */
 export default function MojeSparingi() {
-  const widzi = useSparingi();
+  const { user } = useAuth();
   const [moje, setMoje] = useState<MojSparing[]>([]);
   useEffect(() => {
-    if (!widzi) { setMoje([]); return; }
+    if (!user) { setMoje([]); return; }
     let aktualne = true;
     pobierzMojeSparingi().then((l) => { if (aktualne) setMoje(l); }).catch(() => undefined);
     return () => { aktualne = false; };
-  }, [widzi]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id]);
 
   if (moje.length === 0) return null;
   return (

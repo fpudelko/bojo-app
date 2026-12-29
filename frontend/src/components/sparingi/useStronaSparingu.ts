@@ -3,23 +3,27 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '@/lib/auth';
 import { isUuid } from '@/lib/utils';
-import { pobierzSklad, pobierzSparing, useSparingi, type SkladSparingu, type StronaSparingu } from '@/lib/sparingi';
+import { pobierzSklad, pobierzSparing, pobierzWpisBezKonta, type SkladSparingu, type StronaSparingu, type WpisBezKonta } from '@/lib/sparingi';
 
 /** `undefined` while loading, `null` when there is nothing to show this person. */
 export function useStronaSparingu(id: string) {
   const { user, loading } = useAuth();
-  const widzi = useSparingi();
   const [strona, setStrona] = useState<StronaSparingu | null | undefined>();
   const [sklad, setSklad] = useState<SkladSparingu | null>(null);
   /** Squad link this person came from (`?sklad=`). */
   const [kod, setKod] = useState<string | null>(null);
+  /** This phone's spot in the squad taken without an account. */
+  const [wpis, setWpis] = useState<WpisBezKonta | null>(null);
   const [blad, setBlad] = useState<string | null>(null);
 
   const odswiez = useCallback(async () => {
     try {
-      const k = new URLSearchParams(window.location.search).get('sklad');
+      const adres = new URLSearchParams(window.location.search);
+      const w = isUuid(id) ? await pobierzWpisBezKonta(id, adres.get('wpis')) : null;
+      const k = adres.get('sklad') ?? w?.kod ?? null;
       const [s, moj] = isUuid(id) ? await Promise.all([pobierzSparing(id), pobierzSklad(id, k)]) : [null, null];
       setKod(k);
+      setWpis(w);
       setSklad(moj);
       setStrona(s);
       setBlad(null);
@@ -29,10 +33,8 @@ export function useStronaSparingu(id: string) {
   }, [id]);
 
   useEffect(() => {
-    if (loading || widzi === undefined) return;
-    if (!widzi) { setStrona(null); return; }
-    void odswiez();
-  }, [loading, user?.id, widzi, odswiez]);
+    if (!loading) void odswiez();
+  }, [loading, user?.id, odswiez]);
 
-  return { strona, sklad, kod, blad, odswiez };
+  return { strona, sklad, kod, wpis, blad, odswiez };
 }

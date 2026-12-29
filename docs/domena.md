@@ -669,6 +669,12 @@ pula miejsc z meczu by tego nie udźwignęła.
   sparingu, który dostaje rywal. Jedna osoba gra najwyżej w jednej z dwóch drużyn.
 - **Drużyna nie wie nic o składzie przeciwnika**, nawet z jego kodem: `sparing_sklad()` oddaje
   skład pytającego, a cudzy tylko komuś, kto sam jeszcze nigdzie nie gra i ma link.
+- **Wpis bez konta (244)** należy do tego, kto ma jego `token`. Adresu e-mail nie oddaje żadna
+  funkcja, także kapitanowi; jeden adres wchodzi do sparingu raz. Potwierdzeń mailem wychodzi
+  najwyżej 60 na skład, bo adres wpisuje nieznajomy.
+- **Przypomnienie dzień przed (244)** raz na dany termin, więc po przełożeniu przychodzi
+  ponownie. Zawodnikom tylko, gdy jest rywal; kapitanowi zawsze, z brakami w składzie albo
+  „nadal bez rywala”.
 - **Zgłoszenia, składy i rozmowy są zamknięte dla przeglądarki**, a ogłoszenia może ona tylko czytać (publiczne
   albo własne). Zapis i dane rywala idą przez funkcje, które przycinają odpowiedź do tego,
   co dana osoba ma widzieć. Testy: `supabase/test/sparingi.sql`.
