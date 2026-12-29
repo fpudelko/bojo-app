@@ -1465,7 +1465,7 @@ export default function EventDetailClient() {
     setJoinPhoneError(null);
     let numer: string | null;
     try {
-      numer = mojNumer || przygotujTelefon(joinPhone);
+      numer = mojNumer || przygotujTelefon(joinPhone, event.id);
     } catch (e) {
       setJoinPhoneError(e instanceof Error ? e.message : 'Nieprawidłowy numer');
       return false;
@@ -1569,7 +1569,7 @@ export default function EventDetailClient() {
       };
       // Numer tylko przy meczu z wymogiem: gdzie indziej pole się nie
       // pokazuje, więc nie ma czego wysyłać.
-      const numerGoscia = event.requirePhone ? przygotujTelefon(guestPhone) : null;
+      const numerGoscia = event.requirePhone ? przygotujTelefon(guestPhone, event.id) : null;
       if (event.requirePhone && !numerGoscia) {
         throw new Error('Podaj numer telefonu, organizator tego meczu go wymaga.');
       }
