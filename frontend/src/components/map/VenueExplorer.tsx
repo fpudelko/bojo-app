@@ -23,6 +23,10 @@ import MobileIdentityRow from '@/components/layout/MobileIdentityRow';
 import TytulEkranu from '@/components/layout/TytulEkranu';
 import { EventBrowseCard } from '@/components/EventBrowseCard';
 import { useMyInvites } from '@/lib/useMyInvites';
+import KartaSparingu from '@/components/sparingi/KartaSparingu';
+import { Pigulka } from '@/components/sparingi/czesci';
+import { filtrujSparingi, pobierzSparingi, useSparingi, wplecSparingi, type Sparing } from '@/lib/sparingi';
+import { startKey } from '@/lib/eventFilters';
 import type { Field, EventItem } from '@/types';
 import {
   getExplorerFields, getFieldsByIds, getExplorerClusters, searchExplorerFields,
@@ -1368,6 +1372,29 @@ export default function VenueExplorer({
    *  gdy naprawdę jest co pokazać. */
   const ukryteKomplety = gamesRadiusFiltered.length - gamesSpotsFiltered.length;
 
+  // Sparingi (241) stand between the matches, under the same filters. Matches
+  // render without waiting for them; no pins on the map yet.
+  const widziSparingi = useSparingi() === true;
+  const [sparingi, setSparingi] = useState<Sparing[]>([]);
+  const [rodzajGier, setRodzajGier] = useState<'wszystko' | 'mecze' | 'sparingi'>('wszystko');
+  useEffect(() => {
+    if (!widziSparingi || !showGames) return;
+    let aktualne = true;
+    pobierzSparingi().then((l) => { if (aktualne) setSparingi(l); }).catch(() => undefined);
+    return () => { aktualne = false; };
+  }, [widziSparingi, showGames]);
+  const pokazMecze = !widziSparingi || rodzajGier !== 'sparingi';
+  const sparingiWidoczne = useMemo(
+    () => (!widziSparingi || rodzajGier === 'mecze' ? []
+      : filtrujSparingi(sparingi, { sporty: sports, kiedy: gamesDate, szukaj: search, srodek: srodekGier, promienKm: promienGier })),
+    [widziSparingi, rodzajGier, sparingi, sports, gamesDate, search, srodekGier, promienGier],
+  );
+  const listaGier = useMemo(
+    () => wplecSparingi(pokazMecze ? gamesRows : [], sparingiWidoczne, (w) => startKey(w.event)),
+    [pokazMecze, gamesRows, sparingiWidoczne],
+  );
+  const naLiscie = (pokazMecze ? gamesRows.length : 0) + sparingiWidoczne.length;
+
   const jestNowe = (event: EventItem) => (
     widzianoWczesniej != null && new Date(event.createdAt).getTime() > new Date(widzianoWczesniej).getTime()
   );
@@ -1728,7 +1755,7 @@ export default function VenueExplorer({
    */
   // Few games, no filters, no search: the "Bojo dopiero startuje" tile shows,
   // carrying the alert itself (Lovable 21.12, 1.3).
-  const prawiePusto = gamesRows.length > 0 && gamesRows.length <= 3 && liczbaFiltrow === 0 && !search.trim();
+  const prawiePusto = sparingiWidoczne.length === 0 && pokazMecze && gamesRows.length > 0 && gamesRows.length <= 3 && liczbaFiltrow === 0 && !search.trim();
   const przyciskAlertu = SHOW_GAME_ALERTS && showGames ? (
     <div
       className="pointer-events-none absolute inset-x-0 bottom-0 flex justify-center px-3"
@@ -2069,10 +2096,13 @@ export default function VenueExplorer({
             state says nothing the empty state does not say louder. The line
             under it was `border-slate-50`, a bright white rule on the dark
             theme; it now matches the header's hairline. */}
-        {(showGames ? (meczeWczytane && !relacjeLaduja ? gamesRows.length : 0) : fields.length) > 0 && (
+        {(showGames ? (meczeWczytane && !relacjeLaduja ? naLiscie : 0) : fields.length) > 0 && (
           <div className="border-b border-white/[0.07] px-4 py-2 text-xs text-slate-400">
             {showGames
-              ? `${gamesRows.length} ${plural(gamesRows.length, 'mecz', 'mecze', 'meczów')}`
+              ? [
+                  pokazMecze && gamesRows.length > 0 && `${gamesRows.length} ${plural(gamesRows.length, 'mecz', 'mecze', 'meczów')}`,
+                  sparingiWidoczne.length > 0 && `${sparingiWidoczne.length} ${plural(sparingiWidoczne.length, 'sparing', 'sparingi', 'sparingów')}`,
+                ].filter(Boolean).join(', ')
               : `${fields.length.toLocaleString('pl-PL')} ${boiskoSlowo(fields.length)} ${zakresListy}`}
           </div>
         )}
@@ -2091,11 +2121,34 @@ export default function VenueExplorer({
             {/* Cards wait for the player's own relation too ("Grasz ✓",
                 the frame): drawn without it they redrew a moment later. */}
             {(!meczeWczytane || relacjeLaduja) ? <EkranLadowania className="min-h-[50vh]" /> : <>
-            {gamesRows.map(({ event, distance }) => (
-              <div key={event.id} onClick={() => setSelectedEventId(event.id)} className="cursor-pointer">
-                <EventBrowseCard event={event} distance={distance} relation={statusFor(event)} isNew={jestNowe(event)} />
+            {widziSparingi && (
+              <div className="flex gap-2 pb-1" role="group" aria-label="Co pokazać">
+                <Pigulka zaznaczona={rodzajGier === 'wszystko'} onClick={() => setRodzajGier('wszystko')}>Wszystko</Pigulka>
+                <Pigulka zaznaczona={rodzajGier === 'mecze'} onClick={() => setRodzajGier('mecze')}>Mecze</Pigulka>
+                <Pigulka zaznaczona={rodzajGier === 'sparingi'} onClick={() => setRodzajGier('sparingi')}>Sparingi</Pigulka>
               </div>
-            ))}
+            )}
+            {rodzajGier === 'sparingi' && widziSparingi && (
+              <>
+                {sparingiWidoczne.length === 0 && (
+                  <p className="px-2 py-6 text-center text-[15px] text-slate-300">{liczbaFiltrow > 0 || search.trim() ? 'Żaden sparing nie pasuje do filtrów.' : 'Nikt jeszcze nie szuka rywala.'}</p>
+                )}
+                <Link href="/sparingi/nowy" className="flex min-h-[48px] items-center justify-center rounded-[12px] bg-white/10 px-4 text-center text-[15px] font-semibold text-white transition hover:bg-white/15">Szukasz rywala? Dodaj ogłoszenie</Link>
+              </>
+            )}
+            {listaGier.lista.map((w) => ('sparing' in w ? (
+              <KartaSparingu key={w.sparing.id} s={w.sparing} href={`/sparingi/${w.sparing.id}`} />
+            ) : (
+              <div key={w.mecz.event.id} onClick={() => setSelectedEventId(w.mecz.event.id)} className="cursor-pointer">
+                <EventBrowseCard event={w.mecz.event} distance={w.mecz.distance} relation={statusFor(w.mecz.event)} isNew={jestNowe(w.mecz.event)} />
+              </div>
+            )))}
+            {listaGier.bezTerminu.length > 0 && (
+              <>
+                <p className="pt-3 text-xs font-bold uppercase tracking-[0.1em] text-slate-400">Termin do ustalenia</p>
+                {listaGier.bezTerminu.map((x) => <KartaSparingu key={x.id} s={x} href={`/sparingi/${x.id}`} />)}
+              </>
+            )}
             {/* PRAWIE PUSTO (audyt Lovable, F3): jeden mecz za cztery tygodnie
                 w innym mieście i pusty ekran pod nim. Osoba z Krakowa widziała
                 mecz w Poznaniu i wychodziła, bo nic nie mówiło, że to WSZYSTKO,
@@ -2152,7 +2205,7 @@ export default function VenueExplorer({
                 Rozdzielamy dwie różne przyczyny pustki — własne filtry (do
                 zdjęcia) kontra brak meczów w ogóle (nie ma czego zdejmować) —
                 i w obu wypadkach dajemy wyjście dalej. */}
-            {gamesRows.length === 0 && (
+            {naLiscie === 0 && pokazMecze && (
               // Direction A empty scoreboard, as on the mockup: "0 / 0", one
               // headline, amber "Zorganizuj mecz" and the alert as a full-width
               // secondary button IN the screen (the floating pill is hidden
@@ -2215,7 +2268,7 @@ export default function VenueExplorer({
             )}
             </>}
             </div>
-            {meczeWczytane && !relacjeLaduja && gamesRows.length > 0 && !prawiePusto && przyciskAlertu}
+            {meczeWczytane && !relacjeLaduja && pokazMecze && naLiscie > 0 && !prawiePusto && przyciskAlertu}
           </div>
         ) : (
           <div ref={sidebarRef} className="flex-1 overflow-y-auto p-3 space-y-2.5">

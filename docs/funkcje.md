@@ -129,6 +129,30 @@ i grafiki rysowane z linii boiska i litery B z logo.
   grupie finałowej (`175`). **Generator ich nie układa**, więc panel odmawia losowania grup
   i układania terminarza od nowa, zamiast po cichu skasować baraże.
 
+## Sparingi: drużyna szuka rywala (tylko admin, od 2026-12-29)
+
+Krok 1 z trzech: ogłoszenia i zgłoszenia. Dostęp otwiera jedna funkcja w bazie,
+`sparingi_dostepne()` (dziś `czy_admin()`), a w interfejsie `useSparingi()`. **Otwierasz dla
+ludzi → zmień oba miejsca.** Ludziom pokazujemy to dopiero po kroku 2 (składy obu drużyn).
+
+- **Trasy:** `/sparingi/nowy`, `/sparingi/[id]`, `/sparingi/[id]/edytuj`; wszystkie `noindex`
+  i poza `robots.txt`. Kto nie ma dostępu, widzi „Nie ma tu żadnego sparingu”.
+- **Wejścia:** „Sparing” w przełączniku kreatora (`PrzelacznikTworzenia`), „Szukaj”
+  (`VenueExplorer`: karty między meczami według godziny, filtr Wszystko / Mecze / Sparingi,
+  bez terminu na końcu listy) i „Twoje sparingi” w `/moje-gry`.
+- **Sparingów nie ma na mapie jako pinezek** ani w alertach o nowych meczach.
+- **Filtry meczów działają też na sparingi.** Przy promieniu do kilometrów szukającego
+  dochodzą kilometry, które drużyna sama chce przejechać (`filtrujSparingi()`).
+- **Strona sparingu** pokazuje jedną kartę stanu naraz (`Stan` w `SparingClient.tsx`).
+  Rywal nigdy nie widzi liczby zapisanych ani składu. Teksty: „wymaga akceptacji”,
+  nie „kapitan wybiera”.
+- **Numer kapitana** (domyślnie wymagany) potwierdza to samo okno co przy meczu:
+  `usePotwierdzenieNumeru()` z `null` zamiast meczu.
+- **Powiadomienia** `sparing_zgloszenie`, `sparing_odpowiedz`, `sparing_zmiana`,
+  `sparing_odwolany`; w ustawieniach widzą je tylko ci, którzy mają sparingi.
+
+Reguły → [domena.md](./domena.md#sparingi-241). Makieta i ustalenia → [makiety.md](./makiety.md).
+
 ## Asystent AI „Napisz, co mam zrobić” (tylko admin, od 2026-12-28)
 
 Tworzy mecz albo turniej z rozmowy i odpowiada na pytania o Bojo. **Dopytuje o to, co

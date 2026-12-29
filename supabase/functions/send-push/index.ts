@@ -57,6 +57,7 @@ function adresPowiadomienia(dane: Record<string, unknown>): string {
     }
     return `/turnieje/${dane.turniej_id}?tab=druzyny`;
   }
+  if (dane.sparing_id) return `/sparingi/${dane.sparing_id}`;
   return '/';
 }
 
@@ -123,7 +124,8 @@ serve(async (req) => {
     // `tag` po meczu: kolejne powiadomienie o tym samym meczu PODMIENIA
     // poprzednie zamiast układać stos pięciu (patrz `public/sw.js`).
     tag: dane.event_id ? `mecz-${dane.event_id}` : dane.group_id ? `ekipa-${dane.group_id}`
-      : dane.turniej_id ? `turniej-${dane.turniej_id}` : 'bojo',
+      : dane.turniej_id ? `turniej-${dane.turniej_id}`
+      : dane.sparing_id ? `sparing-${dane.sparing_id}` : 'bojo',
     // Identyfikator wiersza `notifications` (migracja 119) — `public/sw.js`
     // dokleja go do adresu po kliknięciu, żeby `NotificationBell.tsx` mógł
     // oznaczyć TĘ pozycję jako przeczytaną w dzwonku.

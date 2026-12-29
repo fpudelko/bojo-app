@@ -1,0 +1,281 @@
+import { format, parseISO } from 'date-fns';
+import { pl } from 'date-fns/locale';
+import { supabase } from './supabase';
+import { useAdminStan } from './admin';
+import { sportLabel } from './sports';
+import { distanceKm } from './geo';
+import { foldText, foldedIncludes } from './searchText';
+import { matchesDateFilter, type DateFilter } from './eventFilters';
+import { kanonicznyOrigin } from './powrotPoLogowaniu';
+import { zDopiskiemZrodla } from './odslony';
+import type { MeczDoKalendarza } from './kalendarz';
+
+/**
+ * Sparingi: drużyna szuka rywala (migracja `241`, docs/domena.md).
+ *
+ * Zapisy i dane kontaktowe idą wyłącznie przez funkcje bazy; ona decyduje, kto
+ * widzi numer, zgłoszenia i nazwę rywala.
+ */
+
+/** Sparingi widzą na razie administratorzy, tak samo jak `sparingi_dostepne()`
+ *  w bazie. `undefined`, dopóki nie wiadomo. */
+export function useSparingi(): boolean | undefined {
+  return useAdminStan();
+}
+
+export type Poziom = 'zabawa' | 'regularnie' | 'liga';
+export type Kiedy = 'weekendy' | 'wieczory' | 'obojetnie';
+export type StatusZgloszenia = 'czeka' | 'przyjete' | 'odrzucone' | 'wycofane' | 'zajety';
+
+export const POZIOMY: { id: Poziom; nazwa: string; opis: string }[] = [
+  { id: 'zabawa', nazwa: 'Dla zabawy', opis: 'Wynik jest na drugim planie' },
+  { id: 'regularnie', nazwa: 'Gramy regularnie', opis: 'Znamy się z boiska, gramy co tydzień' },
+  { id: 'liga', nazwa: 'Gramy w lidze', opis: 'Mamy stały skład i doświadczenie w rozgrywkach' },
+];
+
+export const KIEDY: { id: Kiedy; nazwa: string }[] = [
+  { id: 'weekendy', nazwa: 'Weekendy' },
+  { id: 'wieczory', nazwa: 'Wieczory' },
+  { id: 'obojetnie', nazwa: 'Obojętnie' },
+];
+
+/** Ilu na stronę: podpowiedzi dla sportu, pierwsza jest domyślna. */
+export const FORMATY: Record<string, number[]> = {
+  'piłka nożna': [7, 5, 11],
+  'siatkówka': [6, 4],
+  'koszykówka': [5, 3],
+  'siatkówka plażowa': [2, 3, 4],
+};
+
+/** Treść ogłoszenia, tak jak ją zapisuje formularz. */
+export interface DaneSparingu {
+  druzyna: string;
+  sport: string;
+  naStrone: number | null;
+  /** `null` = termin do ustalenia z rywalem. */
+  data: string | null;
+  godzina: string | null;
+  czasMin: number;
+  kiedy: Kiedy | null;
+  fieldId: string | null;
+  miejsce: string;
+  adres: string | null;
+  miasto: string | null;
+  promienKm: number | null;
+  lat: number;
+  lng: number;
+  kosztGrosze: number;
+  poziom: Poziom;
+  opis: string | null;
+  publiczny: boolean;
+  wymagaTelefonu: boolean;
+}
+
+export interface Sparing extends DaneSparingu {
+  id: string;
+  organizatorId: string;
+  zamkniety: boolean;
+  status: 'otwarty' | 'dogadany' | 'odwolany';
+}
+
+export interface MojSparing extends Sparing {
+  mojeZgloszenie: StatusZgloszenia | null;
+  rywal: string | null;
+  ileCzeka: number;
+}
+
+export interface ZgloszenieDruzyny {
+  id: string;
+  userId: string;
+  druzyna: string;
+  wiadomosc: string | null;
+  status: 'czeka' | 'przyjete';
+  kapitan: string;
+  telefon: string | null;
+  potwierdzony: boolean;
+}
+
+export interface StronaSparingu {
+  sparing: Sparing;
+  minal: boolean;
+  rywal: string | null;
+  organizator: { id: string; nazwa: string; avatar: string | null; telefon: string | null; potwierdzony: boolean } | null;
+  moje: { status: StatusZgloszenia; druzyna: string } | null;
+  zgloszenia: ZgloszenieDruzyny[];
+}
+
+export function toSparing(w: any): Sparing {
+  return {
+    id: w.id,
+    organizatorId: w.organizator_id,
+    druzyna: w.druzyna,
+    sport: w.sport,
+    naStrone: w.na_strone ?? null,
+    data: w.data ?? null,
+    godzina: w.godzina ? String(w.godzina).slice(0, 5) : null,
+    czasMin: w.czas_min,
+    kiedy: w.kiedy ?? null,
+    fieldId: w.field_id ?? null,
+    miejsce: w.miejsce,
+    adres: w.adres ?? null,
+    miasto: w.miasto ?? null,
+    promienKm: w.promien_km ?? null,
+    lat: w.lat,
+    lng: w.lng,
+    kosztGrosze: w.koszt_grosze,
+    poziom: w.poziom,
+    opis: w.opis ?? null,
+    publiczny: w.publiczny,
+    wymagaTelefonu: w.wymaga_telefonu,
+    zamkniety: w.zamkniety,
+    status: w.status,
+  };
+}
+
+/** Zdania z `RAISE EXCEPTION` są pisane dla człowieka; reszta to awaria. */
+async function rpc<T>(nazwa: string, parametry?: Record<string, unknown>): Promise<T> {
+  const { data, error } = await supabase.rpc(nazwa, parametry);
+  if (error) throw new Error(error.code === 'P0001' ? error.message : 'Coś poszło nie tak. Spróbuj jeszcze raz.');
+  return data as T;
+}
+
+export async function pobierzSparingi(): Promise<Sparing[]> {
+  return (await rpc<any[]>('sparingi_lista') ?? []).map(toSparing);
+}
+
+export async function pobierzMojeSparingi(): Promise<MojSparing[]> {
+  return (await rpc<any[]>('moje_sparingi') ?? []).map((w) => ({
+    ...toSparing(w), mojeZgloszenie: w.moje_zgloszenie ?? null, rywal: w.rywal ?? null, ileCzeka: w.ile_czeka ?? 0,
+  }));
+}
+
+export async function pobierzSparing(id: string): Promise<StronaSparingu | null> {
+  const w = await rpc<any>('sparing_strona', { p_id: id });
+  if (!w) return null;
+  return {
+    sparing: toSparing(w.sparing), minal: w.minal, rywal: w.rywal, organizator: w.organizator, moje: w.moje,
+    zgloszenia: (w.zgloszenia as any[]).map(({ user_id, ...z }) => ({ ...z, userId: user_id })),
+  };
+}
+
+export function zapiszSparing(id: string | null, d: DaneSparingu): Promise<string> {
+  return rpc('zapisz_sparing', { p_id: id, p: {
+    druzyna: d.druzyna, sport: d.sport, na_strone: d.naStrone, data: d.data, godzina: d.godzina, czas_min: d.czasMin,
+    kiedy: d.kiedy, field_id: d.fieldId, miejsce: d.miejsce, adres: d.adres, miasto: d.miasto, promien_km: d.promienKm,
+    lat: d.lat, lng: d.lng, koszt_grosze: d.kosztGrosze, poziom: d.poziom, opis: d.opis,
+    publiczny: d.publiczny, wymaga_telefonu: d.wymagaTelefonu,
+  } });
+}
+
+export function ustawSparing(id: string, u: { publiczny?: boolean; wymagaTelefonu?: boolean; zamkniety?: boolean }): Promise<void> {
+  return rpc('ustaw_sparing', {
+    p_id: id, p_publiczny: u.publiczny ?? null, p_wymaga_telefonu: u.wymagaTelefonu ?? null, p_zamkniety: u.zamkniety ?? null,
+  });
+}
+
+export const odwolajSparing = (id: string) => rpc<void>('odwolaj_sparing', { p_id: id });
+export const zglosDruzyne = (id: string, druzyna: string, wiadomosc: string) =>
+  rpc<void>('zglos_druzyne_do_sparingu', { p_id: id, p_druzyna: druzyna, p_wiadomosc: wiadomosc });
+export const rozpatrzZgloszenie = (zgloszenieId: string, przyjmij: boolean) =>
+  rpc<void>('rozpatrz_zgloszenie_sparingu', { p_zgloszenie: zgloszenieId, p_przyjmij: przyjmij });
+export const wycofajZgloszenie = (id: string) => rpc<void>('wycofaj_zgloszenie_sparingu', { p_id: id });
+
+// ------------------------------------------------------------------ teksty
+
+export const formatTekst = (naStrone: number | null): string => (naStrone ? `${naStrone} na ${naStrone}` : 'Inny skład');
+
+export const poziomTekst = (p: Poziom): string => POZIOMY.find((x) => x.id === p)!.nazwa;
+
+export function kosztTekst(s: Pick<Sparing, 'kosztGrosze' | 'data'>): string {
+  if (!s.data) return 'koszt na pół';
+  if (s.kosztGrosze === 0) return 'za darmo';
+  return `${(s.kosztGrosze / 100).toLocaleString('pl-PL', { maximumFractionDigits: 2 })} zł / drużyna`;
+}
+
+export function miejsceTekst(s: Pick<Sparing, 'miejsce' | 'miasto' | 'data'>): string {
+  if (!s.data || !s.miasto || s.miejsce.toLowerCase().includes(s.miasto.toLowerCase())) return s.miejsce;
+  return `${s.miasto} · ${s.miejsce}`;
+}
+
+export const kiedyTekst = (k: Kiedy | null): string => (k === 'obojetnie' ? 'Termin' : KIEDY.find((x) => x.id === k)?.nazwa ?? 'Termin');
+
+/** „Sob. 9 sty”: bez słów „Dzisiaj”, żeby nie zależeć od strefy serwera. */
+export function dzienTekst(data: string): string {
+  return format(parseISO(data), 'EEE d MMM', { locale: pl }).replace(/^(\S+?)\.? /, '$1. ').replace(/^./, (z) => z.toUpperCase());
+}
+
+export function tytulSparingu(s: Pick<Sparing, 'druzyna'>, rywal: string | null): string {
+  return rywal ? `${s.druzyna} kontra ${rywal}` : `${s.druzyna} szuka rywala`;
+}
+
+export function koniecSparingu(s: Pick<Sparing, 'godzina' | 'czasMin'>): string {
+  const [h, m] = (s.godzina ?? '00:00').split(':').map(Number);
+  const razem = (h * 60 + m + s.czasMin) % 1440;
+  return `${String(Math.floor(razem / 60)).padStart(2, '0')}:${String(razem % 60).padStart(2, '0')}`;
+}
+
+export function linkSparingu(id: string): string {
+  return zDopiskiemZrodla(`${kanonicznyOrigin(window.location.origin)}/sparingi/${id}`, 'link');
+}
+
+/** Arkusz telefonu albo schowek. Zamknięty arkusz to nie błąd, stąd `failed` bez wyjątku. */
+export async function udostepnijSparing(s: Pick<Sparing, 'id' | 'druzyna'>): Promise<'shared' | 'copied' | 'failed'> {
+  const url = linkSparingu(s.id);
+  try {
+    if (typeof navigator.share === 'function') {
+      await navigator.share({ title: `${s.druzyna} szuka rywala: sparing w Bojo`, url });
+      return 'shared';
+    }
+    await navigator.clipboard.writeText(url);
+    return 'copied';
+  } catch { return 'failed'; }
+}
+
+export function sparingDoKalendarza(s: Sparing, rywal: string | null): MeczDoKalendarza | null {
+  if (!s.data || !s.godzina) return null;
+  return {
+    id: s.id, tytul: tytulSparingu(s, rywal), data: s.data, godzina: s.godzina, godzinaKonca: koniecSparingu(s),
+    miejsce: [s.miejsce, s.adres].filter(Boolean).join(', '), url: `${kanonicznyOrigin(window.location.origin)}/sparingi/${s.id}`,
+  };
+}
+
+// -------------------------------------------------------------- lista w Szukaj
+
+export interface FiltrySparingow {
+  sporty: string[];
+  kiedy: DateFilter;
+  szukaj: string;
+  srodek: { lat: number; lng: number } | null;
+  promienKm: number | null;
+}
+
+/** Te same filtry co mecze. Ogłoszenie bez terminu wypada, gdy ktoś wybrał
+ *  dzień, a do promienia szukającego dochodzi promień drużyny. */
+export function filtrujSparingi(lista: Sparing[], f: FiltrySparingow): Sparing[] {
+  const fraza = foldText(f.szukaj.trim());
+  return lista.filter((s) => {
+    if (f.sporty.length > 0 && !f.sporty.includes(s.sport)) return false;
+    if (f.kiedy !== 'wszystkie' && (!s.data || !matchesDateFilter(s.data, f.kiedy))) return false;
+    if (fraza && ![s.druzyna, s.miejsce, s.miasto, s.adres, sportLabel(s.sport)].some((t) => foldedIncludes(t, fraza))) return false;
+    if (f.srodek && f.promienKm != null
+        && distanceKm(f.srodek.lat, f.srodek.lng, s.lat, s.lng) > f.promienKm + (s.promienKm ?? 0)) return false;
+    return true;
+  });
+}
+
+export type WierszListy<M> = { mecz: M } | { sparing: Sparing };
+
+/** Sparingi z terminem wpadają między mecze według godziny startu; bez terminu
+ *  zostają osobno, na koniec listy. `mecze` muszą być już posortowane. */
+export function wplecSparingi<M>(mecze: M[], sparingi: Sparing[], start: (m: M) => string): { lista: WierszListy<M>[]; bezTerminu: Sparing[] } {
+  const zTerminem = sparingi.filter((s) => s.data)
+    .map((s) => ({ s, k: `${s.data}T${s.godzina}` })).sort((a, b) => (a.k < b.k ? -1 : 1));
+  const lista: WierszListy<M>[] = [];
+  let i = 0;
+  for (const m of mecze) {
+    while (i < zTerminem.length && zTerminem[i].k < start(m)) lista.push({ sparing: zTerminem[i++].s });
+    lista.push({ mecz: m });
+  }
+  while (i < zTerminem.length) lista.push({ sparing: zTerminem[i++].s });
+  return { lista, bezTerminu: sparingi.filter((s) => !s.data) };
+}

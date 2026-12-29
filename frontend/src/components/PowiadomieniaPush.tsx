@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Bell, BellOff, ChevronDown, Loader2, Smartphone } from 'lucide-react';
 import { useAuth } from '@/lib/auth';
+import { useSparingi } from '@/lib/sparingi';
 import { czytajStanPrzegladarki } from '@/lib/instalacja';
 import { useToast } from '@/lib/toast';
 import {
@@ -40,6 +41,7 @@ import {
  */
 export default function PowiadomieniaPush() {
   const { user } = useAuth();
+  const sparingi = useSparingi();
   const { toast } = useToast();
   const [stan, setStan] = useState<StanPush | null>(null);
   const [busy, setBusy] = useState(false);
@@ -250,7 +252,7 @@ export default function PowiadomieniaPush() {
               </div>
             ) : (
               <ul className="mt-2 space-y-0.5">
-                {RODZAJE_POWIADOMIEN.map((r) => {
+                {RODZAJE_POWIADOMIEN.filter((r) => sparingi || !r.typ.startsWith('sparing_')).map((r) => {
                   const wlaczony = !wylaczone.includes(r.typ);
                   return (
                     <li key={r.typ}>
