@@ -7,7 +7,7 @@ vi.mock('@/lib/supabase', () => ({ supabase: { rpc: (...a: unknown[]) => mockRpc
 
 import {
   BLAD_BRAK_TELEFONU, czyBladBrakuTelefonu, linkTelefonu, mojTelefon,
-  przygotujTelefon, telefonySkladu, zapiszMojTelefon,
+  prefiksZagraniczny, przygotujTelefon, telefonySkladu, zapiszMojTelefon,
 } from '@/lib/telefon';
 
 const MIGRACJA = readFileSync(
@@ -36,6 +36,23 @@ describe('wymagany numer telefonu (migracja 198)', () => {
     expect(przygotujTelefon('   ')).toBeNull();
     expect(() => przygotujTelefon('abc')).toThrow(/9-cyfrowym/);
     expect(() => przygotujTelefon('12345')).toThrow();
+  });
+
+  it('rozpoznaje zagraniczny numer, a polskiego i literówki nie', () => {
+    for (const n of ['+380 50 123 45 67', '00380501234567', '380501234567']) expect(prefiksZagraniczny(n)).toBe('380');
+    expect(prefiksZagraniczny('+49 (151) 123-45678')).toBe('491');
+    for (const n of ['501234567', '+48501234567', '0048501234567', '48501234567', '5012345678', '+4850123456', 'abc', '']) {
+      expect(prefiksZagraniczny(n)).toBeNull();
+    }
+  });
+
+  it('zapis na mecz z zagranicznym numerem daje znać sam kraj, bez numeru (240)', () => {
+    mockRpc.mockResolvedValue({ error: null });
+    expect(() => przygotujTelefon('+380501234567', 'mecz-1')).toThrow(/tylko polskie numery/);
+    expect(mockRpc).toHaveBeenCalledExactlyOnceWith('zglos_zagraniczny_numer', { p_event_id: 'mecz-1', p_prefiks: '380' });
+    mockRpc.mockClear();
+    expect(() => przygotujTelefon('12345', 'mecz-1')).toThrow(/9-cyfrowym/);
+    expect(mockRpc).not.toHaveBeenCalled();
   });
 
   it('link tel: bez spacji i nawiasów', () => {
