@@ -661,8 +661,9 @@ pula miejsc z meczu by tego nie udźwignęła.
 - **Numery.** Ogłaszający widzi numer przy zgłoszeniu, rywal jego numer dopiero po
   akceptacji. Przy `wymaga_telefonu` potwierdzają obaj kapitanowie; gdy SMS-y nie działają,
   baza przepuszcza, a przy numerze stoi „nr niepotwierdzony”.
-- **Tabele są zamknięte dla przeglądarki.** Odczyt i zapis idą przez funkcje, które same
-  przycinają odpowiedź do tego, co dana osoba ma widzieć. Testy: `supabase/test/sparingi.sql`.
+- **Zgłoszenia są zamknięte dla przeglądarki**, a ogłoszenia może ona tylko czytać (publiczne
+  albo własne). Zapis i dane rywala idą przez funkcje, które przycinają odpowiedź do tego,
+  co dana osoba ma widzieć. Testy: `supabase/test/sparingi.sql`.
 
 ## Płatności
 
