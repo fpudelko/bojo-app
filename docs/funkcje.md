@@ -171,7 +171,9 @@ podsumowaniu. Opcje (cena, bramkarze, zasady) ustawia się po utworzeniu.
 - **Wejścia.** Plus „Nowy” na środku dolnego paska (na komputerze przycisk „Nowy”) dla
   kogoś, kto chce coś utworzyć, znak zapytania obok dzwonka (`PrzyciskAsystenta.tsx`) dla
   kogoś, kto nie wie, jak coś zrobić, i wiersz „Opisz mecz, a ja go utworzę” nad
-  formularzami (`WejscieAsystenta.tsx`). Wszystkie otwierają tę samą rozmowę. Kto nie jest
+  formularzami (`WejscieAsystenta.tsx`). Okno jest jedno, różni się
+  ekran startowy: plus pokazuje przykład tworzenia, znak zapytania gotowe pytania o Bojo
+  (`PoczatekPytan.tsx`). W obu można i pytać, i tworzyć. Kto nie jest
   adminem, ma pod plusem dawny formularz meczu. Formularze zostają w oknie pod „Wolisz
   formularz?”. Karta do wklejania („Masz już ogłoszenie?”) została usunięta decyzją
   właściciela. Celowo nie dymek czatu: dymek znaczy rozmowy z ludźmi.

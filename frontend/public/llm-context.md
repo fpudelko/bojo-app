@@ -437,6 +437,12 @@ ani czy da się tam wejść z ulicy.
 nawierzchni i dzielnicy. Każde boisko ma własną stronę: adres, sporty, nawierzchnia,
 zdjęcie i nadchodzące mecze na tym obiekcie.
 
+**Alert o nowym meczu.** Gdy w okolicy nie ma otwartego meczu, zalogowany gracz ustawia
+w Bojo alert: przycisk zaczynający się od „Powiadom mnie” na liście meczów, na mapie albo
+na stronie boiska. Wybiera sport (jeden, kilka albo dowolny), miejscowość i odległość w km,
+a Bojo powiadamia go, gdy ktoś założy tam publiczny mecz. Alerty zmienia się w profilu,
+w „Alerty o nowych meczach”.
+
 **Mechanika.** Tabela `fields` (migracja `001`). Aktywna mapa to komponent
 `VenueExplorer.tsx` na trasie `/mapa`, oparty o Leaflet i OpenStreetMap. Strona
 pojedynczego boiska ma adres kanoniczny z nazwą i końcówką identyfikatora
