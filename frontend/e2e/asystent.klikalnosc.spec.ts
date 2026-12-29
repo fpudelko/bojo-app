@@ -170,10 +170,10 @@ test('znak zapytania podsuwa pytania, bez przykładu tworzenia', async ({ page }
   await expect(okno.locator('[data-przyklad-asystenta]')).toHaveCount(0);
   await expect(okno.getByText('Wolisz formularz?')).toHaveCount(0);
   await zrzut(page, 'pytania');
-  await okno.getByRole('button', { name: /^Ktoś się wypisał/ }).click();
+  await okno.getByRole('button', { name: 'Ktoś się wypisał, co z rezerwą?' }).click();
   await expect(okno.getByText(/nie wpuszcza rezerwowych/)).toBeVisible();
   await zrzut(page, 'pytanie-odp');
-  expect(zapytania[0].wiadomosci).toEqual([{ rola: 'user', tekst: 'Ktoś się wypisał. Co teraz?' }]);
+  expect(zapytania[0].wiadomosci).toEqual([{ rola: 'user', tekst: 'Ktoś się wypisał, co z rezerwą?' }]);
   // Plus po samych pytaniach zaczyna od przykładu tworzenia.
   await okno.getByRole('button', { name: 'Zamknij' }).click();
   await page.locator('[data-nowy-z-asystentem]').filter({ visible: true }).click();
