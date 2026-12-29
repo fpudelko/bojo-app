@@ -89,8 +89,8 @@ test('rozmowa: dopytanie, boisko, prywatny czy publiczny, mecz utworzony', async
     ],
   });
   const okno = await otworz(page);
-  await expect(okno.getByRole('heading', { name: 'Napisz, co mam zrobić' })).toBeVisible();
-  await expect(okno.getByText('gdy go zatwierdzisz')).toBeInViewport({ ratio: 1 });
+  await expect(okno.getByRole('heading', { name: 'Nowy mecz albo turniej' })).toBeVisible();
+  await expect(okno.getByText('Podaj szczegóły, ja go utworzę.')).toBeInViewport({ ratio: 1 });
   await expect(okno.locator('[data-przyklad-asystenta]')).toBeInViewport({ ratio: 1 });
   await zrzut(page, 'start');
   await napisz(okno, 'Siatkówka w czwartek na Rolnej');
@@ -205,6 +205,7 @@ test('na stronie ekipy plus tworzy mecz tej ekipy', async ({ page }) => {
 test('awaria asystenta oddaje tekst i niczego nie tworzy', async ({ page }) => {
   const { zapisy } = await wejdz(page);
   await page.goto('/wydarzenia/nowe');
+  await zrzut(page, 'formularz');
   await page.locator('[data-wejscie-asystenta]').click();
   const okno = page.locator('[data-okno-asystenta]');
   await napisz(okno, 'Gramy jutro o 18');
@@ -226,7 +227,7 @@ test('klawiatura na telefonie: pole nad nią, strona nie prześwituje', async ({
     window.visualViewport!.dispatchEvent(new Event('resize'));
   });
   await expect(okno.locator('[data-przyklad-asystenta]')).toHaveCount(0);
-  await expect(okno.getByText('gdy go zatwierdzisz')).toBeVisible();
+  await expect(okno.getByText('Podaj szczegóły, ja go utworzę.')).toBeVisible();
   await pole.pressSequentially('Turniej 16 stycznia od 9, hala w Pawłowicach, 7 drużyn, każdy z każdym');
   const ramka = (await pole.boundingBox())!;
   expect(ramka.height).toBeGreaterThan(60);

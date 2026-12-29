@@ -27,6 +27,7 @@ import {
   LINKI_ASYSTENTA, MAKS_WIADOMOSCI, MAKS_ZNAKOW_WIADOMOSCI,
   type LinkAsystenta, type MeczZRozmowy, type TurniejZRozmowy, type WiadomoscAsystenta,
 } from '@/lib/asystent/mecz';
+import IkonaAsystenta from './IkonaAsystenta';
 import KartaGotowe from './KartaGotowe';
 import MapaAsystenta from './MapaAsystenta';
 import PoczatekAsystenta from './PoczatekAsystenta';
@@ -214,7 +215,7 @@ export default function OknoAsystenta({ otwarte }: { otwarte: boolean }) {
   const brakuje = turniej ? brakujeTurniejowi(turniej) : mecz ? brakujeMeczowi(mecz) : [];
   // One question at a time: first the model's, then the venue, then who sees it.
   const komplet = !czekam && !!propozycja && brakuje.length === 0;
-  const tytul = tryb === 'pytanie' && !propozycja ? 'Zapytaj o Bojo' : 'Napisz, co mam zrobić';
+  const tytul = turniej ? 'Nowy turniej' : mecz ? 'Nowy mecz' : tryb === 'pytanie' ? 'Zapytaj o Bojo' : 'Nowy mecz albo turniej';
   const maMiejsce = !!boisko || samaNazwa;
   const doZatwierdzenia = komplet && maMiejsce && propozycja.publiczny !== undefined;
 
@@ -238,6 +239,7 @@ export default function OknoAsystenta({ otwarte }: { otwarte: boolean }) {
         style={!komputer && okno.wysokosc !== null ? { height: `calc(${okno.wysokosc}px - 2.5rem)` } : undefined}
        >
         <header className="flex items-center gap-1 border-b border-slate-700 py-2 pl-4 pr-2">
+          <IkonaAsystenta className="mr-1.5 h-6 w-6 shrink-0 text-accent-500" />
           <h2 className="min-w-0 flex-1 truncate font-display text-lg font-bold text-white">{tytul}</h2>
           {wpisy.length > 0 && (
             <button type="button" onClick={odNowa} aria-label="Zacznij rozmowę od nowa" className="flex h-11 w-11 items-center justify-center rounded-lg text-slate-500 hover:text-white">
