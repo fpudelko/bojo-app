@@ -36,7 +36,7 @@ AI. Klucz do modelu językowego nie może trafić do przeglądarki. Endpoint
 sprawdza token (od 2026-12-29 wystarczy konto), podbija dzienny licznik (`zuzyj_wiadomosc_asystenta()`),
 pyta model i oddaje propozycję meczu. Nie czyta danych użytkownika i nic nie zapisuje;
 treści rozmów nie loguje. **Model jest źródłem niezaufanym:** każde pole przechodzi przez
-`normalizujMecz()` albo `normalizujTurniej()` (`lib/asystent/mecz.ts`), a wartość bez sensu (termin w przeszłości,
+`normalizujMecz()`, `normalizujSparing()` albo `normalizujTurniej()` (`lib/asystent/mecz.ts`), a wartość bez sensu (termin w przeszłości,
 5000 graczy) wypada, zamiast być przycinana. Linki są z zamkniętej listy, bo wklejony
 tekst może próbować podsunąć obcy adres.
 

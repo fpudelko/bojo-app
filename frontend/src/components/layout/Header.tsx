@@ -214,7 +214,7 @@ export default function Header({
                   <PrzyciskAsystenta />
                   <NotificationBell />
                   {SHOW_TURNIEJE && <PrzyciskRozmow />}
-                  <button type="button" onClick={() => ustawOknoAsystenta(true, 'nowy')} aria-label="Nowy mecz albo turniej" data-nowy-z-asystentem className={KLASA_NOWEGO}>
+                  <button type="button" onClick={() => ustawOknoAsystenta(true, 'nowy')} aria-label="Nowy mecz, sparing albo turniej" data-nowy-z-asystentem className={KLASA_NOWEGO}>
                     <Plus className="w-4 h-4" /> Nowy
                   </button>
                   <Link

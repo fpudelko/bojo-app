@@ -170,8 +170,8 @@ Reguły → [domena.md](./domena.md#sparingi-241). Makieta i ustalenia → [maki
 
 ## Asystent AI (dla zalogowanych od 2026-12-29)
 
-Tworzy mecz albo turniej z rozmowy i odpowiada na pytania o Bojo. **Dopytuje o to, co
-konieczne, a powstaje to dopiero po kliknięciu „Utwórz mecz” / „Utwórz turniej”** na
+Tworzy mecz, sparing albo turniej z rozmowy i odpowiada na pytania o Bojo. **Dopytuje o to, co
+konieczne, a powstaje to dopiero po kliknięciu „Utwórz mecz” / „Opublikuj sparing” / „Utwórz turniej”** na
 podsumowaniu. Opcje (cena, bramkarze, zasady) ustawia się po utworzeniu.
 
 - **Zlecenia, nie pogawędka** (decyzja właściciela po uwagach z testów, 2026-12-28).
@@ -202,7 +202,12 @@ podsumowaniu. Opcje (cena, bramkarze, zasady) ustawia się po utworzeniu.
   trafienie jest jedno) i **zawsze** o prywatny czy publiczny (`WyborWidocznosci.tsx`),
   chyba że użytkownik sam to napisał. Pytanie nie zależy od modelu, żeby nie dało się go
   pominąć ani zgadnąć.
-- **Zapis** (`lib/asystent/utworz.ts`) idzie przez `createEvent()` i `createTurniej()`
+- **Sparing** (od 2026-12-29). Model pyta o sport, ilu na ilu, termin, miejsce i nazwę
+  drużyny; nazwy ekip użytkownika podpowiada aplikacja. „Do ustalenia z rywalem” zamiast
+  terminu zamienia pytanie o boisko w pytanie o miejscowość (`WyborOkolicy.tsx`). Numer
+  kapitana i kod SMS są na karcie (`GotowySparing.tsx`), tą samą drogą co w formularzu.
+  Poziom, koszt i opis są opcjonalne: bez nich „regularnie” i bez kosztu.
+- **Zapis** (`lib/asystent/utworz.ts`) idzie przez `createEvent()`, `zapiszSparing()` i `createTurniej()`
   z domyślnymi wartościami formularza. Miejsce spoza katalogu wskazuje się na mapie nałożonej na
   rozmowę (`MapaAsystenta.tsx`), po czym rozmowa toczy się dalej; formularz się nie
   otwiera. Turniej może też zostać przy samej nazwie miejsca. Nazwy drużyn wkleja się

@@ -7,6 +7,7 @@ import IkonaAsystenta from './IkonaAsystenta';
 
 const TRESC = {
   mecz: { tytul: 'Opisz mecz, a ja go utworzę', opis: 'Napisz, kiedy, gdzie i ile osób. O resztę dopytam.' },
+  sparing: { tytul: 'Opisz sparing, a ja go utworzę', opis: 'Napisz, kiedy, gdzie i ilu na ilu. O resztę dopytam.' },
   turniej: { tytul: 'Opisz turniej, a ja go utworzę', opis: 'Napisz, kiedy, gdzie i ile drużyn. O resztę dopytam.' },
 };
 

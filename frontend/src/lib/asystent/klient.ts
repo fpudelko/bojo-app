@@ -1,5 +1,5 @@
 import { supabase } from '@/lib/supabase';
-import type { MeczZRozmowy, OdpowiedzAsystenta, TurniejZRozmowy, WiadomoscAsystenta } from './mecz';
+import type { MeczZRozmowy, OdpowiedzAsystenta, SparingZRozmowy, TurniejZRozmowy, WiadomoscAsystenta } from './mecz';
 
 const NIEDOSTEPNY = 'Asystent jest teraz niedostępny. Spróbuj za chwilę albo wypełnij formularz ręcznie.';
 
@@ -7,6 +7,7 @@ export async function zapytajBojo(zapytanie: {
   wiadomosci: WiadomoscAsystenta[];
   mecz?: MeczZRozmowy | null;
   turniej?: TurniejZRozmowy | null;
+  sparing?: SparingZRozmowy | null;
   boisko?: string;
   /** The squad the match is for: its usual sport and venue. */
   ekipa?: { sport?: string; miejsce?: string };

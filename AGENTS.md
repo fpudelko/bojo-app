@@ -321,7 +321,7 @@ widoczny dla żadnego innego narzędzia w repo — Playwright zgłasza go wprost
   `zrodlo="qr-…"` w `<KodQr>`, inaczej skany wpadają w „Bezpośrednio”.
 - Czwarty: `frontend/src/app/api/asystent/` — asystent AI (migracja `237`,
   dla zalogowanych). Trzyma klucz modelu, nic nie zapisuje; odpowiedź modelu zawsze przez
-  `normalizujMecz()` / `normalizujTurniej()`. Zmiana w `docs/llm-context.md` zmienia też wiedzę asystenta.
+  `normalizujMecz()` / `normalizujSparing()` / `normalizujTurniej()`. Zmiana w `docs/llm-context.md` zmienia też wiedzę asystenta.
 - Interfejs jest **po polsku**. Komentarze w kodzie po angielsku.
 
 Uzasadnienia i granice → [docs/domena.md](./docs/domena.md#granice-architektury).

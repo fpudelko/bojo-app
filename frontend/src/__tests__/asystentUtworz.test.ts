@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Field } from '@/types';
-import { brakujeMeczowi, brakujeTurniejowi, meczDoZapisu, turniejDoZapisu } from '@/lib/asystent/utworz';
-import type { MeczZRozmowy, TurniejZRozmowy } from '@/lib/asystent/mecz';
+import { brakujeMeczowi, brakujeSparingowi, brakujeTurniejowi, meczDoZapisu, sparingDoZapisu, turniejDoZapisu } from '@/lib/asystent/utworz';
+import type { MeczZRozmowy, SparingZRozmowy, TurniejZRozmowy } from '@/lib/asystent/mecz';
 
 const BOISKO = { id: 'b1', name: 'Orlik Rolna', address: 'Rolna 5, Poznań', lat: 52.3, lng: 16.9, sport: ['piłka nożna'] } as unknown as Field;
 const MECZ: MeczZRozmowy = { sport: 'piłka nożna', data: '2027-01-14', godzina: '20:00', miejsce: 'Rolna', gracze: 14, publiczny: false };
@@ -40,5 +40,32 @@ describe('turniej z rozmowy', () => {
   it('bez boiska z katalogu zostaje nazwa, reszta jak w formularzu', () => {
     expect(turniejDoZapisu(TURNIEJ, null)).toMatchObject({ miejsceNazwa: 'hala Pawłowice', fieldId: undefined, format: 'grupy_puchar', maxZawodnikow: 12, czasMeczuMin: 15, wymagaAkceptacji: true, widocznosc: 'publiczny' });
     expect(turniejDoZapisu({ ...TURNIEJ, publiczny: false }, BOISKO)).toMatchObject({ miejsceNazwa: 'Orlik Rolna', fieldId: 'b1', widocznosc: 'na_link' });
+  });
+});
+
+describe('sparing z rozmowy', () => {
+  const SPARING: SparingZRozmowy = {
+    druzyna: 'FC Winogrady', sport: 'piłka nożna', naStrone: 7, data: '2027-01-14', godzina: '20:00', miejsce: 'Rolna', publiczny: true,
+  };
+  it('wylicza, o co jeszcze zapytać, w obu wariantach terminu', () => {
+    expect(brakujeSparingowi({})).toEqual(['sportu', 'tego, ilu na ilu gracie', 'dnia', 'godziny', 'miejsca', 'nazwy drużyny']);
+    expect(brakujeSparingowi({ sport: 'piłka nożna', naStrone: 7, doUstalenia: true })).toEqual(['miejscowości', 'nazwy drużyny']);
+    expect(brakujeSparingowi(SPARING)).toEqual([]);
+  });
+  it('z terminem zapisuje boisko, a resztę bierze jak formularz', () => {
+    expect(sparingDoZapisu({ ...SPARING, kosztObiektuZl: 301 }, BOISKO)).toEqual({
+      druzyna: 'FC Winogrady', sport: 'piłka nożna', naStrone: 7, data: '2027-01-14', godzina: '20:00', czasMin: 90, kiedy: null,
+      fieldId: 'b1', miejsce: 'Orlik Rolna', adres: 'Rolna 5, Poznań', miasto: 'Poznań', promienKm: null, lat: 52.3, lng: 16.9,
+      kosztGrosze: 15050, poziom: 'regularnie', opis: null, publiczny: true, wymagaTelefonu: true,
+    });
+  });
+  it('bez terminu zapisuje okolicę i porę, bez boiska i kosztu', () => {
+    const s = { ...SPARING, data: undefined, godzina: undefined, doUstalenia: true, miejsce: 'Poznań', kosztOdDruzynyZl: 100 };
+    expect(sparingDoZapisu(s, { name: 'Poznań', address: 'wielkopolskie', lat: 52.4, lng: 16.9 })).toMatchObject({
+      data: null, godzina: null, kiedy: 'obojetnie', promienKm: 15, miejsce: 'Poznań i 15 km wokół', miasto: 'Poznań', adres: null, fieldId: null, kosztGrosze: 0,
+    });
+  });
+  it('bez decyzji o widoczności nie powstanie', () => {
+    expect(() => sparingDoZapisu({ ...SPARING, publiczny: undefined }, BOISKO)).toThrow(/prywatny/);
   });
 });

@@ -5,11 +5,17 @@ const OPCJE = {
     { publiczny: false, Ikona: Lock, tytul: 'Prywatny', opis: 'Tylko dla osób, którym wyślesz link' },
     { publiczny: true, Ikona: Globe, tytul: 'Publiczny', opis: 'Każdy znajdzie go w Bojo i może się zapisać' },
   ],
+  sparing: [
+    { publiczny: false, Ikona: Lock, tytul: 'Prywatny', opis: 'Tylko dla drużyn, którym wyślesz link' },
+    { publiczny: true, Ikona: Globe, tytul: 'Publiczny', opis: 'Każda drużyna znajdzie go w Bojo i może się zgłosić' },
+  ],
   turniej: [
     { publiczny: false, Ikona: Lock, tytul: 'Prywatny', opis: 'Tylko dla osób, którym wyślesz link' },
     { publiczny: true, Ikona: Globe, tytul: 'Publiczny', opis: 'Każdy znajdzie go w Bojo i może zgłosić drużynę' },
   ],
 };
+
+const NAZWA = { mecz: 'Mecz', sparing: 'Sparing', turniej: 'Turniej' };
 
 /** Asked by the app, not by the model, so it can never be skipped or guessed:
  *  a private match shown to the whole town cannot be taken back. */
@@ -21,7 +27,7 @@ export default function WyborWidocznosci({ rodzaj, ekipa, onWybierz }: {
 }) {
   return (
     <div className="space-y-2" data-wybor-widocznosci>
-      <p className="text-sm font-semibold text-white">{rodzaj === 'mecz' ? 'Mecz prywatny czy publiczny?' : 'Turniej prywatny czy publiczny?'}</p>
+      <p className="text-sm font-semibold text-white">{NAZWA[rodzaj]} prywatny czy publiczny?</p>
       {OPCJE[rodzaj].map(({ publiczny, Ikona, tytul, opis }) => (
         <button
           key={tytul}

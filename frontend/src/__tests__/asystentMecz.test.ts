@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { SCHEMAT_ODPOWIEDZI, normalizujMecz, normalizujOdpowiedz, normalizujTurniej } from '@/lib/asystent/mecz';
+import { SCHEMAT_ODPOWIEDZI, normalizujMecz, normalizujOdpowiedz, normalizujSparing, normalizujTurniej } from '@/lib/asystent/mecz';
 import { wariantySzukania } from '@/lib/asystent/szukajBoiska';
 
 const TERAZ = { data: '2026-12-28', godzina: '20:00' };
@@ -52,7 +52,7 @@ describe('normalizujOdpowiedz', () => {
     const o = normalizujOdpowiedz({
       odpowiedz: 'Jasne — zrobimy to', przyciski: ['a', 'a', 'b', '', 'c', 'd', 'e'], link: 'https://zlo.example', mecz: [],
     }, TERAZ);
-    expect(o).toEqual({ odpowiedz: 'Jasne, zrobimy to', przyciski: ['a', 'b', 'c', 'd'], link: null, mecz: null, turniej: null });
+    expect(o).toEqual({ odpowiedz: 'Jasne, zrobimy to', przyciski: ['a', 'b', 'c', 'd'], link: null, mecz: null, turniej: null, sparing: null });
     expect(normalizujOdpowiedz({ odpowiedz: 'x', link: 'toString' }, TERAZ)?.link).toBeNull();
     expect(normalizujOdpowiedz({ odpowiedz: 'x', link: 'kontakt' }, TERAZ)?.link).toBe('kontakt');
   });
@@ -63,8 +63,8 @@ describe('normalizujOdpowiedz', () => {
 });
 
 it('schemat wymaga każdego pola, jak chce tego API', () => {
-  const mecz = SCHEMAT_ODPOWIEDZI.properties.mecz.items;
-  expect([...mecz.required].sort()).toEqual(Object.keys(mecz.properties).sort());
+  const { mecz, turniej, sparing } = SCHEMAT_ODPOWIEDZI.properties;
+  for (const { items } of [mecz, turniej, sparing]) expect([...items.required].sort()).toEqual(Object.keys(items.properties).sort());
   expect([...SCHEMAT_ODPOWIEDZI.required].sort()).toEqual(Object.keys(SCHEMAT_ODPOWIEDZI.properties).sort());
 });
 
@@ -106,5 +106,37 @@ describe('normalizujTurniej', () => {
   it('odpowiedź niesie jedno: turniej wygrywa z meczem', () => {
     const o = normalizujOdpowiedz({ odpowiedz: 'x', mecz: [{ gracze: 10 }], turniej: [{ maxDruzyn: 8 }] }, TERAZ);
     expect(o).toMatchObject({ mecz: null, turniej: { maxDruzyn: 8 } });
+  });
+});
+
+describe('normalizujSparing', () => {
+  const PUSTY_SPARING = {
+    druzyna: '', sport: 'nieznany', naStrone: 0, doUstalenia: 'nieznane', data: '', godzina: '', czasMin: 0, miejsce: '', kosztOdDruzynyZl: 0,
+    kosztObiektuZl: 0, kiedy: 'nieznane', promienKm: 0, poziom: 'nieznany', publiczny: 'nieznane', opis: '',
+  };
+  it('same niewiadome to brak sparingu', () => {
+    expect(normalizujSparing(PUSTY_SPARING, TERAZ)).toBeNull();
+  });
+  it('przepuszcza ogłoszenie z terminem i wraca bez zmian', () => {
+    const s = normalizujSparing({
+      ...PUSTY_SPARING, druzyna: 'FC Winogrady', sport: 'piłka nożna', naStrone: 7, data: '2027-01-14', godzina: '20:00', miejsce: 'orlik Rolna',
+      kosztObiektuZl: 300, poziom: 'liga', kiedy: 'weekendy', doUstalenia: 'tak',
+    }, TERAZ);
+    expect(s).toEqual({
+      druzyna: 'FC Winogrady', sport: 'piłka nożna', naStrone: 7, data: '2027-01-14', godzina: '20:00', miejsce: 'orlik Rolna', kosztObiektuZl: 300, poziom: 'liga',
+    });
+    expect(normalizujSparing(s, TERAZ)).toEqual(s);
+  });
+  it('termin do ustalenia wypiera połówkę terminu i koszt', () => {
+    const s = normalizujSparing({ ...PUSTY_SPARING, doUstalenia: 'tak', godzina: '20:00', miejsce: 'Poznań', kiedy: 'wieczory', promienKm: 20, kosztOdDruzynyZl: 50 }, TERAZ);
+    expect(s).toEqual({ doUstalenia: true, miejsce: 'Poznań', kiedy: 'wieczory', promienKm: 20 });
+    expect(normalizujSparing(s, TERAZ)).toEqual(s);
+  });
+  it('odrzuca to, czego baza by nie przyjęła', () => {
+    expect(normalizujSparing({ naStrone: 16, czasMin: 500, kosztOdDruzynyZl: 20000, poziom: 'mistrz', data: '2026-01-01' }, TERAZ)).toBeNull();
+  });
+  it('odpowiedź niesie jedno: sparing wygrywa z meczem', () => {
+    const o = normalizujOdpowiedz({ odpowiedz: 'x', mecz: [{ gracze: 10 }], sparing: [{ naStrone: 5 }] }, TERAZ);
+    expect(o).toMatchObject({ mecz: null, turniej: null, sparing: { naStrone: 5 } });
   });
 });

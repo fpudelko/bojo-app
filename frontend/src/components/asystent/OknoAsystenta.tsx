@@ -15,8 +15,11 @@ import { zapytajBojo } from '@/lib/asystent/klient';
 import { FORMAT_LABEL } from '@/lib/turniejEtykiety';
 import { ustawOknoAsystenta, useTrybAsystenta } from '@/lib/asystent/okno';
 import { groupIdFromPathname } from '@/lib/ekipaZeSciezki';
-import { getGroup } from '@/lib/groups';
-import { brakujeMeczowi, brakujeTurniejowi, cenaOdOsoby, meczDoZapisu, turniejDoZapisu, type MiejsceZRozmowy } from '@/lib/asystent/utworz';
+import { getGroup, getMyGroups } from '@/lib/groups';
+import { zapiszSparing } from '@/lib/sparingi';
+import {
+  brakujeMeczowi, brakujeSparingowi, brakujeTurniejowi, cenaOdOsoby, meczDoZapisu, sparingDoZapisu, turniejDoZapisu, type MiejsceZRozmowy,
+} from '@/lib/asystent/utworz';
 import { displayName, useAuth } from '@/lib/auth';
 import { createEvent } from '@/lib/events';
 import { createTurniej } from '@/lib/turnieje';
@@ -25,14 +28,16 @@ import { zapiszOstatnieBoisko } from '@/lib/lastVenue';
 import { useToast } from '@/lib/toast';
 import {
   LINKI_ASYSTENTA, MAKS_WIADOMOSCI, MAKS_ZNAKOW_WIADOMOSCI,
-  type LinkAsystenta, type MeczZRozmowy, type TurniejZRozmowy, type WiadomoscAsystenta,
+  type LinkAsystenta, type MeczZRozmowy, type SparingZRozmowy, type TurniejZRozmowy, type WiadomoscAsystenta,
 } from '@/lib/asystent/mecz';
+import GotowySparing from './GotowySparing';
 import IkonaAsystenta from './IkonaAsystenta';
 import KartaGotowe from './KartaGotowe';
 import MapaAsystenta from './MapaAsystenta';
 import PoczatekAsystenta from './PoczatekAsystenta';
 import PoczatekPytan from './PoczatekPytan';
 import WyborBoiska from './WyborBoiska';
+import WyborOkolicy from './WyborOkolicy';
 import WyborWidocznosci from './WyborWidocznosci';
 
 interface Wpis extends WiadomoscAsystenta {
@@ -62,6 +67,8 @@ export default function OknoAsystenta({ otwarte }: { otwarte: boolean }) {
   const [wpisy, setWpisy] = useState<Wpis[]>([]);
   const [mecz, setMecz] = useState<MeczZRozmowy | null>(null);
   const [turniej, setTurniej] = useState<TurniejZRozmowy | null>(null);
+  const [sparing, setSparing] = useState<SparingZRozmowy | null>(null);
+  const [mojeEkipy, setMojeEkipy] = useState<string[]>([]);
   const [boisko, setBoisko] = useState<MiejsceZRozmowy | null>(null);
   const [naMapie, setNaMapie] = useState(false);
   const [ekipa, setEkipa] = useState<{ id: string; nazwa: string; sport?: string; miejsce?: string } | null>(null);
@@ -111,7 +118,17 @@ export default function OknoAsystenta({ otwarte }: { otwarte: boolean }) {
 
   // Not on a phone: the keyboard would cover the example.
   useEffect(() => { if (otwarte && komputer) pole.current?.focus(); }, [otwarte, komputer]);
-  useEffect(() => { if (wpisy.length) koniec.current?.scrollIntoView({ block: 'end' }); }, [wpisy, czekam, blad, mecz, turniej, boisko, samaNazwa, otwarte]);
+  useEffect(() => { if (wpisy.length) koniec.current?.scrollIntoView({ block: 'end' }); }, [wpisy, czekam, blad, mecz, turniej, sparing, boisko, samaNazwa, otwarte]);
+
+  // The team in a sparing is usually one of the person's squads.
+  const pytamyODruzyne = !!sparing && !sparing.druzyna;
+  useEffect(() => {
+    if (!pytamyODruzyne || !user) return;
+    let aktualne = true;
+    getMyGroups(user.id).then((g) => { if (aktualne) setMojeEkipy(g.slice(0, 3).map((x) => x.name.slice(0, 60))); }).catch(() => {});
+    return () => { aktualne = false; };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pytamyODruzyne, user?.id]);
 
   // The field grows with the text, up to a third of a small screen.
   useEffect(() => {
@@ -137,6 +154,7 @@ export default function OknoAsystenta({ otwarte }: { otwarte: boolean }) {
         wiadomosci: noweWpisy.slice(-MAKS_WIADOMOSCI).map(({ rola, tekst: x }) => ({ rola, tekst: x })),
         mecz,
         turniej,
+        sparing,
         boisko: boisko?.name,
         ekipa: ekipa ? { sport: ekipa.sport, miejsce: ekipa.miejsce } : undefined,
       });
@@ -144,12 +162,15 @@ export default function OknoAsystenta({ otwarte }: { otwarte: boolean }) {
       setWpisy([...noweWpisy, { rola: 'assistant', tekst: odp.odpowiedz, przyciski: odp.przyciski, link: odp.link }]);
       setZostalo(odp.zostalo ?? null);
       // A side question ("a co z rezerwą?") must not throw the match away.
-      const nowe = odp.turniej ?? odp.mecz;
+      const nowe = odp.turniej ?? odp.sparing ?? odp.mecz;
+      const stare = turniej ?? sparing ?? mecz;
       if (nowe) {
-        if (nowe.miejsce !== (turniej ?? mecz)?.miejsce) { setBoisko(null); setSamaNazwa(false); }
+        // A sparing without a date needs a town, with a date a venue.
+        if (nowe.miejsce !== stare?.miejsce || odp.sparing?.doUstalenia !== sparing?.doUstalenia) { setBoisko(null); setSamaNazwa(false); }
         // The person's own choice survives an answer that forgot about it.
-        const publiczny = nowe.publiczny ?? (turniej ?? mecz)?.publiczny;
-        setMecz(odp.mecz && !odp.turniej ? { ...odp.mecz, publiczny } : null);
+        const publiczny = nowe.publiczny ?? stare?.publiczny;
+        setMecz(nowe === odp.mecz ? { ...odp.mecz, publiczny } : null);
+        setSparing(nowe === odp.sparing ? { ...odp.sparing, publiczny } : null);
         setTurniej(odp.turniej && { ...odp.turniej, publiczny });
       }
     } catch (e) {
@@ -165,7 +186,7 @@ export default function OknoAsystenta({ otwarte }: { otwarte: boolean }) {
 
   const odNowa = () => {
     rozmowa.current += 1;
-    setWpisy([]); setMecz(null); setTurniej(null); setBoisko(null); setSamaNazwa(false); setTekst(''); setBlad(null); setCzekam(false);
+    setWpisy([]); setMecz(null); setTurniej(null); setSparing(null); setBoisko(null); setSamaNazwa(false); setTekst(''); setBlad(null); setCzekam(false);
   };
 
   // The other button starts its own conversation, unless a match or an unsent
@@ -174,7 +195,7 @@ export default function OknoAsystenta({ otwarte }: { otwarte: boolean }) {
   useEffect(() => {
     if (poprzedniTryb.current === tryb) return;
     poprzedniTryb.current = tryb;
-    if (wpisy.length && !mecz && !turniej && !czekam && !tekst.trim()) odNowa();
+    if (wpisy.length && !mecz && !turniej && !sparing && !czekam && !tekst.trim()) odNowa();
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tryb]);
 
@@ -195,6 +216,10 @@ export default function OknoAsystenta({ otwarte }: { otwarte: boolean }) {
         }
         toast('Turniej utworzony');
         cel = `/turnieje/${id}`;
+      } else if (sparing && boisko) {
+        const id = await zapiszSparing(null, sparingDoZapisu(sparing, boisko));
+        toast('Sparing opublikowany');
+        cel = `/sparingi/${id}`;
       } else if (mecz && boisko) {
         const id = await createEvent(meczDoZapisu(mecz, boisko, ekipa?.id), user.id, displayName(user), mecz.organizatorGra ?? true);
         if (boisko.id) zapiszOstatnieBoisko({ id: boisko.id, name: boisko.name, lat: boisko.lat, lng: boisko.lng, address: boisko.address });
@@ -211,11 +236,11 @@ export default function OknoAsystenta({ otwarte }: { otwarte: boolean }) {
   };
 
   const ostatni = wpisy[wpisy.length - 1];
-  const propozycja = turniej ?? mecz;
-  const brakuje = turniej ? brakujeTurniejowi(turniej) : mecz ? brakujeMeczowi(mecz) : [];
+  const propozycja = turniej ?? sparing ?? mecz;
+  const brakuje = turniej ? brakujeTurniejowi(turniej) : sparing ? brakujeSparingowi(sparing) : mecz ? brakujeMeczowi(mecz) : [];
   // One question at a time: first the model's, then the venue, then who sees it.
   const komplet = !czekam && !!propozycja && brakuje.length === 0;
-  const tytul = turniej ? 'Nowy turniej' : mecz ? 'Nowy mecz' : tryb === 'pytanie' ? 'Zapytaj o Bojo' : 'Nowy mecz albo turniej';
+  const tytul = turniej ? 'Nowy turniej' : sparing ? 'Nowy sparing' : mecz ? 'Nowy mecz' : tryb === 'pytanie' ? 'Zapytaj o Bojo' : 'Mecz, sparing, turniej';
   const maMiejsce = !!boisko || samaNazwa;
   const doZatwierdzenia = komplet && maMiejsce && propozycja.publiczny !== undefined;
 
@@ -275,7 +300,13 @@ export default function OknoAsystenta({ otwarte }: { otwarte: boolean }) {
           {!czekam && !!propozycja && brakuje.length > 0 && !ostatni?.przyciski?.length && (
             <p className="text-sm text-slate-500">Brakuje jeszcze: {brakuje.join(', ')}.</p>
           )}
-          {komplet && !maMiejsce && (
+          {!czekam && pytamyODruzyne && brakuje.length === 1 && (
+            <Przyciski lista={mojeEkipy} onWybierz={(druzyna) => setSparing({ ...sparing, druzyna })} />
+          )}
+          {komplet && !maMiejsce && sparing?.doUstalenia && (
+            <WyborOkolicy fraza={sparing.miejsce!} onWybierz={(m) => setBoisko({ name: m.nazwa, address: m.kontekst, lat: m.lat, lng: m.lng })} />
+          )}
+          {komplet && !maMiejsce && !sparing?.doUstalenia && (
             <WyborBoiska
               fraza={propozycja.miejsce!}
               sport={propozycja.sport}
@@ -288,9 +319,9 @@ export default function OknoAsystenta({ otwarte }: { otwarte: boolean }) {
           )}
           {komplet && maMiejsce && propozycja.publiczny === undefined && (
             <WyborWidocznosci
-              rodzaj={turniej ? 'turniej' : 'mecz'}
-              ekipa={turniej ? undefined : ekipa?.nazwa}
-              onWybierz={(publiczny) => (turniej ? setTurniej({ ...turniej, publiczny }) : setMecz(mecz && { ...mecz, publiczny }))}
+              rodzaj={turniej ? 'turniej' : sparing ? 'sparing' : 'mecz'}
+              ekipa={turniej || sparing ? undefined : ekipa?.nazwa}
+              onWybierz={(publiczny) => (turniej ? setTurniej({ ...turniej, publiczny }) : sparing ? setSparing({ ...sparing, publiczny }) : setMecz(mecz && { ...mecz, publiczny }))}
             />
           )}
 
@@ -309,6 +340,7 @@ export default function OknoAsystenta({ otwarte }: { otwarte: boolean }) {
               tworze={tworze}
             />
           )}
+          {doZatwierdzenia && sparing && boisko && <GotowySparing dane={sparingDoZapisu(sparing, boisko)} onUtworz={utworz} tworze={tworze} />}
           {doZatwierdzenia && !turniej && mecz && (
             <KartaGotowe
               tytul={mecz.tytul ?? sportLabel(mecz.sport!)}
@@ -367,9 +399,10 @@ export default function OknoAsystenta({ otwarte }: { otwarte: boolean }) {
             {zostalo !== null && zostalo <= 5 && ` Zostało na dziś: ${withCount(zostalo, 'wiadomość', 'wiadomości', 'wiadomości')}.`}
           </p>
           {tryb === 'nowy' && wpisy.length === 0 && !czekam && (
-            <p className={clsx('flex items-center gap-4 text-sm text-slate-700', okno.klawiatura && 'hidden')}>
+            <p className={clsx('flex items-center gap-3 text-sm text-slate-700', okno.klawiatura && 'hidden')}>
               Wolisz formularz?
               <Link href={ekipa ? `/wydarzenia/nowe?group=${ekipa.id}` : '/wydarzenia/nowe'} onClick={() => ustawOknoAsystenta(false)} className="inline-flex min-h-[44px] items-center font-semibold text-accent-500">Mecz</Link>
+              <Link href="/sparingi/nowy" onClick={() => ustawOknoAsystenta(false)} className="inline-flex min-h-[44px] items-center font-semibold text-accent-500">Sparing</Link>
               <Link href="/turnieje/nowe" onClick={() => ustawOknoAsystenta(false)} className="inline-flex min-h-[44px] items-center font-semibold text-accent-500">Turniej</Link>
             </p>
           )}
