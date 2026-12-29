@@ -24,6 +24,8 @@ const POWODY: Powod[] = [
   'rezerwacja_wygasla', 'rezerwacja_odwolana', 'rezerwacja_zmieniona',
   // Migracja 230: niestandardowe zasady turnieju.
   'turniej_prosba_o_zasady', 'turniej_zasady_gotowe',
+  // Migracja 244: skład na sparing bez konta.
+  'sparing',
 ];
 
 function dane(powod: Powod, nadpisz: Partial<Dane> = {}): Dane {
@@ -43,6 +45,7 @@ function dane(powod: Powod, nadpisz: Partial<Dane> = {}): Dane {
       ? { turniej_nazwa: 'Gramy dla Marysi!', zapraszajacy: 'Franek', rola: 'prowadzacy', kod: 'ABCD1234' }
       : {}),
     ...(powod.includes('_zasady') ? { turniej_nazwa: 'Gramy dla Marysi!', turniej_id: 't1', zapraszajacy: 'Franek', tresc: 'Za wygraną po karnych dwa punkty.' } : {}),
+    ...(powod === 'sparing' ? { sparing_id: 's1', druzyna: 'FC Winogrady', termin: '04.01 o 19:00, Orlik', kod: 'abc', tresc: 'Przypomnimy dzień przed.' } : {}),
     ...nadpisz,
   };
 }
@@ -63,7 +66,7 @@ describe('maile — każdy powód ma obie wersje', () => {
     // mówi coś, czego druga nie mówi, a odbiorca dostaje losowo jedną z nich.
     for (const b of mail.bloki) {
       if (b.typ === 'akapit' || b.typ === 'drobne') expect(html).toContain(b.tekst.slice(0, 40));
-      if (b.typ === 'przycisk' || b.typ === 'link') expect(html).toContain(b.url);
+      if (b.typ === 'przycisk' || b.typ === 'link') expect(html).toContain(b.url.replace(/&/g, '&amp;'));
     }
   });
 

@@ -133,8 +133,7 @@ i grafiki rysowane z linii boiska i litery B z logo.
 
 Kroki 1 i 2 z trzech: ogłoszenia, zgłoszenia i składy obu drużyn. Dostęp otwiera jedna funkcja w bazie,
 `sparingi_dostepne()` (dziś `czy_admin()`), a w interfejsie `useSparingi()`. **Otwierasz dla
-ludzi → zmień oba miejsca.** Kiedy otworzyć, decyduje właściciel; do rozstrzygnięcia przedtem:
-dołączanie do składu bez konta (dziś wymaga konta) i przypomnienia przed sparingiem (dziś ich nie ma).
+ludzi → zmień oba miejsca.** Kiedy otworzyć, decyduje właściciel.
 
 - **Trasy:** `/sparingi/nowy`, `/sparingi/[id]`, `/sparingi/[id]/edytuj`; wszystkie `noindex`
   i poza `robots.txt`. Kto nie ma dostępu, widzi „Nie ma tu żadnego sparingu”.
@@ -154,13 +153,18 @@ dołączanie do składu bez konta (dziś wymaga konta) i przypomnienia przed spa
   „Zagramy”. Kod w adresie przeżywa logowanie (`BrakSparingu`). Gdy jest rywal, a brakuje
   ludzi, dużą kartą jest „Brakuje N” z „Wyślij swoim”, a udostępnianie u góry też daje link
   dla swoich.
+- **Do składu bez konta** (`244`, `OknoDolaczenia`): imię i opcjonalny e-mail. Token wpisu leży
+  w `localStorage` (`bojo:sparing-wpis:<id>`) i w linku z maila (`&wpis=`), więc ta sama osoba
+  wraca, wypisuje się, a po zalogowaniu przenosi wpis na konto. Rozmowy składu bez konta nie ma.
+  **Działa dopiero po otwarciu sparingów**: bramka wpuszcza dziś tylko administratorów.
 - **Rozmowa składu** używa `RozmowaWydarzenia` z propem `zrodlo`; pełny ekran:
   `/rozmowy/sparing/[id]`, wpis na liście `/rozmowy` i w plakietce (typ `sparing`).
 - **Numer kapitana** (domyślnie wymagany) potwierdza to samo okno co przy meczu:
   `usePotwierdzenieNumeru()` z `null` zamiast meczu.
 - **Powiadomienia** `sparing_zgloszenie`, `sparing_odpowiedz`, `sparing_zmiana`,
   `sparing_odwolany`, `sparing_sklad` (kapitan: komplet albo ubytek), `wiadomosc_w_skladzie`
-  (najwyżej raz na godzinę); w ustawieniach widzą je tylko ci, którzy mają sparingi.
+  (najwyżej raz na godzinę), `sparing_przypomnienie` (dzień przed); w ustawieniach widzą je tylko ci, którzy mają sparingi.
+  Osoby bez konta z adresem dostają to samo mailem (powód `sparing` w `powiadom-goscia`).
 
 Reguły → [domena.md](./domena.md#sparingi-241). Makieta i ustalenia → [makiety.md](./makiety.md).
 

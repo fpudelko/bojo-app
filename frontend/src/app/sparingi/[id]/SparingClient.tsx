@@ -27,7 +27,7 @@ import { useToast } from '@/lib/toast';
 import { linkDojazdu, zWielkiejLitery } from '@/lib/utils';
 import {
   formatTekst, ileBrakuje, kiedyTekst, koniecSparingu, kosztTekst, miejsceTekst, odpowiedzNaSklad, odwolajSparing, poziomTekst, rozpatrzZgloszenie, sparingDoKalendarza,
-  tytulSparingu, udostepnijSparing, ustawSparing, wycofajZgloszenie, zglosDruzyne, type SkladSparingu, type Sparing, type StronaSparingu, type ZgloszenieDruzyny,
+  tytulSparingu, udostepnijSparing, ustawSparing, dolaczBezKonta, przeniesWpisNaKonto, wycofajZgloszenie, wypiszBezKonta, zglosDruzyne, type WpisBezKonta, type SkladSparingu, type Sparing, type StronaSparingu, type ZgloszenieDruzyny,
 } from '@/lib/sparingi';
 
 const PIGULKA = 'inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-slate-700 px-3 py-1.5 text-[13px] font-semibold text-slate-100';
@@ -44,9 +44,10 @@ export default function SparingClient({ id }: { id: string }) {
   const { toast } = useToast();
   const wstecz = useWstecz('/mapa?gry=1');
   const opcjaNumeru = useOpcjaNumeru();
-  const { strona, sklad, kod, blad, odswiez } = useStronaSparingu(id);
+  const { strona, sklad, kod, wpis, blad, odswiez } = useStronaSparingu(id);
   const [ustawienia, setUstawienia] = useState(false);
   const [zglasza, setZglasza] = useState(false);
+  const [bezKonta, setBezKonta] = useState(false);
   const [podajeNumer, setPodajeNumer] = useState(false);
   const [pytanie, setPytanie] = useState<Pytanie | null>(null);
   const [busy, setBusy] = useState(false);
@@ -67,7 +68,8 @@ export default function SparingClient({ id }: { id: string }) {
       : undefined;
   // Whoever came with a squad link is here to play, not to challenge the team.
   const aktywny = !odwolany && !minal;
-  const zaproszony = !!sklad && !sklad.jestemKapitanem && sklad.mojaOdpowiedz !== 'gra';
+  const zaproszony = !!sklad && !sklad.jestemKapitanem && sklad.mojaOdpowiedz !== 'gra' && (!wpis || !!user);
+  const gra = sklad?.mojaOdpowiedz === 'gra' || (!user && !!wpis);
   const martwyLink = !!kod && !sklad && aktywny;
   const pelny = !!sklad && sklad.miejsc !== null && ileBrakuje(sklad) === 0;
   const zbieraSklad = !!sklad?.jestemKapitanem && aktywny && s.status === 'dogadany' && !!s.data && ileBrakuje(sklad) > 0;
@@ -108,7 +110,7 @@ export default function SparingClient({ id }: { id: string }) {
             {!odwolany && <button type="button" onClick={() => void wyslij(linkNaGorze)} aria-label={linkNaGorze ? 'Wyślij link swoim' : 'Wyślij link'} className="-mr-3 inline-flex h-11 w-11 items-center justify-center rounded-xl"><Share2 className="h-5 w-5" /></button>}
           </div>
           {organizuje && <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.1em] text-accent-500"><Star className="h-3.5 w-3.5 fill-current" />Organizujesz</p>}
-          {!organizuje && sklad?.mojaOdpowiedz === 'gra' && aktywny && <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.1em] text-primary-300"><Check className="h-3.5 w-3.5" strokeWidth={3} />Grasz</p>}
+          {!organizuje && gra && aktywny && <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.1em] text-primary-300"><Check className="h-3.5 w-3.5" strokeWidth={3} />Grasz</p>}
           <h1 className="mt-1 break-words font-display text-[32px] font-extrabold leading-[1.04] tracking-[-0.02em] md:text-5xl">{tytulSparingu(s, rywal)}</h1>
           <p className="mt-1 text-sm text-slate-400">{sportLabel(s.sport)}</p>
           <KiedyIGdzie s={s} rywal={rywal} minal={minal} />
@@ -139,7 +141,7 @@ export default function SparingClient({ id }: { id: string }) {
           <>
             {martwyLink && <section role="status" className={KARTA}><h2 className="text-sm font-semibold">Ten link do składu już nie działa</h2><p className="mt-0.5 text-[13px] text-slate-300">Poproś kapitana o nowy.</p></section>}
             {zbieraSklad ? <BrakujeWSkladzie sklad={sklad} wyslij={() => void wyslij(sklad)} />
-              : sklad && !sklad.jestemKapitanem && aktywny ? <StanZawodnika sklad={sklad} pelny={pelny} />
+              : sklad && !sklad.jestemKapitanem && aktywny ? <StanZawodnika sklad={sklad} pelny={pelny && !wpis} wpis={wpis} zalogowany={!!user} />
                 : !martwyLink && <Stan strona={strona} organizuje={organizuje} ileCzeka={czekaja.length} wyslij={() => void wyslij()} />}
 
             {organizuje && otwarty && czekaja.length > 0 && (
@@ -177,7 +179,7 @@ export default function SparingClient({ id }: { id: string }) {
               </section>
             )}
 
-            {sklad && !odwolany && <SkladDruzyny id={s.id} sklad={sklad} aktywny={aktywny} busy={busy} wykonaj={wykonaj} wyslij={zbieraSklad ? undefined : () => void wyslij(sklad)} />}
+            {sklad && !odwolany && <SkladDruzyny id={s.id} sklad={sklad} aktywny={aktywny} busy={busy} wykonaj={wykonaj} wypisz={!user && wpis ? () => void wykonaj(() => wypiszBezKonta(s.id, wpis.token), 'Nie jesteś już w składzie') : undefined} wyslij={zbieraSklad ? undefined : () => void wyslij(sklad)} />}
 
             {s.opis && <section className={KARTA}><h2 className="text-sm font-semibold">O sparingu</h2><p className="mt-1.5 whitespace-pre-line break-words text-sm text-slate-200">{s.opis}</p></section>}
 
@@ -200,8 +202,8 @@ export default function SparingClient({ id }: { id: string }) {
           <div className="mx-auto flex max-w-2xl items-center gap-2">
             {zaproszony && sklad ? (
               <>
-                {sklad.mojaOdpowiedz === null && <button type="button" disabled={busy} onClick={() => void wykonaj(() => odpowiedzNaSklad(s.id, false, kod), 'Kapitan będzie wiedzieć')} className={`${DRUGI} min-h-[52px] flex-1`}>Nie mogę</button>}
-                <button type="button" disabled={busy || pelny} onClick={() => void wykonaj(() => odpowiedzNaSklad(s.id, true, kod), 'Jesteś w składzie')} className={`${GLOWNY} flex-1 !min-h-[52px]`}>{pelny ? 'Skład pełny' : sklad.mojaOdpowiedz === 'nie' ? 'Jednak gram' : 'Dołącz'}</button>
+                {user && !wpis && sklad.mojaOdpowiedz === null && <button type="button" disabled={busy} onClick={() => void wykonaj(() => odpowiedzNaSklad(s.id, false, kod), 'Kapitan będzie wiedzieć')} className={`${DRUGI} min-h-[52px] flex-1`}>Nie mogę</button>}
+                <button type="button" disabled={busy || (pelny && !wpis)} onClick={() => { if (user) void wykonaj(() => (wpis ? przeniesWpisNaKonto(s.id, wpis.token) : odpowiedzNaSklad(s.id, true, kod)), 'Jesteś w składzie'); else setBezKonta(true); }} className={`${GLOWNY} flex-1 !min-h-[52px]`}>{wpis ? 'Przenieś na moje konto' : pelny ? 'Skład pełny' : sklad.mojaOdpowiedz === 'nie' ? 'Jednak gram' : 'Dołącz'}</button>
               </>
             ) : (<>
             <div className="min-w-0 flex-1">
@@ -222,6 +224,7 @@ export default function SparingClient({ id }: { id: string }) {
       )}
 
       {zglasza && <OknoZgloszenia s={s} zamknij={() => setZglasza(false)} wyslane={async () => { setZglasza(false); window.scrollTo(0, 0); await odswiez(); }} />}
+      {bezKonta && sklad && <OknoDolaczenia s={s} sklad={sklad} zamknij={() => setBezKonta(false)} gotowe={async () => { setBezKonta(false); window.scrollTo(0, 0); await odswiez(); }} />}
       {podajeNumer && <OknoNumeru zamknij={() => setPodajeNumer(false)} gotowe={() => { setPodajeNumer(false); void wykonaj(() => ustawSparing(s.id, { wymagaTelefonu: true })); }} />}
       <PytanieOkno pytanie={pytanie} s={s} pozostale={czekaja.length - 1} dogadany={s.status === 'dogadany'} busy={busy} wykonaj={wykonaj} zamknij={() => setPytanie(null)} />
     </div>
@@ -236,10 +239,12 @@ function Numer({ telefon, potwierdzony }: { telefon: string | null; potwierdzony
 }
 
 /** The same slot for a player: which team this is about and whether they are in. */
-function StanZawodnika({ sklad, pelny }: { sklad: SkladSparingu; pelny: boolean }) {
-  const [tytul, tekst] = sklad.mojaOdpowiedz === 'gra' ? [`Jesteś w składzie ${sklad.nazwa}`, 'Zmiany i odwołanie dostaniesz w powiadomieniu.']
+function StanZawodnika({ sklad, pelny, wpis, zalogowany }: { sklad: SkladSparingu; pelny: boolean; wpis: WpisBezKonta | null; zalogowany: boolean }) {
+  const [tytul, tekst] = wpis && zalogowany ? [`Jesteś w składzie bez konta jako ${wpis.imie}`, 'Przenieś ten wpis na konto, a dostaniesz powiadomienia i rozmowę składu.']
+    : wpis ? [`${wpis.imie}, jesteś w składzie ${sklad.nazwa}`, wpis.maEmail ? 'O zmianach i odwołaniu napiszemy na Twój e-mail.' : 'Zajrzyj tu przed sparingiem, bo bez e-maila nie mamy jak dać Ci znać o zmianach.']
+    : sklad.mojaOdpowiedz === 'gra' ? [`Jesteś w składzie ${sklad.nazwa}`, 'Zmiany i odwołanie dostaniesz w powiadomieniu.']
     : sklad.mojaOdpowiedz === 'nie' ? ['Nie grasz w tym sparingu', 'Zmienisz zdanie? Dołącz, dopóki są miejsca.']
-      : [`${sklad.kapitan} zaprasza Cię do składu ${sklad.nazwa}`, pelny ? 'Skład jest już pełny. Napisz do kapitana, jeśli chcesz zagrać.' : 'Dołącz albo daj znać, że nie możesz.'];
+      : [`${sklad.kapitan} zaprasza Cię do składu ${sklad.nazwa}`, pelny ? 'Skład jest już pełny. Napisz do kapitana, jeśli chcesz zagrać.' : zalogowany ? 'Dołącz albo daj znać, że nie możesz.' : 'Wystarczy imię, konto nie jest potrzebne.'];
   return <section role="status" className={KARTA}><h2 className="break-words font-semibold">{tytul}</h2><p className="mt-0.5 text-[13px] text-slate-300">{tekst}</p></section>;
 }
 
@@ -347,6 +352,44 @@ function OknoZgloszenia({ s, zamknij, wyslane }: { s: Sparing; zamknij: () => vo
       </Okno>
       {numer.okno}
     </>
+  );
+}
+
+/** Joining from the squad link without an account: a name is enough. */
+function OknoDolaczenia({ s, sklad, zamknij, gotowe }: { s: Sparing; sklad: SkladSparingu; zamknij: () => void; gotowe: () => Promise<void> }) {
+  const [imie, setImie] = useState('');
+  const [email, setEmail] = useState('');
+  const [blad, setBlad] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const dolacz = async () => {
+    if (imie.trim().length < 2) { setBlad('Podaj imię.'); return; }
+    setBlad(null);
+    setBusy(true);
+    try {
+      await dolaczBezKonta(s.id, sklad.kod, imie.trim(), email.trim());
+      await gotowe();
+    } catch (e) {
+      setBlad(e instanceof Error ? e.message : 'Nie udało się dołączyć.');
+      setBusy(false);
+    }
+  };
+  return (
+    <Okno tytul={`Dołącz do ${sklad.nazwa}`} zamknij={zamknij}>
+      <form noValidate onSubmit={(e) => { e.preventDefault(); void dolacz(); }} className="flex flex-col gap-4">
+        <label className={ETYKIETA}>
+          Imię i nazwisko
+          <input value={imie} maxLength={60} autoComplete="name" onChange={(e) => setImie(e.target.value)} className={POLE} />
+        </label>
+        <label className={ETYKIETA}>
+          E-mail (opcjonalnie)
+          <input type="email" value={email} maxLength={200} autoComplete="email" onChange={(e) => setEmail(e.target.value)} className={POLE} />
+          <span className="text-[13px] font-normal text-slate-400">Przypomnimy dzień przed i damy znać, gdyby coś się zmieniło. Nikt go nie zobaczy.</span>
+        </label>
+        {blad && <p role="alert" className="text-sm text-red-400">{blad}</p>}
+        <button type="submit" disabled={busy} className={`${GLOWNY} w-full`}>{busy ? 'Dołączam…' : 'Dołącz bez konta'}</button>
+        <Link href={`/logowanie?next=${encodeURIComponent(`/sparingi/${s.id}?sklad=${sklad.kod}`)}`} className="flex min-h-[44px] items-center justify-center text-sm font-semibold text-primary-300 underline underline-offset-4">Mam konto, zaloguj się</Link>
+      </form>
+    </Okno>
   );
 }
 

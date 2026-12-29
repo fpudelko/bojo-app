@@ -268,8 +268,64 @@ SELECT _ja(:S_Z1);
 SELECT odpowiedz_na_sklad(:'s2', true, :'kod2');
 SELECT _ja(:S_OBCY);
 SELECT _s('kto nie ma dostępu do sparingów, nie wejdzie i z kodem', sparing_sklad(:'s2', :'kod2')::text, NULL);
+SELECT set_config('request.jwt.claim.sub', '', false);
+SET ROLE anon;
+SELECT _s_pada('zanim sparingi się otworzą, bez konta też nie', format('SELECT dolacz_do_skladu_bez_konta(%L, %L, %L)', :'s2', :'kod2', 'Olek'), 'nie działa');
+
+-- ---- Bez konta i przypomnienia (244), jak po otwarciu dla wszystkich --------
+RESET ROLE;
+CREATE OR REPLACE FUNCTION sparingi_dostepne() RETURNS BOOLEAN LANGUAGE sql STABLE AS $$ SELECT true $$;
+DELETE FROM konfiguracja_poczty WHERE klucz IN ('url', 'sekret');
+INSERT INTO konfiguracja_poczty (klucz, wartosc) VALUES ('url', 'http://test/poczta'), ('sekret', 's');
+CREATE FUNCTION _mail(p_email TEXT) RETURNS TEXT LANGUAGE sql SECURITY DEFINER AS $$
+  SELECT count(*) || ' ' || coalesce((SELECT body->>'tytul' FROM net._wyslane WHERE body->>'email' = p_email ORDER BY id DESC LIMIT 1), '')
+    FROM net._wyslane WHERE body->>'email' = p_email $$;
+SET ROLE anon;
+SELECT _s_pada('zły link', format('SELECT dolacz_do_skladu_bez_konta(%L, %L, %L)', :'s2', 'zly', 'Olek'), 'nie działa');
+SELECT _s_pada('zły adres', format('SELECT dolacz_do_skladu_bez_konta(%L, %L, %L, %L)', :'s2', :'kod2', 'Olek', 'olek'), 'e-mail');
+SELECT dolacz_do_skladu_bez_konta(:'s2', :'kod2', 'Olek', ' Olek@Example.com ') AS tok \gset
+SELECT _s('potwierdzenie przychodzi mailem', _mail('olek@example.com'), '1 Jesteś w składzie FC Winogrady');
+SELECT _s_pada('ten sam adres drugi raz nie wejdzie', format('SELECT dolacz_do_skladu_bez_konta(%L, %L, %L, %L)', :'s2', :'kod2', 'Olek', 'olek@example.com'), 'już zapisany');
+SELECT _s('wraca do swojego wpisu', wpis_w_skladzie(:'s2', :'tok')->>'imie', 'Olek');
+SELECT _s('adres nie wychodzi nikomu', (sparing_sklad(:'s2', :'kod2')::text LIKE '%example.com%')::text, 'false');
+SELECT _s_pada('cudzym tokenem nikogo nie wypisze', format('SELECT wypisz_ze_skladu_bez_konta(%L, %L)', :'s2', gen_random_uuid()), 'nie działa');
+SELECT _s_pada('tabeli nie przeczyta wprost', 'SELECT * FROM sparing_zawodnicy', 'permission denied');
+SELECT _s_pada('przypomnień nie wyśle nikt przez API', 'SELECT przypomnij_o_sparingach()', 'permission denied');
+SELECT _s_pada('ani maila', format('SELECT sparing_mail(%L, %L, %L)', gen_random_uuid(), 'x', 'x'), 'permission denied');
+SELECT dolacz_do_skladu_bez_konta(:'s2', :'kod2', 'Igor') AS tok2 \gset
+SELECT wypisz_ze_skladu_bez_konta(:'s2', :'tok2');
+SELECT _s('po wypisaniu wpisu nie ma', wpis_w_skladzie(:'s2', :'tok2')::text, NULL);
+SET ROLE authenticated;
+SELECT _ja(:S_Z3);
+SELECT dolacz_do_skladu_bez_konta(:'s2', :'kod2', 'Zenek', 'zenek@example.com') AS tok3 \gset
+SELECT przenies_wpis_na_konto(:'s2', :'tok3');
+SELECT _s('wpis przechodzi na konto, miejsce zostaje jedno', sparing_sklad(:'s2')->>'moja_odpowiedz' || ' ' || jsonb_array_length(sparing_sklad(:'s2')->'zawodnicy'), 'gra 4');
+
+RESET ROLE;
+UPDATE sparingi SET data = dzis_pl() + 1 WHERE id = :'s2';
+CREATE TEMP TABLE _przed AS SELECT _mail('olek@example.com') AS m;
+SELECT przypomnij_o_sparingach();
+SELECT _s('bez rywala przypomnienie dostaje tylko kapitan', _dzwonek('sparing_przypomnienie', :S_ORG) || _dzwonek('sparing_przypomnienie', :S_Z1), '10');
+SELECT _s('i wie, że nie ma z kim grać', (SELECT (body LIKE '%nadal bez rywala')::text FROM notifications WHERE type = 'sparing_przypomnienie' AND user_id = :S_ORG::uuid), 'true');
+SELECT _s('zawodnik bez konta też nie dostaje', _mail('olek@example.com'), (SELECT m FROM _przed));
+SET ROLE authenticated;
+SELECT _ja(:S_R1);
+SELECT zglos_druzyne_do_sparingu(:'s2', 'Czwartek Rataje');
+SELECT _ja(:S_ORG);
+SELECT rozpatrz_zgloszenie_sparingu((sparing_strona(:'s2')->'zgloszenia'->0->>'id')::uuid, true);
+RESET ROLE;
+SELECT przypomnij_o_sparingach();
+SELECT _s('z rywalem: zawodnik i kapitan rywali, a kapitan nie drugi raz',
+  _dzwonek('sparing_przypomnienie', :S_Z1) || _dzwonek('sparing_przypomnienie', :S_R1) || _dzwonek('sparing_przypomnienie', :S_ORG), '111');
+SELECT _s('kapitan wie, ilu brakuje', (SELECT (body LIKE '%brakuje 6 (1/7)')::text FROM notifications WHERE type = 'sparing_przypomnienie' AND user_id = :S_R1::uuid), 'true');
+SELECT _s('bez konta: mailem', substr(_mail('olek@example.com'), 3), 'Jutro gracie: FC Winogrady kontra Czwartek Rataje');
+CREATE TEMP TABLE _ile AS SELECT count(*) AS n FROM net._wyslane;
+SELECT przypomnij_o_sparingach();
+SELECT _s('drugi przebieg nic nie wysyła', (SELECT count(*) FROM net._wyslane)::text, (SELECT n FROM _ile)::text);
+
 RESET ROLE;
 DELETE FROM auth.users WHERE id = :S_ORG::uuid;
+SELECT _s('bez konta też wie, że nie gra', substr(_mail('olek@example.com'), 3), 'Sparing odwołany: FC Winogrady kontra Czwartek Rataje');
 -- Jedno, bo powiadomienie o wcześniejszym odwołaniu znika razem z tamtym sparingiem.
 SELECT _s('usunięte konto kapitana odwołuje sparing zawodnikom', _dzwonek('sparing_odwolany', :S_Z1), '1');
 

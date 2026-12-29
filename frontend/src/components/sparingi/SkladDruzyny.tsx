@@ -23,10 +23,12 @@ export function LicznikSkladu({ sklad }: { sklad: SkladSparingu }) {
 }
 
 /** My team's squad with its own chat. The other team never sees any of it. */
-export default function SkladDruzyny({ id, sklad, aktywny, busy, wykonaj, wyslij }: {
+export default function SkladDruzyny({ id, sklad, aktywny, busy, wykonaj, wyslij, wypisz }: {
   id: string; sklad: SkladSparingu; aktywny: boolean; busy: boolean; wykonaj: Wykonaj;
   /** Left out when the page already has the big "Wyślij swoim" button. */
   wyslij?: () => void;
+  /** Set for someone in this squad without an account. */
+  wypisz?: () => void;
 }) {
   const [zakladka, setZakladka] = useState<'sklad' | 'rozmowa'>('sklad');
   const [doUsuniecia, setDoUsuniecia] = useState<ZawodnikSparingu | null>(null);
@@ -99,8 +101,8 @@ export default function SkladDruzyny({ id, sklad, aktywny, busy, wykonaj, wyslij
               </button>
             </>
           )}
-          {aktywny && !jestemKapitanem && mojaOdpowiedz === 'gra' && (
-            <button type="button" disabled={busy} onClick={() => void wykonaj(() => odpowiedzNaSklad(id, false, null), 'Nie jesteś już w składzie')} className={`${CICHY} self-start`}>Wypisz się</button>
+          {aktywny && !jestemKapitanem && (mojaOdpowiedz === 'gra' || wypisz) && (
+            <button type="button" disabled={busy} onClick={wypisz ?? (() => void wykonaj(() => odpowiedzNaSklad(id, false, null), 'Nie jesteś już w składzie'))} className={`${CICHY} self-start`}>Wypisz się</button>
           )}
         </>
       )}

@@ -309,6 +309,12 @@ export const RODZAJE_POWIADOMIEN: RodzajPowiadomienia[] = [
     wazne: true,
   },
   {
+    typ: 'sparing_przypomnienie',
+    nazwa: 'Jutro sparing',
+    opis: 'Przypomnienie dzień wcześniej, kapitanowi także o brakach w składzie',
+    wazne: true,
+  },
+  {
     typ: 'sparing_sklad',
     nazwa: 'Skład na sparing',
     opis: 'Masz komplet albo ktoś z Twojego składu się wypisał',

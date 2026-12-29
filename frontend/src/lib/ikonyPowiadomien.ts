@@ -147,6 +147,7 @@ export const IKONY: Record<string, IkonaPowiadomienia> = {
   sparing_odpowiedz:          { Ikona: CheckCircle,   klasa: 'bg-slate-100 text-slate-600',    rodzaj: 'Decyzja' },
   sparing_zmiana:             { Ikona: CalendarClock, klasa: 'bg-slate-100 text-slate-600',    rodzaj: 'Zmiana' },
   sparing_odwolany:           { Ikona: CalendarX,     klasa: 'bg-red-50 text-red-600',         rodzaj: 'Odwołany' },
+  sparing_przypomnienie:      { Ikona: Clock,         klasa: 'bg-primary-50 text-primary-700', rodzaj: 'Przypomnienie' },
   sparing_sklad:              { Ikona: Users,         klasa: 'bg-slate-100 text-slate-600',    rodzaj: 'Skład' },
   wiadomosc_w_skladzie:       { Ikona: MessageCircle, klasa: 'bg-pink-50 text-pink-600',       rodzaj: 'Wiadomość' },
 };
