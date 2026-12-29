@@ -1,6 +1,7 @@
 import { wszystkieRozmowyMeczow, type RozmowaNaLiscie } from './comments';
 import { wszystkieRozmowyGrup } from './groupPosts';
 import { wszystkieRozmowyDm } from './dm';
+import { wszystkieRozmowySkladow } from './sparingi';
 import { supabase } from './supabase';
 
 /**
@@ -20,12 +21,12 @@ import { supabase } from './supabase';
 /** Jedna rozmowa na liście. `typ` jest po to, żeby lista nie musiała zgadywać
  *  adresu z samego id — mecz, ekipa i rozmowa prywatna mają różne trasy. */
 export interface WpisRozmowy extends RozmowaNaLiscie {
-  typ: 'mecz' | 'grupa' | 'dm';
+  typ: 'mecz' | 'grupa' | 'dm' | 'sparing';
   href: string;
 }
 
 /**
- * Mecze, ekipy i rozmowy prywatne w JEDNĄ listę, od najnowszej. Komunikator
+ * Mecze, ekipy, rozmowy prywatne i składy sparingów w JEDNĄ listę, od najnowszej. Komunikator
  * nie pyta, skąd wiadomość przyszła — pokazuje, co się ostatnio działo.
  * Czysta funkcja, żeby dało się ją sprawdzić bez bazy i bez renderowania.
  *
@@ -41,11 +42,13 @@ export function polaczRozmowy(
   mecze: RozmowaNaLiscie[],
   ekipy: RozmowaNaLiscie[],
   prywatne: RozmowaNaLiscie[] = [],
+  sklady: RozmowaNaLiscie[] = [],
 ): WpisRozmowy[] {
   return [
     ...mecze.map((r) => ({ ...r, typ: 'mecz' as const, href: `/rozmowy/mecz/${r.id}` })),
     ...ekipy.map((r) => ({ ...r, typ: 'grupa' as const, href: `/rozmowy/grupa/${r.id}` })),
     ...prywatne.map((r) => ({ ...r, typ: 'dm' as const, href: `/rozmowy/${r.id}` })),
+    ...sklady.map((r) => ({ ...r, typ: 'sparing' as const, href: `/rozmowy/sparing/${r.id}` })),
   ].sort((a, b) => b.najnowsza.localeCompare(a.najnowsza));
 }
 
@@ -71,12 +74,13 @@ export async function pobierzRozmowy(
   userId: string,
   grupy: { id: string; name: string }[],
 ): Promise<WpisRozmowy[]> {
-  const [mecze, ekipy, prywatne] = await Promise.all([
+  const [mecze, ekipy, prywatne, sklady] = await Promise.all([
     wszystkieRozmowyMeczow(userId),
     wszystkieRozmowyGrup(userId, grupy),
     wszystkieRozmowyDm(userId),
+    wszystkieRozmowySkladow(userId),
   ]);
-  return polaczRozmowy(mecze, ekipy, prywatne);
+  return polaczRozmowy(mecze, ekipy, prywatne, sklady);
 }
 
 /** Rozmowa z nieprzeczytanymi, BEZ treści: tyle, ile potrzebuje plakietka
@@ -143,7 +147,7 @@ export async function pobierzNieprzeczytaneRozmowy(
 export function zWierszyBazy(wiersze: any): NieprzeczytanaRozmowa[] {
   if (!Array.isArray(wiersze)) return [];
   return wiersze
-    .filter((w) => (w.typ === 'mecz' || w.typ === 'grupa' || w.typ === 'dm') && Number(w.ile) > 0)
+    .filter((w) => ['mecz', 'grupa', 'dm', 'sparing'].includes(w.typ) && Number(w.ile) > 0)
     .map((w) => ({
       typ: w.typ as WpisRozmowy['typ'],
       id: String(w.id),

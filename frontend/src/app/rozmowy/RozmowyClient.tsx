@@ -188,7 +188,7 @@ export default function RozmowyClient() {
                     className={clsx(
                       'flex h-[52px] w-[52px] shrink-0 items-center justify-center font-display text-base font-extrabold',
                       w.typ === 'dm' ? 'rounded-full bg-primary-700 text-white'
-                        : w.typ === 'mecz' ? 'rounded-[16px] bg-[#0b3420] text-accent-500'
+                        : w.typ === 'mecz' || w.typ === 'sparing' ? 'rounded-[16px] bg-[#0b3420] text-accent-500'
                           : 'rounded-[16px] bg-primary-700 text-white',
                     )}
                     aria-hidden="true"
@@ -207,7 +207,7 @@ export default function RozmowyClient() {
                     <span className="flex items-center justify-between gap-2">
                       <span className={clsx('min-w-0 truncate text-sm', w.ile > 0 ? 'text-white' : 'text-slate-400')}>
                         <span className="text-[11px] font-bold uppercase tracking-wider text-[#6f9381]">
-                          {w.typ === 'mecz' ? 'Mecz' : w.typ === 'dm' ? 'Prywatna' : 'Ekipa'} ·{' '}
+                          {w.typ === 'mecz' ? 'Mecz' : w.typ === 'dm' ? 'Prywatna' : w.typ === 'sparing' ? 'Sparing' : 'Ekipa'} ·{' '}
                         </span>
                         {w.ostatnia ? `${w.moja ? 'Ty' : w.autor.split(' ')[0]}: ${w.ostatnia}` : 'Brak wiadomości'}
                       </span>

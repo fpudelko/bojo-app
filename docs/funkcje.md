@@ -131,9 +131,10 @@ i grafiki rysowane z linii boiska i litery B z logo.
 
 ## Sparingi: drużyna szuka rywala (tylko admin, od 2026-12-29)
 
-Krok 1 z trzech: ogłoszenia i zgłoszenia. Dostęp otwiera jedna funkcja w bazie,
+Kroki 1 i 2 z trzech: ogłoszenia, zgłoszenia i składy obu drużyn. Dostęp otwiera jedna funkcja w bazie,
 `sparingi_dostepne()` (dziś `czy_admin()`), a w interfejsie `useSparingi()`. **Otwierasz dla
-ludzi → zmień oba miejsca.** Ludziom pokazujemy to dopiero po kroku 2 (składy obu drużyn).
+ludzi → zmień oba miejsca.** Kiedy otworzyć, decyduje właściciel; do rozstrzygnięcia przedtem:
+dołączanie do składu bez konta (dziś wymaga konta) i przypomnienia przed sparingiem (dziś ich nie ma).
 
 - **Trasy:** `/sparingi/nowy`, `/sparingi/[id]`, `/sparingi/[id]/edytuj`; wszystkie `noindex`
   i poza `robots.txt`. Kto nie ma dostępu, widzi „Nie ma tu żadnego sparingu”.
@@ -146,10 +147,19 @@ ludzi → zmień oba miejsca.** Ludziom pokazujemy to dopiero po kroku 2 (skład
 - **Strona sparingu** pokazuje jedną kartę stanu naraz (`Stan` w `SparingClient.tsx`).
   Rywal nigdy nie widzi liczby zapisanych ani składu. Teksty: „wymaga akceptacji”,
   nie „kapitan wybiera”.
+- **Skład drużyny** (`SkladDruzyny.tsx`, migracja `242`): licznik, lista, zakładka Rozmowa.
+  Kapitan wysyła swoim link `/sparingi/[id]?sklad=<kod>`, dopisuje osoby bez konta, usuwa,
+  zmienia limit i może sam nie grać. Zawodnik z linku widzi „Dołącz” i „Nie mogę”, nigdy
+  „Zagramy”. Kod w adresie przeżywa logowanie (`BrakSparingu`). Gdy jest rywal, a brakuje
+  ludzi, dużą kartą jest „Brakuje N” z „Wyślij swoim”, a udostępnianie u góry też daje link
+  dla swoich.
+- **Rozmowa składu** używa `RozmowaWydarzenia` z propem `zrodlo`; pełny ekran:
+  `/rozmowy/sparing/[id]`, wpis na liście `/rozmowy` i w plakietce (typ `sparing`).
 - **Numer kapitana** (domyślnie wymagany) potwierdza to samo okno co przy meczu:
   `usePotwierdzenieNumeru()` z `null` zamiast meczu.
 - **Powiadomienia** `sparing_zgloszenie`, `sparing_odpowiedz`, `sparing_zmiana`,
-  `sparing_odwolany`; w ustawieniach widzą je tylko ci, którzy mają sparingi.
+  `sparing_odwolany`, `sparing_sklad` (kapitan: komplet albo ubytek), `wiadomosc_w_skladzie`
+  (najwyżej raz na godzinę); w ustawieniach widzą je tylko ci, którzy mają sparingi.
 
 Reguły → [domena.md](./domena.md#sparingi-241). Makieta i ustalenia → [makiety.md](./makiety.md).
 

@@ -72,6 +72,7 @@ export const TRASY: Array<[nazwa: string, adres: string]> = [
   ['rozmowa-prywatna',     '/rozmowy/00000000-0000-4000-8000-000000000000'],
   ['rozmowa-ekipy',        '/rozmowy/grupa/00000000-0000-4000-8000-000000000000'],
   ['rozmowa-meczu',        '/rozmowy/mecz/00000000-0000-4000-8000-000000000000'],
+  ['rozmowa-skladu',       '/rozmowy/sparing/00000000-0000-4000-8000-000000000000'],
   ['grupy',                '/grupy'],
   ['grupy-nowe',           '/grupy/nowe'],
   ['grupa-nieznana',       '/grupy/00000000-0000-4000-8000-000000000000'],

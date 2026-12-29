@@ -9,6 +9,12 @@ import { useToast } from '@/lib/toast';
 import { getComments, addComment, deleteComment } from '@/lib/comments';
 import type { EventComment } from '@/types';
 
+export interface ZrodloRozmowy {
+  pobierz: () => Promise<EventComment[]>;
+  dodaj: (tresc: string) => Promise<EventComment>;
+  usun: (id: string) => Promise<void>;
+}
+
 /**
  * Rozmowa meczu — ten sam mechanizm i wygląd co RozmowaGrupy (chronologia
  * rosnąco, grupowanie wiadomości tej samej osoby, separatory dni, własny
@@ -17,8 +23,12 @@ import type { EventComment } from '@/types';
  * moderacji: to nie jest funkcja ekipy, tylko rozmowa uczestników jednego
  * meczu, więc każdy usuwa wyłącznie swoją wiadomość, tak jak w dawnym
  * EventComments, który ten komponent zastępuje.
- */
-export default function RozmowaWydarzenia({ eventId, klawiatura = false }: { eventId: string; klawiatura?: boolean }) {
+ *
+ * `zrodlo` swaps the match thread for another one of the same shape (a sparing
+ *  squad); it must be referentially stable. */
+export default function RozmowaWydarzenia({ eventId, klawiatura = false, zrodlo, podpowiedz = 'Napisz do uczestników…' }: {
+  eventId: string; klawiatura?: boolean; zrodlo?: ZrodloRozmowy; podpowiedz?: string;
+}) {
   const { user } = useAuth();
   const { toast } = useToast();
   const [comments, setComments] = useState<EventComment[]>([]);
@@ -33,8 +43,8 @@ export default function RozmowaWydarzenia({ eventId, klawiatura = false }: { eve
   const pierwszyRender = useRef(true);
 
   const load = useCallback(() => {
-    getComments(eventId).then(setComments).catch((e) => console.warn('[RozmowaWydarzenia]', e)).finally(() => setLoading(false));
-  }, [eventId]);
+    (zrodlo ? zrodlo.pobierz() : getComments(eventId)).then(setComments).catch((e) => console.warn('[RozmowaWydarzenia]', e)).finally(() => setLoading(false));
+  }, [eventId, zrodlo]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -81,7 +91,7 @@ export default function RozmowaWydarzenia({ eventId, klawiatura = false }: { eve
     if (!user || !body.trim() || busy) return;
     setBusy(true);
     try {
-      const comment = await addComment(eventId, user.id, displayName(user), body);
+      const comment = await (zrodlo ? zrodlo.dodaj(body) : addComment(eventId, user.id, displayName(user), body));
       setBody('');
       setComments((prev) => [...prev, comment]);
     } catch (e) {
@@ -93,7 +103,7 @@ export default function RozmowaWydarzenia({ eventId, klawiatura = false }: { eve
 
   const handleDelete = async (commentId: string) => {
     try {
-      await deleteComment(commentId);
+      await (zrodlo ? zrodlo.usun(commentId) : deleteComment(commentId));
       setComments((prev) => prev.filter((c) => c.id !== commentId));
     } catch (e) {
       toast(e instanceof Error ? e.message : 'Błąd', 'error');
@@ -200,7 +210,7 @@ export default function RozmowaWydarzenia({ eventId, klawiatura = false }: { eve
             value={body}
             onChange={(e) => setBody(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleAdd(); } }}
-            placeholder="Napisz do uczestników…"
+            placeholder={podpowiedz}
             rows={1}
             maxLength={1000}
             className="max-h-[110px] flex-1 resize-none rounded-2xl border border-slate-200 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-100"

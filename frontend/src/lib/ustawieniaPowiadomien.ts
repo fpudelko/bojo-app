@@ -299,7 +299,7 @@ export const RODZAJE_POWIADOMIEN: RodzajPowiadomienia[] = [
   {
     typ: 'sparing_zmiana',
     nazwa: 'Zmiana w sparingu',
-    opis: 'Nowy termin, miejsce albo koszt, albo rywal zrezygnował',
+    opis: 'Znalazł się rywal albo zrezygnował, zmienił się termin, miejsce, koszt albo Twój udział',
     wazne: true,
   },
   {
@@ -307,6 +307,17 @@ export const RODZAJE_POWIADOMIEN: RodzajPowiadomienia[] = [
     nazwa: 'Sparing odwołany',
     opis: 'Sparing, na który umówiła się Twoja drużyna, się nie odbędzie',
     wazne: true,
+  },
+  {
+    typ: 'sparing_sklad',
+    nazwa: 'Skład na sparing',
+    opis: 'Masz komplet albo ktoś z Twojego składu się wypisał',
+    wazne: true,
+  },
+  {
+    typ: 'wiadomosc_w_skladzie',
+    nazwa: 'Wiadomości w składzie na sparing',
+    opis: 'Ktoś napisał w rozmowie Twojej drużyny, najwyżej raz na godzinę',
   },
   // Niestandardowe zasady (migracja 230).
   {
