@@ -98,6 +98,15 @@ export function clearEventDraft(): void {
   try { localStorage.removeItem(KEY); } catch {}
 }
 
+/**
+ * Whether to say "we restored your draft". On the first step nothing needs
+ * explaining when the person only looked at another tab (Mecz / Sparing /
+ * Turniej) or left a moment ago: the form is simply as they left it.
+ */
+export function czyPokazacBanerSzkicu(draft: Pick<EventDraft, 'ts' | 'step'>, pierwszeOtwarcie: boolean, teraz = Date.now()): boolean {
+  return draft.step > 1 || (pierwszeOtwarcie && teraz - draft.ts > 10 * 60_000);
+}
+
 /** "przed chwilą" / "N minut temu" / "N godzin temu" — for the "we restored
  *  your draft" banner. Coarse on purpose; nobody needs second-level precision
  *  on something that can be up to 12h old. */

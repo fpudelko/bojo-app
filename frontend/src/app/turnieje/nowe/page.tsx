@@ -4,7 +4,7 @@ import PoleDaty from '@/components/ui/PoleDaty';
 import { useAdres } from '@/lib/useAdres';
 import { useState } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, Check, Copy, Loader2, Share2, Timer } from 'lucide-react';
+import { Check, Copy, Loader2, Share2, Timer } from 'lucide-react';
 import { withCount } from '@/lib/plural';
 import Header from '@/components/layout/Header';
 import Button from '@/components/ui/Button';
@@ -24,8 +24,13 @@ import ZasadyGry, { DOMYSLNE_ZASADY, type WartosciZasad } from '@/components/tur
 import { szacunekZParametrow, zdanieOCzasie } from '@/lib/turniejKreator';
 import { linkDoTurnieju, udostepnijTurniej } from '@/lib/turniejShare';
 import { FORMAT_LABEL, FORMAT_OPIS } from '@/lib/turniejEtykiety';
-import { FOCUS_SPORTS, sportLabel, sportEmoji } from '@/lib/sports';
+import { FOCUS_SPORTS } from '@/lib/sports';
 import type { TurniejFormat, TurniejWidocznosc } from '@/types';
+import { GLOWNA_KREATORA, PasekAkcji, PasekKreatora, PodgladKarty, TYTUL_KREATORA, WyborSportu } from '@/components/events/RamaKreatora';
+import KartaTurnieju from '@/components/turnieje/KartaTurnieju';
+import { HideBottomNav } from '@/lib/bottomNavVisibility';
+import { turniejDoPodgladu } from '@/lib/podgladKreatora';
+import { nazwaZAdresu } from '@/lib/utils';
 import WejscieAsystenta from '@/components/asystent/WejscieAsystenta';
 
 const FORMATY: TurniejFormat[] = ['grupy_puchar', 'grupy_finalowa', 'puchar', 'liga'];
@@ -237,21 +242,17 @@ export default function NowyTurniejPage() {
 
   return (
     <div className="flex min-h-screen flex-col bg-canvas">
+      <HideBottomNav />
       <Header />
-      <main className="mx-auto w-full max-w-lg flex-1 px-4 py-8">
-        <button onClick={wstecz} className="mb-4 inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-ink transition-colors">
-          <ArrowLeft className="w-4 h-4" /> Wróć
-        </button>
-
+      <PasekKreatora zamknij={wstecz} etykieta="Zamknij tworzenie turnieju" />
+      <main className={GLOWNA_KREATORA}>
         <PrzelacznikTworzenia aktywny="turniej" />
-        <h1 className="font-display text-2xl font-bold text-ink mb-1">Nowy turniej</h1>
-        <p className="mb-6 text-sm text-slate-500 dark:text-slate-400">
-          Wszystko zmienisz później w panelu turnieju.
-        </p>
+        <h1 className={TYTUL_KREATORA}>Nowy turniej</h1>
 
-        <WejscieAsystenta rodzaj="turniej" />
+        <div className="space-y-6">
+          <WyborSportu sporty={FOCUS_SPORTS} sport={sport} onChange={setSport} />
+          <WejscieAsystenta rodzaj="turniej" />
 
-        <div className="space-y-6 rounded-2xl border border-slate-100 dark:border-slate-700 bg-white dark:bg-slate-800 p-6 shadow-sm">
           {/* Podstawy */}
           <div>
             <label className={labelCls}>Nazwa turnieju *</label>
@@ -262,25 +263,6 @@ export default function NowyTurniejPage() {
               maxLength={80}
               className={inputCls}
             />
-          </div>
-
-          <div>
-            <label className={labelCls}>Sport</label>
-            <div className="flex flex-wrap gap-2">
-              {FOCUS_SPORTS.map((s) => (
-                <button
-                  key={s}
-                  type="button"
-                  onClick={() => setSport(s)}
-                  className={[
-                    'inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-sm font-medium transition-colors',
-                    sport === s ? 'border-primary-600 bg-primary-50 text-primary-700' : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800',
-                  ].join(' ')}
-                >
-                  <span>{sportEmoji(s)}</span> {sportLabel(s)}
-                </button>
-              ))}
-            </div>
           </div>
 
           <div>
@@ -509,8 +491,6 @@ export default function NowyTurniejPage() {
             </p>
           </div>
 
-          {blad && <p className="text-sm text-red-600">{blad}</p>}
-
           {/* NAJWAŻNIEJSZE ZDANIE W KREATORZE. Jedyna rzecz, której organizator
               nie policzy w głowie, a od której zależy, czy o 17:00 nie będzie
               grał finału po ciemku. Liczy się PRAWDZIWYMI generatorami
@@ -523,9 +503,28 @@ export default function NowyTurniejPage() {
             </span>
           </p>
 
-          <Button onClick={handleSubmit} disabled={!gotowe || submitting} className="w-full min-h-[48px] inline-flex items-center justify-center gap-2">
-            {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Utwórz turniej'}
-          </Button>
+          <PodgladKarty>
+            <KartaTurnieju t={turniejDoPodgladu({
+              nazwa: nazwa.trim() || 'Nazwa turnieju',
+              sport,
+              format,
+              miejsceNazwa: location.venue?.name ?? (miejsceNazwa.trim() || nazwaZAdresu(location.address) || 'Miejsce'),
+              miasto: location.venue?.city ?? undefined,
+              dataStartu,
+              godzinaStartu,
+              zapisyDo: zapisyDo ? `${zapisyDo}T23:59:59` : undefined,
+              maxDruzyn,
+              widocznosc,
+            })} />
+          </PodgladKarty>
+          <p className="text-xs text-slate-400">Wszystko zmienisz później w panelu turnieju.</p>
+
+          <PasekAkcji>
+            {blad && <p role="alert" className="mb-2 text-sm text-red-400">{blad}</p>}
+            <Button variant="accent" size="lg" onClick={handleSubmit} disabled={!gotowe || submitting} className="w-full">
+              {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Utwórz turniej'}
+            </Button>
+          </PasekAkcji>
         </div>
       </main>
     </div>

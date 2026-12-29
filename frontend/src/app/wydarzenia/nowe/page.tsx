@@ -8,6 +8,8 @@ import Header from '@/components/layout/Header';
 import AuthForm from '@/components/auth/AuthForm';
 import Link from 'next/link';
 import PrzelacznikTworzenia from '@/components/events/PrzelacznikTworzenia';
+import { GLOWNA_KREATORA, PasekAkcji, PasekKreatora, PodgladKarty, TYTUL_KREATORA, WyborSportu } from '@/components/events/RamaKreatora';
+import { EventBrowseCard } from '@/components/EventBrowseCard';
 import { SHOW_TURNIEJE } from '@/lib/features';
 import Button from '@/components/ui/Button';
 import UnifiedLocationPicker from '@/components/map/UnifiedLocationPicker';
@@ -28,8 +30,9 @@ import { useWstecz } from '@/lib/historia';
 import { WARSTWA } from '@/lib/warstwy';
 import { defaultEventTitle } from '@/lib/eventTitle';
 import { nazwaZAdresu } from '@/lib/utils';
+import { meczDoPodgladu } from '@/lib/podgladKreatora';
 import {
-  loadEventDraft, saveEventDraft, clearEventDraft, draftAgeLabel,
+  loadEventDraft, saveEventDraft, clearEventDraft, czyPokazacBanerSzkicu, draftAgeLabel,
 } from '@/lib/eventDraft';
 import { wczytajOstatnieBoiska, zapiszOstatnieBoisko, type OstatnieBoisko } from '@/lib/lastVenue';
 import WyborMiejscaLista from '@/components/events/WyborMiejscaLista';
@@ -61,7 +64,7 @@ import { zl } from '@/lib/kwota';
 // kreatorze i stał dotąd na samym wejściu, przed jakimkolwiek rozpędem.
 const STEP_TITLES = ['Kiedy', 'Gdzie', 'Dla kogo'] as const;
 // Big per-step heading (direction A): the question the step answers.
-const TYTULY_KROKOW = ['W co i kiedy gracie?', 'Gdzie gracie?', 'Dla kogo jest mecz?'] as const;
+const TYTULY_KROKOW = ['Nowy mecz', 'Gdzie gracie?', 'Dla kogo jest mecz?'] as const;
 
 // Który krok pokazać, gdy walidacja na submit znajdzie błąd w polu spoza
 // bieżącego kroku (np. brak lokalizacji albo zły numer BLIK, gdy organizator
@@ -97,6 +100,9 @@ function tomorrowStr(): string {
 }
 
 const SPORTS = FOCUS_SPORTS;
+
+/** Since the page was loaded; survives switching Mecz / Sparing / Turniej. */
+let kreatorBylOtwarty = false;
 
 const EMPTY_LOCATION: LocationResult = { venue: null, lat: null, lng: null, address: '' };
 
@@ -216,12 +222,11 @@ function NewEventForm() {
   const [hydrated, setHydrated] = useState(false);
   const [draftRestoredAt, setDraftRestoredAt] = useState<number | null>(null);
   const [bannerDismissed, setBannerDismissed] = useState(false);
-  // Efekt zapisujący szkic (patrz niżej) odpala się też przy pierwszym
-  // renderze po hydratacji — bez tego guarda zapisywał czyste wartości
-  // domyślne, zanim użytkownik cokolwiek zmienił, i kolejne wejście na tę
-  // stronę pokazywało baner "Wróciliśmy do Twojego szkicu" mimo braku
-  // realnej edycji.
-  const isFirstSave = useRef(true);
+  // A draft exists only once somebody touched the form. Values also change by
+  // themselves after mount (location, BLIK number, crew), and those saves made
+  // the "Wróciliśmy do Twojego szkicu" banner greet people who only switched
+  // Mecz → Turniej → Mecz without filling anything in.
+  const dotkniety = useRef(false);
 
   const [costPln, setCostPln] = useState('');
 
@@ -420,9 +425,10 @@ function NewEventForm() {
         // żeby nie zapisywać danych, które mogły się w międzyczasie zmienić.
         setGrupaId(v.grupaId);
         setStep(draft.step);
-        setDraftRestoredAt(draft.ts);
+        if (czyPokazacBanerSzkicu(draft, !kreatorBylOtwarty)) setDraftRestoredAt(draft.ts);
       }
     }
+    kreatorBylOtwarty = true;
     setHydrated(true);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -432,7 +438,7 @@ function NewEventForm() {
   // w trakcie wysyłania formularza.
   useEffect(() => {
     if (!hydrated || submitting) return;
-    if (isFirstSave.current) { isFirstSave.current = false; return; }
+    if (!dotkniety.current) return;
     saveEventDraft(step, {
       sport, location, nazwaWlasnaMiejsca,
       date, time, durationMin, czasWlasny, maxPlayers, maxPlayersTouched, minPlayers,
@@ -453,6 +459,7 @@ function NewEventForm() {
   /** "Zacznij od nowa" — czyści szkic i wraca formularz do stanu początkowego. */
   const resetWizard = () => {
     clearEventDraft();
+    dotkniety.current = false;
     setStep(1);
     setSport('piłka nożna');
     setLocation(EMPTY_LOCATION);
@@ -814,40 +821,28 @@ function NewEventForm() {
           first step that blocks. */}
       {/* top-0 na mobile: od 2026-12-04 zalogowany nie ma tam paska Header
           (kreator wymaga konta), więc wskaźnik kroków przykleja się do góry. */}
-      <div className="sticky top-0 z-[900] bg-canvas md:top-16">
-        {/* Direction A (2026-12-04): three progress bars and "n z 3", as on
-            the mockup. Each bar stays a button with a 44 px tap target. */}
-        <div className="mx-auto flex max-w-2xl items-center gap-2 px-4">
-          {[1, 2, 3].map((n) => (
-            <button
-              key={n}
-              type="button"
-              onClick={() => attemptGoToStep(n)}
-              aria-current={n === step ? 'step' : undefined}
-              aria-label={`Krok ${n}: ${STEP_TITLES[n - 1]}`}
-              className="flex h-11 flex-1 items-center rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
-            >
-              <span className={clsx('h-1 w-full rounded-full transition-colors', n <= step ? 'bg-accent-500' : 'bg-slate-700')} />
-            </button>
-          ))}
-          <span className="ml-2 shrink-0 text-sm font-semibold tabular-nums text-slate-400">{step} z 3</span>
-          {/* Close (from master #533): leaves the wizard the way back. */}
+      {/* Direction A (2026-12-04): three progress bars and "n z 3", as on
+          the mockup. Each bar stays a button with a 44 px tap target. */}
+      <PasekKreatora zamknij={zamknijKreator} etykieta="Zamknij tworzenie meczu">
+        {[1, 2, 3].map((n) => (
           <button
+            key={n}
             type="button"
-            onClick={zamknijKreator}
-            aria-label="Zamknij tworzenie meczu"
-            data-zamknij-kreator
-            className="ml-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-white/10 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+            onClick={() => attemptGoToStep(n)}
+            aria-current={n === step ? 'step' : undefined}
+            aria-label={`Krok ${n}: ${STEP_TITLES[n - 1]}`}
+            className="flex h-11 flex-1 items-center rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
           >
-            <X className="h-5 w-5" />
+            <span className={clsx('h-1 w-full rounded-full transition-colors', n <= step ? 'bg-accent-500' : 'bg-slate-700')} />
           </button>
-        </div>
-      </div>
+        ))}
+        <span className="ml-2 shrink-0 text-sm font-semibold tabular-nums text-slate-400">{step} z 3</span>
+      </PasekKreatora>
 
       {/* pb-0: pasek akcji jest sticky bottom-0 i sam dodaje swój padding
           (linia niżej z env(safe-area-inset-bottom)) — dawny `py-8` zostawiał
           pod nim dodatkowe 32 px pustego tła. */}
-      <main className="flex-1 max-w-2xl mx-auto w-full px-4 pt-5 pb-0">
+      <main className={GLOWNA_KREATORA}>
         {/* Pasek z grupą znika na kroku 3 — tam stoi pełny wybór grupy
             („Mecz w ramach grupy" z przyciskiem Zmień), więc pasek mówił
             dokładnie to samo dwa razy, jeden pod drugim. Na krokach 1–2 zostaje:
@@ -887,58 +882,19 @@ function NewEventForm() {
         {/* Mecz | Turniej only on the first step and without a squad picked
             in advance: a squad's match is never a tournament. */}
         {SHOW_TURNIEJE && step === 1 && !groupId && <PrzelacznikTworzenia aktywny="mecz" />}
-        <h1 className="mb-6 font-display text-[36px] font-extrabold leading-none tracking-[-0.02em] text-white">
+        <h1 className={TYTUL_KREATORA}>
           {TYTULY_KROKOW[step - 1]}
         </h1>
 
-        {step === 1 && <WejscieAsystenta rodzaj="mecz" />}
-
-        <form onSubmit={handleSubmit} onKeyDown={blokujEnter} className="space-y-5">
+        <form onSubmit={handleSubmit} onKeyDown={blokujEnter} onClickCapture={() => { dotkniety.current = true; }} onChangeCapture={() => { dotkniety.current = true; }} className="space-y-5">
 
           {/* ── STEP 1 ── */}
           {step === 1 && (
             <>
-              {/* Sport — one scrollable row of chips plus a compact dropdown,
-                  so "Dalej" stays above the fold on a phone. */}
-              <div className="flex items-center gap-2">
-                {/* Right edge fades out: a chip cut by a hard edge looked like the end of the
-                    list, so nobody scrolled to the rest of the sports. */}
-                <div className="flex min-w-0 flex-1 gap-2 overflow-x-auto pb-1 -mb-1 pr-6 [mask-image:linear-gradient(to_right,#000_calc(100%-32px),transparent)] [-webkit-overflow-scrolling:touch] [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                  {SPORTS.map((s) => (
-                    <button
-                      key={s}
-                      type="button"
-                      onClick={() => selectSport(s)}
-                      className={[
-                        'flex min-h-[48px] shrink-0 items-center gap-2 whitespace-nowrap rounded-[14px] border-2 px-4 text-[15px] font-semibold transition-colors',
-                        sport === s
-                          ? 'border-accent-500 bg-slate-800 text-white'
-                          : 'border-slate-700 bg-slate-800 text-slate-200 hover:border-[#2c6a49]',
-                      ].join(' ')}
-                    >
-                      <span>{sportEmoji(s)}</span>
-                      <span>{sportLabel(s)}</span>
-                    </button>
-                  ))}
-                </div>
-                {/* Native select disguised as a small button — opens the system
-                    picker, useful when the wanted sport is scrolled out of view. */}
-                <div className="relative shrink-0">
-                  <div className="flex h-12 w-12 items-center justify-center rounded-[14px] border-2 border-slate-700 bg-slate-800 text-slate-300">
-                    <ChevronDown className="h-4 w-4" />
-                  </div>
-                  <select
-                    value={sport}
-                    onChange={(e) => selectSport(e.target.value)}
-                    className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
-                    aria-label="Wybierz sport"
-                  >
-                    {SPORTS.map((s) => (
-                      <option key={s} value={s}>{sportEmoji(s)} {sportLabel(s)}</option>
-                    ))}
-                  </select>
-                </div>
-              </div>
+              <WyborSportu sporty={SPORTS} sport={sport} onChange={selectSport} />
+              {/* Below the sport: the sparing has no such row, so above it the
+                  row pushed the whole form down when switching. */}
+              <WejscieAsystenta rodzaj="mecz" />
 
               {/* Date / time */}
               <EventDateTimeField
@@ -1408,6 +1364,24 @@ function NewEventForm() {
                   </div>
                 );
               })()}
+
+              <PodgladKarty><EventBrowseCard event={meczDoPodgladu({
+                sport,
+                title: title.trim() || undefined,
+                fieldId: location.venue?.id,
+                fieldName: location.venue?.name ?? (nazwaWlasnaMiejsca.trim() || nazwaZAdresu(location.address) || 'Miejsce'),
+                fieldCity: location.venue?.city ?? undefined,
+                fieldAddress: location.venue?.address ?? undefined,
+                customAddress: location.venue ? undefined : location.address || undefined,
+                date,
+                time,
+                maxPlayers,
+                participantsCount: organizerParticipates ? 1 : 0,
+                visibility,
+                requireApproval,
+                costGrosze: czyMeczPlatny(platny, costPln) ? Math.round(parseFloat(costPln) * 100) : 0,
+                organizerName: displayName(user),
+              })} /></PodgladKarty>
             </>
           )}
 
@@ -1415,10 +1389,7 @@ function NewEventForm() {
               pairs. "Wróć" (left) never validates; "Dalej"/"Opublikuj" (right,
               flex-1) run the same attemptGoToStep validation as clicking a
               step number. */}
-          <div
-            className="sticky bottom-0 z-30 -mx-4 mt-2 border-t border-slate-200 bg-canvas px-4 pt-3 shadow-[0_-2px_12px_rgba(0,0,0,0.06)] dark:border-slate-700"
-            style={{ paddingBottom: 'calc(0.75rem + env(safe-area-inset-bottom))' }}
-          >
+          <PasekAkcji>
             <div className="flex items-center gap-3">
               {step > 1 && (
                 <Button
@@ -1482,7 +1453,7 @@ function NewEventForm() {
                 {Object.keys(validateStep1(location)).length > 0 ? 'Wybierz miejsce, żeby przejść dalej' : ''}
               </p>
             )}
-          </div>
+          </PasekAkcji>
 
         </form>
 

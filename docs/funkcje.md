@@ -141,6 +141,7 @@ dołączanie do składu bez konta (dziś wymaga konta) i przypomnienia przed spa
 - **Wejścia:** „Sparing” w przełączniku kreatora (`PrzelacznikTworzenia`), „Szukaj”
   (`VenueExplorer`: karty między meczami według godziny, filtr Wszystko / Mecze / Sparingi,
   bez terminu na końcu listy) i „Twoje sparingi” w `/moje-gry`.
+- **Własny format i czas:** „Inny” przy „Ilu na ilu” otwiera pole (1 do 15), przy „Ile gramy” też (15 do 480 minut).
 - **Sparingów nie ma na mapie jako pinezek** ani w alertach o nowych meczach.
 - **Filtry meczów działają też na sparingi.** Przy promieniu do kilometrów szukającego
   dochodzą kilometry, które drużyna sama chce przejechać (`filtrujSparingi()`).
@@ -1110,6 +1111,12 @@ ich układ, nie tylko kolory.
   - **Przełącznik „Mecz | Turniej” na początku kreatora**
     (`components/events/PrzelacznikTworzenia.tsx`): w kroku 1 `/wydarzenia/nowe`
     (domyślnie Mecz; nie przy kreatorze z przypiętą ekipą) i nad `/turnieje/nowe`.
+    Od 2026-12-29 trzy kreatory (mecz, sparing, turniej) mają wspólną ramę
+    `components/events/RamaKreatora.tsx`: ta sama szerokość, wiersz z krzyżykiem, tytuł
+    „Nowy …” w jednej linii, sport jako pierwsze pole i pasek akcji na dole, więc przy
+    przełączaniu nic nad formularzem nie skacze. Wiersz asystenta stoi pod sportem, bo sparing go nie ma.
+  - **„Tak zobaczą to inni”** w każdym kreatorze: prawdziwa karta z listy (`EventBrowseCard`
+    na kroku 3, `KartaTurnieju`, `KartaSparingu`) na danych z formularza (`lib/podgladKreatora.ts`).
   - **Ekipy**: tytuł „Ekipy” (było „Twoje ekipy”, nie mieściło się obok czterech
     ikon). Nowa ekipa to pływający przycisk „+ Nowa ekipa” (niżej).
 - **„Mecz”, nie „gra”** (decyzja właściciela 2026-12-04, „mamy pomieszane pojęcia”):
@@ -1279,10 +1286,12 @@ gdzie go zostawił, zamiast zerować się do stanu początkowego.
   szkicem; wejście z linku obiektu/grupy to świadomy start od nowa.
 - **Data w przeszłości**: jeśli odtworzona data blokowałaby krok 2 (`isPast()`), podmieniana
   jest na jutro — reszta szkicu zostaje.
-- **Zapis dopiero po pierwszej realnej zmianie**: efekt zapisujący szkic pomija swoje
-  pierwsze uruchomienie po hydratacji (`useRef` `isFirstSave`) — bez tego zapisywał czyste
-  wartości domyślne przy samym wejściu na stronę, więc kolejna wizyta w oknie 12h TTL
-  pokazywała baner odtworzenia mimo braku jakiejkolwiek edycji.
+- **Zapis dopiero, gdy ktoś dotknął formularza** (od 2026-12-29): kliknięcie albo wpisanie
+  czegoś w `<form>` ustawia `dotkniety`. Wcześniej wystarczało, że wartość zmieniła się sama
+  po montażu, więc Mecz → Turniej → Mecz witało banerem o szkicu, którego nikt nie pisał.
+- **Kiedy pasek w ogóle się pokazuje** (`czyPokazacBanerSzkicu()`): gdy formularz otwiera się
+  od kroku 2 lub 3 albo gdy przy pierwszym wejściu szkic ma ponad 10 minut. Przy samym
+  przełączaniu zakładek wartości wracają po cichu.
 - **Pasek informacyjny**: jedna linia „Wróciliśmy do Twojego szkicu (N minut/godzin temu).
   Zacznij od nowa" + osobny krzyżyk. „Zacznij od nowa" czyści `localStorage` i resetuje
   formularz do stanu początkowego; krzyżyk tylko chowa baner na czas tej wizyty

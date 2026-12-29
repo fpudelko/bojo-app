@@ -855,6 +855,8 @@ export function terminNaKafel(
   liga = false,
   dzisiaj: Date = new Date(),
 ): TerminKafla {
+  // Only the creator's preview has no date yet.
+  if (!t.dataStartu) return { duze: '?', male: 'data', godzina: t.godzinaStartu ? bezSekund(t.godzinaStartu) : undefined };
   const miesiace = ['sty', 'lut', 'mar', 'kwi', 'maj', 'cze', 'lip', 'sie', 'wrz', 'paź', 'lis', 'gru'];
   const [r1, m1, d1] = t.dataStartu.split('-').map(Number);
   const [r2, m2, d2] = (t.dataKonca && t.dataKonca > t.dataStartu ? t.dataKonca : t.dataStartu).split('-').map(Number);

@@ -557,6 +557,19 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
 
+### 2026-12-29 — Kreator w Bojo: mecz i turniej z podglądem karty, jednakowy układ
+
+PROBLEM: przy przełączaniu między meczem a turniejem w kreatorze Bojo ekran przeskakiwał,
+a po powrocie do meczu pojawiał się komunikat o przywróconym szkicu, choć nikt nic nie wpisał.
+
+ROZWIĄZANIE BOJO: oba kreatory w Bojo mają ten sam układ (przełącznik, tytuł, sport, przycisk
+na dole), a przed publikacją pokazują kartę „Tak zobaczą to inni”, dokładnie taką jak na liście.
+Komunikat o szkicu meczu pojawia się tylko przy powrocie po dłuższej przerwie albo wtedy, gdy
+formularz otwiera się od dalszego kroku.
+
+MECHANIKA: `components/events/RamaKreatora.tsx`, `lib/podgladKreatora.ts`,
+`czyPokazacBanerSzkicu()` w `lib/eventDraft.ts`. Bez migracji.
+
 ### 2026-12-28 (7) — Zapis na mecz w Bojo z numerem telefonu potwierdzonym kodem SMS
 
 PROBLEM: organizator meczu w Bojo wymagał numeru telefonu, ale zapisujący mógł wpisać
@@ -677,17 +690,3 @@ zapisy; „Zapisy zamknięte” znaczy, że są wolne miejsca, ale zgłoszeń ju
 MECHANIKA: `czyLiga()` w `lib/rodzajTurnieju.ts`, `podsumujSezon()` i `terminNaKafel()`
 w `lib/turniejEtykiety.ts` (tam też `pelnaLista()`), `dolaczSezony()` w `lib/turnieje.ts`, `KartaTurnieju.tsx`,
 kolumny `turnieje.data_startu` i `data_konca`. Bez migracji.
-
-### 2026-12-24 — Turniej w Bojo: gotowy terminarz bez opisu generowania na górze
-
-PROBLEM: organizator turnieju w Bojo z zapisanym terminarzem widział nad meczami opis
-„Bojo ułoży mecze…” i duży przycisk „Wygeneruj terminarz od nowa”, jakby terminarza nie było.
-
-ROZWIĄZANIE BOJO: gdy terminarz istnieje, Ustawienia → Terminarz zaczynają się od
-przycisków „Przesuń terminarz”, „Dodaj przerwę”, „Zmień godziny”, „Wygeneruj od nowa”
-i listy meczów. Po kliknięciu „Wygeneruj od nowa” Bojo ostrzega, że godziny zmienione
-ręcznie przepadną, i pokazuje podgląd przed zapisem. Po pierwszym rozegranym meczu
-przycisk znika.
-
-MECHANIKA: `sekcjaGenerowania()`, `rozpocznijGenerowanie()` w `app/turnieje/[id]/panel/PanelClient.tsx`. Bez migracji.
-
