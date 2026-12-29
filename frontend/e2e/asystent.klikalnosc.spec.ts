@@ -90,7 +90,7 @@ test('rozmowa: dopytanie, boisko, prywatny czy publiczny, mecz utworzony', async
   });
   const okno = await otworz(page);
   await expect(okno.getByRole('heading', { name: 'Nowy mecz albo turniej' })).toBeVisible();
-  await expect(okno.getByText('Opisz go, a ja go utworzę.')).toBeInViewport({ ratio: 1 });
+  await expect(okno.getByText('Podaj szczegóły, ja go utworzę.')).toBeInViewport({ ratio: 1 });
   await expect(okno.locator('[data-przyklad-asystenta]')).toBeInViewport({ ratio: 1 });
   await zrzut(page, 'start');
   await napisz(okno, 'Siatkówka w czwartek na Rolnej');
@@ -227,7 +227,7 @@ test('klawiatura na telefonie: pole nad nią, strona nie prześwituje', async ({
     window.visualViewport!.dispatchEvent(new Event('resize'));
   });
   await expect(okno.locator('[data-przyklad-asystenta]')).toHaveCount(0);
-  await expect(okno.getByText('Opisz go, a ja go utworzę.')).toBeVisible();
+  await expect(okno.getByText('Podaj szczegóły, ja go utworzę.')).toBeVisible();
   await pole.pressSequentially('Turniej 16 stycznia od 9, hala w Pawłowicach, 7 drużyn, każdy z każdym');
   const ramka = (await pole.boundingBox())!;
   expect(ramka.height).toBeGreaterThan(60);

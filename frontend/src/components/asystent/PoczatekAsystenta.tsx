@@ -7,7 +7,7 @@ export default function PoczatekAsystenta({ zPrzykladem }: { zPrzykladem: boolea
   return (
     <div data-poczatek-asystenta>
       <p className="text-lg font-semibold leading-snug text-white">
-        Opisz go, a ja go utworzę.
+        Podaj szczegóły, ja go utworzę.
       </p>
 
       {zPrzykladem && (
