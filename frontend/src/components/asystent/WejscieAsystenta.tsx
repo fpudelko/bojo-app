@@ -1,7 +1,7 @@
 'use client';
 
 import { ChevronRight } from 'lucide-react';
-import { useAdmin } from '@/lib/admin';
+import { useAuth } from '@/lib/auth';
 import { ustawOknoAsystenta } from '@/lib/asystent/okno';
 import IkonaAsystenta from './IkonaAsystenta';
 
@@ -13,8 +13,8 @@ const TRESC = {
 /** Row above the form: the same conversation as the button in the header,
  *  offered where somebody is about to fill everything in by hand. */
 export default function WejscieAsystenta({ rodzaj }: { rodzaj: keyof typeof TRESC }) {
-  const admin = useAdmin();
-  if (!admin) return null;
+  const { user } = useAuth();
+  if (!user) return null;
   return (
     <button
       type="button"

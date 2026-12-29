@@ -214,15 +214,9 @@ export default function Header({
                   <PrzyciskAsystenta />
                   <NotificationBell />
                   {SHOW_TURNIEJE && <PrzyciskRozmow />}
-                  {isAdmin ? (
-                    <button type="button" onClick={() => ustawOknoAsystenta(true, 'nowy')} aria-label="Nowy mecz albo turniej" data-nowy-z-asystentem className={KLASA_NOWEGO}>
-                      <Plus className="w-4 h-4" /> Nowy
-                    </button>
-                  ) : (
-                    <Link href="/wydarzenia/nowe" className={KLASA_NOWEGO}>
-                      <Plus className="w-4 h-4" /> Nowy mecz
-                    </Link>
-                  )}
+                  <button type="button" onClick={() => ustawOknoAsystenta(true, 'nowy')} aria-label="Nowy mecz albo turniej" data-nowy-z-asystentem className={KLASA_NOWEGO}>
+                    <Plus className="w-4 h-4" /> Nowy
+                  </button>
                   <Link
                     href="/profil"
                     className="text-sm text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 max-w-[140px] truncate flex items-center gap-1.5 transition-colors"

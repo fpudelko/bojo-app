@@ -36,22 +36,22 @@ const MECZ = {
   sport: 'siatkówka', data: DATA, godzina: '20:30', miejsce: 'orlik Rolna Poznań', gracze: 12, cenaOdOsobyZl: 15,
 };
 
-async function wejdz(page: Page, { admin = true, odpowiedzi = [] as object[] } = {}) {
+async function wejdz(page: Page, { konto = true, odpowiedzi = [] as object[] } = {}) {
   const zapytania: Array<{ wiadomosci: { rola: string; tekst: string }[]; mecz?: unknown; boisko?: string }> = [];
   /** Rows sent to `events` and `turnieje`: what really gets created. */
   const zapisy: Record<string, unknown>[] = [];
   await page.addInitScript((sesja) => {
     localStorage.setItem('bojo_cookie_consent_v1', '1');
-    localStorage.setItem('sb-placeholder-auth-token', JSON.stringify(sesja));
-  }, SESJA);
+    if (sesja) localStorage.setItem('sb-placeholder-auth-token', JSON.stringify(sesja));
+  }, konto ? SESJA : null);
   await page.route('**/auth/v1/**', (r) => r.fulfill({ json: SESJA }));
   await page.route('**/rest/v1/**', (r) => {
     if (r.request().method() === 'POST' && /\/rest\/v1\/(events|turnieje)\?/.test(r.request().url())) zapisy.push(r.request().postDataJSON());
     if ((r.request().headers()['accept'] ?? '').includes('pgrst.object')) {
-      return r.fulfill({ json: { id: ID, display_name: 'Jan Testowy', is_admin: admin } });
+      return r.fulfill({ json: { id: ID, display_name: 'Jan Testowy', is_admin: false } });
     }
     const u = r.request().url();
-    if (u.includes('/profiles')) return r.fulfill({ json: [{ id: ID, display_name: 'Jan Testowy', is_admin: admin }] });
+    if (u.includes('/profiles')) return r.fulfill({ json: [{ id: ID, display_name: 'Jan Testowy', is_admin: false }] });
     if (u.includes('/fields')) return r.fulfill({ json: BOISKA });
     return r.fulfill({ headers: { 'content-range': '0-0/0' }, json: [] });
   });
@@ -242,13 +242,14 @@ test('klawiatura na telefonie: pole nad nią, strona nie prześwituje', async ({
   await expect(pole).not.toBeFocused();
 });
 
-test('bez roli admina nie ma ani przycisku, ani karty', async ({ page }) => {
-  await wejdz(page, { admin: false });
-  await page.goto('/wydarzenia/nowe');
-  await expect(page.getByRole('button', { name: /^Dalej/ }).first()).toBeVisible();
-  await expect(page.locator('[data-wejscie-asystenta]')).toHaveCount(0);
+test('bez konta nie ma asystenta, a plus prowadzi do formularza', async ({ page }) => {
+  await wejdz(page, { konto: false });
+  await page.goto('/wydarzenia');
+  await expect(page.getByRole('link', { name: 'Zaloguj' }).filter({ visible: true }).first()).toBeVisible();
   await expect(page.locator('[data-asystent-otworz]')).toHaveCount(0);
   await expect(page.locator('[data-nowy-z-asystentem]')).toHaveCount(0);
+  await page.goto('/wydarzenia/nowe');
+  await expect(page.locator('[data-wejscie-asystenta]')).toHaveCount(0);
 });
 
 test('tytuły ekranów mieszczą się w jednej linii obok ikon', async ({ page }) => {

@@ -3,7 +3,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const stan = vi.hoisted(() => ({
   uzytkownik: { id: 'u1' } as { id: string } | null,
-  admin: true as boolean | undefined,
   limit: { data: 29 as number | null, error: null as { code: string } | null },
   model: vi.fn(),
   rpc: vi.fn(),
@@ -12,7 +11,6 @@ const stan = vi.hoisted(() => ({
 vi.mock('@supabase/supabase-js', () => ({
   createClient: () => ({
     auth: { getUser: async () => ({ data: { user: stan.uzytkownik } }) },
-    from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { is_admin: stan.admin } }) }) }) }),
     rpc: async (n: string, a?: unknown) => { if (a) stan.rpc(n, a); else stan.rpc(n); return stan.limit; },
   }),
 }));
@@ -36,7 +34,7 @@ const odpowiedzModelu = (o: unknown, stop_reason = 'end_turn') => ({
 });
 
 beforeEach(() => {
-  stan.uzytkownik = { id: 'u1' }; stan.admin = true; stan.limit = { data: 29, error: null };
+  stan.uzytkownik = { id: 'u1' }; stan.limit = { data: 29, error: null };
   stan.model.mockReset().mockResolvedValue(odpowiedzModelu({ odpowiedz: 'Tak.', przyciski: [], link: 'brak', mecz: [], turniej: [] }));
   stan.rpc.mockReset();
   vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'https://x.supabase.co');
@@ -46,15 +44,10 @@ beforeEach(() => {
 });
 
 describe('POST /api/asystent: kto wchodzi', () => {
-  it('bez tokenu, ze złym tokenem i bez roli admina model nie rusza', async () => {
+  it('bez tokenu i ze złym tokenem model nie rusza', async () => {
     expect((await zapytaj(PYTANIE, null)).status).toBe(401);
     stan.uzytkownik = null;
     expect((await zapytaj(PYTANIE)).status).toBe(401);
-    stan.uzytkownik = { id: 'u1' };
-    for (const admin of [false, undefined]) {
-      stan.admin = admin;
-      expect((await zapytaj(PYTANIE)).status).toBe(403);
-    }
     expect(stan.rpc).not.toHaveBeenCalled();
     expect(stan.model).not.toHaveBeenCalled();
   });

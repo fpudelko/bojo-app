@@ -72,6 +72,7 @@ export default function PrywatnosePage() {
             <li>Wysyłka powiadomień o wydarzeniach (SMS, e-mail): wyłącznie za zgodą.</li>
             <li>Potwierdzenie numeru telefonu kodem SMS przy zapisie na mecz, który wymaga numeru.</li>
             <li>Prowadzenie statystyk aktywności gracza.</li>
+            <li>Odpowiadanie na pytania i przygotowanie meczu albo turnieju przez asystenta AI, gdy z niego korzystasz.</li>
             <li>Zapewnienie bezpieczeństwa Serwisu (rate limiting, logi).</li>
           </ul>
         </LegalSection>
@@ -105,11 +106,12 @@ export default function PrywatnosePage() {
               <strong>Google LLC</strong>: jako dostawca uwierzytelniania OAuth 2.0.
               Google może przetwarzać dane zgodnie z własną polityką prywatności.
             </li>
-            <li>
+            <li id="asystent" className="scroll-mt-20">
               <strong>Anthropic PBC</strong> (USA): dostawca modelu językowego, na którym
               działa asystent AI w Bojo. Dostaje treść wiadomości, które sam wpiszesz
-              albo wkleisz do asystenta, i nic więcej: bez Twojego imienia, adresu e-mail
-              i identyfikatora konta. Bojo nie zapisuje tych rozmów, liczy tylko liczbę
+              albo wkleisz do asystenta, i to, co z nich ustalono (np. wybrane boisko), a gdy
+              piszesz ze strony ekipy, także jej sport i boisko. Nie dostaje Twojego
+              imienia, adresu e-mail ani identyfikatora konta. Bojo nie zapisuje tych rozmów, liczy tylko liczbę
               wiadomości w danym dniu. Nie wklejaj danych, których nie chcesz przekazać.
             </li>
             <li>
