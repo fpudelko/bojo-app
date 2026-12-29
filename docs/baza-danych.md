@@ -633,7 +633,7 @@ na Cloudflare R2, konfiguracja jest poza Supabase, patrz `.env.example` (`R2_*`,
 `NEXT_PUBLIC_R2_PUBLIC_URL`) i `docs/domena.md`.
 
 **5. Dane.** Paczka `04-seedy.sql` wnosi już boiska (`seed-orliki.sql`), konta testowe
-(`test1..test10@example.com`, hasło `test1234`), konta organizatorów zakładane hasłem
+(`test1..test10@example.com`; hasło ustaw w pierwszej linii: `set bojo.haslo_testowe = '…';`), konta organizatorów zakładane hasłem
 oraz wydarzenia (`seed_test_data.sql`, `seed_test_groups.sql`, `seed_test_jan.sql`).
 Reszta seedów z „Dane testowe" niżej jest opcjonalna i wkleja się tak samo.
 
@@ -732,8 +732,7 @@ raz, a Vercel i tak dostaje własnego webhooka i buduje podgląd.
 
 1. Otwórz podgląd z dowolnego PR-a, DevTools → Network: zapytania mają lecieć na
    `<ref-dev>.supabase.co`, nie na produkcyjny adres.
-2. Zaloguj się kontem `test1@example.com` / `test1234` — konto istnieje TYLKO w dev,
-   więc udane logowanie samo w sobie jest dowodem.
+2. Zaloguj się kontem `test1@example.com` hasłem ustawionym na dev.
 3. Załóż mecz w podglądzie i sprawdź, że `bojo.pl/wydarzenia` go nie pokazuje.
 
 ### Utrzymanie: migracja idzie do DWÓCH baz
@@ -773,11 +772,11 @@ paczki — inaczej następne stawianie bazy od zera pominie twój plik.
 (Actions → Run workflow albo zmiana pliku `supabase/kopia-prod-na-dev.uruchom`
 na gałęzi `claude/**`). Przelewa boiska z Poznania, mecze, które się tam odbywają, i WSZYSTKIE
 turnieje (filtr po mieście gubił te bez boiska i miasta), ze składami, wynikami i drabinkami. Decyzja właściciela z 2026-12-04:
-**z anonimizacją**, bo dev jest dostępny z publicznych podglądów, a konta testowe
-mają wspólne hasło.
+**z anonimizacją**, bo dev jest dostępny z publicznych podglądów, a konta
+mogą mieć wspólne hasło.
 
 - Każda osoba z kopii dostaje na dev konto o tym samym id, adres
-  `prod-<8 znaków id>@example.com`, hasło `test1234` i zmyślone imię (stałe dla id).
+  `prod-<8 znaków id>@example.com`, hasło z sekretu `HASLO_KONT_DEV` (bez niego losowe) i zmyślone imię (stałe dla id).
   Prawdziwe e-maile i hasła z `auth.users` produkcji nie są czytane.
 - Czyszczone: telefony, e-maile gości, tokeny, kontakty drużyn turniejowych, notatki
   taktyczne, okładki turniejów. Nie kopiujemy rozmów, BLIK-ów, zaproszeń, próśb,
@@ -791,7 +790,7 @@ mają wspólne hasło.
 | Plik | Zawartość |
 |---|---|
 | `supabase/seed_test_data.sql` | 25 wydarzeń pokrywających wszystkie kombinacje ustawień (w tym oferty z rezerwy i propozycje składów). Bezpieczny do wielokrotnego użycia — czyści po markerze `[TEST]` w opisie |
-| `supabase/seed-test-users.sql` | Konta `test1..test10@example.com`, hasło `test1234` |
+| `supabase/seed-test-users.sql` | Konta `test1..test10@example.com`; hasło podaje się przy uruchomieniu, nie ma go w repo |
 
 Uruchamiane ręcznie w SQL Editor — albo, w komplecie, paczką `supabase/bundles/04-seedy.sql`.
 

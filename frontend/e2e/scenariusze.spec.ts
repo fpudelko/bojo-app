@@ -36,10 +36,12 @@ import { test, expect, type Locator, type Page } from '@playwright/test';
 // „nowych widoków". Jeśli któryś wygląda źle, to jest zwykły błąd do
 // naprawienia, a nie powód, żeby podważać wzorzec.
 
+// Drawn by the stack script (`stos-lokalny.sh`, `stos-bez-dockera.sh`).
+const HASLO = process.env.HASLO_TESTOWE ?? '';
 const KONTA = {
-  organizator: { email: 'test1@example.com', haslo: 'test1234' },
-  gracz:       { email: 'test6@example.com', haslo: 'test1234' },
-  drugiGracz:  { email: 'test7@example.com', haslo: 'test1234' },
+  organizator: { email: 'test1@example.com', haslo: HASLO },
+  gracz:       { email: 'test6@example.com', haslo: HASLO },
+  drugiGracz:  { email: 'test7@example.com', haslo: HASLO },
 };
 
 const MECZ = {
@@ -284,6 +286,7 @@ async function uspokoj(page: Page) {
  *  przejść tę samą drogą co człowiek. Gdyby logowanie się zepsuło, mamy to
  *  wiedzieć tutaj, a nie dowiadywać się z pominiętych testów. */
 async function zaloguj(page: Page, konto: { email: string; haslo: string }) {
+  if (!konto.haslo) throw new Error('Brak HASLO_TESTOWE: wczytaj zmienne wypisane przez skrypt stawiający stos.');
   await page.goto('/logowanie');
   await page.locator('input[type="email"]').first().fill(konto.email);
   await page.locator('input[type="password"]').first().fill(konto.haslo);
