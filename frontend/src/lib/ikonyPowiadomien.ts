@@ -140,6 +140,11 @@ export const IKONY: Record<string, IkonaPowiadomienia> = {
   // Próba zapisu z zagranicznym numerem (240): informacja dla administratora.
   zagraniczny_numer:          { Ikona: UserPlus,      klasa: 'bg-slate-100 text-slate-600',    rodzaj: 'Numer' },
   turniej_wynik_rozpatrzony:  { Ikona: CheckCircle,   klasa: 'bg-slate-100 text-slate-600',    rodzaj: 'Decyzja' },
+  // Sparingi (241). Niebieski tylko tam, gdzie kapitan ma zaakceptować rywala.
+  sparing_zgloszenie:         { Ikona: UserPlus,      klasa: 'bg-blue-50 text-blue-600',       rodzaj: 'Rywal' },
+  sparing_odpowiedz:          { Ikona: CheckCircle,   klasa: 'bg-slate-100 text-slate-600',    rodzaj: 'Decyzja' },
+  sparing_zmiana:             { Ikona: CalendarClock, klasa: 'bg-slate-100 text-slate-600',    rodzaj: 'Zmiana' },
+  sparing_odwolany:           { Ikona: CalendarX,     klasa: 'bg-red-50 text-red-600',         rodzaj: 'Odwołany' },
 };
 
 export const IKONA_DOMYSLNA: IkonaPowiadomienia = { Ikona: Bell, klasa: 'bg-slate-100 text-slate-500', rodzaj: 'Powiadomienie' };

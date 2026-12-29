@@ -1,5 +1,6 @@
 import { supabase } from './supabase';
 import type { AppNotification } from '@/types';
+import { pobierzMojeSparingi } from './sparingi';
 
 /** Typy powiadomień o WIADOMOŚCIACH — dostają własną ikonę/panel w dzwonku
  *  (`NotificationBell.tsx`, chmurka obok dzwonka) zamiast ginąć w tej samej
@@ -69,6 +70,7 @@ export function celPowiadomienia(n: AppNotification): string | null {
     if (n.type === 'turniej_prosba_do_druzyny') return `/turnieje/${n.turniejId}?tab=info`;
     return `/turnieje/${n.turniejId}?tab=druzyny`;
   }
+  if (n.sparingId) return `/sparingi/${n.sparingId}`;
   return TYP_NA_TRASE[n.type] ?? null;
 }
 
@@ -84,6 +86,7 @@ export function toNotif(row: any): AppNotification {
     claimToken: row.claim_token ?? undefined,
     groupId:   row.group_id ?? undefined,
     turniejId: row.turniej_id ?? undefined,
+    sparingId: row.sparing_id ?? undefined,
     readAt:    row.read_at ?? undefined,
     createdAt: row.created_at,
   };
@@ -100,7 +103,7 @@ export async function getMyNotifications(limit = 20): Promise<AppNotification[]>
 }
 
 /** Typy powiadomień, które proszą użytkownika o zrobienie czegoś. */
-export const WYMAGA_AKCJI = new Set(['prosba_o_dolaczenie', 'reserve_claim_offered', 'pytanie_o_udzial', 'zaproszenie_na_mecz', 'turniej_zgloszenie_druzyny', 'turniej_prosba_do_druzyny']);
+export const WYMAGA_AKCJI = new Set(['prosba_o_dolaczenie', 'reserve_claim_offered', 'pytanie_o_udzial', 'zaproszenie_na_mecz', 'turniej_zgloszenie_druzyny', 'turniej_prosba_do_druzyny', 'sparing_zgloszenie']);
 
 /**
  * Które z tych powiadomień mają jeszcze COŚ DO ZROBIENIA.
@@ -125,6 +128,7 @@ export const WYMAGA_AKCJI = new Set(['prosba_o_dolaczenie', 'reserve_claim_offer
  *     Ziarnistość jest per turniej, nie per zgłoszenie — tak samo jak
  *     `prosba_o_dolaczenie` pyta „czy w tym MECZU jest coś do zrobienia",
  *     nie „czy dokładnie TA prośba wciąż czeka".
+ *   - `sparing_zgloszenie` (241) — czy w tym sparingu czeka jeszcze drużyna.
  *
  * Zwraca zbiór identyfikatorów powiadomień, które są nadal otwarte. Błąd
  * zapytania oznacza `null` — wywołujący ma wtedy zostawić dotychczasowy
@@ -134,7 +138,7 @@ export async function otwarteSprawy(
   userId: string,
   powiadomienia: AppNotification[],
 ): Promise<Set<string> | null> {
-  const doSprawdzenia = powiadomienia.filter((n) => WYMAGA_AKCJI.has(n.type) && (n.eventId || n.turniejId));
+  const doSprawdzenia = powiadomienia.filter((n) => WYMAGA_AKCJI.has(n.type) && (n.eventId || n.turniejId || n.sparingId));
   if (doSprawdzenia.length === 0) return new Set();
 
   const turnieje = Array.from(new Set(
@@ -161,7 +165,7 @@ export async function otwarteSprawy(
   ));
 
   try {
-    const [prosby, oferty, udzial, odmowy, zgloszeniaTurniejowe, prosbyTurniejowe] = await Promise.all([
+    const [prosby, oferty, udzial, odmowy, zgloszeniaTurniejowe, prosbyTurniejowe, sparingi] = await Promise.all([
       meczeProsb.length
         ? supabase.from('event_participants').select('event_id')
             .eq('pending_approval', true).in('event_id', meczeProsb)
@@ -188,8 +192,12 @@ export async function otwarteSprawy(
         ? supabase.from('turniej_prosby').select('turniej_id')
             .eq('status', 'czeka').neq('user_id', userId).in('turniej_id', turniejeProsb)
         : Promise.resolve({ data: [], error: null }),
+      // Zgłoszeń do sparingu nie da się czytać wprost (241), liczy je baza.
+      doSprawdzenia.some((n) => n.type === 'sparing_zgloszenie')
+        ? pobierzMojeSparingi().catch(() => null)
+        : Promise.resolve([]),
     ]);
-    if (prosby.error || oferty.error || udzial.error || odmowy.error || zgloszeniaTurniejowe.error) return null;
+    if (prosby.error || oferty.error || udzial.error || odmowy.error || zgloszeniaTurniejowe.error || !sparingi) return null;
 
     const zProsbami = new Set((prosby.data ?? []).map((r: any) => r.event_id as string));
     const zOfertami = new Set((oferty.data ?? []).map((r: any) => r.event_id as string));
@@ -205,6 +213,8 @@ export async function otwarteSprawy(
       (prosbyTurniejowe.error ? [] : prosbyTurniejowe.data ?? []).map((r: any) => r.turniej_id as string),
     );
 
+    const zCzekajacymiRywalami = new Set(sparingi.filter((x) => x.ileCzeka > 0).map((x) => x.id));
+
     return new Set(
       doSprawdzenia
         .filter((n) => {
@@ -212,6 +222,7 @@ export async function otwarteSprawy(
           if (n.type === 'reserve_claim_offered') return zOfertami.has(n.eventId!);
           if (n.type === 'turniej_zgloszenie_druzyny') return zNieprzyjetymiDruzynami.has(n.turniejId!);
           if (n.type === 'turniej_prosba_do_druzyny') return zCzekajacymiProsbami.has(n.turniejId!);
+          if (n.type === 'sparing_zgloszenie') return zCzekajacymiRywalami.has(n.sparingId!);
           return !zOdpowiedzia.has(n.eventId!);
         })
         .map((n) => n.id),

@@ -283,6 +283,31 @@ export const RODZAJE_POWIADOMIEN: RodzajPowiadomienia[] = [
     nazwa: 'Decyzja o zgłoszonym wyniku',
     opis: 'Organizator zatwierdził albo odrzucił wynik, który zgłosiłeś',
   },
+  // Sparingi (migracja 241). Na liście tylko dla tych, którzy je widzą.
+  {
+    typ: 'sparing_zgloszenie',
+    nazwa: 'Drużyna chce zagrać sparing',
+    opis: 'Rywal zgłosił się do Twojego ogłoszenia i czeka na akceptację',
+    wazne: true,
+  },
+  {
+    typ: 'sparing_odpowiedz',
+    nazwa: 'Odpowiedź w sprawie sparingu',
+    opis: 'Kapitan odpowiedział na zgłoszenie Twojej drużyny',
+    wazne: true,
+  },
+  {
+    typ: 'sparing_zmiana',
+    nazwa: 'Zmiana w sparingu',
+    opis: 'Nowy termin, miejsce albo koszt, albo rywal zrezygnował',
+    wazne: true,
+  },
+  {
+    typ: 'sparing_odwolany',
+    nazwa: 'Sparing odwołany',
+    opis: 'Sparing, na który umówiła się Twoja drużyna, się nie odbędzie',
+    wazne: true,
+  },
   // Niestandardowe zasady (migracja 230).
   {
     typ: 'turniej_prosba_o_zasady',

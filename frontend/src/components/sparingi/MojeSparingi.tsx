@@ -1,0 +1,34 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { withCount } from '@/lib/plural';
+import { pobierzMojeSparingi, useSparingi, type MojSparing } from '@/lib/sparingi';
+import KartaSparingu from './KartaSparingu';
+
+/** "Twoje sparingi" on /moje-gry: the ones I organise and the ones I applied to.
+ *  Nothing at all when there are none. */
+export default function MojeSparingi() {
+  const widzi = useSparingi();
+  const [moje, setMoje] = useState<MojSparing[]>([]);
+  useEffect(() => {
+    if (!widzi) { setMoje([]); return; }
+    let aktualne = true;
+    pobierzMojeSparingi().then((l) => { if (aktualne) setMoje(l); }).catch(() => undefined);
+    return () => { aktualne = false; };
+  }, [widzi]);
+
+  if (moje.length === 0) return null;
+  return (
+    <section className="space-y-2.5" aria-label="Twoje sparingi">
+      <h2 className="font-display text-base font-bold text-ink">Twoje sparingi</h2>
+      {moje.map((s) => <KartaSparingu key={s.id} s={s} href={`/sparingi/${s.id}`} rywal={s.rywal} stopka={<Stopka s={s} />} />)}
+    </section>
+  );
+}
+
+function Stopka({ s }: { s: MojSparing }) {
+  const niebieska = 'mt-1 rounded-full bg-blue-500/15 px-2.5 py-1 text-xs font-semibold text-blue-200';
+  if (s.ileCzeka > 0) return <span className={niebieska}>{withCount(s.ileCzeka, 'zgłoszenie czeka', 'zgłoszenia czekają', 'zgłoszeń czeka')} na akceptację</span>;
+  if (s.mojeZgloszenie === 'czeka') return <span className={niebieska}>Czeka na akceptację</span>;
+  return s.rywal ? null : <span className="mt-1 text-[13px] font-bold text-accent-500">Brakuje rywala</span>;
+}

@@ -23,6 +23,10 @@ Decyzja właściciela (2026-12-28): na mecz z wymaganym numerem wchodzi się z n
 | Awaria bramki | zapis przechodzi, organizator widzi „niepotwierdzony”. Wyczerpany limit całego Bojo działa tak samo i zgłasza się w `/admin`. Limit na numer NIE otwiera zapisów |
 | Numery zagraniczne | odmowa z prośbą, żeby dopisał organizator. Administratorzy dostają powiadomienie z krajem (`240`). Kraje dokładamy, gdy pojawi się taki gracz: Niemcy 0,45 zł, Ukraina 0,70 zł za SMS (2026-12-29); wtedy z osobnym limitem |
 
+**Sparingi (`241`):** kod potwierdzają obaj kapitanowie, także organizator, bo nie ma nikogo,
+kto by go dopisał. `wyslij_kod_kapitana()` działa bez meczu i tylko dla konta; rdzeń, limity
+i potwierdzenie są wspólne z meczem, więc kto potwierdził numer raz, nie robi tego ponownie.
+
 **Słaby punkt, świadomie:** kto wyczerpie dzienny limit Bojo, ten wyłączy kody wszystkim do
 końca doby. Zamknięcie zapisów na wszystkie mecze byłoby gorsze.
 

@@ -39,7 +39,11 @@ ekrany w `ekrany/*.tsx`. Wszystko statyczne: zero zapytań do bazy, dane zmyślo
   akceptacja i komplet, pomarańczowy nowość (kropka), szary zamknięte zapisy, zielona
   liczba meczów. Czerwony wyłącznie przy usuwaniu i odwoływaniu.
 
-## Sparingi (makieta 2026-12-28, funkcja NIE istnieje)
+## Sparingi (makieta 2026-12-28, zatwierdzona 2026-12-29)
+
+**Krok 1 zbudowany, na razie tylko dla adminów** (ogłoszenia, zgłoszenia, kody dla kapitanów):
+[funkcje.md](./funkcje.md#sparingi-drużyna-szuka-rywala-tylko-admin-od-2026-12-29).
+Składy obu drużyn (krok 2) oraz „zapisz jako ekipę” i alerty (krok 3) są wyłącznie w makiecie.
 
 Ekrany `sparing-*` (`ekrany/sparingi.tsx`) to projekt nowej funkcji, nie nowy wygląd.
 Ustalone z właścicielem: ogłoszenia stoją między otwartymi meczami w „Szukaj”, wszystkie
@@ -66,10 +70,7 @@ jak w zwykłym meczu. Domyślnie WŁĄCZONY (decyzja właściciela). Numer potwi
 z SMS-a OBAJ kapitanowie (nie zawodnicy), raz na konto: ogłaszający przy publikacji, rywal
 przy zgłoszeniu. Ogłaszający widzi numer przy zgłoszeniu, rywal dopiero po akceptacji.
 
-Kody SMS działają od 2026-12-28 (`236`, `239`), ale tylko przy ZAPISIE NA MECZ. Do sparingu
-trzeba dołożyć: wysyłkę kodu bez istniejącego meczu (ogłaszający potwierdza numer, zanim
-ogłoszenie powstanie; dziś `wyslij_kod_telefonu()` wymaga `event_id`), wymóg także dla
-organizatora (`pilnuj_wymaganego_telefonu()` go pomija) i sprawdzenie przy zgłoszeniu drużyny.
+Kody dla kapitanów działają od `241` ([sms-plan.md](./sms-plan.md) §0).
 Potwierdzenie konta, okno z kodem i limity są wspólne: kto potwierdził numer w meczu,
 nie robi tego drugi raz.
 

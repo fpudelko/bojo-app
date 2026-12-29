@@ -11,7 +11,7 @@ const WYKLUCZONE = [
   '/wydarzenia/nowe', '/wydarzenia/*/edytuj', '/grupy/nowe', '/grupy/*/edytuj',
   // `/turnieje` zeszło stąd 2026-11-30 razem z włączeniem `SHOW_TURNIEJE`
   // (było od 2026-09-17). Kreator, panel i zgłoszenie zostają za logowaniem.
-  '/turnieje/nowe', '/tv', '/turnieje/*/panel', '/turnieje/*/zglos',
+  '/turnieje/nowe', '/sparingi/', '/tv', '/turnieje/*/panel', '/turnieje/*/zglos',
   '/cykliczne', '/obiekt', '/rezerwacje', '/gracz/', '/makiety',
 ];
 

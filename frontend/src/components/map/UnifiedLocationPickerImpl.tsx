@@ -294,7 +294,7 @@ export default function UnifiedLocationPickerImpl({ sport, value, onChange }: Pr
           onChange={(e) => setSearch(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleGeocode(); } }}
           placeholder="Szukaj adresu lub nazwy miejsca…"
-          className="flex-1 px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white/95 backdrop-blur-sm shadow focus:outline-none focus:ring-2 focus:ring-primary-500"
+          className="min-w-0 flex-1 px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white/95 backdrop-blur-sm shadow focus:outline-none focus:ring-2 focus:ring-primary-500"
         />
         <button
           type="button"

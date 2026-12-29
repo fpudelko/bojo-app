@@ -10,25 +10,29 @@ import { potwierdzenieGoscia, sprawdzKod, stanKodu, wyslijKod, zapamietajPotwier
 export type WynikPotwierdzenia = { ok: true; potwierdzenie: string | null } | { ok: false };
 
 interface Pytanie {
-  eventId: string;
+  eventId: string | null;
   numer: string;
   id: string;
   za: number;
   koniec: (w: WynikPotwierdzenia) => void;
 }
 
+/** A match has an organiser who can add the person by hand, a sparing (`null`) does not. */
+const wyjscie = (eventId: string | null) => (eventId ? ' albo poproś organizatora, żeby Cię dopisał.' : '.');
+
 /**
- * „Potwierdź numer kodem" jako jedno pytanie: `await potwierdz(mecz, numer)`.
+ * „Potwierdź numer kodem" jako jedno pytanie: `await potwierdz(mecz, numer)`
+ * (`null` zamiast meczu: kapitan w sparingu).
  * Wraca od razu, gdy kod nie jest potrzebny (kody wyłączone, numer już
  * potwierdzony, awaria bramki). Rzuca zdanie do pokazania przy numerze.
  */
 export function usePotwierdzenieNumeru() {
   const [pytanie, setPytanie] = useState<Pytanie | null>(null);
 
-  const potwierdz = useCallback(async (eventId: string, numer: string): Promise<WynikPotwierdzenia> => {
+  const potwierdz = useCallback(async (eventId: string | null, numer: string): Promise<WynikPotwierdzenia> => {
     const w = await wyslijKod(eventId, numer);
-    if (w.stan === 'zly_numer') throw new Error('Kod wysyłamy tylko na polskie numery komórkowe. Podaj taki numer albo poproś organizatora, żeby Cię dopisał.');
-    if (w.stan === 'limit') throw new Error('Za dużo prób z kodem. Spróbuj później albo poproś organizatora, żeby Cię dopisał.');
+    if (w.stan === 'zly_numer') throw new Error(`Kod wysyłamy tylko na polskie numery komórkowe. Podaj taki numer${wyjscie(eventId)}`);
+    if (w.stan === 'limit') throw new Error(`Za dużo prób z kodem. Spróbuj później${wyjscie(eventId)}`);
     if (w.stan !== 'wyslany') return { ok: true, potwierdzenie: potwierdzenieGoscia(numer) };
     return new Promise((koniec) => setPytanie({ eventId, numer, id: w.id, za: w.za, koniec }));
   }, []);
@@ -99,7 +103,7 @@ function OknoKodu({ pytanie, onKoniec }: { pytanie: Pytanie; onKoniec: (w: Wynik
     const w = await wyslijKod(eventId, numer).catch(() => ({ stan: 'limit' as const }));
     setBusy(false);
     if (w.stan === 'wyslany') { setId(w.id); setZa(w.za); return; }
-    if (w.stan === 'limit') { setBlad('Na dziś to już wszystkie kody na ten numer. Poproś organizatora, żeby Cię dopisał.'); return; }
+    if (w.stan === 'limit') { setBlad(`Na dziś to już wszystkie kody na ten numer. ${eventId ? 'Poproś organizatora, żeby Cię dopisał.' : 'Spróbuj jutro.'}`); return; }
     onKoniec({ ok: true, potwierdzenie: potwierdzenieGoscia(numer) });
   };
 

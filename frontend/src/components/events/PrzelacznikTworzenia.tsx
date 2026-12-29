@@ -1,19 +1,25 @@
+'use client';
+
 import Link from 'next/link';
 import { clsx } from 'clsx';
+import { useSparingi } from '@/lib/sparingi';
 
 /**
  * "Mecz | Turniej" at the top of both creators (Jachu's idea, 2026-12-05):
  * the centre "+" opens the match creator straight away, so creating a match
  * costs no extra tap, and a tournament is one switch away. Links, not state:
- * the two creators are separate routes with their own forms.
+ * the creators are separate routes with their own forms. "Sparing" shows only to
+ * those the feature is open to (`useSparingi`).
  */
-export default function PrzelacznikTworzenia({ aktywny }: { aktywny: 'mecz' | 'turniej' }) {
+export default function PrzelacznikTworzenia({ aktywny }: { aktywny: 'mecz' | 'sparing' | 'turniej' }) {
+  const sparingi = useSparingi();
   const opcje = [
     { klucz: 'mecz', etykieta: 'Mecz', href: '/wydarzenia/nowe' },
+    ...(sparingi ? [{ klucz: 'sparing', etykieta: 'Sparing', href: '/sparingi/nowy' }] as const : []),
     { klucz: 'turniej', etykieta: 'Turniej', href: '/turnieje/nowe' },
   ] as const;
   return (
-    <nav aria-label="Co tworzysz" className="mb-5 grid grid-cols-2 gap-1 rounded-[14px] bg-slate-800 p-1">
+    <nav aria-label="Co tworzysz" className={clsx('mb-5 grid gap-1 rounded-[14px] bg-slate-800 p-1', sparingi ? 'grid-cols-3' : 'grid-cols-2')}>
       {opcje.map((o) => (
         <Link
           key={o.klucz}

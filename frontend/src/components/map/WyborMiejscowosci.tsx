@@ -133,7 +133,7 @@ export default function WyborMiejscowosci({
           }}
           placeholder="Miejscowość albo kod pocztowy"
           aria-label="Miejscowość albo kod pocztowy"
-          className="h-11 w-full rounded-xl border border-slate-300 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
+          className="h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
         />
       </PrzyciskMojaLokalizacja>
       {popularneMiasta && fraza.trim().length < 2 && (
