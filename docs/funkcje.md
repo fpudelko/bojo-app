@@ -153,7 +153,7 @@ ludzi → zmień oba miejsca.** Ludziom pokazujemy to dopiero po kroku 2 (skład
 
 Reguły → [domena.md](./domena.md#sparingi-241). Makieta i ustalenia → [makiety.md](./makiety.md).
 
-## Asystent AI „Napisz, co mam zrobić” (tylko admin, od 2026-12-28)
+## Asystent AI (tylko admin, od 2026-12-28)
 
 Tworzy mecz albo turniej z rozmowy i odpowiada na pytania o Bojo. **Dopytuje o to, co
 konieczne, a powstaje to dopiero po kliknięciu „Utwórz mecz” / „Utwórz turniej”** na
