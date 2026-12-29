@@ -421,6 +421,7 @@ export interface AppNotification {
   claimToken?: string;
   groupId?: string; // 093 — powiadomienia bez meczu (np. ogłoszenie na tablicy)
   turniejId?: string; // 145 — powiadomienia turniejowe (zgłoszenie drużyny, wynik…)
+  sparingId?: string; // 241
   readAt?: string;
   createdAt: string;
 }

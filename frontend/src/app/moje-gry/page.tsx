@@ -19,6 +19,7 @@ import PustyStanMeczow from '@/components/home/dashboard/PustyStanMeczow';
 import { useMyInvites } from '@/lib/useMyInvites';
 import ZaproszeniaTurniejowe from '@/components/turnieje/ZaproszeniaTurniejowe';
 import MojeTurniejeSekcja from '@/components/turnieje/MojeTurniejeSekcja';
+import MojeSparingi from '@/components/sparingi/MojeSparingi';
 import KartaTurniejuNaZywo, { useTurniejeNaPasek } from '@/components/turnieje/KartaTurniejuNaZywo';
 import EkranLadowania from '@/components/ui/EkranLadowania';
 import TytulEkranu from '@/components/layout/TytulEkranu';
@@ -231,6 +232,7 @@ function MojeGryContent() {
                 ))}
               </section>
             )}
+            <MojeSparingi />
             {/* Watched matches: their own section, because next to real
                 sign-ups they would read as "I'm in". */}
             {observing.length > 0 && (

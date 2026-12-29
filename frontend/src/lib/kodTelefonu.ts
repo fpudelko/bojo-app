@@ -26,10 +26,13 @@ export function zapamietajPotwierdzenie(numer: string, potwierdzenie: string): v
   try { localStorage.setItem(KLUCZ, JSON.stringify({ numer, potwierdzenie })); } catch { /* tryb prywatny */ }
 }
 
-export async function wyslijKod(eventId: string, numer: string): Promise<StanWyslania> {
-  const { data, error } = await supabase.rpc('wyslij_kod_telefonu', {
-    p_event_id: eventId, p_telefon: numer, p_potwierdzenie: potwierdzenieGoscia(numer),
-  });
+/** `eventId === null`: kapitan drużyny w sparingu (`241`), bez meczu i tylko z kontem. */
+export async function wyslijKod(eventId: string | null, numer: string): Promise<StanWyslania> {
+  const { data, error } = eventId === null
+    ? await supabase.rpc('wyslij_kod_kapitana', { p_telefon: numer })
+    : await supabase.rpc('wyslij_kod_telefonu', {
+      p_event_id: eventId, p_telefon: numer, p_potwierdzenie: potwierdzenieGoscia(numer),
+    });
   // Nieudane pytanie nie zamyka zapisu: jeśli kod naprawdę jest wymagany,
   // odbije go baza i powie dlaczego.
   if (error || !data?.stan) return { stan: 'niepotrzebny' };

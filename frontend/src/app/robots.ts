@@ -58,6 +58,8 @@ const DISALLOW = [
   '/grupy/nowe',
   '/grupy/*/edytuj',
   '/turnieje/nowe',
+  // Sparingi: na razie tylko dla administratorów (241).
+  '/sparingi/',
   // Krótki adres tablicy na telewizor (2026-11-30): narzędzie, nie treść.
   '/tv',
   '/turnieje/*/panel',

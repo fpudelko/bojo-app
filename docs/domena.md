@@ -643,6 +643,27 @@ kolumnę. TypeScript tego nie złapie: obiekt insertu nie jest typowany schemate
   powtarza `lib/rezerwacjaGracza.ts` (60 dni, start co pół godziny).
 - **Obłożenie** liczy tylko potwierdzone; blokada zdejmuje godziny z mianownika.
 
+## Sparingi (241)
+
+Sparing to osobny byt, nie mecz: ma dwie drużyny i kapitana po każdej stronie, a wspólna
+pula miejsc z meczu by tego nie udźwignęła.
+
+- **Wystawia osoba, nie ekipa.** `druzyna` to zwykły tekst; ekipa tylko podpowiada nazwę.
+- **Stany ogłoszenia:** `otwarty` → `dogadany` (jest rywal) albo `odwolany`. Rezygnacja
+  przyjętego rywala cofa je do `otwarty`. „Minął” nie jest stanem, tylko wynikiem daty
+  (`sparing_minal()`): po starcie meczu, a bez terminu po 30 dniach.
+- **Stany zgłoszenia:** `czeka`, `przyjete`, `odrzucone`, `wycofane`, `zajety`. Akceptacja
+  jednej drużyny zmienia pozostałe na `zajety`. Po rezygnacji rywala mogą zgłosić się znowu;
+  `odrzucone` jest ostateczne.
+- **Termin albo jest pełny, albo go nie ma.** Z datą: godzina, boisko, koszt od drużyny.
+  Bez daty: okolica, promień, pora i koszt na pół. Terminu uzgodnionego z rywalem nie da się
+  zmienić na „do ustalenia”.
+- **Numery.** Ogłaszający widzi numer przy zgłoszeniu, rywal jego numer dopiero po
+  akceptacji. Przy `wymaga_telefonu` potwierdzają obaj kapitanowie; gdy SMS-y nie działają,
+  baza przepuszcza, a przy numerze stoi „nr niepotwierdzony”.
+- **Tabele są zamknięte dla przeglądarki.** Odczyt i zapis idą przez funkcje, które same
+  przycinają odpowiedź do tego, co dana osoba ma widzieć. Testy: `supabase/test/sparingi.sql`.
+
 ## Płatności
 
 `lib/payments.ts`. Organizator wybiera akceptowane metody (`blik`, `gotowka`, `inne`)

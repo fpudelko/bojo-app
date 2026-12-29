@@ -39,6 +39,43 @@ ekrany w `ekrany/*.tsx`. Wszystko statyczne: zero zapytań do bazy, dane zmyślo
   akceptacja i komplet, pomarańczowy nowość (kropka), szary zamknięte zapisy, zielona
   liczba meczów. Czerwony wyłącznie przy usuwaniu i odwoływaniu.
 
+## Sparingi (makieta 2026-12-28, zatwierdzona 2026-12-29)
+
+**Krok 1 zbudowany, na razie tylko dla adminów** (ogłoszenia, zgłoszenia, kody dla kapitanów):
+[funkcje.md](./funkcje.md#sparingi-drużyna-szuka-rywala-tylko-admin-od-2026-12-29).
+Składy obu drużyn (krok 2) oraz „zapisz jako ekipę” i alerty (krok 3) są wyłącznie w makiecie.
+
+Ekrany `sparing-*` (`ekrany/sparingi.tsx`) to projekt nowej funkcji, nie nowy wygląd.
+Ustalone z właścicielem: ogłoszenia stoją między otwartymi meczami w „Szukaj”, wszystkie
+sporty z filtrów, na start drużyny 18+. Ogłoszenie wystawia OSOBA i podaje samą nazwę
+drużyny; istniejąca ekipa jest tylko skrótem, który tę nazwę wypełnia.
+
+**Nie wciskamy ekipy** (uwaga właściciela po pierwszej wersji). Kapitan zbiera SKŁAD na ten
+sparing: osobny link dla swoich, limit miejsc na stronę, dopisywanie ręczne, także zanim
+znajdzie się rywal. „Zapisz ten skład jako ekipę” to jedna cicha linijka pod składem,
+widoczna dopiero, gdy zebrała się ponad połowa. Nie ma jej w formularzu, po publikacji ani
+w oknie akceptacji. Wniosek dla budowy: dwa składy z osobnymi limitami i kapitanami
+należą do PIERWSZEJ wersji, zwykły mecz ze wspólną pulą nie wystarczy.
+
+**Strona sparingu to strona meczu** (prośba właściciela 2026-12-28): ten sam szkielet co
+`EventDetailClient` we wszystkich trzech widokach (obcy kapitan, organizator, zawodnik).
+Różnice tylko tam, gdzie muszą być: tytuł z dwiema drużynami, zgłoszenia
+DRUŻYN w miejscu próśb o dołączenie, jedna duża karta naraz („Brakuje rywala”, potem
+„Brakuje N”). „Zagramy” jest niebieskie jak „Poproś o miejsce”, bo wymaga akceptacji.
+**Drużyny nie widzą nawzajem składu ani liczby
+zapisanych**, w obie strony. W tekstach zgłoszenie się „akceptuje”, nie „wybiera rywala”.
+
+**„Tylko z potwierdzonym numerem telefonu”**: przełącznik w formularzu i pod zębatką, nazwa
+jak w zwykłym meczu. Domyślnie WŁĄCZONY (decyzja właściciela). Numer potwierdzają kodem
+z SMS-a OBAJ kapitanowie (nie zawodnicy), raz na konto: ogłaszający przy publikacji, rywal
+przy zgłoszeniu. Ogłaszający widzi numer przy zgłoszeniu, rywal dopiero po akceptacji.
+
+Kody dla kapitanów działają od `241` ([sms-plan.md](./sms-plan.md) §0).
+Potwierdzenie konta, okno z kodem i limity są wspólne: kto potwierdził numer w meczu,
+nie robi tego drugi raz.
+
+Istniejące alerty nie wysyłają sparingów bez zgody.
+
 ## Otwarte decyzje
 
 - Ciemny motyw dla całej aplikacji czy tylko dla landingu i tablicy meczu.
