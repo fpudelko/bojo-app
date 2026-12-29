@@ -2,20 +2,22 @@
 
 import { useEffect, useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, CalendarDays, MessageCircle, Share2 } from 'lucide-react';
+import { CalendarDays, MessageCircle, Share2 } from 'lucide-react';
 import Header from '@/components/layout/Header';
+import Button from '@/components/ui/Button';
 import PoleDaty from '@/components/ui/PoleDaty';
 import TimeSelect from '@/components/ui/TimeSelect';
 import ToggleRow from '@/components/ui/ToggleRow';
 import UnifiedLocationPicker, { type LocationResult } from '@/components/map/UnifiedLocationPicker';
 import WyborMiejscowosci from '@/components/map/WyborMiejscowosci';
 import PrzelacznikTworzenia from '@/components/events/PrzelacznikTworzenia';
+import { GLOWNA_KREATORA, PasekAkcji, PasekKreatora, PodgladKarty, TYTUL_KREATORA, WyborSportu } from '@/components/events/RamaKreatora';
 import { HideBottomNav } from '@/lib/bottomNavVisibility';
 import { terazWPolsce, czyPrzedStartemWPolsce } from '@/lib/czasPolski';
 import { useWstecz } from '@/lib/historia';
 import { kodyDostepne } from '@/lib/kodTelefonu';
 import type { Miejscowosc } from '@/lib/miejscowosci';
-import { FOCUS_SPORTS, sportEmoji, sportLabel } from '@/lib/sports';
+import { FOCUS_SPORTS } from '@/lib/sports';
 import { useToast } from '@/lib/toast';
 import { miastoMeczu, nazwaZAdresu } from '@/lib/utils';
 import { FORMATY, KIEDY, POZIOMY, udostepnijSparing, zapiszSparing, type DaneSparingu, type Kiedy, type Sparing } from '@/lib/sparingi';
@@ -52,6 +54,24 @@ function Grupa({ tytul, children }: { tytul: string; children: ReactNode }) {
   );
 }
 
+/** A number typed by hand after "Inny". Empty is `null`, checked on save. */
+function PoleLiczby({ etykieta, wartosc, ustaw, przyklad, dopisek }: { etykieta: string; wartosc: number | null; ustaw: (n: number | null) => void; przyklad: string; dopisek: string }) {
+  return (
+    <div className="flex items-center gap-3 font-normal">
+      <input
+        inputMode="numeric"
+        autoFocus={wartosc === null}
+        value={wartosc ?? ''}
+        onChange={(e) => { const cyfry = e.target.value.replace(/\D/g, '').slice(0, 3); ustaw(cyfry ? Number(cyfry) : null); }}
+        aria-label={etykieta}
+        placeholder={przyklad}
+        className={`${POLE} max-w-[8rem]`}
+      />
+      <span className="text-[15px] text-slate-300">{dopisek}</span>
+    </div>
+  );
+}
+
 /** The switch promises a CONFIRMED number only while SMS codes are on. */
 export function useOpcjaNumeru(): { label: string; desc: string } {
   const [kody, setKody] = useState(false);
@@ -74,10 +94,12 @@ export default function FormularzSparingu({ sparing }: { sparing?: Sparing }) {
   const [druzyna, setDruzyna] = useState(sparing?.druzyna ?? '');
   const [sport, setSport] = useState(sparing?.sport ?? FOCUS_SPORTS[0]);
   const [naStrone, setNaStrone] = useState<number | null>(sparing ? sparing.naStrone : FORMATY[FOCUS_SPORTS[0]][0]);
+  const [innyFormat, setInnyFormat] = useState(!!sparing && !FORMATY[sparing.sport]?.includes(sparing.naStrone ?? 0));
   const [staly, setStaly] = useState(sparing ? !!sparing.data : true);
   const [data, setData] = useState(sparing?.data ?? '');
   const [godzina, setGodzina] = useState(sparing?.godzina ?? '18:00');
-  const [czasMin, setCzasMin] = useState(sparing?.czasMin ?? 90);
+  const [czasMin, setCzasMin] = useState<number | null>(sparing?.czasMin ?? 90);
+  const [innyCzas, setInnyCzas] = useState(!!sparing && !CZASY.includes(sparing.czasMin));
   const [miejsce, setMiejsce] = useState<LocationResult>(sparing?.data
     ? { venue: null, lat: sparing.lat, lng: sparing.lng, address: sparing.adres ?? sparing.miejsce }
     : { venue: null, lat: null, lng: null, address: '' });
@@ -121,9 +143,11 @@ export default function FormularzSparingu({ sparing }: { sparing?: Sparing }) {
 
   const brak = (): string | null => {
     if (druzyna.trim().length < 2) return 'Podaj nazwę drużyny.';
+    if (!naStrone || naStrone > 15) return 'Wpisz, ilu graczy ma drużyna na boisku (od 1 do 15).';
     if (!staly) return !okolica || okolica.nazwa === MOJA_POZYCJA ? 'Podaj miejscowość.' : null;
     if (!data) return 'Wybierz datę.';
     if (!czyPrzedStartemWPolsce(data, godzina)) return 'Ten termin już minął.';
+    if (!czasMin || czasMin < 15 || czasMin > 480) return 'Wpisz, ile minut gracie (od 15 do 480).';
     if (miejsce.lat == null || miejsce.lng == null || !nazwa) return 'Wybierz boisko.';
     if (!Number.isFinite(grosze) || grosze < 0 || grosze > 1_000_000) return 'Popraw koszt: wpisz kwotę w złotych.';
     return null;
@@ -139,7 +163,7 @@ export default function FormularzSparingu({ sparing }: { sparing?: Sparing }) {
       const dane: DaneSparingu = {
         ...podglad,
         druzyna: druzyna.trim(),
-        czasMin,
+        czasMin: czasMin && czasMin >= 15 && czasMin <= 480 ? czasMin : 90,
         fieldId: staly ? (stareMiejsce ? sparing!.fieldId : miejsce.venue?.id ?? null) : null,
         adres: staly ? miejsce.address.slice(0, 300) || null : null,
         miejsce: podglad.miejsce.slice(0, 200),
@@ -184,23 +208,22 @@ export default function FormularzSparingu({ sparing }: { sparing?: Sparing }) {
     <div className="min-h-screen bg-canvas text-white">
       <HideBottomNav />
       <Header />
-      <main className="mx-auto w-full max-w-xl px-5 pb-8 pt-4">
-        <button type="button" onClick={wstecz} className="mb-3 inline-flex min-h-[44px] items-center gap-1.5 text-sm text-slate-400"><ArrowLeft className="h-4 w-4" />Wróć</button>
+      <PasekKreatora zamknij={wstecz} etykieta={sparing ? 'Zamknij edycję sparingu' : 'Zamknij tworzenie sparingu'} />
+      <main className={GLOWNA_KREATORA}>
         {!sparing && <PrzelacznikTworzenia aktywny="sparing" />}
-        <h1 className="mb-6 font-display text-[36px] font-extrabold leading-none tracking-[-0.02em]">{sparing ? 'Zmień sparing' : 'Szukamy rywala'}</h1>
+        <h1 className={TYTUL_KREATORA}>{sparing ? 'Zmień sparing' : 'Nowy sparing'}</h1>
         <form onSubmit={(e) => { e.preventDefault(); void zapisz(); }} onChange={() => setBlad(null)} className="flex flex-col gap-7">
+          <WyborSportu sporty={FOCUS_SPORTS} sport={sport} onChange={(s) => { setSport(s); setNaStrone(FORMATY[s]?.[0] ?? null); setInnyFormat(false); }} />
           <PoleDruzyny nazwa={druzyna} ustaw={setDruzyna} />
 
-          <Grupa tytul="W co?">
-            <div role="radiogroup" aria-label="W co?" className="grid grid-cols-2 gap-2.5">
-              {FOCUS_SPORTS.map((s) => (
-                <Wybor key={s} zaznaczony={sport === s} ikona={sportEmoji(s)} tytul={sportLabel(s)} onClick={() => { setSport(s); setNaStrone(FORMATY[s]?.[0] ?? null); }} />
-              ))}
-            </div>
+          <Grupa tytul="Ilu na ilu">
             <div className="flex flex-wrap gap-2">
-              {(FORMATY[sport] ?? []).map((n) => <Pigulka key={n} zaznaczona={naStrone === n} onClick={() => setNaStrone(n)}>{n} na {n}</Pigulka>)}
-              <Pigulka zaznaczona={!FORMATY[sport]?.includes(naStrone ?? 0)} onClick={() => setNaStrone(null)}>Inny</Pigulka>
+              {(FORMATY[sport] ?? []).map((n) => <Pigulka key={n} zaznaczona={!innyFormat && naStrone === n} onClick={() => { setInnyFormat(false); setNaStrone(n); }}>{n} na {n}</Pigulka>)}
+              <Pigulka zaznaczona={innyFormat} onClick={() => { if (!innyFormat) { setInnyFormat(true); setNaStrone(null); } }}>Inny</Pigulka>
             </div>
+            {innyFormat && (
+              <PoleLiczby etykieta="Ilu graczy w drużynie na boisku" wartosc={naStrone} ustaw={setNaStrone} przyklad="np. 8" dopisek={naStrone ? `${naStrone} na ${naStrone}` : 'osób'} />
+            )}
           </Grupa>
 
           <Grupa tytul="Termin i boisko">
@@ -220,8 +243,10 @@ export default function FormularzSparingu({ sparing }: { sparing?: Sparing }) {
                 <div className={ETYKIETA}>
                   Ile gramy
                   <div className="flex flex-wrap gap-2">
-                    {(CZASY.includes(czasMin) ? CZASY : [...CZASY, czasMin]).map((c) => <Pigulka key={c} zaznaczona={czasMin === c} onClick={() => setCzasMin(c)}>{c} min</Pigulka>)}
+                    {CZASY.map((c) => <Pigulka key={c} zaznaczona={!innyCzas && czasMin === c} onClick={() => { setInnyCzas(false); setCzasMin(c); }}>{c} min</Pigulka>)}
+                    <Pigulka zaznaczona={innyCzas} onClick={() => { if (!innyCzas) { setInnyCzas(true); setCzasMin(null); } }}>Inny</Pigulka>
                   </div>
+                  {innyCzas && <PoleLiczby etykieta="Ile minut gramy" wartosc={czasMin} ustaw={setCzasMin} przyklad="np. 75" dopisek="min" />}
                 </div>
                 <div className={ETYKIETA}>
                   Boisko
@@ -273,18 +298,15 @@ export default function FormularzSparingu({ sparing }: { sparing?: Sparing }) {
             {numer.pole && <div className="pb-4">{numer.pole}</div>}
           </div>
 
-          <Grupa tytul="Tak zobaczą to inni"><KartaSparingu s={podglad} /></Grupa>
+          <PodgladKarty><KartaSparingu s={podglad} /></PodgladKarty>
           <p className="text-[13px] text-slate-400">
             Sparingi są na razie dla drużyn dorosłych (18+). Ogłoszenie znika {staly ? 'po terminie meczu' : 'po 30 dniach'} albo gdy zaakceptujesz rywala.
           </p>
 
-          <div
-            className="sticky bottom-0 z-30 -mx-5 border-t border-slate-700 bg-slate-950 px-5 pt-3.5"
-            style={{ paddingBottom: 'calc(1.25rem + env(safe-area-inset-bottom))' }}
-          >
+          <PasekAkcji>
             {blad && <p role="alert" className="mb-2 text-sm text-red-400">{blad}</p>}
-            <button type="submit" disabled={busy} className={`${GLOWNY} w-full`}>{busy ? 'Zapisuję…' : sparing ? 'Zapisz zmiany' : 'Opublikuj'}</button>
-          </div>
+            <Button type="submit" variant="accent" size="lg" disabled={busy} className="w-full">{busy ? 'Zapisuję…' : sparing ? 'Zapisz zmiany' : 'Opublikuj'}</Button>
+          </PasekAkcji>
         </form>
         {numer.okno}
       </main>

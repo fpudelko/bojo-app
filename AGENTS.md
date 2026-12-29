@@ -585,7 +585,8 @@ tylko nowy typ". Argumenty przeciw, które wygrały:
 Wspólne jest to, co widzi użytkownik: kształt wiersza na liście
 (`RozmowaNaLiscie`) i reguły wyglądu czatu (`lib/czat.ts` — separator dnia,
 grupowanie bąbelków, awatar zamykający grupę). Nowy rodzaj rozmowy dokłada się
-przez te dwa punkty, bez ruszania schematu.
+przez te dwa punkty, bez ruszania schematu. Tak doszła czwarta: rozmowa składu na sparing
+(`sparing_wiadomosci`, migracja `242`).
 
 ## Modele domenowe
 

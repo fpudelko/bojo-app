@@ -13,6 +13,7 @@ import PrzyciskKalendarza from '@/components/events/PrzyciskKalendarza';
 import TerminJednaLinia from '@/components/events/TerminJednaLinia';
 import { useOpcjaNumeru } from '@/components/sparingi/FormularzSparingu';
 import { BrakSparingu, DRUGI, ETYKIETA, GLOWNY, Okno, POLE, PoleDruzyny, useNumerKapitana } from '@/components/sparingi/czesci';
+import SkladDruzyny, { BrakujeWSkladzie } from '@/components/sparingi/SkladDruzyny';
 import { useStronaSparingu } from '@/components/sparingi/useStronaSparingu';
 import { useAuth } from '@/lib/auth';
 import { HideBottomNav } from '@/lib/bottomNavVisibility';
@@ -25,8 +26,8 @@ import { linkTelefonu } from '@/lib/telefon';
 import { useToast } from '@/lib/toast';
 import { linkDojazdu, zWielkiejLitery } from '@/lib/utils';
 import {
-  formatTekst, kiedyTekst, koniecSparingu, kosztTekst, miejsceTekst, odwolajSparing, poziomTekst, rozpatrzZgloszenie, sparingDoKalendarza,
-  tytulSparingu, udostepnijSparing, ustawSparing, wycofajZgloszenie, zglosDruzyne, type Sparing, type StronaSparingu, type ZgloszenieDruzyny,
+  formatTekst, ileBrakuje, kiedyTekst, koniecSparingu, kosztTekst, miejsceTekst, odpowiedzNaSklad, odwolajSparing, poziomTekst, rozpatrzZgloszenie, sparingDoKalendarza,
+  tytulSparingu, udostepnijSparing, ustawSparing, wycofajZgloszenie, zglosDruzyne, type SkladSparingu, type Sparing, type StronaSparingu, type ZgloszenieDruzyny,
 } from '@/lib/sparingi';
 
 const PIGULKA = 'inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-slate-700 px-3 py-1.5 text-[13px] font-semibold text-slate-100';
@@ -43,7 +44,7 @@ export default function SparingClient({ id }: { id: string }) {
   const { toast } = useToast();
   const wstecz = useWstecz('/mapa?gry=1');
   const opcjaNumeru = useOpcjaNumeru();
-  const { strona, blad, odswiez } = useStronaSparingu(id);
+  const { strona, sklad, kod, blad, odswiez } = useStronaSparingu(id);
   const [ustawienia, setUstawienia] = useState(false);
   const [zglasza, setZglasza] = useState(false);
   const [podajeNumer, setPodajeNumer] = useState(false);
@@ -64,8 +65,14 @@ export default function SparingClient({ id }: { id: string }) {
     : moje?.status === 'przyjete' && organizator
       ? { userId: organizator.id, kapitan: organizator.nazwa, telefon: organizator.telefon, potwierdzony: organizator.potwierdzony }
       : undefined;
-  const mozeZglosic = !organizuje && otwarty && !s.zamkniety && moje?.status !== 'czeka' && moje?.status !== 'odrzucone';
-  const zgloszony = !organizuje && otwarty && moje?.status === 'czeka';
+  // Whoever came with a squad link is here to play, not to challenge the team.
+  const aktywny = !odwolany && !minal;
+  const zaproszony = !!sklad && !sklad.jestemKapitanem && sklad.mojaOdpowiedz !== 'gra';
+  const martwyLink = !!kod && !sklad && aktywny;
+  const pelny = !!sklad && sklad.miejsc !== null && ileBrakuje(sklad) === 0;
+  const zbieraSklad = !!sklad?.jestemKapitanem && aktywny && s.status === 'dogadany' && !!s.data && ileBrakuje(sklad) > 0;
+  const mozeZglosic = !organizuje && !sklad && !martwyLink && otwarty && !s.zamkniety && moje?.status !== 'czeka' && moje?.status !== 'odrzucone';
+  const zgloszony = !organizuje && !sklad && otwarty && moje?.status === 'czeka';
 
   const wykonaj = async (akcja: () => Promise<void>, komunikat?: string) => {
     setBusy(true);
@@ -81,13 +88,16 @@ export default function SparingClient({ id }: { id: string }) {
     setBusy(false);
   };
 
-  const wyslij = async () => { if (await udostepnijSparing(s) === 'copied') toast('Link skopiowany'); };
+  const wyslij = async (swoim?: SkladSparingu) => { if (await udostepnijSparing(s, swoim) === 'copied') toast('Link skopiowany'); };
+  // With a rival found the page has nothing for other teams, so the link goes to one's own people.
+  const linkNaGorze = sklad && (!organizuje || s.status === 'dogadany') ? sklad : undefined;
+  const pasek = mozeZglosic || zgloszony || (zaproszony && aktywny);
 
   return (
     <div className="min-h-screen bg-canvas text-white" style={{ paddingBottom: 'calc(var(--bottom-nav-h) + 1.5rem)' }}>
-      {(mozeZglosic || zgloszony) && <HideBottomNav />}
+      {pasek && <HideBottomNav />}
       <Header />
-      <main className={`mx-auto flex w-full max-w-2xl flex-col gap-4 px-5 pt-3 ${mozeZglosic || zgloszony ? 'pb-28' : ''}`}>
+      <main className={`mx-auto flex w-full max-w-2xl flex-col gap-4 px-5 pt-3 ${pasek ? 'pb-28' : ''}`}>
         <div>
           <div className="flex items-center gap-1">
             <button type="button" onClick={wstecz} aria-label="Wróć" className="-ml-3 inline-flex h-11 w-11 items-center justify-center rounded-xl"><ArrowLeft className="h-4 w-4" /></button>
@@ -95,9 +105,10 @@ export default function SparingClient({ id }: { id: string }) {
             {organizuje && !odwolany && !minal && (
               <button type="button" onClick={() => setUstawienia((x) => !x)} aria-label="Ustawienia sparingu" aria-pressed={ustawienia} className={`inline-flex h-11 w-11 items-center justify-center rounded-xl ${ustawienia ? 'bg-primary-700' : ''}`}><Settings className="h-5 w-5" /></button>
             )}
-            {!odwolany && <button type="button" onClick={() => void wyslij()} aria-label="Wyślij link" className="-mr-3 inline-flex h-11 w-11 items-center justify-center rounded-xl"><Share2 className="h-5 w-5" /></button>}
+            {!odwolany && <button type="button" onClick={() => void wyslij(linkNaGorze)} aria-label={linkNaGorze ? 'Wyślij link swoim' : 'Wyślij link'} className="-mr-3 inline-flex h-11 w-11 items-center justify-center rounded-xl"><Share2 className="h-5 w-5" /></button>}
           </div>
           {organizuje && <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.1em] text-accent-500"><Star className="h-3.5 w-3.5 fill-current" />Organizujesz</p>}
+          {!organizuje && sklad?.mojaOdpowiedz === 'gra' && aktywny && <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.1em] text-primary-300"><Check className="h-3.5 w-3.5" strokeWidth={3} />Grasz</p>}
           <h1 className="mt-1 break-words font-display text-[32px] font-extrabold leading-[1.04] tracking-[-0.02em] md:text-5xl">{tytulSparingu(s, rywal)}</h1>
           <p className="mt-1 text-sm text-slate-400">{sportLabel(s.sport)}</p>
           <KiedyIGdzie s={s} rywal={rywal} minal={minal} />
@@ -126,7 +137,10 @@ export default function SparingClient({ id }: { id: string }) {
           </section>
         ) : (
           <>
-            <Stan strona={strona} organizuje={organizuje} ileCzeka={czekaja.length} wyslij={() => void wyslij()} />
+            {martwyLink && <section role="status" className={KARTA}><h2 className="text-sm font-semibold">Ten link do składu już nie działa</h2><p className="mt-0.5 text-[13px] text-slate-300">Poproś kapitana o nowy.</p></section>}
+            {zbieraSklad ? <BrakujeWSkladzie sklad={sklad} wyslij={() => void wyslij(sklad)} />
+              : sklad && !sklad.jestemKapitanem && aktywny ? <StanZawodnika sklad={sklad} pelny={pelny} />
+                : !martwyLink && <Stan strona={strona} organizuje={organizuje} ileCzeka={czekaja.length} wyslij={() => void wyslij()} />}
 
             {organizuje && otwarty && czekaja.length > 0 && (
               <section aria-label="Zgłoszenia rywali" className={`${KARTA} flex flex-col gap-3`}>
@@ -163,6 +177,8 @@ export default function SparingClient({ id }: { id: string }) {
               </section>
             )}
 
+            {sklad && !odwolany && <SkladDruzyny id={s.id} sklad={sklad} aktywny={aktywny} busy={busy} wykonaj={wykonaj} wyslij={zbieraSklad ? undefined : () => void wyslij(sklad)} />}
+
             {s.opis && <section className={KARTA}><h2 className="text-sm font-semibold">O sparingu</h2><p className="mt-1.5 whitespace-pre-line break-words text-sm text-slate-200">{s.opis}</p></section>}
 
             {organizator && (
@@ -179,9 +195,15 @@ export default function SparingClient({ id }: { id: string }) {
         )}
       </main>
 
-      {(mozeZglosic || zgloszony) && (
+      {pasek && (
         <div className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-700 bg-slate-950 px-5 pt-3.5" style={{ paddingBottom: 'calc(1.25rem + env(safe-area-inset-bottom))' }}>
           <div className="mx-auto flex max-w-2xl items-center gap-2">
+            {zaproszony && sklad ? (
+              <>
+                {sklad.mojaOdpowiedz === null && <button type="button" disabled={busy} onClick={() => void wykonaj(() => odpowiedzNaSklad(s.id, false, kod), 'Kapitan będzie wiedzieć')} className={`${DRUGI} min-h-[52px] flex-1`}>Nie mogę</button>}
+                <button type="button" disabled={busy || pelny} onClick={() => void wykonaj(() => odpowiedzNaSklad(s.id, true, kod), 'Jesteś w składzie')} className={`${GLOWNY} flex-1 !min-h-[52px]`}>{pelny ? 'Skład pełny' : sklad.mojaOdpowiedz === 'nie' ? 'Jednak gram' : 'Dołącz'}</button>
+              </>
+            ) : (<>
             <div className="min-w-0 flex-1">
               <div className="text-xs text-slate-400">{s.data ? 'od drużyny' : 'koszt'}</div>
               <div className="whitespace-nowrap font-display text-lg font-extrabold leading-tight">{s.data ? zWielkiejLitery(kosztTekst(s).replace(' / drużyna', '')) : 'Na pół'}</div>
@@ -194,6 +216,7 @@ export default function SparingClient({ id }: { id: string }) {
                 <button type="button" onClick={() => setPytanie({ rodzaj: 'wycofaj' })} className={DRUGI}>Wycofaj</button>
               </>
             )}
+            </>)}
           </div>
         </div>
       )}
@@ -210,6 +233,14 @@ function Numer({ telefon, potwierdzony }: { telefon: string | null; potwierdzony
   return potwierdzony
     ? <span className="inline-flex items-center gap-1 text-primary-300"><Check className="h-3 w-3" strokeWidth={3} aria-label="Numer potwierdzony" />{telefon}</span>
     : <span>{telefon} · nr niepotwierdzony</span>;
+}
+
+/** The same slot for a player: which team this is about and whether they are in. */
+function StanZawodnika({ sklad, pelny }: { sklad: SkladSparingu; pelny: boolean }) {
+  const [tytul, tekst] = sklad.mojaOdpowiedz === 'gra' ? [`Jesteś w składzie ${sklad.nazwa}`, 'Zmiany i odwołanie dostaniesz w powiadomieniu.']
+    : sklad.mojaOdpowiedz === 'nie' ? ['Nie grasz w tym sparingu', 'Zmienisz zdanie? Dołącz, dopóki są miejsca.']
+      : [`${sklad.kapitan} zaprasza Cię do składu ${sklad.nazwa}`, pelny ? 'Skład jest już pełny. Napisz do kapitana, jeśli chcesz zagrać.' : 'Dołącz albo daj znać, że nie możesz.'];
+  return <section role="status" className={KARTA}><h2 className="break-words font-semibold">{tytul}</h2><p className="mt-0.5 text-[13px] text-slate-300">{tekst}</p></section>;
 }
 
 /** What is going on right now, one card at a time. */
@@ -352,6 +383,7 @@ function PytanieOkno({ pytanie, s, pozostale, dogadany, busy, wykonaj, zamknij }
           {...wspolne} tytul={`Zaakceptować drużynę ${z.druzyna}?`} potwierdzLabel="Akceptuj"
           konsekwencje={[
             'Ogłoszenie zniknie z listy.',
+            'Każdy kapitan zbiera swój skład.',
             ...(s.wymagaTelefonu ? ['Kapitan rywali zobaczy Twój numer telefonu.'] : []),
             ...(pozostale > 0 ? ['Pozostałe drużyny dowiedzą się, że termin jest zajęty.'] : []),
           ]}
@@ -364,8 +396,8 @@ function PytanieOkno({ pytanie, s, pozostale, dogadany, busy, wykonaj, zamknij }
       return <OknoPotwierdzenia {...wspolne} tytul={`Odrzucić drużynę ${z.druzyna}?`} potwierdzLabel="Odrzuć" wariant="destrukcyjny" konsekwencje={['Kapitan dostanie powiadomienie.', 'Ta drużyna nie zgłosi się już do tego sparingu.']} onPotwierdz={() => void wykonaj(() => rozpatrzZgloszenie(z.id, false))} />;
     }
     case 'odwolaj':
-      return <OknoPotwierdzenia {...wspolne} tytul="Odwołać sparing?" potwierdzLabel="Odwołaj sparing" wariant="destrukcyjny" konsekwencje={['Drużyny, które się zgłosiły, dostaną powiadomienie.', 'Tego nie da się cofnąć.']} onPotwierdz={() => void wykonaj(() => odwolajSparing(s.id), 'Sparing odwołany')} />;
+      return <OknoPotwierdzenia {...wspolne} tytul="Odwołać sparing?" potwierdzLabel="Odwołaj sparing" wariant="destrukcyjny" konsekwencje={['Zgłoszone drużyny i zawodnicy dostaną powiadomienie.', 'Tego nie da się cofnąć.']} onPotwierdz={() => void wykonaj(() => odwolajSparing(s.id), 'Sparing odwołany')} />;
     case 'wycofaj':
-      return <OknoPotwierdzenia {...wspolne} tytul={dogadany ? 'Rezygnujecie z tego sparingu?' : 'Wycofać zgłoszenie?'} potwierdzLabel={dogadany ? 'Rezygnujemy' : 'Wycofaj zgłoszenie'} wariant={dogadany ? 'destrukcyjny' : 'zwykly'} konsekwencje={dogadany ? ['Kapitan rywali dostanie powiadomienie.', 'Ogłoszenie wróci na listę.'] : undefined} onPotwierdz={() => void wykonaj(() => wycofajZgloszenie(s.id), 'Zgłoszenie wycofane')} />;
+      return <OknoPotwierdzenia {...wspolne} tytul={dogadany ? 'Rezygnujecie z tego sparingu?' : 'Wycofać zgłoszenie?'} potwierdzLabel={dogadany ? 'Rezygnujemy' : 'Wycofaj zgłoszenie'} wariant={dogadany ? 'destrukcyjny' : 'zwykly'} konsekwencje={dogadany ? ['Kapitan rywali i Twój skład dostaną powiadomienie.', 'Ogłoszenie wróci na listę.'] : undefined} onPotwierdz={() => void wykonaj(() => wycofajZgloszenie(s.id), 'Zgłoszenie wycofane')} />;
   }
 }

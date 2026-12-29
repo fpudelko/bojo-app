@@ -4,6 +4,7 @@ import {
   saveEventDraft,
   clearEventDraft,
   draftAgeLabel,
+  czyPokazacBanerSzkicu,
   EVENT_DRAFT_TTL_MS,
   type EventDraftValues,
 } from '@/lib/eventDraft';
@@ -145,5 +146,22 @@ describe('draftAgeLabel', () => {
   it('declines teens and post-twenty counts the Polish way', () => {
     expect(draftAgeLabel(Date.now() - 13 * 60_000)).toBe('13 minut temu');
     expect(draftAgeLabel(Date.now() - 22 * 60_000)).toBe('22 minuty temu');
+  });
+});
+
+describe('czyPokazacBanerSzkicu', () => {
+  const teraz = 1_800_000_000_000;
+  const minut = (n: number) => teraz - n * 60_000;
+
+  it('milczy po przełączeniu Mecz → Turniej → Mecz', () => {
+    expect(czyPokazacBanerSzkicu({ ts: minut(0), step: 1 }, false, teraz)).toBe(false);
+    expect(czyPokazacBanerSzkicu({ ts: minut(60), step: 1 }, false, teraz)).toBe(false);
+  });
+  it('mówi o starszym szkicu przy pierwszym wejściu', () => {
+    expect(czyPokazacBanerSzkicu({ ts: minut(1), step: 1 }, true, teraz)).toBe(false);
+    expect(czyPokazacBanerSzkicu({ ts: minut(60), step: 1 }, true, teraz)).toBe(true);
+  });
+  it('mówi zawsze, gdy formularz otwiera się od środka', () => {
+    expect(czyPokazacBanerSzkicu({ ts: minut(0), step: 3 }, false, teraz)).toBe(true);
   });
 });

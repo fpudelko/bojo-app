@@ -57,7 +57,7 @@ function adresPowiadomienia(dane: Record<string, unknown>): string {
     }
     return `/turnieje/${dane.turniej_id}?tab=druzyny`;
   }
-  if (dane.sparing_id) return `/sparingi/${dane.sparing_id}`;
+  if (dane.sparing_id) return typ === 'wiadomosc_w_skladzie' ? `/rozmowy/sparing/${dane.sparing_id}` : `/sparingi/${dane.sparing_id}`;
   return '/';
 }
 

@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import KartaSparingu from '@/components/sparingi/KartaSparingu';
-import { dzienTekst, filtrujSparingi, koniecSparingu, kosztTekst, miejsceTekst, wplecSparingi, type Sparing } from '@/lib/sparingi';
+import SkladDruzyny from '@/components/sparingi/SkladDruzyny';
+import { dzienTekst, filtrujSparingi, ileBrakuje, koniecSparingu, kosztTekst, miejsceTekst, wplecSparingi, type SkladSparingu, type Sparing } from '@/lib/sparingi';
 
 vi.mock('@/lib/admin', () => ({ useAdminStan: () => true }));
 afterEach(cleanup);
@@ -54,5 +55,40 @@ describe('teksty sparingu', () => {
     expect(screen.getByRole('link').getAttribute('href')).toBe('/sparingi/s1');
     expect(screen.getByRole('link').textContent).toContain('FC Winogrady szuka rywala');
     expect(screen.getByRole('link').textContent).not.toMatch(/\d+\s*\/\s*\d+/);
+  });
+});
+
+describe('skład drużyny', () => {
+  const sklad = (x: Partial<SkladSparingu> = {}): SkladSparingu => ({
+    nazwa: 'FC Winogrady', kod: 'k', miejsc: 7, rywal: false, kapitan: 'Kuba', jestemKapitanem: false, mojaOdpowiedz: null, nieGraja: [],
+    zawodnicy: [{ id: 'z1', userId: 'u1', imie: 'Kuba', avatar: null, kapitan: true }, { id: 'z2', userId: null, imie: 'Olek', avatar: null, kapitan: false }],
+    ...x,
+  });
+  const pokaz = (k: SkladSparingu, wykonaj = vi.fn(async () => undefined)) => {
+    render(<SkladDruzyny id="s1" sklad={k} aktywny busy={false} wykonaj={wykonaj} wyslij={() => undefined} />);
+    return wykonaj;
+  };
+
+  it('ile brakuje, a bez limitu nic', () => {
+    expect(ileBrakuje(sklad())).toBe(5);
+    expect(ileBrakuje(sklad({ miejsc: null }))).toBe(0);
+    expect(ileBrakuje(sklad({ miejsc: 1 }))).toBe(0);
+  });
+
+  it('zaproszony widzi skład, ale nie rozmowę ani narzędzia kapitana', () => {
+    pokaz(sklad());
+    expect(screen.getByText('Olek')).toBeTruthy();
+    expect(screen.queryByRole('tab')).toBeNull();
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('kapitan dopisuje i zmienia limit, ale nie poniżej zapisanych', () => {
+    const wykonaj = pokaz(sklad({ jestemKapitanem: true, mojaOdpowiedz: 'gra', miejsc: 2 }));
+    expect(screen.getByRole('button', { name: 'Mniej miejsc' })).toHaveProperty('disabled', true);
+    expect(screen.queryByRole('button', { name: /Dopisz/ })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Więcej miejsc' }));
+    expect(wykonaj).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('button', { name: 'Usuń ze składu: Kuba' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Usuń ze składu: Olek' })).toBeTruthy();
   });
 });

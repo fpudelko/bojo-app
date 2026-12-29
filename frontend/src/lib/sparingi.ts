@@ -9,9 +9,11 @@ import { matchesDateFilter, type DateFilter } from './eventFilters';
 import { kanonicznyOrigin } from './powrotPoLogowaniu';
 import { zDopiskiemZrodla } from './odslony';
 import type { MeczDoKalendarza } from './kalendarz';
+import { kluczRozmowyWidziano, nieprzeczytaneKomentarze, type RozmowaNaLiscie } from './comments';
+import type { EventComment } from '@/types';
 
 /**
- * Sparingi: drużyna szuka rywala (migracja `241`, docs/domena.md).
+ * Sparingi: drużyna szuka rywala (migracja `241`) i zbiera skład (`242`), docs/domena.md.
  *
  * Zapisy i dane kontaktowe idą wyłącznie przez funkcje bazy; ona decyduje, kto
  * widzi numer, zgłoszenia i nazwę rywala.
@@ -82,6 +84,35 @@ export interface MojSparing extends Sparing {
   mojeZgloszenie: StatusZgloszenia | null;
   rywal: string | null;
   ileCzeka: number;
+  /** Czy jestem w składzie którejś z drużyn. */
+  gram: boolean;
+  /** Ile brakuje w składzie mojej drużyny; tylko dla kapitana ze składem z limitem. */
+  ileBrakuje: number | null;
+}
+
+export interface ZawodnikSparingu {
+  id: string;
+  /** `null` = osoba bez konta, dopisana przez kapitana. */
+  userId: string | null;
+  imie: string;
+  avatar: string | null;
+  kapitan: boolean;
+}
+
+/** Skład MOJEJ drużyny (albo tej, do której prowadzi link). O drugiej baza nie mówi nic. */
+export interface SkladSparingu {
+  nazwa: string;
+  kod: string;
+  /** `null` = bez limitu. */
+  miejsc: number | null;
+  /** Czy to drużyna, która się zgłosiła, a nie ta z ogłoszenia. */
+  rywal: boolean;
+  kapitan: string;
+  jestemKapitanem: boolean;
+  mojaOdpowiedz: 'gra' | 'nie' | null;
+  zawodnicy: ZawodnikSparingu[];
+  /** Imiona tych, którzy odmówili; widzi je tylko kapitan. */
+  nieGraja: string[];
 }
 
 export interface ZgloszenieDruzyny {
@@ -146,6 +177,7 @@ export async function pobierzSparingi(): Promise<Sparing[]> {
 export async function pobierzMojeSparingi(): Promise<MojSparing[]> {
   return (await rpc<any[]>('moje_sparingi') ?? []).map((w) => ({
     ...toSparing(w), mojeZgloszenie: w.moje_zgloszenie ?? null, rywal: w.rywal ?? null, ileCzeka: w.ile_czeka ?? 0,
+    gram: !!w.gram, ileBrakuje: w.ile_brakuje ?? null,
   }));
 }
 
@@ -179,6 +211,61 @@ export const zglosDruzyne = (id: string, druzyna: string, wiadomosc: string) =>
 export const rozpatrzZgloszenie = (zgloszenieId: string, przyjmij: boolean) =>
   rpc<void>('rozpatrz_zgloszenie_sparingu', { p_zgloszenie: zgloszenieId, p_przyjmij: przyjmij });
 export const wycofajZgloszenie = (id: string) => rpc<void>('wycofaj_zgloszenie_sparingu', { p_id: id });
+
+// ------------------------------------------------------------------- skład
+
+export async function pobierzSklad(id: string, kod: string | null): Promise<SkladSparingu | null> {
+  const w = await rpc<any>('sparing_sklad', { p_sparing: id, p_kod: kod });
+  if (!w) return null;
+  return {
+    nazwa: w.nazwa, kod: w.kod, miejsc: w.miejsc ?? null, rywal: w.rywal, kapitan: w.kapitan,
+    jestemKapitanem: w.jestem_kapitanem, mojaOdpowiedz: w.moja_odpowiedz ?? null, nieGraja: w.nie_graja,
+    zawodnicy: (w.zawodnicy as any[]).map(({ user_id, ...z }) => ({ ...z, userId: user_id })),
+  };
+}
+
+/** Ile osób brakuje do pełnego składu; 0 także bez limitu. */
+export const ileBrakuje = (k: Pick<SkladSparingu, 'miejsc' | 'zawodnicy'>): number =>
+  k.miejsc === null ? 0 : Math.max(0, k.miejsc - k.zawodnicy.length);
+
+export const odpowiedzNaSklad = (id: string, gra: boolean, kod: string | null) =>
+  rpc<void>('odpowiedz_na_sklad', { p_sparing: id, p_gra: gra, p_kod: kod });
+export const dopiszDoSkladu = (id: string, imie: string) => rpc<void>('dopisz_do_skladu', { p_sparing: id, p_imie: imie });
+export const usunZeSkladu = (id: string, zawodnikId: string) =>
+  rpc<void>('usun_ze_skladu', { p_sparing: id, p_zawodnik: zawodnikId });
+export const ustawMiejscaSkladu = (id: string, miejsc: number) =>
+  rpc<void>('ustaw_miejsca_skladu', { p_sparing: id, p_miejsc: miejsc });
+
+/** Rozmowa składu w kształcie, którego oczekuje `RozmowaWydarzenia`. */
+export function rozmowaSkladu(id: string) {
+  const wiadomosc = (w: any): EventComment =>
+    ({ id: w.id, eventId: id, userId: w.user_id, userName: w.user_name, body: w.body, createdAt: w.created_at });
+  return {
+    pobierz: async () => (await rpc<any[]>('rozmowa_skladu', { p_sparing: id })).map(wiadomosc),
+    dodaj: async (tresc: string) => wiadomosc(await rpc('napisz_w_skladzie', { p_sparing: id, p_tresc: tresc })),
+    usun: (wiadomoscId: string) => rpc<void>('usun_wiadomosc_skladu', { p_id: wiadomoscId }),
+  };
+}
+
+/** Rozmowy moich składów na `/rozmowy`. Brak dostępu albo awaria to pusta lista:
+ *  nie może zabrać rozmów meczów i ekip. */
+export async function wszystkieRozmowySkladow(userId: string): Promise<RozmowaNaLiscie[]> {
+  const { data } = await supabase.rpc('rozmowy_skladow');
+  const poSparingu = new Map<string, any[]>();
+  for (const w of (Array.isArray(data) ? data : [])) {
+    poSparingu.set(w.sparing_id, [...(poSparingu.get(w.sparing_id) ?? []), w]);
+  }
+  return Array.from(poSparingu.entries()).map(([id, w]) => ({
+    id, tytul: w[0].tytul, najnowsza: w[0].created_at, ostatnia: w[0].body, autor: w[0].user_name, moja: w[0].user_id === userId,
+    ile: nieprzeczytaneKomentarze(
+      w.map((x) => ({ userId: x.user_id, createdAt: x.created_at })),
+      typeof window === 'undefined' ? null : window.localStorage.getItem(kluczRozmowyWidziano(id)), userId),
+  }));
+}
+
+export function oznaczRozmoweSkladu(id: string): void {
+  try { window.localStorage.setItem(kluczRozmowyWidziano(id), new Date().toISOString()); } catch { /* private mode */ }
+}
 
 // ------------------------------------------------------------------ teksty
 
@@ -214,16 +301,19 @@ export function koniecSparingu(s: Pick<Sparing, 'godzina' | 'czasMin'>): string 
   return `${String(Math.floor(razem / 60)).padStart(2, '0')}:${String(razem % 60).padStart(2, '0')}`;
 }
 
-export function linkSparingu(id: string): string {
-  return zDopiskiemZrodla(`${kanonicznyOrigin(window.location.origin)}/sparingi/${id}`, 'link');
+/** Z `kod` to link dla swoich: kto z niego wejdzie, trafia do składu tej drużyny. */
+export function linkSparingu(id: string, kod?: string): string {
+  return zDopiskiemZrodla(`${kanonicznyOrigin(window.location.origin)}/sparingi/${id}${kod ? `?sklad=${kod}` : ''}`, 'link');
 }
 
 /** Arkusz telefonu albo schowek. Zamknięty arkusz to nie błąd, stąd `failed` bez wyjątku. */
-export async function udostepnijSparing(s: Pick<Sparing, 'id' | 'druzyna'>): Promise<'shared' | 'copied' | 'failed'> {
-  const url = linkSparingu(s.id);
+export async function udostepnijSparing(
+  s: Pick<Sparing, 'id' | 'druzyna'>, sklad?: Pick<SkladSparingu, 'kod' | 'nazwa'>,
+): Promise<'shared' | 'copied' | 'failed'> {
+  const url = linkSparingu(s.id, sklad?.kod);
   try {
     if (typeof navigator.share === 'function') {
-      await navigator.share({ title: `${s.druzyna} szuka rywala: sparing w Bojo`, url });
+      await navigator.share({ title: sklad ? `Grasz z nami? Skład ${sklad.nazwa} na sparing` : `${s.druzyna} szuka rywala: sparing w Bojo`, url });
       return 'shared';
     }
     await navigator.clipboard.writeText(url);

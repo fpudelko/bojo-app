@@ -157,4 +157,120 @@ SELECT odwolaj_sparing(:'s');
 SELECT _s('odwołanie dociera do zgłoszonych', _dzwonek('sparing_odwolany', :S_R1), '1');
 RESET ROLE;
 
+-- ==== Składy (242) ===========================================================
+\o
+\echo ''
+\echo '  Składy sparingu (242)'
+\o /dev/null
+\set S_Z1 '''6e6e6e6e-0000-4000-8000-0000000000e1'''
+\set S_Z2 '''6e6e6e6e-0000-4000-8000-0000000000e2'''
+\set S_Z3 '''6e6e6e6e-0000-4000-8000-0000000000e3'''
+INSERT INTO auth.users (id, email, email_confirmed_at) VALUES
+  (:S_Z1::uuid, 's-z1@example.com', now()), (:S_Z2::uuid, 's-z2@example.com', now()), (:S_Z3::uuid, 's-z3@example.com', now());
+INSERT INTO profiles (id) VALUES (:S_Z1::uuid), (:S_Z2::uuid), (:S_Z3::uuid) ON CONFLICT (id) DO NOTHING;
+UPDATE profiles SET is_admin = true, display_name = 'Zawodnik' WHERE id IN (:S_Z1::uuid, :S_Z2::uuid, :S_Z3::uuid);
+CREATE FUNCTION _ilu(p_sparing UUID, p_kod TEXT DEFAULT NULL) RETURNS TEXT LANGUAGE sql AS $$
+  SELECT jsonb_array_length(sparing_sklad(p_sparing, p_kod)->'zawodnicy')::text $$;
+
+SET ROLE authenticated;
+SELECT _ja(:S_ORG);
+SELECT zapisz_sparing(NULL, _dane('{"na_strone": 3, "wymaga_telefonu": false}')) AS s \gset
+SELECT _s('kapitan gra od razu, zanim znajdzie się rywal', _ilu(:'s'), '1');
+SELECT _s('limit składu bierze się z formatu', sparing_sklad(:'s')->>'miejsc', '3');
+SELECT sparing_sklad(:'s')->>'kod' AS kod_org \gset
+SELECT _ja(:S_Z1);
+SELECT _s('kto zna sam adres sparingu, nie widzi składu', sparing_sklad(:'s')::text, NULL);
+SELECT _s('ani ze zmyślonym kodem', sparing_sklad(:'s', 'zmyslony')::text, NULL);
+SELECT _s('strona sparingu nie zdradza kodu składu', (sparing_strona(:'s')::text LIKE '%' || :'kod_org' || '%')::text, 'false');
+SELECT _s_pada('tabeli składów nie da się czytać', 'SELECT * FROM sparing_sklady', 'permission denied');
+SELECT _s_pada('ani zawodników', 'SELECT * FROM sparing_zawodnicy', 'permission denied');
+SELECT _s_pada('ani rozmowy', 'SELECT * FROM sparing_wiadomosci', 'permission denied');
+SELECT _s_pada('bez kodu nie dołączy', format('SELECT odpowiedz_na_sklad(%L, true)', :'s'), 'nie działa');
+SELECT _s('z linkiem dla swoich widzi skład', _ilu(:'s', :'kod_org'), '1');
+SELECT odpowiedz_na_sklad(:'s', true, :'kod_org');
+SELECT odpowiedz_na_sklad(:'s', true, :'kod_org');
+SELECT _s('dołącza raz', _ilu(:'s'), '2');
+SELECT _s('i ma sparing w „Moich”', jsonb_array_length(moje_sparingi())::text, '1');
+SELECT _s_pada('zawodnik nie dopisuje ludzi', format('SELECT dopisz_do_skladu(%L, %L)', :'s', 'Olek'), 'układa kapitan');
+SELECT _s_pada('ani nie zmienia limitu', format('SELECT ustaw_miejsca_skladu(%L, 20)', :'s'), 'układa kapitan');
+SELECT _ja(:S_ORG);
+SELECT dopisz_do_skladu(:'s', 'Olek');
+SELECT _s('kapitan dopisuje osobę bez konta', _ilu(:'s'), '3');
+SELECT _s_pada('limitu nie da się przekroczyć', format('SELECT dopisz_do_skladu(%L, %L)', :'s', 'Igor'), 'pełny');
+SELECT _s_pada('ani zejść poniżej liczby zapisanych', format('SELECT ustaw_miejsca_skladu(%L, 2)', :'s'), 'więcej osób');
+SELECT _ja(:S_Z2);
+SELECT _s_pada('na pełny skład się nie wejdzie', format('SELECT odpowiedz_na_sklad(%L, true, %L)', :'s', :'kod_org'), 'pełny');
+SELECT odpowiedz_na_sklad(:'s', false, :'kod_org');
+SELECT _s('kto odmówił, nie widzi listy odmów', jsonb_array_length(sparing_sklad(:'s', :'kod_org')->'nie_graja')::text, '0');
+SELECT _s('i nie dostaje powiadomienia dla kapitana', _dzwonek('sparing_sklad', :S_ORG), '0');
+SELECT _ja(:S_ORG);
+SELECT _s('kapitan widzi, kto nie może', jsonb_array_length(sparing_sklad(:'s')->'nie_graja')::text, '1');
+
+-- ---- Rozmowa ----------------------------------------------------------------
+SELECT napisz_w_skladzie(:'s', 'Kto bierze piłki?');
+SELECT napisz_w_skladzie(:'s', 'I pompkę');
+SELECT _s('zawodnik dostaje jedno powiadomienie o rozmowie', _dzwonek('wiadomosc_w_skladzie', :S_Z1), '1');
+SELECT _s('ten, kto odmówił, żadnego', _dzwonek('wiadomosc_w_skladzie', :S_Z2), '0');
+SELECT _ja(:S_Z1);
+SELECT _s('zawodnik czyta rozmowę', jsonb_array_length(rozmowa_skladu(:'s'))::text, '2');
+SELECT _s('plakietka liczy nieprzeczytane', (SELECT ile::text FROM nieprzeczytane_rozmowy() WHERE typ = 'sparing'), '2');
+SELECT _s_pada('cudzej wiadomości nie skasuje', format('SELECT usun_wiadomosc_skladu(%L)', rozmowa_skladu(:'s')->0->>'id'), 'Nie udało się');
+
+-- ---- Druga drużyna ----------------------------------------------------------
+SELECT _ja(:S_R1);
+SELECT zglos_druzyne_do_sparingu(:'s', 'Czwartek Rataje');
+SELECT _s('czekający rywal nie ma jeszcze składu', sparing_sklad(:'s')::text, NULL);
+SELECT _ja(:S_ORG);
+SELECT sparing_strona(:'s')->'zgloszenia'->0->>'id' AS z1 \gset
+SELECT rozpatrz_zgloszenie_sparingu(:'z1', true);
+SELECT _s('zawodnicy wiedzą, że jest rywal', _dzwonek('sparing_zmiana', :S_Z1), '1');
+SELECT _ja(:S_R1);
+SELECT _s('przyjęty rywal zbiera własny skład', sparing_sklad(:'s')->>'nazwa', 'Czwartek Rataje');
+SELECT sparing_sklad(:'s')->>'kod' AS kod_ryw \gset
+SELECT _s('i nie dostaje składu przeciwnika nawet z jego kodem', sparing_sklad(:'s', :'kod_org')->>'nazwa', 'Czwartek Rataje');
+SELECT _s('ani jego rozmowy', jsonb_array_length(rozmowa_skladu(:'s'))::text, '0');
+SELECT _s('strona sparingu nie mówi, ilu ma przeciwnik', (sparing_strona(:'s')::text LIKE '%zawodni%')::text, 'false');
+SELECT _ja(:S_Z1);
+SELECT odpowiedz_na_sklad(:'s', true, :'kod_ryw');
+SELECT _s('zawodnik nie przejdzie do przeciwnika z jego linkiem', sparing_sklad(:'s', :'kod_ryw')->>'nazwa', 'FC Winogrady');
+SELECT _ja(:S_Z3);
+SELECT odpowiedz_na_sklad(:'s', true, :'kod_ryw');
+SELECT _s('swój rywala dołącza do rywala', sparing_sklad(:'s')->>'nazwa', 'Czwartek Rataje');
+SELECT _ja(:S_Z1);
+SELECT odpowiedz_na_sklad(:'s', false);
+SELECT _s('po wypisaniu się rozmowa znika', jsonb_array_length(rozmowa_skladu(:'s'))::text, '0');
+SELECT _s('a kapitan wie o ubytku', _dzwonek('sparing_sklad', :S_ORG), '1');
+SELECT _ja(:S_Z2);
+SELECT odpowiedz_na_sklad(:'s', true, :'kod_org');
+SELECT _s('odmowa nie jest na zawsze, a kapitan wie o komplecie', _dzwonek('sparing_sklad', :S_ORG), '2');
+
+-- ---- Zmiany -----------------------------------------------------------------
+SELECT _ja(:S_ORG);
+SELECT zapisz_sparing(:'s', _dane('{"na_strone": 5, "wymaga_telefonu": false, "godzina": "20:00"}'));
+SELECT _s('zmiana formatu podnosi limit', sparing_sklad(:'s')->>'miejsc', '5');
+SELECT _s('zmiana godziny dociera do zawodników obu drużyn', _dzwonek('sparing_zmiana', :S_Z3) || _dzwonek('sparing_zmiana', :S_Z2), '11');
+SELECT usun_ze_skladu(:'s', (sparing_sklad(:'s')->'zawodnicy'->2->>'id')::uuid);
+SELECT _ja(:S_R1);
+SELECT wycofaj_zgloszenie_sparingu(:'s');
+SELECT _s('po rezygnacji rywala jego skład znika', sparing_sklad(:'s')::text, NULL);
+SELECT _s('a jego ludzie się dowiadują', _dzwonek('sparing_odwolany', :S_Z3), '1');
+SELECT _ja(:S_Z3);
+SELECT _s_pada('jego link przestaje działać', format('SELECT odpowiedz_na_sklad(%L, true, %L)', :'s', :'kod_ryw'), 'nie działa');
+SELECT _ja(:S_Z1);
+SELECT odpowiedz_na_sklad(:'s', true, :'kod_org');
+SELECT _ja(:S_ORG);
+SELECT odwolaj_sparing(:'s');
+SELECT _s('odwołanie dociera do zawodników', _dzwonek('sparing_odwolany', :S_Z1), '1');
+SELECT _s_pada('w odwołanym sparingu skład stoi', format('SELECT dopisz_do_skladu(%L, %L)', :'s', 'Igor'), 'odwołany');
+SELECT zapisz_sparing(NULL, _dane('{"wymaga_telefonu": false}')) AS s2 \gset
+SELECT sparing_sklad(:'s2')->>'kod' AS kod2 \gset
+SELECT _ja(:S_Z1);
+SELECT odpowiedz_na_sklad(:'s2', true, :'kod2');
+SELECT _ja(:S_OBCY);
+SELECT _s('kto nie ma dostępu do sparingów, nie wejdzie i z kodem', sparing_sklad(:'s2', :'kod2')::text, NULL);
+RESET ROLE;
+DELETE FROM auth.users WHERE id = :S_ORG::uuid;
+-- Jedno, bo powiadomienie o wcześniejszym odwołaniu znika razem z tamtym sparingiem.
+SELECT _s('usunięte konto kapitana odwołuje sparing zawodnikom', _dzwonek('sparing_odwolany', :S_Z1), '1');
+
 ROLLBACK;

@@ -30,6 +30,11 @@ describe('polaczRozmowy', () => {
     expect(wynik.every((w) => w.href.startsWith('/rozmowy/'))).toBe(true);
   });
 
+  it('rozmowa składu na sparing stoi w tej samej liście', () => {
+    const [w] = polaczRozmowy([], [], [], [r('s1', '2026-12-29T10:00:00Z', 1)]);
+    expect([w.typ, w.href]).toEqual(['sparing', '/rozmowy/sparing/s1']);
+  });
+
   it('rozmowy prywatne są opcjonalne', () => {
     expect(polaczRozmowy([], [])).toEqual([]);
   });

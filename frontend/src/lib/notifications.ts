@@ -6,7 +6,7 @@ import { pobierzMojeSparingi } from './sparingi';
  *  (`NotificationBell.tsx`, chmurka obok dzwonka) zamiast ginąć w tej samej
  *  liście co „nowy mecz w grupie" czy „prośba o dołączenie" (zgłoszone
  *  wprost). Zgodnie z AGENTS.md — różowy = wyłącznie wiadomości. */
-export const TYPY_WIADOMOSCI = new Set(['wiadomosc_w_meczu', 'wiadomosc_w_grupie', 'ogloszenie_w_grupie']);
+export const TYPY_WIADOMOSCI = new Set(['wiadomosc_w_meczu', 'wiadomosc_w_grupie', 'ogloszenie_w_grupie', 'wiadomosc_w_skladzie']);
 
 /** Trasy dla powiadomień, które nie dotyczą żadnego meczu ani grupy. Bez tej
  *  mapy powiadomienie bez `event_id`/`group_id` renderowało się jako martwy,
@@ -70,7 +70,7 @@ export function celPowiadomienia(n: AppNotification): string | null {
     if (n.type === 'turniej_prosba_do_druzyny') return `/turnieje/${n.turniejId}?tab=info`;
     return `/turnieje/${n.turniejId}?tab=druzyny`;
   }
-  if (n.sparingId) return `/sparingi/${n.sparingId}`;
+  if (n.sparingId) return n.type === 'wiadomosc_w_skladzie' ? `/rozmowy/sparing/${n.sparingId}` : `/sparingi/${n.sparingId}`;
   return TYP_NA_TRASE[n.type] ?? null;
 }
 

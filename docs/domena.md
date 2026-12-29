@@ -661,8 +661,17 @@ pula miejsc z meczu by tego nie udźwignęła.
 - **Numery.** Ogłaszający widzi numer przy zgłoszeniu, rywal jego numer dopiero po
   akceptacji. Przy `wymaga_telefonu` potwierdzają obaj kapitanowie; gdy SMS-y nie działają,
   baza przepuszcza, a przy numerze stoi „nr niepotwierdzony”.
-- **Tabele są zamknięte dla przeglądarki.** Odczyt i zapis idą przez funkcje, które same
-  przycinają odpowiedź do tego, co dana osoba ma widzieć. Testy: `supabase/test/sparingi.sql`.
+- **Składy (242).** Skład ogłaszającego powstaje z ogłoszeniem, skład rywala z akceptacją,
+  oba wyzwalaczem; rezygnacja rywala kasuje jego skład. Kapitan wynika z `organizator_id`
+  albo zgłoszenia, nie jest zapisany osobno. Limit bierze się z formatu i jedzie za jego
+  zmianą, dopóki kapitan go nie ruszył; bez formatu nie ma limitu. Rezerwy nie ma.
+- **Do składu wchodzi się tylko tajnym kodem** (`sparing_sklady.kod`), innym niż adres
+  sparingu, który dostaje rywal. Jedna osoba gra najwyżej w jednej z dwóch drużyn.
+- **Drużyna nie wie nic o składzie przeciwnika**, nawet z jego kodem: `sparing_sklad()` oddaje
+  skład pytającego, a cudzy tylko komuś, kto sam jeszcze nigdzie nie gra i ma link.
+- **Zgłoszenia, składy i rozmowy są zamknięte dla przeglądarki**, a ogłoszenia może ona tylko czytać (publiczne
+  albo własne). Zapis i dane rywala idą przez funkcje, które przycinają odpowiedź do tego,
+  co dana osoba ma widzieć. Testy: `supabase/test/sparingi.sql`.
 
 ## Płatności
 

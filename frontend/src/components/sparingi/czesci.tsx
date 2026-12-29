@@ -137,6 +137,9 @@ export function useNumerKapitana(wymagany: boolean, opis: string) {
 export function BrakSparingu() {
   const { user } = useAuth();
   const sciezka = usePathname();
+  // The squad code in the address has to survive signing in.
+  const [dopisek, setDopisek] = useState('');
+  useEffect(() => setDopisek(window.location.search), []);
   return (
     <div className="flex min-h-screen flex-col bg-canvas text-white">
       <Header />
@@ -144,7 +147,7 @@ export function BrakSparingu() {
         <h1 className="font-display text-[28px] font-extrabold leading-tight">Nie ma tu żadnego sparingu.</h1>
         <p className="text-slate-300">Link może być stary albo ogłoszenie zniknęło.</p>
         <Link href="/mapa?gry=1" className={`${GLOWNY} w-full`}>Zobacz mecze w okolicy</Link>
-        {!user && <Link href={`/logowanie?next=${encodeURIComponent(sciezka ?? '/')}`} className="min-h-[44px] text-sm font-semibold text-primary-300 underline underline-offset-4">Zaloguj się</Link>}
+        {!user && <Link href={`/logowanie?next=${encodeURIComponent((sciezka ?? '/') + dopisek)}`} className="min-h-[44px] text-sm font-semibold text-primary-300 underline underline-offset-4">Zaloguj się</Link>}
       </main>
     </div>
   );
