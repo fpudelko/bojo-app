@@ -73,10 +73,6 @@ export async function POST(req: Request) {
   const { data: konto } = await supabase.auth.getUser(token);
   if (!konto.user) return blad(401, 'Zaloguj się, żeby skorzystać z asystenta.');
 
-  // Stage 1: admins only. Hiding the button is not a gate; this is.
-  const { data: profil } = await supabase.from('profiles').select('is_admin').eq('id', konto.user.id).maybeSingle();
-  if (profil?.is_admin !== true) return blad(403, 'Asystent jest na razie dostępny tylko dla zespołu Bojo.');
-
   const body = await req.json().catch(() => null);
   const wiadomosci = wczytajWiadomosci(body?.wiadomosci);
   if (!wiadomosci) return blad(400, `Wiadomość jest pusta albo za długa (najwyżej ${MAKS_ZNAKOW_WIADOMOSCI} znaków).`);

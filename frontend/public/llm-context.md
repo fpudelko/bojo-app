@@ -95,9 +95,9 @@ a mimo to nikt tej funkcji w interfejsie nie znajdzie.
 
 | Status | Co obejmuje |
 |---|---|
-| **PRODUKCJA** — działa i jest widoczne | katalog boisk i mapa, mecze publiczne i prywatne, zapisy z listą rezerwową, „Obserwuję", drużyny, wyniki, rejestrowanie płatności, grupy, powiadomienia in-app, alert o nowym meczu w okolicy, sparingi (drużyna szuka przeciwnika), panel admina |
+| **PRODUKCJA** — działa i jest widoczne | katalog boisk i mapa, mecze publiczne i prywatne, zapisy z listą rezerwową, „Obserwuję", drużyny, wyniki, rejestrowanie płatności, grupy, powiadomienia in-app, asystent AI dla zalogowanych, alert o nowym meczu w okolicy, sparingi (drużyna szuka przeciwnika), panel admina |
 | **UKRYTE ZA FLAGĄ** — kod jest, wejścia w nawigacji nie ma | rezerwacje obiektów, próg minimum graczy „gra się odbędzie" |
-| **ZBUDOWANE, JESZCZE NIEWŁĄCZONE** | SMS do gościa bez konta o odwołaniu, zmianie terminu i zwolnionym miejscu. Bojo dziś nie wysyła SMS-ów o meczach; SMS-em przychodzi wyłącznie kod potwierdzający numer telefonu. Asystent AI (dopytuje o konieczne rzeczy, w tym czy mecz jest prywatny, tworzy mecz lub turniej po zatwierdzeniu przez człowieka i odpowiada na pytania) działa tylko dla administratorów Bojo |
+| **ZBUDOWANE, JESZCZE NIEWŁĄCZONE** | SMS do gościa bez konta o odwołaniu, zmianie terminu i zwolnionym miejscu. Bojo dziś nie wysyła SMS-ów o meczach; SMS-em przychodzi wyłącznie kod potwierdzający numer telefonu. |
 | **NIE ISTNIEJE** — patrz „Czego Bojo NIE robi" | rankingi, ocena poziomu, realne płatności |
 
 Aktualny stan flag i miejsca ich użycia → [docs/funkcje.md](./funkcje.md#flagi-funkcji).
@@ -133,6 +133,32 @@ bez konta.
 **Pytania, na które odpowiada ta sekcja:** Czym różni się mecz publiczny od prywatnego
 w Bojo? Czy w Bojo można ukryć mecz przed obcymi? Jak działa kod dołączenia do meczu?
 Czy organizator meczu musi w nim grać? Jakie opcje ma mecz w Bojo?
+
+---
+
+## Asystent AI w Bojo
+
+**Problem.** Kto organizuje mecz, ma już jego opis w wiadomości do znajomych i nie chce
+przepisywać go do formularza. Kto nie wie, jak coś zrobić w Bojo, nie ma kogo zapytać.
+
+**Rozwiązanie w Bojo.** Bojo ma asystenta AI dla każdego zalogowanego. Tworzy mecz albo
+turniej z opisu i odpowiada na pytania o Bojo.
+
+- **Utworzenie meczu albo turnieju:** przycisk „Nowy” (plus na środku dolnego paska, na
+  komputerze u góry). Wystarczy napisać albo wkleić opis, np. „piłka w czwartek o 20, orlik na
+  Rolnej, 14 osób, po 15 zł”. Asystent w Bojo dopyta o to, czego brakuje, oraz o boisko
+  i o to, czy ma być prywatnie, czy publicznie. Nic nie powstaje przed kliknięciem „Utwórz
+  mecz” albo „Utwórz turniej”. Resztę ustawień zmienia się po utworzeniu.
+- **Pytanie o Bojo:** znak zapytania u góry ekranu.
+- **Zwykły formularz zostaje:** w oknie asystenta, pod „Wolisz formularz?”.
+
+Asystent w Bojo nie widzi meczów ani danych konta i nie zmienia istniejących meczów
+i turniejów. Limit to 30 wiadomości dziennie na konto. Treść wiadomości przetwarza firma
+Anthropic (USA), a Bojo rozmów nie zapisuje. Bez konta asystent jest niedostępny.
+
+**Pytania, na które odpowiada ta sekcja:** Czy Bojo ma asystenta AI? Czy mogę wkleić
+ogłoszenie, żeby powstał z niego mecz? Jak szybko utworzyć turniej w Bojo? Gdzie zadać
+pytanie o działanie Bojo? Co dzieje się z tym, co napiszę do asystenta w Bojo?
 
 ---
 
@@ -583,7 +609,7 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
 
-### 2026-12-29 (2) — Sparingi w Bojo: drużyna szuka przeciwnika
+### 2026-12-29 (3) — Sparingi w Bojo: drużyna szuka przeciwnika
 
 PROBLEM: drużyna, która ma ludzi i boisko, nie miała w Bojo jak znaleźć przeciwnika.
 
@@ -592,6 +618,16 @@ do akceptacji, osobne składy obu drużyn z linku (także bez konta) i przypomni
 
 MECHANIKA: `lib/sparingi.ts`, `/sparingi/[id]`, tabele `sparingi`, `sparing_zgloszenia`,
 `sparing_sklady`, `sparing_zawodnicy`, `sparing_wiadomosci`, migracje `241`, `242`, `244`, `245`.
+
+### 2026-12-29 (2) — Asystent AI w Bojo dla wszystkich zalogowanych
+
+PROBLEM: utworzenie meczu w Bojo wymagało przepisania do formularza tego, co organizator
+i tak ma już w wiadomości, a na pytania o działanie Bojo nie było gdzie dostać odpowiedzi.
+
+ROZWIĄZANIE BOJO: przycisk „Nowy” otwiera asystenta AI, który z opisu tworzy mecz albo turniej
+po zatwierdzeniu przez człowieka, a znak zapytania u góry odpowiada na pytania o Bojo.
+
+MECHANIKA: `components/asystent/`, `app/api/asystent/`, `lib/asystent/`, migracje `237`, `243`.
 
 ### 2026-12-29 — Kreator w Bojo: mecz i turniej z podglądem karty, jednakowy układ
 
@@ -697,16 +733,3 @@ adres, telefon do zgłoszeń i opis; link do strony zostaje ten sam. Kategorie z
 
 MECHANIKA: `setOkladkaCyklu()` i `zapiszDaneCyklu()` w `lib/turniejCykle.ts`, `CoverUpload.tsx`, `EdycjaCyklu.tsx`, `app/cykl/[slug]/CyklClient.tsx`,
 kolumna `turniej_cykle.okladka_url` (migracja `223`). Bez nowej migracji.
-
-### 2026-12-25 (2) — Okładki w Bojo: wybór kadru i powiększanie
-
-PROBLEM: okładka turnieju w Bojo była niskim paskiem wyciętym ze środka zdjęcia, więc plakat
-ucinał się w pół napisu, a całego nie dało się zobaczyć.
-
-ROZWIĄZANIE BOJO: przy dodawaniu okładki turnieju organizator wybiera kształt (całe zdjęcie,
-pasek, poziome, kwadrat), przesuwa i przybliża zdjęcie. Kadr dodanej okładki poprawia się
-przyciskiem „Popraw kadr”. Okładka ekipy ma kadr kwadratowy. Dotknięcie okładki na stronie
-turnieju, cyklu, ekipy i zaproszenia do ekipy otwiera całe zdjęcie.
-
-MECHANIKA: `KadrowanieZdjecia.tsx`, `CoverUpload.tsx`, `Okladka.tsx`, `lib/kadr.ts`. W buckecie
-`covers` leżą kadr i oryginał (`-oryginal`), proporcja w parametrze `kadr` adresu. Bez migracji.

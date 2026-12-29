@@ -168,7 +168,7 @@ migracji `245`. W interfejsie nie ma flagi; wyłącznikiem awaryjnym jest funkcj
 
 Reguły → [domena.md](./domena.md#sparingi-241). Makieta i ustalenia → [makiety.md](./makiety.md).
 
-## Asystent AI (tylko admin, od 2026-12-28)
+## Asystent AI (dla zalogowanych od 2026-12-29)
 
 Tworzy mecz albo turniej z rozmowy i odpowiada na pytania o Bojo. **Dopytuje o to, co
 konieczne, a powstaje to dopiero po kliknięciu „Utwórz mecz” / „Utwórz turniej”** na
@@ -188,8 +188,8 @@ podsumowaniu. Opcje (cena, bramkarze, zasady) ustawia się po utworzeniu.
   kogoś, kto nie wie, jak coś zrobić, i wiersz „Opisz mecz, a ja go utworzę” nad
   formularzami (`WejscieAsystenta.tsx`). Okno jest jedno, różni się
   ekran startowy: plus pokazuje przykład tworzenia, znak zapytania gotowe pytania o Bojo
-  (`PoczatekPytan.tsx`). W obu można i pytać, i tworzyć. Kto nie jest
-  adminem, ma pod plusem dawny formularz meczu. Formularze zostają w oknie pod „Wolisz
+  (`PoczatekPytan.tsx`). W obu można i pytać, i tworzyć. Kto nie ma
+  konta, ma pod plusem dawny formularz meczu i nie widzi znaku zapytania. Formularze zostają w oknie pod „Wolisz
   formularz?”. Karta do wklejania („Masz już ogłoszenie?”) została usunięta decyzją
   właściciela. Celowo nie dymek czatu: dymek znaczy rozmowy z ludźmi.
 - **Ekipa.** Okno otwarte na stronie ekipy tworzy mecz tej ekipy i podpowiada jej sport
@@ -209,14 +209,15 @@ podsumowaniu. Opcje (cena, bramkarze, zasady) ustawia się po utworzeniu.
   w panelu, gdy turniej już istnieje.
 - **Skąd wie.** `public/llm-context.md` bez części technicznych plus `content/faq.ts`
   (`app/api/asystent/_polecenie.ts`). Aktualizacja `docs/llm-context.md` uczy więc też asystenta.
-- **Granice.** Rolę admina sprawdza serwer, nie tylko przycisk. 30 wiadomości na konto
+- **Granice.** Zalogowanie sprawdza serwer, nie tylko przycisk. 30 wiadomości na konto
   dziennie (migracja `237`). Limit miesięczny dla wszystkich razem (na start
   5 USD) stoi w panelu Anthropic; gdy się wyczerpie, użytkownik widzi „Asystent ma teraz
   przerwę”, a administratorzy dostają powiadomienie `asystent_awaria` (migracja `243`),
   najwyżej raz na dobę. Nie czyta meczów ani turniejów użytkownika. Wymaga
   `ANTHROPIC_API_KEY` w Vercelu; bez niego albo przy awarii zostaje zwykły formularz.
-- **Dalej:** zmiany w istniejących meczach i turniejach za potwierdzeniem, potem dla
-  wszystkich organizatorów, po sprawdzeniu trafności na prawdziwych opisach.
+- **Prywatność.** Treść wiadomości trafia do Anthropic (`/prywatnosc#asystent`, link pod polem
+  w oknie). Bojo jej nie zapisuje.
+- **Dalej:** zmiany w istniejących meczach i turniejach za potwierdzeniem.
 
 ## Gdzie jest spis tras
 

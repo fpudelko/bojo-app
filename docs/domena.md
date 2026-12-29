@@ -33,7 +33,7 @@ przez funkcję w skrót z solą dnia i nie trafia do tabeli. (Wyjątek nr 2,
 
 **Wąski wyjątek nr 4: `app/api/asystent/` (migracja `237`, 2026-12-28)** — asystent
 AI. Klucz do modelu językowego nie może trafić do przeglądarki. Endpoint
-sprawdza token i rolę admina, podbija dzienny licznik (`zuzyj_wiadomosc_asystenta()`),
+sprawdza token (od 2026-12-29 wystarczy konto), podbija dzienny licznik (`zuzyj_wiadomosc_asystenta()`),
 pyta model i oddaje propozycję meczu. Nie czyta danych użytkownika i nic nie zapisuje;
 treści rozmów nie loguje. **Model jest źródłem niezaufanym:** każde pole przechodzi przez
 `normalizujMecz()` albo `normalizujTurniej()` (`lib/asystent/mecz.ts`), a wartość bez sensu (termin w przeszłości,
