@@ -3402,6 +3402,25 @@ SELECT _oczekuj('niezalogowany nie wywoła funkcji',
   has_function_privilege('anon', 'zuzyj_wiadomosc_asystenta()', 'EXECUTE')::int::bigint, 0);
 DELETE FROM asystent_uzycie;
 
+SELECT _sekcja('Asystent: powiadomienie o wyczerpanym limicie (243)');
+UPDATE profiles SET is_admin = true WHERE id = :CZLONEK::uuid;
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub', :OBCY, false);
+SELECT zglos_awarie_asystenta('limit');
+RESET ROLE;
+SELECT _oczekuj('kto dziś nie pisał, niczego nie wywoła', (SELECT count(*) FROM notifications WHERE type = 'asystent_awaria'), 0);
+SET ROLE authenticated;
+SELECT zuzyj_wiadomosc_asystenta();
+SELECT zglos_awarie_asystenta('limit'), zglos_awarie_asystenta('limit'), zglos_awarie_asystenta('wymyślony');
+RESET ROLE;
+SELECT _oczekuj('admin dostaje jedno na dobę', (SELECT count(*) FROM notifications WHERE type = 'asystent_awaria' AND user_id = :CZLONEK::uuid), 1);
+SELECT _oczekuj('zwykłe konto nie dostaje nic', (SELECT count(*) FROM notifications WHERE type = 'asystent_awaria' AND user_id = :OBCY::uuid), 0);
+SELECT _oczekuj('niezalogowany nie wywoła zgłoszenia',
+  has_function_privilege('anon', 'zglos_awarie_asystenta(text)', 'EXECUTE')::int::bigint, 0);
+DELETE FROM notifications WHERE type = 'asystent_awaria';
+DELETE FROM asystent_uzycie;
+UPDATE profiles SET is_admin = false WHERE id = :CZLONEK::uuid;
+
 SELECT _sekcja('Każda tabela w public ma włączone RLS');
 DO $$
 DECLARE

@@ -13,12 +13,14 @@ vi.mock('@supabase/supabase-js', () => ({
   createClient: () => ({
     auth: { getUser: async () => ({ data: { user: stan.uzytkownik } }) },
     from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { is_admin: stan.admin } }) }) }) }),
-    rpc: async (n: string) => { stan.rpc(n); return stan.limit; },
+    rpc: async (n: string, a?: unknown) => { if (a) stan.rpc(n, a); else stan.rpc(n); return stan.limit; },
   }),
 }));
 vi.mock('@anthropic-ai/sdk', () => ({
   default: class {
-    static APIError = class extends Error { status = 529; };
+    static APIError = class extends Error {
+      constructor(public status = 529, public apiMessage: string | null = null, public errorCode: string | null = null) { super('x'); }
+    };
     messages = { create: stan.model };
   },
 }));
@@ -115,5 +117,33 @@ describe('POST /api/asystent: rozmowa z modelem', () => {
     expect(r.status).toBe(502);
     expect(JSON.stringify(vi.mocked(console.error).mock.calls)).not.toContain('sekretna');
     expect((await r.json()).blad).toMatch(/niedostępny/);
+  });
+});
+
+describe('POST /api/asystent: wyczerpany limit', () => {
+  type Blad = new (status?: number, apiMessage?: string | null, errorCode?: string | null) => Error;
+  const pada = async (...a: ConstructorParameters<Blad>) => {
+    const { default: A } = await import('@anthropic-ai/sdk');
+    stan.model.mockRejectedValue(new (A.APIError as unknown as Blad)(...a));
+    return zapytaj(PYTANIE);
+  };
+  it.each([
+    [400, 'You have reached your specified workspace API usage limits. You will regain access on 2027-01-01.', null],
+    [400, 'Your credit balance is too low to access the Anthropic API.', null],
+    [402, null, null],
+    [429, null, 'enforced_spend_limit_reached'],
+  ])('%s %s: admini dostają powiadomienie, a człowiek drogę do formularza', async (status, tresc, kod) => {
+    const odp = await pada(status, tresc, kod);
+    expect(odp.status).toBe(503);
+    expect((await odp.json()).blad).toContain('formularzem');
+    expect(stan.rpc).toHaveBeenCalledWith('zglos_awarie_asystenta', { p_powod: 'limit' });
+  });
+  it('inna trwała odmowa jest zgłaszana ogólnie', async () => {
+    await pada(401, 'invalid x-api-key');
+    expect(stan.rpc).toHaveBeenCalledWith('zglos_awarie_asystenta', { p_powod: 'blad' });
+  });
+  it('chwilowy tłok niczego nie zgłasza', async () => {
+    for (const status of [429, 500, 529]) expect((await pada(status)).status).toBe(502);
+    expect(stan.rpc).not.toHaveBeenCalledWith('zglos_awarie_asystenta', expect.anything());
   });
 });

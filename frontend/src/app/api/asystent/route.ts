@@ -22,6 +22,8 @@ export const maxDuration = 45;
 const MODEL = process.env.ASYSTENT_MODEL || 'claude-haiku-5-5';
 const NIEDOSTEPNY = 'Asystent jest teraz niedostępny. Spróbuj za chwilę albo wypełnij formularz ręcznie.';
 
+const PRZERWA = 'Asystent ma teraz przerwę. Mecz albo turniej utworzysz formularzem.';
+
 const blad = (status: number, tresc: string) => NextResponse.json({ blad: tresc }, { status });
 
 /** Keeps the newest messages, starting from a user turn (API requirement).
@@ -42,6 +44,18 @@ function ekipaZZapytania(e: unknown): { sport?: string; miejsce?: string } | nul
   // The same checks as for a match: only these two fields may pass.
   const m = normalizujMecz({ sport: (e as { sport?: unknown }).sport, miejsce: (e as { miejsce?: unknown }).miejsce }, terazWPolsce());
   return m && { sport: m.sport, miejsce: m.miejsce };
+}
+
+/** Why the provider refuses every request, or `null` for a passing problem.
+ *  A limit set by us in the Console comes back as a plain 400 without a code
+ *  (docs: API rate limits, "Setting your own spend limit"), so its message is
+ *  the only sign. In case the wording changes, any other refusal of this kind
+ *  is reported as well, only less precisely. */
+function powodAwarii(e: unknown): 'limit' | 'blad' | null {
+  if (!(e instanceof Anthropic.APIError)) return null;
+  if (e.status === 402 || e.errorCode?.endsWith('spend_limit_reached')) return 'limit';
+  if (e.status === 400 && /usage limits|credit balance/i.test(e.apiMessage ?? '')) return 'limit';
+  return e.status === 400 || e.status === 401 || e.status === 403 ? 'blad' : null;
 }
 
 export async function POST(req: Request) {
@@ -118,6 +132,11 @@ export async function POST(req: Request) {
   } catch (e) {
     // Status only: the message of an API error can quote the conversation.
     console.error('asystent: model', e instanceof Anthropic.APIError ? e.status : e instanceof Error ? e.name : 'nieznany');
-    return blad(502, NIEDOSTEPNY);
+    const powod = powodAwarii(e);
+    if (!powod) return blad(502, NIEDOSTEPNY);
+    // Awaited: the function may be frozen as soon as the answer goes out.
+    const { error } = await supabase.rpc('zglos_awarie_asystenta', { p_powod: powod });
+    if (error) console.error('asystent: powiadomienie', error.code);
+    return blad(503, PRZERWA);
   }
 }
