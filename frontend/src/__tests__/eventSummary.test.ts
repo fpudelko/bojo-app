@@ -100,7 +100,11 @@ describe('wiersz „Kiedy"', () => {
   });
 
   it('nie ostrzega dla daty w przyszłości', () => {
-    expect(w({}, 'kiedy').ostrzezenie).toBeUndefined();
+    // Counted from today: a fixed date stops being the future one day.
+    const zaTydzien = new Date();
+    zaTydzien.setDate(zaTydzien.getDate() + 7);
+    const iso = `${zaTydzien.getFullYear()}-${String(zaTydzien.getMonth() + 1).padStart(2, '0')}-${String(zaTydzien.getDate()).padStart(2, '0')}`;
+    expect(w({ date: iso }, 'kiedy').ostrzezenie).toBeUndefined();
   });
 });
 

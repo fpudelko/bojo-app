@@ -348,6 +348,17 @@ export const RODZAJE_POWIADOMIEN: RodzajPowiadomienia[] = [
     nazwa: 'Asystent AI nie działa',
     opis: 'Tylko administratorzy Bojo: skończył się limit wydatków albo Anthropic odrzuca zapytania',
   },
+  // Ktoś spoza zespołu założył grę (migracja 246).
+  {
+    typ: 'admin_nowy_turniej',
+    nazwa: 'Ktoś założył turniej',
+    opis: 'Tylko administratorzy Bojo: nowy turniej osoby spoza zespołu',
+  },
+  {
+    typ: 'admin_nowy_mecz',
+    nazwa: 'Ktoś założył mecz',
+    opis: 'Tylko administratorzy Bojo: nowy mecz albo sparing osoby spoza zespołu',
+  },
   // „To ja” bez zatwierdzenia (migracja 199): kapitan dowiaduje się, że ktoś
   // przypiął się do wpisu w składzie, i może to cofnąć na ekranie drużyny.
   {

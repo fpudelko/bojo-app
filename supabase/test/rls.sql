@@ -3421,6 +3421,54 @@ DELETE FROM notifications WHERE type = 'asystent_awaria';
 DELETE FROM asystent_uzycie;
 UPDATE profiles SET is_admin = false WHERE id = :CZLONEK::uuid;
 
+SELECT _sekcja('Administrator wie o nowych grach spoza zespołu (246)');
+\set NOWY_MECZ '''24600000-0000-4000-8000-000000000001'''
+\set NOWY_TURNIEJ '''24600000-0000-4000-8000-000000000002'''
+\set NOWY_SPARING '''24600000-0000-4000-8000-000000000003'''
+CREATE FUNCTION _zaloz_gry() RETURNS VOID LANGUAGE sql AS $$
+  INSERT INTO events (id, organizer_id, organizer_name, sport, field_name, event_date, event_time, max_players)
+  VALUES ('24600000-0000-4000-8000-000000000001', coalesce(auth.uid(), (SELECT min(id::text)::uuid FROM profiles)),
+          'Ktoś Nowy', 'piłka nożna', 'Boisko 246', CURRENT_DATE + 5, '20:00', 10);
+  INSERT INTO turnieje (id, organizator_id, nazwa, sport, data_startu)
+  VALUES ('24600000-0000-4000-8000-000000000002', coalesce(auth.uid(), (SELECT min(id::text)::uuid FROM profiles)),
+          'Turniej 246', 'piłka nożna', CURRENT_DATE + 5);
+  INSERT INTO sparingi (id, organizator_id, druzyna, sport, kiedy, miejsce, lat, lng, poziom)
+  VALUES ('24600000-0000-4000-8000-000000000003', coalesce(auth.uid(), (SELECT min(id::text)::uuid FROM profiles)),
+          'Drużyna 246', 'piłka nożna', 'weekendy', 'Poznań', 52.4, 16.9, 'zabawa');
+$$;
+CREATE FUNCTION _usun_gry() RETURNS VOID LANGUAGE sql AS $$
+  DELETE FROM events WHERE id = '24600000-0000-4000-8000-000000000001';
+  DELETE FROM turnieje WHERE id = '24600000-0000-4000-8000-000000000002';
+  DELETE FROM sparingi WHERE id = '24600000-0000-4000-8000-000000000003';
+$$;
+UPDATE profiles SET is_admin = true WHERE id = :CZLONEK::uuid;
+SELECT set_config('request.jwt.claim.sub', :OBCY, false);
+SELECT _zaloz_gry();
+SELECT _oczekuj('mecz: powiadomienie z linkiem do meczu', (SELECT count(*) FROM notifications
+  WHERE user_id = :CZLONEK::uuid AND type = 'admin_nowy_mecz' AND event_id = :NOWY_MECZ::uuid AND body LIKE 'Organizator: %Boisko 246'), 1);
+SELECT _oczekuj('turniej: osobny typ, z linkiem do turnieju', (SELECT count(*) FROM notifications
+  WHERE user_id = :CZLONEK::uuid AND type = 'admin_nowy_turniej' AND turniej_id = :NOWY_TURNIEJ::uuid), 1);
+SELECT _oczekuj('sparing: jak mecz, z linkiem do sparingu', (SELECT count(*) FROM notifications
+  WHERE user_id = :CZLONEK::uuid AND type = 'admin_nowy_mecz' AND sparing_id = :NOWY_SPARING::uuid), 1);
+SELECT _oczekuj('zwykłe konto nie dostaje nic', (SELECT count(*) FROM notifications
+  WHERE type LIKE 'admin_nowy_%' AND user_id NOT IN (SELECT id FROM profiles WHERE is_admin)), 0);
+SELECT _usun_gry();
+INSERT INTO turnieje (id, organizator_id, nazwa, sport, data_startu, opis)
+VALUES (:NOWY_TURNIEJ::uuid, :OBCY::uuid, 'Próba: 246', 'piłka nożna', CURRENT_DATE + 5, '[TURNIEJ-TEST] Próba');
+SELECT _oczekuj('próba turnieju milczy', (SELECT count(*) FROM notifications WHERE type LIKE 'admin_nowy_%'), 0);
+SELECT _usun_gry();
+SELECT set_config('request.jwt.claim.sub', :CZLONEK, false);
+SELECT _zaloz_gry();
+SELECT _oczekuj('gra administratora milczy', (SELECT count(*) FROM notifications WHERE type LIKE 'admin_nowy_%'), 0);
+SELECT _usun_gry();
+SELECT set_config('request.jwt.claim.sub', '', false);
+SELECT _zaloz_gry();
+SELECT _oczekuj('seed i SQL Editor milczą', (SELECT count(*) FROM notifications WHERE type LIKE 'admin_nowy_%'), 0);
+SELECT _usun_gry();
+DROP FUNCTION _zaloz_gry();
+DROP FUNCTION _usun_gry();
+UPDATE profiles SET is_admin = false WHERE id = :CZLONEK::uuid;
+
 SELECT _sekcja('Każda tabela w public ma włączone RLS');
 DO $$
 DECLARE
