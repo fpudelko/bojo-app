@@ -7236,6 +7236,10 @@ zalogowania tylko w dniu jego założenia (ten sam pseudonim).
   albo 30/90 dni; dzień po dniu i godziny wybranego dnia, podstrony
   i zakładki, mecze, drużyny, źródła, QR, urządzenia, miasta, drużyny/zawodnicy z kontem
   oraz konta założone po wejściu na turniej.
+- **Powiadomienie o nowej grze** (migracja `246`): gdy ktoś spoza zespołu założy mecz, sparing
+  albo turniej, każdy administrator dostaje dzwonek i push z linkiem (`admin_nowy_mecz`,
+  `admin_nowy_turniej`; push wyłącza się osobno w ustawieniach). Gry administratorów, seedy
+  i próby turniejów milczą.
 - `/admin/analityka/konta` — każde nowe konto: kiedy, Google czy e-mail, pierwsze
   wejście (turniej, QR, strona odsyłająca, miasto), co zrobiło potem (mecze, turnieje,
   drużyna) i ile dni było aktywne.
