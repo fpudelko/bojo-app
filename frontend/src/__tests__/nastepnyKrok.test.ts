@@ -25,7 +25,15 @@ describe('następny krok organizatora', () => {
 
   it('zgłoszenie do decyzji wyprzedza linki', () => {
     const k = teraz(dane({ druzyny: [...osiem().slice(0, 5), druzyna('z', { status: 'zgloszona' })] }));
-    expect(k.tytul).toBe('Drużyna czeka na Twoją decyzję');
+    expect(k.tytul).toBe('1 drużyna czeka na Twoją decyzję');
+    expect(k.decyzja).toBe(true);
+    expect(k.przycisk).toEqual({ etykieta: 'Zobacz zgłoszenia (1)', cel: { typ: 'panel', tab: 'druzyny', kotwica: 'zgloszenia' } });
+  });
+
+  it('kilka zgłoszeń: liczba w tytule i na przycisku', () => {
+    const k = teraz(dane({ druzyny: [1, 2, 3].map((i) => druzyna(`z${i}`, { status: 'zgloszona' })) }));
+    expect(k.tytul).toBe('3 drużyny czekają na Twoją decyzję');
+    expect(k.przycisk?.etykieta).toBe('Zobacz zgłoszenia (3)');
   });
 
   it('wolne miejsca nie wyprzedzają linków, ale stają zaraz po nich', () => {
