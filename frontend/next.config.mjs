@@ -31,6 +31,22 @@ const nextConfig = {
       { source: '/rejestracja', destination: '/logowanie?mode=rejestracja', permanent: false },
     ];
   },
+  // Aplikacja mobilna (`mobile/`) ma ekrany w paczce, więc woła `/api/*` z innego
+  // originu niż bojo.pl: Android z `https://localhost`, iPhone z `capacitor://localhost`.
+  // Bez ciasteczek: tożsamość jedzie w nagłówku Authorization, jak na stronie.
+  async headers() {
+    return ['https://localhost', 'capacitor://localhost'].map((origin) => ({
+      source: '/api/:path*',
+      has: [{ type: 'header', key: 'origin', value: origin }],
+      headers: [
+        { key: 'Access-Control-Allow-Origin', value: origin },
+        { key: 'Access-Control-Allow-Methods', value: 'GET, POST, OPTIONS' },
+        { key: 'Access-Control-Allow-Headers', value: 'Authorization, Content-Type' },
+        { key: 'Access-Control-Max-Age', value: '86400' },
+        { key: 'Vary', value: 'Origin' },
+      ],
+    }));
+  },
   images: {
     remotePatterns: [
       {

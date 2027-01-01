@@ -1,6 +1,9 @@
 # Bojo na Androida i iOS: plan
 
-> **Status (2027-01-01): PLAN, nic nie zbudowane.** Decyzje czekające na właściciela: §8.
+> **Status (2027-01-01): podstawa techniczna zbudowana w [`mobile/`](../mobile/README.md), do sklepów
+> nic nie poszło.** Gotowe: ekrany w paczce, projekty Android i iOS, pliki instalacyjne z CI do prób
+> na własnym telefonie, szkic pusha. Nie ma: wymagań sklepów z §6 i logowania Apple.
+> Decyzje czekające na właściciela: §8.
 > Wymagania sklepów sprawdzone tego dnia; źródła i to, czego nie dało się potwierdzić: §9.
 
 ## 1. Rekomendacja
@@ -139,9 +142,11 @@ Jeden dostawca dla obu systemów: Firebase Cloud Messaging (na iPhonie przekazuj
 
 ### 4.4 Linki otwierane w aplikacji
 
-- Pliki `/.well-known/apple-app-site-association` i `/.well-known/assetlinks.json` na `bojo.pl`.
-  `www.bojo.pl` przekierowuje (308), a te pliki nie mogą być za przekierowaniem, więc deklarujemy
-  tylko domenę bez `www`.
+- Pliki `/.well-known/apple-app-site-association` i `/.well-known/assetlinks.json`. **Nie mogą być
+  za przekierowaniem, a `bojo.pl` odpowiada dziś 308 na `www.bojo.pl`.** Linki, które Bojo
+  rozsyła, są na `bojo.pl`, więc dopóki na Vercelu domeną główną jest `www`, otwierają się
+  w przeglądarce. Do zmiany przed premierą: Vercel → Settings → Domains → `bojo.pl` jako główna,
+  `www` przekierowuje na nią (zgadza się to też z domeną kanoniczną w kodzie).
 - Ścieżki: `/wydarzenia/*`, `/grupy/*`, `/g/*`, `/d/*`, `/k/*`, `/t/*`, `/o/*`, `/sparingi/*`,
   `/turnieje/*`, `/boisko/*`, `/rozmowy/*`, `/gracz/*`, `/auth/*`.
 - Link kliknięty w Messengerze może dalej otworzyć się w jego przeglądarce.

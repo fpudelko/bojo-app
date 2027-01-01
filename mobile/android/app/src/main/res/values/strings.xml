@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Bojo</string>
+    <string name="title_activity_main">Bojo</string>
+    <string name="package_name">pl.bojo.app</string>
+    <string name="custom_url_scheme">pl.bojo.app</string>
+</resources>

@@ -1,0 +1,85 @@
+# Pliki instalacyjne aplikacji do prób na telefonie: APK na Androida i niepodpisana
+# paczka .ipa na iPhone'a. Jak je wgrać: `mobile/README.md`.
+#
+# Bez żadnych sekretów: APK podpisuje klucz debugowy Androida, a .ipa podpisuje dopiero
+# program na komputerze właściciela. Wydanie do sklepów to osobny workflow (plan, etap 4),
+# który NIE może działać na cudzych PR-ach.
+#
+# Domyślnie aplikacja łączy się z PRODUKCJĄ (te same publiczne wartości co bojo.pl).
+# Baza dev: zmienne repozytorium APLIKACJA_SUPABASE_URL i APLIKACJA_SUPABASE_ANON_KEY.
+name: Aplikacja (pliki na telefon)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [master, 'claude/**']
+    paths: ['mobile/**', '.github/workflows/aplikacja-telefony.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: aplikacja-telefony-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NEXT_PUBLIC_SUPABASE_URL: ${{ vars.APLIKACJA_SUPABASE_URL }}
+  NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.APLIKACJA_SUPABASE_ANON_KEY }}
+  NUMER_BUILDU: ${{ github.run_number }}
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - run: npm ci --prefix frontend && npm ci --prefix mobile
+      - name: Ekrany do projektu
+        working-directory: mobile
+        run: node scripts/wartosci-publiczne.mjs && npm run build && npx cap sync android
+      - name: APK
+        working-directory: mobile/android
+        run: ./gradlew assembleDebug --no-daemon --console=plain
+      - run: mv mobile/android/app/build/outputs/apk/debug/app-debug.apk bojo-android.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bojo-android
+          path: bojo-android.apk
+          retention-days: 30
+          if-no-files-found: error
+
+  iphone:
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: npm ci --prefix frontend && npm ci --prefix mobile
+      - name: Ekrany do projektu
+        working-directory: mobile
+        run: node scripts/wartosci-publiczne.mjs && npm run build && npx cap sync ios
+      - name: Aplikacja bez podpisu
+        working-directory: mobile/ios/App
+        # Bez uprawnień (push, linki): darmowe Apple ID nie umie ich podpisać.
+        run: |
+          xcodebuild -version
+          xcodebuild -project App.xcodeproj -scheme App -configuration Release -sdk iphoneos \
+            -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/dd" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGN_ENTITLEMENTS= CURRENT_PROJECT_VERSION="$NUMER_BUILDU" \
+            -quiet build
+      - name: Paczka .ipa
+        run: |
+          mkdir Payload
+          cp -R "$RUNNER_TEMP/dd/Build/Products/Release-iphoneos/App.app" Payload/
+          zip -qry bojo-iphone.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bojo-iphone
+          path: bojo-iphone.ipa
+          retention-days: 30
+          if-no-files-found: error

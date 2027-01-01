@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="tlo">#061d12</color>
+    <color name="colorPrimary">#15663E</color>
+    <color name="colorPrimaryDark">#061d12</color>
+    <color name="colorAccent">#F5A623</color>
+</resources>

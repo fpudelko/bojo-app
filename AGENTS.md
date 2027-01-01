@@ -322,6 +322,12 @@ widoczny dla żadnego innego narzędzia w repo — Playwright zgłasza go wprost
 - Czwarty: `frontend/src/app/api/asystent/` — asystent AI (migracja `237`,
   dla zalogowanych). Trzyma klucz modelu, nic nie zapisuje; odpowiedź modelu zawsze przez
   `normalizujMecz()` / `normalizujSparing()` / `normalizujTurniej()`. Zmiana w `docs/llm-context.md` zmienia też wiedzę asystenta.
+- **Aplikacja na Androida i iPhone'a (`mobile/`, Capacitor)** bierze ekrany wprost
+  z `frontend/src` i podmienia pod nimi `next/*`, `lib/supabase.ts` i `lib/push.ts`. Zmiana na
+  stronie może ją zepsuć, choć CI strony jest zielone; pilnuje tego `aplikacja-ekrany.yml`.
+  Ekran nie pyta „czy jestem w aplikacji”, różnicę chowa podmiana. `/api/*` wpuszcza ją przez
+  `headers()` w `next.config.mjs`. W sklepach jeszcze jej nie ma →
+  [mobile/README.md](./mobile/README.md).
 - Interfejs jest **po polsku**. Komentarze w kodzie po angielsku.
 
 Uzasadnienia i granice → [docs/domena.md](./docs/domena.md#granice-architektury).

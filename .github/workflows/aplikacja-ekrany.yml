@@ -1,0 +1,40 @@
+# Czy ekrany strony nadal składają się w aplikację mobilną (`mobile/`).
+#
+# DLACZEGO OSOBNO od `ci.yml`: aplikacja bierze ekrany z `frontend/src`, ale buduje
+# je innym narzędziem i z podmienionym Next.js. Zmiana na stronie może więc przejść
+# całe CI i mimo to zepsuć aplikację, a wyszłoby to dopiero przy wydaniu.
+name: Aplikacja (ekrany)
+
+on:
+  push:
+    branches: [master]
+    paths: ['mobile/**', 'frontend/src/**', 'frontend/package-lock.json', '.github/workflows/aplikacja-ekrany.yml']
+  pull_request:
+    paths: ['mobile/**', 'frontend/src/**', 'frontend/package-lock.json', '.github/workflows/aplikacja-ekrany.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  ekrany:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: https://placeholder.supabase.co
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: placeholder-anon-key
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            frontend/package-lock.json
+            mobile/package-lock.json
+      - run: npm ci --prefix frontend & npm ci --prefix mobile & wait -n && wait -n
+      - run: npm run typecheck
+        working-directory: mobile
+      - run: npm test
+        working-directory: mobile
+      - run: npm run build
+        working-directory: mobile

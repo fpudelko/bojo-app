@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="pl" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <script>
+      // The website pads the bottom for the iPhone home bar itself, but nothing at
+      // the top. iPhone: full height, the status bar is kept off natively
+      // (StatusBar in capacitor.config.ts). Android: the system pads all sides.
+      document.write('<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-visual'
+        + (/Android/.test(navigator.userAgent) ? '' : ', viewport-fit=cover') + '">');
+    </script>
+    <meta name="theme-color" content="#061d12" />
+    <title>Bojo</title>
+    <style>html,body{background:#061d12}</style>
+  </head>
+  <body class="min-h-screen bg-canvas font-sans antialiased text-ink">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
