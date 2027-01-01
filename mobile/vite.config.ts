@@ -46,6 +46,9 @@ function ekranyZeStrony(): Plugin {
 }
 
 export default defineConfig(({ mode, command }) => {
+  // An unset repository variable reaches CI as an empty string; it must not
+  // override the value from `.env`.
+  for (const n of Object.keys(process.env)) if (n.startsWith('NEXT_PUBLIC_') && !process.env[n]) delete process.env[n];
   const env = { ...loadEnv(mode, TU, 'NEXT_PUBLIC_'), ...process.env } as Record<string, string | undefined>;
   if (command === 'build' && !env.NEXT_PUBLIC_SUPABASE_URL) {
     throw new Error('Brak NEXT_PUBLIC_SUPABASE_URL. Skopiuj mobile/.env.example do mobile/.env.');
