@@ -40,6 +40,7 @@ jobs:
           DB_URL_DEV:  ${{ secrets.SUPABASE_DB_URL_DEV }}
           DB_URL_PROD: ${{ secrets.SUPABASE_DB_URL_PROD }}
           DB_URL_RO:   ${{ secrets.SUPABASE_DB_URL_RO }}
+          HASLO_KONT_DEV: ${{ secrets.HASLO_KONT_DEV }}
         run: |
           set -euo pipefail
           DEV="$(DB_URL="$DB_URL_DEV" ./scripts/sprawdz-adres-bazy.sh SUPABASE_DB_URL_DEV)"

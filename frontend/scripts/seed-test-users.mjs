@@ -8,26 +8,28 @@
 //   cd frontend
 //   SUPABASE_URL="https://YOURPROJECT.supabase.co" \
 //   SUPABASE_SERVICE_ROLE_KEY="eyJ...service_role..." \
+//   TEST_PASSWORD="..." \
 //   node scripts/seed-test-users.mjs
 //
 // Get the service_role key in Supabase: Project Settings → API → service_role.
 // NEVER commit it or expose it in the browser — it bypasses all security.
 //
-// Optional: TEST_PASSWORD="..." to override the default password.
+// Required: TEST_PASSWORD="...", never commit it.
 
 import { createClient } from '@supabase/supabase-js';
 
 const SUPABASE_URL =
   process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
 const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
-const PASSWORD = process.env.TEST_PASSWORD || 'test1234';
+const PASSWORD = process.env.TEST_PASSWORD;
 
-if (!SUPABASE_URL || !SERVICE_KEY) {
+if (!SUPABASE_URL || !SERVICE_KEY || !PASSWORD) {
   console.error(
     '\n✗ Missing env vars.\n' +
-      '  Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY, e.g.:\n\n' +
+      '  Set SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY and TEST_PASSWORD, e.g.:\n\n' +
       '  SUPABASE_URL="https://xxx.supabase.co" \\\n' +
       '  SUPABASE_SERVICE_ROLE_KEY="eyJ..." \\\n' +
+      '  TEST_PASSWORD="..." \\\n' +
       '  node scripts/seed-test-users.mjs\n',
   );
   process.exit(1);
@@ -76,7 +78,7 @@ async function upsertProfile(id, person) {
 }
 
 async function run() {
-  console.log(`\nSeeding ${PEOPLE.length} test accounts (password: "${PASSWORD}")\n`);
+  console.log(`\nSeeding ${PEOPLE.length} test accounts\n`);
 
   for (const person of PEOPLE) {
     const meta = { display_name: person.name, avatar_url: person.avatar };
@@ -113,7 +115,7 @@ async function run() {
   }
 
   console.log(
-    `\nDone. Log in with any email above and password "${PASSWORD}".\n` +
+    `\nDone. Log in with any email above and your TEST_PASSWORD.\n` +
       'Tip: use an incognito window per account to stay logged in as several at once.\n',
   );
 }

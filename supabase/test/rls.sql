@@ -3469,6 +3469,22 @@ DROP FUNCTION _zaloz_gry();
 DROP FUNCTION _usun_gry();
 UPDATE profiles SET is_admin = false WHERE id = :CZLONEK::uuid;
 
+SELECT _sekcja('Uprawnienia administratora nadaje tylko administrator (247)');
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub', :OBCY, false);
+SELECT _oczekuj_wyjatek('konto nie nada sobie admina',
+  format('UPDATE profiles SET is_admin = true WHERE id = %L', :OBCY));
+UPDATE profiles SET display_name = display_name WHERE id = :OBCY::uuid;
+RESET ROLE;
+SELECT _oczekuj('i dalej nim nie jest', (SELECT count(*) FROM profiles WHERE id = :OBCY::uuid AND is_admin), 0);
+UPDATE profiles SET is_admin = true WHERE id = :CZLONEK::uuid;
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub', :CZLONEK, false);
+UPDATE profiles SET is_admin = true WHERE id = :OBCY::uuid;
+RESET ROLE;
+SELECT _oczekuj('administrator nadaje', (SELECT count(*) FROM profiles WHERE id = :OBCY::uuid AND is_admin), 1);
+UPDATE profiles SET is_admin = false WHERE id IN (:CZLONEK::uuid, :OBCY::uuid);
+
 SELECT _sekcja('Każda tabela w public ma włączone RLS');
 DO $$
 DECLARE

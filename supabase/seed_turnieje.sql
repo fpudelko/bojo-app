@@ -24,7 +24,7 @@
 --   • konto franekks@gmail.com w auth.users (zaloguj się raz do apki)
 --   • migracje 145 i 146 — bez nich nie ma czego wypełniać
 --   • konta zawodników zakłada SAM SEED (`gracz01`…`gracz60@example.com`,
---     hasło `test1234`) — patrz sekcja „Konta zawodników" niżej
+--     hasło z `bojo.haslo_testowe`) — patrz sekcja „Konta zawodników" niżej
 --   • migracja 147 jest OPCJONALNA: z nią gole wchodzą jako zdarzenia i działa
 --     klasyfikacja strzelców, bez niej wynik zapisuje się wprost, a strzelcy
 --     zostają puści. Skrypt sam sprawdza, co jest w bazie.
@@ -84,7 +84,7 @@ BEGIN
       confirmation_token, recovery_token, email_change_token_new, email_change
     ) VALUES (
       '00000000-0000-0000-0000-000000000000', v_id, 'authenticated', 'authenticated',
-      v_email, extensions.crypt('test1234', extensions.gen_salt('bf')),
+      v_email, extensions.crypt(coalesce(nullif(current_setting('bojo.haslo_testowe', true), ''), gen_random_uuid()::text), extensions.gen_salt('bf')),
       now(), now(), now(),
       '{"provider":"email","providers":["email"]}'::jsonb,
       jsonb_build_object('display_name', v_nazwa,

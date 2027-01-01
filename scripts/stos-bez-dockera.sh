@@ -267,10 +267,10 @@ migracje() {
 
 # Tryb `ci`: to samo co `stos-lokalny.sh`. Tryb `wszystkie`: do tego seedy
 # scenariuszowe z `baza-testowa.sh`, a konta osobowe, których oczekują,
-# dostają hasło `test1234` (tam wystarczał sam wiersz, tu trzeba się na nie
+# dostają to samo hasło (tam wystarczał sam wiersz, tu trzeba się na nie
 # zalogować).
 dane() {
-  echo "→ Konta testowe (hasło wszędzie: test1234)…"
+  echo "→ Konta testowe (jedno wspólne hasło)…"
   sql_plik "$KATALOG/supabase/seed-test-users.sql" "konta testowe"
   echo "→ Seed: seed_wizualne.sql"
   sql_plik "$KATALOG/supabase/seed_wizualne.sql" "seed"
@@ -280,7 +280,7 @@ INSERT INTO auth.users (instance_id, id, aud, role, email, encrypted_password, e
   raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
   confirmation_token, recovery_token, email_change_token_new, email_change)
 SELECT '00000000-0000-0000-0000-000000000000', extensions.gen_random_uuid(), 'authenticated', 'authenticated',
-       k.email, extensions.crypt('test1234', extensions.gen_salt('bf')), now(),
+       k.email, extensions.crypt(current_setting('bojo.haslo_testowe'), extensions.gen_salt('bf')), now(),
        '{"provider":"email","providers":["email"]}', jsonb_build_object('display_name', k.imie),
        now(), now(), '', '', '', ''
   FROM (VALUES ('franekks@gmail.com', 'Franek P.'),
@@ -308,7 +308,7 @@ sprawdz() {
     echo "✗ API nie oddało żadnego meczu anonimowi: $mecz" >&2; exit 1
   fi
   token="$(curl -s "$api/auth/v1/token?grant_type=password" -H "apikey: $anon" \
-    -H 'content-type: application/json' -d '{"email":"test1@example.com","password":"test1234"}')"
+    -H 'content-type: application/json' -d "{\"email\":\"test1@example.com\",\"password\":\"$HASLO_TESTOWE\"}")"
   if [[ "$token" != *access_token* ]]; then
     echo "✗ Logowanie test1@example.com nie działa: ${token:0:200}" >&2; exit 1
   fi
@@ -347,6 +347,11 @@ echo "  Bez Realtime, Storage, funkcji brzegowych i logowania Google. Dane: $TRY
 mkdir -p "$STOS"
 chmod 755 "$STOS"
 
+# Password of the local accounts: drawn once per stack, never kept in the repo.
+[[ -s "$STOS/haslo" ]] || (umask 077; node -p 'require("crypto").randomBytes(12).toString("hex")' > "$STOS/haslo")
+HASLO_TESTOWE="$(cat "$STOS/haslo")"
+export PGOPTIONS="$PGOPTIONS -c bojo.haslo_testowe=$HASLO_TESTOWE"
+
 binarki
 postgres_start
 role
@@ -381,11 +386,12 @@ NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:$PORT_BRAMY
 NEXT_PUBLIC_SUPABASE_ANON_KEY=$ANON
 SUPABASE_SERVICE_ROLE_KEY=$SERVICE
 DATABASE_URL=postgresql://postgres@127.0.0.1:$PORT_PG/bojo
+HASLO_TESTOWE=$HASLO_TESTOWE
 ENV
 
 cat <<KONIEC
 ✓ Stos gotowy: API http://127.0.0.1:$PORT_BRAMY, baza postgresql://postgres@127.0.0.1:$PORT_PG/bojo
-  Konta: test1…test10@example.com, hasło test1234.
+  Konta: test1…test10@example.com, hasło: $HASLO_TESTOWE
 
   cd frontend
   set -a; . $STOS/env; set +a

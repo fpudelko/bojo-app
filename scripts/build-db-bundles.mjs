@@ -101,7 +101,7 @@ const devOrganizers = `
 -- ─────────────────────────────────────────────────────────────────────────
 -- seed_test_data.sql wymaga tych kont w auth.users. Na świeżym projekcie nie
 -- ma jeszcze Google OAuth, więc zakładamy je hasłem — tym samym co konta
--- testowe (test1234). Później można się na nie zalogować także przez Google.
+-- testowe (bojo.haslo_testowe, patrz seed-test-users.sql). Później można się na nie zalogować także przez Google.
 --
 -- NIE uruchamiaj tego na produkcji: tam konta powstają przez prawdziwe logowanie.
 
@@ -130,7 +130,7 @@ begin
       confirmation_token, recovery_token, email_change_token_new, email_change
     ) values (
       '00000000-0000-0000-0000-000000000000', v_id, 'authenticated', 'authenticated',
-      rec.email, extensions.crypt('test1234', extensions.gen_salt('bf')),
+      rec.email, extensions.crypt(coalesce(nullif(current_setting('bojo.haslo_testowe', true), ''), gen_random_uuid()::text), extensions.gen_salt('bf')),
       now(), now(), now(),
       '{"provider":"email","providers":["email"]}'::jsonb,
       jsonb_build_object('display_name', rec.name),
@@ -157,8 +157,8 @@ const seedHead = banner('BOJO — seedy (boiska, konta, wydarzenia testowe)', [
   '',
   'Zawiera:',
   '  1. boiska (seed-orliki.sql)',
-  '  2. konta testowe test1..test10@example.com, hasło test1234',
-  '  3. konta organizatorów (hasło test1234) — tylko dla bazy deweloperskiej',
+  '  2. konta testowe test1..test10@example.com',
+  '  3. konta organizatorów — tylko dla bazy deweloperskiej',
   '  4. 25 wydarzeń testowych pokrywających przepływy aplikacji  [TEST]',
   '  5. 4 grupy + 11 meczów prywatnych                            [TEST-G]',
   '  6. 19 wydarzeń dla Jana — wyniki, historia, komentarze       [TEST-J]',
@@ -166,6 +166,9 @@ const seedHead = banner('BOJO — seedy (boiska, konta, wydarzenia testowe)', [
   '  8. 12 scenariuszy zakładki „Taktyka" (T01…T12)               [TAK]',
   '  9. 12 scenariuszy pod dwa realne konta (D01…D12)             [DWA]',
   ' 10. 7 stanów startowych sesji przedpremierowej (P1…P7)        [PRZED]',
+  '',
+  "Hasło kont ustaw w pierwszej linii: set bojo.haslo_testowe = '…';",
+  'Bez tego każde konto dostaje losowe. Nie zapisuj hasła w repo.',
   '',
   'Bezpieczny do wielokrotnego uruchamiania: istniejące konta są pomijane,',
   'a wydarzenia kasowane po swoim markerze i tworzone od nowa.',
