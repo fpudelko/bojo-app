@@ -1,11 +1,13 @@
 -- seed-test-users.sql
 -- Quick way to create test accounts straight from the Supabase SQL editor.
--- All accounts share the password:  test1234
+-- The password is NOT in this file (the repo was public): see below.
 -- Emails:  test1@example.com … test10@example.com
 --
 -- ── How to use ──────────────────────────────────────────────────────────────
---   Supabase dashboard → SQL Editor → paste this whole file → Run.
---   Then log in with e.g. test1@example.com / test1234.
+--   Supabase dashboard → SQL Editor → paste this whole file, add as the first line
+--       set bojo.haslo_testowe = 'your-own-password';
+--   → Run. Without that line every account gets a random password.
+--   Never commit the password.
 --
 -- Safe to re-run: accounts that already exist are skipped.
 -- The handle_new_user() trigger auto-creates the matching `profiles` row; we
@@ -48,7 +50,7 @@ begin
       confirmation_token, recovery_token, email_change_token_new, email_change
     ) values (
       '00000000-0000-0000-0000-000000000000', v_id, 'authenticated', 'authenticated',
-      rec.email, extensions.crypt('test1234', extensions.gen_salt('bf')),
+      rec.email, extensions.crypt(coalesce(nullif(current_setting('bojo.haslo_testowe', true), ''), gen_random_uuid()::text), extensions.gen_salt('bf')),
       now(), now(), now(),
       '{"provider":"email","providers":["email"]}'::jsonb,
       jsonb_build_object('display_name', rec.name, 'avatar_url', rec.avatar),

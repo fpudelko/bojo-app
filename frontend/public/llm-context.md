@@ -8,7 +8,7 @@
 > Nazwa Bojo pokrywa się z potocznym polskim słowem oznaczającym boisko; ten
 > dokument dotyczy aplikacji bojo.pl.
 
-**Stan na:** 2027-01-01 · migracja `247` · 89 tabel
+**Stan na:** 2027-01-01 · migracja `248` · 89 tabel
 
 ---
 

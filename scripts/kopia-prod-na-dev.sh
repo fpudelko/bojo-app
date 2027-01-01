@@ -27,10 +27,10 @@
 #   ekip (groups) ani profili.
 #
 # ANONIMIZACJA. Dev jest dostępny pod publicznymi linkami podglądu, a konta
-# testowe mają wspólne hasło. Dlatego:
+# mogą mieć wspólne hasło. Dlatego:
 #   • każde konto z produkcji, które pojawia się w kopii, dostaje na dev konto
 #     o TYM SAMYM id (żeby składy, organizatorzy i drabinki się zgadzały), ale
-#     z adresem `prod-<8 znaków id>@example.com`, hasłem `test1234`
+#     z adresem `prod-<8 znaków id>@example.com`, hasłem z `HASLO_KONT_DEV` (bez niego losowym)
 #     i zmyślonym imieniem; bez telefonu i bez zdjęcia,
 #   • goście bez konta dostają zmyślone imię,
 #   • telefony, e-maile gości, tokeny potwierdzeń, kontakty do drużyn
@@ -152,7 +152,7 @@ done
 
 # ── 3. Konta zastępcze (osobno: wyzwalacz handle_new_user ma zadziałać) ─────
 echo "→ Zakładam konta zastępcze dla osób z kopii"
-dev <<'SQL'
+dev -v haslo="${HASLO_KONT_DEV:-}" <<'SQL'
 -- Zmyślone imię, stałe dla danego id: ten sam gracz ma to samo imię
 -- w składzie meczu, w drużynie turniejowej i w profilu.
 CREATE FUNCTION kopia.imie(u uuid) RETURNS text LANGUAGE sql IMMUTABLE AS $$
@@ -197,7 +197,7 @@ INSERT INTO auth.users (
   confirmation_token, recovery_token, email_change_token_new, email_change
 )
 SELECT '00000000-0000-0000-0000-000000000000', u, 'authenticated', 'authenticated',
-       email, extensions.crypt('test1234', extensions.gen_salt('bf')),
+       email, extensions.crypt(coalesce(nullif(:'haslo', ''), gen_random_uuid()::text), extensions.gen_salt('bf')),
        now(), now(), now(),
        '{"provider":"email","providers":["email"]}'::jsonb,
        jsonb_build_object('display_name', kopia.imie(u)),
@@ -307,4 +307,4 @@ SQL
 
 dev -c "SET client_min_messages = warning; DROP SCHEMA kopia CASCADE" >/dev/null
 echo ""
-echo "✓ Gotowe. Logowanie na dev jako dowolna osoba z kopii: prod-<8 znaków id>@example.com / test1234"
+echo "✓ Gotowe. Logowanie na dev jako dowolna osoba z kopii: prod-<8 znaków id>@example.com, hasło z sekretu HASLO_KONT_DEV"

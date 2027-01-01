@@ -161,7 +161,7 @@ migracji `245`. W interfejsie nie ma flagi; wyłącznikiem awaryjnym jest funkcj
   i stan. Link dla swoich ma tytuł „Dołącz do składu …”; obrazek jest wspólny, bo nie zna
   parametrów adresu.
 - **Administrator usuwa ogłoszenie** na dole strony sparingu, z opcjonalnym powodem
-  (`usun_sparing_jako_admin()`, `247`). Kasuje na dobre, bo odwołany sparing dalej
+  (`usun_sparing_jako_admin()`, `248`). Kasuje na dobre, bo odwołany sparing dalej
   pokazuje swoją treść pod linkiem.
 - **Rozmowa składu** używa `RozmowaWydarzenia` z propem `zrodlo`; pełny ekran:
   `/rozmowy/sparing/[id]`, wpis na liście `/rozmowy` i w plakietce (typ `sparing`).

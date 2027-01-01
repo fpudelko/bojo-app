@@ -1,4 +1,4 @@
--- 247: administrator usuwa cudze ogłoszenie o sparingu.
+-- 248: administrator usuwa cudze ogłoszenie o sparingu.
 --
 -- DLACZEGO: od `245` ogłoszenie dodaje każdy z kontem, a kapitan był jedyną osobą,
 -- która mogła je zdjąć. Obraźliwej treści albo spamu nie miał kto usunąć bez SQL-a.

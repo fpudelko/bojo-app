@@ -357,7 +357,8 @@ Te warto znać, bo wyjaśniają, dlaczego coś działa tak, a nie inaczej:
 | `244_sparing_bez_konta_i_przypomnienia` | **Sparingi: skład bez konta i przypomnienie dzień przed (2026-12-29).** `sparing_zawodnicy` dostaje `email`, `token`, `przypomniano`, `sparing_sklady` licznik `potwierdzen`. Dla `anon`: `dolacz_do_skladu_bez_konta()`, `wpis_w_skladzie()`, `wypisz_ze_skladu_bez_konta()`; dla zalogowanych `przenies_wpis_na_konto()`. `sparing_mail()` pisze przez `powiadom-goscia` (powód `sparing`). Cron `bojo-przypomnienia-sparingi` 16:06 UTC woła `przypomnij_o_sparingach()` |
 | `245_sparingi_dla_wszystkich` | **Sparingi otwarte (2026-12-29).** `sparingi_dostepne()` zwraca `true`; pytają o nią polityka odczytu i wszystkie funkcje sparingów, więc jest też wyłącznikiem awaryjnym |
 | `246_powiadomienie_o_nowych_grach` | **Administratorzy wiedzą o każdej nowej grze spoza zespołu (2026-12-31, prośba właściciela).** `powiadom_adminow_o_nowej_grze()`, wyzwalacz `AFTER INSERT` na `events`, `turnieje`, `sparingi`: każdy `is_admin` dostaje `admin_nowy_mecz` (także sparing) albo `admin_nowy_turniej`, z linkiem do gry. Milczy, gdy zakłada administrator, gdy `auth.uid()` jest puste (seed, SQL Editor) i przy próbie turnieju (`[TURNIEJ-TEST]`). Błąd nie blokuje założenia gry. Automatem |
-| `247_sparing_usuwa_admin` | **Administrator usuwa cudze ogłoszenie (2027-01-01).** `usun_sparing_jako_admin(id, powod)` sprawdza `czy_admin()`, kasuje wiersz i mówi kapitanowi dlaczego; drużyny i zawodników powiadamiają wyzwalacze z `241`/`242` |
+| `247_is_admin_tylko_przez_admina` | **`is_admin` zmienia tylko administrator (2027-01-01).** Wyzwalacz `pilnuj_is_admin` na `profiles`: polityka edycji własnego profilu pilnuje wiersza, nie kolumn. Migracje i SQL Editor przechodzą |
+| `248_sparing_usuwa_admin` | **Administrator usuwa cudze ogłoszenie (2027-01-01).** `usun_sparing_jako_admin(id, powod)` sprawdza `czy_admin()`, kasuje wiersz i mówi kapitanowi dlaczego; drużyny i zawodników powiadamiają wyzwalacze z `241`/`242` |
 
 **Powiadomienia mogą powstawać wyłącznie z wyzwalaczy albo z wąsko uprawnionych
 funkcji RPC** (np. `zglos_brak_pelnej_nazwy`, `086`) — nigdy z gołego INSERT-a
@@ -635,7 +636,7 @@ na Cloudflare R2, konfiguracja jest poza Supabase, patrz `.env.example` (`R2_*`,
 `NEXT_PUBLIC_R2_PUBLIC_URL`) i `docs/domena.md`.
 
 **5. Dane.** Paczka `04-seedy.sql` wnosi już boiska (`seed-orliki.sql`), konta testowe
-(`test1..test10@example.com`, hasło `test1234`), konta organizatorów zakładane hasłem
+(`test1..test10@example.com`; hasło ustaw w pierwszej linii: `set bojo.haslo_testowe = '…';`), konta organizatorów zakładane hasłem
 oraz wydarzenia (`seed_test_data.sql`, `seed_test_groups.sql`, `seed_test_jan.sql`).
 Reszta seedów z „Dane testowe" niżej jest opcjonalna i wkleja się tak samo.
 
@@ -734,8 +735,7 @@ raz, a Vercel i tak dostaje własnego webhooka i buduje podgląd.
 
 1. Otwórz podgląd z dowolnego PR-a, DevTools → Network: zapytania mają lecieć na
    `<ref-dev>.supabase.co`, nie na produkcyjny adres.
-2. Zaloguj się kontem `test1@example.com` / `test1234` — konto istnieje TYLKO w dev,
-   więc udane logowanie samo w sobie jest dowodem.
+2. Zaloguj się kontem `test1@example.com` hasłem ustawionym na dev.
 3. Załóż mecz w podglądzie i sprawdź, że `bojo.pl/wydarzenia` go nie pokazuje.
 
 ### Utrzymanie: migracja idzie do DWÓCH baz
@@ -775,11 +775,11 @@ paczki — inaczej następne stawianie bazy od zera pominie twój plik.
 (Actions → Run workflow albo zmiana pliku `supabase/kopia-prod-na-dev.uruchom`
 na gałęzi `claude/**`). Przelewa boiska z Poznania, mecze, które się tam odbywają, i WSZYSTKIE
 turnieje (filtr po mieście gubił te bez boiska i miasta), ze składami, wynikami i drabinkami. Decyzja właściciela z 2026-12-04:
-**z anonimizacją**, bo dev jest dostępny z publicznych podglądów, a konta testowe
-mają wspólne hasło.
+**z anonimizacją**, bo dev jest dostępny z publicznych podglądów, a konta
+mogą mieć wspólne hasło.
 
 - Każda osoba z kopii dostaje na dev konto o tym samym id, adres
-  `prod-<8 znaków id>@example.com`, hasło `test1234` i zmyślone imię (stałe dla id).
+  `prod-<8 znaków id>@example.com`, hasło z sekretu `HASLO_KONT_DEV` (bez niego losowe) i zmyślone imię (stałe dla id).
   Prawdziwe e-maile i hasła z `auth.users` produkcji nie są czytane.
 - Czyszczone: telefony, e-maile gości, tokeny, kontakty drużyn turniejowych, notatki
   taktyczne, okładki turniejów. Nie kopiujemy rozmów, BLIK-ów, zaproszeń, próśb,
@@ -793,7 +793,7 @@ mają wspólne hasło.
 | Plik | Zawartość |
 |---|---|
 | `supabase/seed_test_data.sql` | 25 wydarzeń pokrywających wszystkie kombinacje ustawień (w tym oferty z rezerwy i propozycje składów). Bezpieczny do wielokrotnego użycia — czyści po markerze `[TEST]` w opisie |
-| `supabase/seed-test-users.sql` | Konta `test1..test10@example.com`, hasło `test1234` |
+| `supabase/seed-test-users.sql` | Konta `test1..test10@example.com`; hasło podaje się przy uruchomieniu, nie ma go w repo |
 
 Uruchamiane ręcznie w SQL Editor — albo, w komplecie, paczką `supabase/bundles/04-seedy.sql`.
 

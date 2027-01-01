@@ -6,8 +6,8 @@
 -- 
 -- Zawiera:
 --   1. boiska (seed-orliki.sql)
---   2. konta testowe test1..test10@example.com, hasło test1234
---   3. konta organizatorów (hasło test1234) — tylko dla bazy deweloperskiej
+--   2. konta testowe test1..test10@example.com
+--   3. konta organizatorów — tylko dla bazy deweloperskiej
 --   4. 25 wydarzeń testowych pokrywających przepływy aplikacji  [TEST]
 --   5. 4 grupy + 11 meczów prywatnych                            [TEST-G]
 --   6. 19 wydarzeń dla Jana — wyniki, historia, komentarze       [TEST-J]
@@ -15,6 +15,9 @@
 --   8. 12 scenariuszy zakładki „Taktyka" (T01…T12)               [TAK]
 --   9. 12 scenariuszy pod dwa realne konta (D01…D12)             [DWA]
 --  10. 7 stanów startowych sesji przedpremierowej (P1…P7)        [PRZED]
+-- 
+-- Hasło kont ustaw w pierwszej linii: set bojo.haslo_testowe = '…';
+-- Bez tego każde konto dostaje losowe. Nie zapisuj hasła w repo.
 -- 
 -- Bezpieczny do wielokrotnego uruchamiania: istniejące konta są pomijane,
 -- a wydarzenia kasowane po swoim markerze i tworzone od nowa.
@@ -1089,12 +1092,14 @@ ON CONFLICT (field_id) DO NOTHING;
 -- ─────────────────────────────────────────────────────────────────────────
 -- seed-test-users.sql
 -- Quick way to create test accounts straight from the Supabase SQL editor.
--- All accounts share the password:  test1234
+-- The password is NOT in this file (the repo was public): see below.
 -- Emails:  test1@example.com … test10@example.com
 --
 -- ── How to use ──────────────────────────────────────────────────────────────
---   Supabase dashboard → SQL Editor → paste this whole file → Run.
---   Then log in with e.g. test1@example.com / test1234.
+--   Supabase dashboard → SQL Editor → paste this whole file, add as the first line
+--       set bojo.haslo_testowe = 'your-own-password';
+--   → Run. Without that line every account gets a random password.
+--   Never commit the password.
 --
 -- Safe to re-run: accounts that already exist are skipped.
 -- The handle_new_user() trigger auto-creates the matching `profiles` row; we
@@ -1137,7 +1142,7 @@ begin
       confirmation_token, recovery_token, email_change_token_new, email_change
     ) values (
       '00000000-0000-0000-0000-000000000000', v_id, 'authenticated', 'authenticated',
-      rec.email, extensions.crypt('test1234', extensions.gen_salt('bf')),
+      rec.email, extensions.crypt(coalesce(nullif(current_setting('bojo.haslo_testowe', true), ''), gen_random_uuid()::text), extensions.gen_salt('bf')),
       now(), now(), now(),
       '{"provider":"email","providers":["email"]}'::jsonb,
       jsonb_build_object('display_name', rec.name, 'avatar_url', rec.avatar),
@@ -1168,7 +1173,7 @@ end $$;
 -- ─────────────────────────────────────────────────────────────────────────
 -- seed_test_data.sql wymaga tych kont w auth.users. Na świeżym projekcie nie
 -- ma jeszcze Google OAuth, więc zakładamy je hasłem — tym samym co konta
--- testowe (test1234). Później można się na nie zalogować także przez Google.
+-- testowe (bojo.haslo_testowe, patrz seed-test-users.sql). Później można się na nie zalogować także przez Google.
 --
 -- NIE uruchamiaj tego na produkcji: tam konta powstają przez prawdziwe logowanie.
 
@@ -1197,7 +1202,7 @@ begin
       confirmation_token, recovery_token, email_change_token_new, email_change
     ) values (
       '00000000-0000-0000-0000-000000000000', v_id, 'authenticated', 'authenticated',
-      rec.email, extensions.crypt('test1234', extensions.gen_salt('bf')),
+      rec.email, extensions.crypt(coalesce(nullif(current_setting('bojo.haslo_testowe', true), ''), gen_random_uuid()::text), extensions.gen_salt('bf')),
       now(), now(), now(),
       '{"provider":"email","providers":["email"]}'::jsonb,
       jsonb_build_object('display_name', rec.name),
@@ -2549,7 +2554,7 @@ ORDER BY event_date;
 -- („R01 …", „R02 …"), więc idziesz po kolei z góry na dół. Opis każdego meczu
 -- zaczyna się od „SPRAWDŹ:" i kończy oczekiwanym wynikiem. Do scenariuszy
 -- wymagających drugiego użytkownika loguj się na test1@example.com (hasło
--- `test1234`) w oknie prywatnym — dzięki temu obie sesje żyją równolegle.
+-- własne z `bojo.haslo_testowe`) w oknie prywatnym — dzięki temu obie sesje żyją równolegle.
 --
 -- Kolejność jest celowa: od najprostszych zapisów, przez rezerwę i role,
 -- po prośby o akceptację i przypadki brzegowe interfejsu.
@@ -4146,7 +4151,7 @@ ORDER BY title;
 --   • konto franekks@gmail.com w auth.users (zaloguj się raz do apki)
 --   • migracje 145 i 146 — bez nich nie ma czego wypełniać
 --   • konta zawodników zakłada SAM SEED (`gracz01`…`gracz60@example.com`,
---     hasło `test1234`) — patrz sekcja „Konta zawodników" niżej
+--     hasło z `bojo.haslo_testowe`) — patrz sekcja „Konta zawodników" niżej
 --   • migracja 147 jest OPCJONALNA: z nią gole wchodzą jako zdarzenia i działa
 --     klasyfikacja strzelców, bez niej wynik zapisuje się wprost, a strzelcy
 --     zostają puści. Skrypt sam sprawdza, co jest w bazie.
@@ -4206,7 +4211,7 @@ BEGIN
       confirmation_token, recovery_token, email_change_token_new, email_change
     ) VALUES (
       '00000000-0000-0000-0000-000000000000', v_id, 'authenticated', 'authenticated',
-      v_email, extensions.crypt('test1234', extensions.gen_salt('bf')),
+      v_email, extensions.crypt(coalesce(nullif(current_setting('bojo.haslo_testowe', true), ''), gen_random_uuid()::text), extensions.gen_salt('bf')),
       now(), now(), now(),
       '{"provider":"email","providers":["email"]}'::jsonb,
       jsonb_build_object('display_name', v_nazwa,

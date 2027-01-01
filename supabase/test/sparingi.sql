@@ -339,7 +339,7 @@ CREATE TEMP TABLE _ile AS SELECT count(*) AS n FROM net._wyslane;
 SELECT przypomnij_o_sparingach();
 SELECT _s('drugi przebieg nic nie wysyła', (SELECT count(*) FROM net._wyslane)::text, (SELECT n FROM _ile)::text);
 
--- ---- Administrator usuwa cudze ogłoszenie (247) ------------------------------
+-- ---- Administrator usuwa cudze ogłoszenie (248) ------------------------------
 SET ROLE authenticated;
 SELECT _ja(:S_OBCY);
 SELECT zapisz_sparing(NULL, _dane('{"druzyna": "Spamerzy", "wymaga_telefonu": false}')) AS s3 \gset
