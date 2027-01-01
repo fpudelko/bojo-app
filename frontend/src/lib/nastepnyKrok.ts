@@ -42,6 +42,8 @@ export interface Krok {
   /** Główny przycisk; bez niego krok jest informacją. */
   przycisk?: PrzyciskKroku;
   drugi?: PrzyciskKroku;
+  /** Ktoś czeka na akceptację: przycisk niebieski, nie bursztynowy. */
+  decyzja?: boolean;
 }
 
 export interface DaneKrokow {
@@ -82,9 +84,10 @@ export function krokiOrganizatora(d: DaneKrokow): Krok[] {
   if (czekajace.length > 0) {
     Object.assign(druzyny, {
       stan: 'zrob',
-      tytul: czekajace.length === 1 ? 'Drużyna czeka na Twoją decyzję' : `${odmienDruzyny(czekajace.length)} ${plural(czekajace.length, 'czeka', 'czekają', 'czeka')} na Twoją decyzję`,
+      tytul: `${odmienDruzyny(czekajace.length)} ${plural(czekajace.length, 'czeka', 'czekają', 'czeka')} na Twoją decyzję`,
       opis: 'Przyjmij, odrzuć albo wpisz na rezerwę. Kapitan dostanie powiadomienie.',
-      przycisk: { etykieta: 'Zobacz zgłoszenia', cel: { typ: 'panel', tab: 'druzyny' } },
+      decyzja: true,
+      przycisk: { etykieta: `Zobacz zgłoszenia (${czekajace.length})`, cel: { typ: 'panel', tab: 'druzyny', kotwica: 'zgloszenia' } },
     } satisfies Partial<Krok>);
   } else if (n < 2) {
     Object.assign(druzyny, {

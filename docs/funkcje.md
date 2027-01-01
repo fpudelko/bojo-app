@@ -6167,6 +6167,11 @@ Powód: przejście organizatora od pustego turnieju do pierwszego gwizdka
   (`lib/nastepnyKrok.ts`): drużyny, kapitanowie, terminarz, składy, dzień turnieju, start.
   Organizator nie ma już bursztynowego „Zgłoś drużynę” (zostałby kapitanem), tylko mały
   odnośnik „Też gram, zgłaszam swoją drużynę”.
+- **Zgłoszenia do decyzji** (2027-01-01): gdy drużyna czeka na akceptację, karta ma liczbę
+  w tytule i na przycisku („Zobacz zgłoszenia (1)”), a przycisk jest niebieski (`Krok.decyzja`).
+  Prowadzi do `#zgloszenia` na górze „Drużyn” (`ZgloszeniaDruzyn.tsx`): pełna nazwa, czas
+  zgłoszenia, kapitan, telefon z `turniej_kontakty()`, skład, a pod spodem „Przyjmij”,
+  „Na rezerwę” i „Odrzuć”. Wcześniej przyciski obcinały nazwę do trzech liter.
 - **Okno „Wyślij linki kapitanom”** (`WyslijLinkiKapitanom.tsx`): „Wyślij” przy każdej
   drużynie, komplet niżej, bo na wspólnej grupie link przejmuje pierwszy lepszy. Samo
   otwiera się przy 2. i 3. wejściu (`czySamoOtworzycLinki()`; wejście to przerwa dłuższa niż
