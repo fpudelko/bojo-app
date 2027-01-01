@@ -18,9 +18,8 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: aplikacja-telefony-${{ github.ref }}
-  cancel-in-progress: true
+# Celowo bez `concurrency`: na Maca czeka się czasem kilkanaście minut, a nowy push
+# zrzucałby czekający build iPhone'a na koniec kolejki.
 
 env:
   NEXT_PUBLIC_SUPABASE_URL: ${{ vars.APLIKACJA_SUPABASE_URL }}
@@ -51,6 +50,29 @@ jobs:
           path: bojo-android.apk
           retention-days: 30
           if-no-files-found: error
+
+  emulator:
+    needs: android
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: bojo-android }
+      - name: Przyspieszenie emulatora (KVM)
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: ReactiveCircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          script: mobile/testy/emulator.sh bojo-android.apk
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: ekrany-z-emulatora, path: emulator, retention-days: 30 }
 
   iphone:
     runs-on: macos-latest
