@@ -141,6 +141,9 @@ export const IKONY: Record<string, IkonaPowiadomienia> = {
   zagraniczny_numer:          { Ikona: UserPlus,      klasa: 'bg-slate-100 text-slate-600',    rodzaj: 'Numer' },
   // Asystent AI stanął (243): coś poszło źle, więc czerwień.
   asystent_awaria:            { Ikona: AlertTriangle, klasa: 'bg-red-50 text-red-600',         rodzaj: 'Asystent' },
+  // Ktoś spoza zespołu założył grę (246): informacja dla administratora.
+  admin_nowy_turniej:         { Ikona: CalendarPlus,  klasa: 'bg-slate-100 text-slate-600',    rodzaj: 'Nowy turniej' },
+  admin_nowy_mecz:            { Ikona: CalendarPlus,  klasa: 'bg-slate-100 text-slate-600',    rodzaj: 'Nowy mecz' },
   turniej_wynik_rozpatrzony:  { Ikona: CheckCircle,   klasa: 'bg-slate-100 text-slate-600',    rodzaj: 'Decyzja' },
   // Sparingi (241). Niebieski tylko tam, gdzie kapitan ma zaakceptować rywala.
   sparing_zgloszenie:         { Ikona: UserPlus,      klasa: 'bg-blue-50 text-blue-600',       rodzaj: 'Rywal' },

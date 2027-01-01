@@ -151,7 +151,7 @@ export default function AsystentOrganizatora({ turniej, adres, druzyny, liczbaMe
           {(krok.przycisk || krok.drugi) && (
             <div className="mt-3 space-y-1">
               {krok.przycisk && (
-                <Button variant={krok.stan === 'zrob' ? 'accent' : 'outline'} size="lg" onClick={() => void idz(krok.przycisk!.cel)} className="min-h-[48px] w-full">
+                <Button variant={krok.decyzja ? 'akceptacja' : krok.stan === 'zrob' ? 'accent' : 'outline'} size="lg" onClick={() => void idz(krok.przycisk!.cel)} className="min-h-[48px] w-full">
                   {krok.przycisk.etykieta}
                 </Button>
               )}

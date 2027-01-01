@@ -8,7 +8,7 @@
 > Nazwa Bojo pokrywa się z potocznym polskim słowem oznaczającym boisko; ten
 > dokument dotyczy aplikacji bojo.pl.
 
-**Stan na:** 2026-12-29 · migracja `245` · 89 tabel
+**Stan na:** 2027-01-01 · migracja `246` · 89 tabel
 
 ---
 
@@ -612,6 +612,18 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
 
+### 2027-01-01 — Turniej w Bojo: zgłoszenie drużyny z kapitanem, telefonem i składem
+
+PROBLEM: organizator turnieju w Bojo nie widział na telefonie pełnej nazwy zgłoszonej drużyny
+ani tego, kto ją zgłasza, a karta „Następny krok” nie mówiła, ile zgłoszeń czeka.
+
+ROZWIĄZANIE BOJO: karta „Następny krok” podaje liczbę zgłoszeń i ma niebieski przycisk
+„Zobacz zgłoszenia (1)”. Zgłoszenie na górze zakładki „Drużyny” pokazuje pełną nazwę, kapitana,
+telefon do kapitana i skład, a pod nimi przyciski „Przyjmij”, „Na rezerwę” i „Odrzuć”.
+
+MECHANIKA: `components/turnieje/ZgloszeniaDruzyn.tsx`, `krokiOrganizatora()` w
+`lib/nastepnyKrok.ts`, telefon z funkcji `turniej_kontakty()`. Bez migracji.
+
 ### 2026-12-29 (3) — Sparingi w Bojo: drużyna szuka przeciwnika
 
 PROBLEM: drużyna, która ma ludzi i boisko, nie miała w Bojo jak znaleźć przeciwnika.
@@ -724,15 +736,3 @@ daty i godziny, a szerokie logo nad datą. Dotknięcie grafiki na stronie otwier
 
 MECHANIKA: `components/ui/KolumnaBoiska.tsx`, `EventBrowseCard.tsx`, `GrafikaTurnieju.tsx`, `KartaTurnieju.tsx`, `KartaCyklu.tsx`,
 `Okladka.tsx`, `app/turnieje/[id]/TurniejClient.tsx`, `app/cykl/[slug]/CyklClient.tsx`. Bez migracji.
-
-### 2026-12-28 — Organizator edytuje wspólną stronę kategorii turnieju w Bojo
-
-PROBLEM: impreza z kilkoma kategoriami ma w Bojo wspólną stronę `/cykl/<nazwa>`, ale jej
-organizator nie mógł na niej nic zmienić: ani dodać plakatu, ani poprawić nazwy, miejsca czy telefonu.
-
-ROZWIĄZANIE BOJO: organizator całej imprezy dodaje zdjęcie na wspólnej stronie w karcie „Ustawienia”, wybiera
-kształt i kadr, a potem może je poprawić, zmienić albo usunąć. Zdjęcie widać na górze strony. Na tej samej stronie zmienia nazwę, miasto, miejsce,
-adres, telefon do zgłoszeń i opis; link do strony zostaje ten sam. Kategorie zachowują własne okładki.
-
-MECHANIKA: `setOkladkaCyklu()` i `zapiszDaneCyklu()` w `lib/turniejCykle.ts`, `CoverUpload.tsx`, `EdycjaCyklu.tsx`, `app/cykl/[slug]/CyklClient.tsx`,
-kolumna `turniej_cykle.okladka_url` (migracja `223`). Bez nowej migracji.

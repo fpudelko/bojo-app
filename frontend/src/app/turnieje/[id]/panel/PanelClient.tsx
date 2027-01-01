@@ -62,6 +62,7 @@ import {
   getMecze, zapiszTerminarz, updateMecz, rozpocznijMecz, zakonczMecz,
   getPrzerwy, dodajPrzerwe, zmienPrzerwe, usunPrzerwe, zapiszPrzesuniecieTerminarza, zapiszKolejnoscMeczow,
 } from '@/lib/turniejMecze';
+import ZgloszeniaDruzyn from '@/components/turnieje/ZgloszeniaDruzyn';
 import WierszPrzerwy from '@/components/turnieje/WierszPrzerwy';
 import WierszDnia from '@/components/turnieje/WierszDnia';
 import EdytorTerminarza, { type SzkicUkladu } from '@/components/turnieje/EdytorTerminarza';
@@ -1728,6 +1729,15 @@ export default function PanelClient() {
 
         {zakladka === 'druzyny' && (
           <div className="space-y-6">
+            {/* Nad „Dodaj drużynę”: ktoś czeka na odpowiedź, a tu prowadzi
+                powiadomienie i karta „Następny krok”. */}
+            <ZgloszeniaDruzyn
+              turniejId={turniej.id}
+              druzyny={czekajace}
+              hrefDruzyny={(druzynaId) => `/${sekcjaUrl}/${id}/druzyna/${druzynaId}`}
+              onDecyzja={przyjmij}
+            />
+
             {/* ORGANIZER ADDS A TEAM (owner feedback, 2026-12-13). The form used
                 to sit at the very bottom of this tab, below every list, so an
                 organizer with teams signing up by phone did not find it and went
@@ -1791,25 +1801,6 @@ export default function PanelClient() {
                 </div>
               )}
             </form>
-
-            {czekajace.length > 0 && (
-              <div className="space-y-2">
-                <h2 className="text-sm font-semibold text-blue-700">Czekają na decyzję</h2>
-                {czekajace.map((d) => (
-                  <div key={d.id} className="flex items-center gap-2 rounded-xl border border-blue-100 bg-blue-50/60 dark:bg-blue-950/30 p-3">
-                    <span className="min-w-0 flex-1 truncate font-medium text-ink">{d.nazwa}</span>
-                    {/* Z tekstem, nie samą ikoną. To akcja, która wysyła sygnał
-                        do kapitana i wchodzi do terminarza, a „ptaszek obok
-                        krzyżyka" każe zgadywać, który jest który — organizator
-                        klika to w biegu, jedną ręką. Etykieta tylko dla czytnika
-                        ekranu nie pomaga nikomu, kto patrzy. */}
-                    <button onClick={() => przyjmij(d, 'przyjeta')} className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-blue-600 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-blue-700"><Check className="h-3.5 w-3.5" /> Przyjmij</button>
-                    <button onClick={() => przyjmij(d, 'rezerwa')} className="shrink-0 rounded-lg border border-slate-300 px-2 py-1.5 text-xs font-medium text-slate-600">Rezerwa</button>
-                    <button onClick={() => przyjmij(d, 'odrzucona')} className="inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-medium text-slate-500"><XIcon className="h-3.5 w-3.5" /> Odrzuć</button>
-                  </div>
-                ))}
-              </div>
-            )}
 
             {/* REMIS W TABELI (179, 2026-11-21). Grupa finałowa w Luboniu
                 skończyła się trzema drużynami z identycznym bilansem, a Bojo
