@@ -58,8 +58,10 @@ const DISALLOW = [
   '/grupy/nowe',
   '/grupy/*/edytuj',
   '/turnieje/nowe',
-  // Sparingi (241): ogłoszenie żyje najwyżej kilka tygodni i ma `noindex`.
-  '/sparingi/',
+  // Strona sparingu jest otwarta i ma `noindex`: roboty podglądu (Facebook,
+  // Messenger) słuchają tego pliku, więc blokada zabierała podgląd linku.
+  '/sparingi/nowy',
+  '/sparingi/*/edytuj',
   // Krótki adres tablicy na telewizor (2026-11-30): narzędzie, nie treść.
   '/tv',
   '/turnieje/*/panel',

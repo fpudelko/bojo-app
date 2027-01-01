@@ -135,8 +135,8 @@ Kroki 1 i 2 z trzech: ogłoszenia, zgłoszenia i składy obu drużyn. Otwarte dl
 migracji `245`. W interfejsie nie ma flagi; wyłącznikiem awaryjnym jest funkcja w bazie,
 `sparingi_dostepne()`: zwróci `false`, a listy będą puste i zapisy odrzucone.
 
-- **Trasy:** `/sparingi/nowy`, `/sparingi/[id]`, `/sparingi/[id]/edytuj`; wszystkie `noindex`
-  i zamknięte w `robots.txt`. Zły albo stary adres pokazuje „Nie ma tu żadnego sparingu”.
+- **Trasy:** `/sparingi/nowy`, `/sparingi/[id]`, `/sparingi/[id]/edytuj`; wszystkie `noindex`.
+  W `robots.txt` zamknięte są tylko kreator i edycja, bo roboty podglądu linku słuchają tego pliku. Zły albo stary adres pokazuje „Nie ma tu żadnego sparingu”.
 - **Bez konta** można oglądać ogłoszenia i dołączyć do składu z linku; „Nowy sparing” i „Zagramy” prowadzą do logowania.
 - **Wejścia:** „Sparing” w przełączniku kreatora (`PrzelacznikTworzenia`), „Szukaj”
   (`VenueExplorer`: karty między meczami według godziny, filtr Wszystko / Mecze / Sparingi,
@@ -157,6 +157,12 @@ migracji `245`. W interfejsie nie ma flagi; wyłącznikiem awaryjnym jest funkcj
 - **Do składu bez konta** (`244`, `OknoDolaczenia`): imię i opcjonalny e-mail. Token wpisu leży
   w `localStorage` (`bojo:sparing-wpis:<id>`) i w linku z maila (`&wpis=`), więc ta sama osoba
   wraca, wypisuje się, a po zalogowaniu przenosi wpis na konto. Rozmowy składu bez konta nie ma.
+- **Podgląd linku** (`sparingMeta.ts`, `opengraph-image.tsx`): drużyna, termin, miejsce, koszt
+  i stan. Link dla swoich ma tytuł „Dołącz do składu …”; obrazek jest wspólny, bo nie zna
+  parametrów adresu.
+- **Administrator usuwa ogłoszenie** na dole strony sparingu, z opcjonalnym powodem
+  (`usun_sparing_jako_admin()`, `247`). Kasuje na dobre, bo odwołany sparing dalej
+  pokazuje swoją treść pod linkiem.
 - **Rozmowa składu** używa `RozmowaWydarzenia` z propem `zrodlo`; pełny ekran:
   `/rozmowy/sparing/[id]`, wpis na liście `/rozmowy` i w plakietce (typ `sparing`).
 - **Numer kapitana** (domyślnie wymagany) potwierdza to samo okno co przy meczu:
