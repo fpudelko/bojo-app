@@ -826,7 +826,9 @@ go nad ikoną, środkowe trzy kolumny zostają wyśrodkowane jak dotąd.
 
 **Zakładka Info turnieju w układzie „bilet” (2026-12-05, wybór właściciela z trzech makiet).**
 Na górze karta z plakietką stanu, sportem i „Udostępnij”, pod nią DUŻA data i godzina
-(bursztynowa), niżej miejsce z „Nawiguj” (albo „Miejsce jeszcze nieustalone…”). W zapisach
+(bursztynowa), niżej miejsce z „Nawiguj” (albo „Miejsce jeszcze nieustalone…”). Cały blok miejsca
+jest linkiem do Map Google (`dojazdTurnieju()`): pinezka, potem adres, a gdy organizator wpisał
+tylko nazwę obiektu, nazwa z miastem. W zapisach
 druga karta: „Zostały N miejsca” obok licznika „7/10 drużyn” nad paskiem, wpisowe, skład,
 termin zapisów i bursztynowy „Zgłoś drużynę” w środku karty (na pozostałych zakładkach
 przycisk zostaje osobno). Dalej karta „Jak gramy” (format, skład, czas meczu, wpisowe
