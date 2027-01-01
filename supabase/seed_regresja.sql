@@ -22,7 +22,7 @@
 -- („R01 …", „R02 …"), więc idziesz po kolei z góry na dół. Opis każdego meczu
 -- zaczyna się od „SPRAWDŹ:" i kończy oczekiwanym wynikiem. Do scenariuszy
 -- wymagających drugiego użytkownika loguj się na test1@example.com (hasło
--- `test1234`) w oknie prywatnym — dzięki temu obie sesje żyją równolegle.
+-- własne z `bojo.haslo_testowe`) w oknie prywatnym — dzięki temu obie sesje żyją równolegle.
 --
 -- Kolejność jest celowa: od najprostszych zapisów, przez rezerwę i role,
 -- po prośby o akceptację i przypadki brzegowe interfejsu.

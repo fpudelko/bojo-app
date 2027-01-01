@@ -1,7 +1,7 @@
 -- ============================================================================
 -- BOJO — migracje, część 3 z 3
 -- ============================================================================
--- Zawiera 203 migracji: 041_join_code.sql → 246_powiadomienie_o_nowych_grach.sql
+-- Zawiera 205 migracji: 041_join_code.sql → 248_sparing_usuwa_admin.sql
 -- 
 -- Wklej CAŁOŚĆ do Supabase → SQL Editor → Run.
 -- Uruchamiaj części PO KOLEI — późniejsze migracje zakładają wcześniejsze.
@@ -29199,3 +29199,69 @@ CREATE TRIGGER trg_admin_nowy_turniej AFTER INSERT ON turnieje
 DROP TRIGGER IF EXISTS trg_admin_nowy_sparing ON sparingi;
 CREATE TRIGGER trg_admin_nowy_sparing AFTER INSERT ON sparingi
   FOR EACH ROW EXECUTE FUNCTION public.powiadom_adminow_o_nowej_grze();
+
+
+-- ─────────────────────────────────────────────────────────────────────────
+-- 247_is_admin_tylko_przez_admina.sql
+-- ─────────────────────────────────────────────────────────────────────────
+-- 247: `is_admin` zmienia tylko administrator.
+--
+-- DLACZEGO: polityka „Users can update own profile” (`005`/`006`) pilnuje wiersza,
+-- nie kolumn, więc konto mogło zapisać `is_admin = true` we własnym profilu.
+-- Wyzwalacz, a nie cofnięcie GRANT-u na kolumnę, bo panel admina nadaje
+-- uprawnienia tą samą rolą `authenticated`. Migracje i SQL Editor (inna rola) przechodzą.
+-- Plik daje się puścić drugi raz; na produkcji wklejony ręcznie przed merge'em.
+
+CREATE OR REPLACE FUNCTION public.pilnuj_is_admin() RETURNS trigger
+LANGUAGE plpgsql SET search_path = public, pg_temp AS $$
+BEGIN
+  IF current_user IN ('anon', 'authenticated')
+     AND NEW.is_admin IS DISTINCT FROM (CASE WHEN TG_OP = 'UPDATE' THEN OLD.is_admin ELSE false END)
+     AND NOT coalesce(public.czy_admin(), false) THEN
+    RAISE EXCEPTION 'Uprawnienia administratora może zmienić tylko administrator.';
+  END IF;
+  RETURN NEW;
+END $$;
+DROP TRIGGER IF EXISTS pilnuj_is_admin ON public.profiles;
+CREATE TRIGGER pilnuj_is_admin BEFORE INSERT OR UPDATE ON public.profiles
+  FOR EACH ROW EXECUTE FUNCTION public.pilnuj_is_admin();
+
+
+-- ─────────────────────────────────────────────────────────────────────────
+-- 248_sparing_usuwa_admin.sql
+-- ─────────────────────────────────────────────────────────────────────────
+-- 248: administrator usuwa cudze ogłoszenie o sparingu.
+--
+-- DLACZEGO: od `245` ogłoszenie dodaje każdy z kontem, a kapitan był jedyną osobą,
+-- która mogła je zdjąć. Obraźliwej treści albo spamu nie miał kto usunąć bez SQL-a.
+--
+-- Usunięcie jest prawdziwe, nie „odwołany”: odwołany sparing dalej pokazuje pod
+-- linkiem nazwę i opis, czyli dokładnie to, co trzeba zdjąć. Zgłoszone drużyny
+-- i zawodników (bez konta: mailem) powiadamiają wyzwalacze z `241`, `242` i `244`.
+-- Kapitan dowiaduje się tutaj, z powodem, jeśli administrator go podał.
+--
+-- Migracja tylko DOKŁADA i jest IDEMPOTENTNA.
+
+CREATE OR REPLACE FUNCTION usun_sparing_jako_admin(p_id UUID, p_powod TEXT DEFAULT NULL)
+RETURNS VOID
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+  v       sparingi%ROWTYPE;
+  v_powod TEXT := nullif(left(btrim(coalesce(p_powod, '')), 300), '');
+BEGIN
+  IF NOT coalesce(czy_admin(), false) THEN RAISE EXCEPTION 'To może zrobić tylko administrator.'; END IF;
+  SELECT * INTO v FROM sparingi WHERE id = p_id FOR UPDATE;
+  IF NOT FOUND THEN RETURN; END IF;
+  DELETE FROM sparingi WHERE id = p_id;
+  IF v.organizator_id <> auth.uid() THEN
+    INSERT INTO notifications (user_id, type, title, body)
+    VALUES (v.organizator_id, 'sparing_odwolany', 'Administrator usunął Twoje ogłoszenie',
+            v.druzyna || ', ' || sparing_termin(v) || coalesce('. Powód: ' || v_powod, ''));
+  END IF;
+END;
+$$;
+REVOKE ALL ON FUNCTION usun_sparing_jako_admin(UUID, TEXT) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION usun_sparing_jako_admin(UUID, TEXT) TO authenticated;

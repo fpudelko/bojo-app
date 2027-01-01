@@ -200,6 +200,8 @@ export function ustawSparing(id: string, u: { publiczny?: boolean; wymagaTelefon
 }
 
 export const odwolajSparing = (id: string) => rpc<void>('odwolaj_sparing', { p_id: id });
+/** Kasuje ogłoszenie na dobre; kapitan dostaje powiadomienie z powodem. */
+export const usunSparingJakoAdmin = (id: string, powod: string) => rpc<void>('usun_sparing_jako_admin', { p_id: id, p_powod: powod || null });
 export const zglosDruzyne = (id: string, druzyna: string, wiadomosc: string) =>
   rpc<void>('zglos_druzyne_do_sparingu', { p_id: id, p_druzyna: druzyna, p_wiadomosc: wiadomosc });
 export const rozpatrzZgloszenie = (zgloszenieId: string, przyjmij: boolean) =>

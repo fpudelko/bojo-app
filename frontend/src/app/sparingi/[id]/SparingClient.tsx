@@ -1,10 +1,11 @@
 'use client';
 
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { format, parseISO } from 'date-fns';
 import { pl } from 'date-fns/locale';
-import { ArrowLeft, Banknote, Calendar, Check, ChevronRight, Lock, MapPin, MessageCircle, Navigation, Pencil, Phone, Settings, Share2, Star, Swords, Users, X } from 'lucide-react';
+import { ArrowLeft, Banknote, Calendar, Check, ChevronRight, Lock, MapPin, MessageCircle, Navigation, Pencil, Phone, Settings, Share2, Star, Swords, Trash2, Users, X } from 'lucide-react';
 import Header from '@/components/layout/Header';
 import EkranLadowania from '@/components/ui/EkranLadowania';
 import OknoPotwierdzenia from '@/components/ui/OknoPotwierdzenia';
@@ -15,6 +16,7 @@ import { useOpcjaNumeru } from '@/components/sparingi/FormularzSparingu';
 import { BrakSparingu, DRUGI, ETYKIETA, GLOWNY, Okno, POLE, PoleDruzyny, useNumerKapitana } from '@/components/sparingi/czesci';
 import SkladDruzyny, { BrakujeWSkladzie } from '@/components/sparingi/SkladDruzyny';
 import { useStronaSparingu } from '@/components/sparingi/useStronaSparingu';
+import { useAdmin } from '@/lib/admin';
 import { useAuth } from '@/lib/auth';
 import { HideBottomNav } from '@/lib/bottomNavVisibility';
 import { timeUntil } from '@/lib/eventDates';
@@ -27,7 +29,7 @@ import { useToast } from '@/lib/toast';
 import { linkDojazdu, zWielkiejLitery } from '@/lib/utils';
 import {
   formatTekst, ileBrakuje, kiedyTekst, koniecSparingu, kosztTekst, miejsceTekst, odpowiedzNaSklad, odwolajSparing, poziomTekst, rozpatrzZgloszenie, sparingDoKalendarza,
-  tytulSparingu, udostepnijSparing, ustawSparing, dolaczBezKonta, przeniesWpisNaKonto, wycofajZgloszenie, wypiszBezKonta, zglosDruzyne, type WpisBezKonta, type SkladSparingu, type Sparing, type StronaSparingu, type ZgloszenieDruzyny,
+  tytulSparingu, udostepnijSparing, ustawSparing, usunSparingJakoAdmin, dolaczBezKonta, przeniesWpisNaKonto, wycofajZgloszenie, wypiszBezKonta, zglosDruzyne, type WpisBezKonta, type SkladSparingu, type Sparing, type StronaSparingu, type ZgloszenieDruzyny,
 } from '@/lib/sparingi';
 
 const PIGULKA = 'inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-slate-700 px-3 py-1.5 text-[13px] font-semibold text-slate-100';
@@ -35,13 +37,16 @@ const KARTA = 'rounded-[20px] border border-slate-700 bg-slate-800 p-4';
 const KWADRAT = 'inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary-700 text-white transition hover:bg-primary-600';
 const WIERSZ = 'flex min-h-[48px] w-full items-center gap-3 text-left text-[15px]';
 
-type Pytanie = { rodzaj: 'akceptuj' | 'odrzuc'; z: ZgloszenieDruzyny } | { rodzaj: 'odwolaj' | 'wycofaj' };
+type Pytanie = { rodzaj: 'akceptuj' | 'odrzuc'; z: ZgloszenieDruzyny } | { rodzaj: 'odwolaj' | 'wycofaj' | 'usun' };
 
 /** One page for the organiser, the team that applied and everyone else; the
  *  database already trimmed `strona` to what this person may see. */
 export default function SparingClient({ id }: { id: string }) {
   const { user } = useAuth();
   const { toast } = useToast();
+  const router = useRouter();
+  const admin = useAdmin();
+  const powodUsuniecia = useRef('');
   const wstecz = useWstecz('/mapa?gry=1');
   const opcjaNumeru = useOpcjaNumeru();
   const { strona, sklad, kod, wpis, blad, odswiez } = useStronaSparingu(id);
@@ -88,6 +93,20 @@ export default function SparingClient({ id }: { id: string }) {
     }
     await odswiez();
     setBusy(false);
+  };
+
+  // Not through `wykonaj`: there is no page left to refresh afterwards.
+  const usun = async () => {
+    setBusy(true);
+    try {
+      await usunSparingJakoAdmin(s.id, powodUsuniecia.current.trim());
+      toast('Ogłoszenie usunięte');
+      router.replace('/mapa?gry=1');
+    } catch (e) {
+      toast(e instanceof Error ? e.message : 'Nie udało się usunąć ogłoszenia.', 'error');
+      setPytanie(null);
+      setBusy(false);
+    }
   };
 
   const wyslij = async (swoim?: SkladSparingu) => { if (await udostepnijSparing(s, swoim) === 'copied') toast('Link skopiowany'); };
@@ -193,6 +212,7 @@ export default function SparingClient({ id }: { id: string }) {
                 <ChevronRight className="h-4 w-4 text-slate-400" />
               </Link>
             )}
+            {admin && <button type="button" onClick={() => { powodUsuniecia.current = ''; setPytanie({ rodzaj: 'usun' }); }} className="flex min-h-[44px] items-center justify-center gap-2 text-sm font-semibold text-red-400"><Trash2 className="h-4 w-4" />Usuń ogłoszenie (administrator)</button>}
           </>
         )}
       </main>
@@ -226,7 +246,7 @@ export default function SparingClient({ id }: { id: string }) {
       {zglasza && <OknoZgloszenia s={s} zamknij={() => setZglasza(false)} wyslane={async () => { setZglasza(false); window.scrollTo(0, 0); await odswiez(); }} />}
       {bezKonta && sklad && <OknoDolaczenia s={s} sklad={sklad} zamknij={() => setBezKonta(false)} gotowe={async () => { setBezKonta(false); window.scrollTo(0, 0); await odswiez(); }} />}
       {podajeNumer && <OknoNumeru zamknij={() => setPodajeNumer(false)} gotowe={() => { setPodajeNumer(false); void wykonaj(() => ustawSparing(s.id, { wymagaTelefonu: true })); }} />}
-      <PytanieOkno pytanie={pytanie} s={s} pozostale={czekaja.length - 1} dogadany={s.status === 'dogadany'} busy={busy} wykonaj={wykonaj} zamknij={() => setPytanie(null)} />
+      <PytanieOkno usun={() => void usun()} ustawPowod={(x) => { powodUsuniecia.current = x; }} pytanie={pytanie} s={s} pozostale={czekaja.length - 1} dogadany={s.status === 'dogadany'} busy={busy} wykonaj={wykonaj} zamknij={() => setPytanie(null)} />
     </div>
   );
 }
@@ -412,8 +432,8 @@ function OknoNumeru({ zamknij, gotowe }: { zamknij: () => void; gotowe: () => vo
   );
 }
 
-function PytanieOkno({ pytanie, s, pozostale, dogadany, busy, wykonaj, zamknij }: {
-  pytanie: Pytanie | null; s: Sparing; pozostale: number; dogadany: boolean; busy: boolean;
+function PytanieOkno({ usun, ustawPowod, pytanie, s, pozostale, dogadany, busy, wykonaj, zamknij }: {
+  usun: () => void; ustawPowod: (powod: string) => void; pytanie: Pytanie | null; s: Sparing; pozostale: number; dogadany: boolean; busy: boolean;
   wykonaj: (akcja: () => Promise<void>, komunikat?: string) => Promise<void>; zamknij: () => void;
 }) {
   if (!pytanie) return null;
@@ -440,6 +460,8 @@ function PytanieOkno({ pytanie, s, pozostale, dogadany, busy, wykonaj, zamknij }
     }
     case 'odwolaj':
       return <OknoPotwierdzenia {...wspolne} tytul="Odwołać sparing?" potwierdzLabel="Odwołaj sparing" wariant="destrukcyjny" konsekwencje={['Zgłoszone drużyny i zawodnicy dostaną powiadomienie.', 'Tego nie da się cofnąć.']} onPotwierdz={() => void wykonaj(() => odwolajSparing(s.id), 'Sparing odwołany')} />;
+    case 'usun':
+      return <OknoPotwierdzenia {...wspolne} tytul={`Usunąć ogłoszenie drużyny ${s.druzyna}?`} potwierdzLabel="Usuń na zawsze" wariant="destrukcyjny" konsekwencje={['Znikają też zgłoszenia, składy i rozmowy.', 'Kapitan, zgłoszone drużyny i zawodnicy dostaną powiadomienie.', 'Tego nie da się cofnąć.']} notatka={{ etykieta: 'Powód dla kapitana (opcjonalnie)', placeholder: 'np. to nie jest ogłoszenie o sparingu' }} onNotatkaChange={ustawPowod} onPotwierdz={usun} />;
     case 'wycofaj':
       return <OknoPotwierdzenia {...wspolne} tytul={dogadany ? 'Rezygnujecie z tego sparingu?' : 'Wycofać zgłoszenie?'} potwierdzLabel={dogadany ? 'Rezygnujemy' : 'Wycofaj zgłoszenie'} wariant={dogadany ? 'destrukcyjny' : 'zwykly'} konsekwencje={dogadany ? ['Kapitan rywali i Twój skład dostaną powiadomienie.', 'Ogłoszenie wróci na listę.'] : undefined} onPotwierdz={() => void wykonaj(() => wycofajZgloszenie(s.id), 'Zgłoszenie wycofane')} />;
   }

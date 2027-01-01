@@ -22,7 +22,7 @@ kapitan, zawodnik) i ze strony widza bez konta. Czas: ok. 60–75 min. Każdy kr
 |---|---|---|
 | **O**: organizator | `franekks@gmail.com` | komputer |
 | **K**: kapitan drużyny zgłoszonej samodzielnie | `franciszekpudelko@gmail.com` | telefon |
-| **Z**: zawodnik z linku, nowy w Bojo | nowe konto e-mail (np. alias `+turniej@`), albo `test1@example.com` / `test1234` | telefon, okno prywatne |
+| **Z**: zawodnik z linku, nowy w Bojo | nowe konto e-mail (np. alias `+turniej@`), albo `test1@example.com` | telefon, okno prywatne |
 | **W**: widz bez konta | — | dowolna przeglądarka, okno prywatne |
 
 ---

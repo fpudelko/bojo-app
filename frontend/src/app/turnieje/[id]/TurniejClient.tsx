@@ -30,14 +30,13 @@ import WierszPrzerwy from '@/components/turnieje/WierszPrzerwy';
 import WierszDnia from '@/components/turnieje/WierszDnia';
 import TerminarzLigi from '@/components/turnieje/TerminarzLigi';
 import { chwilaWPolsce } from '@/lib/czasPolski';
-import { etykietaFazyMeczu, FORMAT_LABEL, opisFormatu, etykietaTerminuTurnieju, kolejkaDnia, stanTurnieju, stanZapisowTurnieju, liczDruzynyWTurnieju, liczCzekajaceZgloszenia, etykietaZdobyczy, maBramkarza, etykietaTerminuMeczu, porownajTermin, terminarzZPrzerwami, meczPrzed, zawezDoMeczow, czyBaraz, nazwaGrupyPelna, tytulGrupy, terminMinal, miejsceTurnieju, ligaWieleDni, opisCzasuMeczu } from '@/lib/turniejEtykiety';
+import { etykietaFazyMeczu, FORMAT_LABEL, opisFormatu, etykietaTerminuTurnieju, kolejkaDnia, stanTurnieju, stanZapisowTurnieju, liczDruzynyWTurnieju, liczCzekajaceZgloszenia, etykietaZdobyczy, maBramkarza, etykietaTerminuMeczu, porownajTermin, terminarzZPrzerwami, meczPrzed, zawezDoMeczow, czyBaraz, nazwaGrupyPelna, tytulGrupy, terminMinal, miejsceTurnieju, dojazdTurnieju, ligaWieleDni, opisCzasuMeczu } from '@/lib/turniejEtykiety';
 import { kolejnoscEtapow, najpierwMoje, opisAwansu, tabeleTurnieju, type EtapTabeli } from '@/lib/turniejTabela';
 import { krolStrzelcow as wyznaczKrolaStrzelcow, obliczKlasyfikacje, posortujKlasyfikacje } from '@/lib/turniejStatystyki';
 import { useLinkPubliczny } from '@/lib/useLinkPubliczny';
 import { linkDoTurnieju, udostepnijTurniej } from '@/lib/turniejShare';
 import { getZdjecia, getSponsorzy } from '@/lib/turniejGaleria';
 import { podiumTurnieju, tabelaPodiumGrupFinalowych, tekstPodium, medal, imieZDruzyna, type KrolStrzelcowPodium, type Wyroznienie } from '@/lib/turniejPodium';
-import { linkDojazdu } from '@/lib/utils';
 import { withCount } from '@/lib/plural';
 import { czyPokazacOrganizatora, pobierzOrganizatora, type OrganizatorTurnieju } from '@/lib/organizatorTurnieju';
 import WierszOrganizatora from '@/components/turnieje/WierszOrganizatora';
@@ -633,7 +632,7 @@ export default function TurniejClient() {
   const maWpisanychStrzelcow = zdarzenia.some((z) => !!z.zawodnikId && (z.typ === 'gol' || z.typ === 'punkty'));
   const zdobycz = etykietaZdobyczy(turniej?.sport ?? '');
   const mvpList = posortujKlasyfikacje(klasyfikacje, 'mvp');
-  const dojazd = linkDojazdu({ lat: turniej.lat, lng: turniej.lng, adres: turniej.miejsceAdres });
+  const dojazd = dojazdTurnieju(turniej);
 
   // Król strzelców i MVP do podium — liczone z tych samych klasyfikacji, które
   // stoją niżej na zakładce Mecze, więc nie mogą się z nimi rozjechać.
@@ -951,15 +950,19 @@ export default function TurniejClient() {
           <div className="mt-3 flex items-start gap-2.5 border-t border-slate-700 pt-3 text-sm">
             <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
             {(turniej.miejsceNazwa || turniej.miasto || turniej.miejsceAdres) ? (
-              <div className="min-w-0 flex-1">
-                {miejsceTurnieju(turniej) && <div className="font-semibold text-white">{miejsceTurnieju(turniej)}</div>}
-                {turniej.miejsceAdres && <div className="text-xs text-slate-400">{turniej.miejsceAdres}</div>}
-                {dojazd && (
-                  <a href={dojazd} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[40px] items-center gap-1.5 text-sm font-semibold text-primary-600">
+              dojazd ? (
+                // The whole block is the link, not just "Nawiguj": people tap
+                // the address itself.
+                <a href={dojazd} target="_blank" rel="noopener noreferrer" className="block min-w-0 flex-1">
+                  {miejsceTurnieju(turniej) && <span className="block font-semibold text-white">{miejsceTurnieju(turniej)}</span>}
+                  {turniej.miejsceAdres && <span className="block text-xs text-slate-400">{turniej.miejsceAdres}</span>}
+                  <span className="inline-flex min-h-[40px] items-center gap-1.5 text-sm font-semibold text-primary-600">
                     <Navigation className="h-4 w-4" /> Nawiguj
-                  </a>
-                )}
-              </div>
+                  </span>
+                </a>
+              ) : (
+                <div className="min-w-0 flex-1 font-semibold text-white">{miejsceTurnieju(turniej)}</div>
+              )
             ) : (
               // No place yet is still said out loud: silence here reads like a
               // test tournament, not "the organiser is still booking".

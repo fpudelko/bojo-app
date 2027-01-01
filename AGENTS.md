@@ -667,7 +667,8 @@ zmian. Gdy kod nie zgadza się z wizją, to kod nie nadążył: rozbieżność t
 `supabase/seed_test_data.sql` — 25 wydarzeń pokrywających wszystkie kombinacje ustawień.
 Uruchamiany ręcznie w SQL Editor, bezpieczny do wielokrotnego użycia (czyści po markerze
 `[TEST]` w opisie). Konta testowe tworzy `supabase/seed-test-users.sql`
-(`test1..test10@example.com`, hasło `test1234`).
+(`test1..test10@example.com`). **Haseł nie ma w repo i nie wolno ich dopisywać**: hasło ustawia się
+przy uruchomieniu (`set bojo.haslo_testowe = '…';`), a stosy lokalne losują je same (`HASLO_TESTOWE`).
 
 `supabase/seed_test_groups.sql` — 4 grupy i 11 meczów **prywatnych** wokół przepływów
 grupowych: mecze ekipy na stronie głównej, zaproszenia, przypinanie meczu do grupy.
@@ -724,7 +725,7 @@ Kto awansuje z grupy, liczy `pg_temp.z_grupy()` — **ta sama kolejność sortow
 tabela obok nie stawia w strefie awansu.
 
 **Każdy zawodnik ma konto, a `test1@example.com` gra w KAŻDYM z sześciu turniejów.**
-Seed zakłada własną pulę 60 kont (`gracz01`…`gracz60@example.com`, hasło `test1234`)
+Seed zakłada własną pulę 60 kont (`gracz01`…`gracz60@example.com`)
 tym samym wzorcem co `seed-test-users.sql`. Powód nie jest kosmetyczny: skład drużyny
 prowadzi do profilu gracza (`/gracz/[id]`), a zawodnik bez `user_id` jest martwym
 napisem — czyli seed bez kont pokazywałby ekran, którego w produkcji nie ma. Pula ma

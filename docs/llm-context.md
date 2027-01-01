@@ -8,7 +8,7 @@
 > Nazwa Bojo pokrywa się z potocznym polskim słowem oznaczającym boisko; ten
 > dokument dotyczy aplikacji bojo.pl.
 
-**Stan na:** 2027-01-01 · migracja `246` · 89 tabel
+**Stan na:** 2027-01-01 · migracja `248` · 89 tabel
 
 ---
 
@@ -472,6 +472,8 @@ między meczami, z filtrem „Sparingi”; kapitan może też ukryć ogłoszenie
 - Do składu można dołączyć bez konta, podając imię i opcjonalnie e-mail.
 - Dzień przed sparingiem Bojo przypomina zawodnikom i kapitanom, a kapitanowi mówi, ilu
   osób brakuje. Sparingi są dla drużyn dorosłych (18+).
+- Link do sparingu wysłany w komunikatorze pokazuje drużynę, termin, miejsce i koszt.
+- Ogłoszenie łamiące zasady usuwa administrator Bojo, a kapitan dostaje powiadomienie z powodem.
 
 **Mechanika.** `/sparingi/nowy`, `/sparingi/[id]`, `lib/sparingi.ts`, migracje `241`, `242`,
 `244`, `245`.
@@ -612,6 +614,15 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
 
+### 2027-01-01 (2) — Turniej w Bojo: dotknięcie miejsca otwiera nawigację
+
+PROBLEM: turniej z samą nazwą hali i miastem, bez adresu i pinezki, nie miał linku do nawigacji.
+
+ROZWIĄZANIE BOJO: na stronie turnieju w Bojo całe miejsce (nazwa, adres, „Nawiguj”) otwiera trasę
+w Mapach Google. Bez pinezki i adresu cel trasy to nazwa obiektu z miastem.
+
+MECHANIKA: `dojazdTurnieju()` w `lib/turniejEtykiety.ts`, `TurniejClient.tsx`. Bez migracji.
+
 ### 2027-01-01 — Turniej w Bojo: zgłoszenie drużyny z kapitanem, telefonem i składem
 
 PROBLEM: organizator turnieju w Bojo nie widział na telefonie pełnej nazwy zgłoszonej drużyny
@@ -722,17 +733,3 @@ Drużyny dostają powiadomienie o nowych godzinach tylko, gdy organizator to zaz
 
 MECHANIKA: `lib/sposobyUkladania.ts`, `lib/ukladMeczow.ts`, `EdytorTerminarza.tsx`,
 `UkladTerminarza.tsx`, `UstawieniaUkladania.tsx`, funkcja `zapisz_kolejnosc_meczow()` (migracja `233`).
-
-### 2026-12-28 (2) — Listy meczów i turniejów w Bojo: data na tle boiska, plakat obok daty na stronie turnieju
-
-PROBLEM: na liście turniejów Bojo miniatura grafiki zabierała miejsce nazwie, która urywała się
-po dwóch liniach, a turnieje bez grafiki wyglądały przy pozostałych ubogo. Na stronie turnieju
-pionowy plakat wypełniał ekran telefonu i spychał datę na dół.
-
-ROZWIĄZANIE BOJO: na listach Bojo każdy mecz, turniej, liga i impreza z kategoriami ma datę
-i godzinę na rysunku boiska swojego sportu (w siatkówce plażowej zakres dat rozdziela narysowana siatka: początek nad nią, koniec pod); kafel turnieju pokazuje pełną nazwę, bez grafiki organizatora. Grafika jest na stronie
-turnieju, zawsze widoczna w całości: plakat stoi obok
-daty i godziny, a szerokie logo nad datą. Dotknięcie grafiki na stronie otwiera całe zdjęcie.
-
-MECHANIKA: `components/ui/KolumnaBoiska.tsx`, `EventBrowseCard.tsx`, `GrafikaTurnieju.tsx`, `KartaTurnieju.tsx`, `KartaCyklu.tsx`,
-`Okladka.tsx`, `app/turnieje/[id]/TurniejClient.tsx`, `app/cykl/[slug]/CyklClient.tsx`. Bez migracji.

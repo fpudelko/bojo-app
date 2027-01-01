@@ -9,6 +9,7 @@ import { chwilaWPolsce, terazWPolsce } from '@/lib/czasPolski';
 import { czasGryMeczu } from '@/lib/zegarMeczu';
 import { czyLiga } from '@/lib/rodzajTurnieju';
 import { stawkaMeczuOMiejsce } from '@/lib/turniejFormat';
+import { linkDojazdu } from '@/lib/utils';
 import type { DruzynaStatus, MeczFaza, MeczStatus, TurniejFormat, TurniejStatus, Turniej, TurniejMecz, TurniejGrupa, TurniejPrzerwa, TurniejZdarzenie, SezonLigi, TurniejWidocznosc, TurniejOsoba } from '@/types';
 
 export const STATUS_TURNIEJU: Record<TurniejStatus, { label: string; ton: string }> = {
@@ -615,6 +616,21 @@ export function przerwaPrzedMeczem(
  */
 export function miejsceTurnieju(t: { miejsceNazwa?: string | null; miasto?: string | null }): string {
   return [t.miasto?.trim(), t.miejsceNazwa?.trim()].filter(Boolean).join(', ');
+}
+
+/**
+ * Directions link for a tournament. The organiser often types only the venue
+ * name ("Hala sportowa w Bezledach") with no pin and no address; the name with
+ * the town is still enough for Google Maps. A town alone is not a destination.
+ */
+export function dojazdTurnieju(t: {
+  lat?: number | null; lng?: number | null;
+  miejsceAdres?: string | null; miejsceNazwa?: string | null; miasto?: string | null;
+}): string | null {
+  const zNazwy = t.miejsceNazwa?.trim()
+    ? [t.miejsceNazwa.trim(), t.miasto?.trim()].filter(Boolean).join(', ')
+    : null;
+  return linkDojazdu({ lat: t.lat, lng: t.lng, adres: t.miejsceAdres?.trim() || zNazwy });
 }
 
 /** Who can see the tournament, as said in the panel's settings row. */

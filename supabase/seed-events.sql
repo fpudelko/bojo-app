@@ -83,7 +83,7 @@ BEGIN
       confirmation_token, email_change, email_change_token_new, recovery_token
     ) VALUES (
       '00000000-0000-0000-0000-000000000000', fid, 'authenticated', 'authenticated',
-      'player' || i || '@seed.bojo', crypt('seedpass123', gen_salt('bf')), now(),
+      'player' || i || '@seed.bojo', crypt(coalesce(nullif(current_setting('bojo.haslo_testowe', true), ''), gen_random_uuid()::text), gen_salt('bf')), now(),
       '{"provider":"email","providers":["email"]}',
       jsonb_build_object('name', fname),
       now(), now(), '', '', '', ''

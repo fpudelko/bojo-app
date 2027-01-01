@@ -143,7 +143,9 @@ END $$;
 SQL
 
 echo "→ Konta testowe…"
-psql "$DB_URL" -q -v ON_ERROR_STOP=1 -f supabase/seed-test-users.sql
+# The password is drawn per run and handed to Playwright through the environment.
+HASLO_TESTOWE="${HASLO_TESTOWE:-$(openssl rand -hex 12)}"
+PGOPTIONS="-c bojo.haslo_testowe=$HASLO_TESTOWE" psql "$DB_URL" -q -v ON_ERROR_STOP=1 -f supabase/seed-test-users.sql
 
 echo "→ Dane do zrzutów (daty na sztywno)…"
 psql "$DB_URL" -q -v ON_ERROR_STOP=1 -f supabase/seed_wizualne.sql
@@ -178,6 +180,7 @@ fi
 {
   echo "NEXT_PUBLIC_SUPABASE_URL=$API_URL"
   echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=$ANON"
+  echo "HASLO_TESTOWE=$HASLO_TESTOWE"
 } >> "${GITHUB_ENV:-/dev/stdout}"
 
 echo "✓ Stos gotowy: $API_URL"
