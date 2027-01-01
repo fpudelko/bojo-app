@@ -1,0 +1,55 @@
+# Niepodpisana paczka aplikacji na iPhone'a (.ipa) do prób na własnym telefonie.
+# Podpisuje ją dopiero program na komputerze właściciela: `mobile/README.md`.
+# Baza i brak sekretów: jak w `aplikacja-android.yml`.
+#
+# Mac z Intelem, nie `macos-latest`: pula ARM bywa pełna i GitHub po kwadransie
+# porzuca zadanie (2027-01-01, dwa razy z rzędu). Z tego samego powodu bez
+# `concurrency`: nowy push zrzucałby czekający build na koniec kolejki.
+name: Aplikacja (iPhone)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [master, 'claude/**']
+    paths: ['mobile/**', '!mobile/android/**', '!mobile/testy/**', '!mobile/**.md', '.github/workflows/aplikacja-iphone.yml']
+
+permissions:
+  contents: read
+
+env:
+  NEXT_PUBLIC_SUPABASE_URL: ${{ vars.APLIKACJA_SUPABASE_URL }}
+  NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.APLIKACJA_SUPABASE_ANON_KEY }}
+  NUMER_BUILDU: ${{ github.run_number }}
+
+jobs:
+  iphone:
+    runs-on: macos-26-intel
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: npm ci --prefix frontend && npm ci --prefix mobile
+      - name: Ekrany do projektu
+        working-directory: mobile
+        run: node scripts/wartosci-publiczne.mjs && npm run build && npx cap sync ios
+      - name: Aplikacja bez podpisu
+        working-directory: mobile/ios/App
+        # Bez uprawnień (push, linki): darmowe Apple ID nie umie ich podpisać.
+        run: |
+          xcodebuild -version
+          xcodebuild -project App.xcodeproj -scheme App -configuration Release -sdk iphoneos \
+            -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/dd" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGN_ENTITLEMENTS= CURRENT_PROJECT_VERSION="$NUMER_BUILDU" \
+            -quiet build
+      - name: Paczka .ipa
+        run: |
+          mkdir Payload
+          cp -R "$RUNNER_TEMP/dd/Build/Products/Release-iphoneos/App.app" Payload/
+          zip -qry bojo-iphone.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bojo-iphone
+          path: bojo-iphone.ipa
+          retention-days: 30
+          if-no-files-found: error

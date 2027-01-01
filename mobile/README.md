@@ -8,8 +8,8 @@ trafia do aplikacji przy następnym wydaniu, bez pisania jej drugi raz. Plan i k
 
 ## Wgranie na własny telefon (bez kont w sklepach)
 
-Pliki robi GitHub: Actions → **„Aplikacja (pliki na telefon)”** → ostatni zielony przebieg →
-*Artifacts* na dole strony. Trzeba być zalogowanym na GitHubie. Pobiera się ZIP, w środku jest plik.
+Pliki robi GitHub: Actions → **„Aplikacja (Android)”** albo **„Aplikacja (iPhone)”** → ostatni
+zielony przebieg → *Artifacts* na dole strony. Trzeba być zalogowanym na GitHubie. Pobiera się ZIP, w środku jest plik.
 
 > Ta wersja łączy się z **prawdziwą bazą bojo.pl**. Mecz założony w aplikacji zobaczą inni.
 

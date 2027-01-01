@@ -1,25 +1,25 @@
-# Pliki instalacyjne aplikacji do prób na telefonie: APK na Androida i niepodpisana
-# paczka .ipa na iPhone'a. Jak je wgrać: `mobile/README.md`.
+# Plik instalacyjny aplikacji do prób na Androidzie (APK), sprawdzony na emulatorze.
+# Jak go wgrać: `mobile/README.md`. iPhone: `aplikacja-iphone.yml`.
 #
-# Bez żadnych sekretów: APK podpisuje klucz debugowy Androida, a .ipa podpisuje dopiero
-# program na komputerze właściciela. Wydanie do sklepów to osobny workflow (plan, etap 4),
+# Bez żadnych sekretów: APK podpisuje klucz debugowy Androida. Wydanie do sklepów to osobny workflow (plan, etap 4),
 # który NIE może działać na cudzych PR-ach.
 #
 # Domyślnie aplikacja łączy się z PRODUKCJĄ (te same publiczne wartości co bojo.pl).
 # Baza dev: zmienne repozytorium APLIKACJA_SUPABASE_URL i APLIKACJA_SUPABASE_ANON_KEY.
-name: Aplikacja (pliki na telefon)
+name: Aplikacja (Android)
 
 on:
   workflow_dispatch:
   push:
     branches: [master, 'claude/**']
-    paths: ['mobile/**', '.github/workflows/aplikacja-telefony.yml']
+    paths: ['mobile/**', '!mobile/ios/**', '!mobile/**.md', '.github/workflows/aplikacja-android.yml']
 
 permissions:
   contents: read
 
-# Celowo bez `concurrency`: na Maca czeka się czasem kilkanaście minut, a nowy push
-# zrzucałby czekający build iPhone'a na koniec kolejki.
+concurrency:
+  group: aplikacja-android-${{ github.ref }}
+  cancel-in-progress: true
 
 env:
   NEXT_PUBLIC_SUPABASE_URL: ${{ vars.APLIKACJA_SUPABASE_URL }}
@@ -73,35 +73,3 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: ekrany-z-emulatora, path: emulator, retention-days: 30 }
-
-  iphone:
-    runs-on: macos-latest
-    timeout-minutes: 40
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 24 }
-      - run: npm ci --prefix frontend && npm ci --prefix mobile
-      - name: Ekrany do projektu
-        working-directory: mobile
-        run: node scripts/wartosci-publiczne.mjs && npm run build && npx cap sync ios
-      - name: Aplikacja bez podpisu
-        working-directory: mobile/ios/App
-        # Bez uprawnień (push, linki): darmowe Apple ID nie umie ich podpisać.
-        run: |
-          xcodebuild -version
-          xcodebuild -project App.xcodeproj -scheme App -configuration Release -sdk iphoneos \
-            -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/dd" \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGN_ENTITLEMENTS= CURRENT_PROJECT_VERSION="$NUMER_BUILDU" \
-            -quiet build
-      - name: Paczka .ipa
-        run: |
-          mkdir Payload
-          cp -R "$RUNNER_TEMP/dd/Build/Products/Release-iphoneos/App.app" Payload/
-          zip -qry bojo-iphone.ipa Payload
-      - uses: actions/upload-artifact@v4
-        with:
-          name: bojo-iphone
-          path: bojo-iphone.ipa
-          retention-days: 30
-          if-no-files-found: error
