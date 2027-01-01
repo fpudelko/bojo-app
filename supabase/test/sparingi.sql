@@ -339,6 +339,26 @@ CREATE TEMP TABLE _ile AS SELECT count(*) AS n FROM net._wyslane;
 SELECT przypomnij_o_sparingach();
 SELECT _s('drugi przebieg nic nie wysyła', (SELECT count(*) FROM net._wyslane)::text, (SELECT n FROM _ile)::text);
 
+-- ---- Administrator usuwa cudze ogłoszenie (248) ------------------------------
+SET ROLE authenticated;
+SELECT _ja(:S_OBCY);
+SELECT zapisz_sparing(NULL, _dane('{"druzyna": "Spamerzy", "wymaga_telefonu": false}')) AS s3 \gset
+SELECT sparing_sklad(:'s3')->>'kod' AS kod3 \gset
+SELECT dolacz_do_skladu_bez_konta(:'s3', :'kod3', 'Ola', 'ola@example.com');
+SELECT _s_pada('zwykły gracz nie usunie nawet własnego tą drogą', format('SELECT usun_sparing_jako_admin(%L)', :'s3'), 'tylko administrator');
+SELECT _ja(:S_Z3);
+SELECT zglos_druzyne_do_sparingu(:'s3', 'Zainteresowani');
+SELECT _ja(:S_R1);
+SELECT usun_sparing_jako_admin(:'s3', ' spam ');
+SELECT _s('po ogłoszeniu nie ma śladu pod linkiem', sparing_strona(:'s3')::text, NULL);
+SELECT usun_sparing_jako_admin(:'s3');
+RESET ROLE;
+SELECT _s('kapitan zna powód', (SELECT (body LIKE 'Spamerzy, %. Powód: spam')::text FROM notifications WHERE user_id = :S_OBCY::uuid AND title LIKE 'Administrator usunął%'), 'true');
+SELECT _s('zgłoszona drużyna wie', (SELECT count(*)::text FROM notifications WHERE user_id = :S_Z3::uuid AND title = 'Sparing z Spamerzy odwołany'), '1');
+SELECT _s('a osoba bez konta dostaje mail', substr(_mail('ola@example.com'), 3), 'Sparing odwołany: Spamerzy');
+SET ROLE anon;
+SELECT _s_pada('bez konta nikt nie usuwa', format('SELECT usun_sparing_jako_admin(%L)', :'s2'), 'permission denied');
+
 RESET ROLE;
 DELETE FROM auth.users WHERE id = :S_ORG::uuid;
 SELECT _s('bez konta też wie, że nie gra', substr(_mail('olek@example.com'), 3), 'Sparing odwołany: FC Winogrady kontra Czwartek Rataje');

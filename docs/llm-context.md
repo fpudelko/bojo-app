@@ -8,7 +8,7 @@
 > Nazwa Bojo pokrywa się z potocznym polskim słowem oznaczającym boisko; ten
 > dokument dotyczy aplikacji bojo.pl.
 
-**Stan na:** 2027-01-01 · migracja `247` · 89 tabel
+**Stan na:** 2027-01-01 · migracja `248` · 89 tabel
 
 ---
 
@@ -472,6 +472,8 @@ między meczami, z filtrem „Sparingi”; kapitan może też ukryć ogłoszenie
 - Do składu można dołączyć bez konta, podając imię i opcjonalnie e-mail.
 - Dzień przed sparingiem Bojo przypomina zawodnikom i kapitanom, a kapitanowi mówi, ilu
   osób brakuje. Sparingi są dla drużyn dorosłych (18+).
+- Link do sparingu wysłany w komunikatorze pokazuje drużynę, termin, miejsce i koszt.
+- Ogłoszenie łamiące zasady usuwa administrator Bojo, a kapitan dostaje powiadomienie z powodem.
 
 **Mechanika.** `/sparingi/nowy`, `/sparingi/[id]`, `lib/sparingi.ts`, migracje `241`, `242`,
 `244`, `245`.

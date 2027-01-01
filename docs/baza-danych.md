@@ -358,6 +358,7 @@ Te warto znać, bo wyjaśniają, dlaczego coś działa tak, a nie inaczej:
 | `245_sparingi_dla_wszystkich` | **Sparingi otwarte (2026-12-29).** `sparingi_dostepne()` zwraca `true`; pytają o nią polityka odczytu i wszystkie funkcje sparingów, więc jest też wyłącznikiem awaryjnym |
 | `246_powiadomienie_o_nowych_grach` | **Administratorzy wiedzą o każdej nowej grze spoza zespołu (2026-12-31, prośba właściciela).** `powiadom_adminow_o_nowej_grze()`, wyzwalacz `AFTER INSERT` na `events`, `turnieje`, `sparingi`: każdy `is_admin` dostaje `admin_nowy_mecz` (także sparing) albo `admin_nowy_turniej`, z linkiem do gry. Milczy, gdy zakłada administrator, gdy `auth.uid()` jest puste (seed, SQL Editor) i przy próbie turnieju (`[TURNIEJ-TEST]`). Błąd nie blokuje założenia gry. Automatem |
 | `247_is_admin_tylko_przez_admina` | **`is_admin` zmienia tylko administrator (2027-01-01).** Wyzwalacz `pilnuj_is_admin` na `profiles`: polityka edycji własnego profilu pilnuje wiersza, nie kolumn. Migracje i SQL Editor przechodzą |
+| `248_sparing_usuwa_admin` | **Administrator usuwa cudze ogłoszenie (2027-01-01).** `usun_sparing_jako_admin(id, powod)` sprawdza `czy_admin()`, kasuje wiersz i mówi kapitanowi dlaczego; drużyny i zawodników powiadamiają wyzwalacze z `241`/`242` |
 
 **Powiadomienia mogą powstawać wyłącznie z wyzwalaczy albo z wąsko uprawnionych
 funkcji RPC** (np. `zglos_brak_pelnej_nazwy`, `086`) — nigdy z gołego INSERT-a
