@@ -7,16 +7,17 @@
 --
 -- ŹRÓDŁA: plakat i post organizatora (2026-12-25): roczniki, godziny, system,
 -- wpisowe, 120-126 min gry, 3 albo 5 boisk. Harmonogramy edycji 7-8.11.2026
--- z meinturnierplan.de: długości meczów, liczba boisk, dwie tury. Lista drużyn,
--- limity i „do 10 zawodników” z wyników wyszukiwania strony sport-game.pl
--- (sama strona zrywa połączenie), więc DO SPRAWDZENIA.
+-- z meinturnierplan.de: długości meczów, liczba boisk, dwie tury. Plakat cyklu
+-- zima 2026-2027 (sport-game.pl): maks. 11 osób przy 1+6 i 10 w pozostałych,
+-- minuty gry, limity. Godziny są z NOWSZEGO plakatu lutowego. Lista drużyn
+-- przepisana z tej samej strony, stan na 2027-01-01.
 --
 -- ZAŁOŻENIA (zmiana w panelu):
---   • limity: 2016 i 2017 po 12, 2019 10 (ze strony); 2018 12, bo podane tam
---     20 drużyn nie zmieści 120 min gry w bloku 8:30-12:00 na 5 boiskach;
+--   • rocznik 2018: 10 drużyn. Plakat cyklu podaje raz 10, raz 20 (przy bloku
+--     8:00-13:00); w 8:30-12:00 na 5 boiskach 20 drużyn nie zagra po 120 min,
 --   • 2020 i 2021 grają równolegle na tych samych 5 boiskach: 8 drużyn na
---     trzech i 6 drużyn na dwóch,
---   • 1+6: skład do 14 osób,
+--     trzech i 6 drużyn na dwóch. Plakat podaje 10 na rocznik, ale 20 drużyn
+--     po 126 min nie zmieści się w 16:00-19:30,
 --   • dwie grupy, potem grupa mistrzowska i pocieszenia, jak w listopadzie.
 --     Obie grupy drugiej tury założy osobny skrypt po zamknięciu listy drużyn:
 --     panel umie ułożyć tylko jedną grupę finałową.
@@ -56,18 +57,18 @@ BEGIN
     'Stadion Olimpijski, boiska pod balonem', v_adres, 'Wrocław', '604 166 953', false);
 
   FOR r IN SELECT * FROM (VALUES
-    ('2018', 'Rocznik 2018',           DATE '2027-02-13', TIME '08:30', '8:30-12:00',  12, 5, 10, '1+4', 60000, 12, 2, ARRAY[1,2,3,4,5],
-      ARRAY['Game Wrocław', 'FA Opole', 'Athletic Ozimek 1', 'Athletic Ozimek 2', 'Parasol Wrocław']),
+    ('2018', 'Rocznik 2018',           DATE '2027-02-13', TIME '08:30', '8:30-12:00',  10, 5, 10, '1+4', 60000, 15, 3, ARRAY[1,2,3,4,5],
+      ARRAY['Game Wrocław', 'FA Opole', 'Athletic Ozimek 1', 'Athletic Ozimek 2', 'Parasol Wrocław 1', 'Parasol Wrocław 2']),
     ('2019', 'Rocznik 2019',           DATE '2027-02-13', TIME '12:15', '12:15-16:00', 10, 5, 10, '1+4', 60000, 15, 3, ARRAY[1,2,3,4,5],
-      ARRAY['Game Wrocław', 'MKS Siechnice', 'FA Opole']),
+      ARRAY['Game Wrocław', 'MKS Siechnice', 'WKS Śląsk G.', 'FA Opole']),
     ('2020', 'Rocznik 2020 i młodsi',  DATE '2027-02-13', TIME '16:00', '16:00-19:30',  8, 4, 10, '0+4', 0,     10, 2, ARRAY[1,2,3],
       ARRAY['Game Wrocław', 'Sparta Marszowice']),
     ('2021', 'Rocznik 2021 i młodsi',  DATE '2027-02-13', TIME '16:00', '16:00-19:30',  6, 4, 10, '0+4', 0,     10, 2, ARRAY[4,5],
       ARRAY[]::text[]),
-    ('2016', 'Rocznik 2016',           DATE '2027-02-14', TIME '08:00', '8:00-13:00',  12, 7, 14, '1+6', 65000, 12, 2, ARRAY[1,2,3],
+    ('2016', 'Rocznik 2016',           DATE '2027-02-14', TIME '08:00', '8:00-13:00',  12, 7, 11, '1+6', 65000, 12, 2, ARRAY[1,2,3],
       ARRAY['Game Wrocław', 'UKS Gminy Miękinia', 'FA Opole']),
-    ('2017', 'Rocznik 2017',           DATE '2027-02-14', TIME '13:30', '13:30-18:30', 12, 7, 14, '1+6', 65000, 12, 2, ARRAY[1,2,3],
-      ARRAY['Game Wrocław', 'Huragan Wrocław 1', 'Huragan Wrocław 2'])
+    ('2017', 'Rocznik 2017',           DATE '2027-02-14', TIME '13:30', '13:30-18:30', 12, 7, 11, '1+6', 65000, 12, 2, ARRAY[1,2,3],
+      ARRAY['Game Wrocław', 'Huragan Wrocław 1', 'Huragan Wrocław 2', 'Parasol Wrocław'])
   ) AS k(klucz, kategoria, dzien, start, blok, miejsc, na_boisku, sklad, system, wpisowe, mecz, przerwa, boiska, druzyny)
   LOOP
     v_turniej := md5('bojo-game-cup-wroclaw-2027-02-' || r.klucz)::uuid;
@@ -92,7 +93,7 @@ BEGIN
            THEN E'Turniej towarzyski, bez wyników i klasyfikacji. Medal i statuetka dla każdego zawodnika.\n\nWpisowe: 70 zł od zawodnika.'
            ELSE E'Medale dla wszystkich zawodników, puchary dla trzech najlepszych drużyn, statuetki dla wyróżnionych.\n\nWpisowe: '
                 || r.wpisowe / 100 || ' zł od drużyny.' END
-      || E'\n\nKażda drużyna gra 120-126 minut. Poczęstunek dla uczestników. Długość meczów i podział na grupy są wstępne, '
+      || E'\n\nKażda drużyna gra ' || CASE r.system WHEN '1+4' THEN 120 ELSE 126 END || ' minut, w składzie do ' || r.sklad || E' zawodników. Poczęstunek dla uczestników. Długość meczów i podział na grupy są wstępne, '
       || E'organizator potwierdzi je po zamknięciu zapisów.\n\n' || v_kontakt
     );
 
@@ -107,7 +108,7 @@ BEGIN
   END LOOP;
 END $$;
 
--- Lista kontrolna: 6 wierszy, drużyny 5/12, 3/10, 2/8, 0/6, 3/12, 3/12.
+-- Lista kontrolna: 6 wierszy, drużyny 6/10, 4/10, 2/8, 0/6, 3/12, 4/12.
 SELECT t.data_startu AS dzien, t.godzina_startu AS start, t.kategoria,
        (SELECT count(*) FROM turniej_druzyny d WHERE d.turniej_id = t.id AND d.status = 'przyjeta')
          || '/' || t.max_druzyn AS druzyny,
