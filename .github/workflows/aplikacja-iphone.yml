@@ -11,7 +11,7 @@ on:
   workflow_dispatch:
   push:
     branches: [master, 'claude/**']
-    paths: ['mobile/**', '!mobile/android/**', '!mobile/testy/**', '!mobile/**.md', '.github/workflows/aplikacja-iphone.yml']
+    paths: ['mobile/**', '!mobile/android/**', '!mobile/testy/**', 'mobile/testy/symulator.sh', '!mobile/**.md', '.github/workflows/aplikacja-iphone.yml']
 
 permissions:
   contents: read

@@ -21,10 +21,13 @@ k = json.load(open(sys.argv[1]))
 k.setdefault("server", {})["appStartPath"] = sys.argv[2]
 json.dump(k, open(sys.argv[1], "w"))
 P
+  # Capacitor quits when the start address has no file behind it.
+  mkdir -p "$APP/public$1"
   xcrun simctl install "$URZADZENIE" "$APP"
   xcrun simctl launch --terminate-running-process "$URZADZENIE" "$ID"
   sleep "${3:-25}"
-  xcrun simctl spawn "$URZADZENIE" launchctl list | grep -q "$ID" || { echo "✗ $2: aplikacja padła"; exit 1; }
+  # Not `| grep -q`: with pipefail an early match reads as a failure.
+  [[ "$(xcrun simctl spawn "$URZADZENIE" launchctl list)" == *"$ID"* ]] || { echo "✗ $2: aplikacja padła"; exit 1; }
   xcrun simctl io "$URZADZENIE" screenshot "$WYNIK/$2.png"
   # A small copy in the log, readable where artifacts cannot be downloaded.
   sips -s format jpeg -s formatOptions 45 --resampleWidth 390 "$WYNIK/$2.png" --out "$WYNIK/$2.jpg" >/dev/null
