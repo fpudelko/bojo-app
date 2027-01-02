@@ -1,0 +1,119 @@
+# Wydanie aplikacji do sklepów. Uruchamiane wyłącznie ręcznie: Actions →
+# „Aplikacja: wydanie do sklepów” → Run workflow. Co wpisać w sekrety i co
+# zrobić potem: docs/aplikacje-sklepy.md.
+#
+# iPhone: podpisuje klucz App Store Connect, paczka sama trafia do TestFlight.
+# Android: powstaje podpisany plik .aab, który wgrywasz w Play Console.
+#
+# NIESPRAWDZONE do końca: bez kont w sklepach nie ma kluczy, więc krok podpisu
+# i wysyłki pierwszy raz pójdzie dopiero po ich założeniu.
+name: 'Aplikacja: wydanie do sklepów'
+
+on:
+  workflow_dispatch:
+    inputs:
+      system:
+        description: Co wydać
+        type: choice
+        options: [oba, iphone, android]
+        default: oba
+
+permissions:
+  contents: read
+
+env:
+  NUMER_BUILDU: ${{ github.run_number }}
+  NEXT_PUBLIC_APPLE_LOGOWANIE: ${{ vars.NEXT_PUBLIC_APPLE_LOGOWANIE }}
+
+jobs:
+  iphone:
+    if: inputs.system != 'android' && github.ref == 'refs/heads/master'
+    runs-on: macos-26-intel
+    timeout-minutes: 60
+    environment: wydanie
+    env:
+      ZESPOL: ${{ secrets.APPLE_TEAM_ID }}
+      KLUCZ_ID: ${{ secrets.APPSTORE_KEY_ID }}
+      WYDAWCA: ${{ secrets.APPSTORE_ISSUER_ID }}
+      NEXT_PUBLIC_PUSH_NATYWNY: ${{ vars.APLIKACJA_PUSH }}
+    steps:
+      - name: Czy są klucze
+        run: |
+          for n in ZESPOL KLUCZ_ID WYDAWCA; do
+            [ -n "${!n}" ] || { echo "::error::Brak sekretów Apple (docs/aplikacje-sklepy.md)"; exit 1; }
+          done
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: npm ci --prefix frontend && npm ci --prefix mobile
+      - name: Ekrany do projektu
+        working-directory: mobile
+        run: node scripts/wartosci-publiczne.mjs && npm run build && npx cap sync ios
+      - name: Podpis i wysyłka do TestFlight
+        working-directory: mobile/ios/App
+        env:
+          KLUCZ: ${{ secrets.APPSTORE_KEY_P8 }}
+        run: |
+          printf '%s\n' "$KLUCZ" > "$RUNNER_TEMP/klucz.p8"
+          KLUCZE=(-allowProvisioningUpdates -authenticationKeyPath "$RUNNER_TEMP/klucz.p8"
+            -authenticationKeyID "$KLUCZ_ID" -authenticationKeyIssuerID "$WYDAWCA")
+          xcodebuild -project App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/Bojo.xcarchive" DEVELOPMENT_TEAM="$ZESPOL" CODE_SIGN_IDENTITY='Apple Development' \
+            CURRENT_PROJECT_VERSION="$NUMER_BUILDU" "${KLUCZE[@]}" -quiet archive
+          cat > "$RUNNER_TEMP/eksport.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>teamID</key><string>$ZESPOL</string>
+            <key>signingStyle</key><string>automatic</string>
+          </dict></plist>
+          PLIST
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Bojo.xcarchive" -exportPath "$RUNNER_TEMP/eksport" \
+            -exportOptionsPlist "$RUNNER_TEMP/eksport.plist" "${KLUCZE[@]}"
+      - if: always()
+        run: rm -f "$RUNNER_TEMP/klucz.p8"
+
+  android:
+    if: inputs.system != 'iphone' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: wydanie
+    env:
+      KLUCZ_ANDROID_HASLO: ${{ secrets.ANDROID_KLUCZ_HASLO }}
+      KLUCZ_ANDROID_ALIAS: bojo
+    steps:
+      - name: Czy jest klucz
+        run: '[ -n "$KLUCZ_ANDROID_HASLO" ] || { echo "::error::Brak sekretów Androida (docs/aplikacje-sklepy.md)"; exit 1; }'
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - run: npm ci --prefix frontend && npm ci --prefix mobile
+      - name: Klucz i Firebase
+        env:
+          KLUCZ: ${{ secrets.ANDROID_KLUCZ_BASE64 }}
+          FIREBASE: ${{ secrets.ANDROID_GOOGLE_SERVICES_JSON }}
+        run: |
+          printf '%s' "$KLUCZ" | base64 -d > "$RUNNER_TEMP/bojo.jks"
+          echo "KLUCZ_ANDROID_PLIK=$RUNNER_TEMP/bojo.jks" >> "$GITHUB_ENV"
+          # Bez pliku Firebase włączony push wywraca aplikację.
+          if [ -n "$FIREBASE" ]; then
+            printf '%s' "$FIREBASE" > mobile/android/app/google-services.json
+            echo NEXT_PUBLIC_PUSH_NATYWNY=1 >> "$GITHUB_ENV"
+          fi
+      - name: Ekrany do projektu
+        working-directory: mobile
+        run: node scripts/wartosci-publiczne.mjs && npm run build && npx cap sync android
+      - name: Paczka dla sklepu
+        working-directory: mobile/android
+        run: ./gradlew bundleRelease --no-daemon --console=plain
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bojo-google-play
+          path: mobile/android/app/build/outputs/bundle/release/app-release.aab
+          retention-days: 30
+          if-no-files-found: error
+      - if: always()
+        run: rm -f "$RUNNER_TEMP/bojo.jks" mobile/android/app/google-services.json

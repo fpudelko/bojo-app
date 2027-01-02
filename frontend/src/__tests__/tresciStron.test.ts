@@ -15,6 +15,7 @@ import {
 import { WIDGET_BRAK_MECZOW, WIDGET_STOPKA, WIDGET_NIEZNANY_OBIEKT } from '@/content/widget';
 import { wstepHubuSportu, wstepHubuWojewodztwa, wstepHubuSportuMiasta } from '@/content/boiska';
 import { O_BOJO_ODPOWIEDZ, O_BOJO_DZIALA, O_BOJO_NIE_MA, O_BOJO_PROZA } from '@/content/oBojo';
+import { BEZPIECZENSTWO, BEZPIECZENSTWO_LEAD, USUN_KONTO, USUN_KONTO_LEAD } from '@/content/bezpieczenstwo';
 import { ZAKAZANE_WSZEDZIE } from '@/content/zakazaneFrazy';
 import { faqJsonLd } from '@/lib/structuredData';
 import { SHOW_TURNIEJE } from '@/lib/features';
@@ -39,6 +40,10 @@ function jednostkiTresci(): { etykieta: string; tekst: string }[] {
   }
   for (const s of DLACZEGO_PROZA) {
     for (const a of s.akapity) jednostki.push({ etykieta: `dlaczego-bojo#${s.id}`, tekst: a });
+  }
+  for (const t of [BEZPIECZENSTWO_LEAD, USUN_KONTO_LEAD]) jednostki.push({ etykieta: 'bezpieczenstwo/usun-konto (lead)', tekst: t });
+  for (const s of [...BEZPIECZENSTWO, ...USUN_KONTO]) {
+    for (const a of [...s.akapity, ...(s.lista ?? [])]) jednostki.push({ etykieta: `bezpieczenstwo/usun-konto: ${s.tytul}`, tekst: a });
   }
   for (const p of CO_UWIERA) {
     jednostki.push({ etykieta: 'dlaczego-bojo#co-uwiera', tekst: p });

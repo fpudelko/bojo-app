@@ -1,6 +1,7 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import webpush from 'npm:web-push@3.6.7';
+import { czyPominacWeb, kluczeZSekretow, wyslijNaTelefony, type Urzadzenie } from './pushNatywny.ts';
 
 /**
  * Wysyłka powiadomień push.
@@ -19,6 +20,8 @@ import webpush from 'npm:web-push@3.6.7';
  * WYMAGANE ZMIENNE (Supabase → Edge Functions → Secrets):
  *   VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT (mailto:...),
  *   BOJO_PUSH_SEKRET  — ta sama wartość co w `konfiguracja_push`.
+ * DLA APLIKACJI ZE SKLEPÓW (bez nich telefony są pomijane, patrz mobile/README.md):
+ *   APNS_KLUCZ, APNS_KEY_ID, APNS_TEAM_ID — iPhone; FCM_KONTO_JSON — Android.
  */
 
 const VAPID_PUBLIC  = Deno.env.get('VAPID_PUBLIC_KEY') ?? '';
@@ -58,6 +61,8 @@ function adresPowiadomienia(dane: Record<string, unknown>): string {
     return `/turnieje/${dane.turniej_id}?tab=druzyny`;
   }
   if (dane.sparing_id) return typ === 'wiadomosc_w_skladzie' ? `/rozmowy/sparing/${dane.sparing_id}` : `/sparingi/${dane.sparing_id}`;
+  if (typ === 'admin_zgloszenie_tresci') return '/admin/zgloszenia';
+  if (typ === 'tresc_usunieta') return '/bezpieczenstwo';
   return '/';
 }
 
@@ -87,14 +92,24 @@ serve(async (req) => {
 
   const { data: subskrypcje, error } = await supabase
     .from('push_subscriptions')
-    .select('id, endpoint, p256dh, auth')
+    .select('id, endpoint, p256dh, auth, przegladarka')
     .eq('user_id', dane.user_id);
 
   if (error) {
     console.error('[send-push] odczyt subskrypcji', error.message);
     return new Response('DB error', { status: 500 });
   }
-  if (!subskrypcje || subskrypcje.length === 0) {
+  // Telefony z aplikacją ze sklepu (251). Bez kluczy Apple i Google nie ma czym
+  // do nich wysłać, więc nawet o nie nie pytamy.
+  const klucze = kluczeZSekretow((n) => Deno.env.get(n));
+  const { data: telefony, error: bladTelefonow } = klucze.apns || klucze.fcm
+    ? await supabase.from('push_urzadzenia').select('id, token, system').eq('user_id', dane.user_id)
+    : { data: [], error: null };
+  if (bladTelefonow) console.error('[send-push] odczyt telefonów', bladTelefonow.message);
+  const urzadzenia = (telefony ?? []) as Urzadzenie[];
+  const przegladarki = (subskrypcje ?? []).filter((s) => !czyPominacWeb(s.przegladarka, urzadzenia.length > 0));
+
+  if (przegladarki.length === 0 && urzadzenia.length === 0) {
     // Nikt z tego konta nie włączył pusha — to normalny przypadek, nie błąd.
     return new Response(JSON.stringify({ wyslane: 0 }), { status: 200 });
   }
@@ -117,7 +132,7 @@ serve(async (req) => {
     .is('read_at', null);
   if (bladLicznika) console.error('[send-push] licznik nieprzeczytanych', bladLicznika.message);
 
-  const tresc = JSON.stringify({
+  const wiadomosc = {
     tytul: dane.tytul ?? 'Bojo',
     tresc: dane.tresc ?? '',
     adres: adresPowiadomienia(dane),
@@ -133,12 +148,13 @@ serve(async (req) => {
     // Na ikonę aplikacji. `null` = nie policzyliśmy; worker plakietki wtedy
     // nie dotyka.
     nieprzeczytane: bladLicznika ? null : nieprzeczytane ?? null,
-  });
+  };
+  const tresc = JSON.stringify(wiadomosc);
 
   const martwe: string[] = [];
   const zywe: string[] = [];
 
-  await Promise.all(subskrypcje.map(async (s) => {
+  await Promise.all(przegladarki.map(async (s) => {
     try {
       await webpush.sendNotification(
         { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
@@ -164,8 +180,16 @@ serve(async (req) => {
       .in('id', zywe);
   }
 
+  const wyniki = urzadzenia.length > 0 ? await wyslijNaTelefony(urzadzenia, wiadomosc, klucze) : new Map();
+  const telefonyZ = (w: string) => [...wyniki].filter(([, x]) => x === w).map(([id]) => id as string);
+  const [dotarly, odinstalowane] = [telefonyZ('ok'), telefonyZ('martwe')];
+  if (odinstalowane.length > 0) await supabase.from('push_urzadzenia').delete().in('id', odinstalowane);
+  if (dotarly.length > 0) {
+    await supabase.from('push_urzadzenia').update({ last_ok_at: new Date().toISOString() }).in('id', dotarly);
+  }
+
   return new Response(
-    JSON.stringify({ wyslane: zywe.length, skasowane: martwe.length }),
+    JSON.stringify({ wyslane: zywe.length + dotarly.length, skasowane: martwe.length + odinstalowane.length }),
     { status: 200, headers: { 'Content-Type': 'application/json' } },
   );
 });

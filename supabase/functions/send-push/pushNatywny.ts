@@ -1,6 +1,6 @@
 // Push to phones with the app: Apple (APNs) for iPhones, Google (FCM) for Android.
-// Meant for `supabase/functions/send-push/`; only web APIs, so it runs in Deno and
-// is tested in Node (`src/pushNatywny.test.ts`).
+// Only web APIs, so it runs in Deno and is tested in Node
+// (`mobile/src/pushNatywny.test.ts`).
 
 export interface Wiadomosc {
   tytul: string; tresc: string; adres: string; tag: string; id: string | null; nieprzeczytane: number | null;
@@ -103,6 +103,20 @@ async function fcm(u: Urzadzenie, w: Wiadomosc, k: NonNullable<Klucze['fcm']>): 
   if (error?.details?.some((d) => d.errorCode === 'UNREGISTERED')) return 'martwe';
   console.error('[push] FCM', odp.status, JSON.stringify(error)?.slice(0, 300));
   return 'blad';
+}
+
+/** Missing or unreadable secret: that system is simply not served. */
+export function kluczeZSekretow(env: (n: string) => string | undefined): Klucze {
+  const k: Klucze = {};
+  const [klucz, keyId, teamId] = ['APNS_KLUCZ', 'APNS_KEY_ID', 'APNS_TEAM_ID'].map(env);
+  if (klucz && keyId && teamId) {
+    k.apns = { klucz, keyId, teamId, temat: 'pl.bojo.app', piaskownica: env('APNS_PIASKOWNICA') === '1' };
+  }
+  const konto = env('FCM_KONTO_JSON');
+  if (konto) {
+    try { k.fcm = JSON.parse(konto); } catch { console.error('[push] FCM_KONTO_JSON nie jest poprawnym JSON-em'); }
+  }
+  return k;
 }
 
 /** One failing phone must not stop the rest. Without keys: `blad`, row kept. */

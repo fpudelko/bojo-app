@@ -2,6 +2,7 @@ import Link from 'next/link';
 import Header from '@/components/layout/Header';
 import { LegalSection, ContactMail } from '@/components/legal/LegalSection';
 import { LEGAL } from '@/lib/legal';
+import { APPLE_LOGOWANIE } from '@/lib/apple';
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
@@ -36,10 +37,10 @@ export default function RegulaminPage() {
         <LegalSection title="§2 Rejestracja i konto">
           <p>
             1. Dostęp do pełnej funkcjonalności Serwisu wymaga zalogowania za pomocą konta
-            Google lub adresu e-mail.
+            Google{APPLE_LOGOWANIE ? ', Apple' : ''} lub adresu e-mail.
           </p>
           <p>
-            2. Użytkownik może posiadać tylko jedno konto.
+            2. Konto może założyć osoba, która ukończyła {LEGAL.minWiek} lat. Użytkownik może posiadać tylko jedno konto.
           </p>
           <p>
             3. Użytkownik zobowiązuje się do podawania prawdziwych danych i nieudostępniania
@@ -69,6 +70,14 @@ export default function RegulaminPage() {
               i charakterze zajęć.
             </li>
           </ul>
+          <p>
+            Nie tolerujemy treści obraźliwych, gróźb, nękania, treści seksualnych ani niczego,
+            co krzywdzi dzieci. Każdą cudzą treść i osobę można zgłosić w Serwisie albo
+            zablokować. Zgłoszenia sprawdzamy w ciągu 24 godzin: usuwamy treść, która łamie
+            zasady, a konto jej autora możemy zablokować. Autor dostaje powiadomienie z powodem
+            i może się odwołać na adres <ContactMail />. Szczegóły:{' '}
+            <Link href="/bezpieczenstwo" className="text-primary-600 hover:underline">Bezpieczeństwo</Link>.
+          </p>
         </LegalSection>
 
         <LegalSection title="§4 Organizowanie wydarzeń">
@@ -161,6 +170,10 @@ export default function RegulaminPage() {
             będą informowani z co najmniej 14-dniowym wyprzedzeniem poprzez wiadomość
             e-mail lub powiadomienie w Serwisie.
           </p>
+          <p>
+            Zmiany z {LEGAL.lastUpdated} (minimalny wiek w §2, zgłaszanie treści w §3) obowiązują
+            od razu osoby, które założą konto od tego dnia, a pozostałe od {LEGAL.zmianyOdDla}.
+          </p>
         </LegalSection>
 
         <LegalSection title="§12 Prawo właściwe i rozstrzyganie sporów">
@@ -171,10 +184,7 @@ export default function RegulaminPage() {
           </p>
           <p>
             2. Konsument może skorzystać z pozasądowych sposobów rozpatrywania reklamacji
-            i dochodzenia roszczeń, w tym z platformy ODR Komisji Europejskiej:{' '}
-            <a href="https://ec.europa.eu/consumers/odr" target="_blank" rel="noopener noreferrer" className="text-primary-600 hover:underline">
-              ec.europa.eu/consumers/odr
-            </a>.
+            i dochodzenia roszczeń, m.in. u rzecznika konsumentów i przed Inspekcją Handlową.
           </p>
         </LegalSection>
 

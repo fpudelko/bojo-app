@@ -92,6 +92,7 @@ desktop.ini
 # ---- Expo / React Native (legacy files in repo root) ----
 .expo/*
 *.jks
+*.p8
 *.p12
 *.key
 *.mobileprovision

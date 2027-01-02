@@ -22,7 +22,7 @@
 // się strażnikowi — lądował pod szarym dzwonkiem i nie dało się go wyłączyć.
 import {
   Bell, BellRing, CalendarCheck, CalendarClock, CalendarPlus, CalendarX, Check, CheckCircle,
-  Clock, ClipboardCheck, ListChecks, MapPin, MessageCircle, Repeat, TicketCheck,
+  Clock, ClipboardCheck, Flag, ListChecks, MapPin, MessageCircle, Repeat, TicketCheck,
   Timer, Trash2, UserCog, UserMinus, UserPlus, Users, X, AlertTriangle, type LucideIcon,
 } from 'lucide-react';
 
@@ -144,6 +144,9 @@ export const IKONY: Record<string, IkonaPowiadomienia> = {
   // Ktoś spoza zespołu założył grę (246): informacja dla administratora.
   admin_nowy_turniej:         { Ikona: CalendarPlus,  klasa: 'bg-slate-100 text-slate-600',    rodzaj: 'Nowy turniej' },
   admin_nowy_mecz:            { Ikona: CalendarPlus,  klasa: 'bg-slate-100 text-slate-600',    rodzaj: 'Nowy mecz' },
+  // Moderacja (249): zgłoszenie dla administratora i decyzja dla autora.
+  admin_zgloszenie_tresci:    { Ikona: Flag,          klasa: 'bg-red-50 text-red-600',         rodzaj: 'Zgłoszenie' },
+  tresc_usunieta:             { Ikona: Flag,          klasa: 'bg-red-50 text-red-600',         rodzaj: 'Usunięta treść' },
   turniej_wynik_rozpatrzony:  { Ikona: CheckCircle,   klasa: 'bg-slate-100 text-slate-600',    rodzaj: 'Decyzja' },
   // Sparingi (241). Niebieski tylko tam, gdzie kapitan ma zaakceptować rywala.
   sparing_zgloszenie:         { Ikona: UserPlus,      klasa: 'bg-blue-50 text-blue-600',       rodzaj: 'Rywal' },

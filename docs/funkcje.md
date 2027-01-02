@@ -227,8 +227,30 @@ podsumowaniu. Opcje (cena, bramkarze, zasady) ustawia się po utworzeniu.
   najwyżej raz na dobę. Nie czyta meczów ani turniejów użytkownika. Wymaga
   `ANTHROPIC_API_KEY` w Vercelu; bez niego albo przy awarii zostaje zwykły formularz.
 - **Prywatność.** Treść wiadomości trafia do Anthropic (`/prywatnosc#asystent`, link pod polem
-  w oknie). Bojo jej nie zapisuje.
+  w oknie). Bojo jej nie zapisuje. Przed pierwszą wiadomością okno prosi o zgodę na wysyłanie
+  treści do Anthropic (`ZgodaAsystenta.tsx`, od 2027-01-02); zapamiętuje ją na urządzeniu.
 - **Dalej:** zmiany w istniejących meczach i turniejach za potwierdzeniem.
+
+## Zgłaszanie, blokowanie i usuwanie konta (od 2027-01-02)
+
+Wymóg App Store i Google Play, ale działa tak samo na stronie.
+
+- **Zgłoś** (`components/moderacja/ZglosTresc.tsx`) jest przy komentarzu meczu, wpisie na
+  tablicy ekipy, komentarzu obiektu, wiadomości, zdjęciu w galerii, profilu, meczu, ekipie,
+  sparingu i turnieju.
+- **Zablokuj** w tym samym oknie (na profilu „Zgłoś albo zablokuj”) i w menu rozmowy prywatnej. Treści zablokowanej osoby znikają
+  blokującemu (`useZablokowani()`, `lib/zablokowani.ts`); listę cofa się w `/profil`.
+- **Filtr słów** jest w bazie, nie w przeglądarce: wulgarna treść nie zapisuje się, a autor
+  dostaje komunikat.
+- **`/admin/zgloszenia`**: kolejka. Administrator odrzuca, usuwa treść albo blokuje konto;
+  zablokowany dowiaduje się o tym przy logowaniu. Każde zgłoszenie daje administratorom powiadomienie.
+- **`/bezpieczenstwo`**: zasady, ochrona dzieci, kontakt. **`/usun-konto`**: jak usunąć konto,
+  bez logowania. Treść obu w `content/bezpieczenstwo.ts`.
+- **Wiek 16+** w regulaminie i przy rejestracji (`LEGAL.minWiek`).
+- **Znane ograniczenie:** usunięcie zdjęcia z galerii przez administratora chowa je w Bojo, ale
+  plik zostaje na Cloudflare R2.
+- **Logowanie przez Apple** jest zbudowane i ukryte (`NEXT_PUBLIC_APPLE_LOGOWANIE`), do założenia
+  konta Apple. Włączenie → [aplikacje-sklepy.md](./aplikacje-sklepy.md#3-logowanie-przez-apple).
 
 ## Gdzie jest spis tras
 

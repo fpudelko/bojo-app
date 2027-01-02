@@ -77,6 +77,7 @@ export default function SiteFooter() {
             <Link href="/kalkulator-kosztow-boiska" className="transition-colors hover:text-white">Kalkulator kosztów</Link>
             <Link href="/prywatnosc" className="transition-colors hover:text-white">Prywatność</Link>
             <Link href="/regulamin" className="transition-colors hover:text-white">Regulamin</Link>
+            <Link href="/bezpieczenstwo" className="transition-colors hover:text-white">Bezpieczeństwo</Link>
             {/* Zgłoszenie błędu musi być osiągalne z KAŻDEJ strony — awaria
                 rzadko zdarza się tam, gdzie akurat wisi przycisk. Stopka jest
                 jedynym miejscem, które jest wszędzie. */}

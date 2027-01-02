@@ -50,6 +50,24 @@ jobs:
           path: bojo-android.apk
           retention-days: 30
           if-no-files-found: error
+      # Wydanie musi się składać, zanim zapadnie decyzja o sklepach (bez podpisu).
+      - name: Paczka sklepowa bez podpisu
+        working-directory: mobile/android
+        run: ./gradlew bundleRelease --no-daemon --console=plain
+      # Druga aplikacja obok prawdziwej: sama pobiera najnowsze ekrany.
+      - name: Bojo Test
+        env: { BOJO_WARIANT: test }
+        working-directory: mobile
+        run: |
+          npm run build && npx cap sync android && node scripts/wariant-test.mjs
+          cd android && ./gradlew assembleDebug --no-daemon --console=plain
+      - run: mv mobile/android/app/build/outputs/apk/debug/app-debug.apk bojo-test-android.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bojo-test-android
+          path: bojo-test-android.apk
+          retention-days: 90
+          if-no-files-found: error
 
   emulator:
     needs: android

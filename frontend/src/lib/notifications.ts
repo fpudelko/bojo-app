@@ -13,6 +13,8 @@ export const TYPY_WIADOMOSCI = new Set(['wiadomosc_w_meczu', 'wiadomosc_w_grupie
  *  nieklikalny wiersz — mówiło „zrób coś" i nie dawało jak. */
 const TYP_NA_TRASE: Record<string, string> = {
   uzupelnij_profil: '/profil',
+  admin_zgloszenie_tresci: '/admin/zgloszenia',
+  tresc_usunieta: '/bezpieczenstwo',
 };
 
 /** Dokąd prowadzi powiadomienie; `null`, gdy donikąd.

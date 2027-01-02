@@ -38,6 +38,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${base}/kalkulator-kosztow-boiska`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.7 },
     { url: `${base}/regulamin`, lastModified: new Date(), changeFrequency: 'yearly', priority: 0.3 },
     { url: `${base}/prywatnosc`, lastModified: new Date(), changeFrequency: 'yearly', priority: 0.3 },
+    { url: `${base}/bezpieczenstwo`, lastModified: new Date(), changeFrequency: 'yearly', priority: 0.3 },
+    { url: `${base}/usun-konto`, lastModified: new Date(), changeFrequency: 'yearly', priority: 0.2 },
   ];
 
   const sportPages: MetadataRoute.Sitemap = HUBY_KATALOGU_SPORTOWYCH.map(({ slug }) => ({

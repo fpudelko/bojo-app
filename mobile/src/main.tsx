@@ -16,7 +16,7 @@ import Ekran from './Ekran';
 import { uruchomHistorie } from './historia';
 import { uruchomNatywne } from './natywne';
 import { uruchomPush } from './podmiany/push';
-import { BrakSieci } from './stany';
+import { BrakSieci, ZaStaraWersja } from './stany';
 
 // Before the first render: screens take `fetch`, `history` and `share` as they are.
 uruchomHistorie();
@@ -46,6 +46,7 @@ function Aplikacja() {
             <PostSignupRoleModal />
             <PrzechwytywanieBledow />
             <LicznikOdslon />
+            <ZaStaraWersja />
           </BottomNavVisibilityProvider>
         </ToastProvider>
       </AuthProvider>

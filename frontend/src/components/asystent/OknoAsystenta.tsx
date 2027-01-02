@@ -37,6 +37,7 @@ import MapaAsystenta from './MapaAsystenta';
 import PoczatekAsystenta from './PoczatekAsystenta';
 import PoczatekPytan from './PoczatekPytan';
 import WyborBoiska from './WyborBoiska';
+import ZgodaAsystenta, { maZgodeAsystenta, zapiszZgodeAsystenta } from './ZgodaAsystenta';
 import WyborOkolicy from './WyborOkolicy';
 import WyborWidocznosci from './WyborWidocznosci';
 
@@ -75,6 +76,8 @@ export default function OknoAsystenta({ otwarte }: { otwarte: boolean }) {
   /** Tournament only: the place stays as written, without a venue. */
   const [samaNazwa, setSamaNazwa] = useState(false);
   const [tworze, setTworze] = useState(false);
+  const [zgoda, setZgoda] = useState(false);
+  useEffect(() => { setZgoda(!!user && maZgodeAsystenta(user.id)); }, [user]);
   const [tekst, setTekst] = useState('');
   const [czekam, setCzekam] = useState(false);
   const [blad, setBlad] = useState<string | null>(null);
@@ -140,7 +143,7 @@ export default function OknoAsystenta({ otwarte }: { otwarte: boolean }) {
 
   const wyslij = async (tresc: string) => {
     const t = tresc.trim();
-    if (!t || czekam || tworze) return;
+    if (!t || czekam || tworze || !zgoda) return;
     // Phone: the answer needs the space the keyboard takes.
     if (!komputer) pole.current?.blur();
     const nr = rozmowa.current;
@@ -277,7 +280,13 @@ export default function OknoAsystenta({ otwarte }: { otwarte: boolean }) {
         </header>
 
         <div className="flex-1 space-y-3 overflow-y-auto overscroll-contain px-4 py-4" aria-live="polite">
-          {wpisy.length === 0 && !czekam && (tryb === 'pytanie'
+          {!zgoda && (
+            <ZgodaAsystenta
+              onZgoda={() => { if (user) zapiszZgodeAsystenta(user.id); setZgoda(true); }}
+              onNie={() => ustawOknoAsystenta(false)}
+            />
+          )}
+          {zgoda && wpisy.length === 0 && !czekam && (tryb === 'pytanie'
             ? <PoczatekPytan onZapytaj={(p) => void wyslij(p)} />
             : <PoczatekAsystenta zPrzykladem={!okno.klawiatura} />)}
           {wpisy.map((w, i) => (
@@ -362,7 +371,7 @@ export default function OknoAsystenta({ otwarte }: { otwarte: boolean }) {
 
         <form
           onSubmit={(e) => { e.preventDefault(); void wyslij(tekst); }}
-          className={clsx('border-t border-slate-700 px-4 pt-3', okno.klawiatura ? 'pb-3' : 'pb-[max(12px,env(safe-area-inset-bottom))]')}
+          className={clsx(!zgoda && 'hidden', 'border-t border-slate-700 px-4 pt-3', okno.klawiatura ? 'pb-3' : 'pb-[max(12px,env(safe-area-inset-bottom))]')}
         >
           <div className="flex items-end gap-2">
             <textarea

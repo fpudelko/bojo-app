@@ -3485,6 +3485,92 @@ RESET ROLE;
 SELECT _oczekuj('administrator nadaje', (SELECT count(*) FROM profiles WHERE id = :OBCY::uuid AND is_admin), 1);
 UPDATE profiles SET is_admin = false WHERE id IN (:CZLONEK::uuid, :OBCY::uuid);
 
+SELECT _sekcja('Moderacja: zgłoszenie, decyzja, blokada konta, filtr słów (249)');
+SELECT id AS komentarz FROM event_comments WHERE event_id = :MECZ::uuid AND user_id = :ORGANIZATOR::uuid LIMIT 1 \gset
+SELECT id AS prywatna FROM dm_messages WHERE sender_id = :ORGANIZATOR::uuid LIMIT 1 \gset
+UPDATE profiles SET is_admin = true WHERE id = :CZLONEK::uuid;
+SET ROLE anon;
+SELECT set_config('request.jwt.claim.sub', '', false);
+SELECT _oczekuj_odmowe('niezalogowany nie zgłasza', format('SELECT zglos_tresc(%L, %L, %L)', 'mecz', :MECZ, 'spam'));
+SELECT _oczekuj_odmowe('niezalogowany nie czyta kolejki', 'SELECT count(*) FROM zgloszenia_tresci');
+RESET ROLE;
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub', :UCZESTNIK, false);
+SELECT zglos_tresc('komentarz_meczu', :'komentarz'::uuid, 'obrazliwe', 'próba');
+SELECT zglos_tresc('komentarz_meczu', :'komentarz'::uuid, 'obrazliwe', 'drugi raz to samo');
+SELECT _oczekuj('zgłaszający nie widzi kolejki', (SELECT count(*) FROM zgloszenia_tresci), 0);
+SELECT _oczekuj_odmowe('nikt nie pisze do kolejki wprost', format(
+  'INSERT INTO zgloszenia_tresci (typ, cel_id, powod, zglaszajacy_id) VALUES (%L, %L, %L, %L)', 'mecz', :MECZ, 'spam', :UCZESTNIK));
+SELECT _oczekuj_wyjatek('zwykłe konto nie rozpatruje', format('SELECT rozpatrz_zgloszenie_tresci(%L, %L)', :MECZ, 'usunieto'));
+SELECT _oczekuj_wyjatek('zwykłe konto nikogo nie odblokuje', format('SELECT odblokuj_konto(%L)', :OBCY));
+SELECT set_config('request.jwt.claim.sub', :OBCY, false);
+SELECT _oczekuj_wyjatek('cudzej rozmowy prywatnej nie da się zgłosić',
+  format('SELECT zglos_tresc(%L, %L, %L)', 'wiadomosc_prywatna', :'prywatna', 'spam'));
+SELECT _oczekuj_wyjatek('siebie nie da się zgłosić', format('SELECT zglos_tresc(%L, %L, %L)', 'profil', :OBCY, 'spam'));
+INSERT INTO user_blocks (blocker_id, blocked_id) VALUES (:OBCY::uuid, :UCZESTNIK::uuid);
+
+SELECT set_config('request.jwt.claim.sub', :CZLONEK, false);
+SELECT _oczekuj('jedno zgłoszenie z kopią treści', (SELECT count(*) FROM zgloszenia_tresci
+  WHERE typ = 'komentarz_meczu' AND autor_id = :ORGANIZATOR::uuid AND tresc = 'Numer do bramy to 1234' AND status = 'nowe'), 1);
+SELECT _oczekuj('blokada osoby też jest w kolejce', (SELECT count(*) FROM zgloszenia_tresci
+  WHERE powod = 'blokada' AND autor_id = :UCZESTNIK::uuid), 1);
+SELECT _oczekuj('administrator dostał powiadomienie', (SELECT count(*) FROM notifications WHERE type = 'admin_zgloszenie_tresci'), 1);
+SELECT rozpatrz_zgloszenie_tresci((SELECT id FROM zgloszenia_tresci WHERE typ = 'komentarz_meczu'), 'usunieto', 'próba');
+SELECT _oczekuj('sprawa zamknięta', (SELECT count(*) FROM zgloszenia_tresci WHERE typ = 'komentarz_meczu' AND status = 'zamkniete' AND decyzja = 'usunieto'), 1);
+RESET ROLE;
+SELECT _oczekuj('komentarz zdjęty', (SELECT count(*) FROM event_comments WHERE id = :'komentarz'::uuid AND deleted_at IS NOT NULL), 1);
+SELECT _oczekuj('autor wie dlaczego', (SELECT count(*) FROM notifications
+  WHERE user_id = :ORGANIZATOR::uuid AND type = 'tresc_usunieta' AND body LIKE '%Powód: próba%'), 1);
+
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub', :ORGANIZATOR, false);
+SELECT zglos_tresc('profil', :OBCY::uuid, 'spam');
+SELECT zglos_tresc('profil', :CZLONEK::uuid, 'spam');
+SELECT set_config('request.jwt.claim.sub', :CZLONEK, false);
+SELECT _oczekuj_wyjatek('administratora nie da się zablokować', format('SELECT rozpatrz_zgloszenie_tresci(%L, %L)',
+  (SELECT id FROM zgloszenia_tresci WHERE autor_id = :CZLONEK::uuid), 'zablokowano'));
+SELECT rozpatrz_zgloszenie_tresci((SELECT id FROM zgloszenia_tresci WHERE autor_id = :OBCY::uuid), 'zablokowano');
+SELECT set_config('request.jwt.claim.sub', :OBCY, false);
+SELECT _oczekuj_wyjatek('zablokowane konto już nie pisze', format(
+  'INSERT INTO groups (name, created_by) VALUES (%L, %L)', 'Ekipa', :OBCY));
+SELECT set_config('request.jwt.claim.sub', :CZLONEK, false);
+SELECT odblokuj_konto(:OBCY::uuid);
+SELECT set_config('request.jwt.claim.sub', :ORGANIZATOR, false);
+SELECT _oczekuj_wyjatek('wulgarna nazwa meczu odpada', format('UPDATE events SET title = %L WHERE id = %L', 'Kurwa gramy', :MECZ));
+UPDATE events SET title = 'Zajebisty mecz' WHERE id = :MECZ::uuid;
+INSERT INTO event_comments (event_id, user_id, user_name, body) VALUES (:MECZ::uuid, :ORGANIZATOR::uuid, 'Ola', 'kurwa, zapomniałam piłki');
+SELECT _oczekuj_wyjatek('groźba odpada także w rozmowie', format(
+  'INSERT INTO event_comments (event_id, user_id, user_name, body) VALUES (%L, %L, %L, %L)', :MECZ, :ORGANIZATOR, 'Ola', 'Zabiję cię'));
+RESET ROLE;
+SELECT _oczekuj('odblokowane konto jest wolne', (SELECT count(*) FROM auth.users WHERE id = :OBCY::uuid AND banned_until IS NULL), 1);
+UPDATE profiles SET is_admin = false WHERE id = :CZLONEK::uuid;
+
+SELECT _sekcja('Usuwanie konta, token Apple i telefony z aplikacją (250, 251)');
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub', :OBCY, false);
+SELECT zapisz_token_apple('token-od-apple-1');
+SELECT zapisz_token_apple('token-od-apple-2');
+SELECT _oczekuj('własny token Apple, ostatni', (SELECT count(*) FROM (SELECT moj_token_apple() t) x WHERE t = 'token-od-apple-2'), 1);
+SELECT _oczekuj_wyjatek('tabeli tokenów nie czyta nikt', 'SELECT * FROM apple_tokeny');
+SELECT zapisz_urzadzenie_push(repeat('a', 64), 'ios', '1.0');
+SELECT set_config('request.jwt.claim.sub', :UCZESTNIK, false);
+SELECT _oczekuj('cudzego tokenu Apple nie ma', (SELECT count(*) FROM (SELECT moj_token_apple() t) x WHERE t IS NOT NULL), 0);
+SELECT _oczekuj('cudzego telefonu nie widać', (SELECT count(*) FROM push_urzadzenia), 0);
+RESET ROLE;
+-- Ślady w cudzych wierszach: bez 250 każdy z nich blokował usunięcie konta.
+BEGIN;
+SELECT set_config('request.jwt.claim.sub', '', false);
+INSERT INTO event_participants (event_id, name, added_by) VALUES (:MECZ::uuid, 'Gość Obcego', :OBCY::uuid);
+INSERT INTO match_results (event_id, recorded_by) VALUES (:MECZ::uuid, :OBCY::uuid);
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub', :OBCY, false);
+SELECT delete_account();
+RESET ROLE;
+SELECT _oczekuj('konto zniknęło mimo śladów u innych', (SELECT count(*) FROM auth.users WHERE id = :OBCY::uuid), 0);
+SELECT _oczekuj('dopisany gość zostaje w składzie', (SELECT count(*) FROM event_participants WHERE name = 'Gość Obcego' AND added_by IS NULL), 1);
+SELECT _oczekuj('token Apple zniknął z kontem', (SELECT count(*) FROM apple_tokeny), 0);
+ROLLBACK;
+
 SELECT _sekcja('Każda tabela w public ma włączone RLS');
 DO $$
 DECLARE

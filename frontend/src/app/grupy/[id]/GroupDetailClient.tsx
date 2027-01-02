@@ -12,6 +12,7 @@ import { useOknoCzatu, styleOknaCzatu, odstepNadPaskiem, WYSOKOSC_CZATU_BEZ_POMI
 import { EventBrowseCard } from '@/components/EventBrowseCard';
 import NajblizszyMeczGrupy from '@/components/groups/NajblizszyMeczGrupy';
 import RozmowaGrupy from '@/components/groups/RozmowaGrupy';
+import ZglosTresc from '@/components/moderacja/ZglosTresc';
 import { useWstecz } from '@/lib/historia';
 import SkladGrupy from '@/components/groups/SkladGrupy';
 import StatystykiGrupy from '@/components/groups/StatystykiGrupy';
@@ -708,6 +709,7 @@ export default function GroupDetailClient() {
             leaveBusy={busy}
           />
         )}
+        {(tab === 'sklad' || !member) && <ZglosTresc typ="ekipa" celId={group.id} autorId={group.createdBy} napis="Zgłoś ekipę" />}
 
         {tab === 'staty' && (member ? (
           <StatystykiGrupy groupId={group.id} />

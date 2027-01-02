@@ -16,6 +16,7 @@ import type { PlayerAggregateStats, PlayerHistoryItem } from '@/types';
 import { plural, withCount } from '@/lib/plural';
 import { useWstecz } from '@/lib/historia';
 import PodgladZdjecia from '@/components/ui/PodgladZdjecia';
+import ZglosTresc from '@/components/moderacja/ZglosTresc';
 
 export default function PublicPlayerPage() {
   const { id } = useParams<{ id: string }>();
@@ -236,6 +237,7 @@ export default function PublicPlayerPage() {
                 <MessageCircle className="h-4 w-4" /> Napisz wiadomość
               </Link>
             )}
+            <ZglosTresc typ="profil" celId={profile.id} autorId={profile.id} autorNazwa={profile.displayName} napis="Zgłoś albo zablokuj" />
           </>
         )}
       </main>

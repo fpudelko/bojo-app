@@ -7,6 +7,7 @@ import { format, parseISO } from 'date-fns';
 import { pl } from 'date-fns/locale';
 import { ArrowLeft, Banknote, Calendar, Check, ChevronRight, Lock, MapPin, MessageCircle, Navigation, Pencil, Phone, Settings, Share2, Star, Swords, Trash2, Users, X } from 'lucide-react';
 import Header from '@/components/layout/Header';
+import ZglosTresc from '@/components/moderacja/ZglosTresc';
 import EkranLadowania from '@/components/ui/EkranLadowania';
 import OknoPotwierdzenia from '@/components/ui/OknoPotwierdzenia';
 import ToggleRow from '@/components/ui/ToggleRow';
@@ -212,6 +213,7 @@ export default function SparingClient({ id }: { id: string }) {
                 <ChevronRight className="h-4 w-4 text-slate-400" />
               </Link>
             )}
+            <ZglosTresc typ="sparing" celId={s.id} autorId={s.organizatorId} autorNazwa={organizator?.nazwa} napis="Zgłoś ogłoszenie" />
             {admin && <button type="button" onClick={() => { powodUsuniecia.current = ''; setPytanie({ rodzaj: 'usun' }); }} className="flex min-h-[44px] items-center justify-center gap-2 text-sm font-semibold text-red-400"><Trash2 className="h-4 w-4" />Usuń ogłoszenie (administrator)</button>}
           </>
         )}

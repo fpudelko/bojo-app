@@ -45,7 +45,11 @@ const nextConfig = {
         { key: 'Access-Control-Max-Age', value: '86400' },
         { key: 'Vary', value: 'Origin' },
       ],
-    }));
+    })).concat({
+      // Minimum version of the app (`mobile/src/wersja.ts`), public and the same for everyone.
+      source: '/aplikacja.json',
+      headers: [{ key: 'Access-Control-Allow-Origin', value: '*' }],
+    });
   },
   images: {
     remotePatterns: [

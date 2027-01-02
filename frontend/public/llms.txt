@@ -108,4 +108,6 @@ do rezerwacji boisk: te strony służą zebraniu składu na obiekt już zarezerw
 
 - [Regulamin](/regulamin)
 - [Polityka prywatności](/prywatnosc)
+- [Bezpieczeństwo](/bezpieczenstwo): czego nie wolno, zgłaszanie treści, blokowanie osób, ochrona dzieci
+- [Usunięcie konta](/usun-konto): jak usunąć konto i co po nim zostaje
 - /zglos-blad: zgłoszenie błędu w aplikacji (formularz, działa też bez logowania)

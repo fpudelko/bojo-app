@@ -7,6 +7,8 @@ import { bezZabieraniaSkupienia, etykietaDniaCzatu, koniecGrupyWiadomosci, taSam
 import { useAuth, displayName } from '@/lib/auth';
 import { useToast } from '@/lib/toast';
 import { getGroupPosts, addGroupPost, deleteGroupPost, setGroupPostPinned } from '@/lib/groupPosts';
+import ZglosTresc, { OknoZgloszeniaTresci } from '@/components/moderacja/ZglosTresc';
+import { useZablokowani } from '@/lib/zablokowani';
 import type { GroupPost, GroupPermissions } from '@/types';
 
 /**
@@ -25,7 +27,10 @@ import type { GroupPost, GroupPermissions } from '@/types';
 export default function RozmowaGrupy({ groupId, permissions, klawiatura = false }: { groupId: string; permissions: GroupPermissions; klawiatura?: boolean }) {
   const { user } = useAuth();
   const { toast } = useToast();
-  const [posts, setPosts] = useState<GroupPost[]>([]);
+  const [wszystkie, setPosts] = useState<GroupPost[]>([]);
+  const [zglaszany, setZglaszany] = useState<GroupPost | null>(null);
+  const zablokowani = useZablokowani();
+  const posts = useMemo(() => wszystkie.filter((p) => !zablokowani.has(p.userId)), [wszystkie, zablokowani]);
   const [loading, setLoading] = useState(true);
   const [body, setBody] = useState('');
   const [busy, setBusy] = useState(false);
@@ -224,6 +229,7 @@ export default function RozmowaGrupy({ groupId, permissions, klawiatura = false 
                           {format(parseISO(p.createdAt), 'HH:mm')}
                         </span>
                       </div>
+                      {!wlasny && !mozeUsunac && <ZglosTresc typ="wpis_ekipy" celId={p.id} autorId={p.userId} autorNazwa={p.userName} className="absolute -right-8 top-0 p-1.5" />}
                       {mozeUsunac && (
                         <button
                           onClick={(e) => { e.stopPropagation(); setMenuId(menuId === p.id ? null : p.id); }}
@@ -245,6 +251,11 @@ export default function RozmowaGrupy({ groupId, permissions, klawiatura = false 
                           {mozeUsunac && (
                             <button onClick={() => handleDelete(p.id)} className="block w-full px-3 py-2 text-left text-red-600 hover:bg-red-50 dark:hover:bg-red-950">
                               Usuń
+                            </button>
+                          )}
+                          {!wlasny && user && (
+                            <button onClick={() => { setMenuId(null); setZglaszany(p); }} className="block w-full px-3 py-2 text-left text-red-600 hover:bg-red-50 dark:hover:bg-red-950">
+                              Zgłoś
                             </button>
                           )}
                         </div>
@@ -270,6 +281,10 @@ export default function RozmowaGrupy({ groupId, permissions, klawiatura = false 
           </div>
         )}
       </div>
+
+      {zglaszany && (
+        <OknoZgloszeniaTresci typ="wpis_ekipy" celId={zglaszany.id} autorId={zglaszany.userId} autorNazwa={zglaszany.userName} onZamknij={() => setZglaszany(null)} />
+      )}
 
       {user && (
         <div data-bez-swipe className="flex shrink-0 items-end gap-2 border-t border-slate-100 bg-white p-2 dark:border-slate-700 dark:bg-slate-800">

@@ -1,10 +1,10 @@
 # Bojo na Androida i iOS: plan
 
-> **Status (2027-01-01): podstawa techniczna zbudowana w [`mobile/`](../mobile/README.md), do sklepów
-> nic nie poszło.** Gotowe: ekrany w paczce, projekty Android i iOS, pliki instalacyjne z CI do prób
-> na własnym telefonie, szkic pusha. Nie ma: wymagań sklepów z §6 i logowania Apple.
-> Decyzje czekające na właściciela: §8.
-> Wymagania sklepów sprawdzone tego dnia; źródła i to, czego nie dało się potwierdzić: §9.
+> **Status (2027-01-02): kod gotowy do wydania, do sklepów nic nie poszło.** Zbudowane: aplikacja
+> w [`mobile/`](../mobile/README.md), wymagania sklepów z §6, ukryte logowanie Apple, uśpione
+> powiadomienia, grafiki i teksty. Zostają konta, klucze i wysłanie, krok po kroku:
+> [aplikacje-sklepy.md](./aplikacje-sklepy.md). Decyzje czekające na właściciela: §8.
+> Wymagania sklepów sprawdzone 2027-01-01; źródła i to, czego nie dało się potwierdzić: §9.
 
 ## 1. Rekomendacja
 
@@ -37,19 +37,16 @@ instalowania czegokolwiek. To główna droga wzrostu i nie wolno jej zasłonić.
 | Obszar | Stan w kodzie | Do zrobienia |
 |---|---|---|
 | Ekrany mobilne, bezpieczne marginesy, dolna nawigacja | jest | przejrzeć na urządzeniach |
-| Push | web-push (`push_subscriptions`, `send-push`) | **nie działa w aplikacji natywnej**, potrzebny drugi kanał (§4.2) |
-| Logowanie Google | przekierowanie w przeglądarce | Google blokuje je w oknie aplikacji, potrzebne natywne (§4.3) |
-| Logowanie Apple | brak | potrzebne na iOS (§4.3) |
-| Usuwanie konta w aplikacji | jest, `delete_account()` | zdjęcie profilowe zostaje w Storage; brak publicznej strony o usuwaniu konta |
-| Blokowanie i zgłaszanie ludzi | tylko w rozmowie prywatnej | brak przy komentarzach meczu, tablicy ekipy, profilu i zdjęciach |
-| Obsługa zgłoszeń | tabela `user_reports` | **żaden ekran admina jej nie pokazuje**, więc zgłoszeń nikt nie widzi |
-| Filtr treści | brak | Apple wymaga metody filtrowania |
+| Push | web-push działa, kanał do aplikacji wdrożony i uśpiony (`251`) | klucze Apple i Firebase |
+| Logowanie Google | przez przeglądarkę systemową | adres powrotu w Supabase |
+| Logowanie Apple | gotowe, ukryte flagą | konto Apple i konfiguracja |
+| Usuwanie konta w aplikacji | jest, razem ze zdjęciem; strona `/usun-konto` | nic |
+| Blokowanie i zgłaszanie ludzi | przy każdej treści (`249`) | nic |
+| Obsługa zgłoszeń | `/admin/zgloszenia` | ktoś z zespołu zagląda tam codziennie |
+| Filtr treści | lista słów w bazie (`249`) | nic |
 | Administrator danych | „zespół Bojo”, adres na Gmailu | potrzebna konkretna osoba albo firma |
-| Minimalny wiek | nie ma go w regulaminie | decyzja (§8) |
+| Minimalny wiek | 16 lat w regulaminie | potwierdzenie właściciela (§8) |
 | Płatności | rozliczenia między graczami za prawdziwy mecz | prowizja sklepów nie dotyczy (§6.4) |
-
-**Trzy pozycje (obsługa zgłoszeń, administrator danych, zdjęcie po usunięciu konta) warto
-naprawić niezależnie od aplikacji**, bo dotyczą też strony.
 
 ## 3. Co trzeba założyć i kupić
 
@@ -189,7 +186,7 @@ Etap 2 nie zależy od aplikacji i też może iść równolegle.
 
 Apple wymaga czterech rzeczy: filtra treści, zgłaszania z reakcją na czas, blokowania
 i widocznego kontaktu. U nas: „Zgłoś” i „Zablokuj” przy komentarzu, wpisie na tablicy, zdjęciu,
-profilu i meczu; prosta lista zakazanych słów po stronie bazy; kolejka w `/admin/moderacja`
+profilu i meczu; prosta lista zakazanych słów po stronie bazy; kolejka w `/admin/zgloszenia`
 z powiadomieniem dla admina; akceptacja zasad przy rejestracji.
 
 ### 6.2 Dane i konto

@@ -322,12 +322,16 @@ widoczny dla żadnego innego narzędzia w repo — Playwright zgłasza go wprost
 - Czwarty: `frontend/src/app/api/asystent/` — asystent AI (migracja `237`,
   dla zalogowanych). Trzyma klucz modelu, nic nie zapisuje; odpowiedź modelu zawsze przez
   `normalizujMecz()` / `normalizujSparing()` / `normalizujTurniej()`. Zmiana w `docs/llm-context.md` zmienia też wiedzę asystenta.
+- Piąty: `frontend/src/app/api/apple-uniewaznij/`, odpina „Zaloguj przez Apple” przy usuwaniu
+  konta. Klucz Apple zna tylko serwer. Martwy, dopóki `NEXT_PUBLIC_APPLE_LOGOWANIE` jest wyłączone.
+- **Nowe miejsce z treścią użytkowników** (tabela, galeria, komentarz) dostaje „Zgłoś”
+  (`ZglosTresc`), filtr `useZablokowani()` i filtr słów z migracji `249`. Wymagają tego sklepy.
 - **Aplikacja na Androida i iPhone'a (`mobile/`, Capacitor)** bierze ekrany wprost
   z `frontend/src` i podmienia pod nimi `next/*`, `lib/supabase.ts` i `lib/push.ts`. Zmiana na
   stronie może ją zepsuć, choć CI strony jest zielone; pilnuje tego `aplikacja-ekrany.yml`.
   Ekran nie pyta „czy jestem w aplikacji”, różnicę chowa podmiana. `/api/*` wpuszcza ją przez
   `headers()` w `next.config.mjs`. W sklepach jeszcze jej nie ma →
-  [mobile/README.md](./mobile/README.md).
+  [mobile/README.md](./mobile/README.md), wydanie → [docs/aplikacje-sklepy.md](./docs/aplikacje-sklepy.md).
 - Interfejs jest **po polsku**. Komentarze w kodzie po angielsku.
 
 Uzasadnienia i granice → [docs/domena.md](./docs/domena.md#granice-architektury).

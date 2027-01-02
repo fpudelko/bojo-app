@@ -24,7 +24,7 @@ env:
 jobs:
   iphone:
     runs-on: macos-26-intel
-    timeout-minutes: 40
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -52,6 +52,26 @@ jobs:
           name: bojo-iphone
           path: bojo-iphone.ipa
           retention-days: 30
+          if-no-files-found: error
+      # Druga aplikacja obok prawdziwej: sama pobiera najnowsze ekrany.
+      - name: Bojo Test
+        env: { BOJO_WARIANT: test }
+        working-directory: mobile
+        run: |
+          npm run build && npx cap sync ios && node scripts/wariant-test.mjs
+          cd ios/App
+          xcodebuild -project App.xcodeproj -scheme App -configuration Release -sdk iphoneos \
+            -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/dd" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGN_ENTITLEMENTS= CURRENT_PROJECT_VERSION="$NUMER_BUILDU" \
+            -quiet build
+          cd "$GITHUB_WORKSPACE" && rm -rf Payload && mkdir Payload
+          cp -R "$RUNNER_TEMP/dd/Build/Products/Release-iphoneos/App.app" Payload/
+          zip -qry bojo-test-iphone.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bojo-test-iphone
+          path: bojo-test-iphone.ipa
+          retention-days: 90
           if-no-files-found: error
 
   # Zrzut z symulatora iPhone'a z wyspą: czy nagłówek nie wjeżdża pod zegar.

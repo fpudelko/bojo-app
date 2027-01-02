@@ -64,6 +64,8 @@ export const TRASY: Array<[nazwa: string, adres: string]> = [
   ['faq',                  '/faq'],
   ['regulamin',            '/regulamin'],
   ['prywatnosc',           '/prywatnosc'],
+  ['bezpieczenstwo',       '/bezpieczenstwo'],
+  ['usun-konto',           '/usun-konto'],
   ['logowanie',            '/logowanie'],
   ['wydarzenia-nowe',      '/wydarzenia/nowe'],
   ['wydarzenie-nieznane',  '/wydarzenia/00000000-0000-4000-8000-000000000000'],

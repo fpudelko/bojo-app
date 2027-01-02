@@ -18,6 +18,8 @@ import { ADMIN_LINKS } from '@/lib/adminLinks';
 import { validatePhone, normalizePhone } from '@/lib/validation';
 import { mojTelefon, zapiszMojTelefon } from '@/lib/telefon';
 import PowiadomieniaPush from '@/components/PowiadomieniaPush';
+import { odepnijApple } from '@/lib/apple';
+import ZablokowaneOsoby from '@/components/moderacja/ZablokowaneOsoby';
 import UstawieniaMaili from '@/components/UstawieniaMaili';
 import MojeAlerty from '@/components/profil/MojeAlerty';
 import TytulEkranu from '@/components/layout/TytulEkranu';
@@ -237,6 +239,9 @@ export default function ProfilePage() {
   const handleDelete = async () => {
     setDeleting(true);
     try {
+      // The photo first: once the account is gone nobody may remove it.
+      if (user) await supabase.storage.from('avatars').remove([`${user.id}/avatar`]);
+      await odepnijApple();
       const { error } = await supabase.rpc('delete_account');
       if (error) throw error;
       await signOut();
@@ -432,6 +437,7 @@ export default function ProfilePage() {
           )}
             </div>
           </WierszUstawien>
+          <ZablokowaneOsoby />
           {/* Help lives HERE as well: the footer is missing on the screens where
               things actually break (match page, moje gry, map). */}
           <Link href="/zglos-blad" className="flex min-h-[56px] items-center gap-3.5 hover:bg-white/5">

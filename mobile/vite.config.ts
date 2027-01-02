@@ -55,10 +55,11 @@ export default defineConfig(({ mode, command }) => {
   }
   const publiczne = [
     'SUPABASE_URL', 'SUPABASE_ANON_KEY', 'MAPBOX_TOKEN', 'R2_PUBLIC_URL', 'FEATURE_RESERVATIONS',
-    'VAPID_PUBLIC_KEY', 'VERCEL_GIT_COMMIT_SHA', 'WERSJA', 'PUSH_NATYWNY',
+    'VAPID_PUBLIC_KEY', 'VERCEL_GIT_COMMIT_SHA', 'WERSJA', 'PUSH_NATYWNY', 'APPLE_LOGOWANIE',
   ].map((n) => `NEXT_PUBLIC_${n}`);
   const define: Record<string, string> = {
     'process.env.NEXT_PUBLIC_SITE_URL': JSON.stringify(ADRES_STRONY),
+    'process.env.BOJO_WARIANT': JSON.stringify(env.BOJO_WARIANT ?? ''),
     'process.env.VERCEL_ENV': JSON.stringify('production'),
   };
   for (const n of publiczne) define[`process.env.${n}`] = env[n] === undefined ? 'undefined' : JSON.stringify(env[n]);

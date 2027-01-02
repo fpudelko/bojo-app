@@ -2,6 +2,7 @@ import Link from 'next/link';
 import Header from '@/components/layout/Header';
 import { LegalSection, ContactMail } from '@/components/legal/LegalSection';
 import { LEGAL } from '@/lib/legal';
+import { APPLE_LOGOWANIE } from '@/lib/apple';
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
@@ -57,6 +58,10 @@ export default function PrywatnosePage() {
               statusie płatności, wynikach, statystykach meczów.
             </li>
             <li>
+              <strong>Zgłoszenia treści</strong>: kto i z jakiego powodu zgłosił treść albo zablokował
+              osobę, wraz z kopią zgłoszonej treści. Widzą je tylko administratorzy.
+            </li>
+            <li>
               <strong>Dane techniczne</strong>: logi zapytań, adres IP (przechowywany przez
               dostawcę infrastruktury, Supabase).
             </li>
@@ -88,7 +93,8 @@ export default function PrywatnosePage() {
           <ul className="list-disc pl-5 space-y-1">
             <li>Art. 6 ust. 1 lit. b RODO: wykonanie umowy (korzystanie z Serwisu).</li>
             <li>Art. 6 ust. 1 lit. a RODO: zgoda (numer telefonu, powiadomienia).</li>
-            <li>Art. 6 ust. 1 lit. f RODO: prawnie uzasadniony interes (bezpieczeństwo).</li>
+            <li>Art. 6 ust. 1 lit. f RODO: prawnie uzasadniony interes (bezpieczeństwo, rozpatrywanie zgłoszeń).</li>
+            <li>Przekazanie wiadomości do asystenta AI: zgoda, o którą pytamy przed pierwszą wiadomością.</li>
           </ul>
         </LegalSection>
 
@@ -97,6 +103,7 @@ export default function PrywatnosePage() {
             <li>Dane konta: przez czas istnienia konta + 30 dni po usunięciu konta.</li>
             <li>Dane uczestnictwa (anonimizowane): po usunięciu konta imię zastępowane jest
               ciągiem „Usunięty użytkownik", a identyfikator użytkownika jest usuwany.</li>
+            <li>Zgłoszenia treści: 2 lata od rozpatrzenia.</li>
             <li>Logi techniczne: zgodnie z polityką Supabase (zazwyczaj 30–90 dni).</li>
           </ul>
         </LegalSection>
@@ -113,6 +120,12 @@ export default function PrywatnosePage() {
               <strong>Google LLC</strong>: jako dostawca uwierzytelniania OAuth 2.0.
               Google może przetwarzać dane zgodnie z własną polityką prywatności.
             </li>
+            {APPLE_LOGOWANIE && (
+              <li>
+                <strong>Apple Inc.</strong>: jako dostawca „Zaloguj się z Apple”. Możesz ukryć
+                przed Bojo swój adres e-mail. Przy usunięciu konta cofamy też ten dostęp.
+              </li>
+            )}
             <li id="asystent" className="scroll-mt-20">
               <strong>Anthropic PBC</strong> (USA): dostawca modelu językowego, na którym
               działa asystent AI w Bojo. Dostaje treść wiadomości, które sam wpiszesz
@@ -149,7 +162,7 @@ export default function PrywatnosePage() {
             <li><strong>Sprostowanie</strong>: możliwość poprawienia błędnych danych w ustawieniach profilu.</li>
             <li>
               <strong>Usunięcie</strong> (prawo do bycia zapomnianym): możliwość usunięcia
-              konta i danych w sekcji Profil → „Usuń konto". Skutkuje anonimizacją zapisów
+              konta i danych w sekcji Profil → „Usuń konto" (<Link href="/usun-konto" className="text-primary-600 hover:underline">krok po kroku</Link>). Skutkuje anonimizacją zapisów
               uczestnictwa i usunięciem konta.
             </li>
             <li>

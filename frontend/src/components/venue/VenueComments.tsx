@@ -8,6 +8,8 @@ import type { FieldComment } from '@/types';
 import { getFieldComments, addFieldComment, deleteFieldComment } from '@/lib/fieldComments';
 import { useAuth, displayName } from '@/lib/auth';
 import { useToast } from '@/lib/toast';
+import ZglosTresc from '@/components/moderacja/ZglosTresc';
+import { useZablokowani } from '@/lib/zablokowani';
 
 /**
  * Komentarze pod obiektem z katalogu — bliźniak `EventComments`, ale osadzony
@@ -18,7 +20,9 @@ import { useToast } from '@/lib/toast';
 export default function VenueComments({ fieldId }: { fieldId: string }) {
   const { user } = useAuth();
   const { toast } = useToast();
-  const [comments, setComments] = useState<FieldComment[]>([]);
+  const [wszystkie, setComments] = useState<FieldComment[]>([]);
+  const zablokowani = useZablokowani();
+  const comments = wszystkie.filter((c) => !zablokowani.has(c.userId));
   const [loading, setLoading] = useState(true);
   const [body, setBody] = useState('');
   const [busy, setBusy] = useState(false);
@@ -93,6 +97,7 @@ export default function VenueComments({ fieldId }: { fieldId: string }) {
                 </div>
                 <p className="text-sm text-slate-700 break-words leading-relaxed">{c.body}</p>
               </div>
+              <ZglosTresc typ="komentarz_obiektu" celId={c.id} autorId={c.userId} autorNazwa={c.userName} className="shrink-0 self-start p-1.5" />
               {user?.id === c.userId && (
                 <button
                   onClick={() => handleDelete(c.id)}

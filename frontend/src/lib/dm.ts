@@ -134,28 +134,6 @@ export async function odblokuj(mojId: string, drugiId: string): Promise<void> {
   if (error) throw new Error(error.message);
 }
 
-/** Czy JA zablokowałem tę osobę. Odwrotnego kierunku nie da się sprawdzić
- *  i to jest celowe — polityka `user_blocks_select` pokazuje wyłącznie własne
- *  blokady, żeby nie dało się wykryć, że ktoś nas zablokował. */
-export async function czyZablokowalem(mojId: string, drugiId: string): Promise<boolean> {
-  const { data } = await supabase
-    .from('user_blocks')
-    .select('blocked_id')
-    .eq('blocker_id', mojId)
-    .eq('blocked_id', drugiId)
-    .maybeSingle();
-  return !!data;
-}
-
-export async function zglos(mojId: string, drugiId: string, powod: string): Promise<void> {
-  const safe = powod.trim().slice(0, 500);
-  if (!safe) throw new Error('Napisz, co jest nie tak.');
-  const { error } = await supabase
-    .from('user_reports')
-    .insert({ reporter_id: mojId, reported_id: drugiId, powod: safe });
-  if (error) throw new Error(error.message);
-}
-
 /**
  * Lista rozmów prywatnych zalogowanego, w kształcie `RozmowaNaLiscie` —
  * `/rozmowy` łączy ją z rozmowami meczów i ekip.

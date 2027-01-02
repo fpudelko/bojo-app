@@ -1,7 +1,6 @@
 // `lib/push.ts` for the app: a native device token instead of a web-push
 // subscription. Same function names, so the bell, the profile and the nudges
-// work unchanged. Delivery: `push_urzadzenia` and the FCM branch of `send-push`
-// (mobile/do-wdrozenia/).
+// work unchanged. Delivery: `push_urzadzenia` (251) and `send-push`.
 import { App } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 import { Preferences } from '@capacitor/preferences';

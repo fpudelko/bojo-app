@@ -11,11 +11,14 @@ import { displayName, isPelneImie } from './profileName';
 import { dopnijSubskrypcjePush } from './push';
 import { stabilnyUzytkownik } from './stabilnyUzytkownik';
 import { wyczyscPamiecTurniejow } from './turniejPamiec';
+import { zapamietajTokenApple } from './apple';
+import { LEGAL } from './legal';
 
 interface AuthContextValue {
   user: User | null;
   loading: boolean;
   signInWithGoogle: (next?: string) => Promise<void>;
+  signInWithApple: (next?: string) => Promise<void>;
   signInWithEmail: (email: string, password: string) => Promise<void>;
   signUpWithEmail: (email: string, password: string, name?: string, next?: string) => Promise<{ needsConfirmation: boolean }>;
   sendMagicLink: (email: string, next?: string) => Promise<void>;
@@ -32,6 +35,7 @@ const AuthContext = createContext<AuthContextValue>({
   user: null,
   loading: true,
   signInWithGoogle: noop,
+  signInWithApple: noop,
   signInWithEmail: noop,
   signUpWithEmail: async () => ({ needsConfirmation: false }),
   sendMagicLink: noop,
@@ -74,6 +78,7 @@ function mapAuthError(message: string): string {
   if (m.includes('unable to validate email') || m.includes('invalid email')) return 'Podaj poprawny adres e-mail.';
   if (m.includes('rate limit')) return 'Za dużo prób. Odczekaj chwilę i spróbuj ponownie.';
   if (m.includes('signups not allowed')) return 'Rejestracja jest chwilowo wyłączona.';
+  if (m.includes('banned')) return `To konto jest zablokowane za złamanie zasad Bojo. Jeśli to pomyłka, napisz: ${LEGAL.contactEmail}.`;
   return message;
 }
 
@@ -126,6 +131,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       // Zalogowanie się zakończyło powodzeniem — odpalij globalne eventy tracking
       // i RPC, zanim cokolwiek innego (patrz uwaga poniżej).
       if (event === 'SIGNED_IN' && session?.user) {
+        zapamietajTokenApple(session);
         const key = `bojo:login-tracked:${session.user.id}`;
         if (typeof sessionStorage !== 'undefined' && !sessionStorage.getItem(key)) {
           sessionStorage.setItem(key, '1');
@@ -197,6 +203,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     });
   };
 
+  // Behind NEXT_PUBLIC_APPLE_LOGOWANIE (lib/apple.ts).
+  const signInWithApple = async (next?: string) => {
+    zapamietajPowrot(next);
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: 'apple',
+      options: { redirectTo: callbackUrl(next), scopes: 'name email' },
+    });
+    if (error) throw new Error(mapAuthError(error.message));
+  };
+
   const signInWithEmail = async (email: string, password: string) => {
     const { error } = await supabase.auth.signInWithPassword({
       email: email.trim(),
@@ -260,24 +276,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const updateDisplayName = async (name: string) => {
-    const { data, error } = await supabase.auth.updateUser({
-      data: { display_name: name.trim() },
-    });
+    const nazwa = name.trim();
+    // `profiles` FIRST: the word filter (migration 249) guards that copy, and a
+    // refused name must not stay in the account metadata the screens read.
+    // Anything else going wrong there (no profile row yet) must not stop the
+    // change, the metadata stay the source of truth.
+    if (user) {
+      const { error } = await supabase.from('profiles').update({ display_name: nazwa }).eq('id', user.id);
+      if (error?.code === 'P0001') throw new Error(error.message);
+      if (error) console.error('[updateDisplayName]', error.message);
+    }
+    const { data, error } = await supabase.auth.updateUser({ data: { display_name: nazwa } });
     if (error) throw new Error(error.message);
     setUser(data.user);
-
-    // `profiles.display_name` (migracja 022) to osobna kopia, zakładana przy
-    // rejestracji wyzwalaczem `handle_new_user`. Czytają ją panel admina oraz
-    // wyzwalacz powiadomienia „X zaprasza Cię na mecz" (migracja 067) — bez
-    // tego zapisu zostawała przy nazwie sprzed zmiany albo pusta.
-    // Metadane `auth.users` pozostają źródłem prawdy dla interfejsu, więc błąd
-    // tej aktualizacji nie może wywrócić zapisu, który już się udał.
-    if (data.user) {
-      await supabase
-        .from('profiles')
-        .update({ display_name: name.trim() })
-        .eq('id', data.user.id);
-    }
   };
 
   const uploadAvatar = async (file: File) => {
@@ -311,6 +322,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         user,
         loading,
         signInWithGoogle,
+        signInWithApple,
         signInWithEmail,
         signUpWithEmail,
         sendMagicLink,

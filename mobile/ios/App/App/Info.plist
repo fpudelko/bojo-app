@@ -24,9 +24,9 @@
 	<array>
 		<dict>
 			<key>CFBundleURLName</key>
-			<string>pl.bojo.app</string>
+			<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
 			<key>CFBundleURLSchemes</key>
-			<array><string>pl.bojo.app</string></array>
+			<array><string>$(PRODUCT_BUNDLE_IDENTIFIER)</string></array>
 		</dict>
 	</array>
 	<key>NSLocationWhenInUseUsageDescription</key>

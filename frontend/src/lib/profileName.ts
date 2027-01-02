@@ -16,9 +16,10 @@
 
 import type { User } from '@supabase/supabase-js';
 
-/** Lokalna część adresu e-mail. Nigdy nie pokazujemy całego adresu publicznie. */
+/** Lokalna część adresu e-mail. Nigdy nie pokazujemy całego adresu publicznie.
+ *  Ukryty adres z Apple („Ukryj mój adres e-mail”) to losowy ciąg, nie nazwa. */
 export function nazwaZEmaila(email: string | null | undefined): string {
-  if (!email) return '';
+  if (!email || email.toLowerCase().endsWith('@privaterelay.appleid.com')) return '';
   return email.split('@')[0]?.trim() ?? '';
 }
 

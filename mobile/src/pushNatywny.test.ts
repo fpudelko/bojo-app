@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { createVerify, generateKeyPairSync } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { czyPominacWeb, jwt, wyslijNaTelefony, type Klucze, type Wiadomosc } from '../do-wdrozenia/pushNatywny';
+import { czyPominacWeb, jwt, kluczeZSekretow, wyslijNaTelefony, type Klucze, type Wiadomosc } from '../../supabase/functions/send-push/pushNatywny';
 
 const pem = { type: 'pkcs8', format: 'pem' } as const;
 const ec = generateKeyPairSync('ec', { namedCurve: 'P-256' });
@@ -58,6 +58,14 @@ describe('push natywny', () => {
   it('bez kluczy nic nie wysyła i nic nie kasuje', async () => {
     expect([...(await wyslijNaTelefony([IOS, AND], W, {})).values()]).toEqual(['blad', 'blad']);
     expect(zadania).toHaveLength(0);
+  });
+
+  it('klucze z sekretów: komplet albo nic', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect(kluczeZSekretow((n) => ({ APNS_KLUCZ: 'k' })[n as 'APNS_KLUCZ'])).toEqual({});
+    expect(kluczeZSekretow((n) => ({ FCM_KONTO_JSON: '{zepsute' })[n as 'FCM_KONTO_JSON'])).toEqual({});
+    expect(kluczeZSekretow((n) => (n === 'FCM_KONTO_JSON' ? '{"project_id":"bojo"}' : n === 'APNS_PIASKOWNICA' ? undefined : 'x')))
+      .toMatchObject({ apns: { temat: 'pl.bojo.app', piaskownica: false }, fcm: { project_id: 'bojo' } });
   });
 
   it('nie dubluje PWA na telefonie, zostawia komputer', () => {

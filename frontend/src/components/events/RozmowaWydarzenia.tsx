@@ -7,12 +7,16 @@ import { bezZabieraniaSkupienia, etykietaDniaCzatu, koniecGrupyWiadomosci, taSam
 import { useAuth, displayName } from '@/lib/auth';
 import { useToast } from '@/lib/toast';
 import { getComments, addComment, deleteComment } from '@/lib/comments';
+import ZglosTresc from '@/components/moderacja/ZglosTresc';
+import { useZablokowani } from '@/lib/zablokowani';
+import type { TypTresci } from '@/lib/moderacja';
 import type { EventComment } from '@/types';
 
 export interface ZrodloRozmowy {
   pobierz: () => Promise<EventComment[]>;
   dodaj: (tresc: string) => Promise<EventComment>;
   usun: (id: string) => Promise<void>;
+  typ: TypTresci;
 }
 
 /**
@@ -31,7 +35,9 @@ export default function RozmowaWydarzenia({ eventId, klawiatura = false, zrodlo,
 }) {
   const { user } = useAuth();
   const { toast } = useToast();
-  const [comments, setComments] = useState<EventComment[]>([]);
+  const [wszystkie, setComments] = useState<EventComment[]>([]);
+  const zablokowani = useZablokowani();
+  const comments = zablokowani.size ? wszystkie.filter((c) => !zablokowani.has(c.userId)) : wszystkie;
   const [loading, setLoading] = useState(true);
   const [body, setBody] = useState('');
   const [busy, setBusy] = useState(false);
@@ -172,6 +178,7 @@ export default function RozmowaWydarzenia({ eventId, klawiatura = false, zrodlo,
                           {format(parseISO(c.createdAt), 'HH:mm')}
                         </span>
                       </div>
+                      {!wlasny && <ZglosTresc typ={zrodlo?.typ ?? 'komentarz_meczu'} celId={c.id} autorId={c.userId} autorNazwa={c.userName} className="absolute -right-8 top-0 p-1.5" />}
                       {wlasny && (
                         <button
                           onClick={() => handleDelete(c.id)}

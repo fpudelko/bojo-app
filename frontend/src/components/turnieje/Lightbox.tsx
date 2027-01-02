@@ -5,9 +5,10 @@
 'use client';
 
 import { useEffect } from 'react';
-import { ChevronLeft, ChevronRight, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Flag, X } from 'lucide-react';
 import { WARSTWA } from '@/lib/warstwy';
 import { useBlokadaPrzewijania } from '@/lib/blokadaPrzewijania';
+import ZglosTresc from '@/components/moderacja/ZglosTresc';
 import type { TurniejZdjecie } from '@/types';
 
 export interface LightboxProps {
@@ -63,6 +64,16 @@ export default function Lightbox({ zdjecia, indeks, onZmien, onZamknij }: Lightb
       >
         <X className="h-5 w-5" />
       </button>
+
+      <ZglosTresc
+        typ="zdjecie_turnieju"
+        celId={zdjecie.id}
+        autorId={zdjecie.dodanePrzez}
+        className={`${przycisk} left-3`}
+        styl={{ top: 'calc(0.75rem + env(safe-area-inset-top))' }}
+      >
+        <Flag className="h-5 w-5" aria-hidden />
+      </ZglosTresc>
 
       {indeks > 0 && (
         <button

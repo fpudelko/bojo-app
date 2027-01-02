@@ -1050,6 +1050,29 @@ test.describe('rozmowa meczu', () => {
     await expect(page.getByText(tresc_)).toBeVisible({ timeout: 15_000 });
   });
 
+  test('cudzą wiadomość da się zgłosić, a zablokowana osoba znika z rozmowy', async ({ page }) => {
+    await zaloguj(page, KONTA.gracz);
+    await otworzMecz(page, MECZ.zRozmowa);
+    await uspokoj(page);
+    await page.getByRole('button', { name: /^Rozmowa/ }).click();
+    const cudza = page.getByText(/Parkujemy od strony szkoły/i);
+    await expect(cudza).toBeVisible();
+
+    const okno = page.getByRole('dialog', { name: 'Zgłoś treść' });
+    await zeSprzataniem(async () => {
+      await page.getByRole('button', { name: /^Zgłoś:/ }).first().click();
+      await okno.getByText('Spam albo oszustwo').click();
+      await okno.getByText(/^Zablokuj też/).click();
+      await okno.getByRole('button', { name: 'Wyślij zgłoszenie' }).click();
+      await expect(chmurka(page).getByText(/w ciągu 24 godzin/)).toBeVisible();
+      await expect(cudza).toHaveCount(0);
+    }, async () => {
+      await page.goto('/profil');
+      await page.getByRole('button', { name: 'Odblokuj' }).click();
+      await expect(page.getByText('Zablokowane osoby')).toHaveCount(0);
+    });
+  });
+
   test('ktoś spoza składu widzi zakładkę, ale nie treść', async ({ page }) => {
     await zaloguj(page, KONTA.drugiGracz);
     await otworzMecz(page, MECZ.zRozmowa);

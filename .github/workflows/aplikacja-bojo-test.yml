@@ -1,0 +1,59 @@
+# Najnowsze ekrany dla aplikacji „Bojo Test”. Telefon pobiera je przy każdym
+# uruchomieniu, więc zmianę w kodzie widać po zamknięciu i otwarciu aplikacji.
+#
+# Jak to działa: gotowe ekrany trafiają na gałąź `bojo-test`, a GitHub Pages
+# wystawia ją pod https://fpudelko.github.io/bojo-app/. Gałąź ma zawsze jeden
+# commit, nie rośnie. Wymaga jednego włączenia: Settings → Pages → Deploy from
+# a branch → `bojo-test`, folder „/ (root)”.
+#
+# Jest tu wyłącznie to, co bojo.pl i tak wysyła do każdej przeglądarki.
+name: Bojo Test (ekrany)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [master, 'claude/**']
+    paths: ['mobile/src/**', 'mobile/scripts/**', 'mobile/*.*', '!mobile/*.md', 'frontend/src/**', 'frontend/public/**', '.github/workflows/aplikacja-bojo-test.yml']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: bojo-test
+  cancel-in-progress: true
+
+env:
+  BOJO_WARIANT: test
+  NEXT_PUBLIC_SUPABASE_URL: ${{ vars.APLIKACJA_SUPABASE_URL }}
+  NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.APLIKACJA_SUPABASE_ANON_KEY }}
+
+jobs:
+  ekrany:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            frontend/package-lock.json
+            mobile/package-lock.json
+      - run: npm ci --prefix frontend & npm ci --prefix mobile & wait -n && wait -n
+      - working-directory: mobile
+        run: |
+          node scripts/wartosci-publiczne.mjs
+          node scripts/zasoby.mjs
+          npx vite build --base=https://fpudelko.github.io/bojo-app/
+      - name: Wystaw
+        working-directory: mobile/dist
+        run: |
+          touch .nojekyll
+          printf 'User-agent: *\nDisallow: /\n' > robots.txt
+          git init -q -b bojo-test
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git commit -qm "Ekrany z ${GITHUB_SHA::7} (${GITHUB_REF_NAME})"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" bojo-test

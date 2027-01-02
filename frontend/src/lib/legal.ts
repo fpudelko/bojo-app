@@ -6,7 +6,10 @@ export const LEGAL = {
   siteDomain: 'bojo.pl',
   operator: 'zespół Bojo',
   contactEmail: 'bojopolska@gmail.com',
-  lastUpdated: 'sierpień 2026',
-  // Privacy policy changes on its own (visit counting 214/217); the terms did not.
-  privacyLastUpdated: 'grudzień 2026',
+  /** In Poland a person consents to online services alone from 16 (GDPR art. 8). */
+  minWiek: 16,
+  lastUpdated: '2 stycznia 2027',
+  /** §11: 14 days' notice for people who already have an account. */
+  zmianyOdDla: '20 stycznia 2027',
+  privacyLastUpdated: '2 stycznia 2027',
 } as const;

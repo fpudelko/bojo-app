@@ -68,11 +68,6 @@ function LoginInner() {
         )}
         <Link href="/" aria-label="Bojo, strona główna" className="mb-8 inline-block"><LogoIcon size={64} className="rounded-[16px]" /></Link>
         <AuthForm next={next} initialMode={initialMode} powod={powod} duzyTytul />
-        <p className="mt-8 text-center text-xs leading-relaxed text-slate-400">
-          Logując się akceptujesz{' '}
-          <Link href="/regulamin" className="underline hover:text-white">Regulamin</Link> i{' '}
-          <Link href="/prywatnosc" className="underline hover:text-white">Politykę prywatności</Link>.
-        </p>
       </div>
     </main>
   );

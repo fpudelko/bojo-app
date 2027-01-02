@@ -27,7 +27,8 @@ działa, ale flaga ukryła wejścia w nawigacji — pełna tabela flag w
 | **Grupy** (`/grupy`) | Stałe ekipy graczy (sport, miasto). Zakładanie, **link z zaproszeniem** (`/g/kod`), członkowie, mecze grupy, okładka. Edycja przez założyciela | tak |
 | **Profil gracza** (`/gracz/...`) | Publiczny profil gracza: awatar, statystyki (rozegrane mecze, frekwencja), znaczek „rzetelny gracz", historia | tak |
 | **Moje gry** (`/moje-gry`) | Mecze, które organizujesz lub na które się zapisałeś + historia | tak |
-| **Profil** (`/profil`) | Imię, awatar, telefon (za zgodą), usunięcie konta | tak |
+| **Profil** (`/profil`) | Imię, awatar, telefon (za zgodą), zablokowane osoby, usunięcie konta | tak |
+| **Bezpieczeństwo** (`/bezpieczenstwo`) | Zasady i kontakt. „Zgłoś” jest przy treściach innych osób, zgłoszenia obsługuje się w `/admin/zgloszenia` | nie |
 | **Turniej** (`/turnieje`) | Zapisy drużyn, terminarz, wyniki na żywo, tabela i statystyki — w budowie etapami | **nie** — `SHOW_TURNIEJE` |
 | **Rezerwacje** (`/rezerwacje`) | Twoje rezerwacje terminów | **nie** — `FEATURE_RESERVATIONS` |
 

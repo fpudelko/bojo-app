@@ -13,9 +13,11 @@ import { bezZabieraniaSkupienia, etykietaDniaCzatu, koniecGrupyWiadomosci, taSam
 import { useOknoCzatu, styleOknaCzatu, odstepNadPaskiem, WYSOKOSC_CZATU_BEZ_POMIARU } from '@/lib/oknoCzatu';
 import { useWstecz } from '@/lib/historia';
 import {
-  pobierzDm, wyslijDm, usunDm, zablokuj, odblokuj, czyZablokowalem, zglos,
+  pobierzDm, wyslijDm, usunDm,
   kluczDmWidziano, type DmWiadomosc,
 } from '@/lib/dm';
+import ZglosTresc, { OknoZgloszeniaTresci } from '@/components/moderacja/ZglosTresc';
+import { ustawBlokade, useZablokowani } from '@/lib/zablokowani';
 
 /**
  * `/rozmowy/[id]` — rozmowa prywatna z graczem o podanym id (migracja `125`).
@@ -40,18 +42,14 @@ export default function DmRozmowaClient() {
   const [ladowanie, setLadowanie] = useState(true);
   const [tekst, setTekst] = useState('');
   const [wysylanie, setWysylanie] = useState(false);
-  const [zablokowany, setZablokowany] = useState(false);
+  const zablokowany = useZablokowani().has(drugiId);
+  const [zglasza, setZglasza] = useState(false);
   const [menuOtwarte, setMenuOtwarte] = useState(false);
   const dolRef = useRef<HTMLDivElement>(null);
   const polemRef = useRef<HTMLTextAreaElement>(null);
 
   const zaladuj = useCallback(async (mojId: string) => {
-    const [lista, blok] = await Promise.all([
-      pobierzDm(mojId, drugiId),
-      czyZablokowalem(mojId, drugiId),
-    ]);
-    setWiadomosci(lista);
-    setZablokowany(blok);
+    setWiadomosci(await pobierzDm(mojId, drugiId));
   }, [drugiId]);
 
   useEffect(() => {
@@ -116,30 +114,10 @@ export default function DmRozmowaClient() {
     if (!user) return;
     setMenuOtwarte(false);
     try {
-      if (zablokowany) {
-        await odblokuj(user.id, drugiId);
-        setZablokowany(false);
-        toast('Odblokowano, możecie znów pisać.');
-      } else {
-        await zablokuj(user.id, drugiId);
-        setZablokowany(true);
-        toast('Zablokowano. Ta osoba nie napisze do Ciebie.');
-      }
+      await ustawBlokade(user.id, drugiId, !zablokowany);
+      toast(zablokowany ? 'Odblokowano, możecie znów pisać.' : 'Zablokowano. Ta osoba nie napisze do Ciebie.');
     } catch (e) {
       toast(e instanceof Error ? e.message : 'Nie udało się zmienić blokady.', 'error');
-    }
-  };
-
-  const zglosOsobe = async () => {
-    if (!user) return;
-    setMenuOtwarte(false);
-    const powod = window.prompt('Co jest nie tak? Opisz krótko, zgłoszenie trafia do nas, nie do tej osoby.');
-    if (!powod?.trim()) return;
-    try {
-      await zglos(user.id, drugiId, powod);
-      toast('Dziękujemy, zgłoszenie przyjęte.');
-    } catch (e) {
-      toast(e instanceof Error ? e.message : 'Nie udało się wysłać zgłoszenia.', 'error');
     }
   };
 
@@ -205,7 +183,7 @@ export default function DmRozmowaClient() {
                     </button>
                     <button
                       type="button"
-                      onClick={zglosOsobe}
+                      onClick={() => { setMenuOtwarte(false); setZglasza(true); }}
                       className="flex w-full items-center gap-2 px-4 py-3 text-left text-sm text-red-600 hover:bg-red-50 dark:hover:bg-red-950"
                     >
                       <Flag className="h-4 w-4 shrink-0" />
@@ -232,7 +210,7 @@ export default function DmRozmowaClient() {
             <p className="py-16 text-center text-sm text-slate-500 dark:text-slate-400">
               <Link href="/logowanie" className="font-medium text-primary-700 hover:underline">Zaloguj się</Link>, żeby przeczytać rozmowę.
             </p>
-          ) : wiadomosci.length === 0 ? (
+          ) : zablokowany ? null : wiadomosci.length === 0 ? (
             <div className="py-16 text-center">
               <p className="text-3xl" aria-hidden="true">👋</p>
               <p className="mt-2 text-sm font-semibold text-ink">To początek rozmowy</p>
@@ -281,6 +259,7 @@ export default function DmRozmowaClient() {
                           {format(parseISO(w.createdAt), 'HH:mm')}
                         </span>
                       </div>
+                      {!wlasny && <ZglosTresc typ="wiadomosc_prywatna" celId={w.id} autorId={w.nadawcaId} autorNazwa={w.nadawcaNazwa} className="absolute -right-8 top-0 p-1.5" />}
                       {wlasny && (
                         <button
                           type="button"
@@ -344,6 +323,7 @@ export default function DmRozmowaClient() {
           </div>
         ))}
       </main>
+      {zglasza && <OknoZgloszeniaTresci typ="profil" celId={drugiId} autorId={drugiId} autorNazwa={drugaNazwa} onZamknij={() => setZglasza(false)} />}
     </div>
   );
 }

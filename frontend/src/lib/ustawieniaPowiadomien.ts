@@ -359,6 +359,19 @@ export const RODZAJE_POWIADOMIEN: RodzajPowiadomienia[] = [
     nazwa: 'Ktoś założył mecz',
     opis: 'Tylko administratorzy Bojo: nowy mecz albo sparing osoby spoza zespołu',
   },
+  // Moderacja (migracja 249).
+  {
+    typ: 'admin_zgloszenie_tresci',
+    nazwa: 'Zgłoszona treść',
+    opis: 'Tylko administratorzy Bojo: ktoś zgłosił wiadomość, profil albo mecz',
+    wazne: true,
+  },
+  {
+    typ: 'tresc_usunieta',
+    nazwa: 'Usunięta treść',
+    opis: 'Administrator usunął coś, co opublikowałeś, z podanym powodem',
+    wazne: true,
+  },
   // „To ja” bez zatwierdzenia (migracja 199): kapitan dowiaduje się, że ktoś
   // przypiął się do wpisu w składzie, i może to cofnąć na ekranie drużyny.
   {

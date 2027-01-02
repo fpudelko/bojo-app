@@ -4,7 +4,7 @@ Aplikacja ma te same ekrany co bojo.pl: bierze je prosto z `frontend/src`, więc
 trafia do aplikacji przy następnym wydaniu, bez pisania jej drugi raz. Plan i koszty:
 [docs/aplikacje-mobilne-plan.md](../docs/aplikacje-mobilne-plan.md).
 
-**Do sklepów nic nie poszło.** To gotowa podstawa na dzień, w którym zapadnie decyzja.
+**Do sklepów nic nie poszło.** Wszystko, co da się przygotować bez kont w sklepach, jest gotowe.
 
 ## Wgranie na własny telefon (bez kont w sklepach)
 
@@ -15,11 +15,29 @@ zielony przebieg → *Artifacts* na dole strony. Trzeba być zalogowanym na GitH
 
 **Android:** otwórz `bojo-android.apk` na telefonie i zgódź się na instalację z tego źródła.
 
-**iPhone bez Maca:** na komputerze z Windows zainstaluj Sideloadly (program spoza Apple), podłącz
-iPhone'a kablem, przeciągnij `bojo-iphone.ipa` i podaj Apple ID. Lepiej założyć do tego osobne,
-bo hasło wpisujesz w cudzy program. Potem na iPhonie:
+**iPhone bez Maca** (Linux albo Windows): program [iloader](https://github.com/nab138/iloader/releases/latest),
+iPhone na kablu, zaloguj się Apple ID, wybierz telefon, *Import IPA*, wskaż `bojo-iphone.ipa`. To
+program spoza Apple i wpisujesz w nim hasło, więc lepiej użyć osobnego Apple ID. Potem na iPhonie:
 Ustawienia → Ogólne → VPN i zarządzanie urządzeniem → zaufaj, oraz
 Ustawienia → Prywatność i ochrona → Tryb dewelopera → włącz.
+
+<details><summary>Ubuntu 20.04 (na 22.04 i nowszym wystarczy zainstalować plik .deb)</summary>
+
+```bash
+sudo add-apt-repository ppa:flatpak/stable && sudo apt update && sudo apt install flatpak
+flatpak remote-add --user --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
+flatpak install --user -y flathub org.gnome.Platform//46
+wget -O iloader.deb https://github.com/nab138/iloader/releases/latest/download/iloader-linux-amd64.deb
+dpkg-deb -x iloader.deb ~/iloader
+cat > ~/iloader/start.sh <<'KONIEC'
+flatpak run --user --command=$HOME/iloader/usr/bin/iloader --env=WEBKIT_DISABLE_DMABUF_RENDERER=1 \
+  --filesystem=home --filesystem=/run/usbmuxd --share=network --share=ipc --socket=x11 --device=all \
+  --talk-name=org.freedesktop.secrets org.gnome.Platform//46
+KONIEC
+bash ~/iloader/start.sh
+```
+
+</details>
 
 **iPhone z Makiem:** `npm ci` w `frontend/` i w `mobile/`, potem w `mobile/`:
 `node scripts/wartosci-publiczne.mjs && npm run sync && npx cap open ios`. W Xcode: App → Signing →
@@ -27,37 +45,34 @@ wybierz swoje Apple ID (Team), podłącz telefon, ▶.
 
 Na darmowym Apple ID aplikacja działa **7 dni**, potem wgrywasz ją jeszcze raz.
 
-### Czego w tej wersji nie sprawdzisz
+### Bojo Test: zmiany w kodzie same pojawiają się na telefonie
+
+Druga aplikacja obok prawdziwej. Przy każdym uruchomieniu pobiera najnowsze ekrany, więc po zmianie
+w kodzie wystarczy ją zamknąć i otworzyć (kilka minut po wysłaniu zmian). Bez sieci używa wersji z paczki.
+
+1. Raz, w ustawieniach repo: Settings → Pages → Deploy from a branch → `bojo-test`, folder `/ (root)`.
+   Strona `https://fpudelko.github.io/bojo-app/` jest publiczna, ale są na niej te same ekrany co na bojo.pl.
+2. Wgraj `bojo-test-android` albo `bojo-test-iphone` z Artifacts, tak jak wyżej. Na darmowym Apple ID
+   nadal trzeba to powtarzać co 7 dni.
+
+Zmiany w `android/` i `ios/` wymagają ponownego wgrania. Ekrany wystawia `aplikacja-bojo-test.yml`
+po zmianach na `master` i gałęziach `claude/**`, czyli telefon pokazuje ostatnią wysłaną.
+**Do sklepu ten wariant nie idzie**: Apple nie pozwala tak podmieniać aplikacji.
+
+### Czego w tych wersjach nie sprawdzisz
 
 | Co | Dlaczego | Co odblokowuje |
 |---|---|---|
-| Powiadomienia | wymagają kluczy Apple i Google | konta w sklepach, niżej |
-| Link z WhatsAppa otwiera aplikację | wymaga kont i zmiany domeny | konta w sklepach, niżej |
-| Logowanie Google | Supabase nie zna adresu powrotu | jedno kliknięcie, niżej |
-| Asystent, szukanie adresu, licznik wejść | strona musi wpuszczać aplikację | merge tej gałęzi do mastera |
+| Powiadomienia | wymagają kluczy Apple i Google | konta w sklepach |
+| Link z WhatsAppa otwiera aplikację | wymaga kont i zmiany domeny | konta w sklepach |
+| Logowanie Google | Supabase nie zna adresu powrotu | jedno ustawienie, niżej |
 
 **Logowanie Google:** Supabase → Authentication → URL Configuration → Redirect URLs → dodaj
-`pl.bojo.app://auth/callback`. Logowanie mailem i hasłem działa bez tego.
+`pl.bojo.app://auth/callback` i `pl.bojo.test://auth/callback`. Logowanie mailem i hasłem działa bez tego.
 
 ## Co zrobić, gdy zapadnie decyzja
 
-1. **Konta:** Apple Developer (99 USD rocznie) i Google Play (25 USD raz). Identyfikator aplikacji to
-   `pl.bojo.app` i po pierwszym wydaniu nie da się go zmienić.
-2. **Domena:** Vercel → Settings → Domains → `bojo.pl` jako główna, `www` ma na nią przekierowywać.
-   Dziś jest odwrotnie, a telefon nie sprawdza linków przez przekierowanie.
-3. **Linki:** na Vercelu zmienne `APLIKACJA_APPLE_TEAM_ID` i `APLIKACJA_ANDROID_SHA256` (odciski
-   z Play Console, po przecinku). Strona sama zacznie wystawiać oba pliki `/.well-known/`.
-4. **Push:**
-   - `do-wdrozenia/push_urzadzenia.sql` → nowa migracja z kolejnym numerem,
-   - `do-wdrozenia/pushNatywny.ts` → do `supabase/functions/send-push/` i wywołanie
-     `wyslijNaTelefony()` obok wysyłki do przeglądarek. Uwaga: dzisiejsza funkcja kończy się
-     wcześniej, gdy konto nie ma żadnej przeglądarki, więc telefony trzeba odczytać przed tym miejscem,
-   - klucz APNs (Apple) i konto serwisowe Firebase (Google) jako sekrety funkcji w Supabase,
-   - `google-services.json` do `android/app/` i budowanie z `NEXT_PUBLIC_PUSH_NATYWNY=1`.
-     Bez tego pliku włączony push wywraca aplikację na Androidzie.
-5. **Wymagania sklepów**, których jeszcze NIE MA: logowanie przez Apple, zgłaszanie i blokowanie
-   w każdym miejscu z treścią użytkowników, kolejka zgłoszeń w adminie, zgoda na AI, publiczna strona
-   usuwania konta (plan, rozdział o wymaganiach). Bez nich Apple odrzuci pierwszą recenzję.
+Konta, klucze, teksty i wysłanie krok po kroku: [docs/aplikacje-sklepy.md](../docs/aplikacje-sklepy.md).
 
 Repo jest publiczne: kluczy, haseł i plików do podpisywania nie wolno tu commitować.
 

@@ -4,9 +4,8 @@
 -- przeglądarek (`endpoint`, `p256dh`, `auth`), a aplikacja dostaje od systemu
 -- jeden token i wysyłka idzie innym kanałem (Apple, Google).
 --
--- To jest SZKIC, nie migracja: nadaj kolejny numer i przenieś do
--- `supabase/migrations/` dopiero przy wdrażaniu (mobile/README.md). Samo dokłada,
--- więc pójdzie na produkcję automatem.
+-- Do dnia, w którym aplikacja trafi do sklepów, tabela jest pusta i nic się nie
+-- zmienia. Plik można puścić drugi raz.
 
 CREATE TABLE IF NOT EXISTS push_urzadzenia (
   id         UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -52,7 +51,6 @@ GRANT EXECUTE ON FUNCTION zapisz_urzadzenie_push(TEXT, TEXT, TEXT) TO authentica
 
 -- Ciało z `169`, jedyna zmiana: telefon z aplikacją też znaczy „ma push”.
 -- Bez niej użytkownik aplikacji dostawałby to samo pushem i mailem.
--- PRZED WDROŻENIEM sprawdź, czy funkcji nie zmieniła migracja nowsza niż 169.
 CREATE OR REPLACE FUNCTION wyslij_mail_po_powiadomieniu()
 RETURNS TRIGGER
 LANGUAGE plpgsql

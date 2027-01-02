@@ -112,7 +112,9 @@ lista tego, co zostało do domknięcia, jest wykonywalna, a nie pamiętana.
 | `dm_conversations` | `125` | Rozmowa prywatna 1-na-1. Para KANONICZNA `low_user_id < high_user_id` (CHECK) — rozmowa A↔B to zawsze jeden wiersz bez względu na to, kto pisze pierwszy; bez tego porządku trzeba by pilnować dwóch permutacji przy każdym zapisie i odczycie. Klucz główny na parze daje unikalność za darmo, więc tabela nie ma własnego `id` |
 | `dm_messages` | `125` | Wiadomości prywatne. Kształt bliźniaczy do `event_comments`: płaska lista, 1..1000 znaków, miękkie kasowanie. CHECK pilnuje, że nadawca JEST stroną rozmowy — także dla zapisów omijających RLS. Czyta i pisze wyłącznie uczestnik pary; polityki dla `anon` nie ma w ogóle |
 | `user_blocks` | `125` | Kto kogo zablokował. Wpis kierunkowy, ale `czy_zablokowani()` sprawdza OBIE strony przy pisaniu: kanał działający po blokadzie w jedną stronę jest gorszy niż brak blokady, bo daje złudzenie kontaktu. Blokada wchodzi w warunek ZAPISU, nie odczytu — historia sprzed niej zostaje widoczna, żeby zgłoszenie miało się do czego odwołać |
-| `user_reports` | `125` | Zgłoszenia użytkowników. WYŁĄCZNIE do zapisu: ani zgłaszający, ani zgłoszony nie czytają niczego. Możliwość sprawdzenia „czy ktoś mnie zgłosił" zamieniłaby narzędzie ochrony w narzędzie nacisku |
+| `user_reports` | `125` | Zgłoszenia użytkowników. WYŁĄCZNIE do zapisu: ani zgłaszający, ani zgłoszony nie czytają niczego. Możliwość sprawdzenia „czy ktoś mnie zgłosił" zamieniłaby narzędzie ochrony w narzędzie nacisku. Od `249` nowe zgłoszenia idą do `zgloszenia_tresci` |
+| `zgloszenia_tresci` | `249` | Kolejka zgłoszeń treści i osób dla administratora (`/admin/zgloszenia`). Trzyma kopię treści z chwili zgłoszenia, więc skasowanie wpisu nie kasuje dowodu. Czyta wyłącznie administrator, zapis tylko przez `zglos_tresc()`; zamknięte znikają po 2 latach |
+| `apple_tokeny` | `250` | Token „Zaloguj przez Apple”, potrzebny wyłącznie do odpięcia Apple przy usuwaniu konta. Przez API nieczytelna, dostęp tylko przez RPC dla własnego konta |
 | `event_declines` | `097` | Jawne „nie gram" — NIE nieobecność. Klucz główny `(event_id, user_id)`, RLS: widoczna dla siebie/organizatora/członków grupy meczu, zapis wyłącznie za siebie |
 | `profiles` | `005` | Użytkownicy (+ flaga `is_admin`) |
 | ~~`recurring_events`~~ | `007` | **Skasowana w `167`.** Szablony meczów cyklicznych — reguła powtarzania (dzień, godzina, wyprzedzenie), nie komplet ustawień meczu. Moduł usunięty całkowicie, decyzja właściciela runda 9 |
@@ -154,6 +156,7 @@ lista tego, co zostało do domknięcia, jest wykonywalna, a nie pamiętana.
 | ~~`tournaments` i 6 tabel `tournament_*`~~ | `029` | **SKASOWANE migracją `151`** — dawny „BOJO Cup", zastąpiony modułem niżej w całości. Kod usunięty z frontu już w Etapie 0 (2026-09-13) |
 | `event_delegates` | `089` | Delegowanie uprawnień organizatora (`can_edit`/`can_manage_squad`/`can_manage_payments`) — patrz `090` niżej |
 | `push_subscriptions` | `102` | Subskrypcje web-push, jedna na przeglądarkę. Każdy widzi i kasuje wyłącznie swoje |
+| `push_urzadzenia` | `251` | Telefony z aplikacją (token APNs albo FCM), odpowiednik `push_subscriptions`. Zapis przez `zapisz_urzadzenie_push()`, żeby telefon po zmianie konta nie dostawał cudzych powiadomień |
 | `konfiguracja_push` | `102` | Adres funkcji `send-push` i sekret wyzwalacza. RLS bez polityk — przez API nieczytelna |
 | `event_team_setup` | `103` | Ustawienie i taktyka drużyny (jeden wiersz na drużynę meczu) |
 | `event_team_slots` | `103` | Przypisanie gracza do pozycji w ustawieniu |
@@ -359,6 +362,9 @@ Te warto znać, bo wyjaśniają, dlaczego coś działa tak, a nie inaczej:
 | `246_powiadomienie_o_nowych_grach` | **Administratorzy wiedzą o każdej nowej grze spoza zespołu (2026-12-31, prośba właściciela).** `powiadom_adminow_o_nowej_grze()`, wyzwalacz `AFTER INSERT` na `events`, `turnieje`, `sparingi`: każdy `is_admin` dostaje `admin_nowy_mecz` (także sparing) albo `admin_nowy_turniej`, z linkiem do gry. Milczy, gdy zakłada administrator, gdy `auth.uid()` jest puste (seed, SQL Editor) i przy próbie turnieju (`[TURNIEJ-TEST]`). Błąd nie blokuje założenia gry. Automatem |
 | `247_is_admin_tylko_przez_admina` | **`is_admin` zmienia tylko administrator (2027-01-01).** Wyzwalacz `pilnuj_is_admin` na `profiles`: polityka edycji własnego profilu pilnuje wiersza, nie kolumn. Migracje i SQL Editor przechodzą |
 | `248_sparing_usuwa_admin` | **Administrator usuwa cudze ogłoszenie (2027-01-01).** `usun_sparing_jako_admin(id, powod)` sprawdza `czy_admin()`, kasuje wiersz i mówi kapitanowi dlaczego; drużyny i zawodników powiadamiają wyzwalacze z `241`/`242` |
+| `249_moderacja_tresci` | **Zgłaszanie, blokowanie i filtr słów wszędzie (2027-01-02, wymóg sklepów).** `zglos_tresc()` odkłada zgłoszenie z kopią treści i powiadamia administratorów, `rozpatrz_zgloszenie_tresci()` odrzuca, usuwa treść albo blokuje konto (`auth.users.banned_until`), `odblokuj_konto()` cofa. Filtr wulgaryzmów jest wyzwalaczem na 13 tabelach i nazwie profilu. Automatem |
+| `250_usuwanie_konta_i_apple` | **Usuwanie konta działa dla każdego (2027-01-02).** Wcześniej `delete_account()` kończyło się błędem klucza obcego u każdego, kto dopisał kogoś do meczu albo wpisał wynik. Do tego `apple_tokeny` z RPC. Automatem |
+| `251_push_urzadzenia` | **Powiadomienia do aplikacji (2027-01-02).** Tabela telefonów, a `wyslij_mail_po_powiadomieniu()` patrzy też na nie. Bez kluczy Apple i Google w sekretach `send-push` nic nie wysyła. Automatem |
 
 **Powiadomienia mogą powstawać wyłącznie z wyzwalaczy albo z wąsko uprawnionych
 funkcji RPC** (np. `zglos_brak_pelnej_nazwy`, `086`) — nigdy z gołego INSERT-a

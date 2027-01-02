@@ -25,6 +25,7 @@ import HarmonogramMeczu from '@/components/events/HarmonogramMeczu';
 import { harmonogramMeczu, godzinaPolska } from '@/lib/harmonogramMeczu';
 import DopiszGoscia from '@/components/events/DopiszGoscia';
 import RozmowaWydarzenia from '@/components/events/RozmowaWydarzenia';
+import ZglosTresc from '@/components/moderacja/ZglosTresc';
 import { getComments, nieprzeczytaneKomentarze, kluczRozmowyWidziano } from '@/lib/comments';
 import { zapiszPowrot } from '@/lib/powrot';
 import { useWstecz } from '@/lib/historia';
@@ -5446,6 +5447,8 @@ export default function EventDetailClient() {
             </button>
           </div>
         )}
+
+        <ZglosTresc typ="mecz" celId={event.id} autorId={event.organizerId} autorNazwa={event.organizerName} napis="Zgłoś mecz" />
 
         </>)}
 

@@ -8,7 +8,7 @@
 > Nazwa Bojo pokrywa się z potocznym polskim słowem oznaczającym boisko; ten
 > dokument dotyczy aplikacji bojo.pl.
 
-**Stan na:** 2027-01-01 · migracja `248` · 89 tabel
+**Stan na:** 2027-01-02 · migracja `251` · 92 tabel
 
 ---
 
@@ -484,6 +484,21 @@ na sparing? Czy rywal zobaczy mój numer telefonu?
 
 ---
 
+## Bezpieczeństwo w Bojo: zgłaszanie, blokowanie, usuwanie konta
+
+PYTANIA: Jak zgłosić kogoś w Bojo? Jak zablokować osobę w Bojo? Jak usunąć konto w Bojo?
+Od ilu lat można mieć konto w Bojo?
+
+- **Zgłoszenie:** przycisk „Zgłoś” w Bojo jest przy komentarzach, wiadomościach, zdjęciach,
+  profilach, meczach, ekipach, sparingach i turniejach. Zgłoszenie trafia do administratora Bojo,
+  który może usunąć treść albo zablokować konto. Autor nie dowiaduje się, kto zgłosił.
+- **Blokada:** „Zgłoś albo zablokuj” na profilu gracza, okno zgłoszenia przy wiadomości albo menu
+  rozmowy prywatnej. Bojo ukrywa wtedy wiadomości tej osoby i nie pozwala pisać do siebie nawzajem. Cofa się ją w profilu, na liście zablokowanych.
+- **Filtr:** Bojo nie zapisuje treści z wulgaryzmami i mówi o tym autorowi.
+- **Usunięcie konta:** profil → „Usuń konto”, od razu i bez kontaktu z zespołem. Opis: `/usun-konto`.
+- **Wiek:** konto w Bojo jest od 16 lat.
+- **Zasady:** `/bezpieczenstwo`.
+
 ## Boiska i mapa
 
 **Problem.** Informacje o boiskach są rozproszone po stronach miasta, klubów
@@ -614,6 +629,18 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
 
+### 2027-01-02 — Zgłaszanie treści i blokowanie osób w całym Bojo
+
+PROBLEM: w Bojo dało się zgłosić i zablokować osobę tylko w rozmowie prywatnej, a konto, z którego
+ktoś wpisał wynik albo dopisał gracza, nie dawało się usunąć.
+
+ROZWIĄZANIE BOJO: „Zgłoś” przy każdej treści innych osób, „Zablokuj” na profilu gracza, filtr
+wulgaryzmów, strony `/bezpieczenstwo` i `/usun-konto`, wiek od 16 lat, pytanie o zgodę przed
+pierwszą wiadomością do asystenta AI. Usuwanie konta działa dla wszystkich.
+
+MECHANIKA: `components/moderacja/*`, `lib/moderacja.ts`, `lib/zablokowani.ts`,
+`/admin/zgloszenia`, tabela `zgloszenia_tresci`, migracje `249`, `250`, `251`.
+
 ### 2027-01-01 (2) — Turniej w Bojo: dotknięcie miejsca otwiera nawigację
 
 PROBLEM: turniej z samą nazwą hali i miastem, bez adresu i pinezki, nie miał linku do nawigacji.
@@ -717,19 +744,3 @@ Bojo podpowiada Warszawę, Kraków, Wrocław, Poznań, Gdańsk i Łódź.
 
 MECHANIKA: `AlertSetupDialog.tsx`, `WyborMiejscowosci.tsx`, `POPULARNE_MIASTA`
 w `lib/miejscowosci.ts`, `/profil#alerty`. Bez migracji.
-
-### 2026-12-28 (3) — Turniej w Bojo: sposób układania terminarza i przestawianie meczów przeciąganiem
-
-PROBLEM: Bojo układało terminarz turnieju jednym sposobem, bez pytania o przerwy drużyn
-ani godzinę końca, a zamiana dwóch meczów wymagała przepisania ich godzin ręcznie.
-
-ROZWIĄZANIE BOJO: przed wygenerowaniem organizator turnieju w Bojo wybiera sposób: równe
-przerwy, grupa po grupie, kolejka po kolejce albo jak najkrócej w hali. Może podać godzinę,
-do której musi skończyć (Bojo proponuje długość meczu), mecz otwarcia i drużyny, które
-przyjeżdżają później. W terminarzu przeciąga mecz: na inny mecz, żeby je zamienić, albo
-między mecze, żeby go wstawić. Bez przeciągania wystarczy dotknąć dwóch meczów po kolei.
-Bojo ostrzega o dwóch meczach pod rząd i nie pozwala, żeby drużyna grała w dwóch naraz.
-Drużyny dostają powiadomienie o nowych godzinach tylko, gdy organizator to zaznaczy.
-
-MECHANIKA: `lib/sposobyUkladania.ts`, `lib/ukladMeczow.ts`, `EdytorTerminarza.tsx`,
-`UkladTerminarza.tsx`, `UstawieniaUkladania.tsx`, funkcja `zapisz_kolejnosc_meczow()` (migracja `233`).

@@ -36,14 +36,15 @@ const MECZ = {
   sport: 'siatkówka', data: DATA, godzina: '20:30', miejsce: 'orlik Rolna Poznań', gracze: 12, cenaOdOsobyZl: 15,
 };
 
-async function wejdz(page: Page, { konto = true, odpowiedzi = [] as object[] } = {}) {
+async function wejdz(page: Page, { konto = true, zgoda = true, odpowiedzi = [] as object[] } = {}) {
   const zapytania: Array<{ wiadomosci: { rola: string; tekst: string }[]; mecz?: unknown; boisko?: string }> = [];
   /** Rows sent to `events`, `turnieje` and `zapisz_sparing()`: what really gets created. */
   const zapisy: Record<string, unknown>[] = [];
-  await page.addInitScript((sesja) => {
+  await page.addInitScript(([sesja, klucz]) => {
     localStorage.setItem('bojo_cookie_consent_v1', '1');
+    if (klucz) localStorage.setItem(klucz, '1');
     if (sesja) localStorage.setItem('sb-placeholder-auth-token', JSON.stringify(sesja));
-  }, konto ? SESJA : null);
+  }, [konto ? SESJA : null, zgoda ? `bojo_zgoda_asystent_v1:${ID}` : null] as const);
   await page.route('**/auth/v1/**', (r) => r.fulfill({ json: SESJA }));
   await page.route('**/rest/v1/**', (r) => {
     if (r.request().method() === 'POST' && /\/rest\/v1\/((events|turnieje)\?|rpc\/zapisz_sparing)/.test(r.request().url())) zapisy.push(r.request().postDataJSON());
@@ -201,6 +202,20 @@ test('na stronie ekipy plus tworzy mecz tej ekipy', async ({ page }) => {
   await expect(page).toHaveURL(new RegExp(`/wydarzenia/${ID}`));
   expect(zapytania[0]).toMatchObject({ ekipa: { sport: 'siatkówka' } });
   expect(zapisy[0]).toMatchObject({ group_id: EKIPA });
+});
+
+test('przed zgodą nic nie wychodzi do modelu, po zgodzie od razu można pisać', async ({ page }) => {
+  const { zapytania } = await wejdz(page, { zgoda: false });
+  const okno = await otworz(page);
+  await expect(okno.getByText(/Anthropic/)).toBeVisible();
+  await expect(okno.getByLabel('Wiadomość do Bojo')).toBeHidden();
+  await okno.getByRole('button', { name: 'Nie teraz' }).click();
+  await expect(okno).toHaveCount(0);
+  await page.locator('[data-nowy-z-asystentem]').filter({ visible: true }).click();
+  await okno.getByRole('button', { name: 'Zgadzam się' }).click();
+  await expect(okno.getByLabel('Wiadomość do Bojo')).toBeVisible();
+  await expect(okno.locator('[data-przyklad-asystenta]')).toBeVisible();
+  expect(zapytania).toHaveLength(0);
 });
 
 test('awaria asystenta oddaje tekst i niczego nie tworzy', async ({ page }) => {

@@ -55,6 +55,7 @@ import WynikiDoZatwierdzenia from '@/components/turnieje/WynikiDoZatwierdzenia';
 import AsystentOrganizatora from '@/components/turnieje/AsystentOrganizatora';
 import RamkaTurnieju, { SZEROKOSC_TURNIEJU } from '@/components/turnieje/RamkaTurnieju';
 import TurniejWiecej from '@/components/turnieje/TurniejWiecej';
+import ZglosTresc from '@/components/moderacja/ZglosTresc';
 import PasekZorganizujMecz from '@/components/turnieje/PasekZorganizujMecz';
 import UdostepnijTurniej from '@/components/turnieje/UdostepnijTurniej';
 import LinkDoCyklu from '@/components/turnieje/LinkDoCyklu';
@@ -1757,7 +1758,12 @@ export default function TurniejClient() {
             )}
           </div>
         )}
-        {aktywna === 'wiecej' && <TurniejWiecej okres={turniej} />}
+        {aktywna === 'wiecej' && (
+          <div>
+            <TurniejWiecej okres={turniej} />
+            <ZglosTresc typ="turniej" celId={turniej.id} autorId={turniej.organizatorId} autorNazwa={organizator} napis="Zgłoś turniej" />
+          </div>
+        )}
         {/* Zaproszenie do zwykłych meczów: gość i gracz, nie zarządzający;
             na „Więcej” stoi już w treści. */}
         {/* After the tournament the bar hides (owner, 2026-12-07): the calm

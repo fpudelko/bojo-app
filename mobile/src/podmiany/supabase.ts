@@ -11,6 +11,7 @@ import { App } from '@capacitor/app';
 import { Browser } from '@capacitor/browser';
 import { Capacitor } from '@capacitor/core';
 import { Preferences } from '@capacitor/preferences';
+import { zapamietajTokenApple } from '@/lib/apple';
 import { POWROT_Z_LOGOWANIA } from '../stale';
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? 'https://placeholder.supabase.co';
@@ -45,6 +46,8 @@ if (Capacitor.isNativePlatform()) {
     const { data } = kod ? await doLogowania.auth.exchangeCodeForSession(kod) : { data: null };
     if (data?.session) {
       await supabase.auth.setSession(data.session);
+      // `setSession` drops Apple's own token, so it has to be taken from here.
+      zapamietajTokenApple(data.session);
       // Only this device's helper copy; the session itself lives on.
       await schowek.removeItem('bojo-oauth');
     }

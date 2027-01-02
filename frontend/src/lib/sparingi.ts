@@ -265,6 +265,7 @@ export function rozmowaSkladu(id: string) {
   return {
     pobierz: async () => (await rpc<any[]>('rozmowa_skladu', { p_sparing: id })).map(wiadomosc),
     dodaj: async (tresc: string) => wiadomosc(await rpc('napisz_w_skladzie', { p_sparing: id, p_tresc: tresc })),
+    typ: 'wiadomosc_sparingu' as const,
     usun: (wiadomoscId: string) => rpc<void>('usun_wiadomosc_skladu', { p_id: wiadomoscId }),
   };
 }
