@@ -8,7 +8,7 @@
 > Nazwa Bojo pokrywa się z potocznym polskim słowem oznaczającym boisko; ten
 > dokument dotyczy aplikacji bojo.pl.
 
-**Stan na:** 2027-01-01 · migracja `248` · 89 tabel
+**Stan na:** 2027-01-02 · migracja `248` · 89 tabel
 
 ---
 
@@ -614,6 +614,15 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
 
+### 2027-01-02 — Turniej w Bojo: kafelek mówi, że turniej jest ukryty
+
+PROBLEM: na liście „Moje” w Bojo turniej dostępny tylko z linku wyglądał tak samo jak publiczny.
+
+ROZWIĄZANIE BOJO: kafelek takiego turnieju w Bojo ma plakietkę z kłódką „Ukryty, tylko z linku”:
+nie ma go na publicznej liście, ale otworzy go każdy, kto dostanie link.
+
+MECHANIKA: `components/turnieje/PlakietkaWidocznosci.tsx`. Bez migracji.
+
 ### 2027-01-01 (2) — Turniej w Bojo: dotknięcie miejsca otwiera nawigację
 
 PROBLEM: turniej z samą nazwą hali i miastem, bez adresu i pinezki, nie miał linku do nawigacji.
@@ -717,19 +726,3 @@ Bojo podpowiada Warszawę, Kraków, Wrocław, Poznań, Gdańsk i Łódź.
 
 MECHANIKA: `AlertSetupDialog.tsx`, `WyborMiejscowosci.tsx`, `POPULARNE_MIASTA`
 w `lib/miejscowosci.ts`, `/profil#alerty`. Bez migracji.
-
-### 2026-12-28 (3) — Turniej w Bojo: sposób układania terminarza i przestawianie meczów przeciąganiem
-
-PROBLEM: Bojo układało terminarz turnieju jednym sposobem, bez pytania o przerwy drużyn
-ani godzinę końca, a zamiana dwóch meczów wymagała przepisania ich godzin ręcznie.
-
-ROZWIĄZANIE BOJO: przed wygenerowaniem organizator turnieju w Bojo wybiera sposób: równe
-przerwy, grupa po grupie, kolejka po kolejce albo jak najkrócej w hali. Może podać godzinę,
-do której musi skończyć (Bojo proponuje długość meczu), mecz otwarcia i drużyny, które
-przyjeżdżają później. W terminarzu przeciąga mecz: na inny mecz, żeby je zamienić, albo
-między mecze, żeby go wstawić. Bez przeciągania wystarczy dotknąć dwóch meczów po kolei.
-Bojo ostrzega o dwóch meczach pod rząd i nie pozwala, żeby drużyna grała w dwóch naraz.
-Drużyny dostają powiadomienie o nowych godzinach tylko, gdy organizator to zaznaczy.
-
-MECHANIKA: `lib/sposobyUkladania.ts`, `lib/ukladMeczow.ts`, `EdytorTerminarza.tsx`,
-`UkladTerminarza.tsx`, `UstawieniaUkladania.tsx`, funkcja `zapisz_kolejnosc_meczow()` (migracja `233`).
