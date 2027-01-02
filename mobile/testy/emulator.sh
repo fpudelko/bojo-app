@@ -41,5 +41,6 @@ czekaj 'Mam już konto' wstecz
 adb shell am start -W -a android.intent.action.VIEW -d 'https://bojo.pl/turnieje/' "$ID" >/dev/null
 czekaj 'urniej' link-do-aplikacji
 
-if adb logcat -d | grep -E "FATAL EXCEPTION|Uncaught" ; then echo '✗ błędy w logu'; exit 1; fi
+# Only crashes and our page's errors: Android's own services log "Uncaught" too.
+if adb logcat -d | grep -E "FATAL EXCEPTION|(Capacitor|chromium).*Uncaught" ; then echo '✗ błędy w logu'; exit 1; fi
 adb shell pidof "$ID" >/dev/null && echo '✓ aplikacja działa do końca'
