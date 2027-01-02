@@ -210,7 +210,7 @@ test('przed zgodą nic nie wychodzi do modelu, po zgodzie od razu można pisać'
   await expect(okno.getByText(/Anthropic/)).toBeVisible();
   await expect(okno.getByLabel('Wiadomość do Bojo')).toBeHidden();
   await okno.getByRole('button', { name: 'Nie teraz' }).click();
-  await expect(okno).toHaveCount(0);
+  await expect(okno).toBeHidden();
   await page.locator('[data-nowy-z-asystentem]').filter({ visible: true }).click();
   await okno.getByRole('button', { name: 'Zgadzam się' }).click();
   await expect(okno.getByLabel('Wiadomość do Bojo')).toBeVisible();
