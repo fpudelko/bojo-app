@@ -47,7 +47,7 @@ await krok('wstecz wraca na start', async () => { await strona.goBack(); await w
 await krok('logowanie mailem', async () => {
   await strona.getByText('Mam już konto').click();
   await strona.locator('input[type=email]').fill('test1@example.com');
-  await strona.locator('input[type=password]').fill('test1234');
+  await strona.locator('input[type=password]').fill(process.env.HASLO_TESTOWE ?? '');
   await strona.locator('form button[type=submit]').click();
   await sciezka(/^\/moje-gry/);
   await strona.locator('[data-pasek-dolny]').waitFor();

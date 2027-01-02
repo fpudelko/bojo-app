@@ -5,7 +5,7 @@
     <script>
       // The website pads the bottom for the iPhone home bar itself, but nothing at
       // the top. iPhone: full height, the status bar is kept off natively
-      // (StatusBar in capacitor.config.ts). Android: the system pads all sides.
+      // (App.swift). Android: the system pads all sides.
       document.write('<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-visual'
         + (/Android/.test(navigator.userAgent) ? '' : ', viewport-fit=cover') + '">');
     </script>
