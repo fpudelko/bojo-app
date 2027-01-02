@@ -9,6 +9,7 @@ import { czyLiga, sciezkaTurnieju } from '@/lib/rodzajTurnieju';
 import { PLAKIETKA_KOMPLET } from '@/lib/komplet';
 import { sportEmoji } from '@/lib/sports';
 import { KolumnaTerminu } from '@/components/ui/KolumnaBoiska';
+import PlakietkaWidocznosci from './PlakietkaWidocznosci';
 import type { Turniej } from '@/types';
 
 export const ETYKIETA_ROLI: Record<RolaWTurnieju, string> = {
@@ -66,6 +67,8 @@ export default function KartaTurnieju({ t, rola, druzyna }: { t: Turniej; rola?:
             <p className="mt-1 line-clamp-2 text-sm leading-snug text-slate-400">{miejsce}</p>
           )}
           <div className="mt-auto flex flex-wrap items-center gap-2 pt-2.5">
+            {/* A practice copy explains itself below the tile. */}
+            {!czyTurniejProbny(t) && <PlakietkaWidocznosci widocznosc={t.widocznosc} />}
             {liga && <span className="rounded-full border border-slate-500 px-2.5 py-0.5 text-xs font-semibold text-slate-200">Liga</span>}
             <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${tonPigulki}`}>
               {naZywo && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary-400" />}

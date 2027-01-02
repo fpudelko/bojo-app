@@ -3760,6 +3760,9 @@ wyłączają gest przez `data-bez-swipe`.
   wracają same); „Komplet” wygrywa też z „Zapisy zamknięte” (24/24 zamknięte ręcznie albo
   terminem), które zostają tylko przy wolnych miejscach; tak samo kafel imprezy z kategoriami
   (`stanCyklu()`). W meczach odwrotnie, bo tam jest lista rezerwowa. Miejsce w osobnej linii.
+  Turniej niepubliczny ma szarą plakietkę z kłódką „Ukryty, tylko z linku” albo „Ukryty, widzi
+  tylko admin” (`PlakietkaWidocznosci`, od 2027-01-02); kafel imprezy tylko wtedy, gdy żadna
+  kategoria nie jest publiczna, a kopia próbna wcale, bo ma własny opis.
 - **Dolne menu znikało po powiększeniu strony:** `klawiaturaZaslania()` brała
   `visualViewport.height` bez skali, więc powiększenie (szczypnięcie, samo-zoom iOS)
   wyglądało jak otwarta klawiatura. Dziś liczy `height × scale` i przelicza też po

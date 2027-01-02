@@ -629,7 +629,7 @@ Dokumentacja robocza w repozytorium (dostępna dla agentów pracujących w kodzi
 
 Maksymalnie 10 najnowszych wpisów — pełną historią jest `git log`.
 
-### 2027-01-02 — Zgłaszanie treści i blokowanie osób w całym Bojo
+### 2027-01-02 (2) — Zgłaszanie treści i blokowanie osób w całym Bojo
 
 PROBLEM: w Bojo dało się zgłosić i zablokować osobę tylko w rozmowie prywatnej, a konto, z którego
 ktoś wpisał wynik albo dopisał gracza, nie dawało się usunąć.
@@ -640,6 +640,15 @@ pierwszą wiadomością do asystenta AI. Usuwanie konta działa dla wszystkich.
 
 MECHANIKA: `components/moderacja/*`, `lib/moderacja.ts`, `lib/zablokowani.ts`,
 `/admin/zgloszenia`, tabela `zgloszenia_tresci`, migracje `249`, `250`, `251`.
+
+### 2027-01-02 — Turniej w Bojo: kafelek mówi, że turniej jest ukryty
+
+PROBLEM: na liście „Moje” w Bojo turniej dostępny tylko z linku wyglądał tak samo jak publiczny.
+
+ROZWIĄZANIE BOJO: kafelek takiego turnieju w Bojo ma plakietkę z kłódką „Ukryty, tylko z linku”:
+nie ma go na publicznej liście, ale otworzy go każdy, kto dostanie link.
+
+MECHANIKA: `components/turnieje/PlakietkaWidocznosci.tsx`. Bez migracji.
 
 ### 2027-01-01 (2) — Turniej w Bojo: dotknięcie miejsca otwiera nawigację
 
@@ -730,17 +739,3 @@ oglądania. Drużyny przenosi się i losuje ponownie po „Zmień podział”, a
 przeniesienie można cofnąć. Wpisowe zaznacza się i drużynę usuwa po „Wpisowe i usuwanie”.
 
 MECHANIKA: `GrupyDruzyn.tsx`, `ListaDruzynPanelu.tsx` w panelu turnieju. Bez migracji.
-
-### 2026-12-28 (4) — Alert o nowych meczach w Bojo: ekran potwierdzenia i popularne miasta
-
-PROBLEM: po zapisaniu alertu o nowych meczach Bojo pokazywało potwierdzenie tylko przez dwie
-sekundy, więc nie było pewności, czy alert działa i gdzie go potem zmienić. Miejscowość
-trzeba było wpisać z klawiatury.
-
-ROZWIĄZANIE BOJO: po zapisaniu alertu Bojo pokazuje ekran „Alert uruchomiony” ze sportem,
-miejscem, promieniem i sposobem powiadamiania. Można na nim od razu edytować albo usunąć
-alert; później robi się to w profilu, w „Alerty o nowych meczach”. Przy wyborze miejsca
-Bojo podpowiada Warszawę, Kraków, Wrocław, Poznań, Gdańsk i Łódź.
-
-MECHANIKA: `AlertSetupDialog.tsx`, `WyborMiejscowosci.tsx`, `POPULARNE_MIASTA`
-w `lib/miejscowosci.ts`, `/profil#alerty`. Bez migracji.
