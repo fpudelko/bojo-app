@@ -8,12 +8,16 @@ import { PLAKIETKA_KOMPLET } from '@/lib/komplet';
 import type { RolaWTurnieju } from '@/lib/turnieje';
 import { KolumnaTerminu } from '@/components/ui/KolumnaBoiska';
 import { ETYKIETA_ROLI } from './KartaTurnieju';
+import PlakietkaWidocznosci from './PlakietkaWidocznosci';
 import type { Turniej, TurniejCykl } from '@/types';
 
 export default function KartaCyklu({ cykl, turnieje, rola }: { cykl: TurniejCykl; turnieje: Turniej[]; rola?: RolaWTurnieju }) {
   const stan = stanCyklu(turnieje);
   const zywy = stan === 'Trwa' || stan === 'Trwają zapisy';
   const miejsce = miejsceTurnieju(cykl);
+  // One public category puts the whole event on the list, so the tile says
+  // "hidden" only when none is; the widest access of the rest wins.
+  const widocznosc = (['publiczny', 'na_link'] as const).find((w) => turnieje.some((t) => t.widocznosc === w)) ?? 'ukryty';
   const daty = turnieje.flatMap((t) => [t.dataStartu, t.dataKonca ?? t.dataStartu]).sort();
   return (
     <Link
@@ -31,6 +35,7 @@ export default function KartaCyklu({ cykl, turnieje, rola }: { cykl: TurniejCykl
           <h3 className="text-balance font-display text-[18px] font-extrabold leading-tight tracking-[-0.02em] text-white line-clamp-5 [overflow-wrap:anywhere]">{cykl.nazwa}</h3>
           {miejsce && <p className="mt-1 line-clamp-2 text-sm leading-snug text-slate-400">{miejsce}</p>}
           <div className="mt-auto flex flex-wrap items-center gap-2 pt-2.5">
+            <PlakietkaWidocznosci widocznosc={widocznosc} />
             <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${stan === 'Komplet' ? PLAKIETKA_KOMPLET : zywy ? 'bg-primary-700/30 text-primary-300' : 'bg-white/10 text-white/80'}`}>
               {stan}
             </span>
